@@ -71,3 +71,66 @@ pub fn delayed(id: impl Into<ElementId>, active: bool, window: &mut Window, cx: 
     due.update(cx, |due, cx| due.track(active, cx));
     due.read(cx).shown
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::{Context, IntoElement, Render, TestAppContext, VisualTestContext, Window, div};
+
+    use super::{SPINNER_DELAY, delayed};
+
+    struct Probe {
+        active: bool,
+        shown: bool,
+    }
+
+    impl Render for Probe {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            self.shown = delayed("probe", self.active, window, cx);
+            div()
+        }
+    }
+
+    fn set(cx: &mut VisualTestContext, probe: &gpui::Entity<Probe>, active: bool) {
+        probe.update(cx, |probe, cx| {
+            probe.active = active;
+            cx.notify();
+        });
+        cx.run_until_parked();
+    }
+
+    fn wait(cx: &mut VisualTestContext, by: Duration) {
+        cx.executor().advance_clock(by);
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn shows_after_the_delay_and_restarts_when_inactive(cx: &mut TestAppContext) {
+        let (probe, cx) = cx.add_window_view(|_, _| Probe {
+            active: false,
+            shown: false,
+        });
+        let shown = |cx: &mut VisualTestContext| probe.read_with(cx, |probe, _| probe.shown);
+        let almost = SPINNER_DELAY - Duration::from_millis(1);
+
+        set(cx, &probe, true);
+        wait(cx, almost);
+        assert!(
+            !shown(cx),
+            "a load that ends inside the delay never flashes"
+        );
+
+        set(cx, &probe, false);
+        wait(cx, Duration::from_millis(50));
+        set(cx, &probe, true);
+        wait(cx, almost);
+        assert!(!shown(cx), "going inactive restarts the wait");
+
+        wait(cx, Duration::from_millis(1));
+        assert!(shown(cx), "active for the whole delay");
+
+        set(cx, &probe, false);
+        assert!(!shown(cx), "inactive hides at once");
+    }
+}

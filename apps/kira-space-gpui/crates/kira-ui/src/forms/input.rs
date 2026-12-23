@@ -1,0 +1,802 @@
+//! Text inputs: the bordered input and textarea, input group, search field, secret input and the
+//! number stepper.
+//!
+//! gpui-component's `Input`, `Textarea` and `NumberInput` edit the text; they draw their own border
+//! from the theme, so each is drawn borderless (`appearance(false)`) inside a box of the token
+//! border, height and focus colour. What gpui-component lacks is the input group: addons that focus
+//! the control on click and one focus colour for the whole box.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, SharedString, Styled as _, Window, div, px,
+};
+use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
+
+use crate::controls::{
+    ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
+};
+use crate::icon::icon;
+use crate::mark::{Widget, mark, text};
+use crate::style::{KiraStyle as _, TextSize, faded};
+use crate::tokens::{colours, lengths};
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum InputSize {
+    Kira,
+    #[default]
+    KiraLg,
+    /// Grows with the app font size; never below the large height.
+    Fluid,
+    Touch,
+}
+
+impl InputSize {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Kira => "kira",
+            Self::KiraLg => "kira-lg",
+            Self::Fluid => "fluid",
+            Self::Touch => "touch",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum InputAppearance {
+    #[default]
+    Default,
+    /// Bare until focus, then the field border.
+    Inline,
+}
+
+impl InputAppearance {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Inline => "inline",
+        }
+    }
+}
+
+/// What a text box looks like; one value shared by every text widget of this module.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BoxLook {
+    pub size: InputSize,
+    pub appearance: InputAppearance,
+    pub invalid: bool,
+    pub disabled: bool,
+    pub readonly: bool,
+}
+
+/// The box a borderless gpui-component editor sits in.
+fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
+    let border = if look.invalid {
+        colours::ERROR.hsla()
+    } else if focused {
+        colours::FOCUS.hsla()
+    } else if look.appearance == InputAppearance::Inline {
+        gpui::transparent_black()
+    } else {
+        colours::BORDER.hsla()
+    };
+    let el = div()
+        .flex()
+        .items_center()
+        .w_full()
+        .min_w_0()
+        .radius_sm()
+        .border_1()
+        .border_color(border)
+        .px(px(lengths::S_4))
+        .text_scale(if look.size == InputSize::Touch {
+            TextSize::Lg
+        } else {
+            TextSize::Md
+        });
+    let el = if look.appearance == InputAppearance::Inline {
+        el
+    } else {
+        el.bg(colours::BG_INPUT.hsla())
+    };
+    if multiline {
+        return el.min_h(px(64.0)).py(px(lengths::S_3));
+    }
+    match look.size {
+        InputSize::Kira => el.control_height(),
+        InputSize::KiraLg => el.control_height_lg(),
+        InputSize::Fluid => el.min_h(px(lengths::CONTROL_H_LG)).py(px(lengths::S_1)),
+        InputSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_5)),
+    }
+}
+
+/// What a marked text box reads from its editor.
+struct BoxParts {
+    testid: SharedString,
+    label: Option<SharedString>,
+    value: SharedString,
+    placeholder: Option<SharedString>,
+    focus: FocusHandle,
+    focused: bool,
+    multiline: bool,
+}
+
+fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl IntoElement {
+    let BoxParts {
+        testid,
+        label,
+        value,
+        placeholder,
+        focus,
+        focused,
+        multiline,
+    } = parts;
+    let el = boxed(look, focused, multiline).child(editor);
+    let el = if look.disabled {
+        faded(el, DISABLED_ALPHA).into_any_element()
+    } else {
+        el.into_any_element()
+    };
+    mark(testid, el)
+        .variant(look.size.name())
+        .data("appearance", look.appearance.name())
+        .flag("invalid", look.invalid)
+        .flag("readonly", look.readonly)
+        .focus(&focus)
+        .widget(Widget {
+            disabled: look.disabled,
+            role: Some(Role::TextInput),
+            label,
+            value: Some(value),
+            placeholder,
+            level: None,
+        })
+}
+
+macro_rules! look_methods {
+    () => {
+        #[must_use]
+        pub fn size(mut self, size: InputSize) -> Self {
+            self.look.size = size;
+            self
+        }
+
+        #[must_use]
+        pub fn appearance(mut self, appearance: InputAppearance) -> Self {
+            self.look.appearance = appearance;
+            self
+        }
+
+        #[must_use]
+        pub fn invalid(mut self, invalid: bool) -> Self {
+            self.look.invalid = invalid;
+            self
+        }
+
+        #[must_use]
+        pub fn disabled(mut self, disabled: bool) -> Self {
+            self.look.disabled = disabled;
+            self
+        }
+
+        #[must_use]
+        pub fn readonly(mut self, readonly: bool) -> Self {
+            self.look.readonly = readonly;
+            self
+        }
+
+        /// The name a spec finds the control by.
+        #[must_use]
+        pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+            self.label = Some(label.into());
+            self
+        }
+    };
+}
+
+#[derive(IntoElement)]
+pub struct FormInput {
+    testid: SharedString,
+    state: Entity<InputState>,
+    look: BoxLook,
+    label: Option<SharedString>,
+}
+
+/// A single-line text input.
+pub fn form_input(testid: impl Into<SharedString>, state: &Entity<InputState>) -> FormInput {
+    FormInput {
+        testid: testid.into(),
+        state: state.clone(),
+        look: BoxLook::default(),
+        label: None,
+    }
+}
+
+impl FormInput {
+    look_methods!();
+}
+
+impl RenderOnce for FormInput {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let state = self.state.read(cx);
+        let presentation = state.presentation();
+        let focus = presentation.focus_handle().clone();
+        let value = state.value();
+        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
+        let focused = focus.contains_focused(window, cx);
+        let editor = Input::new(&self.state)
+            .appearance(false)
+            .disabled(self.look.disabled)
+            .readonly(self.look.readonly);
+        marked_box(
+            BoxParts {
+                testid: self.testid,
+                label: self.label,
+                value,
+                placeholder,
+                focus,
+                focused,
+                multiline: false,
+            },
+            self.look,
+            editor,
+        )
+    }
+}
+
+#[derive(IntoElement)]
+pub struct FormTextarea {
+    testid: SharedString,
+    state: Entity<TextareaState>,
+    look: BoxLook,
+    label: Option<SharedString>,
+}
+
+/// A multi-line text input of at least 64 px.
+pub fn form_textarea(
+    testid: impl Into<SharedString>,
+    state: &Entity<TextareaState>,
+) -> FormTextarea {
+    FormTextarea {
+        testid: testid.into(),
+        state: state.clone(),
+        look: BoxLook::default(),
+        label: None,
+    }
+}
+
+impl FormTextarea {
+    look_methods!();
+}
+
+impl RenderOnce for FormTextarea {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let state = self.state.read(cx);
+        let presentation = state.presentation();
+        let focus = presentation.focus_handle().clone();
+        let value = state.value();
+        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
+        let focused = focus.contains_focused(window, cx);
+        let editor = Textarea::new(&self.state)
+            .appearance(false)
+            .disabled(self.look.disabled);
+        marked_box(
+            BoxParts {
+                testid: self.testid,
+                label: self.label,
+                value,
+                placeholder,
+                focus,
+                focused,
+                multiline: true,
+            },
+            self.look,
+            editor,
+        )
+    }
+}
+
+/// Where an addon sits in an input group.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Align {
+    InlineStart,
+    InlineEnd,
+    BlockStart,
+    BlockEnd,
+}
+
+/// Boxes a control with addons around it. Clicking an addon focuses the control; the box shows the
+/// focus colour while the control holds the focus.
+#[derive(IntoElement)]
+pub struct InputGroup {
+    testid: SharedString,
+    look: BoxLook,
+    control: Option<(AnyElement, FocusHandle)>,
+    addons: Vec<(Align, AnyElement)>,
+}
+
+pub fn input_group(testid: impl Into<SharedString>) -> InputGroup {
+    InputGroup {
+        testid: testid.into(),
+        look: BoxLook::default(),
+        control: None,
+        addons: Vec::new(),
+    }
+}
+
+impl InputGroup {
+    #[must_use]
+    pub fn size(mut self, size: InputSize) -> Self {
+        self.look.size = size;
+        self
+    }
+
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.look.invalid = invalid;
+        self
+    }
+
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.look.disabled = disabled;
+        self
+    }
+
+    /// The control and the focus handle the group follows and hands the focus to.
+    #[must_use]
+    pub fn control(mut self, control: impl IntoElement, focus: &FocusHandle) -> Self {
+        self.control = Some((control.into_any_element(), focus.clone()));
+        self
+    }
+
+    #[must_use]
+    pub fn addon(mut self, align: Align, addon: impl IntoElement) -> Self {
+        self.addons.push((align, addon.into_any_element()));
+        self
+    }
+}
+
+impl RenderOnce for InputGroup {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = self.control.as_ref().map(|(_, focus)| focus.clone());
+        let focused = focus
+            .as_ref()
+            .is_some_and(|focus| focus.contains_focused(window, cx));
+        let mut start = Vec::new();
+        let mut end = Vec::new();
+        let mut above = Vec::new();
+        let mut below = Vec::new();
+        for (align, addon) in self.addons {
+            let slot = match align {
+                Align::InlineStart => &mut start,
+                Align::InlineEnd => &mut end,
+                Align::BlockStart => &mut above,
+                Align::BlockEnd => &mut below,
+            };
+            slot.push(addon);
+        }
+        let block = !above.is_empty() || !below.is_empty();
+        let to_control = {
+            let focus = focus.clone();
+            move |window: &mut Window, cx: &mut App| {
+                if let Some(focus) = &focus {
+                    focus.focus(window, cx);
+                }
+            }
+        };
+        let addon_row = |id: &'static str, items: Vec<AnyElement>| {
+            let to_control = to_control.clone();
+            let row = div()
+                .id(id)
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_3))
+                .text_color(colours::FG_MUTED.hsla())
+                .cursor_text()
+                .on_mouse_down(gpui::MouseButton::Left, move |_, window, cx| {
+                    to_control(window, cx);
+                })
+                .children(items);
+            mark("input-group-addon", row).data("slot", id)
+        };
+        let mut look = self.look;
+        look.appearance = InputAppearance::Default;
+        let mut el = boxed(look, focused, false);
+        if block {
+            el = el.flex_col().items_stretch().h_auto().py(px(lengths::S_3));
+        }
+        let row = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_3))
+            .w_full()
+            .min_w_0()
+            .children((!start.is_empty()).then(|| addon_row("start", start)))
+            .children(
+                self.control
+                    .map(|(control, _)| div().flex_1().min_w_0().child(control)),
+            )
+            .children((!end.is_empty()).then(|| addon_row("end", end)));
+        let el = el
+            .when(!above.is_empty(), |el| el.child(addon_row("above", above)))
+            .child(row)
+            .when(!below.is_empty(), |el| el.child(addon_row("below", below)));
+        let el = if look.disabled {
+            faded(el, DISABLED_ALPHA).into_any_element()
+        } else {
+            el.into_any_element()
+        };
+        let mut marked = mark(self.testid, el)
+            .variant(look.size.name())
+            .flag("invalid", look.invalid)
+            .flag("focused", focused);
+        if let Some(focus) = &focus {
+            marked = marked.focus(focus);
+        }
+        marked
+    }
+}
+
+/// A small icon button for an input group's end addon.
+fn addon_button(testid: &'static str, label: &'static str, name: &'static str) -> ActionButton {
+    action_button(testid)
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::KiraIcon)
+        .icon(name)
+        .label(label)
+}
+
+#[derive(IntoElement)]
+pub struct SearchField {
+    testid: SharedString,
+    state: Entity<InputState>,
+    size: InputSize,
+    label: SharedString,
+    clear_label: SharedString,
+    shortcut: Option<SharedString>,
+}
+
+/// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
+pub fn search_field(
+    testid: impl Into<SharedString>,
+    state: &Entity<InputState>,
+    label: impl Into<SharedString>,
+    clear_label: impl Into<SharedString>,
+) -> SearchField {
+    SearchField {
+        testid: testid.into(),
+        state: state.clone(),
+        size: InputSize::KiraLg,
+        label: label.into(),
+        clear_label: clear_label.into(),
+        shortcut: None,
+    }
+}
+
+impl SearchField {
+    #[must_use]
+    pub fn size(mut self, size: InputSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// A chord chip shown while the field is empty.
+    #[must_use]
+    pub fn shortcut(mut self, chord: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(chord.into());
+        self
+    }
+}
+
+impl RenderOnce for SearchField {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = self.state.read(cx).presentation().focus_handle().clone();
+        let empty = self.state.read(cx).value().is_empty();
+        let control = FormInput {
+            testid: format!("{}-input", self.testid).into(),
+            state: self.state.clone(),
+            look: BoxLook {
+                appearance: InputAppearance::Inline,
+                size: self.size,
+                ..BoxLook::default()
+            },
+            label: Some(self.label),
+        };
+        let clear = {
+            let state = self.state.clone();
+            move |window: &mut Window, cx: &mut App| {
+                state.update(cx, |state, cx| state.set_value("", window, cx));
+                let focus = state.read(cx).presentation().focus_handle().clone();
+                focus.focus(window, cx);
+            }
+        };
+        let mut group = input_group(self.testid.clone())
+            .size(self.size)
+            .addon(Align::InlineStart, icon("search").size(lengths::T_LG))
+            .control(control, &focus);
+        if !empty {
+            group = group.addon(
+                Align::InlineEnd,
+                addon_button("search-clear", "", "close")
+                    .label(self.clear_label)
+                    .on_press(clear),
+            );
+        } else if let Some(chord) = self.shortcut {
+            group = group.addon(Align::InlineEnd, kbd(chord));
+        }
+        let state = self.state.clone();
+        div()
+            .id(format!("{}-escape", self.testid))
+            .w_full()
+            .on_key_down(move |event, window, cx| {
+                if event.keystroke.key == "escape" && !state.read(cx).value().is_empty() {
+                    cx.stop_propagation();
+                    state.update(cx, |state, cx| state.set_value("", window, cx));
+                }
+            })
+            .child(group)
+    }
+}
+
+#[derive(IntoElement)]
+pub struct SecretInput {
+    testid: SharedString,
+    state: Entity<InputState>,
+    look: BoxLook,
+    label: Option<SharedString>,
+    visible: bool,
+    revealable: bool,
+    reveal_label: SharedString,
+    on_toggle: Option<crate::controls::Press>,
+}
+
+/// A masked input with an eye toggle. `revealable` is false for a saved value nothing can fetch.
+pub fn secret_input(
+    testid: impl Into<SharedString>,
+    state: &Entity<InputState>,
+    reveal_label: impl Into<SharedString>,
+) -> SecretInput {
+    SecretInput {
+        testid: testid.into(),
+        state: state.clone(),
+        look: BoxLook::default(),
+        label: None,
+        visible: false,
+        revealable: true,
+        reveal_label: reveal_label.into(),
+        on_toggle: None,
+    }
+}
+
+impl SecretInput {
+    look_methods!();
+
+    #[must_use]
+    pub fn visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
+
+    #[must_use]
+    pub fn revealable(mut self, revealable: bool) -> Self {
+        self.revealable = revealable;
+        self
+    }
+
+    #[must_use]
+    pub fn on_toggle(mut self, toggle: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_toggle = Some(std::rc::Rc::new(toggle));
+        self
+    }
+}
+
+impl RenderOnce for SecretInput {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let masked = !self.visible;
+        self.state
+            .update(cx, |state, cx| state.set_masked(masked, window, cx));
+        let focus = self.state.read(cx).presentation().focus_handle().clone();
+        let control = FormInput {
+            testid: format!("{}-input", self.testid).into(),
+            state: self.state.clone(),
+            look: BoxLook {
+                appearance: InputAppearance::Inline,
+                ..self.look
+            },
+            label: self.label,
+        };
+        let mut eye = addon_button(
+            "secret-reveal",
+            "",
+            if self.visible { "eye-closed" } else { "eye" },
+        )
+        .label(self.reveal_label)
+        .disabled(!self.revealable);
+        if let Some(toggle) = self.on_toggle {
+            eye = eye.on_press(move |w, c| toggle(w, c));
+        }
+        mark(
+            self.testid.clone(),
+            input_group(format!("{}-group", self.testid))
+                .size(self.look.size)
+                .invalid(self.look.invalid)
+                .disabled(self.look.disabled)
+                .control(control, &focus)
+                .addon(Align::InlineEnd, eye),
+        )
+        .flag("masked", masked)
+    }
+}
+
+#[derive(IntoElement)]
+pub struct NumberStepper {
+    testid: SharedString,
+    state: Entity<InputState>,
+    look: BoxLook,
+    label: Option<SharedString>,
+}
+
+/// A number input with step buttons, from gpui-component's `NumberInput`.
+pub fn number_stepper(
+    testid: impl Into<SharedString>,
+    state: &Entity<InputState>,
+) -> NumberStepper {
+    NumberStepper {
+        testid: testid.into(),
+        state: state.clone(),
+        look: BoxLook::default(),
+        label: None,
+    }
+}
+
+impl NumberStepper {
+    look_methods!();
+}
+
+impl RenderOnce for NumberStepper {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let state = self.state.read(cx);
+        let presentation = state.presentation();
+        let focus = presentation.focus_handle().clone();
+        let value = state.value();
+        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
+        let focused = focus.contains_focused(window, cx);
+        let editor = NumberInput::new(&self.state)
+            .appearance(false)
+            .stepper(true)
+            .when_some(self.label.clone(), |input, label| {
+                input.accessibility_label(label)
+            });
+        marked_box(
+            BoxParts {
+                testid: self.testid,
+                label: self.label,
+                value,
+                placeholder,
+                focus,
+                focused,
+                multiline: false,
+            },
+            self.look,
+            editor,
+        )
+    }
+}
+
+/// A short error message, or a bulleted list of several. Duplicates show once.
+pub fn error_text(
+    errors: impl IntoIterator<Item = impl Into<SharedString>>,
+) -> Option<impl IntoElement> {
+    let mut unique: Vec<SharedString> = Vec::new();
+    for error in errors.into_iter().map(Into::into) {
+        if !unique.contains(&error) {
+            unique.push(error);
+        }
+    }
+    let first = unique.first()?.clone();
+    let body = if unique.len() == 1 {
+        div().child(text(first)).into_any_element()
+    } else {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .pl(px(lengths::S_6))
+            .children(
+                unique
+                    .into_iter()
+                    .map(|error| div().child(text(SharedString::from(format!("• {error}"))))),
+            )
+            .into_any_element()
+    };
+    Some(
+        mark(
+            "field-error",
+            div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::ERROR.hsla())
+                .child(body),
+        )
+        .widget(Widget {
+            role: Some(Role::Alert),
+            ..Widget::default()
+        }),
+    )
+}
+
+#[cfg(all(test, feature = "record"))]
+mod tests {
+    use gpui::{
+        AppContext as _, Context, Entity, IntoElement, Modifiers, Render, TestAppContext, Window,
+    };
+    use gpui_component::input::InputState;
+
+    use super::{Align, InputAppearance, form_input, input_group};
+    use crate::mark::record::{self, Child, Node};
+    use crate::mark::text;
+
+    struct Probe {
+        state: Entity<InputState>,
+    }
+
+    impl Render for Probe {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let focus = self.state.read(cx).presentation().focus_handle().clone();
+            record::frame(
+                input_group("group")
+                    .addon(Align::InlineStart, text("EUR"))
+                    .control(
+                        form_input("inner", &self.state).appearance(InputAppearance::Inline),
+                        &focus,
+                    )
+                    .into_element(),
+            )
+        }
+    }
+
+    fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a Node> {
+        children.iter().find_map(|child| match child {
+            Child::Node(node) if node.testid == id => Some(&**node),
+            Child::Node(node) => find(&node.children, id),
+            Child::Text(_) => None,
+        })
+    }
+
+    fn focused(node: &Node) -> bool {
+        node.data
+            .iter()
+            .any(|(name, value)| name == "focused" && value == "true")
+    }
+
+    #[gpui::test]
+    fn clicking_an_addon_focuses_the_control_and_the_group_follows(cx: &mut TestAppContext) {
+        cx.update(|app| {
+            gpui_component::init(app);
+            app.set_reduce_motion(true);
+        });
+        record::reset();
+        let (_, cx) = cx.add_window_view(|window, cx| Probe {
+            state: cx.new(|cx| InputState::new(window, cx)),
+        });
+        cx.run_until_parked();
+        let roots = record::tree();
+        assert!(
+            !focused(find(&roots, "group").expect("group")),
+            "idle group is not focused"
+        );
+
+        let addon = find(&roots, "input-group-addon").expect("addon").bounds;
+        cx.simulate_click(addon.center(), Modifiers::none());
+        cx.run_until_parked();
+        let roots = record::tree();
+        assert!(
+            focused(find(&roots, "group").expect("group")),
+            "the group takes the focus ring"
+        );
+        assert!(
+            find(&roots, "inner").expect("inner").focused,
+            "the control holds the focus"
+        );
+    }
+}
