@@ -1,5 +1,7 @@
 //! The wire of `docs/architecture/gpui-testing.md`: requests and replies.
 
+use std::collections::BTreeMap;
+
 use kira_backend::message::WireError;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -83,6 +85,8 @@ pub(crate) struct Open {
     pub(crate) args: Vec<String>,
     pub(crate) width: f32,
     pub(crate) height: f32,
+    #[serde(default)]
+    pub(crate) storage: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]

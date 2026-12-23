@@ -1,6 +1,7 @@
 //! One app context: a view in a test window, its fake backend and what it has told the driver.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -82,6 +83,19 @@ fn modifiers(names: &[String]) -> Result<Modifiers, Error> {
     Ok(all)
 }
 
+/// `secondary` is the platform's shortcut modifier, as in the driver's chords.
+fn secondary(key: &str) -> String {
+    let platform = if cfg!(target_os = "macos") {
+        "cmd"
+    } else {
+        "ctrl"
+    };
+    key.split('-')
+        .map(|part| if part == "secondary" { platform } else { part })
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
 struct LiveStream {
     id: u64,
     stream: FakeStream,
@@ -92,6 +106,8 @@ pub(crate) struct ViewContext {
     dispatcher: TestDispatcher,
     window: AnyWindowHandle,
     fake: Arc<Fake>,
+    /// What the app wrote: `close` returns it and the next `open` starts from it.
+    storage: BTreeMap<String, String>,
     /// The mouse button held down.
     pressed: Option<MouseButton>,
     before_view: LeakDetectorSnapshot,
@@ -121,6 +137,7 @@ impl ViewContext {
         let mut cx = TestAppContext::build_with_text_system(dispatcher.clone(), None, text_system);
         let fake = Fake::new();
         fake.answer_later();
+        let storage = open.storage;
         let env = Env {
             backend: fake.clone(),
         };
@@ -149,6 +166,7 @@ impl ViewContext {
             dispatcher,
             window: window.into(),
             fake,
+            storage,
             pressed: None,
             before_view,
             legacy,
@@ -251,8 +269,8 @@ impl ViewContext {
             }
             Command::Hit { node, x, y } => self.hit(node, point(px(x), px(y))),
             Command::Key { key } => {
-                let stroke =
-                    keys::keystroke(&key).map_err(|error| Error::bad(format!("{error:#}")))?;
+                let stroke = keys::keystroke(&secondary(&key))
+                    .map_err(|error| Error::bad(format!("{error:#}")))?;
                 let handled = self.press(stroke)?;
                 Ok(Some(json!({ "handled": handled })))
             }
@@ -576,12 +594,13 @@ impl ViewContext {
                     .collect()
             }
         };
+        let storage = std::mem::take(&mut self.storage);
         if leaks.is_empty() {
             drop(self);
         } else {
             // Dropping a context with live handles panics again.
             std::mem::forget(self);
         }
-        json!({ "leaks": leaks, "open": open })
+        json!({ "leaks": leaks, "open": open, "storage": storage })
     }
 }
