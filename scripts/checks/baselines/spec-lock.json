@@ -1623,7 +1623,7 @@
     "apps/kira-space/tests/ui/studio/proof-window.spec.ts": "1200aa6a4988a9f2eec41e074b92d756ad54e3e0",
     "apps/kira-space/tests/ui/studio/readonly-connection.spec.ts": "ee2a946744823e8084ab55b40a7685105a1dacab",
     "apps/kira-space/tests/ui/studio/redis-edit.spec.ts": "60726e46a123e0025783fbabe2f147391a175a58",
-    "apps/kira-space/tests/ui/studio/row-coloring.spec.ts": "1df6d0313236d4435043631b990c300f51984fe8",
+    "apps/kira-space/tests/ui/studio/row-coloring.spec.ts": "2f9a68e108938a23917bdc13a344f6f650b6c55c",
     "apps/kira-space/tests/ui/studio/s3-object-edit.spec.ts": "1df1f2070c7601315871be9d4a31e77ef355ee97",
     "apps/kira-space/tests/ui/studio/saved-queries-conflict.spec.ts": "d536286acee8be808714d7e7a583704dd62416b8",
     "apps/kira-space/tests/ui/studio/saved-queries-sync.spec.ts": "f6bd72b0ac939ddefb9eed955d8e6ba83959efba",
@@ -1664,6 +1664,7 @@
     "apps/kira-space/tests/ui/studio/support/explainContract.ts": "71f8421272100e65d2e319e028adaca345830fd2",
     "apps/kira-space/tests/ui/studio/support/grid.ts": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
     "apps/kira-space/tests/ui/studio/support/gutterScenarios.ts": "215dfb895836222aafe0d8f395f413581dee671b",
+    "apps/kira-space/tests/ui/studio/support/inlineColor.ts": "c873ea7e256e878c3935a31a31a93fbb1d733bcc",
     "apps/kira-space/tests/ui/studio/support/keptTimes.ts": "e2dd1b64cbc90d049fd6412305946515e8ce7e24",
     "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts": "958e3aa6d31c46213d183e1e0ef0bf90e5abd0b5",
     "apps/kira-space/tests/ui/studio/support/measure.ts": "4c4d1994b4ef38b9f45be5e3a22802aebb9db719",
@@ -2797,6 +2798,18 @@
       "old": "176070b84e768f84713c8e4c354f8c2ace6e7623",
       "new": "1d6c6d0215c54b929a42e8c8933e0dc580b7cda0",
       "reason": "the wrapped-row test joins the record module's tests"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/row-coloring.spec.ts",
+      "old": "1df6d0313236d4435043631b990c300f51984fe8",
+      "new": "2f9a68e108938a23917bdc13a344f6f650b6c55c",
+      "reason": "GPUI port: inline style is read only where a DOM exists"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/inlineColor.ts",
+      "old": null,
+      "new": "c873ea7e256e878c3935a31a31a93fbb1d733bcc",
+      "reason": "GPUI port: inline style is read only where a DOM exists"
     }
   ]
 }

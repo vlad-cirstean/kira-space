@@ -1,10 +1,11 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
-import { expect, style, studioTest as test, type UiPage, webEval } from '../fixtures';
+import { expect, style, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { postgresCreateArgs } from './support/connectionArgs';
 import { gridCell as gridCellAt } from './support/grid';
+import { inlineColorOf } from './support/inlineColor';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
@@ -41,7 +42,7 @@ async function computedColor(page: UiPage, column: string): Promise<string> {
 }
 
 async function inlineColor(page: UiPage, column: string): Promise<string> {
-  return webEval(gridCell(page, column), (el) => (el as HTMLElement).style.color);
+  return inlineColorOf(page, gridCell(page, column));
 }
 
 test('colouring on (default boot) — a number column is coloured, a text column is not', async ({
