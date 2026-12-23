@@ -166,18 +166,16 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   const { width: scrollWidth, clientWidth } = await scroll(strip).read();
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 
-  const scrollLeftBefore = await scroll(strip)
-    .read()
-    .then((s) => s.left);
+  const left = () =>
+    scroll(strip)
+      .read()
+      .then((s) => s.left);
+  // The newest tab is active and revealed: rewind first, so a forward wheel has room.
   await strip.hover();
+  await page.mouse.wheel(0, -4000);
+  await expect.poll(left).toBe(0);
   await page.mouse.wheel(0, 300);
-  await expect
-    .poll(() =>
-      scroll(strip)
-        .read()
-        .then((s) => s.left),
-    )
-    .toBeGreaterThan(scrollLeftBefore);
+  await expect.poll(left).toBeGreaterThan(0);
 
   await page.locator('[data-testid="tab"]').first().click();
   await expect
@@ -193,7 +191,7 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
 /** Sortable's ghost class, which no tab keeps once the drop lands. */
 async function expectNoGhostTab(page: UiPage): Promise<void> {
   for (const tab of await page.locator('[data-testid="tab"]').all()) {
-    await expect(tab).not.toHaveClass(/(^|\s)opacity-50(\s|$)/);
+    await expect(tab).not.toHaveAttribute('data-dragging', 'true');
   }
 }
 

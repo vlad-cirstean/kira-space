@@ -176,9 +176,9 @@ test('dragging a selected tab out moves the whole set; an unselected one moves a
   const hint = page.locator('[data-testid="tab-tearoff-hint"]');
   await holdOutside(page, tabLocator(page, 'b'));
   await expect(hint).toHaveText('Release to move 3 tabs to another window.');
-  await expect(tabLocator(page, 'a')).toHaveClass(/opacity-50/);
-  await expect(tabLocator(page, 'c')).toHaveClass(/opacity-50/);
-  await expect(tabLocator(page, 'd')).not.toHaveClass(/opacity-50/);
+  await expect(tabLocator(page, 'a')).toHaveAttribute('data-dragging', 'true');
+  await expect(tabLocator(page, 'c')).toHaveAttribute('data-dragging', 'true');
+  await expect(tabLocator(page, 'd')).not.toHaveAttribute('data-dragging', 'true');
   await page.mouse.up();
   await expect.poll(() => ids(page)).toEqual(['d']);
   const [move] = sentMoves(control);
@@ -232,7 +232,7 @@ test('a set handed over by another window arrives last, in order, the focused on
   await expect.poll(() => ids(page)).toEqual(['a', 'i1', 'i2', 'i3']);
   await expect(tabLocator(page, 'i2')).toHaveAttribute('data-active', 'true');
   await expect(page.locator('[data-testid="tab"][data-active="true"]')).toHaveCount(1);
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => lastSave(control)).toEqual(['a', 'i1', 'i2']);
 });
 

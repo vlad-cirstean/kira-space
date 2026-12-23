@@ -55,7 +55,7 @@ function setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[] {
 
 async function openApi(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
 }
 
 test('dragging a tab out of the window moves it with its drop point', async ({ relaunch }) => {
@@ -137,7 +137,7 @@ test('a tab handed over by another window arrives last and active', async ({ rel
   await expect(strip).toHaveCount(2);
   expect(await ids(page)).toEqual(['a', 'h1']);
   await expect(tabLocator(page, 'h1')).toHaveAttribute('data-active', 'true');
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => lastSave(control)).toContain('h1');
 });
 
@@ -245,6 +245,7 @@ const termMove = (extra: ControlSnapshot[]): ControlSnapshot[] => [
   { channel: IPC.tabsCapabilities, response: dragOnly },
   { channel: IPC.tabsTargets, response: TARGETS },
   TERMINAL_OPEN,
+  { channel: IPC.terminalResize, response: null },
   ...extra,
 ];
 
@@ -379,7 +380,7 @@ test('a live Runs terminal arrives with snapshot, held bytes, then live output',
   ]);
   await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
 
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(tabLocator(page, 't1')).toHaveAttribute('data-active', 'true');
   const rows = page.locator(part('terminal-rows'));
   await expect(rows).toContainText('held-bytes');

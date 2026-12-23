@@ -61,8 +61,8 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
 
   const rendered = await renderedModes(page);
   expect(rendered.filter((m) => KNOWN_MODES.includes(m))).toEqual(KNOWN_MODES);
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
-  await expect(modeTab(page, 'api')).not.toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-testid="project-panel"]')).toContainText('Connections');
 
   await createAndConnect(page);
@@ -98,8 +98,8 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
     .filter((entry) => entry.channel === IPC.tabsSave).length;
 
   await modeTab(page, 'api').click();
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
-  await expect(modeTab(page, 'studio')).not.toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-testid="tab-strip-empty"]')).toBeVisible();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
@@ -112,11 +112,11 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   expect(tabsSaveCallsAfterSwitch).toBe(tabsSaveCallsBeforeSwitch);
 
   await modeTab(page, 'studio').click();
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
   const restoredTab = page.locator('[data-testid="tab"]');
   await expect(restoredTab).toHaveCount(1);
   await expect(restoredTab).toHaveAttribute('data-tab-id', studioTabId ?? '');
-  await expect(restoredTab).toHaveClass(/is-active/);
+  await expect(restoredTab).toHaveAttribute('data-active', 'true');
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
 
@@ -145,8 +145,8 @@ bootTest(
       control: [{ channel: IPC.windowsEnsure, response: { mode: 'api' } }],
     });
 
-    await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
-    await expect(modeTab(page, 'studio')).not.toHaveClass(/is-active/);
+    await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
+    await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
   },
 );
@@ -218,7 +218,7 @@ test('every mode tab is icon-only, named, with a tooltip', async ({ relaunch }) 
 
   await modeTab(page, 'automations').hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText('Runs');
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
   await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
 });
 
