@@ -3,51 +3,28 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{App, Context, Entity, IntoElement, Render, Subscription, Task, Window, div};
+use gpui::{App, Context, IntoElement, Render, Task, Window, div};
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::{self, Tone as UiTone};
 
-use super::layers::{LayerSlot, LayerStack, follow};
+use super::layers::{LayerHost, Opens};
 use crate::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use crate::tabs::store::{Discard, DiscardPrompt};
 use crate::text::t;
 use crate::windows::Done;
 
 /// Draws the window's [`ConfirmDialog`] while a question is open.
-pub struct ConfirmHost {
-    dialog: Entity<ConfirmDialog>,
-    layers: Entity<LayerStack>,
-    slot: LayerSlot,
-    _subscriptions: Vec<Subscription>,
-}
+pub type ConfirmHost = LayerHost<ConfirmDialog>;
 
-impl ConfirmHost {
-    pub fn new(
-        dialog: Entity<ConfirmDialog>,
-        layers: Entity<LayerStack>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let subscriptions = vec![
-            cx.observe_in(&dialog, window, |this, dialog, window, cx| {
-                let open = dialog.read(cx).is_open();
-                this.slot.sync(open, &this.layers, window, cx);
-                cx.notify();
-            }),
-            follow(&layers, cx),
-        ];
-        Self {
-            dialog,
-            layers,
-            slot: LayerSlot::default(),
-            _subscriptions: subscriptions,
-        }
+impl Opens for ConfirmDialog {
+    fn is_open(&self) -> bool {
+        self.is_open()
     }
 }
 
 impl Render for ConfirmHost {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (dialog, layers) = (self.dialog.clone(), &self.layers);
+        let (dialog, layers) = (self.model.clone(), &self.layers);
         let state = dialog.read(cx);
         if !state.is_open() {
             return div().into_any_element();
@@ -120,11 +97,12 @@ impl DiscardPrompt for DiscardAsk {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Empty, TestAppContext};
+    use gpui::{AppContext as _, Empty, Entity, TestAppContext};
 
     use super::*;
     use crate::clock::Clock;
     use crate::persisted::{MemoryStorage, Persisted};
+    use crate::view::layers::LayerStack;
     use crate::view::overlays::{OverlayRegistry, WindowOverlays};
 
     fn ask(dialog: &Entity<ConfirmDialog>, tone: Tone, seen: &Seen, cx: &mut App) {

@@ -1,7 +1,7 @@
 //! One stack of overlay layers per window, shared by every host. Escape closes the top layer
 //! only, and closing a layer gives focus back to the element that opened it.
 
-use gpui::{App, AppContext as _, Context, Entity, Window};
+use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
 use kira_ui::overlay::{LayerId, Layers};
 
 /// The open layers of a window, bottom first.
@@ -78,41 +78,65 @@ impl LayerSlot {
     }
 }
 
+/// A model its host shows while it is open.
+pub trait Opens: 'static {
+    fn is_open(&self) -> bool;
+}
+
+/// The view of one model in a window. Its layer follows the model's open state, and it re-renders
+/// when the model or the stack changes.
+pub struct LayerHost<M> {
+    pub(super) model: Entity<M>,
+    pub(super) layers: Entity<LayerStack>,
+    pub(super) slot: LayerSlot,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl<M: Opens> LayerHost<M> {
+    pub fn new(
+        model: Entity<M>,
+        layers: Entity<LayerStack>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let subscriptions = vec![
+            cx.observe_in(&model, window, |host, model, window, cx| {
+                let open = model.read(cx).is_open();
+                host.slot.sync(open, &host.layers, window, cx);
+                cx.notify();
+            }),
+            follow(&layers, cx),
+        ];
+        Self {
+            model,
+            layers,
+            slot: LayerSlot::default(),
+            _subscriptions: subscriptions,
+        }
+    }
+}
+
 /// Re-renders `host` whenever the stack changes, since a host's `top` flag depends on it.
-pub fn follow<T: 'static>(stack: &Entity<LayerStack>, cx: &mut Context<T>) -> gpui::Subscription {
+pub fn follow<T: 'static>(stack: &Entity<LayerStack>, cx: &mut Context<T>) -> Subscription {
     cx.observe(stack, |_, _, cx| cx.notify())
 }
 
 #[cfg(test)]
+#[path = "../../../kira-ui/src/overlay/layers_fixture.rs"]
+mod fixture;
+
+#[cfg(test)]
 mod tests {
-    use gpui::{
-        FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-        TestAppContext, VisualTestContext, div,
-    };
+    use super::fixture::focus_window;
+    use gpui::TestAppContext;
 
     use super::*;
-
-    struct Drawn([FocusHandle; 3]);
-
-    impl Render for Drawn {
-        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            div().children(self.0.iter().map(|handle| div().track_focus(handle)))
-        }
-    }
-
-    fn window(cx: &mut TestAppContext) -> (VisualTestContext, [FocusHandle; 3]) {
-        let handles: [FocusHandle; 3] = cx.update(|cx| std::array::from_fn(|_| cx.focus_handle()));
-        let drawn = handles.clone();
-        let window = cx.add_window(|_, _| Drawn(drawn));
-        cx.run_until_parked();
-        (VisualTestContext::from_window(window.into(), cx), handles)
-    }
 
     #[gpui::test]
     fn the_last_layer_to_open_is_the_only_top_and_closing_it_returns_focus(
         cx: &mut TestAppContext,
     ) {
-        let (mut cx, [row, button, other]) = window(cx);
+        let (mut cx, [row, button, other]) = focus_window(cx);
         let stack = cx.update(|_, cx| LayerStack::new(cx));
         let (mut menu, mut confirm) = (LayerSlot::default(), LayerSlot::default());
         cx.update(|window, cx| window.focus(&row, cx));
@@ -140,7 +164,7 @@ mod tests {
 
     #[gpui::test]
     fn closing_a_lower_layer_leaves_the_upper_one_top(cx: &mut TestAppContext) {
-        let (mut cx, _) = window(cx);
+        let (mut cx, _) = focus_window(cx);
         let stack = cx.update(|_, cx| LayerStack::new(cx));
         let (mut low, mut high) = (LayerSlot::default(), LayerSlot::default());
         cx.update(|window, cx| {

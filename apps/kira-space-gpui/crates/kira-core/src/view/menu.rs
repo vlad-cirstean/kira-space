@@ -2,12 +2,12 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div};
+use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Window, div};
 use kira_ui::overlay::menu::{MenuEntry, RadioRow, Row};
 use kira_ui::overlay::{self, Callback};
 
 use super::hue::hue;
-use super::layers::{LayerSlot, LayerStack, follow};
+use super::layers::{LayerHost, Opens};
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem, Run};
 use crate::shortcuts;
 
@@ -94,45 +94,22 @@ pub fn entries(items: &[MenuItem], cx: &App) -> Vec<MenuEntry> {
 }
 
 /// Draws the window's [`ContextMenu`] at its point while it is open.
-pub struct MenuHost {
-    menu: Entity<ContextMenu>,
-    layers: Entity<LayerStack>,
-    slot: LayerSlot,
-    _subscriptions: Vec<Subscription>,
-}
+pub type MenuHost = LayerHost<ContextMenu>;
 
-impl MenuHost {
-    pub fn new(
-        menu: Entity<ContextMenu>,
-        layers: Entity<LayerStack>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let subscriptions = vec![
-            cx.observe_in(&menu, window, |this, menu, window, cx| {
-                let open = menu.read(cx).is_open();
-                this.slot.sync(open, &this.layers, window, cx);
-                cx.notify();
-            }),
-            follow(&layers, cx),
-        ];
-        Self {
-            menu,
-            layers,
-            slot: LayerSlot::default(),
-            _subscriptions: subscriptions,
-        }
+impl Opens for ContextMenu {
+    fn is_open(&self) -> bool {
+        self.is_open()
     }
 }
 
 impl Render for MenuHost {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let model = self.menu.read(cx);
+        let model = self.model.read(cx);
         if !model.is_open() {
             return div().into_any_element();
         }
         let items = entries(model.items(), cx);
-        let menu = self.menu.clone();
+        let menu = self.model.clone();
         overlay::context_menu(model.position(), items)
             .top(self.slot.is_top(&self.layers, cx))
             .on_close(move |window, cx| close(&menu, window, cx))

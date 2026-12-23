@@ -3,7 +3,7 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
-    SharedString, Subscription, Window, div,
+    SharedString, Window, div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonVariant, action_button};
@@ -11,7 +11,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 
 use super::PRODUCT;
-use super::layers::{LayerSlot, LayerStack, follow};
+use super::layers::{LayerHost, Opens};
 use crate::stores::Shared;
 use crate::text::t;
 use crate::update::{AppUpdate, UpdateDialog};
@@ -43,34 +43,11 @@ pub fn step(update: &AppUpdate, dialog: &UpdateDialog) -> Step {
     }
 }
 
-pub struct UpdateView {
-    dialog: Entity<UpdateDialog>,
-    layers: Entity<LayerStack>,
-    slot: LayerSlot,
-    _subscriptions: Vec<Subscription>,
-}
+pub type UpdateView = LayerHost<UpdateDialog>;
 
-impl UpdateView {
-    pub fn new(
-        dialog: Entity<UpdateDialog>,
-        layers: Entity<LayerStack>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let subscriptions = vec![
-            cx.observe_in(&dialog, window, |this, dialog, window, cx| {
-                let open = dialog.read(cx).is_open();
-                this.slot.sync(open, &this.layers, window, cx);
-                cx.notify();
-            }),
-            follow(&layers, cx),
-        ];
-        Self {
-            dialog,
-            layers,
-            slot: LayerSlot::default(),
-            _subscriptions: subscriptions,
-        }
+impl Opens for UpdateDialog {
+    fn is_open(&self) -> bool {
+        self.is_open()
     }
 }
 
@@ -80,7 +57,7 @@ fn line(id: &'static str, message: String) -> impl IntoElement {
 
 impl Render for UpdateView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let window_dialog = self.dialog.read(cx);
+        let window_dialog = self.model.read(cx);
         if !window_dialog.is_open() {
             return div().into_any_element();
         }
@@ -98,7 +75,7 @@ impl Render for UpdateView {
         )
         .size(DialogSize::Sm)
         .top(self.slot.is_top(&self.layers, cx));
-        let later = self.dialog.clone();
+        let later = self.model.clone();
         // Escape and the X mean Later, except while installing.
         if step != Step::Installing {
             view = view.on_close(move |_, cx| later.update(cx, |u, cx| u.later(cx)));
@@ -199,7 +176,7 @@ impl Render for UpdateView {
         for part in body {
             view = view.body(part);
         }
-        let dialog = self.dialog.clone();
+        let dialog = self.model.clone();
         let button = |id: &'static str, label: SharedString, variant: ButtonVariant| {
             action_button(id).label(label).variant(variant)
         };

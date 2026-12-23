@@ -98,33 +98,19 @@ impl Layers {
 }
 
 #[cfg(test)]
+#[path = "layers_fixture.rs"]
+mod fixture;
+
+#[cfg(test)]
 mod tests {
-    use gpui::{
-        Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, TestAppContext,
-        VisualTestContext, div,
-    };
+    use gpui::TestAppContext;
 
+    use super::fixture::focus_window;
     use super::*;
-
-    struct Drawn([FocusHandle; 3]);
-
-    impl Render for Drawn {
-        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            div().children(self.0.iter().map(|handle| div().track_focus(handle)))
-        }
-    }
-
-    fn open(cx: &mut TestAppContext) -> (VisualTestContext, [FocusHandle; 3]) {
-        let handles: [FocusHandle; 3] = cx.update(|cx| std::array::from_fn(|_| cx.focus_handle()));
-        let drawn = handles.clone();
-        let window = cx.add_window(|_, _| Drawn(drawn));
-        cx.run_until_parked();
-        (VisualTestContext::from_window(window.into(), cx), handles)
-    }
 
     #[gpui::test]
     fn escape_closes_top_and_returns_focus(cx: &mut TestAppContext) {
-        let (mut cx, [row, button, other]) = open(cx);
+        let (mut cx, [row, button, other]) = focus_window(cx);
         let mut layers = Layers::default();
         cx.update(|window, cx| window.focus(&row, cx));
         let dialog = cx.update(|window, cx| layers.push(window, cx));
@@ -147,7 +133,7 @@ mod tests {
 
     #[gpui::test]
     fn closing_a_lower_layer_keeps_the_upper_one_and_hands_it_the_opener(cx: &mut TestAppContext) {
-        let (mut cx, [row, button, _]) = open(cx);
+        let (mut cx, [row, button, _]) = focus_window(cx);
         let mut layers = Layers::default();
         cx.update(|window, cx| window.focus(&row, cx));
         let bottom = cx.update(|window, cx| layers.push(window, cx));
@@ -165,7 +151,7 @@ mod tests {
 
     #[gpui::test]
     fn nothing_focused_runs_the_fallback(cx: &mut TestAppContext) {
-        let (mut cx, _) = open(cx);
+        let (mut cx, _) = focus_window(cx);
         let mut layers = Layers::default();
         cx.update(|window, cx| layers.push(window, cx));
         let (_, back) = layers.escape().unwrap();
