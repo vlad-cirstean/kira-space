@@ -1,0 +1,250 @@
+//! The context menu's model: its items, where it opened, and what runs after it closed.
+
+use std::rc::Rc;
+
+use gpui::{App, Context, Pixels, Point, SharedString, point, px};
+
+use crate::shortcuts::ShortcutId;
+
+/// What a menu item does. The menu closes first, so an item that moves focus itself uses
+/// [`ContextMenu::after_close`].
+pub type Run = Rc<dyn Fn(&mut App)>;
+
+/// Returns focus to the owner's list.
+pub type Restore = Rc<dyn Fn(&mut App)>;
+
+type Later = Box<dyn FnOnce(&mut App)>;
+
+/// What every kind of item shows.
+#[derive(Clone, Default)]
+pub struct Entry {
+    pub id: SharedString,
+    /// Test handle; defaults to `menu-item-<id>`.
+    pub test_id: Option<SharedString>,
+    pub label: SharedString,
+    pub detail: Option<SharedString>,
+    pub icon: Option<SharedString>,
+    pub swatch: Option<SharedString>,
+    pub hint: Option<SharedString>,
+    pub disabled: bool,
+}
+
+impl Entry {
+    pub fn test_id(&self) -> String {
+        self.test_id
+            .as_ref()
+            .map_or_else(|| format!("menu-item-{}", self.id), ToString::to_string)
+    }
+}
+
+#[derive(Clone)]
+pub struct RadioOption {
+    pub entry: Entry,
+    /// Unique within the radio; `None` is the "none" option.
+    pub value: Option<SharedString>,
+    /// Reselecting the current option does nothing unless set.
+    pub rerun: bool,
+    pub run: Run,
+}
+
+#[derive(Clone)]
+pub enum RadioRow {
+    Option(Box<RadioOption>),
+    Separator,
+}
+
+#[derive(Clone)]
+pub enum MenuItem {
+    Item {
+        entry: Entry,
+        danger: bool,
+        /// By id, never a display string: the printed key and the key that runs are one table.
+        shortcut: Option<ShortcutId>,
+        run: Run,
+    },
+    Submenu {
+        entry: Entry,
+        items: Vec<MenuItem>,
+    },
+    Separator,
+    /// `value` marks the current option.
+    Radio {
+        id: SharedString,
+        value: Option<SharedString>,
+        items: Vec<RadioRow>,
+    },
+    Checkbox {
+        entry: Entry,
+        checked: bool,
+        /// For a facet list toggled several times in a row.
+        keep_open: bool,
+        run: Run,
+    },
+    Label(SharedString),
+}
+
+impl MenuItem {
+    pub fn item(entry: Entry, run: impl Fn(&mut App) + 'static) -> Self {
+        Self::Item {
+            entry,
+            danger: false,
+            shortcut: None,
+            run: Rc::new(run),
+        }
+    }
+}
+
+/// Finds the enabled item that prints `id`, in the menu or one submenu down.
+fn find_shortcut(items: &[MenuItem], id: ShortcutId) -> Option<&Run> {
+    fn direct(item: &MenuItem, id: ShortcutId) -> Option<&Run> {
+        match item {
+            MenuItem::Item {
+                entry,
+                shortcut: Some(shortcut),
+                run,
+                ..
+            } if *shortcut == id && !entry.disabled => Some(run),
+            _ => None,
+        }
+    }
+    items.iter().find_map(|item| match item {
+        MenuItem::Submenu { items, .. } => items.iter().find_map(|sub| direct(sub, id)),
+        other => direct(other, id),
+    })
+}
+
+/// Runs the item of `items` that prints `id`; `false` when none can run. Goes through the menu's
+/// own items, so the printed shortcut and the action stay one object and `disabled` holds.
+pub fn run_shortcut(items: &[MenuItem], id: ShortcutId, cx: &mut App) -> bool {
+    match find_shortcut(items, id) {
+        Some(run) => {
+            run(cx);
+            true
+        }
+        None => false,
+    }
+}
+
+#[derive(Default)]
+pub struct ContextMenu {
+    open: bool,
+    at: Point<Pixels>,
+    items: Vec<MenuItem>,
+    /// Runs on close when the invoking element is gone (a virtual row scrolled away).
+    restore_focus: Option<Restore>,
+    after_close: Vec<Later>,
+}
+
+impl ContextMenu {
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    pub fn position(&self) -> Point<Pixels> {
+        self.at
+    }
+
+    pub fn items(&self) -> &[MenuItem] {
+        &self.items
+    }
+
+    /// Opens at a point: a right click, or the corner of the button that opened it.
+    pub fn open_at(
+        &mut self,
+        at: Point<Pixels>,
+        items: Vec<MenuItem>,
+        restore_focus: Option<Restore>,
+        cx: &mut Context<Self>,
+    ) {
+        self.restore_focus = restore_focus;
+        self.items = items;
+        self.at = at;
+        self.open = true;
+        cx.notify();
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        self.open = false;
+        cx.notify();
+    }
+
+    /// The owner's fallback for returning focus, taken once.
+    pub fn take_restore_focus(&mut self) -> Option<Restore> {
+        self.restore_focus.take()
+    }
+
+    /// Runs `work` once the menu closed; at once when it is closed. For an item that moves focus
+    /// itself (inline rename): an open menu traps focus, and closing would take it back.
+    pub fn after_close(&mut self, work: impl FnOnce(&mut App) + 'static, cx: &mut Context<Self>) {
+        if self.open {
+            self.after_close.push(Box::new(work));
+        } else {
+            work(cx);
+        }
+    }
+
+    /// The menu calls this once its close has finished.
+    pub fn run_after_close(&mut self, cx: &mut Context<Self>) {
+        for work in std::mem::take(&mut self.after_close) {
+            work(cx);
+        }
+    }
+}
+
+/// The origin used before any pointer position is known.
+pub fn origin() -> Point<Pixels> {
+    point(px(0.0), px(0.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use gpui::{AppContext as _, TestAppContext};
+
+    use super::*;
+
+    fn with_shortcut(id: ShortcutId, disabled: bool, hit: Rc<Cell<u32>>) -> MenuItem {
+        MenuItem::Item {
+            entry: Entry {
+                disabled,
+                ..Entry::default()
+            },
+            danger: false,
+            shortcut: Some(id),
+            run: Rc::new(move |_| hit.set(hit.get() + 1)),
+        }
+    }
+
+    #[gpui::test]
+    fn a_shortcut_runs_an_enabled_item_one_submenu_down(cx: &mut TestAppContext) {
+        let id = ShortcutId::AppSettings;
+        let hit = Rc::new(Cell::new(0));
+        let items = vec![
+            with_shortcut(id, true, hit.clone()),
+            MenuItem::Submenu {
+                entry: Entry::default(),
+                items: vec![with_shortcut(id, false, hit.clone())],
+            },
+        ];
+        assert!(cx.update(|cx| run_shortcut(&items, id, cx)));
+        assert_eq!(hit.get(), 1);
+        let blocked = vec![with_shortcut(id, true, hit.clone())];
+        assert!(!cx.update(|cx| run_shortcut(&blocked, id, cx)));
+    }
+
+    #[gpui::test]
+    fn work_waits_for_the_close(cx: &mut TestAppContext) {
+        let menu = cx.new(|_| ContextMenu::default());
+        let ran = Rc::new(Cell::new(false));
+        menu.update(cx, |m, cx| m.open_at(origin(), Vec::new(), None, cx));
+        let flag = ran.clone();
+        menu.update(cx, |m, cx| m.after_close(move |_| flag.set(true), cx));
+        assert!(!ran.get());
+        menu.update(cx, |m, cx| {
+            m.close(cx);
+            m.run_after_close(cx);
+        });
+        assert!(ran.get());
+    }
+}
