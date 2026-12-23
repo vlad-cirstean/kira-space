@@ -193,6 +193,64 @@ impl Calendar {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DayChange {
+    WorkingDay,
+    Weekend,
+    WorkThisDay,
+    DayOff,
+}
+
+/// What a day's context menu offers: the stored lists it rewrites.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DayMenu {
+    pub change: DayChange,
+    pub off_days: Option<Vec<String>>,
+    pub work_weekend_days: Option<Vec<String>>,
+    /// Tasks start on the day being taken off: offer to move them.
+    pub confirm: bool,
+}
+
+/// `None` on Later and past days. A day off wins over a weekend, a weekend over a weekday.
+pub fn day_menu(
+    calendar: &Calendar,
+    settings: &AdeSettings,
+    today: &str,
+    day: i64,
+    starts: usize,
+) -> Option<DayMenu> {
+    if day == LATER || day < 0 {
+        return None;
+    }
+    let iso = offset_to_iso(today, day);
+    let without = |dates: &[String]| -> Vec<String> {
+        dates.iter().filter(|d| **d != iso).cloned().collect()
+    };
+    let menu = |change, off_days, work_weekend_days| DayMenu {
+        change,
+        off_days,
+        work_weekend_days,
+        confirm: change == DayChange::DayOff && starts > 0,
+    };
+    Some(if calendar.is_day_off(day) {
+        let off = without(&settings.off_days);
+        menu(DayChange::WorkingDay, Some(off), None)
+    } else if !calendar.is_weekend(day) {
+        // Past dates are dropped as a new one is stored.
+        let mut off: Vec<String> = without(&settings.off_days);
+        off.retain(|d| d.as_str() >= today);
+        off.push(iso.clone());
+        menu(DayChange::DayOff, Some(off), None)
+    } else if calendar.work_weekend.contains(&day) {
+        let work = without(&settings.work_weekend_days);
+        menu(DayChange::Weekend, None, Some(work))
+    } else {
+        let mut work = settings.work_weekend_days.clone();
+        work.push(iso.clone());
+        menu(DayChange::WorkThisDay, None, Some(work))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

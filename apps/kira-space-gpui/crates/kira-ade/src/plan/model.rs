@@ -9,8 +9,11 @@ use kira_ade_state::board::calendar::{LATER, iso_to_days};
 use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
 use kira_ade_state::board::needs::{NeedsInput, WaitKind, needs_you, status_kinds};
 use kira_ade_state::board::order::Entry;
+use kira_ade_state::board::order::is_work_kind;
 use kira_ade_state::board::tags::TagInput;
-use kira_ade_state::board::timeline::{Band, Timeline, TimelineInput, WINDOW_DAYS, build};
+use kira_ade_state::board::timeline::{
+    Band, HistoryItem, Timeline, TimelineInput, WINDOW_DAYS, build,
+};
 use kira_core::clock::Clock;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -50,6 +53,8 @@ pub(super) struct SpanLine {
 pub(super) struct HistoryLine {
     pub(super) task_id: String,
     pub(super) title: String,
+    pub(super) merged: bool,
+    pub(super) meta: String,
 }
 
 pub(super) struct BandModel {
@@ -60,6 +65,8 @@ pub(super) struct BandModel {
     pub(super) weekend: bool,
     pub(super) past: bool,
     pub(super) day_off: bool,
+    /// The work tasks that start on the day, what a day off would move.
+    pub(super) starts: Vec<String>,
     pub(super) cards: Vec<Card>,
     pub(super) spans: Vec<SpanLine>,
     pub(super) history: Vec<HistoryLine>,
@@ -268,6 +275,25 @@ impl Cards<'_> {
         })
     }
 
+    /// `Merged and archived · app · api`.
+    fn history_meta(&self, item: &HistoryItem, cx: &App) -> String {
+        let state = if item.merged_at.is_some() {
+            space::ADE_PLAN_VIEW_MERGED_ARCHIVED_STATUS
+        } else {
+            space::ADE_PANEL_ARCHIVED_LABEL
+        };
+        let repos: Vec<String> = item
+            .code_repo_ids
+            .iter()
+            .map(|id| repo_label(self.inputs.repos, id))
+            .collect();
+        let mut meta = t(cx, state, &[]);
+        if !repos.is_empty() {
+            meta = format!("{meta} · {}", repos.join(" · "));
+        }
+        meta
+    }
+
     fn band(&self, band: &Band, cx: &App) -> BandModel {
         let calendar = &self.timeline.calendar;
         let mut label = if band.key == LATER {
@@ -286,6 +312,15 @@ impl Cards<'_> {
             weekend: band.weekend,
             past: band.past,
             day_off: band.day_off,
+            starts: band
+                .task_ids
+                .iter()
+                .filter(|id| {
+                    let task = self.timeline.graph.by_task.get(id.as_str());
+                    task.is_some_and(|task| is_work_kind(&task.kind))
+                })
+                .cloned()
+                .collect(),
             cards: band
                 .task_ids
                 .iter()
@@ -307,6 +342,8 @@ impl Cards<'_> {
                 .map(|item| HistoryLine {
                     task_id: item.task_id.clone(),
                     title: item.title.clone(),
+                    merged: item.merged_at.is_some(),
+                    meta: self.history_meta(item, cx),
                 })
                 .collect(),
         }

@@ -1,10 +1,12 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
+mod day;
 mod drag;
 mod fold;
 mod model;
 mod row;
 
+use day::DayOff;
 use drag::{Dragged, PlanDrag};
 use fold::FoldToggle;
 
@@ -32,7 +34,7 @@ use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, ButtonSize, action_button, badge};
 use kira_ui::overlay::{ToastData, ToastKind, tooltip, tooltip_card};
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, ReposResult,
     SessionsResult,
@@ -40,7 +42,7 @@ use kira_wire::adewire::{
 use kira_wire::approvals::Item;
 use kira_wire::bridge;
 
-use self::model::{BandModel, Card, Inputs, PlanModel, more_label};
+use self::model::{BandModel, Card, HistoryLine, Inputs, PlanModel, more_label};
 use crate::text::{count, keyed};
 
 struct Queries {
@@ -82,6 +84,7 @@ pub(crate) struct PlanView {
     scroll: ScrollHandle,
     refresh: AsyncAction,
     drag: PlanDrag,
+    day_off: DayOff,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -109,6 +112,7 @@ impl PlanView {
             show_history: false,
             scroll: ScrollHandle::new(),
             drag: PlanDrag::default(),
+            day_off: DayOff::default(),
             refresh: AsyncAction::default(),
             _subscriptions: subscriptions,
         }
@@ -500,6 +504,40 @@ impl PlanView {
         mark("ade-card-head", head)
     }
 
+    fn history_row(&self, item: &HistoryLine, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let task_id = item.task_id.clone();
+        let glyph = if item.merged { "check" } else { "archive" };
+        let body = div()
+            .id(SharedString::from(format!("ade-history-{}", item.task_id)))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .px_2()
+            .cursor_pointer()
+            .text_color(colours::FG_SUBTLE.hsla())
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.selected = Some(task_id.clone());
+                cx.notify();
+            }))
+            .child(icon(glyph))
+            .child(mark(
+                "ade-history-title",
+                div()
+                    .flex_1()
+                    .truncate()
+                    .text_color(colours::FG.hsla())
+                    .child(text(item.title.clone())),
+            ))
+            .child(
+                div()
+                    .max_w(px(112.))
+                    .truncate()
+                    .child(text(item.meta.clone())),
+            );
+        mark("ade-history-row", body).data("task-id", item.task_id.clone())
+    }
+
     fn band(
         &self,
         band: &BandModel,
@@ -519,10 +557,7 @@ impl PlanView {
                 } else {
                     colours::FG_MUTED.hsla()
                 })
-                .child(mark(
-                    "ade-band-label",
-                    div().child(text(band.label.clone())),
-                ))
+                .child(self.band_label(band, cx))
                 .child(text(band.hours.clone())),
         );
         let spans: Vec<_> = band
@@ -546,17 +581,7 @@ impl PlanView {
         let history: Vec<_> = band
             .history
             .iter()
-            .map(|item| {
-                mark(
-                    "ade-history-row",
-                    div()
-                        .px_2()
-                        .truncate()
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(item.title.clone())),
-                )
-                .data("task-id", item.task_id.clone())
-            })
+            .map(|item| self.history_row(item, cx))
             .collect();
         let cards = self.band_cards(band, slot, cx);
         let body = div()
@@ -639,6 +664,7 @@ impl Render for PlanView {
             ),
         };
         let content = content
+            .children(self.day_off_dialog(cx))
             .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
             .on_drop(cx.listener(|this, dragged, _, cx| this.drop_task(dragged, cx)));
         let mut plan = mark("ade-plan", content).scroll(&self.scroll);
