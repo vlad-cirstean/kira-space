@@ -902,20 +902,21 @@
   },
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
-    "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "3d311d5236f532658667f436ef16167bc19f3227",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "7972accccb516f686e30f742281f400a245fdfae",
+    "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "1b4f6141da019157eff2a0f77b0c9638ccb54397",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "d8979b9a28f3de55730700309bd3d1952df12490",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
-    "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "f7bbe22f5789e89bd4041c9a07e2a4b0309e552a",
+    "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "56af7b08e359885c2544d12f95a63b63023a91f6",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "e4acafb9cd936793d1fe0288a4ead7575eb89dec",
-    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "b00cc4607aa9119031e25e8a6a98f8711cb9f33b",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "f2b9d7186222303f825fc35837b0fcb59dac9796",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "a990d9ce42659097381087b8aa795a349c319380",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "57f5213d9b526a0e660195392632c6d4d776c9e7",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "e0188425dcdf6b42226af6f659095dacbd17ffac",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "290fa191d23664b124b461bac7eb82b61829a5a7",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "b2b317ee1f0a82d5545942e9362b00841b581dd9",
+    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "1331d5470a54a673524cb685513a9e7f3f990e42",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "f6c6bdaaaf7b095894f102a3bddb839f1ddc0567",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8db10e9282c0d4494f10e41847ed81378da3bf97",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "96dd1671e469250c50104a1c88c1e5f0e376f476",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "99f626eca991c3fa9f11742cf9c487dc461a9d29",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
     "apps/kira-space/tests/contract/ade-adhoc.json": "1151d8c16fbafdf55e4b8dbf448ed563ba7396f2",
     "apps/kira-space/tests/contract/ade-agent-multi-worktree.json": "ba47e2183ba415ed02bbab225926ed5d33231282",
@@ -1800,5 +1801,72 @@
     "scripts/checks/specNeutral.ts": "d801eadb195c06a7644b874ed3d3fec4c5c69fa2",
     "scripts/checks/webTag.ts": "31418d09ff1ef2ee9138fce59c1a700ce411e153"
   },
-  "rows": []
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "3d311d5236f532658667f436ef16167bc19f3227",
+      "new": "1b4f6141da019157eff2a0f77b0c9638ccb54397",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "7972accccb516f686e30f742281f400a245fdfae",
+      "new": "d8979b9a28f3de55730700309bd3d1952df12490",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "f7bbe22f5789e89bd4041c9a07e2a4b0309e552a",
+      "new": "56af7b08e359885c2544d12f95a63b63023a91f6",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "b00cc4607aa9119031e25e8a6a98f8711cb9f33b",
+      "new": "1331d5470a54a673524cb685513a9e7f3f990e42",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs",
+      "old": "f2b9d7186222303f825fc35837b0fcb59dac9796",
+      "new": "f6c6bdaaaf7b095894f102a3bddb839f1ddc0567",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs",
+      "old": "a990d9ce42659097381087b8aa795a349c319380",
+      "new": "671c52e0f6c853b597aec0a127b9bcc48311266a",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "57f5213d9b526a0e660195392632c6d4d776c9e7",
+      "new": "8db10e9282c0d4494f10e41847ed81378da3bf97",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "e0188425dcdf6b42226af6f659095dacbd17ffac",
+      "new": "96dd1671e469250c50104a1c88c1e5f0e376f476",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "290fa191d23664b124b461bac7eb82b61829a5a7",
+      "new": "99f626eca991c3fa9f11742cf9c487dc461a9d29",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "b2b317ee1f0a82d5545942e9362b00841b581dd9",
+      "new": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": null,
+      "new": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
+      "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    }
+  ]
 }
