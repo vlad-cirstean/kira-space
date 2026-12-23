@@ -8,7 +8,8 @@ use regex::{Regex, RegexBuilder};
 
 use crate::store::CommitStore;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum SearchScope {
     #[default]
     Commits,

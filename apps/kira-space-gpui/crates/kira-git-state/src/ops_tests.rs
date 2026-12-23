@@ -373,3 +373,40 @@ fn a_remote_comes_only_from_a_remote_tracking_upstream() {
     );
     assert_eq!(remote_from_upstream_ref("refs/heads/main"), None);
 }
+
+#[gpui::test]
+async fn auto_stash_follows_the_repository_setting(cx: &mut TestAppContext) {
+    for setting in [false, true] {
+        let h = start(cx, |fake| {
+            fake.on(bridge::GIT_SERVICE_PREFLIGHT_CHECKOUT, |_| {
+                Ok(CheckoutPreflight {
+                    verdict: "blocked".into(),
+                    routes: vec!["autoStash".into()],
+                    ..CheckoutPreflight::default()
+                })
+            });
+        });
+        h.ops.update(cx, |ops, cx| {
+            ops.settings.update(cx, |settings, cx| {
+                let mut next = crate::repo_settings::default_repo_settings();
+                next.kira_space_checkout_auto_stash = setting;
+                settings.take(next, cx);
+            });
+            ops.run_checkout("feature".into(), CheckoutMode::Switch, cx)
+        });
+        cx.run_until_parked();
+        let asked = h
+            .ops
+            .read_with(cx, |ops, _| ops.pending_checkout().is_some());
+        assert_eq!(asked, !setting);
+        assert_eq!(count(&h.fake, "GitService.OpRun"), usize::from(setting));
+        if setting {
+            let calls = h.fake.calls();
+            let run = calls
+                .iter()
+                .find(|c| c.method == "GitService.OpRun")
+                .expect("the checkout");
+            assert_eq!(run.args[0]["params"]["op"]["autoStash"], true);
+        }
+    }
+}

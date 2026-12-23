@@ -1,6 +1,7 @@
 //! Commit graph layout: which lane and colour a row takes, and the edges between rows.
 
 mod display_order;
+pub mod geometry;
 mod lanes;
 mod layout_store;
 mod row_plan;

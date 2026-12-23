@@ -3,8 +3,10 @@
 // Declared ahead of their first use: Cargo denies an unused dependency.
 
 pub mod client;
+pub mod commit_detail;
 pub mod detail;
 pub mod diff;
+pub mod files;
 pub mod graph;
 pub mod graph_order;
 pub mod graph_stream;
@@ -19,6 +21,11 @@ pub mod repo_settings;
 pub mod review_ranges;
 mod scope;
 pub mod search;
+pub mod selection;
+pub mod stash;
 pub mod store;
+pub mod view_state;
+pub mod working;
+pub mod worktrees;
 pub use scope::Done;
 pub mod worktree;

@@ -62,7 +62,7 @@ impl RepoSettings {
         &self.settings
     }
 
-    fn take(&mut self, settings: RepoSettingsSnapshot, cx: &mut Context<Self>) {
+    pub(crate) fn take(&mut self, settings: RepoSettingsSnapshot, cx: &mut Context<Self>) {
         self.revision += 1;
         self.settings = settings;
         cx.notify();
