@@ -57,7 +57,7 @@ async function openLayerProbe(page: UiPage): Promise<{
   };
 }
 
-test('P848 — fast scroll mounts grid rows without compositor layers', async ({ relaunch }) => {
+test('P848 — fast scroll mounts grid rows without compositor layers @web', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
   const viewport = gridScroller(page);
@@ -118,7 +118,7 @@ async function restyledElements(page: UiPage, drive: () => Promise<void>): Promi
     .reduce((sum, e) => sum + (e.args?.elementCount ?? 0), 0);
 }
 
-test('P859 — sideways and diagonal scroll restyle the gutter, not the grid', async ({
+test('P859 — sideways and diagonal scroll restyle the gutter, not the grid @web', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });

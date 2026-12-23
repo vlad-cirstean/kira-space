@@ -62,7 +62,7 @@ test('pasting an empty last field stages NULL and sends the contract ops', async
   expect(await cellText(page, 2, 'name')).toBe('NULL');
   const insertInputs = page
     .locator('[data-testid="grid-row-insert"]')
-    .locator('[data-testid="grid-cell-insert"] input');
+    .locator('[data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]');
   await expect(insertInputs.nth(0)).toHaveValue('3');
   await expect(insertInputs.nth(2)).toHaveValue('');
 

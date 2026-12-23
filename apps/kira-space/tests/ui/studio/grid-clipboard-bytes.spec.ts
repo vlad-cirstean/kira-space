@@ -85,10 +85,7 @@ test('hostile cells copy as the contract bytes in every format', async ({
   await gutterCell(page, last).click({ modifiers: ['Shift'] });
 
   await clipboardReset(page, browserName);
-  await page
-    .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')
-    .first()
-    .evaluate((el) => (el as HTMLElement).focus());
+  await page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first().focus();
   await page.keyboard.press(await primaryChord(page, 'c'));
   expect(await clipboardRead(page, browserName)).toBe(TSV);
 

@@ -4,7 +4,7 @@ import {
   portSnapshots as kafkaPorts,
 } from '../../ipc/kafka/kafka.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { clipboard, expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectFirst } from './support/connect';
@@ -76,9 +76,7 @@ test('a tombstone shows a null marker and copies as JSON null; repeated headers 
     await expect.poll(async () => lastClipboardWrite(page)).not.toBe('');
     const copied = JSON.parse(await lastClipboardWrite(page));
     expect(copied).toEqual(expectedCopy(row));
-    await page.evaluate(() => {
-      (window as unknown as { __clipboard: string[] }).__clipboard = [];
-    });
+    await clipboard.write(page, '');
   }
 
   await rows.nth(0).click({ button: 'right' });

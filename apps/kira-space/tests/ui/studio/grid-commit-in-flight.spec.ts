@@ -134,7 +134,11 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   await page.keyboard.press('ControlOrMeta+Enter');
 
-  await settle(page, 'REASON?', 300);
+  await settle(
+    page,
+    'nothing may happen: a second commit would have to start within this window',
+    300,
+  );
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   expect(await gridCell(page, 1, 'name').getAttribute('class')).not.toMatch(/pending-edit/);
   await expect(gridCell(page, 0, 'name')).toHaveText('committed value', { timeout: 15_000 });

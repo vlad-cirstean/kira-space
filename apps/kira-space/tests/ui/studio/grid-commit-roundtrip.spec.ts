@@ -139,7 +139,7 @@ test('a typed change set sends the contract ops; a refusal keeps it staged', asy
 
   await page.click('[data-testid="toolbar-add-row"]');
   const insertInputs = page.locator(
-    '[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] input',
+    '[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
   );
   await insertInputs.nth(0).fill('5');
   await insertInputs.nth(1).fill('ins');

@@ -118,7 +118,9 @@ async function stageEdit(page: UiPage): Promise<void> {
 async function stageInsert(page: UiPage): Promise<void> {
   await page.click('[data-testid="toolbar-add-row"]');
   await page
-    .locator('[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] input')
+    .locator(
+      '[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
+    )
     .nth(2)
     .fill('serial');
 }

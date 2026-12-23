@@ -2,6 +2,7 @@ import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ObjectMeta } from '@shared/domain/tree';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import {
   clipboard,
@@ -462,17 +463,18 @@ const PORT: PortSnapshot[] = [
 
 async function menuItemIds(page: UiPage): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
-  return menu
+  const items = await menu
     .locator(
       '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
     )
-    .evaluateAll((els) =>
-      els.map((el) =>
-        el.getAttribute('data-slot') === 'dropdown-menu-separator'
-          ? '--separator--'
-          : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
-      ),
-    );
+    .all();
+  return Promise.all(
+    items.map(async (el) =>
+      (await el.getAttribute('data-slot')) === 'dropdown-menu-separator'
+        ? '--separator--'
+        : ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
+    ),
+  );
 }
 
 // v6 anchors a drag at the cell under the first pointer move; Playwright teleports the pointer, so
@@ -524,7 +526,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardShim(page);
 
-  const isMac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
+  const isMac = await isMacUserAgent(page);
   const DUPLICATE_KEY = isMac ? 'Meta+d' : 'Control+d';
   const COPY_KEY = isMac ? 'Meta+c' : 'Control+c';
   const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
@@ -599,7 +601,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   // No fixture row has a NULL name, so 0 matching rows proves the clause is IS NULL, not = ''.
   await rightClick(gridCell(page, 0, 'name'));
   await page.click('[data-testid="menu-item-filter-by-value"]');
-  await expect(page.locator('.no-rows')).toBeVisible({ timeout: 10_000 });
+  await expect(
+    page.locator('[data-testid="grid-no-rows"], [data-testid="grid-no-matching-rows"]'),
+  ).toBeVisible({ timeout: 10_000 });
 
   await page.fill('[data-testid="filter-where-input"]', '');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
@@ -674,7 +678,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.click('[data-testid="menu-item-duplicate-row"]');
   const insertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(insertRow).toHaveCount(1);
-  const insertInputs = insertRow.locator('[data-testid="grid-cell-insert"] input');
+  const insertInputs = insertRow.locator(
+    '[data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
+  );
   await expect(insertInputs.nth(0)).toHaveValue(''); // tenant_id (PK) left blank
   await expect(insertInputs.nth(1)).toHaveValue(''); // entity_id (PK) left blank
   await expect(insertInputs.nth(2)).toHaveValue('tenant 1 / entity 1'); // name copied
@@ -759,7 +765,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(await cellText(page, 2, 'name')).toBe('edited last row');
   const pastedInsertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(pastedInsertRow).toHaveCount(1);
-  const pastedInsertInputs = pastedInsertRow.locator('[data-testid="grid-cell-insert"] input');
+  const pastedInsertInputs = pastedInsertRow.locator(
+    '[data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
+  );
   await expect(pastedInsertInputs.nth(0)).toHaveValue('3');
   await expect(pastedInsertInputs.nth(1)).toHaveValue('3');
   await expect(pastedInsertInputs.nth(2)).toHaveValue('brand new row');

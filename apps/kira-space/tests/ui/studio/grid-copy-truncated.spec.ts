@@ -1,3 +1,4 @@
+import { recordClipboard } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import {
@@ -51,9 +52,7 @@ const CONTROL: ControlSnapshot[] = [
 test('copying a truncated cell announces the truncation', async ({ relaunch }) => {
   test.setTimeout(120_000);
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-  await page.evaluate(() => {
-    navigator.clipboard.writeText = () => Promise.resolve();
-  });
+  await recordClipboard(page);
   await connectAndExpand(page, 'Truncated DB', 'green');
   await (await findRow(page, NULLS_PATH)).dblclick();
   const live = page.locator('[data-testid="app-live-region"]');
@@ -61,13 +60,13 @@ test('copying a truncated cell announces the truncation', async ({ relaunch }) =
   const grid = page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first();
 
   await gridCell(page, 3, 'big_text').click();
-  await grid.evaluate((el) => (el as HTMLElement).focus());
+  await grid.focus();
   await page.keyboard.press(chord);
   await expect(live).toContainText('64 kilobytes');
   await expect(live).toContainText('1 of these cells');
 
   await gridCell(page, 0, 'label').click();
-  await grid.evaluate((el) => (el as HTMLElement).focus());
+  await grid.focus();
   await page.keyboard.press(chord);
   await expect(live).toHaveText('Copied selection');
 });
