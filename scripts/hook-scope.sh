@@ -41,7 +41,8 @@ typecheck_targets() {
 # A crate is named after its directory. The sidecar's Go side counts as its client, kira-backend,
 # whose tests run against it.
 rust_targets() {
-  if any "$1" '^apps/kira-space-gpui/[^/]+\.(toml|lock)$'; then
+  # A vendored crate is a patched dependency of the app's crates.
+  if any "$1" '^apps/kira-space-gpui/([^/]+\.(toml|lock)$|vendor/)'; then
     echo all
     return 0
   fi
@@ -62,6 +63,9 @@ rust_targets() {
     # Read at build time.
     if any "$1" '^packages/theme/src/i18n/en\.json$'; then
       echo kira-i18n
+    fi
+    if any "$1" '^packages/theme/src/tokens\.css$'; then
+      echo kira-ui
     fi
   } | sort -u
 }

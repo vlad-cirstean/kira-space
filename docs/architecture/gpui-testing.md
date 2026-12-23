@@ -125,13 +125,16 @@ a spec reads that name.
 |---|---|
 | `data-state` (filter checkbox: `on`, `off`, `partial`) | native `checked`: `true`, `false`, `mixed` |
 | `aria-valuenow` | native `value` |
-| `aria-pressed`, `aria-current`, `aria-busy`, `aria-invalid` | `data-pressed`, `data-current`, `data-busy`, `data-invalid` (`"true"`/`"false"`) |
+| `aria-current`, `aria-busy` | `data-current`, `data-busy` (`"true"`/`"false"`) |
+| `aria-pressed` | native `checked` of a `button`; the driver names it `aria-pressed` |
+| `aria-invalid` | `data-invalid="true"`; the driver names it `aria-invalid` |
+| `placeholder` | native `placeholder`; the driver names it `placeholder` |
 | `aria-describedby`, `aria-activedescendant` | `data-describedby`, `data-activedescendant`: the test id of the mark named |
 | `aria-haspopup` | `data-haspopup`: `menu`, `dialog`, `listbox` |
 | `aria-level` (not a heading) | `data-level`; a heading is role `heading` with its level |
 | `aria-posinset`, `aria-setsize`, `aria-rowcount`, `aria-valuemin` | `data-posinset`, `data-setsize`, `data-rowcount`, `data-valuemin` |
 | `aria-keyshortcuts` | `data-keyshortcuts` |
-| `placeholder`, `type`, `readonly`, `tabindex`, `src`, `alt`, `width` | `data-placeholder`, `data-type`, `data-readonly`, `data-tabindex`, `data-src`, `data-alt`, `data-width` |
+| `type`, `readonly`, `tabindex`, `src`, `alt`, `width` | `data-type`, `data-readonly`, `data-tabindex`, `data-src`, `data-alt`, `data-width` |
 
 ## Widget gallery and shared widget specs
 
