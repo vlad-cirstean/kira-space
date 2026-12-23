@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::needs::{WaitKind, WaitTone};
@@ -65,6 +65,7 @@ pub(crate) struct PlanView {
     unfolded: HashSet<String>,
     show_all: bool,
     show_history: bool,
+    scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -90,6 +91,7 @@ impl PlanView {
             unfolded: HashSet::new(),
             show_all: false,
             show_history: false,
+            scroll: ScrollHandle::new(),
             _subscriptions: subscriptions,
         }
     }
@@ -352,7 +354,7 @@ impl PlanView {
             .children(fold);
         let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
         if selected {
-            card_mark = card_mark.data("selected", "true");
+            card_mark = card_mark.data("selected", "true").data("current", "true");
         }
         mark("ade-task", card_mark).data("task-id", task_id)
     }
@@ -464,7 +466,9 @@ impl Render for PlanView {
                     div()
                         .id("ade-plan-scroll")
                         .flex_1()
+                        .min_h_0()
                         .overflow_y_scroll()
+                        .track_scroll(&self.scroll)
                         .flex()
                         .flex_col()
                         .px_2()
@@ -485,6 +489,6 @@ impl Render for PlanView {
                     .child(text(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))),
             ),
         };
-        mark("ade-plan", content)
+        mark("ade-plan", content).scroll(&self.scroll)
     }
 }
