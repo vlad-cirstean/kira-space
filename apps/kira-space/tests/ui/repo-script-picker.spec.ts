@@ -76,12 +76,12 @@ test('contract: the picker lists normal scripts only, grouped by collection', as
   const select = page.locator(t('repo-prepare-run-script'));
   const normal = list().scripts.filter((s) => s.kind === 'script');
   expect(normal.length).toBeGreaterThan(0);
-  await expect(select.locator('option')).toHaveText(['None', ...normal.map((s) => s.name)]);
-  await expect(select.locator('optgroup')).toHaveAttribute(
+  await expect(select.getByRole('option')).toHaveText(['None', ...normal.map((s) => s.name)]);
+  await expect(select.getByRole('group', { includeHidden: true })).toHaveAttribute(
     'label',
     normal.find((s) => s.collection)?.collection ?? '',
   );
-  await expect(select.locator('option', { hasText: 'Review' })).toHaveCount(0);
+  await expect(select.getByRole('option').filter({ hasText: 'Review' })).toHaveCount(0);
 });
 
 test('contract: picking a script writes prepare_run', async ({ relaunch }) => {

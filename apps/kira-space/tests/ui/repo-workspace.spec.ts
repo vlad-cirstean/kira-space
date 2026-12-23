@@ -102,7 +102,7 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
   // view-strip.
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(repoRowById(page, REPO.id)).toHaveClass(/active/);
+  await expect(repoRowById(page, REPO.id)).toHaveAttribute('aria-selected', 'true');
 
   await expect(repoTab(page)).toHaveCount(1);
   const graphTab = repoTab(page, 'repo-graph');
@@ -355,7 +355,7 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
     .locator(`[data-testid="repo-diff-editor"] .editor.original ${part('editor-lines')}`)
     .click();
   await page.keyboard.press('ArrowDown');
-  await settle(page, 'REASON?', 500); // bounded negative window, 3x the debounce
+  await settle(page, 'no blame request may follow; spans 3x the debounce', 500);
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(sent);
 });
 
@@ -451,7 +451,7 @@ test('a repo workspace: a deleted file diff shows its old text with no blame', a
   await lines.click();
   await cursorToLine2(page);
 
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'no signal says a deleted file is never blamed; spans 3x the debounce', 500);
   expect(await gitStreamRequests(page)).toContain('file.read'); // the mock was live
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(0);
   await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
@@ -528,7 +528,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   await expect(flatDuplicateRow).toHaveCount(0);
 
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(linkedRow).toHaveClass(/active/);
+  await expect(linkedRow).toHaveAttribute('aria-selected', 'true');
   await expect(repoTab(page, 'repo-graph')).toHaveCount(1);
 
   await repoRowById(page, REPO.id).locator('[data-testid="repo-row-expand"]').click();
@@ -862,7 +862,7 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   await assertCentred(repoTab(page, 'repo-file'));
 });
 
-test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', async ({
+test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) @web', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
@@ -990,7 +990,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
 
     await page.locator('[data-testid="search-toggle-button"]').click();
     // The testid lands on the search input's root `<div>`; the `<input>` is nested inside.
-    const searchInput = page.locator('[data-testid="search-input"] input');
+    const searchInput = page.locator('[data-testid="search-input"]').getByRole('combobox');
     await expect(searchInput).toBeVisible();
     await searchInput.fill('F2');
     await expect(page.locator('[data-testid="search-count"]')).toBeVisible();
@@ -1000,7 +1000,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     const targetRow = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="2"]`);
     await expect(targetRow).toContainText('feature-newer F2');
     await expect(targetRow).toBeVisible();
-    await expect(targetRow).toHaveClass(/kira-row-selected/);
+    await expect(targetRow).toHaveAttribute('aria-selected', 'true');
   });
 
   test('a lookaround regex search runs the history scan and lists its body hit', async ({
@@ -1029,7 +1029,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
 
     await page.locator('[data-testid="search-toggle-button"]').click();
     await page.locator('[data-testid="search-toggle-regex"]').click();
-    await page.locator('[data-testid="search-input"] input').fill('F(?=2)');
+    await page.locator('[data-testid="search-input"]').getByRole('combobox').fill('F(?=2)');
     await page.locator('[data-testid="search-body-button"]').click();
 
     await expect(page.locator('[data-testid="search-results"]')).toContainText('body hit');
@@ -1057,7 +1057,7 @@ test('tab strip: drag reorders file tabs; the pinned graph tab never moves (P137
 
   const row = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(row).toHaveCount(2);
-  const rowOrder = () => row.evaluateAll((els) => els.map((el) => el.textContent?.trim() ?? ''));
+  const rowOrder = async () => (await row.allTextContents()).map((text) => text.trim());
   await expect
     .poll(rowOrder)
     .toEqual([expect.stringContaining('a.ts'), expect.stringContaining('b.ts')]);
