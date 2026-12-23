@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Styled as _, Subscription, Task, Window, div, px,
+    KeyDownEvent, ParentElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_grid::{Pos, Selection};
@@ -15,6 +15,7 @@ use kira_i18n::messages::catalog::studio;
 use kira_studio::search::{Query, Scan};
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
+use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 
 use super::DataView;
@@ -29,7 +30,7 @@ pub(crate) struct Find {
     /// Index into the scan's matches.
     current: usize,
     error: Option<String>,
-    task: Option<Task<()>>,
+    task: Option<Interval>,
 }
 
 impl Find {
@@ -116,25 +117,16 @@ impl DataView {
             }
         };
         self.find.scan = Some(scan.clone());
-        self.find.task = Some(cx.spawn(async move |this, cx| {
-            loop {
-                let done = this.update(cx, |view, cx| {
-                    view.scan_step(&scan);
-                    let done = scan.borrow().done;
-                    if done {
-                        view.redraw(true, cx);
-                        view.go_to_match(cx);
-                    }
-                    cx.notify();
-                    done
-                });
-                if !matches!(done, Ok(false)) {
-                    break;
-                }
-                // A frame draws between chunks.
-                let pause = Duration::from_millis(1);
-                cx.background_executor().timer(pause).await;
+        // One chunk a tick, so a frame draws between chunks.
+        let pause = Duration::from_millis(1);
+        self.find.task = Some(Interval::new(pause, cx, move |view, cx| {
+            view.scan_step(&scan);
+            if scan.borrow().done {
+                view.find.task = None;
+                view.redraw(true, cx);
+                view.go_to_match(cx);
             }
+            cx.notify();
         }));
         cx.notify();
     }

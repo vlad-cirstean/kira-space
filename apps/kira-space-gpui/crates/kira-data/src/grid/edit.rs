@@ -1,5 +1,7 @@
 //! Staging, the in-cell editor, paste and the commit with its conflict and lost-reply paths.
 
+use std::rc::Rc;
+
 use gpui::{
     AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
@@ -13,7 +15,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Scope};
 use kira_studio::engine::EngineError;
-use kira_studio::pending::{PasteTarget, Verdict};
+use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
 use kira_wire::model::MutationRowOp;
 
@@ -168,10 +170,7 @@ impl DataView {
         }
         let at_display = row;
         let row = self.data_row(row);
-        let Some(rows) = self.rows.clone() else {
-            return;
-        };
-        let Some(&source) = self.order().get(column) else {
+        let Some((rows, source)) = self.source_column(column) else {
             return;
         };
         let described = &rows.page().columns[source];
@@ -238,12 +237,14 @@ impl DataView {
         self.redraw(true, cx);
     }
 
+    /// The loaded rows and the page column drawn at `column`.
+    fn source_column(&self, column: usize) -> Option<(Rc<RowIndex>, usize)> {
+        Some((self.rows.clone()?, *self.order().get(column)?))
+    }
+
     /// Stages NULL in a cell, or says why the column refuses it.
     pub(super) fn set_null(&mut self, row: usize, column: usize, cx: &mut Context<Self>) {
-        let Some(rows) = self.rows.clone() else {
-            return;
-        };
-        let Some(&source) = self.order().get(column) else {
+        let Some((rows, source)) = self.source_column(column) else {
             return;
         };
         let described = &rows.page().columns[source];

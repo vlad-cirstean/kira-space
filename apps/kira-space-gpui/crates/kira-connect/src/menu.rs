@@ -13,6 +13,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
+use kira_studio::path::decode;
 use kira_studio::tree::{Tree, TreeRow, group_parent};
 use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
 use kira_wire::model::ConnectionSummary;
@@ -155,31 +156,6 @@ fn qualified_name(path: &str) -> String {
         .map(|(_, name)| decode(name))
         .collect::<Vec<_>>()
         .join(".")
-}
-
-/// `decodeURIComponent` of a path segment's name.
-fn decode(name: &str) -> String {
-    let bytes = name.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while at < bytes.len() {
-        let hex = (bytes[at] == b'%')
-            .then(|| bytes.get(at + 1..at + 3))
-            .flatten()
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u8::from_str_radix(h, 16).ok());
-        match hex {
-            Some(byte) => {
-                out.push(byte);
-                at += 3;
-            }
-            None => {
-                out.push(bytes[at]);
-                at += 1;
-            }
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 fn copy_name(row: &TreeRow, qualified: bool, cx: &App) -> Vec<MenuItem> {

@@ -14,10 +14,8 @@ mod tools;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
-};
+use gpui::prelude::*;
+use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::settings::SettingsStore;

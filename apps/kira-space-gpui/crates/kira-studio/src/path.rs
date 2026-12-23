@@ -19,7 +19,8 @@ pub fn parents(path: &str) -> Vec<String> {
     names
 }
 
-fn decode(name: &str) -> String {
+/// `decodeURIComponent` of a segment's name.
+pub fn decode(name: &str) -> String {
     let bytes = name.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;
