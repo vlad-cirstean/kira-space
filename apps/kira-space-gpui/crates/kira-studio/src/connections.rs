@@ -2,15 +2,38 @@
 
 use std::collections::HashMap;
 
-use kira_wire::model::ConnectionState;
+use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
+use kira_backend::CallError;
+use kira_core::stores::Shared;
+use kira_query::{client, hub};
+use kira_wire::bridge::{
+    CONNECTIONS_SERVICE_CONNECT, CONNECTIONS_SERVICE_DELETE, CONNECTIONS_SERVICE_DISCONNECT,
+    CONNECTIONS_SERVICE_DUPLICATE, CONNECTIONS_SERVICE_LIST, CONNECTIONS_SERVICE_SECRETS_STATUS,
+    CONNECTIONS_SERVICE_STATES, ConnectionsIdArgs, SecretStorageStatus,
+};
+use kira_wire::channels::{CONNECTION_STATE, CONNECTIONS_CHANGED};
+use kira_wire::model::{ConnectionState, ConnectionSummary};
 
-/// Live state of each connection, fed by the connect path. Held in one entity for the app.
-#[derive(Debug, Default)]
+/// Records and live state of each connection. Held in one entity for the app.
+#[derive(Default)]
 pub struct Connections {
+    records: Vec<ConnectionSummary>,
     states: HashMap<String, ConnectionState>,
+    secret_storage: Option<SecretStorageStatus>,
+    followed: Vec<Subscription>,
 }
 
 impl Connections {
+    /// The app's store, made on first use.
+    pub fn shared(cx: &mut App) -> Entity<Self> {
+        if let Some(held) = Shared::<Self>::try_get(cx) {
+            return held;
+        }
+        let entity = cx.new(|_| Self::default());
+        Shared::install(entity.clone(), cx);
+        entity
+    }
+
     pub fn state(&self, connection_id: &str) -> Option<&ConnectionState> {
         self.states.get(connection_id)
     }
@@ -21,7 +44,146 @@ impl Connections {
             .map_or("disconnected", |state| &state.status)
     }
 
+    /// A capability the live connection reports.
+    pub fn has_cap(&self, connection_id: &str, cap: &str) -> bool {
+        self.state(connection_id)
+            .is_some_and(|state| state.caps[cap] == true)
+    }
+
     pub fn apply(&mut self, state: ConnectionState) {
         self.states.insert(state.connection_id.clone(), state);
     }
+
+    pub fn records(&self) -> &[ConnectionSummary] {
+        &self.records
+    }
+
+    pub fn record(&self, id: &str) -> Option<&ConnectionSummary> {
+        self.records.iter().find(|r| r.id == id)
+    }
+
+    pub fn secret_storage(&self) -> Option<&SecretStorageStatus> {
+        self.secret_storage.as_ref()
+    }
+
+    /// Upsert, never push: the change event and the call's own answer race.
+    pub fn upsert(&mut self, record: ConnectionSummary, cx: &mut Context<Self>) {
+        match self.records.iter_mut().find(|r| r.id == record.id) {
+            Some(held) => *held = record,
+            None => self.records.push(record),
+        }
+        cx.notify();
+    }
+
+    /// Reads the list, the states and the secret storage once, then follows their events.
+    pub fn hydrate(&mut self, cx: &mut Context<Self>) -> Task<Result<(), CallError>> {
+        let records = client::call(CONNECTIONS_SERVICE_LIST, [], cx);
+        let states = client::call(CONNECTIONS_SERVICE_STATES, [], cx);
+        let storage = client::call(CONNECTIONS_SERVICE_SECRETS_STATUS, [], cx);
+        self.follow(cx);
+        cx.spawn(async move |this, cx| {
+            let records = records.wait().await?;
+            let states = states.wait().await?;
+            let storage = storage.wait().await?;
+            this.update(cx, |this, cx| {
+                this.records = records;
+                for state in states {
+                    this.apply(state);
+                }
+                this.secret_storage = Some(storage);
+                cx.notify();
+            })
+            .ok();
+            Ok(())
+        })
+    }
+
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        if !self.followed.is_empty() {
+            return;
+        }
+        let store = cx.entity().downgrade();
+        let states = store.clone();
+        self.followed = vec![
+            hub::subscribe(CONNECTION_STATE, cx, move |push, cx| {
+                if let Ok(state) = push.payload {
+                    states
+                        .update(cx, |this, cx| {
+                            this.apply(state);
+                            cx.notify();
+                        })
+                        .ok();
+                }
+            }),
+            hub::subscribe(CONNECTIONS_CHANGED, cx, move |push, cx| {
+                if let Ok(records) = push.payload {
+                    store
+                        .update(cx, |this, cx| {
+                            this.records = records;
+                            cx.notify();
+                        })
+                        .ok();
+                }
+            }),
+        ];
+    }
+
+    pub fn connect(&mut self, id: &str, cx: &mut Context<Self>) -> Task<Result<(), CallError>> {
+        self.set_state_by(CONNECTIONS_SERVICE_CONNECT, id, cx)
+    }
+
+    pub fn disconnect(&mut self, id: &str, cx: &mut Context<Self>) -> Task<Result<(), CallError>> {
+        self.set_state_by(CONNECTIONS_SERVICE_DISCONNECT, id, cx)
+    }
+
+    fn set_state_by(
+        &mut self,
+        method: kira_wire::Method<(ConnectionsIdArgs,), ConnectionState>,
+        id: &str,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<(), CallError>> {
+        let call = client::call(method, (id_args(id),), cx);
+        cx.spawn(async move |this, cx| {
+            let state = call.wait().await?;
+            this.update(cx, |this, cx| {
+                this.apply(state);
+                cx.notify();
+            })
+            .ok();
+            Ok(())
+        })
+    }
+
+    pub fn duplicate(
+        &mut self,
+        id: &str,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<ConnectionSummary, CallError>> {
+        let call = client::call(CONNECTIONS_SERVICE_DUPLICATE, (id_args(id),), cx);
+        cx.spawn(async move |this, cx| {
+            let created = call.wait().await?;
+            this.update(cx, |this, cx| this.upsert(created.clone(), cx))
+                .ok();
+            Ok(created)
+        })
+    }
+
+    pub fn delete(&mut self, id: &str, cx: &mut Context<Self>) -> Task<Result<(), CallError>> {
+        let call = client::call(CONNECTIONS_SERVICE_DELETE, (id_args(id),), cx);
+        let id = id.to_owned();
+        cx.spawn(async move |this, cx| {
+            call.wait().await?;
+            this.update(cx, |this, cx| {
+                this.records.retain(|r| r.id != id);
+                this.states.remove(&id);
+                cx.notify();
+            })
+            .ok();
+            Ok(())
+        })
+    }
+}
+
+fn id_args(id: &str) -> ConnectionsIdArgs {
+    ConnectionsIdArgs { id: id.to_owned() }
 }
