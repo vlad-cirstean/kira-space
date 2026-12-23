@@ -139,5 +139,6 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Code editor and diff (GPUI) | `apps/kira-space-gpui/crates/kira-editor` | - | Any code field or diff: `Editor`, `DiffView`; a language plugs in `CompletionSource`, `HoverSource`, `Diagnostics`, `Formatter` |
 | Terminal screen (GPUI) | `apps/kira-space-gpui/crates/kira-terminal` | - | Any terminal surface: `TerminalView::new(tab_id)`; process state stays in the terminals store |
 | File tab buffers (GPUI) | `apps/kira-space-gpui/crates/kira-core` | - | An editor tab with unsaved edits, or state to drop when its tab closes: `FileBuffers::set_dirty` and `FileDropped`; never a second dirty set |
+| Context menu at a point (GPUI) | `apps/kira-space-gpui/crates/kira-core` | - | A right-click menu from a view: `view::overlays::open_menu(window, at, items, cx)`; never a hand-written registry lookup and `open_at` |
 | Connections, data port, pages and reconnect gate (GPUI) | `apps/kira-space-gpui/crates/kira-studio` | - | Any connection view: `Connections`, `Engine`, `PageStore`, `ConnectionGate` |
 | ADE session list and running agents (GPUI) | `apps/kira-space-gpui/crates/kira-ade-state` | - | A screen outside the ADE that shows sessions or agents: `sessions::query`, `agents::summary` |

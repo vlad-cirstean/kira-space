@@ -5,13 +5,13 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Entity, Global, WindowId};
+use gpui::{App, AppContext as _, Entity, Global, Pixels, Point, Window, WindowId};
 
 use super::layers::LayerStack;
 use super::palette::Palette;
 use super::toasts::Toasts;
 use crate::dialogs::confirm::ConfirmDialog;
-use crate::dialogs::context_menu::ContextMenu;
+use crate::dialogs::context_menu::{ContextMenu, MenuItem};
 use crate::update::UpdateDialog;
 
 /// One window's overlay models. Needs the `Persisted` global: the palette reads its recents.
@@ -65,6 +65,18 @@ impl OverlayRegistry {
 
     pub fn of(window: WindowId, cx: &App) -> Option<WindowOverlays> {
         cx.global::<Self>().0.borrow().get(&window).cloned()
+    }
+}
+
+/// Opens the context menu of `window` at `at`; an empty menu does not open.
+pub fn open_menu(window: &Window, at: Point<Pixels>, items: Vec<MenuItem>, cx: &mut App) {
+    if items.is_empty() {
+        return;
+    }
+    if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
+        overlays
+            .menu
+            .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
     }
 }
 
