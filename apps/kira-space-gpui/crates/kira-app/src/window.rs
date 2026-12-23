@@ -375,8 +375,8 @@ impl Shell {
         };
         let state = window_boot.read(cx);
         if let Some(identity) = state.identity() {
-            // M11: the role is known before tabs load; a window registered later is told by
-            // the next change of the boot.
+            // The role is known before tabs load; a window registered later is told by the
+            // next change of the boot.
             Registry::set_role(&self.key, identity.role, cx);
         }
         let state = window_boot.read(cx);

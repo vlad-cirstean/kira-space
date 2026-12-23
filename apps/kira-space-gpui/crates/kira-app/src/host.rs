@@ -139,12 +139,12 @@ fn image_format(path: &std::path::Path) -> Option<ImageFormat> {
 }
 
 macro_rules! unavailable {
-    ($($name:ident($args:ident) -> $result:ident, $owner:literal;)*) => {
+    ($($name:ident($args:ident) -> $result:ident;)*) => {
         $(
             fn $name(&self, _: $args) -> HostResult<$result> {
                 Err(error_of(
                     codes::UNAVAILABLE,
-                    &concat!(stringify!($name), " is built in ", $owner),
+                    &concat!(stringify!($name), " is not available in this build"),
                 ))
             }
         )*
@@ -273,10 +273,10 @@ impl HostCalls for Host {
     }
 
     unavailable! {
-        shortcut_register(ShortcutArgs) -> Empty, "P963";
-        shortcut_unregister(ShortcutArgs) -> Empty, "P963";
-        notify_show(Notification) -> Empty, "P963";
-        notify_clear(NotifyClearArgs) -> Empty, "P963";
+        shortcut_register(ShortcutArgs) -> Empty;
+        shortcut_unregister(ShortcutArgs) -> Empty;
+        notify_show(Notification) -> Empty;
+        notify_clear(NotifyClearArgs) -> Empty;
     }
 
     fn app_exit(&self, _: Empty) -> HostResult<Empty> {

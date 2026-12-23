@@ -219,7 +219,6 @@ impl TerminalView {
         Frame { rows, cursor }
     }
 
-    /// The viewport cell under a window position, clamped to the grid, and the half that was hit.
     /// The locked term with the grid point and cell side under `position`.
     fn locked_cell(
         &self,
@@ -235,6 +234,7 @@ impl TerminalView {
         (term, at, side)
     }
 
+    /// The viewport cell under a window position, clamped to the grid, and the half that was hit.
     fn cell_at(&self, position: Point<Pixels>) -> (usize, usize, Side) {
         let x = f32::from(position.x - self.origin.x) / f32::from(self.cell.0);
         let y = f32::from(position.y - self.origin.y) / f32::from(self.cell.1);
