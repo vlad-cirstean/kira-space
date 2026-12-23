@@ -647,7 +647,7 @@ its own header when it ends, then a summary with duration and result. Every memb
 non-zero exit.
 
 A member whose inputs are unchanged since its last green run is skipped, with a printed line. A stamp is a hash of the
-tracked and untracked-unignored files the member can read, its command and the installed packages; it lives in
+tracked and untracked-unignored files the member can read, its command and the install (lockfile, Bun version); it lives in
 `<git common dir>/kira-lint-stamps/`, shared by every worktree, and is written after a green run only when the run left the inputs unchanged. A red member keeps its old
 stamp. `lint:all:full`, `--full`, `KIRA_LINT_FULL=1` and any `CI` run every member and write no stamps. Heavy batches
 (H1 to H6), the chapter close and the chapter's pre-push use the full mode. The pre-push hook calls the members itself,
