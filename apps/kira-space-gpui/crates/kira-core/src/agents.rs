@@ -178,21 +178,25 @@ pub fn reduce_agent_activity(
 /// Running agent sessions and their activity. The backend is the only writer.
 #[derive(Default)]
 pub struct AgentSessions {
-    pub sessions: Vec<AgentSessionWire>,
+    sessions: Option<Hydrated<AgentSessionsEvent>>,
     /// By terminal id. Only events add an entry; a session list prunes it.
     activity: BTreeMap<String, AgentActivity>,
-    /// A session list pushed since the snapshot was asked for; the snapshot is older then.
-    pushed: bool,
     subscriptions: Vec<Subscription>,
 }
 
 impl AgentSessions {
-    /// Replaces the list and drops the activity of unlisted terminals, so a killed tab's activity
-    /// goes without a SessionEnd.
-    pub fn apply_sessions(&mut self, event: AgentSessionsEvent) {
+    pub fn sessions<'a>(&'a self, cx: &'a App) -> &'a [AgentSessionWire] {
+        self.sessions
+            .as_ref()
+            .and_then(|s| s.state(cx).value.as_ref())
+            .map_or(&[], |e| e.sessions.as_slice())
+    }
+
+    /// Drops the activity of unlisted terminals, so a killed tab's activity goes without a
+    /// SessionEnd.
+    pub fn prune(&mut self, live: &[AgentSessionWire]) {
         self.activity
-            .retain(|id, _| event.sessions.iter().any(|s| s.terminal_id == *id));
-        self.sessions = event.sessions;
+            .retain(|id, _| live.iter().any(|s| s.terminal_id == *id));
     }
 
     /// SessionEnd drops the entry: an activity cannot say "no entry".
@@ -209,53 +213,32 @@ impl AgentSessions {
         self.activity.get(terminal_id)
     }
 
-    /// Follows both channels, then loads the snapshot for a window opened after sessions started.
+    /// Follows the session list (a window opened after sessions started gets a snapshot) and the
+    /// hook events.
     pub fn follow(&mut self, cx: &mut Context<Self>) {
+        let hydrated = hydrate(AGENT_SESSIONS, TERMINAL_SERVICE_AGENT_SESSIONS, [], cx);
         let weak = cx.entity().downgrade();
-        let sessions = hub::subscribe(AGENT_SESSIONS, cx, {
+        let observe = hydrated.observe(cx);
+        let prune = hub::subscribe(AGENT_SESSIONS, cx, {
             let weak = weak.clone();
             move |push, cx| {
                 if let Ok(event) = push.payload {
-                    weak.update(cx, |this, cx| {
-                        this.pushed = true;
-                        this.apply_sessions(event);
-                        cx.notify();
-                    })
-                    .ok();
+                    weak.update(cx, |this, _| this.prune(&event.sessions)).ok();
                 }
             }
         });
-        let events = hub::subscribe(AGENT_EVENT, cx, {
-            let weak = weak.clone();
-            move |push, cx| {
-                if let Ok(event) = push.payload {
-                    let now = Clock::now(cx).as_millisecond();
-                    weak.update(cx, |this, cx| {
-                        this.apply_event(&event, now);
-                        cx.notify();
-                    })
-                    .ok();
-                }
+        let events = hub::subscribe(AGENT_EVENT, cx, move |push, cx| {
+            if let Ok(event) = push.payload {
+                let now = Clock::now(cx).as_millisecond();
+                weak.update(cx, |this, cx| {
+                    this.apply_event(&event, now);
+                    cx.notify();
+                })
+                .ok();
             }
         });
-        self.subscriptions = vec![sessions, events];
-        self.pushed = false;
-        let call = client::call(TERMINAL_SERVICE_AGENT_SESSIONS, [], cx);
-        cx.spawn(async move |this, cx| {
-            match call.wait().await {
-                Ok(snapshot) => {
-                    this.update(cx, |this, cx| {
-                        if !this.pushed {
-                            this.apply_sessions(snapshot);
-                            cx.notify();
-                        }
-                    })
-                    .ok();
-                }
-                Err(error) => log::warn("agents", "cannot load agent sessions", Some(&error)),
-            };
-        })
-        .detach();
+        self.sessions = Some(hydrated);
+        self.subscriptions = vec![observe, prune, events];
     }
 }
 
@@ -406,11 +389,11 @@ mod tests {
     }
 
     #[test]
-    fn sessions_prune_activity_and_session_end_drops_entry() {
+    fn prune_drops_unlisted_and_session_end_drops_entry() {
         let mut store = AgentSessions::default();
         store.apply_event(&ev(EventKind::USER_PROMPT_SUBMIT), 1);
         assert!(store.activity_for("t").is_some());
-        store.apply_sessions(AgentSessionsEvent::default());
+        store.prune(&[]);
         assert!(store.activity_for("t").is_none());
         store.apply_event(&ev(EventKind::USER_PROMPT_SUBMIT), 2);
         store.apply_event(&ev(EventKind::SESSION_END), 3);

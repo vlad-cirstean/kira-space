@@ -1,7 +1,8 @@
 //! Which phone controls which agent terminal. Desktop only.
 
 use gpui::{App, Context};
-use kira_query::{client, hub};
+use kira_query::client;
+use kira_query::hydrate::{Hydrated, hydrate};
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_RECLAIM_TERMINAL, MOBILE_ACCESS_SERVICE_TERMINAL_HOLDS, MobileReclaimArgs,
 };
@@ -12,56 +13,35 @@ use crate::log;
 
 #[derive(Default)]
 pub struct MobileTerminals {
-    pub holds: Vec<Hold>,
-    /// A push since the snapshot was asked for; the snapshot is older then.
-    pushed: bool,
-    subscription: Option<gpui::Subscription>,
+    holds: Option<Hydrated<Vec<Hold>>>,
 }
 
 impl MobileTerminals {
-    pub fn hold_of(&self, terminal_id: &str) -> Option<&Hold> {
-        self.holds.iter().find(|h| h.terminal_id == terminal_id)
+    pub fn follow(&mut self, cx: &mut Context<Self>) {
+        self.holds = Some(hydrate(
+            MOBILE_TERMINALS,
+            MOBILE_ACCESS_SERVICE_TERMINAL_HOLDS,
+            [],
+            cx,
+        ));
     }
 
-    pub fn count_for(&self, device_id: &str) -> usize {
+    pub fn holds<'a>(&'a self, cx: &'a App) -> &'a [Hold] {
         self.holds
+            .as_ref()
+            .and_then(|h| h.state(cx).value.as_deref())
+            .unwrap_or_default()
+    }
+
+    pub fn hold_of<'a>(&'a self, terminal_id: &str, cx: &'a App) -> Option<&'a Hold> {
+        self.holds(cx).iter().find(|h| h.terminal_id == terminal_id)
+    }
+
+    pub fn count_for(&self, device_id: &str, cx: &App) -> usize {
+        self.holds(cx)
             .iter()
             .filter(|h| h.device_id == device_id)
             .count()
-    }
-
-    pub fn follow(&mut self, cx: &mut Context<Self>) {
-        let weak = cx.entity().downgrade();
-        self.pushed = false;
-        self.subscription = Some(hub::subscribe(MOBILE_TERMINALS, cx, {
-            let weak = weak.clone();
-            move |push, cx| {
-                if let Ok(holds) = push.payload {
-                    weak.update(cx, |this, cx| {
-                        this.pushed = true;
-                        this.holds = holds;
-                        cx.notify();
-                    })
-                    .ok();
-                }
-            }
-        }));
-        let call = client::call(MOBILE_ACCESS_SERVICE_TERMINAL_HOLDS, [], cx);
-        cx.spawn(async move |this, cx| {
-            match call.wait().await {
-                Ok(holds) => {
-                    this.update(cx, |this, cx| {
-                        if !this.pushed {
-                            this.holds = holds;
-                            cx.notify();
-                        }
-                    })
-                    .ok();
-                }
-                Err(error) => log::warn("mobileTerminals", "cannot load holds", Some(&error)),
-            };
-        })
-        .detach();
     }
 }
 
