@@ -17,13 +17,11 @@ pub mod frame;
 pub mod gate;
 pub mod page;
 pub mod page_store;
+pub mod path;
 pub mod sql;
 pub mod stream;
 pub mod tree;
 pub mod view_op;
-
-// `stream` reaches the backend through `kira-core`.
-use kira_query as _;
 
 pub use connections::Connections;
 pub use engine::Engine;

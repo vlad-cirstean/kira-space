@@ -1,6 +1,9 @@
 //! Whether a connection tab may load, or shows only its reconnect button.
 
-use gpui::{App, AppContext as _, Entity, Global};
+use gpui::{App, AppContext as _, Entity, Global, Task};
+use kira_backend::CallError;
+use kira_query::client;
+use kira_wire::bridge::{CONNECTIONS_SERVICE_CONNECT, ConnectionsIdArgs};
 
 use crate::connections::Connections;
 
@@ -16,6 +19,23 @@ pub fn connections(cx: &mut App) -> Entity<Connections> {
     let entity = cx.new(|_| Connections::default());
     cx.set_global(Shared(entity.clone()));
     entity
+}
+
+/// Connects a saved connection and records the state it answers.
+pub fn reconnect(connection_id: &str, cx: &mut App) -> Task<Result<(), CallError>> {
+    let args = ConnectionsIdArgs {
+        id: connection_id.to_owned(),
+    };
+    let call = client::call(CONNECTIONS_SERVICE_CONNECT, (args,), cx);
+    let states = connections(cx);
+    cx.spawn(async move |cx| {
+        let state = call.wait().await?;
+        states.update(cx, |states, cx| {
+            states.apply(state);
+            cx.notify();
+        });
+        Ok(())
+    })
 }
 
 /// One tab's gate. A restored tab loads nothing until the user asks.

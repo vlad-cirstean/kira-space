@@ -1,28 +1,62 @@
 //! Data views of a connection: the grid and the SQL console.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use gpui as _;
-use gpui_component as _;
 use kira_editor as _;
-use kira_grid as _;
-use kira_i18n as _;
 use kira_query as _;
-use kira_studio as _;
-use kira_ui as _;
-use kira_wire as _;
 use serde as _;
-use serde_json as _;
 
 mod console;
 mod grid;
 mod view;
 
-use kira_core::slices::Slice;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{AnyView, App, AppContext as _, Entity, Global, Window, WindowId};
+use kira_core::commands::Registration;
+use kira_core::slices::{Slice, SliceWindow};
+use kira_core::tabs::TabKind;
+use kira_core::tabs::store::TabsStore;
+use kira_wire::model::TabRecord;
+
+/// The tab store of each window, for the views a tab opens.
+#[derive(Default)]
+struct Windows(HashMap<WindowId, Entity<TabsStore>>);
+
+impl Global for Windows {}
 
 pub struct DataSlice;
 
 impl Slice for DataSlice {
     fn name(&self) -> &'static str {
         "data"
+    }
+
+    fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
+        vec![Rc::new(grid::DataKind)]
+    }
+
+    fn register_commands(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Registration> {
+        kira_studio::stream::install(cx);
+        let id = window.window_handle().window_id();
+        cx.default_global::<Windows>()
+            .0
+            .insert(id, win.stores.tabs.clone());
+        Vec::new()
+    }
+
+    fn tab_view(&self, tab: &TabRecord, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+        if tab.kind != grid::KIND {
+            return None;
+        }
+        let id = window.window_handle().window_id();
+        let tabs = cx.try_global::<Windows>()?.0.get(&id)?.clone();
+        let view = cx.new(|cx| grid::DataView::new(tab, tabs, window, cx));
+        Some(view.into())
     }
 }

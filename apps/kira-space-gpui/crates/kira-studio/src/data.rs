@@ -2,6 +2,8 @@
 //! nulls, which the engine's test double matches on.
 
 use gpui::{App, Task};
+use kira_query::client;
+use kira_wire::bridge::{OPS_SERVICE_CANCEL, OpsCancelArgs};
 use kira_wire::model::{MutationRowOp, SortSpec};
 use serde_json::{Value, json};
 
@@ -186,4 +188,14 @@ pub fn mutate(
         _ => None,
     };
     send("data:mutate", payload, pick, cx)
+}
+
+/// Ends a running operation; its request then answers `E_CANCELLED`.
+pub fn cancel(op_id: &str, cx: &mut App) {
+    let args = OpsCancelArgs {
+        op_id: op_id.to_owned(),
+    };
+    let call = client::call(OPS_SERVICE_CANCEL, (args,), cx);
+    // The cancelled read reports the outcome; a failed cancel leaves it running.
+    cx.spawn(async move |_| drop(call.await)).detach();
 }
