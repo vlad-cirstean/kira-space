@@ -609,6 +609,6 @@ impl Render for ConsoleView {
         if !self.run.results.items().is_empty() {
             root = root.child(self.results(cx));
         }
-        mark("console-view", root).data("data-path", self.path.clone())
+        mark("console-view", root).data("path", self.path.clone())
     }
 }

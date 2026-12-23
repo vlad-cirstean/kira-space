@@ -95,7 +95,7 @@ impl ConsoleView {
                 });
             });
         let chip = div().flex().items_center().gap_1().child(name).child(close);
-        let chip = mark("console-result-tab", chip).data("data-active", shown.to_string());
+        let chip = mark("console-result-tab", chip).data("active", shown.to_string());
         let chip = if shown {
             chip.data("class", "is-active")
         } else {
