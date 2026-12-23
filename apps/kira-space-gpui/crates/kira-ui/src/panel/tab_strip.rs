@@ -41,6 +41,8 @@ pub struct TabItem {
     pub badge: Option<(SharedString, SharedString)>,
     /// In a set of two or more selected tabs: the status word a screen reader hears.
     pub selected: Option<SharedString>,
+    /// `data-tab-kind`, when the owner has kinds.
+    pub kind: Option<SharedString>,
 }
 
 impl TabItem {
@@ -55,6 +57,7 @@ impl TabItem {
             pinned: false,
             rail: None,
             badge: None,
+            kind: None,
             selected: None,
         }
     }
@@ -583,8 +586,12 @@ impl TabStrip {
                 }
             })
         };
-        mark("tab", body)
-            .data("tab-id", tab.id.clone())
+        let marked = mark("tab", body).data("tab-id", tab.id.clone());
+        let marked = match &tab.kind {
+            Some(kind) => marked.data("tab-kind", kind.clone()),
+            None => marked,
+        };
+        marked
             .active(tab.active)
             .flag("preview", tab.preview)
             .flag("pinned", tab.pinned)

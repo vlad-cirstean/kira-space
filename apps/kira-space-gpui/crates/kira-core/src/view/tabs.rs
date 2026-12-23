@@ -42,6 +42,7 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             let mut item = TabItem::new(tab.id.clone(), title)
                 .active(active == Some(tab.id.as_str()))
                 .preview(store.is_preview(&tab.id));
+            item.kind = Some(tab.kind.clone().into());
             let Some(kind) = kind else { return item };
             if !kind.pinned() && selection.is_multi(WORKBENCH_TAB_SCOPE, &tab.id) {
                 item.selected = Some(t(cx, workbench::TAB_STRIP_SELECTED_STATUS, &[]).into());
