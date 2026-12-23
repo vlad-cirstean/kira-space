@@ -58,15 +58,13 @@ mod tests {
 
     use gpui::{AppContext as _, TestAppContext};
     use jiff::Timestamp;
-    use jiff::tz::TimeZone;
-    use kira_i18n::format::system_locale;
 
     use super::PendingDecision;
     use crate::clock::Clock;
 
     #[gpui::test]
     fn counts_down_per_request(cx: &mut TestAppContext) {
-        cx.update(|cx| Clock::install(Timestamp::UNIX_EPOCH, TimeZone::UTC, system_locale(), cx));
+        cx.update(|cx| Clock::install_fixed(0, cx));
         let view = cx.new(|_| PendingDecision::default());
         let expires = Timestamp::from_second(30).ok();
         view.update(cx, |d, cx| d.follow(Some("a"), expires, cx));

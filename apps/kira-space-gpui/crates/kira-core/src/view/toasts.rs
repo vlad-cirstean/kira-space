@@ -137,14 +137,11 @@ impl Render for ToastHost {
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, TestAppContext};
-    use jiff::Timestamp;
-    use jiff::tz::TimeZone;
-    use kira_i18n::format::system_locale;
 
     use super::*;
 
     fn toasts(cx: &mut TestAppContext) -> Entity<Toasts> {
-        cx.update(|cx| Clock::install(Timestamp::UNIX_EPOCH, TimeZone::UTC, system_locale(), cx));
+        cx.update(|cx| Clock::install_fixed(0, cx));
         cx.new(|_| Toasts::default())
     }
 

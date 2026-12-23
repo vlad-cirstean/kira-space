@@ -34,6 +34,17 @@ pub enum BootStatus {
     Ready,
 }
 
+impl BootStatus {
+    /// Flips a failure back to running; `false` while a run goes or after success.
+    pub fn restart(&mut self) -> bool {
+        if !matches!(self, Self::Failed { .. }) {
+            return false;
+        }
+        *self = Self::Running;
+        true
+    }
+}
+
 /// Runs the steps and tells the windows how it went.
 /// Registration order is run order inside a group.
 pub struct Boot {
@@ -60,12 +71,10 @@ impl Boot {
 
     /// Runs everything again after a failure. Does nothing while a run is going or after success.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        if !matches!(self.status, BootStatus::Failed { .. }) {
-            return;
+        if self.status.restart() {
+            cx.notify();
+            self.start(cx);
         }
-        self.status = BootStatus::Running;
-        cx.notify();
-        self.start(cx);
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {

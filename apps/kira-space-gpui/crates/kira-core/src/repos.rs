@@ -181,10 +181,7 @@ impl CodeRepos {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn ids(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| (*s).to_owned()).collect()
-    }
+    use crate::ids::id_list as ids;
 
     #[test]
     fn move_id_takes_the_target_index_in_either_direction() {

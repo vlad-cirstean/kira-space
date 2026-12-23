@@ -26,6 +26,8 @@ pub mod slices;
 pub mod stores;
 pub mod tabs;
 pub mod terminals;
+#[cfg(test)]
+mod testing;
 pub mod text;
 pub mod timer;
 pub mod update;

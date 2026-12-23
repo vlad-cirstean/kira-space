@@ -30,6 +30,13 @@ impl Clock {
         Self::set(start, zone, locale, false, cx);
     }
 
+    /// A fixed UTC clock reading `second` since the epoch, in the system locale.
+    #[cfg(test)]
+    pub(crate) fn install_fixed(second: i64, cx: &mut App) {
+        let start = Timestamp::from_second(second).unwrap();
+        Self::install(start, TimeZone::UTC, system_locale(), cx);
+    }
+
     /// The app's clock: the system's time, zone and locale, read once. Sleep or a changed system
     /// time moves it back to wall time: see [`Clock::watch_drift`] and [`Clock::check_drift`].
     pub fn install_system(cx: &mut App) {
@@ -155,7 +162,7 @@ mod tests {
 
     #[gpui::test]
     fn a_fixed_clock_never_follows(cx: &mut TestAppContext) {
-        cx.update(|cx| Clock::install(Timestamp::UNIX_EPOCH, TimeZone::UTC, system_locale(), cx));
+        cx.update(|cx| Clock::install_fixed(0, cx));
         cx.executor().advance_clock(Duration::from_secs(10));
         assert!(!cx.update(Clock::check_drift));
         assert_eq!(cx.update(|cx| Clock::now(cx)).as_second(), 10);

@@ -185,10 +185,7 @@ pub fn mine<'a>(items: &'a [Item], prompts: &[Routed], window_key: &str) -> Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn ids(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| (*s).to_owned()).collect()
-    }
+    use crate::ids::id_list as ids;
 
     #[test]
     fn typed_inputs_ride_approve_only_and_merge_with_options() {

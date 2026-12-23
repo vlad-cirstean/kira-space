@@ -107,12 +107,13 @@ mod tests {
 
     type Log = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
-    fn writes(cx: &TestAppContext, log: &Log) -> OrderedWrites {
+    fn writes(cx: &TestAppContext) -> (OrderedWrites, Log) {
         let executor = cx.executor();
-        let log = log.clone();
-        OrderedWrites::new(
+        let log = Log::default();
+        let seen = log.clone();
+        let writes = OrderedWrites::new(
             move |id, bytes| {
-                log.borrow_mut().push((id.to_owned(), bytes));
+                seen.borrow_mut().push((id.to_owned(), bytes));
                 let executor = executor.clone();
                 Box::pin(async move {
                     executor.timer(Duration::from_millis(10)).await;
@@ -120,13 +121,13 @@ mod tests {
                 })
             },
             |_, _| {},
-        )
+        );
+        (writes, log)
     }
 
     #[gpui::test]
     fn chunks_typed_meanwhile_join_into_the_next_write(cx: &mut TestAppContext) {
-        let log = Rc::default();
-        let writes = writes(cx, &log);
+        let (writes, log) = writes(cx);
         cx.update(|cx| {
             writes.write("a", b"1".to_vec(), cx);
             writes.write("a", b"2".to_vec(), cx);
@@ -149,8 +150,7 @@ mod tests {
 
     #[gpui::test]
     fn a_dropped_lane_discards_what_waits(cx: &mut TestAppContext) {
-        let log = Rc::default();
-        let writes = writes(cx, &log);
+        let (writes, log) = writes(cx);
         cx.update(|cx| {
             writes.write("a", b"1".to_vec(), cx);
             writes.write("a", b"2".to_vec(), cx);

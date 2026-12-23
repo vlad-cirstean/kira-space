@@ -1,29 +1,28 @@
 //! A long list shown `step` rows at a time, with a count of the rows still hidden.
 
-pub struct CappedList {
-    step: usize,
-    cap: usize,
-}
+use kira_ui::picker::Capped;
+
+pub struct CappedList(Capped);
 
 impl CappedList {
     pub fn new(step: usize) -> Self {
-        Self { step, cap: step }
+        Self(Capped::new(step))
     }
 
     pub fn visible<'a, T>(&self, rows: &'a [T]) -> &'a [T] {
-        &rows[..rows.len().min(self.cap)]
+        &rows[..rows.len().min(self.0.cap)]
     }
 
     pub fn hidden(&self, rows: usize) -> usize {
-        rows.saturating_sub(self.cap)
+        self.0.hidden(rows)
     }
 
     pub fn show_more(&mut self) {
-        self.cap += self.step;
+        self.0.show_more();
     }
 
     pub fn reset(&mut self) {
-        self.cap = self.step;
+        self.0.reset();
     }
 }
 

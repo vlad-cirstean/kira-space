@@ -333,10 +333,8 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{AppContext as _, Entity, TestAppContext};
-    use kira_backend::Backend;
     use kira_backend::fake::Fake;
     use kira_backend::message::Event;
-    use kira_query::{client, hub};
     use kira_wire::bridge::LayoutSetArgs;
     use kira_wire::{bridge, channels};
     use serde_json::json;
@@ -351,10 +349,8 @@ mod tests {
         fake.on(bridge::LAYOUT_SERVICE_SET, |_: (LayoutSetArgs,)| {
             Ok(super::default_layout())
         });
-        let backend: Arc<dyn Backend> = fake.clone();
         let store = cx.update(|cx| {
-            client::install(backend, cx);
-            hub::install(fake.events(), cx);
+            crate::testing::install_backend(&fake, cx);
             cx.new(LayoutStore::new)
         });
         cx.run_until_parked();

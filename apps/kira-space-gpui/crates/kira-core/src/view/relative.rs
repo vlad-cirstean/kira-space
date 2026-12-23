@@ -90,9 +90,6 @@ impl Render for RelativeTime {
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, TestAppContext};
-    use jiff::Timestamp;
-    use jiff::tz::TimeZone;
-    use kira_i18n::format::system_locale;
 
     use super::*;
 
@@ -109,14 +106,7 @@ mod tests {
 
     #[gpui::test]
     fn the_text_follows_the_clock(cx: &mut TestAppContext) {
-        cx.update(|cx| {
-            Clock::install(
-                Timestamp::from_second(1_000_000).unwrap(),
-                TimeZone::UTC,
-                system_locale(),
-                cx,
-            );
-        });
+        cx.update(|cx| Clock::install_fixed(1_000_000, cx));
         let at = 1_000_000_000;
         let relative = cx.new(|cx| RelativeTime::new(at, cx));
         let read = |cx: &mut TestAppContext| relative.read_with(cx, |r, cx| r.text(cx));

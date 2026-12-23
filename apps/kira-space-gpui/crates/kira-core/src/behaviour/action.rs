@@ -44,30 +44,19 @@ impl AsyncAction {
 
     /// Runs `work` unless one is running. `done` runs on success; a failure lands in `error`.
     /// `false` when refused.
-    pub fn run<V: 'static, T: 'static>(
-        &mut self,
-        cx: &mut Context<V>,
-        select: impl Fn(&mut V) -> &mut Self + 'static,
-        work: impl Future<Output = Result<T, CallError>> + 'static,
-        done: impl FnOnce(T, &mut V, &mut Context<V>) + 'static,
-    ) -> bool {
+    pub fn run<V, T, S, W, D>(&mut self, cx: &mut Context<V>, select: S, work: W, done: D) -> bool
+    where
+        V: 'static,
+        T: 'static,
+        S: Fn(&mut V) -> &mut Self + 'static,
+        W: Future<Output = Result<T, CallError>> + 'static,
+        D: FnOnce(T, &mut V, &mut Context<V>) + 'static,
+    {
         if self.pending {
             return false;
         }
-        self.start(cx, select, work, done);
+        self.run_latest(cx, select, work, done);
         true
-    }
-
-    /// Runs `work` and drops the run before it, which cancels that call; only the newest answer is
-    /// ever delivered.
-    pub fn run_latest<V: 'static, T: 'static>(
-        &mut self,
-        cx: &mut Context<V>,
-        select: impl Fn(&mut V) -> &mut Self + 'static,
-        work: impl Future<Output = Result<T, CallError>> + 'static,
-        done: impl FnOnce(T, &mut V, &mut Context<V>) + 'static,
-    ) {
-        self.start(cx, select, work, done);
     }
 
     /// Drops the run in flight: nothing is delivered.
@@ -76,7 +65,9 @@ impl AsyncAction {
         self.pending = false;
     }
 
-    fn start<V: 'static, T: 'static>(
+    /// Runs `work` and drops the run before it, which cancels that call; only the newest answer is
+    /// ever delivered.
+    pub fn run_latest<V: 'static, T: 'static>(
         &mut self,
         cx: &mut Context<V>,
         select: impl Fn(&mut V) -> &mut Self + 'static,

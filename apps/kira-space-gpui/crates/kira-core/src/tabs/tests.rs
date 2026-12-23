@@ -5,10 +5,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{App, AppContext as _, Entity, SharedString, Task, TestAppContext};
-use kira_backend::Backend;
 use kira_backend::fake::Fake;
 use kira_backend::message::WireError;
-use kira_query::{client, hub};
 use kira_wire::Json;
 use kira_wire::bridge::{self, TabsListArgs, TabsSaveArgs};
 use kira_wire::model::TabRecord;
@@ -90,7 +88,6 @@ fn rig_unhydrated(answers: bool, cx: &mut TestAppContext) -> Rig {
     } else {
         fake.answer_later();
     }
-    let backend: Arc<dyn Backend> = fake.clone();
     let dirty = Rc::new(RefCell::new(BTreeSet::new()));
     let dropped = Rc::new(RefCell::new(Vec::new()));
     let asked = Rc::new(Cell::new(0));
@@ -101,8 +98,7 @@ fn rig_unhydrated(answers: bool, cx: &mut TestAppContext) -> Rig {
         dropped: dropped.clone(),
     });
     let store = cx.update(|cx| {
-        client::install(backend, cx);
-        hub::install(fake.events(), cx);
+        crate::testing::install_backend(&fake, cx);
         Clock::install_system(cx);
         FlushBarriers::install(cx);
         cx.set_global(KeptState::default());
@@ -481,16 +477,7 @@ fn the_close_flush_ends_only_after_the_save(cx: &mut TestAppContext) {
             cx,
         );
     });
-    let flushed = cx.update(|cx| FlushBarriers::run("w1", cx));
-    let ended = Rc::new(Cell::new(false));
-    let flag = ended.clone();
-    cx.update(|cx| {
-        cx.spawn(async move |_| {
-            flushed.await;
-            flag.set(true);
-        })
-        .detach();
-    });
+    let ended = flush_ended(cx);
     cx.run_until_parked();
     assert!(!ended.get(), "the save has not answered");
     let call = rig.fake.take_calls();
@@ -569,6 +556,14 @@ fn a_failed_restore_saves_nothing_and_a_flush_answers_at_once(cx: &mut TestAppCo
         rig.saves().is_empty(),
         "a save would replace the stored tabs"
     );
+    let ended = flush_ended(cx);
+    cx.run_until_parked();
+    assert!(ended.get());
+    assert!(rig.saves().is_empty());
+}
+
+/// Set once the window's flush barrier ends.
+fn flush_ended(cx: &mut TestAppContext) -> Rc<Cell<bool>> {
     let flushed = cx.update(|cx| FlushBarriers::run("w1", cx));
     let ended = Rc::new(Cell::new(false));
     let flag = ended.clone();
@@ -579,9 +574,7 @@ fn a_failed_restore_saves_nothing_and_a_flush_answers_at_once(cx: &mut TestAppCo
         })
         .detach();
     });
-    cx.run_until_parked();
-    assert!(ended.get());
-    assert!(rig.saves().is_empty());
+    ended
 }
 
 /// Keeps the tabs whose state says `incognito` out of storage.

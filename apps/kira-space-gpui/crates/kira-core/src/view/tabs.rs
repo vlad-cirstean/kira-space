@@ -166,12 +166,9 @@ impl Render for TabStripView {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
-    use std::sync::Arc;
 
     use gpui::{AppContext as _, TestAppContext};
-    use kira_backend::Backend;
     use kira_backend::fake::Fake;
-    use kira_query::{client, hub};
     use serde_json::json;
 
     use super::*;
@@ -198,10 +195,8 @@ mod tests {
     fn the_strip_shows_what_each_kind_says_of_its_tab(cx: &mut TestAppContext) {
         let fake = Fake::new();
         fake.answer_later();
-        let backend: Arc<dyn Backend> = fake.clone();
         let store = cx.update(|cx| {
-            client::install(backend, cx);
-            hub::install(fake.events(), cx);
+            crate::testing::install_backend(&fake, cx);
             Clock::install_system(cx);
             FlushBarriers::install(cx);
             cx.set_global(KeptState::default());

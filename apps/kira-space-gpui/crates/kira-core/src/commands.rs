@@ -113,7 +113,7 @@ mod tests {
 
     use gpui::{
         Context, Empty, FocusHandle, InteractiveElement as _, IntoElement, Render, Styled as _,
-        TestAppContext, Window, div,
+        TestAppContext, Window, WindowHandle, div,
     };
 
     use super::Commands;
@@ -125,28 +125,23 @@ mod tests {
         let b = cx.add_window(|_, _| Empty);
         cx.update(Commands::install);
         let hits = Rc::new(Cell::new((0, 0)));
-        let first = a
-            .update(cx, |_, window, cx| {
+        let register = |at: WindowHandle<Empty>, second: bool, cx: &mut TestAppContext| {
+            at.update(cx, |_, window, cx| {
                 let hits = hits.clone();
                 Commands::register(
                     window,
                     ShortcutId::ViewRefresh,
-                    move |_, _| hits.set((hits.get().0 + 1, hits.get().1)),
+                    move |_, _| {
+                        let (x, y) = hits.get();
+                        hits.set(if second { (x, y + 1) } else { (x + 1, y) });
+                    },
                     cx,
                 )
             })
-            .unwrap();
-        let second = b
-            .update(cx, |_, window, cx| {
-                let hits = hits.clone();
-                Commands::register(
-                    window,
-                    ShortcutId::ViewRefresh,
-                    move |_, _| hits.set((hits.get().0, hits.get().1 + 1)),
-                    cx,
-                )
-            })
-            .unwrap();
+            .unwrap()
+        };
+        let first = register(a, false, cx);
+        let second = register(b, true, cx);
         assert!(cx.update(|cx| Commands::run(a.into(), ShortcutId::ViewRefresh, cx)));
         assert_eq!(hits.get(), (1, 0));
         // Closing window B leaves A's handler alone.

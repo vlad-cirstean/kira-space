@@ -339,7 +339,6 @@ mod tests {
         use std::sync::atomic::{AtomicUsize, Ordering};
 
         use gpui::AppContext as _;
-        use kira_backend::Backend;
         use kira_backend::fake::Fake;
         use kira_wire::Channel;
 
@@ -355,10 +354,8 @@ mod tests {
             };
             Ok(vec![op("a", status, false)])
         });
-        let backend: Arc<dyn Backend> = fake.clone();
         let log = cx.update(|cx| {
-            client::install(backend, cx);
-            hub::install(fake.events(), cx);
+            crate::testing::install_backend(&fake, cx);
             cx.new(|cx| {
                 let mut log = OpLog::default();
                 log.follow(cx);

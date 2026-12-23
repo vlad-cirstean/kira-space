@@ -259,11 +259,16 @@ mod tests {
             .join("ui.json")
     }
 
-    #[gpui::test]
-    fn writes_once_after_a_quiet_moment(cx: &mut TestAppContext) {
+    fn open_scratch(cx: &mut TestAppContext) -> (PathBuf, FileStorage) {
         let path = scratch();
         let storage =
             cx.update(|cx| FileStorage::open_with(path.clone(), Duration::from_millis(150), cx));
+        (path, storage)
+    }
+
+    #[gpui::test]
+    fn writes_once_after_a_quiet_moment(cx: &mut TestAppContext) {
+        let (path, storage) = open_scratch(cx);
         storage.set("kira.a", Some(json!(1)));
         storage.set("kira.b", Some(json!("x")));
         cx.executor().advance_clock(Duration::from_millis(100));
@@ -317,9 +322,7 @@ mod tests {
 
     #[gpui::test]
     fn a_flush_after_the_write_started_still_ends_with_the_newest_bytes(cx: &mut TestAppContext) {
-        let path = scratch();
-        let storage =
-            cx.update(|cx| FileStorage::open_with(path.clone(), Duration::from_millis(150), cx));
+        let (path, storage) = open_scratch(cx);
         storage.set("kira.a", Some(json!(1)));
         cx.executor().advance_clock(Duration::from_millis(200));
         cx.run_until_parked();

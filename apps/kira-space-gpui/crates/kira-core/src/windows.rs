@@ -395,13 +395,10 @@ impl FlushWiring {
 mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
-    use std::sync::Arc;
     use std::time::Duration;
 
     use gpui::TestAppContext;
-    use kira_backend::Backend;
     use kira_backend::fake::Fake;
-    use kira_query::{client, hub};
     use kira_wire::{bridge, channels};
 
     use super::{FlushBarriers, FlushWiring, Windows};
@@ -410,14 +407,12 @@ mod tests {
     fn a_window_flush_answers_after_its_barriers(cx: &mut TestAppContext) {
         let fake = Fake::new();
         fake.on(bridge::LIFECYCLE_SERVICE_WINDOW_FLUSHED, |_| Ok(()));
-        let backend: Arc<dyn Backend> = fake.clone();
         let ended = Rc::new(Cell::new(false));
         let handle = {
             let ended = ended.clone();
             let executor = cx.executor();
             cx.update(|cx| {
-                client::install(backend, cx);
-                hub::install(fake.events(), cx);
+                crate::testing::install_backend(&fake, cx);
                 FlushWiring::install(cx);
                 FlushBarriers::add(
                     "w1",
@@ -458,11 +453,9 @@ mod tests {
     fn an_app_flush_answers_for_each_window_with_or_without_a_barrier(cx: &mut TestAppContext) {
         let fake = Fake::new();
         fake.on(bridge::LIFECYCLE_SERVICE_FLUSHED, |_| Ok(()));
-        let backend: Arc<dyn Backend> = fake.clone();
         let handle = cx.add_window(|_, _| gpui::Empty).into();
         let _barrier = cx.update(|cx| {
-            client::install(backend, cx);
-            hub::install(fake.events(), cx);
+            crate::testing::install_backend(&fake, cx);
             Windows::install(cx);
             FlushWiring::install(cx);
             Windows::register("w1", handle, cx);

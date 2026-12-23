@@ -74,12 +74,10 @@ impl WindowBoot {
 
     /// Runs the steps again after a failure.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        if !matches!(self.status, BootStatus::Failed { .. }) {
-            return;
+        if self.status.restart() {
+            cx.notify();
+            self.start(cx);
         }
-        self.status = BootStatus::Running;
-        cx.notify();
-        self.start(cx);
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {
@@ -164,10 +162,8 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use gpui::{App, TestAppContext};
-    use kira_backend::Backend;
     use kira_backend::fake::Fake;
     use kira_backend::message::WireError;
-    use kira_query::hub;
     use kira_wire::bridge::{self, TabsListArgs};
     use kira_wire::model::TabRecord;
     use kira_wire::windowsvc::EnsureResult;
@@ -204,10 +200,8 @@ mod tests {
             }
             Ok(Vec::<TabRecord>::new())
         });
-        let backend: Arc<dyn Backend> = fake.clone();
         cx.update(|cx| {
-            client::install(backend, cx);
-            hub::install(fake.events(), cx);
+            crate::testing::install_backend(&fake, cx);
             Clock::install_system(cx);
             FlushBarriers::install(cx);
             TabStores::install(cx);

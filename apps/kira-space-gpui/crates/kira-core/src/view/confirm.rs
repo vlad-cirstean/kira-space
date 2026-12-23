@@ -120,9 +120,6 @@ impl DiscardPrompt for DiscardAsk {
 #[cfg(test)]
 mod tests {
     use gpui::{Empty, TestAppContext};
-    use jiff::Timestamp;
-    use jiff::tz::TimeZone;
-    use kira_i18n::format::system_locale;
 
     use super::*;
     use crate::clock::Clock;
@@ -132,7 +129,7 @@ mod tests {
     #[gpui::test]
     fn the_discard_question_goes_to_the_active_window_and_answers_once(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            Clock::install(Timestamp::UNIX_EPOCH, TimeZone::UTC, system_locale(), cx);
+            Clock::install_fixed(0, cx);
             OverlayRegistry::install(cx);
             cx.set_global(Persisted(Rc::new(MemoryStorage::new(Default::default()))));
         });
