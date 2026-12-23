@@ -1,5 +1,5 @@
 {
-  "base": "c111690d266672ce7e8587265b1fe9ed36c85474",
+  "base": "8b952a96ec87b61879d9aecaaba3d3d91ea79313",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -2281,8 +2281,6 @@
     "update-dialog.spec.ts › stepped update: offers the last patch of the next minor and names the newest": 1,
     "update-dialog.spec.ts › update available: the routed dialog shows, Later dismisses it, the item reopens it": 1,
     "window-chrome.spec.ts › a pushed kira:app:metrics sample renders CPU and memory, with App, Agents and Scripts in the tooltip": 1,
-    "window-chrome.spec.ts › kira:menu:tabClose closes the active tab": 1,
-    "window-chrome.spec.ts › kira:menu:tabNext activates the next tab in the active workspace": 1,
     "window-chrome.spec.ts › kira:menu:toggleOperationsPanel toggles the operations dock": 1,
     "window-chrome.spec.ts › kira:menu:toggleProjectPanel toggles the project panel": 1,
     "window-chrome.spec.ts › the date-format choice shows its real value on open (P117 S2)": 1

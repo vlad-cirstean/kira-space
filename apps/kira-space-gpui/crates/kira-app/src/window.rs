@@ -21,6 +21,7 @@ use kira_core::log;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::slices::{Contributions, SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
+use kira_core::tabs::store::TabsStore;
 use kira_core::view::PRODUCT;
 use kira_core::view::boot_failure::boot_failure;
 use kira_core::view::confirm::ConfirmHost;
@@ -36,7 +37,8 @@ use kira_query::hub;
 use kira_wire::Channel;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
 use kira_wire::channels::{
-    MENU_COMMAND_PALETTE, MENU_TOGGLE_OPERATIONS_PANEL, MENU_TOGGLE_PROJECT_PANEL,
+    MENU_COMMAND_PALETTE, MENU_TAB_CLOSE, MENU_TAB_NEXT, MENU_TAB_PREV,
+    MENU_TOGGLE_OPERATIONS_PANEL, MENU_TOGGLE_PROJECT_PANEL,
 };
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
 
@@ -434,14 +436,14 @@ impl Shell {
     }
 }
 
-/// The chords the shell itself serves: the palette and the two panels.
+/// The chords the shell itself serves: the palette, the two panels and the tab commands.
 fn shell_commands(
     win: &SliceWindow,
     slices: &Slices,
     overlays: &WindowOverlays,
     window: &Window,
     cx: &App,
-) -> [Registration; 3] {
+) -> [Registration; 6] {
     let palette = {
         let (win, slices, palette) = (win.clone(), slices.clone(), overlays.palette.clone());
         move |_: &mut Window, cx: &mut App| {
@@ -453,7 +455,28 @@ fn shell_commands(
         }
     };
     let (project, operations) = (win.stores.layout.clone(), win.stores.layout.clone());
+    // The chords and menu items that act on the visible workspace's tabs.
+    let tab = |id: ShortcutId, act: fn(&mut TabsStore, &str, &mut Context<TabsStore>)| {
+        let (tabs, workspace) = (win.stores.tabs.clone(), win.stores.workspace.clone());
+        Commands::register(
+            window,
+            id,
+            move |_, cx| {
+                let key = workspace.read(cx).visible_workspace(cx);
+                tabs.update(cx, |tabs, cx| act(tabs, &key, cx));
+            },
+            cx,
+        )
+    };
+    let next = tab(ShortcutId::TabNext, |t, key, cx| t.step_tab(key, 1, cx));
+    let previous = tab(ShortcutId::TabPrev, |t, key, cx| t.step_tab(key, -1, cx));
+    let close = tab(ShortcutId::TabClose, |t, key, cx| {
+        t.close_active_tab(key, cx)
+    });
     [
+        next,
+        previous,
+        close,
         Commands::register(window, ShortcutId::ViewCommandPalette, palette, cx),
         Commands::register(
             window,
@@ -471,7 +494,7 @@ fn shell_commands(
 }
 
 /// The application menu's items for the chords above, run in the window the event is for.
-fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 3] {
+fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 6] {
     let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
         let key = win.key.clone();
         hub::subscribe(channel, cx, move |push, cx| {
@@ -482,6 +505,9 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
     };
     [
         run(MENU_COMMAND_PALETTE, ShortcutId::ViewCommandPalette, cx),
+        run(MENU_TAB_NEXT, ShortcutId::TabNext, cx),
+        run(MENU_TAB_PREV, ShortcutId::TabPrev, cx),
+        run(MENU_TAB_CLOSE, ShortcutId::TabClose, cx),
         run(
             MENU_TOGGLE_PROJECT_PANEL,
             ShortcutId::ViewToggleProjectPanel,
