@@ -9,6 +9,7 @@ pub mod data;
 pub mod engine;
 pub mod frame;
 pub mod gate;
+pub mod glossary;
 pub mod mask;
 pub mod page;
 pub mod page_store;

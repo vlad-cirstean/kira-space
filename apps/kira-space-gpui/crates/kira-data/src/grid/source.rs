@@ -33,6 +33,7 @@ pub(crate) fn column_order(page: &TabularPage, wanted: &[String]) -> Vec<usize> 
 /// What the source draws over the page's own values.
 #[derive(Default)]
 pub(crate) struct Meta {
+    pub(crate) tips: HashMap<String, SharedString>,
     pub(crate) sort: Option<SortSpec>,
     pub(crate) foreign: Vec<String>,
     pub(crate) masks: Option<Rc<Masks>>,
@@ -71,6 +72,7 @@ impl PageSource {
                     key: column.name.clone().into(),
                     title: column.name.clone().into(),
                     type_name: column.data_type.clone().into(),
+                    details: meta.tips.get(&column.name).cloned(),
                 }
             })
             .collect();

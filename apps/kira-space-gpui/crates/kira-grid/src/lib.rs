@@ -28,6 +28,8 @@ pub struct GridColumn {
     pub title: SharedString,
     /// The engine's type name, shown under the title.
     pub type_name: SharedString,
+    /// What else the header tip says.
+    pub details: Option<SharedString>,
 }
 
 /// What one cell shows.

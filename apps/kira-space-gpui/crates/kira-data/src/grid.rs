@@ -8,6 +8,7 @@ mod history;
 mod menu;
 mod privacy;
 pub(crate) mod source;
+mod tips;
 mod tools;
 
 use std::collections::HashMap;
@@ -386,6 +387,7 @@ impl DataView {
         });
         self.shown = self.find.filtered().map(Rc::new);
         let meta = Meta {
+            tips: self.column_tips(cx),
             sort: self.sort.clone(),
             foreign,
             masks: self.privacy.masks.clone(),

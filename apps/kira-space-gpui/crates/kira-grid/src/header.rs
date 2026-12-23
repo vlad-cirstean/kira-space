@@ -184,7 +184,7 @@ impl GridView {
             .px(px(lengths::S_4))
             .border_r_1()
             .border_color(colours::GRID_LINE)
-            .tooltip(tooltip(tip, None))
+            .tooltip(tooltip(tip, meta.details.clone()))
             .on_mouse_move(cx.listener(move |grid, _: &MouseMoveEvent, _, cx| {
                 if let Some(drag) = &mut grid.drag
                     && drag.moved
