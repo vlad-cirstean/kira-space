@@ -18,6 +18,7 @@ pub mod gate;
 pub mod page;
 pub mod page_store;
 pub mod path;
+pub mod pending;
 pub mod sql;
 pub mod stream;
 pub mod tree;
