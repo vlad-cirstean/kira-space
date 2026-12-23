@@ -57,14 +57,16 @@ impl FileTypesPane {
         &self,
         testid: String,
         label: String,
-        on: bool,
+        // `None`: a group that is partly on.
+        on: Option<bool>,
         disabled: bool,
         exts: Vec<String>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let weak = cx.weak_entity();
         form_switch(testid, label)
-            .checked(on)
+            .checked(on == Some(true))
+            .mixed(on.is_none())
             .disabled(disabled || self.set.pending())
             .on_change(move |on: bool, _: &mut Window, cx: &mut App| {
                 let exts = exts.clone();
@@ -92,7 +94,7 @@ impl FileTypesPane {
         let switch = self.switch(
             format!("file-types-ext-{name}"),
             label,
-            ext.state == "self",
+            Some(ext.state == "self"),
             ext.state == "unavailable",
             vec![name.clone()],
             cx,
@@ -145,7 +147,7 @@ impl FileTypesPane {
         let switch = self.switch(
             format!("file-types-switch-{id}"),
             label.clone(),
-            on,
+            (on || selves == 0).then_some(on),
             empty,
             available,
             cx,
