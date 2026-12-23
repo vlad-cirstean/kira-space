@@ -46,7 +46,7 @@ test('a key-value tab re-reads nothing on a tab switch', async ({ relaunch }) =>
 
   await tabs.nth(1).click();
   await expect(rows.first()).toBeVisible();
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a tab switch must issue no late read', 500);
   expect(await rows.count()).toBe(shown);
   expect((await stream.ops()).length).toBe(before);
 });
@@ -65,12 +65,14 @@ test('a console tab keeps its cursor across a tab switch', async ({ relaunch }) 
   await page.locator('[data-testid="tab"][data-tab-kind="console"]').first().click();
 
   await expect.poll(() => editorText(view)).toContain('SELECT 2;');
-  await view.locator('textarea.inputarea').focus();
+  await view.getByRole('textbox').focus();
   await page.keyboard.type('X');
   await expect.poll(() => editorText(view)).toContain('SELECT 2;X');
 });
 
-test('a gRPC tab keeps its schema and history after six minutes away', async ({ relaunch }) => {
+test('a gRPC tab keeps its schema and history after six minutes away', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page, control } = await relaunch({
     control: [
       { channel: IPC.tabsList, response: [grpcTab({ target: 'demo.example.com:443' })] },
@@ -86,7 +88,11 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
     control.log().filter((e) => e.channel === IPC.grpcDescribe || e.channel === IPC.grpcHistoryList)
       .length;
   await expect.poll(reads).toBeGreaterThan(0);
-  await settle(page, 'REASON?', 500);
+  await settle(
+    page,
+    'the first schema and history reads must all have arrived before they are counted',
+    500,
+  );
   const before = reads();
 
   await modeTab(page, 'studio').click();
@@ -94,6 +100,6 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
   await modeTab(page, 'api').click();
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a return to the tab must issue no late read', 500);
   expect(reads()).toBe(before);
 });

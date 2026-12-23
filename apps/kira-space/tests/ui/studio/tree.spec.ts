@@ -100,19 +100,38 @@ function opsCount(log: { channel: string }[]): number {
   return log.filter((e) => OP_CHANNELS.has(e.channel)).length;
 }
 
-function menuItemIds(page: UiPage): Promise<string[]> {
+async function menuItemIds(page: UiPage): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
-  return menu
+  const items = await menu
     .locator(
       '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
     )
-    .evaluateAll((els) =>
-      els.map((el) =>
-        el.getAttribute('data-slot') === 'dropdown-menu-separator'
-          ? '--separator--'
-          : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
-      ),
-    );
+    .all();
+  return Promise.all(
+    items.map(async (el) =>
+      (await el.getAttribute('data-slot')) === 'dropdown-menu-separator'
+        ? '--separator--'
+        : ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
+    ),
+  );
+}
+
+/** Scrolls `container` until `row` starts at its top edge. */
+async function alignTop(container: UiLocator, row: UiLocator): Promise<void> {
+  const [box, outer] = await Promise.all([row.boundingBox(), container.boundingBox()]);
+  if (!box || !outer) throw new Error('expected both boxes to be measurable');
+  const { top } = await scroll(container).read();
+  await scroll(container).to({ top: top + box.y - outer.y });
+}
+
+async function scrollBy(container: UiLocator, delta: number): Promise<void> {
+  const { top } = await scroll(container).read();
+  await scroll(container).to({ top: top + delta });
+}
+
+async function scrollToEnd(container: UiLocator): Promise<void> {
+  const { height } = await scroll(container).read();
+  await scroll(container).to({ top: height });
 }
 
 async function expectConnectionTint(row: UiLocator): Promise<void> {
@@ -201,7 +220,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const invalidateBeforeLeafRefresh = invalidateOnRefresh.length;
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-refresh"]');
-  await settle(page, 'REASON?', 300);
+  await settle(page, 'a leaf refresh must start no tree read', 300);
   const invalidateAfterLeafRefresh = control.log().filter((e) => e.channel === IPC.treeInvalidate);
   expect(invalidateAfterLeafRefresh).toHaveLength(invalidateBeforeLeafRefresh + 1);
   expect(invalidateAfterLeafRefresh.at(-1)?.args).toEqual({
@@ -304,9 +323,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(0);
 
-  await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
-    el.scrollIntoView({ block: 'start' }),
-  );
+  await alignTop(treeScroll, await findRow(page, WIDE_TABLE_PATH));
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(3);
   await expect(stickyRows.nth(0)).toHaveAttribute('data-path', '');
@@ -322,9 +339,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   if (!treeScrollBox || !firstStickyBox) throw new Error('expected both boxes to be measurable');
   expect(Math.abs(firstStickyBox.y - treeScrollBox.y)).toBeLessThanOrEqual(1);
 
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await scrollToEnd(treeScroll);
   await settleFrames(page);
   const scrollportBottom = treeScrollBox.y + treeScrollBox.height;
   for (const row of await stickyRows.all()) {
@@ -332,12 +347,10 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     if (!box) throw new Error('expected a sticky row box to be measurable');
     expect(box.y + box.height).toBeLessThanOrEqual(scrollportBottom + 1);
   }
-  await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
-    el.scrollIntoView({ block: 'start' }),
-  );
+  await alignTop(treeScroll, await findRow(page, WIDE_TABLE_PATH));
   await settleFrames(page);
 
-  await sequenceRow.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await alignTop(treeScroll, sequenceRow);
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(3);
   await expect(
@@ -355,9 +368,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
 
   // The band must not duplicate what the suite counts: one connection-kind row, and no sticky row
   // carries the roving tab stop.
-  await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
-    el.scrollIntoView({ block: 'start' }),
-  );
+  await alignTop(treeScroll, await findRow(page, WIDE_TABLE_PATH));
   await settleFrames(page);
   expect(await page.locator('[data-kind="connection"]').count()).toBe(1);
   expect(await page.locator('[data-testid="tree-sticky-row"][tabindex="0"]').count()).toBe(0);
@@ -375,13 +386,13 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const conn2Row = connectionRow(page, 'Tree DB 2');
   // The first connection's expanded subtree exceeds the overscan window: scroll to the bottom
   // before asserting the second exists.
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await scrollToEnd(treeScroll);
   await settleFrames(page);
   await expect(conn2Row).toBeVisible();
 
-  async function expandNext(row: UiLocator): Promise<UiLocator> {
+  // Rows are siblings, so the next row is a `+` step from a selector.
+  async function expandNext(selector: string): Promise<string> {
+    const row = page.locator(selector);
     await row.scrollIntoViewIfNeeded();
     await row.locator('[data-testid="tree-twisty"]').click();
     await expect(
@@ -389,11 +400,12 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     ).toHaveCount(0, {
       timeout: 15_000,
     });
-    return row.locator('xpath=following-sibling::*[1]');
+    return `${selector} + *`;
   }
-  async function findFollowingGroup(start: UiLocator, label: string): Promise<UiLocator> {
-    let cur = start.locator('xpath=following-sibling::*[1]');
+  async function findFollowingGroup(start: string, label: string): Promise<UiLocator> {
+    let selector = `${start} + *`;
     for (let i = 0; i < 40; i++) {
+      const cur = page.locator(selector);
       await cur.scrollIntoViewIfNeeded();
       if (
         (await cur.getAttribute('data-kind')) === 'group' &&
@@ -401,12 +413,13 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
       ) {
         return cur;
       }
-      cur = cur.locator('xpath=following-sibling::*[1]');
+      selector = `${selector} + *`;
     }
     throw new Error(`findFollowingGroup: no "${label}" folder found after ${40} siblings`);
   }
-  const conn2Db = await expandNext(conn2Row); // database:kira_test (first child)
-  const conn2App = (await expandNext(conn2Db)).locator('xpath=following-sibling::*[1]');
+  const conn2Selector = '[data-testid="tree-row"][data-kind="connection"]:has-text("Tree DB 2")';
+  const conn2Db = await expandNext(conn2Selector); // database:kira_test (first child)
+  const conn2App = `${await expandNext(conn2Db)} + *`;
   await expandNext(conn2App);
   const conn2Sequences = await findFollowingGroup(conn2App, 'Sequences');
   await conn2Sequences.locator('[data-testid="tree-twisty"]').click();
@@ -416,23 +429,20 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     timeout: 15_000,
   });
 
-  await conn2Row.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await treeScroll.evaluate((el) => {
-    el.scrollTop += 1;
-  });
+  await alignTop(treeScroll, conn2Row);
+  await scrollBy(treeScroll, 1);
   await settleFrames(page);
   await expect(stickyRows.first()).toContainText('Tree DB 2');
 
   // One row shy of the boundary: the first connection is still pinned, slot at or below zero; no
   // second header at the same offset.
-  await treeScroll.evaluate((el, h) => {
-    el.scrollTop -= h;
-  }, H);
+  await scrollBy(treeScroll, -H);
   await settleFrames(page);
   const firstStickyBeforeHandoff = stickyRows.first();
   await expect(firstStickyBeforeHandoff).toContainText('Tree DB');
   await expect(firstStickyBeforeHandoff).not.toContainText('Tree DB 2');
-  const topPx = await firstStickyBeforeHandoff.evaluate((el) => Number.parseFloat(el.style.top));
+  const slotBox = await firstStickyBeforeHandoff.boundingBox();
+  const topPx = (slotBox?.y ?? Number.NaN) - treeScrollBox.y;
   expect(topPx).toBeLessThanOrEqual(0);
 
   await conn2Row.click({ button: 'right' });
@@ -494,7 +504,11 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     await expect(filtersDialog).toBeVisible();
   }
   async function saveFilters(): Promise<void> {
-    await page.locator('[data-slot="dialog-footer"] button', { hasText: 'Save' }).click();
+    await page
+      .locator('[data-slot="dialog-footer"]')
+      .getByRole('button')
+      .filter({ hasText: 'Save' })
+      .click();
     await expect(filtersDialog).toHaveCount(0);
   }
   async function cancelFilters(dirty: boolean): Promise<void> {

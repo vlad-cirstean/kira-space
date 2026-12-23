@@ -1,11 +1,12 @@
 import { dragTab } from '@workbench/testing/ui/drag';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 import { cancelConfirm } from './support/dialogs';
 import {
   dataTab,
@@ -42,14 +43,10 @@ function setup(tabs: unknown[], extra: ControlSnapshot[] = []): ControlSnapshot[
   ];
 }
 
-const ids = (page: UiPage) =>
-  page
-    .locator('[data-testid="tab"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
+const tabIds = (tabs: UiLocator) => attributeOfEach(tabs, 'data-tab-id');
+const ids = (page: UiPage) => tabIds(page.locator('[data-testid="tab"]'));
 const selectedIds = (page: UiPage) =>
-  page
-    .locator('[data-testid="tab"][data-selected="true"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
+  tabIds(page.locator('[data-testid="tab"][data-selected="true"]'));
 const addTo = (page: UiPage, id: string) => toggleSelect(page, tabLocator(page, id));
 
 test('Cmd/Ctrl-click toggles, Shift-click ranges, Esc and a plain click clear', async ({
@@ -64,7 +61,7 @@ test('Cmd/Ctrl-click toggles, Shift-click ranges, Esc and a plain click clear', 
   await tabLocator(page, 'd').click({ modifiers: ['Shift'] });
   await expect.poll(() => selectedIds(page)).toEqual(['c', 'd']);
 
-  await tabLocator(page, 'b').locator('button').first().focus();
+  await tabLocator(page, 'b').getByRole('button').first().focus();
   await page.keyboard.press('Escape');
   await expect.poll(() => selectedIds(page)).toEqual([]);
 

@@ -7,6 +7,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 import { container, NO_RESOURCES, openDocker, setupDocker } from './support/dockerFixture';
 
 const CONTAINERS = [container('c-a', 'alpha', 'running'), container('c-b', 'bravo', 'running')];
@@ -31,7 +32,7 @@ async function openLogs(page: UiPage, docker: Awaited<ReturnType<typeof dockerPa
   return (docker.calls('LogsOpen')[0].args as { streamId: string }).streamId;
 }
 
-test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) => {
+test('docker logs: ANSI colour renders as styled spans', { tag: '@web' }, async ({ relaunch }) => {
   const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
   await emitWailsEvent(page, 'kira:docker:logs', {
@@ -147,7 +148,7 @@ test('run file dialog: Escape on unsaved edits asks to discard first', async ({ 
   await expect(dialog).toHaveCount(0);
 });
 
-test('contract: the run log keeps ANSI colour', async ({ relaunch }) => {
+test('contract: the run log keeps ANSI colour', { tag: '@web' }, async ({ relaunch }) => {
   const script = contract('schedule-confirm', 'CustomScriptsService.Create', {
     schema: customScriptSchema,
   });
@@ -195,10 +196,10 @@ test('tab strip: Alt+ArrowRight moves the focused tab one place', async ({ relau
   }
   const chips = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(chips).toHaveCount(2);
-  const order = () => chips.evaluateAll((els) => els.map((el) => el.getAttribute('data-tab-id')));
+  const order = () => attributeOfEach(chips, 'data-tab-id');
   const [first, second] = (await order()) as string[];
 
-  await chips.first().locator('button').first().focus();
+  await chips.first().getByRole('button').first().focus();
   await page.keyboard.press('Alt+ArrowRight');
   await expect.poll(order).toEqual([second, first]);
 });

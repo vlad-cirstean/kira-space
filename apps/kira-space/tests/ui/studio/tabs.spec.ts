@@ -4,6 +4,7 @@ import { expect, scroll, style, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { attributeOfEach } from './support/attributes';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
@@ -27,17 +28,18 @@ async function menuItemIds(
   page: import('@workbench/testing/ui/driver/api').UiPage,
 ): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
-  return menu
+  const items = await menu
     .locator(
       '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
     )
-    .evaluateAll((els) =>
-      els.map((el) =>
-        el.getAttribute('data-slot') === 'dropdown-menu-separator'
-          ? '--separator--'
-          : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
-      ),
-    );
+    .all();
+  return Promise.all(
+    items.map(async (el) =>
+      (await el.getAttribute('data-slot')) === 'dropdown-menu-separator'
+        ? '--separator--'
+        : ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
+    ),
+  );
 }
 
 async function createAndConnect(
@@ -138,7 +140,9 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 });
 
-test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunch }) => {
+test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
@@ -151,10 +155,7 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   const strip = page.locator('[data-testid="tab-strip-row"]');
   const overflowX = await style(strip, 'overflow-x');
   expect(overflowX).not.toBe('hidden');
-  const { scrollWidth, clientWidth } = await strip.evaluate((el) => ({
-    scrollWidth: el.scrollWidth,
-    clientWidth: el.clientWidth,
-  }));
+  const { width: scrollWidth, clientWidth } = await scroll(strip).read();
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 
   const scrollLeftBefore = await scroll(strip)
@@ -193,8 +194,7 @@ test('tab strip: drag reorders tabs; click, middle-click and close still work (P
   }
   const chips = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(chips).toHaveCount(3);
-  const rowOrder = () =>
-    chips.evaluateAll((els) => els.map((el) => el.getAttribute('data-tab-id')));
+  const rowOrder = () => attributeOfEach(chips, 'data-tab-id');
   const [a, b, c] = (await rowOrder()) as string[];
 
   await dragTab(page, tabLocator(page, c), tabLocator(page, a));
@@ -212,9 +212,9 @@ test('tab strip: drag reorders tabs; click, middle-click and close still work (P
   await expect.poll(rowOrder).toEqual([a, b, c]);
   await expect(page.locator('[data-testid="tab"].opacity-50')).toHaveCount(0);
 
-  await tabLocator(page, a).locator('button').first().click();
+  await tabLocator(page, a).getByRole('button').first().click();
   await expect(tabLocator(page, a)).toHaveAttribute('data-active', 'true');
-  await tabLocator(page, b).locator('button').first().click({ button: 'middle' });
+  await tabLocator(page, b).getByRole('button').first().click({ button: 'middle' });
   await expect(tabLocator(page, b)).toHaveCount(0);
   await expect.poll(rowOrder).toEqual([a, c]);
   await tabLocator(page, a).locator('[data-testid="tab-close"]').click();

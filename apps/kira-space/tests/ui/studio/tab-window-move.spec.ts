@@ -7,6 +7,7 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { filesWindowControl } from '../support/repoFiles';
 import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 import { cancelConfirm } from './support/dialogs';
 import { dataTab, holdOutside, httpTab, lastSave, sentMoves } from './support/tabMove';
 import { tabLocator } from './support/tabs';
@@ -33,10 +34,7 @@ const TARGETS = [
   { key: 'win-c', number: 3 },
 ];
 
-const ids = (page: UiPage) =>
-  page
-    .locator('[data-testid="tab"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
+const ids = (page: UiPage) => attributeOfEach(page.locator('[data-testid="tab"]'), 'data-tab-id');
 
 function setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[] {
   return [
@@ -82,7 +80,7 @@ test('Escape while the tab is held outside cancels the move', async ({ relaunch 
   await holdOutside(page, tabLocator(page, 'b'));
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await settle(page, 'REASON?', 200);
+  await settle(page, 'a cancelled drag must send no move', 200);
   expect(sentMoves(control)).toHaveLength(0);
   expect(await ids(page)).toEqual(['a', 'b']);
 });
@@ -101,7 +99,7 @@ test('without drag-out the menu moves a tab to a new or another window', async (
     control: setup({ dragOut: false, tabs: [dataTab('a', 0, true), dataTab('b', 1)] }),
   });
   await dragTabOut(page, tabLocator(page, 'a'), { x: -60, y: 200 });
-  await settle(page, 'REASON?', 200);
+  await settle(page, 'without drag-out a drag out of the window must send no move', 200);
   expect(sentMoves(control)).toHaveLength(0);
   await expect(tabLocator(page, 'a')).toHaveCount(1);
 
@@ -172,7 +170,7 @@ test('the keyboard opens the tab menu with the move item', async ({ relaunch }) 
   const { window: page } = await relaunch({
     control: setup({ dragOut: false, tabs: [dataTab('a', 0, true)] }),
   });
-  await tabLocator(page, 'a').locator('button').first().focus();
+  await tabLocator(page, 'a').getByRole('button').first().focus();
   await page.keyboard.press('Shift+F10');
   await expect(page.locator('[data-testid="menu-item-move-to-new-window"]')).toBeVisible();
 });
@@ -211,7 +209,7 @@ filesTest('an opened-files tab offers no move and does not tear off', async ({ r
   const chip = page.locator('[data-testid="tab"]').first();
   await expect(chip).toBeVisible();
   await dragTabOut(page, chip, { x: -60, y: 200 });
-  await settle(page, 'REASON?', 200);
+  await settle(page, 'an opened-files tab must send no move', 200);
   expect(sentMoves(control)).toHaveLength(0);
   await chip.click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-duplicate-tab"]')).toBeVisible();

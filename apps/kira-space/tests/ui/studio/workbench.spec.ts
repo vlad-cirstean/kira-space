@@ -1,21 +1,16 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect, style, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-test('the workbench is inset from the window edge on two sides, none from the title bar (P31 D8)', async ({
-  kira,
-}) => {
+test('the workbench is inset from the window edge on two sides, none from the title bar (P31 D8)', {
+  tag: '@web',
+}, async ({ kira }) => {
   const { window } = kira;
   const shell = window.locator('.workbench-shell');
-  const padding = await shell.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return {
-      top: style.paddingTop,
-      right: style.paddingRight,
-      bottom: style.paddingBottom,
-      left: style.paddingLeft,
-    };
-  });
+  const [top, right, bottom, left] = await Promise.all(
+    ['top', 'right', 'bottom', 'left'].map((side) => style(shell, `padding-${side}`)),
+  );
+  const padding = { top, right, bottom, left };
   expect(padding.top).toBe('0px');
   expect(padding.right).toBe('6px');
   expect(padding.left).toBe('6px');
@@ -30,9 +25,9 @@ test('the workbench is inset from the window edge on two sides, none from the ti
 });
 
 // Chromium's unstyled default for this pseudo-element is opaque white until base.css overrides it.
-test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F17)", async ({
-  kira,
-}) => {
+test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F17)", {
+  tag: '@web',
+}, async ({ kira }) => {
   const { window } = kira;
   const corner = await window.evaluate(
     () => getComputedStyle(document.documentElement, '::-webkit-scrollbar-corner').backgroundColor,
@@ -51,12 +46,13 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect(newWindow).toHaveAttribute('aria-label', 'New window');
   await expect(newWindow).toHaveText('');
 
-  const testIds = await window
+  const buttons = await window
     .locator(
       '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +
         '[data-testid="open-settings"], [data-testid="toggle-keep-awake"], [data-testid="new-window"]',
     )
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+    .all();
+  const testIds = await Promise.all(buttons.map((el) => el.getAttribute('data-testid')));
   expect(testIds).toEqual([
     'toggle-project-panel',
     'toggle-operations-panel',
