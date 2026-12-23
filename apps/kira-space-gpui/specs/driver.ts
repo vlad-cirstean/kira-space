@@ -11,7 +11,7 @@ import { binary, buildCrate } from './cargo';
 
 export type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
 export type Button = 'left' | 'right';
-export type HostKind = 'window' | 'direct';
+type HostKind = 'window' | 'direct';
 
 export interface NodeInfo {
   id: string;
