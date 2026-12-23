@@ -29,7 +29,7 @@ pub mod terminals;
 #[cfg(test)]
 mod testing;
 pub mod text;
-pub mod timer;
+pub use kira_ui::timer;
 pub mod update;
 pub mod view;
 pub mod windows;

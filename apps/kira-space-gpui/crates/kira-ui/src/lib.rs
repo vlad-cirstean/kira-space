@@ -14,6 +14,7 @@ pub mod picker;
 mod setters;
 pub mod style;
 pub mod theme;
+pub mod timer;
 pub mod tokens;
 pub mod tree;
 mod widgets;

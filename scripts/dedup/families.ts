@@ -42,8 +42,8 @@ export const FAMILIES: readonly Family[] = [
       name: n('debounce|throttle|coalesce'),
       // A timer task kept in a field: replacing it cancels the run before.
       body: /\.\w+\s*=\s*(?:Some\(\s*)?cx\.spawn(?:_in)?\([\s\S]*?\.timer\(/,
-      // Owns the GPUI app's timers.
-      notIn: /(?:^|\/)crates\/kira-core\/src\/timer/,
+      // Owns the GPUI app's timers (below `kira-core` so every crate reaches them).
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/timer/,
     },
     lib: {
       go: /fswatch\.NewDebouncer/,

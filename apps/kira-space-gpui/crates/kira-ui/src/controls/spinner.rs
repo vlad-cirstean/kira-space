@@ -2,10 +2,11 @@
 
 use std::time::Duration;
 
-use gpui::{App, Context, ElementId, IntoElement, Role, SharedString, Task, Window};
+use gpui::{App, Context, ElementId, IntoElement, Role, SharedString, Window};
 
 use crate::icon::icon;
 use crate::mark::{Widget, mark};
+use crate::timer::Debounce;
 
 /// How long a loading placeholder waits before it shows (`SPINNER_DELAY` of the web theme).
 pub const SPINNER_DELAY: Duration = Duration::from_millis(300);
@@ -45,34 +46,40 @@ pub(crate) fn spinner_unmarked(size: f32, glyph: SpinnerIcon) -> impl IntoElemen
 }
 
 /// Whether a placeholder is due: true once `active` held for `SPINNER_DELAY`.
-#[derive(Default)]
 struct Due {
     shown: bool,
-    waiting: Option<Task<()>>,
+    armed: bool,
+    delay: Debounce<Self>,
 }
 
 impl Due {
+    fn new() -> Self {
+        Self {
+            shown: false,
+            armed: false,
+            delay: Debounce::new(SPINNER_DELAY),
+        }
+    }
+
     fn track(&mut self, active: bool, cx: &mut Context<Self>) {
         if !active {
             self.shown = false;
-            self.waiting = None;
-        } else if !self.shown && self.waiting.is_none() {
-            self.waiting = Some(cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(SPINNER_DELAY).await;
-                this.update(cx, |due, cx| {
-                    due.shown = true;
-                    due.waiting = None;
-                    cx.notify();
-                })
-                .ok();
-            }));
+            self.armed = false;
+            self.delay.cancel();
+        } else if !self.shown && !self.armed {
+            self.armed = true;
+            self.delay.call(cx, |due, cx| {
+                due.shown = true;
+                due.armed = false;
+                cx.notify();
+            });
         }
     }
 }
 
 /// True once `active` has held for `SPINNER_DELAY`; `id` keeps the timer across frames.
 pub fn delayed(id: impl Into<ElementId>, active: bool, window: &mut Window, cx: &mut App) -> bool {
-    let due = window.use_keyed_state(id, cx, |_, _| Due::default());
+    let due = window.use_keyed_state(id, cx, |_, _| Due::new());
     due.update(cx, |due, cx| due.track(active, cx));
     due.read(cx).shown
 }
