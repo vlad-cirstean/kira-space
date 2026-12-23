@@ -8,6 +8,8 @@ build = "build.rs"
 [features]
 # Keeps what a test reads from a mark. Off, a release build compiles `mark` to the element itself.
 record = []
+# The gallery pages of every widget, for the gallery window and the test host.
+gallery = []
 
 [dependencies]
 gpui.workspace = true

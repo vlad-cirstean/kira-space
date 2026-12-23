@@ -48,6 +48,16 @@ const NOT_WIDGETS: [(&str, &str); 16] = [
 /// Views that are structs with their own state, so no builder fn names them.
 const STRUCT_WIDGETS: [&str; 1] = ["InlineEdit"];
 
+/// Whether `pages` calls `path` as a free path, not as a method or the tail of a longer name.
+fn calls(pages: &str, path: &str) -> bool {
+    pages.match_indices(&format!("{path}(")).any(|(at, _)| {
+        !pages[..at]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.')
+    })
+}
+
 fn exports(source: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut in_use = false;
@@ -83,13 +93,13 @@ fn every_public_widget_has_a_gallery_entry() {
             if NOT_WIDGETS.iter().any(|(skip, _)| *skip == name) {
                 continue;
             }
-            if !pages.contains(&format!("{name}(")) {
+            if !calls(&pages, &name) {
                 missing.push(format!("{family}::{name}"));
             }
         }
     }
     for name in STRUCT_WIDGETS {
-        if !pages.contains(&format!("{name}::new(")) {
+        if !calls(&pages, &format!("{name}::new")) {
             missing.push(name.to_owned());
         }
     }

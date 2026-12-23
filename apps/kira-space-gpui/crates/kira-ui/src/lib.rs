@@ -5,6 +5,7 @@ mod builder;
 pub mod controls;
 pub mod fonts;
 pub mod forms;
+#[cfg(feature = "gallery")]
 pub mod gallery;
 pub mod icon;
 pub mod list;

@@ -16,7 +16,7 @@ required-features = ["gallery"]
 [dependencies]
 gpui.workspace = true
 gpui-component.workspace = true
-kira-ui.workspace = true
+kira-ui = { workspace = true, features = ["gallery"] }
 gpui_platform = { workspace = true, optional = true }
 gpui-kit-assets = { workspace = true, optional = true }
 
