@@ -335,6 +335,7 @@ fn main() {
             eprintln!("windows: --send-chord is X11 only");
             std::process::exit(2);
         }
+        #[cfg(target_os = "linux")]
         return;
     }
     harness::run("windows", build_main);
