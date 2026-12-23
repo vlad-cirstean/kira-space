@@ -1,0 +1,4 @@
+//! The UI's text: the web catalog and the number, date and list formats of the browser.
+
+pub mod format;
+pub mod messages;

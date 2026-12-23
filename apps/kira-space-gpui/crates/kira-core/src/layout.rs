@@ -1,0 +1,1 @@
+//! Panel sizes and visibility.

@@ -59,6 +59,10 @@ rust_targets() {
     if any "$1" '^(internal/sidecar|apps/kira-space/cmd/kira-backend)/'; then
       echo kira-backend
     fi
+    # Read at build time.
+    if any "$1" '^packages/theme/src/i18n/en\.json$'; then
+      echo kira-i18n
+    fi
   } | sort -u
 }
 

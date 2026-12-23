@@ -1,0 +1,56 @@
+//! One cached answer as a view reads it.
+
+use gpui::{App, Context, Subscription};
+use kira_backend::CallError;
+use kira_wire::{Json, Method};
+use serde::de::DeserializeOwned;
+
+use crate::client::{Client, Keep};
+use crate::key::Key;
+
+/// What a view renders.
+pub struct State<'a, R> {
+    pub data: Option<&'a R>,
+    /// The last failure. Old data stays beside it.
+    pub error: Option<&'a CallError>,
+    /// The first fetch, with no data yet.
+    pub loading: bool,
+    /// Any fetch in flight.
+    pub refreshing: bool,
+}
+
+/// A view's hold on one key. Dropping it ends the subscription.
+pub struct Query<R: 'static>(swr_gpui::Query<R, CallError>);
+
+impl<R> Query<R>
+where
+    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    pub fn new<A: 'static>(key: &Key<A, R>, keep: Keep, cx: &mut App) -> Self {
+        let client = cx.global::<Client>();
+        let backend = client.backend.clone();
+        let method = Method::<Json, R>::new(key.method().name());
+        let args = key.args().clone();
+        let handle = client.swr.subscribe_eq(
+            key.segments(),
+            move |_| backend.call(method, args.clone()).wait(),
+            keep.options(),
+        );
+        Self(swr_gpui::Query::from_handle(handle, cx))
+    }
+
+    pub fn state<'a>(&'a self, cx: &'a App) -> State<'a, R> {
+        let state = self.0.read(cx);
+        State {
+            data: state.data.as_deref(),
+            error: state.error.as_deref(),
+            loading: state.is_loading,
+            refreshing: state.is_validating,
+        }
+    }
+
+    /// Renders `V` again on every change.
+    pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
+        cx.observe(self.0.state(), |_, _, cx| cx.notify())
+    }
+}

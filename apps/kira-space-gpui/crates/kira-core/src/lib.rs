@@ -1,0 +1,33 @@
+//! State and behaviour of the GPUI app, without widgets: what the web keeps in Pinia stores and
+//! composables. Each module is one concern.
+
+pub mod agents;
+pub mod approvals;
+pub mod behaviour;
+pub mod boot;
+pub mod clock;
+pub mod commands;
+pub mod dialogs;
+pub mod external;
+pub mod ids;
+pub mod layout;
+pub mod log;
+pub mod mobile;
+pub mod mode;
+pub mod opened;
+pub mod oplog;
+pub mod persisted;
+pub mod prompts;
+pub mod repos;
+pub mod scripts;
+pub mod settings;
+pub mod shortcuts;
+pub mod slices;
+pub mod tabs;
+pub mod terminals;
+pub mod timer;
+pub mod update;
+pub mod view;
+pub mod windows;
+pub mod work;
+pub mod workspace;

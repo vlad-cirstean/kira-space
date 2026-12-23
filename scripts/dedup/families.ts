@@ -42,6 +42,8 @@ export const FAMILIES: readonly Family[] = [
       name: n('debounce|throttle|coalesce'),
       // A timer task kept in a field: replacing it cancels the run before.
       body: /\.\w+\s*=\s*(?:Some\(\s*)?cx\.spawn(?:_in)?\([\s\S]*?\.timer\(/,
+      // Owns the GPUI app's timers.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/timer/,
     },
     lib: {
       go: /fswatch\.NewDebouncer/,
@@ -63,8 +65,13 @@ export const FAMILIES: readonly Family[] = [
     id: 'id-gen',
     go: { name: n('newid|genid|nanoid|uuid'), body: /rand\.Read\(/ },
     ts: { name: n('newid|genid|nanoid|uuid'), body: /crypto\.randomUUID\(/ },
-    rs: { name: n('new_?id|gen_?id|next_?id|nanoid|uuid'), body: /Uuid::new_v|getrandom::|rand::/ },
-    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/ },
+    rs: {
+      name: n('new_?id|gen_?id|next_?id|nanoid|uuid'),
+      body: /Uuid::new_v|getrandom::|rand::/,
+      // Owns the GPUI app's ids.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/ids\.rs$/,
+    },
+    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/, rs: /\bids::new_uuid/ },
   },
   {
     id: 'error-map',
