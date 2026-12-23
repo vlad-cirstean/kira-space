@@ -134,6 +134,7 @@ impl<R> Call<R> {
     }
 
     /// A call that is already answered with `value`.
+    #[cfg(feature = "fake")]
     pub(crate) fn answered(value: &Json) -> Self {
         Self::ready(serde_json::to_vec(value).map_err(|error| CallError::Encode(error.to_string())))
     }

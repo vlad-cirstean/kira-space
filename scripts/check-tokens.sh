@@ -57,7 +57,7 @@ fi
 # GPUI app: colour and opacity come from kira-ui's tokens. kira-ui owns the constructors; the
 # harness, examples and vendored crates are outside the app.
 rs_hits=$(git ls-files -z -- 'apps/kira-space-gpui/*.rs' |
-  xargs -0 grep -nE -- '\b(rgb|rgba|hsla)\(|\.opacity\(|"#[0-9a-fA-F]{3,8}"|0x[0-9a-fA-F]{6,8}' 2>/dev/null |
+  xargs -0 grep -nE -- '\b(rgb|rgba|hsl|hsla)\(|\b(Hsla|Rgba) \{|gpui::(red|green|blue|yellow|white|black|transparent_black|transparent_white)\(\)|\.opacity\(|"#[0-9a-fA-F]{3,8}"|0x[0-9a-fA-F]{6,8}' 2>/dev/null |
   grep -vE '^apps/kira-space-gpui/(crates/kira-ui/|harness/|examples/|vendor/|crates/kira-testhost/src/views/)' |
   grep -vE '^[^:]+:[0-9]+:\s*//' || true)
 if [ -n "$rs_hits" ]; then

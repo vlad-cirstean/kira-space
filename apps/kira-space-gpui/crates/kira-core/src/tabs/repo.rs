@@ -13,6 +13,7 @@ use super::state::{
 use super::store::{TabsEvent, TabsStore};
 use super::{OpenTab, Opened};
 use crate::ids::new_uuid;
+pub use crate::terminals::canonical_path;
 use crate::workspace::GENERAL_WORKSPACE;
 
 /// The scope of the main strip's multi-select.
@@ -79,16 +80,6 @@ pub struct OpenTerminal {
     pub launch: Option<TerminalLaunch>,
     /// The tab the new one replaces in place.
     pub replace: Option<String>,
-}
-
-/// Strips trailing separators and keeps a lone one. The web also normalises to NFC, which needs a
-/// Unicode table the app does not carry yet.
-pub fn canonical_path(path: &str) -> String {
-    let stripped = path.trim_end_matches(['/', '\\']);
-    if stripped.is_empty() && path.starts_with(['/', '\\']) {
-        return path.chars().take(1).collect();
-    }
-    stripped.to_owned()
 }
 
 fn diff_state(open: &DiffOpen) -> RepoDiffState {

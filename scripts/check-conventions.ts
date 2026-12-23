@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N29. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N30. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -122,8 +122,7 @@ export type Rule =
   | 'N27'
   | 'N28'
   | 'N29'
-  | 'N30'
-  | 'N31';
+  | 'N30';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1926,7 +1925,6 @@ function collectHits(): Hit[] {
     ),
   );
   hits.push(...catalogHits());
-  hits.push(...colourHits());
   const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.png', '*.webp'], {
     cwd: REPO_ROOT,
   });
@@ -1990,11 +1988,6 @@ export function clockReadHits(path: string, source: string): Hit[] {
     });
   });
   return hits;
-}
-
-// N31: colours of the GPUI app come from its tokens.
-function colourHits(): Hit[] {
-  return [];
 }
 
 function specGuardHits(): Hit[] {

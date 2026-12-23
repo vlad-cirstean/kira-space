@@ -205,10 +205,7 @@ impl HostCalls for Host {
     }
 
     fn browser_open_url(&self, args: UrlArgs) -> HostResult<Empty> {
-        let scheme = args.url.split_once(':').map(|(scheme, _)| scheme);
-        if !scheme
-            .is_some_and(|s| s.eq_ignore_ascii_case("http") || s.eq_ignore_ascii_case("https"))
-        {
+        if !kira_core::external::is_web_url(&args.url) {
             return Err(bad_request("only http and https links open"));
         }
         self.ask(move |cx, reply| {
