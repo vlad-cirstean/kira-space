@@ -147,5 +147,95 @@
       "active": 12,
       "title": "document {n}"
     }
+  },
+  "tree": {
+    "nodes": [
+      {
+        "key": "src",
+        "label": "src",
+        "children": [
+          {
+            "key": "src/lib",
+            "label": "lib.rs"
+          },
+          {
+            "key": "src/ui",
+            "label": "ui",
+            "children": [
+              {
+                "key": "src/ui/a",
+                "label": "a.rs"
+              }
+            ]
+          },
+          {
+            "key": "src/off",
+            "label": "off.rs",
+            "disabled": true
+          }
+        ]
+      },
+      {
+        "key": "docs",
+        "label": "docs",
+        "children": [
+          {
+            "key": "docs/a",
+            "label": "a.md"
+          }
+        ]
+      },
+      {
+        "key": "readme",
+        "label": "README.md"
+      }
+    ],
+    "open": ["src"],
+    "selected": "readme",
+    "compactOpen": ["src", "docs"]
+  },
+  "controls": {
+    "variants": [
+      "ghost",
+      "link",
+      "link-meta",
+      "toolbar",
+      "dialog",
+      "dialog-primary",
+      "dialog-approve",
+      "dialog-deny",
+      "dialog-danger",
+      "title"
+    ],
+    "sizes": [
+      "icon-sm",
+      "kira",
+      "kira-lg",
+      "kira-icon",
+      "status",
+      "touch",
+      "touch-icon",
+      "inline",
+      "title",
+      "title-labelled"
+    ],
+    "badges": ["default", "chip", "ok", "warn", "error", "info", "count"],
+    "countLabel": "12",
+    "tones": ["ok", "warn", "error", "info", "muted", "state-on"],
+    "progress": [0, 35, 100],
+    "cards": ["inset", "section", "list"],
+    "alerts": ["error", "warn", "info"],
+    "disclosure": {
+      "label": "Details",
+      "body": "Hidden until opened",
+      "meta": "Meta"
+    },
+    "keyValue": [["Name", "kira"], ["Branch", "main"]],
+    "empty": {
+      "title": "No tasks yet",
+      "description": "Create one to start.",
+      "action": "New task",
+      "loading": "Loading"
+    }
   }
 }

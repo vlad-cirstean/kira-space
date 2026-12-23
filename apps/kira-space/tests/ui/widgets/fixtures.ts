@@ -10,6 +10,9 @@ const galleryTest = (page: GalleryPage, ready: string) =>
     view: `gallery-${page}`,
   });
 
+export const controlsTest = galleryTest('controls', 'button-ghost');
+export const formsTest = galleryTest('forms', 'input-lg');
+export const overlayTest = galleryTest('overlay', 'gallery-Dialog');
 export const listsTest = galleryTest('lists', 'gallery-list');
 export const panelsTest = galleryTest('panels', 'gallery-tabs');
 export const logLiveTest = galleryTest('log-live', 'log-live');

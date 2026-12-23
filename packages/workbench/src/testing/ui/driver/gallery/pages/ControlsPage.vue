@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import CodiconIcon from '@theme/CodiconIcon.vue';
+import Disclosure from '@theme/components/Disclosure.vue';
+import EmptyState from '@theme/components/EmptyState.vue';
+import InlineState from '@theme/components/InlineState.vue';
+import KeyValueList from '@theme/components/KeyValueList.vue';
+import Spinner from '@theme/components/Spinner.vue';
+import StatusDot from '@theme/components/StatusDot.vue';
+import { Alert } from '@theme/components/ui/alert';
+import { Badge } from '@theme/components/ui/badge';
+import { Button } from '@theme/components/ui/button';
+import { Card } from '@theme/components/ui/card';
+import { Kbd } from '@theme/components/ui/kbd';
+import { Progress } from '@theme/components/ui/progress';
+import { Skeleton } from '@theme/components/ui/skeleton';
+import { ref } from 'vue';
+import GallerySection from '../components/GallerySection.vue';
+import { gallery } from '../data';
+
+// The controls family: the real buttons, marks, surfaces and disclosure over the shared data. The
+// ids are `kira_ui`'s, set here because the web components carry `data-slot` instead.
+const c = gallery.controls;
+const open = ref(true);
+const metaOpen = ref(false);
+</script>
+
+<template>
+  <div class="flex flex-col gap-3 bg-bg p-3 text-fg" data-testid="gallery-controls">
+    <GallerySection title="kbd, spinner, progress, skeleton" :width="900" :height="80">
+      <div class="flex flex-wrap items-center gap-3">
+        <Kbd data-testid="kbd">Cmd+K</Kbd>
+        <Kbd data-testid="kbd">Esc</Kbd>
+        <Spinner data-testid="spinner" :size="12" label="" />
+        <Spinner data-testid="spinner" :size="13" icon="sync" label="Syncing" />
+        <div v-for="p in c.progress" :key="p" class="w-40">
+          <Progress data-testid="progress" :model-value="p" />
+        </div>
+        <Skeleton data-testid="skeleton" class="h-3 w-40" />
+        <Skeleton data-testid="skeleton" class="size-10" />
+      </div>
+    </GallerySection>
+    <GallerySection title="action_button: variants" :width="900" :height="60">
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="v in c.variants"
+          :key="v"
+          :data-testid="`button-${v}`"
+          :variant="v as never"
+          size="kira-lg"
+          >{{
+            v
+          }}</Button
+        >
+      </div>
+    </GallerySection>
+    <GallerySection title="action_button: sizes" :width="900" :height="60">
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="s in c.sizes"
+          :key="s"
+          :data-testid="`button-size-${s}`"
+          variant="dialog"
+          :size="s as never"
+          >{{
+            s
+          }}</Button
+        >
+      </div>
+    </GallerySection>
+    <GallerySection title="action_button: states" :width="900" :height="60">
+      <div class="flex flex-wrap gap-2">
+        <Button data-testid="button-icon" variant="toolbar" size="kira"
+          ><CodiconIcon name="add" :size="13" />With icon</Button
+        >
+        <Button data-testid="button-disabled" variant="dialog" size="kira" disabled
+          >Disabled</Button
+        >
+        <Button data-testid="button-pending" variant="dialog-primary" size="kira" pending
+          >Saving</Button
+        >
+      </div>
+    </GallerySection>
+    <GallerySection title="badge" :width="900" :height="60">
+      <div class="flex flex-wrap items-center gap-2">
+        <Badge v-for="v in c.badges" :key="v" :data-testid="`badge-${v}`" :variant="v as never">{{
+          v === 'count' ? c.countLabel : v
+        }}</Badge>
+      </div>
+    </GallerySection>
+    <GallerySection title="status_dot" :width="900" :height="40">
+      <div class="flex items-center gap-2">
+        <StatusDot v-for="t in c.tones" :key="t" data-testid="status-dot" :tone="t as never" />
+        <StatusDot data-testid="status-dot" tone="warn" pulse />
+        <StatusDot data-testid="status-dot" tone="ok" label="Running" />
+      </div>
+    </GallerySection>
+    <GallerySection title="card, alert" :width="900" :height="140">
+      <div class="flex flex-wrap gap-3">
+        <Card v-for="v in c.cards" :key="v" data-testid="card" :variant="v as never" class="w-44">{{
+          v
+        }}</Card>
+        <div v-for="v in c.alerts" :key="v" class="w-64">
+          <Alert data-testid="alert" :variant="v as never">{{ v }} alert</Alert>
+        </div>
+        <div class="w-64">
+          <Alert data-testid="alert" :icon="null" strip>Banner strip</Alert>
+        </div>
+      </div>
+    </GallerySection>
+    <GallerySection title="empty_state, inline_state" :width="900" :height="200">
+      <div class="flex flex-wrap gap-3">
+        <div class="w-60">
+          <EmptyState
+            data-testid="empty-state"
+            icon="list-tree"
+            :title="c.empty.title"
+            :description="c.empty.description"
+          >
+            <Button data-testid="empty-action" variant="dialog" size="kira">{{
+              c.empty.action
+            }}</Button>
+          </EmptyState>
+        </div>
+        <div class="w-60">
+          <EmptyState data-testid="empty-state" :title="c.empty.loading" loading />
+        </div>
+        <InlineState kind="empty" data-testid="inline-state">empty</InlineState>
+        <InlineState kind="error" data-testid="inline-state">error</InlineState>
+      </div>
+    </GallerySection>
+    <GallerySection title="disclosure, key_value_list" :width="900" :height="160">
+      <div class="flex flex-wrap gap-4">
+        <Disclosure
+          v-model:open="open"
+          data-testid="gallery-disclosure"
+          :label="c.disclosure.label"
+          class="w-56"
+        >
+          <span>{{ c.disclosure.body }}</span>
+        </Disclosure>
+        <Disclosure
+          v-model:open="metaOpen"
+          data-testid="gallery-disclosure-meta"
+          :label="c.disclosure.meta"
+          meta
+          class="w-56"
+        />
+        <KeyValueList data-testid="key-value-list">
+          <template v-for="[ k, v ] in c.keyValue" :key="k">
+            <dt>{{ k }}</dt>
+            <dd>{{ v }}</dd>
+          </template>
+        </KeyValueList>
+      </div>
+    </GallerySection>
+  </div>
+</template>

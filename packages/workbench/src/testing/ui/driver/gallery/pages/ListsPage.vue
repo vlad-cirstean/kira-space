@@ -4,6 +4,7 @@ import VirtualList from '@workbench/components/VirtualList.vue';
 import type { PickerGroup, PickerOption } from '@workbench/lib/pickerOptions';
 import { ref } from 'vue';
 import GallerySection from '../components/GallerySection.vue';
+import GalleryTree from '../components/GalleryTree.vue';
 import { gallery } from '../data';
 
 // The lists family: the real VirtualList and PickerCombobox over the shared data.
@@ -88,6 +89,31 @@ const none = { loading: false, error: null, recentKey: undefined };
           </div>
         </template>
       </VirtualList>
+    </GallerySection>
+    <GallerySection title="Tree, src open">
+      <GalleryTree
+        testid="gallery-tree"
+        :nodes="gallery.tree.nodes"
+        :open="gallery.tree.open"
+        :row-height="28"
+      />
+    </GallerySection>
+    <GallerySection title="Tree, collapsed, selection">
+      <GalleryTree
+        testid="gallery-tree-selected"
+        :nodes="gallery.tree.nodes"
+        :open="[]"
+        :selected="gallery.tree.selected"
+        :row-height="28"
+      />
+    </GallerySection>
+    <GallerySection title="Tree, compact density">
+      <GalleryTree
+        testid="gallery-tree-compact"
+        :nodes="gallery.tree.nodes"
+        :open="gallery.tree.compactOpen"
+        :row-height="22"
+      />
     </GallerySection>
     <GallerySection title="Combobox, capped at 5 of 40">
       <PickerCombobox
