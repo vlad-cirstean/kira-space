@@ -61,7 +61,13 @@ impl Filters {
         for input in [&self.filter, &self.order_by] {
             list.push(
                 cx.subscribe_in(input, window, |view, _, event, window, cx| {
-                    if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                    let applies = match event {
+                        InputEvent::PressEnter { .. } => true,
+                        // Switching tabs takes the box away; the draft waits there, unapplied.
+                        InputEvent::Blur => view.on_screen(cx),
+                        _ => false,
+                    };
+                    if applies {
                         view.apply_query(window, cx);
                     }
                 }),
@@ -92,6 +98,13 @@ pub(crate) fn sort_by(terms: Vec<SortTerm>) -> Option<SortSpec> {
 }
 
 impl DataView {
+    fn on_screen(&self, cx: &gpui::App) -> bool {
+        self.tabs
+            .read(cx)
+            .tab(&self.tab_id)
+            .is_some_and(|t| t.active)
+    }
+
     fn apply_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = |input: &Entity<InputState>, cx: &gpui::App| {
             let value = input.read(cx).value().trim().to_owned();
