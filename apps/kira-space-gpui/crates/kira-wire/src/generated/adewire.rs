@@ -1711,8 +1711,7 @@ pub struct ReviewWorkingMarkArgs {
     #[serde(deserialize_with = "crate::null_default")]
     pub paths: Vec<String>,
     pub reviewed: bool,
-    #[serde(deserialize_with = "crate::null_default")]
-    pub ranges: Vec<gitreview::LineRange>,
+    pub ranges: Option<Vec<gitreview::LineRange>>,
     #[serde(
         rename = "contentHashes",
         deserialize_with = "crate::null_default",

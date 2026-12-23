@@ -436,6 +436,8 @@ type jsonField struct {
 	omitEmpty bool
 	omitZero  bool
 	flatten   bool
+	// nullable keeps a nil list or map apart from an empty one.
+	nullable bool
 }
 
 // jsonFields applies the encoding/json rules: exported fields, embedded structs flattened, and of
@@ -482,6 +484,7 @@ func (w *fieldWalk) walk(s *types.Struct, depth int, order []int) error {
 		if f.name == "" {
 			f.name = v.Name()
 		}
+		f.nullable = reflect.StructTag(s.Tag(i)).Get("genwire") == "nullable"
 		if err := f.options(opts); err != nil {
 			return fmt.Errorf("%s.%s: %w", w.path, v.Name(), err)
 		}
@@ -565,6 +568,12 @@ func (u *universe) fields(s *types.Struct, owner *decl, path string) ([]field, e
 		t, err := u.fieldType(f.typ, owner, f.owner, at)
 		if err != nil {
 			return nil, err
+		}
+		if f.nullable {
+			if t.kind != kindVec && t.kind != kindMap {
+				return nil, fmt.Errorf("%s: genwire:\"nullable\" needs a list or map", at)
+			}
+			t = &rtype{kind: kindOption, elem: t}
 		}
 		// A map field's own values have a decoder; nothing reads a null nested deeper.
 		inner := t

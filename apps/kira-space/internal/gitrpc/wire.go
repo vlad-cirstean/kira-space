@@ -320,7 +320,7 @@ type ReviewMarkParams struct {
 	Branch   string                `json:"branch"`
 	Path     string                `json:"path"`
 	Reviewed bool                  `json:"reviewed"`
-	Ranges   []gitreview.LineRange `json:"ranges,omitempty"`
+	Ranges   []gitreview.LineRange `json:"ranges,omitempty" genwire:"nullable"`
 }
 
 // ReviewMarkResult is the resulting status, so the file list updates without re-requesting.

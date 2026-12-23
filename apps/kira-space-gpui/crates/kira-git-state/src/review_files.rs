@@ -446,7 +446,7 @@ impl ReviewFiles {
                     branch: target.branch,
                     path: path.clone(),
                     reviewed,
-                    ranges: ranges.unwrap_or_default(),
+                    ranges,
                 };
                 let call = request!(
                     self.window,

@@ -39,6 +39,7 @@ type Row struct {
 	Pointer  *Inner           `json:"pointer"`
 	Optional *string          `json:"optional,omitempty"`
 	Slice    []int            `json:"slice"`
+	Nullable []int            `json:"nullable" genwire:"nullable"`
 	Map      map[string]int   `json:"map,omitempty"`
 	Lists    map[string][]int `json:"lists"`
 	Flag     bool             `json:"flag,omitempty"`

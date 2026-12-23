@@ -476,11 +476,8 @@ pub struct ReviewMarkParams {
     pub branch: String,
     pub path: String,
     pub reviewed: bool,
-    #[serde(
-        deserialize_with = "crate::null_default",
-        skip_serializing_if = "Vec::is_empty"
-    )]
-    pub ranges: Vec<gitreview::LineRange>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranges: Option<Vec<gitreview::LineRange>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

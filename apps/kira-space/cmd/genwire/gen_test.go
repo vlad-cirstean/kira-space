@@ -90,6 +90,7 @@ func TestTypeTable(t *testing.T) {
 	for _, want := range []string{
 		"pub shared: String,",
 		"pub pointer: Option<Inner>,",
+		"pub nullable: Option<Vec<i64>>,",
 		`#[serde(skip_serializing_if = "Option::is_none")]` + "\n    pub optional: Option<String>,",
 		`deserialize_with = "crate::null_default"` + ")]\n    pub slice: Vec<i64>,",
 		`skip_serializing_if = "BTreeMap::is_empty")]` + "\n    pub map: BTreeMap<String, i64>,",

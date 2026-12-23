@@ -54,7 +54,7 @@ type ConnectionFields struct {
 	McpStatementTimeoutSec int `json:"mcpStatementTimeoutSec"`
 	// MCP-allowed relations as tableref entries: nil = all including later ones; non-nil = exactly
 	// those; unused for redis, kafka, s3, sqs.
-	McpTables []string `json:"mcpTables"`
+	McpTables []string `json:"mcpTables" genwire:"nullable"`
 	// Column review is on: unmasked, unreviewed columns are withheld from MCP results; the list
 	// lives in repos.MaskReviewRepo.
 	MaskReviewOn bool `json:"maskReviewOn"`

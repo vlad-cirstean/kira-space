@@ -53,8 +53,8 @@ pub struct Input {
     pub mcp_review: model::McpReview,
     #[serde(rename = "mcpStatementTimeoutSec")]
     pub mcp_statement_timeout_sec: i64,
-    #[serde(rename = "mcpTables", deserialize_with = "crate::null_default")]
-    pub mcp_tables: Vec<String>,
+    #[serde(rename = "mcpTables")]
+    pub mcp_tables: Option<Vec<String>>,
     #[serde(rename = "maskReviewOn")]
     pub mask_review_on: bool,
     pub password: Option<String>,
