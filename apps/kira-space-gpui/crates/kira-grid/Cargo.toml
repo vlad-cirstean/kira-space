@@ -5,7 +5,14 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+serde_json.workspace = true
 gpui.workspace = true
+kira-core.workspace = true
+kira-ui.workspace = true
+kira-i18n.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

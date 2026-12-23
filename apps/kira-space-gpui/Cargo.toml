@@ -9,16 +9,23 @@ publish = false
 [workspace.dependencies]
 harness = { path = "harness" }
 kira-ade = { path = "crates/kira-ade" }
+kira-ade-state = { path = "crates/kira-ade-state" }
 kira-app = { path = "crates/kira-app" }
 kira-backend = { path = "crates/kira-backend" }
 kira-connect = { path = "crates/kira-connect" }
 kira-core = { path = "crates/kira-core" }
 kira-css = { path = "crates/kira-css" }
 kira-data = { path = "crates/kira-data" }
+kira-editor = { path = "crates/kira-editor" }
 kira-git = { path = "crates/kira-git" }
+kira-git-state = { path = "crates/kira-git-state" }
+kira-graph = { path = "crates/kira-graph" }
+kira-grid = { path = "crates/kira-grid" }
 kira-i18n = { path = "crates/kira-i18n" }
 kira-query = { path = "crates/kira-query" }
 kira-shell = { path = "crates/kira-shell" }
+kira-studio = { path = "crates/kira-studio" }
+kira-terminal = { path = "crates/kira-terminal" }
 kira-ui = { path = "crates/kira-ui" }
 kira-wire = { path = "crates/kira-wire" }
 async-channel = "2.5.0"
@@ -44,6 +51,13 @@ icu_datetime = "=2.4.0"
 icu_list = "=2.4.0"
 icu_locale_core = "=2.4.0"
 jiff = "=1.1.1"
+regex = "1"
+unicode-segmentation = "1"
+hmac = "0.12"
+sha2 = "0.10"
+sqlformat = "=0.5.1"
+lsp-types = "=0.97.0"
+similar = "=2.7.0"
 sys-locale = "=0.3.2"
 uuid = { version = "=1.29.3", features = ["v4"] }
 

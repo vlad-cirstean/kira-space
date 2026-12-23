@@ -5,7 +5,15 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+gpui.workspace = true
+gpui-component.workspace = true
+kira-ade-state.workspace = true
 kira-core.workspace = true
+kira-i18n.workspace = true
+kira-query.workspace = true
+kira-ui.workspace = true
+kira-wire.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

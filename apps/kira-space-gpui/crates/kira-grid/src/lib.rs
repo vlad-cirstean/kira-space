@@ -1,5 +1,11 @@
 //! The data grid.
 
+// Declared ahead of their first use: Cargo denies an unused dependency.
+use kira_core as _;
+use kira_i18n as _;
+use kira_ui as _;
+use serde_json as _;
+
 use std::rc::Rc;
 
 use gpui::{Context, EventEmitter, IntoElement, Pixels, Point, Render, SharedString, Window, div};

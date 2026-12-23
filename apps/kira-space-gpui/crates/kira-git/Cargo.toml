@@ -6,6 +6,17 @@ publish.workspace = true
 
 [dependencies]
 kira-core.workspace = true
+gpui.workspace = true
+gpui-component.workspace = true
+kira-git-state.workspace = true
+kira-graph.workspace = true
+kira-ui.workspace = true
+kira-i18n.workspace = true
+kira-query.workspace = true
+kira-wire.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+async-channel.workspace = true
 
 [lints]
 workspace = true

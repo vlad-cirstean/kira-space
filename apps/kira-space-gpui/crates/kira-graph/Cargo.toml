@@ -4,6 +4,12 @@ version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
 
+[dependencies]
+kira-git-state.workspace = true
+gpui.workspace = true
+kira-core.workspace = true
+kira-ui.workspace = true
+
 [lints]
 workspace = true
 

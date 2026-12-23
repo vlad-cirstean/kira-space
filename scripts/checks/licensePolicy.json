@@ -113,6 +113,9 @@
       "hdrhistogram": {
         "reviewed": "2026-12-22"
       },
+      "hmac": {
+        "reviewed": "2026-12-23"
+      },
       "icu_datetime": {
         "reviewed": "2026-12-23"
       },
@@ -140,6 +143,9 @@
       "merman": {
         "reviewed": "2026-12-22"
       },
+      "regex": {
+        "reviewed": "2026-12-23"
+      },
       "roxmltree": {
         "reviewed": "2026-12-22"
       },
@@ -149,8 +155,14 @@
       "serde_json": {
         "reviewed": "2026-12-22"
       },
+      "sha2": {
+        "reviewed": "2026-12-23"
+      },
       "similar": {
         "reviewed": "2026-12-22"
+      },
+      "sqlformat": {
+        "reviewed": "2026-12-23"
       },
       "swr-core": {
         "reviewed": "2026-12-23"
@@ -166,6 +178,9 @@
       },
       "tree-sitter-sequel": {
         "reviewed": "2026-12-22"
+      },
+      "unicode-segmentation": {
+        "reviewed": "2026-12-23"
       },
       "ureq": {
         "reviewed": "2026-12-22"

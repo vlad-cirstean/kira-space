@@ -5,9 +5,23 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+sqlformat.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+unicode-segmentation.workspace = true
+async-channel.workspace = true
 gpui.workspace = true
+kira-backend.workspace = true
+kira-core.workspace = true
+kira-i18n.workspace = true
+kira-query.workspace = true
 kira-wire.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+kira-backend = { workspace = true, features = ["fake"] }
 
 [lints]
 workspace = true

@@ -1,5 +1,13 @@
 //! The code editor over gpui-component's input and highlighter. Offsets are UTF-8 byte offsets.
 
+// Declared ahead of their first use: Cargo denies an unused dependency.
+use anyhow as _;
+use kira_core as _;
+use kira_ui as _;
+use lsp_types as _;
+use regex as _;
+use similar as _;
+
 mod diff;
 mod service;
 mod view;
