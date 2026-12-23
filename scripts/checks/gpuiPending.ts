@@ -9,9 +9,17 @@
  * test the run did not reach stays listed; `--full` drops it. A new key needs a spec lock row.
  */
 import { join } from 'node:path';
-import { git, gitOk, ROOT, readJson } from '../dedup/config';
+import { ROOT, readJson } from '../dedup/config';
 import { type Baseline, type Metrics, raisedMetrics, runRatchet } from './ratchet';
-import { LOCK_PATH, newRows, PENDING_PATH, readAt, readWorking, type SpecLock } from './specLock';
+import {
+  checkBase,
+  LOCK_PATH,
+  newRows,
+  PENDING_PATH,
+  readAt,
+  readWorking,
+  type SpecLock,
+} from './specLock';
 
 export interface ReportSuite {
   title: string;
@@ -64,19 +72,10 @@ export function unlistedAdditions(
   });
 }
 
-/** What the list may not have grown past: the merge base in CI, where `HEAD` is the change
- * itself, else `HEAD`. `undefined` when CI has no merge base to read. */
-function baseRef(): string | undefined {
-  const target = process.env.GITHUB_BASE_REF;
-  if (!target) return 'HEAD';
-  if (!gitOk(['merge-base', `origin/${target}`, 'HEAD'])) return undefined;
-  return git(['merge-base', `origin/${target}`, 'HEAD']).trim();
-}
-
 export function pendingHits(): string[] {
   const working = readWorking<Baseline>(PENDING_PATH);
   if (!working) return [];
-  const ref = baseRef();
+  const ref = checkBase();
   if (!ref) return ['no merge base to compare the pending list with: check out with full history'];
   const base = readAt<Baseline>(ref, PENDING_PATH);
   // The first list comes from a run; there is nothing to compare it with.

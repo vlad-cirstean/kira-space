@@ -1796,8 +1796,8 @@
     "packages/workbench/src/testing/ui/server.ts": "055336ad5ab7e3c5a671d64784a27c25a9161604",
     "packages/workbench/src/testing/ui/styleProbe.ts": "8b2abae5b3822255ad68d4c6d0099e714ac8192a",
     "packages/workbench/src/testing/ui/webOnly.ts": "2b7428692898edf0d6a3cb46f1f5b1deaab153ca",
-    "scripts/checks/gpuiPending.ts": "2326c01a56474a050612b272cf8f78ba67ba50ba",
-    "scripts/checks/specLock.ts": "d46b3b37d054d88d6c9814ba1cad1e24bf7e13d1",
+    "scripts/checks/gpuiPending.ts": "c70eb1d3f1306365b14ffea8f4c5e91915d4da35",
+    "scripts/checks/specLock.ts": "3a757cc88e715c5542de2bbdd00117639a14a423",
     "scripts/checks/specNeutral.ts": "d801eadb195c06a7644b874ed3d3fec4c5c69fa2",
     "scripts/checks/webTag.ts": "31418d09ff1ef2ee9138fce59c1a700ce411e153"
   },
@@ -1867,6 +1867,18 @@
       "old": null,
       "new": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
       "reason": "testhost takes now, storage and window key into the clock and persisted values; mark gains fade tracking and a record seam for the GPUI token and mark work"
+    },
+    {
+      "path": "scripts/checks/gpuiPending.ts",
+      "old": "2326c01a56474a050612b272cf8f78ba67ba50ba",
+      "new": "c70eb1d3f1306365b14ffea8f4c5e91915d4da35",
+      "reason": "checkBase: history rules compare with KIRA_CHECK_BASE (push, join), the merge base in CI, else HEAD"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "d46b3b37d054d88d6c9814ba1cad1e24bf7e13d1",
+      "new": "3a757cc88e715c5542de2bbdd00117639a14a423",
+      "reason": "checkBase: history rules compare with KIRA_CHECK_BASE (push, join), the merge base in CI, else HEAD"
     }
   ]
 }

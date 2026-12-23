@@ -119,7 +119,19 @@ export function readAt<T>(ref: string, path: string): T | null {
   return JSON.parse(git(['show', `${ref}:${path}`])) as T;
 }
 
-export const readHead = <T>(path: string): T | null => readAt<T>('HEAD', path);
+/**
+ * The commit the history rules compare with: `KIRA_CHECK_BASE` (push and join pass the remote tip
+ * or the chapter tip, as `HEAD` is the change itself there), the merge base with the target in CI,
+ * else `HEAD` (a commit). `undefined` when that base cannot be read.
+ */
+export function checkBase(): string | undefined {
+  const given = process.env.KIRA_CHECK_BASE;
+  if (given) return gitOk(['rev-parse', '--verify', `${given}^{commit}`]) ? given : undefined;
+  const target = process.env.GITHUB_BASE_REF;
+  if (!target) return 'HEAD';
+  if (!gitOk(['merge-base', `origin/${target}`, 'HEAD'])) return undefined;
+  return git(['merge-base', `origin/${target}`, 'HEAD']).trim();
+}
 
 export const readWorking = <T>(path: string): T | null =>
   existsSync(join(ROOT, path)) ? readJson<T>(join(ROOT, path)) : null;
@@ -159,7 +171,9 @@ function webOnlyNow(files: Record<string, string>): number {
 
 export function specLockHits(): string[] {
   const lock = readWorking<SpecLock>(LOCK_PATH);
-  const head = readHead<SpecLock>(LOCK_PATH);
+  const base = checkBase();
+  if (!base) return ['no base to compare the lock with: check out with full history'];
+  const head = readAt<SpecLock>(base, LOCK_PATH);
   if (!lock && !head) return [];
   const current = currentFiles();
   return lockViolations({
