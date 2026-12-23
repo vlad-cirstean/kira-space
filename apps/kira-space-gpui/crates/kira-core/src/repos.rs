@@ -1,6 +1,8 @@
 //! The code repository list: re-read on each push, optimistic reorder, lookup by path.
 
-use gpui::Context;
+use std::rc::Rc;
+
+use gpui::{App, Context};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
@@ -30,6 +32,9 @@ pub fn move_id(ids: &[String], from_id: &str, to_id: &str) -> Vec<String> {
     next
 }
 
+/// Gets the ids of an accepted list.
+type OnList = Rc<dyn Fn(Vec<String>, &mut App)>;
+
 #[derive(Default)]
 pub struct CodeRepos {
     pub records: Vec<CodeRepo>,
@@ -38,6 +43,7 @@ pub struct CodeRepos {
     seq: u64,
     pub error: Option<String>,
     subscriptions: Vec<gpui::Subscription>,
+    on_list: Option<OnList>,
 }
 
 impl CodeRepos {
@@ -69,65 +75,51 @@ impl CodeRepos {
             .find(|r| canonical_path(&r.root) == target || canonical_path(&r.repo_id) == target)
     }
 
-    /// Replaces the list; returns the ids another window removed, so the caller closes their
-    /// open workspaces (they would answer every call not-found).
-    pub fn apply_list(&mut self, list: Vec<CodeRepo>) -> Vec<String> {
-        let removed = self
-            .records
-            .iter()
-            .filter(|r| !list.iter().any(|n| n.id == r.id))
-            .map(|r| r.id.clone())
-            .collect();
+    /// Takes a list the backend answered and hands its ids to the owner, which closes every
+    /// open workspace not among them (they would answer every call not-found). The ids are the
+    /// live ones, not a difference: a removal from before the first list is seen too.
+    fn accept(&mut self, list: Vec<CodeRepo>, cx: &mut Context<Self>) {
         self.records = list;
-        removed
+        cx.notify();
+        if let Some(on_list) = self.on_list.clone() {
+            let live = self.records.iter().map(|r| r.id.clone()).collect();
+            // After the update: the owner reads this store while it closes.
+            cx.defer(move |cx| on_list(live, cx));
+        }
     }
 
     /// Subscribes first so a push landing mid-call is not lost; each push is payload-free and
-    /// re-reads. `on_removed` gets the ids a read dropped.
+    /// re-reads. `on_list` gets the live ids after every accepted list.
     pub fn follow(
         &mut self,
-        on_removed: impl Fn(Vec<String>, &mut gpui::App) + Clone + 'static,
+        on_list: impl Fn(Vec<String>, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
+        self.on_list = Some(Rc::new(on_list));
         let weak = cx.entity().downgrade();
         let push = hub::subscribe(ADETASK_REPOS, cx, {
             let weak = weak.clone();
-            let on_removed = on_removed.clone();
             move |_, cx| {
-                weak.update(cx, |this, cx| this.reload(on_removed.clone(), cx))
-                    .ok();
+                weak.update(cx, |this, cx| this.reload(cx)).ok();
             }
         });
         // Dropped pushes can hide an import or a removal.
-        let resync = hub::on_resync(cx, {
-            let on_removed = on_removed.clone();
-            move |cx| {
-                weak.update(cx, |this, cx| this.reload(on_removed.clone(), cx))
-                    .ok();
-            }
+        let resync = hub::on_resync(cx, move |cx| {
+            weak.update(cx, |this, cx| this.reload(cx)).ok();
         });
         self.subscriptions = vec![push, resync];
-        self.reload(on_removed, cx);
+        self.reload(cx);
     }
 
-    pub fn reload(
-        &mut self,
-        on_removed: impl Fn(Vec<String>, &mut gpui::App) + 'static,
-        cx: &mut Context<Self>,
-    ) {
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
         self.seq += 1;
         let seq = self.seq;
         let call = client::call(CODE_WORKSPACE_SERVICE_LIST_REPOS, [], cx);
         cx.spawn(async move |this, cx| match call.wait().await {
             Ok(list) => {
                 this.update(cx, |this, cx| {
-                    if this.seq != seq {
-                        return;
-                    }
-                    let removed = this.apply_list(list);
-                    cx.notify();
-                    if !removed.is_empty() {
-                        on_removed(removed, cx);
+                    if this.seq == seq {
+                        this.accept(list, cx);
                     }
                 })
                 .ok();
@@ -154,6 +146,7 @@ impl CodeRepos {
             .filter_map(|id| self.record(id).cloned())
             .collect();
         self.seq += 1;
+        let seq = self.seq;
         let call = client::call(
             CODE_WORKSPACE_SERVICE_REORDER_REPOS,
             (CodeWorkspaceReorderArgs { ids },),
@@ -164,10 +157,12 @@ impl CodeRepos {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
                 match result {
-                    Ok(list) => this.records = list,
+                    // A newer request answers with a newer list.
+                    Ok(list) if this.seq == seq => this.accept(list, cx),
+                    Ok(_) => {}
                     Err(error) => {
                         this.error = Some(error_text(&error));
-                        this.reload(|_, _| {}, cx);
+                        this.reload(cx);
                     }
                 }
                 cx.notify();
@@ -180,6 +175,13 @@ impl CodeRepos {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+
+    use gpui::{AppContext as _, Entity, TestAppContext};
+    use kira_backend::fake::Fake;
+    use kira_backend::message::WireError;
+    use serde_json::json;
+
     use super::*;
     use crate::ids::id_list as ids;
 
@@ -193,18 +195,75 @@ mod tests {
     }
 
     #[test]
-    fn apply_list_reports_removed_ids_and_path_lookup_ignores_a_trailing_slash() {
-        let repo = |id: &str, root: &str| CodeRepo {
-            id: id.into(),
-            root: root.into(),
-            ..CodeRepo::default()
-        };
+    fn path_lookup_ignores_a_trailing_slash() {
         let mut repos = CodeRepos::default();
-        repos.apply_list(vec![repo("a", "/x/a"), repo("b", "/x/b")]);
+        repos.upsert(CodeRepo {
+            id: "a".into(),
+            root: "/x/a".into(),
+            ..CodeRepo::default()
+        });
         assert_eq!(
             repos.record_for_path("/x/a/").map(|r| r.id.as_str()),
             Some("a")
         );
-        assert_eq!(repos.apply_list(vec![repo("b", "/x/b")]), ids(&["a"]));
+    }
+
+    fn order(repos: &Entity<CodeRepos>, cx: &TestAppContext) -> Vec<String> {
+        repos.read_with(cx, |r, _| r.records.iter().map(|r| r.id.clone()).collect())
+    }
+
+    /// Answers the calls made since the last time, `answers[i]` to the i-th, last first.
+    fn answer(fake: &Fake, answers: &[Result<&[&str], &str>], cx: &mut TestAppContext) {
+        let calls = fake.take_calls();
+        assert_eq!(calls.len(), answers.len());
+        for (call, answer) in calls.iter().zip(answers).rev() {
+            let result = match answer {
+                Ok(list) => Ok(list.iter().map(|id| json!(repo(id))).collect()),
+                Err(code) => Err(WireError {
+                    code: (*code).into(),
+                    ..WireError::default()
+                }),
+            };
+            fake.answer(call.id, result);
+            cx.run_until_parked();
+        }
+    }
+
+    fn repo(id: &str) -> CodeRepo {
+        CodeRepo {
+            id: id.into(),
+            ..CodeRepo::default()
+        }
+    }
+
+    #[gpui::test]
+    fn every_accepted_list_names_the_live_repos_and_a_stale_one_is_dropped(
+        cx: &mut TestAppContext,
+    ) {
+        let fake = Fake::new();
+        fake.answer_later();
+        cx.update(|cx| crate::testing::install_backend(&fake, cx));
+        let repos = cx.new(|_| CodeRepos::default());
+        let lists: Rc<RefCell<Vec<Vec<String>>>> = Rc::default();
+        let seen = lists.clone();
+        repos.update(cx, |r, cx| {
+            r.follow(move |live, _| seen.borrow_mut().push(live), cx)
+        });
+        answer(&fake, &[Ok(&["a", "b"])], cx);
+        assert_eq!(*lists.borrow(), [ids(&["a", "b"])], "the first list too");
+
+        repos.update(cx, |r, cx| r.reorder("a", "b", cx));
+        assert_eq!(order(&repos, cx), ids(&["b", "a"]));
+        answer(&fake, &[Err("E_X")], cx);
+        answer(&fake, &[Ok(&["a", "b"])], cx);
+        assert_eq!(order(&repos, cx), ids(&["a", "b"]), "the persisted order");
+
+        repos.update(cx, |r, cx| {
+            r.reload(cx);
+            r.reload(cx);
+        });
+        answer(&fake, &[Ok(&["a"]), Ok(&["c"])], cx);
+        assert_eq!(order(&repos, cx), ids(&["c"]), "the older answer came last");
+        assert_eq!(lists.borrow().last(), Some(&ids(&["c"])));
     }
 }
