@@ -41,6 +41,7 @@ pub struct Confirm {
     error: SharedString,
     top: bool,
     inline: bool,
+    question: u64,
     extra: Vec<AnyElement>,
     on_confirm: Option<Callback>,
     on_secondary: Option<Callback>,
@@ -67,6 +68,7 @@ pub fn confirm(
         error: SharedString::default(),
         top: true,
         inline: false,
+        question: 0,
         extra: Vec::new(),
         on_confirm: None,
         on_secondary: None,
@@ -81,6 +83,8 @@ setters!(Confirm {
     error: text,
     top: val(bool),
     inline: val(bool),
+    /// Numbers the question: a new one takes the first focus again, as a new dialog does.
+    question: val(u64),
     on_confirm: cb,
     on_secondary: cb,
     /// Cancel, the X and Escape.
@@ -126,6 +130,7 @@ impl RenderOnce for Confirm {
             .destructive(danger)
             .top(self.top)
             .inline(self.inline)
+            .instance(self.question)
             .initial_focus(&confirm_focus);
         if let Some(cancel) = &cancel {
             let cancel = cancel.clone();
@@ -163,6 +168,7 @@ impl RenderOnce for Confirm {
             pending: false,
             disabled: self.pending,
             focus_key: None,
+            focus: None,
             on_click: cancel,
         }));
         if !self.secondary_label.is_empty() {
@@ -173,6 +179,7 @@ impl RenderOnce for Confirm {
                 pending: false,
                 disabled: self.pending,
                 focus_key: None,
+                focus: None,
                 on_click: unless(self.pending, self.on_secondary),
             }));
         }
@@ -187,6 +194,7 @@ impl RenderOnce for Confirm {
             pending: self.pending,
             disabled: false,
             focus_key: None,
+            focus: Some(confirm_focus),
             on_click: unless(self.pending, self.on_confirm),
         }))
     }

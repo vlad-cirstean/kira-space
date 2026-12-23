@@ -6,8 +6,8 @@
 //! The press seam is `press::pressable`.
 
 use gpui::{
-    App, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, Styled as _, Window, px,
+    App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, SharedString, Styled as _, Window, px,
 };
 
 use super::kbd::kbd;
@@ -154,6 +154,7 @@ pub struct ActionButton {
     shortcut: Option<SharedString>,
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
+    focus: Option<FocusHandle>,
 }
 
 /// A button whose test id is also its element id.
@@ -172,6 +173,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         shortcut: None,
         on_press: None,
         focus_key: None,
+        focus: None,
     }
 }
 
@@ -251,6 +253,13 @@ impl ActionButton {
     #[must_use]
     pub fn focus_key(mut self, key: impl Into<SharedString>) -> Self {
         self.focus_key = Some(key.into());
+        self
+    }
+
+    /// A handle the caller holds, to focus this button from outside.
+    #[must_use]
+    pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
+        self.focus = Some(handle.clone());
         self
     }
 
@@ -336,7 +345,10 @@ impl ActionButton {
 impl RenderOnce for ActionButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let look = self.look();
-        let focus = focus_for(self.focus_key.as_ref().unwrap_or(&self.testid), window, cx);
+        let focus = match &self.focus {
+            Some(focus) => focus.clone(),
+            None => focus_for(self.focus_key.as_ref().unwrap_or(&self.testid), window, cx),
+        };
         let disabled = self.disabled || self.pending;
         let label = self.label.clone();
         let size = self.size;

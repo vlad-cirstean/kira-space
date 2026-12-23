@@ -37,6 +37,7 @@ type Answer = Box<dyn FnOnce(Choice, &mut App)>;
 #[derive(Default)]
 pub struct ConfirmDialog {
     open: bool,
+    question: u64,
     title: String,
     message: String,
     tone: Tone,
@@ -52,6 +53,11 @@ pub struct ConfirmDialog {
 impl ConfirmDialog {
     pub fn is_open(&self) -> bool {
         self.open
+    }
+
+    /// The number of the question shown, so a view tells a new one from a redraw.
+    pub fn question(&self) -> u64 {
+        self.question
     }
 
     pub fn title(&self) -> &str {
@@ -90,6 +96,7 @@ impl ConfirmDialog {
         cx: &mut Context<Self>,
     ) {
         let previous = self.answer.take();
+        self.question += 1;
         self.title = question.title;
         self.message = question.message;
         self.tone = question.tone;

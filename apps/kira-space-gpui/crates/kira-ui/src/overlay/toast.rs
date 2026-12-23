@@ -273,6 +273,7 @@ impl RenderOnce for Toast {
                     pending: false,
                     disabled: false,
                     focus_key: Some(format!("toast-{id}:action").into()),
+                    focus: None,
                     on_click: self.on_action,
                 })
             }))

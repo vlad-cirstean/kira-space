@@ -230,8 +230,6 @@ setters!(EmptyState {
     loading: val(bool),
 });
 
-impl EmptyState {}
-
 parent!(EmptyState);
 
 impl RenderOnce for EmptyState {

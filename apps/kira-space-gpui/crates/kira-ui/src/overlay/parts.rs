@@ -27,6 +27,8 @@ pub(super) struct Action {
     pub disabled: bool,
     /// Set where one test id repeats on screen.
     pub focus_key: Option<SharedString>,
+    /// Set where the dialog focuses this button itself.
+    pub focus: Option<FocusHandle>,
     pub on_click: Option<Callback>,
 }
 
@@ -39,6 +41,7 @@ pub(super) fn action_button(action: Action) -> AnyElement {
         pending,
         disabled,
         focus_key,
+        focus,
         on_click,
     } = action;
     let mut button = controls::action_button(testid)
@@ -48,6 +51,9 @@ pub(super) fn action_button(action: Action) -> AnyElement {
         .disabled(disabled);
     if let Some(key) = focus_key {
         button = button.focus_key(key);
+    }
+    if let Some(focus) = focus {
+        button = button.focus_handle(&focus);
     }
     if let Some(on_click) = on_click {
         button = button.on_press(move |window, cx| on_click(window, cx));

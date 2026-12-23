@@ -57,8 +57,6 @@ setters!(TextPrompt {
     on_close: cb,
 });
 
-impl TextPrompt {}
-
 const ID: &str = "text-prompt";
 
 impl RenderOnce for TextPrompt {
@@ -71,6 +69,7 @@ impl RenderOnce for TextPrompt {
             .size(DialogSize::Sm)
             .top(self.top)
             .inline(self.inline)
+            .keep_on_outside_click()
             .initial_focus(&input_focus);
         if let Some(close) = self.on_close.clone() {
             dialog = dialog.on_close(move |window, cx| close(window, cx));
@@ -95,6 +94,7 @@ impl RenderOnce for TextPrompt {
                 pending: false,
                 disabled: false,
                 focus_key: None,
+                focus: None,
                 on_click: self.on_close,
             }))
             .footer(action_button(Action {
@@ -104,6 +104,7 @@ impl RenderOnce for TextPrompt {
                 pending: false,
                 disabled: false,
                 focus_key: None,
+                focus: None,
                 on_click: submit,
             }))
     }

@@ -15,6 +15,7 @@ pub mod confirm;
 pub mod dialog;
 pub mod layers;
 pub mod menu;
+mod modes;
 pub mod nav;
 pub mod palette;
 mod parts;

@@ -11,6 +11,9 @@ use gpui::{
 pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// The focus handle kept for `id` across frames; a tab stop.
+///
+/// Keyed by `id` under the caller's element id stack, so two callers at different depths hold two
+/// handles. To focus another element, pass it this handle instead of looking the id up again.
 pub fn focus_for(id: &SharedString, window: &mut Window, cx: &mut App) -> FocusHandle {
     window
         .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle().tab_stop(true))

@@ -65,7 +65,8 @@ impl Render for ConfirmHost {
         })
         .pending(state.busy())
         .error(state.error().to_owned())
-        .top(self.slot.is_top(layers, cx));
+        .top(self.slot.is_top(layers, cx))
+        .question(state.question());
         if !state.secondary_label().is_empty() {
             view = view.secondary(state.secondary_label().to_owned());
         }
@@ -119,12 +120,67 @@ impl DiscardPrompt for DiscardAsk {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Empty, TestAppContext};
+    use gpui::{AppContext as _, Empty, TestAppContext};
 
     use super::*;
     use crate::clock::Clock;
     use crate::persisted::{MemoryStorage, Persisted};
     use crate::view::overlays::{OverlayRegistry, WindowOverlays};
+
+    fn ask(dialog: &Entity<ConfirmDialog>, tone: Tone, seen: &Seen, cx: &mut App) {
+        let question = Question {
+            title: "t".into(),
+            message: "m".into(),
+            confirm_label: "ok".into(),
+            tone,
+            secondary_label: String::new(),
+            run: None,
+        };
+        let (seen, again) = (seen.clone(), dialog.clone());
+        dialog.update(cx, |d, cx| {
+            d.ask(
+                question,
+                move |choice, cx| {
+                    seen.borrow_mut().push(choice);
+                    if tone == Tone::Primary {
+                        ask(&again, Tone::Danger, &seen, cx);
+                    }
+                },
+                cx,
+            );
+        });
+    }
+
+    type Seen = Rc<std::cell::RefCell<Vec<Choice>>>;
+
+    /// A primary question opens on its confirm button, a destructive one does not, also when it
+    /// follows straight on the first.
+    #[gpui::test]
+    fn enter_confirms_a_primary_question_and_not_the_destructive_one_after_it(
+        cx: &mut TestAppContext,
+    ) {
+        cx.update(|cx| {
+            cx.set_reduce_motion(true);
+            Clock::install_fixed(0, cx);
+        });
+        let dialog = cx.new(|_| ConfirmDialog::default());
+        let seen = Seen::default();
+        let shown = dialog.clone();
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let layers = LayerStack::new(cx);
+            ConfirmHost::new(shown, layers, window, cx)
+        });
+        cx.update(|_, cx| ask(&dialog, Tone::Primary, &seen, cx));
+        cx.run_until_parked();
+
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(*seen.borrow(), [Choice::Confirm]);
+
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(*seen.borrow(), [Choice::Confirm, Choice::Cancel]);
+    }
 
     #[gpui::test]
     fn the_discard_question_goes_to_the_active_window_and_answers_once(cx: &mut TestAppContext) {

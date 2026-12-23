@@ -10,17 +10,22 @@
 //! - First focus: a destructive dialog opens on the X, so Enter closes; otherwise on `initial`,
 //!   else the surface.
 //! - Escape closes only a dialog that is `top` of the `Layers` stack.
+//! - Prompt mode: Escape is inert, Shift+Escape hides, and Mod+Enter and Mod+Backspace wait out
+//!   the first 700 ms.
+//! - Resizable: handles on the right and bottom edge; the dialog grows from its centre.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    RenderOnce, Role, SharedString, Styled as _, Window, deferred, div, px,
+    AnyElement, App, DragMoveEvent, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, deferred, div, px,
 };
 
 use crate::controls::focus_for;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
 use crate::overlay::chrome::was_open;
+use crate::overlay::modes::{ChordGuard, Dragged, Edge, MAX_HEIGHT_RATIO, MAX_WIDTH_RATIO, handle};
 use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
 use crate::setters::setters;
@@ -83,6 +88,11 @@ pub struct Dialog {
     inline: bool,
     header: bool,
     flush: bool,
+    keep_outside: bool,
+    prompt: bool,
+    /// The labels of the two resize handles; `None` is a fixed dialog.
+    resize: Option<(SharedString, SharedString)>,
+    instance: u64,
     width: Option<f32>,
     initial: Option<gpui::FocusHandle>,
     body: Vec<AnyElement>,
@@ -108,6 +118,10 @@ pub fn dialog(
         inline: false,
         header: true,
         flush: false,
+        keep_outside: false,
+        prompt: false,
+        resize: None,
+        instance: 0,
         width: None,
         initial: None,
         body: Vec::new(),
@@ -129,6 +143,10 @@ setters!(Dialog {
     inline: val(bool),
     /// A width in px instead of the size's.
     width: opt(f32),
+    /// An agent's question: no key pressed for another surface answers or dismisses it.
+    prompt: val(bool),
+    /// A new number is a new dialog: it takes the first focus again.
+    instance: val(u64),
     on_close: cb,
     on_discard: cb,
 });
@@ -145,6 +163,24 @@ impl Dialog {
     #[must_use]
     pub fn flush_body(mut self) -> Self {
         self.flush = true;
+        self
+    }
+
+    /// A click on the scrim closes nothing, so typed text is not lost to a stray one.
+    #[must_use]
+    pub fn keep_on_outside_click(mut self) -> Self {
+        self.keep_outside = true;
+        self
+    }
+
+    /// Adds the edge handles, named by the two labels.
+    #[must_use]
+    pub fn resizable(
+        mut self,
+        width_label: impl Into<SharedString>,
+        height_label: impl Into<SharedString>,
+    ) -> Self {
+        self.resize = Some((width_label.into(), height_label.into()));
         self
     }
 
@@ -194,7 +230,16 @@ impl RenderOnce for Dialog {
             window,
             cx,
         );
-        let was_open = was_open(&self.testid, window, cx);
+        let key = SharedString::from(format!("{}#{}", self.testid, self.instance));
+        let was_open = was_open(&key, window, cx);
+        let guard =
+            (self.prompt && !self.inline).then(|| ChordGuard::keep(&key, self.top, window, cx));
+        let resize = self.resize.filter(|_| !self.inline);
+        let dragged = resize.as_ref().map(|_| Dragged::keep(&key, window, cx));
+        let size = dragged
+            .as_ref()
+            .map(|state| *state.read(cx))
+            .unwrap_or_default();
         if was_open && self.top && !self.inline && !root.contains_focused(window, cx) {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
             let target = root.clone();
@@ -212,7 +257,8 @@ impl RenderOnce for Dialog {
         }
 
         let close = closer(self.dirty, self.on_close, self.on_discard);
-        let (top, dirty) = (self.top, self.dirty);
+        let (top, dirty, prompt) = (self.top, self.dirty, self.prompt);
+        let keep_outside = self.keep_outside;
         let on_key = close.clone();
         let on_scrim = close.clone();
 
@@ -241,6 +287,24 @@ impl RenderOnce for Dialog {
                 close,
             ));
 
+        let width = size
+            .width
+            .unwrap_or_else(|| self.width.unwrap_or(self.size.width()));
+        let handles = match (&resize, &dragged) {
+            (Some((width_label, height_label)), Some(state)) => vec![
+                handle(Edge::Right, width_label.clone(), width, state, window, cx),
+                handle(
+                    Edge::Bottom,
+                    height_label.clone(),
+                    size.height.unwrap_or_else(|| self.size.fixed_height()),
+                    state,
+                    window,
+                    cx,
+                ),
+            ],
+            _ => Vec::new(),
+        };
+
         let mut surface = div()
             .id(SharedString::from(format!("{}:surface", self.testid)))
             .track_focus(&root)
@@ -250,13 +314,16 @@ impl RenderOnce for Dialog {
             .overflow_hidden()
             .dialog_surface()
             .text_scale(TextSize::Md)
-            .w(px(self.width.unwrap_or(self.size.width())))
-            .max_w(gpui::relative(0.9))
-            .max_h(gpui::relative(0.8))
+            .relative()
+            .w(px(width))
+            .max_w(gpui::relative(MAX_WIDTH_RATIO))
+            .max_h(gpui::relative(MAX_HEIGHT_RATIO))
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_key_down(move |event, window, cx| {
-                if top && plain_key(event) == Some("escape") {
+                // A prompt hides by Shift+Escape alone.
+                let hides = !prompt || event.keystroke.modifiers.shift;
+                if top && hides && plain_key(event) == Some("escape") {
                     cx.stop_propagation();
                     on_key(window, cx);
                 }
@@ -264,13 +331,19 @@ impl RenderOnce for Dialog {
             .when(self.header, |el| el.child(header))
             .child(
                 div()
+                    .id(SharedString::from(format!("{key}:body")))
                     .flex()
                     .flex_col()
                     .flex_1()
                     .min_h_0()
-                    .overflow_hidden()
-                    .when(!self.flush, |el| {
-                        el.gap(px(lengths::S_3)).p(px(lengths::S_4))
+                    .map(|el| {
+                        if self.flush {
+                            el.overflow_hidden()
+                        } else {
+                            el.overflow_y_scroll()
+                                .gap(px(lengths::S_3))
+                                .p(px(lengths::S_4))
+                        }
                     })
                     .children(self.body),
             )
@@ -286,11 +359,21 @@ impl RenderOnce for Dialog {
                         .children(self.footer),
                 )
             });
-        if self.fixed_height {
-            surface = surface.h(px(self.size.fixed_height()));
+        let height = size
+            .height
+            .or_else(|| self.fixed_height.then(|| self.size.fixed_height()));
+        if let Some(height) = height {
+            surface = surface.h(px(height));
         }
+        let armed = guard.as_ref().map(|guard| guard.read(cx).armed());
+        if let Some(guard) = guard {
+            surface = surface.on_modifiers_changed(move |event, _, cx| {
+                guard.update(cx, |guard, cx| guard.modifiers(event.modifiers, cx));
+            });
+        }
+        surface = surface.children(handles);
 
-        let marked = mark(self.testid, surface)
+        let mut marked = mark(self.testid, surface)
             .focus(&root)
             .variant(self.size.name())
             .flag("dirty", dirty)
@@ -301,6 +384,9 @@ impl RenderOnce for Dialog {
                 label: Some(self.title),
                 ..Widget::default()
             });
+        if let Some(armed) = armed {
+            marked = marked.data("chords-armed", if armed { "true" } else { "false" });
+        }
 
         if self.inline {
             return marked.into_any_element();
@@ -318,11 +404,28 @@ impl RenderOnce for Dialog {
                 .on_mouse_down(
                     MouseButton::Left,
                     move |_: &gpui::MouseDownEvent, window, cx| {
-                        if !dirty {
+                        if !dirty && !keep_outside {
                             on_scrim(window, cx);
                         }
                     },
                 )
+                .when_some(dragged, |el, state| {
+                    el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
+                        let edge = *event.drag(cx);
+                        let viewport = window.viewport_size();
+                        let at = event.event.position;
+                        // Centred, so an edge moves by half the size change.
+                        let size = 2.0
+                            * f32::from(match edge {
+                                Edge::Right => at.x - viewport.width / 2.0,
+                                Edge::Bottom => at.y - viewport.height / 2.0,
+                            });
+                        state.update(cx, |state, cx| {
+                            state.set(edge, size, window);
+                            cx.notify();
+                        });
+                    })
+                })
                 .child(marked),
         )
         .priority(numbers::Z_DIALOG as usize)
