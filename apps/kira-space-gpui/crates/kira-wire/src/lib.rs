@@ -81,6 +81,20 @@ where
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }
 
+/// An empty map is sent as `null`, as the web sends one it never filled.
+pub(crate) fn empty_as_null<S, K, T>(map: &BTreeMap<K, T>, serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+    K: serde::Serialize,
+    T: serde::Serialize,
+{
+    if map.is_empty() {
+        serializer.serialize_none()
+    } else {
+        serializer.collect_map(map)
+    }
+}
+
 /// [`null_default`] of a map whose lists or maps may be `null` too.
 pub(crate) fn null_entries<'de, D, K, T>(deserializer: D) -> Result<BTreeMap<K, T>, D::Error>
 where

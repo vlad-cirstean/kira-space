@@ -81,4 +81,4 @@ pub mod windowsvc;
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "409d26c0e7e7e9bcdd1837defb64c6f52f6cea216f43fa9368409d7a7c9739ca";
+pub const SCHEMA_HASH: &str = "98ec7c7ff282c9cc0723f72c9d0b96898f5a670602f75aa92b7dbd8b9a11bd97";

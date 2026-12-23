@@ -69,8 +69,11 @@ func (m *module) expr(t *rtype) string {
 	}
 }
 
-// attrs are the serde attributes of a field, "" when it needs none.
-func (m *module) attrs(f field) string {
+// emptyAsNull lists the maps the web leaves out as `null` when empty.
+var emptyAsNull = map[string]bool{"AnswerArgs.options": true}
+
+// attrs are the serde attributes of a field of owner, "" when it needs none.
+func (m *module) attrs(owner string, f field) string {
 	var out []string
 	if f.flatten {
 		return "    #[serde(flatten)]\n"
@@ -84,6 +87,9 @@ func (m *module) attrs(f field) string {
 		out = append(out, `deserialize_with = "crate::null_entries"`)
 	case f.typ.writesNull():
 		out = append(out, `deserialize_with = "crate::null_default"`)
+	}
+	if emptyAsNull[owner+"."+f.json] {
+		out = append(out, `serialize_with = "crate::empty_as_null"`)
 	}
 	if skip := skipFn(f); skip != "" {
 		out = append(out, "skip_serializing_if = "+strconv.Quote(skip))
@@ -153,7 +159,7 @@ func (m *module) decl(d *decl) {
 					t = "Box<" + t + ">"
 				}
 			}
-			fmt.Fprintf(&m.body, "%s    pub %s: %s,\n", m.attrs(f), f.ident, t)
+			fmt.Fprintf(&m.body, "%s    pub %s: %s,\n", m.attrs(d.name, f), f.ident, t)
 		}
 		m.body.WriteString("}\n")
 	case declString:

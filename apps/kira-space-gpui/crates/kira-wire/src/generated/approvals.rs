@@ -74,6 +74,9 @@ pub struct AnswerArgs {
     #[serde(deserialize_with = "crate::null_default")]
     pub ids: Vec<String>,
     pub approve: bool,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(
+        deserialize_with = "crate::null_default",
+        serialize_with = "crate::empty_as_null"
+    )]
     pub options: BTreeMap<String, Json>,
 }
