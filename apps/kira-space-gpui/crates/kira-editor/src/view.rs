@@ -23,7 +23,7 @@ use kira_ui::tokens::colours;
 
 use crate::edit::{self, Edit};
 use crate::find::{FindQuery, Walk};
-use crate::find_panel::{self, FindHost, FindPanel, open_panel, walk_steps};
+use crate::find_panel::{self, FindPanel, find_host, open_panel};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
@@ -136,28 +136,11 @@ pub struct Editor {
 
 impl EventEmitter<EditorEvent> for Editor {}
 
-impl FindHost for Editor {
-    fn slot(&mut self) -> &mut Option<(Entity<FindPanel>, Subscription)> {
-        &mut self.panel
-    }
-
-    fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>) {
-        self.find(query, cx);
-    }
-
-    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        self.find_step(forward, cx);
-    }
-
-    fn counter(&self) -> String {
-        self.find_counter()
-    }
-
-    fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.clear_find(cx);
-        self.focus(window, cx);
-    }
-}
+find_host!(
+    Editor,
+    |view, query, cx| view.find(query, cx),
+    |view, window, cx| view.focus(window, cx)
+);
 
 impl Editor {
     pub fn new(
@@ -236,8 +219,6 @@ impl Editor {
         self.walk = Walk::new(matches, self.selection(cx).start);
         self.reveal(cx);
     }
-
-    walk_steps!();
 
     pub fn clear_find(&mut self, cx: &mut Context<Self>) {
         self.query = FindQuery::default();

@@ -15,7 +15,7 @@ use kira_ui::tokens::colours;
 use similar::{ChangeTag, TextDiff};
 
 use crate::find::Walk;
-use crate::find_panel::{FindHost, FindPanel, open_panel, walk_steps};
+use crate::find_panel::{FindPanel, find_host, open_panel};
 use crate::{EditorLanguage, Find, FindQuery};
 
 pub(crate) const CONTEXT: &str = "KiraDiff";
@@ -83,28 +83,11 @@ pub struct DiffView {
     panel: Option<(Entity<FindPanel>, Subscription)>,
 }
 
-impl FindHost for DiffView {
-    fn slot(&mut self) -> &mut Option<(Entity<FindPanel>, Subscription)> {
-        &mut self.panel
-    }
-
-    fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>) {
-        self.find(&query, cx);
-    }
-
-    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        self.find_step(forward, cx);
-    }
-
-    fn counter(&self) -> String {
-        self.find_counter()
-    }
-
-    fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.clear_find(cx);
-        window.focus(&self.focus, cx);
-    }
-}
+find_host!(
+    DiffView,
+    |view, query, cx| view.find(&query, cx),
+    |view, window, cx| window.focus(&view.focus, cx)
+);
 
 impl Focusable for DiffView {
     fn focus_handle(&self, _: &gpui::App) -> FocusHandle {
@@ -151,8 +134,6 @@ impl DiffView {
         }
         self.reveal(cx);
     }
-
-    walk_steps!();
 
     pub fn clear_find(&mut self, cx: &mut Context<Self>) {
         self.hits = Vec::new();

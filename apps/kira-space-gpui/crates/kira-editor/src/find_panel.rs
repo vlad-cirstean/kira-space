@@ -201,19 +201,47 @@ fn on_panel<H: FindHost>(
     panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
 }
 
-/// The stepping of a view that holds a `walk` and can `reveal` its current match.
-macro_rules! walk_steps {
-    () => {
-        /// Selects the next or previous match, wrapping.
-        pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
-            self.walk.step(forward);
-            self.reveal(cx);
+/// Hosts the panel in `$view`, which holds a `panel` and a `walk` and has `find`, `reveal` and
+/// `clear_find`. `$query` searches and `$focus` takes the keys back.
+macro_rules! find_host {
+    ($view:ty, $query:expr, $focus:expr) => {
+        impl $view {
+            /// Selects the next or previous match, wrapping.
+            pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+                self.walk.step(forward);
+                self.reveal(cx);
+            }
+
+            /// The current match and the count, as "3/7".
+            pub fn find_counter(&self) -> String {
+                self.walk.counter()
+            }
         }
 
-        /// The current match and the count, as "3/7".
-        pub fn find_counter(&self) -> String {
-            self.walk.counter()
+        impl crate::find_panel::FindHost for $view {
+            fn slot(&mut self) -> &mut Option<(Entity<FindPanel>, Subscription)> {
+                &mut self.panel
+            }
+
+            fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>) {
+                let search: fn(&mut Self, FindQuery, &mut Context<Self>) = $query;
+                search(self, query, cx);
+            }
+
+            fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
+                self.find_step(forward, cx);
+            }
+
+            fn counter(&self) -> String {
+                self.find_counter()
+            }
+
+            fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+                self.clear_find(cx);
+                let focus: fn(&mut Self, &mut Window, &mut Context<Self>) = $focus;
+                focus(self, window, cx);
+            }
         }
     };
 }
-pub(crate) use walk_steps;
+pub(crate) use find_host;
