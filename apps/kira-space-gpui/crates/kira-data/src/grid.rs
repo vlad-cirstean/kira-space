@@ -27,7 +27,7 @@ use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, TabularPage};
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::{Failed, Move, PagedState, Status};
-use kira_studio::{gate, path};
+use kira_studio::{Connections, path};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
@@ -172,7 +172,7 @@ impl DataView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let connections = gate::connections(cx);
+        let connections = Connections::shared(cx);
         let jump = cx.new(|cx| InputState::new(window, cx));
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
         let filter = tab
@@ -237,7 +237,7 @@ impl DataView {
     }
 
     fn connected(&self, cx: &mut App) -> bool {
-        gate::connections(cx).read(cx).status(&self.connection_id) == "connected"
+        Connections::shared(cx).read(cx).status(&self.connection_id) == "connected"
     }
 
     /// The shown page no longer reflects a live connection.
@@ -534,7 +534,8 @@ impl DataView {
 
     fn reconnect(&mut self, cx: &mut Context<Self>) {
         self.reconnecting = true;
-        let done = gate::reconnect(&self.connection_id, cx);
+        let done =
+            Connections::shared(cx).update(cx, |all, cx| all.connect(&self.connection_id, cx));
         cx.spawn(async move |this, cx| {
             let result = done.await;
             this.update(cx, |view, cx| {

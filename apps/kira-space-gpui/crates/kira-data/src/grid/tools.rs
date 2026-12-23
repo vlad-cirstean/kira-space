@@ -6,8 +6,8 @@ use gpui::{
 };
 use gpui_component::input::{Input, InputEvent, InputState};
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::path;
 use kira_studio::view_op::{Move, Status};
-use kira_studio::{gate, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::overlay::point_popover;
@@ -519,7 +519,7 @@ impl DataView {
     fn delete_tooltip(&mut self, marked: &[usize], cx: &mut Context<Self>) -> gpui::SharedString {
         if !self.writable(cx) {
             say(studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP, cx)
-        } else if !gate::can(&self.connection_id, "canDelete", cx) {
+        } else if !self.has_cap("canDelete", cx) {
             say(studio::GRID_DELETE_UNSUPPORTED_TOOLTIP, cx)
         } else if !self.rows.as_ref().is_some_and(|r| r.has_primary_key()) {
             say(studio::GRID_NO_PRIMARY_KEY_TOOLTIP, cx)

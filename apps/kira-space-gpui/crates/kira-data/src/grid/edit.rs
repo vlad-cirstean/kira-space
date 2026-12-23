@@ -10,9 +10,9 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::Connections;
 use kira_studio::data::{self, Scope};
 use kira_studio::engine::EngineError;
-use kira_studio::gate;
 use kira_studio::pending::{PasteTarget, Verdict};
 use kira_studio::view_op::Move;
 use kira_wire::model::MutationRowOp;
@@ -99,7 +99,16 @@ fn detail(error: &EngineError, flag: &str) -> bool {
 impl DataView {
     pub(super) fn writable(&self, cx: &mut gpui::App) -> bool {
         // Masked values must never commit: the preview locks every edit.
-        gate::can(&self.connection_id, "writable", cx) && !self.stale(cx) && !self.privacy.on()
+        let all = Connections::shared(cx);
+        let all = all.read(cx);
+        let read_only = all.record(&self.connection_id).is_some_and(|r| r.read_only);
+        let open = all.has_cap(&self.connection_id, "writable") && !read_only;
+        open && !self.stale(cx) && !self.privacy.on()
+    }
+
+    pub(super) fn has_cap(&self, cap: &str, cx: &mut gpui::App) -> bool {
+        let all = Connections::shared(cx);
+        all.read(cx).has_cap(&self.connection_id, cap)
     }
 
     pub(super) fn can_edit(&self, cx: &mut gpui::App) -> bool {
@@ -109,7 +118,7 @@ impl DataView {
     }
 
     pub(super) fn can_delete(&self, cx: &mut gpui::App) -> bool {
-        self.can_edit(cx) && gate::can(&self.connection_id, "canDelete", cx)
+        self.can_edit(cx) && self.has_cap("canDelete", cx)
     }
 
     /// Display order to page column index.
