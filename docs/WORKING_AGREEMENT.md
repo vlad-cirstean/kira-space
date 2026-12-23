@@ -235,6 +235,8 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
   correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
   diff repeat logic, reimplement a feature, or duplicate a recipe or primitive that already exists
   (found by shared-primitives table, guard families and call-graph search, not memory). It reports findings, never fixes.
+- Diff over about 15,000 added lines: 2 reviewers at once, split by crate or package, each with its
+  own findings file. One of them also owns duplication across both parts.
 - No separate planner step. Reviewer scopes own area at start (owned files, one-hop callers, what
   earlier rounds parked) and goes straight to findings.
 - Scope: everything changed since last review session, not whole repo, not only latest chapter.
