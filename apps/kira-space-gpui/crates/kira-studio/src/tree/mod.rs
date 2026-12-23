@@ -18,6 +18,7 @@ use kira_wire::channels::{
     CONNECTION_FILTERS_CHANGED, CONNECTION_METADATA_INVALIDATED, CONNECTION_STATE,
     CONNECTIONS_CHANGED,
 };
+use kira_wire::model::TreeNode;
 
 pub use rows::{Cache, Rows, TreeRow, group_parent, row_key};
 
@@ -58,6 +59,14 @@ impl Tree {
             &self.cache,
             &self.query,
         )
+    }
+
+    /// The cached children of a row, whether or not it is expanded.
+    pub fn children(&self, connection_id: &str, path: &str) -> Option<&[TreeNode]> {
+        self.cache
+            .children
+            .get(&row_key(connection_id, path))
+            .map(Vec::as_slice)
     }
 
     pub fn set_query(&mut self, text: &str, cx: &mut Context<Self>) {
