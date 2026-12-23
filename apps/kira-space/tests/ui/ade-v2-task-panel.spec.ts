@@ -106,7 +106,7 @@ async function expectBandUnderTitle(
   expect(BAND_RGB).toContain(bg);
   // The tab and actions row under the header carries the same band.
   const barBg = await style(
-    page.locator('[data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"])').locator('..'),
+    page.locator(':has(> [data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"]))'),
     'background-color',
   );
   expect(barBg).toBe(bg);
@@ -208,7 +208,7 @@ test('an archived task opens Activity read-only', async ({ relaunch }) => {
 });
 
 // Layout only, no IPC: the backend half has nothing to assert.
-test('Main tab rows share one grid', async ({ relaunch }) => {
+test('Main tab rows share one grid', { tag: '@web' }, async ({ relaunch }) => {
   const withParent = adeBoard((b) => {
     Object.assign(b.tasks.find((x) => x.id === 'T_bill') ?? {}, { parentId: 'T_alerts' });
   });
@@ -223,12 +223,12 @@ test('Main tab rows share one grid', async ({ relaunch }) => {
     `${t('ade-main-fields')} [data-slot="field"][data-orientation="responsive"]`,
   );
   expect(await fields.count()).toBeGreaterThanOrEqual(3);
-  const boxes = await fields.evaluateAll((els) =>
-    els.map((el) => {
-      const label = el.querySelector(':scope > [data-slot="field-label"]');
-      const control = Array.from(el.children).find((c) => c !== label);
-      const lb = label?.getBoundingClientRect();
-      const cb = control?.getBoundingClientRect();
+  const boxes = await Promise.all(
+    (await fields.all()).map(async (el) => {
+      const label = el.locator(':scope > [data-slot="field-label"]');
+      const control = el.locator(':scope > :not([data-slot="field-label"])').first();
+      const lb = (await label.count()) > 0 ? await label.boundingBox() : null;
+      const cb = (await control.count()) > 0 ? await control.boundingBox() : null;
       return {
         labelX: lb?.x ?? null,
         controlX: cb?.x ?? null,
@@ -244,14 +244,16 @@ test('Main tab rows share one grid', async ({ relaunch }) => {
     expect(b.labelX ?? 99).toBeLessThan(b.controlX ?? 0);
     expect(Math.abs(b.labelY - b.controlY)).toBeLessThan(8);
   }
-  const rows = await page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`).evaluateAll((els) =>
-    els.map((el) => ({
-      depth: Number((el as HTMLElement).dataset.depth),
-      lead:
-        el.querySelector(':scope > [data-slot="ade-row-lead"]')?.getBoundingClientRect().x ?? null,
-      height: el.getBoundingClientRect().height,
-      minHeight: Number.parseFloat(getComputedStyle(el).minHeight),
-    })),
+  const rows = await Promise.all(
+    (await page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`).all()).map(async (el) => {
+      const lead = el.locator(':scope > [data-slot="ade-row-lead"]');
+      return {
+        depth: Number(await el.getAttribute('data-depth')),
+        lead: (await lead.count()) > 0 ? ((await lead.boundingBox())?.x ?? null) : null,
+        height: (await el.boundingBox())?.height ?? 0,
+        minHeight: Number.parseFloat(await style(el, 'min-height')),
+      };
+    }),
   );
   const leadAt = (d: number) => uniq(rows.filter((r) => r.depth === d).map((r) => r.lead));
   const depths = [...new Set(rows.map((r) => r.depth))].sort();

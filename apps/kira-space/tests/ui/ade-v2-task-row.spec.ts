@@ -1,5 +1,5 @@
 import { defaultLayout } from '@shared/domain/layout';
-import { expect, style, test, type UiPage } from './fixtures';
+import { expect, scroll, style, test, type UiLocator, type UiPage } from './fixtures';
 import { adeBoard, bandOfTask, adeCard as card, adeHead as head, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -13,10 +13,8 @@ async function firstChildTestId(page: UiPage, selector: string): Promise<string 
   return page
     .locator(selector)
     .first()
-    .evaluate((el) => {
-      const first = el.firstElementChild as HTMLElement | null;
-      return first?.getAttribute('data-testid') ?? null;
-    });
+    .locator(':scope > :first-child')
+    .getAttribute('data-testid');
 }
 
 test('the lead slot holds the agent indicator first and the task colour sits on the top edge', async ({
@@ -68,9 +66,9 @@ test('a Later shelf row leads with the slot and shows the status cell', async ({
 
 const heads = (page: UiPage) => page.locator(`${t('ade-card')} ${t('ade-card-head')}`);
 
-test('a task card has a 1px edge in its colour (no left rail) and a head band in its colour, branch rows stay on the plan ground', async ({
-  relaunch,
-}) => {
+test('a task card has a 1px edge in its colour (no left rail) and a head band in its colour, branch rows stay on the plan ground', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskBoard,
@@ -82,32 +80,30 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
   ]);
   await page.locator(t('ade-load-all')).click();
   const planBg = await style(page.locator(t('ade-plan')), 'background-color');
-  const read = () =>
-    page.locator(t('ade-card')).evaluateAll((els) =>
-      els.map((e) => {
-        const cs = getComputedStyle(e);
-        const head = e.querySelector('[data-testid="ade-card-head"]');
-        const row = e.querySelector('[data-testid="ade-branch-row"]');
-        return {
-          id: e.getAttribute('data-task-id'),
-          current: e.getAttribute('aria-current') === 'true',
-          left: cs.borderLeftWidth,
-          right: cs.borderRightWidth,
-          bottom: cs.borderBottomWidth,
-          top: cs.borderTopWidth,
-          topStyle: cs.borderTopStyle,
-          topColor: cs.borderTopColor,
-          band: (e as HTMLElement).style.getPropertyValue('--band'),
-          outline: cs.outlineStyle,
-          leftColor: cs.borderLeftColor,
-          bg: cs.backgroundColor,
-          headBg: head ? getComputedStyle(head).backgroundColor : '',
-          rowBg: row ? getComputedStyle(row).backgroundColor : planBg,
-          marks: head?.querySelectorAll('[data-testid="ade-task-line"]').length ?? 0,
-          swatches: e.querySelectorAll('[data-testid="ade-task-swatch"]').length,
-        };
-      }),
-    );
+  const readCard = async (e: UiLocator) => {
+    const head = e.locator(t('ade-card-head'));
+    const row = e.locator(t('ade-branch-row')).first();
+    const hasHead = (await head.count()) > 0;
+    return {
+      id: await e.getAttribute('data-task-id'),
+      current: (await e.getAttribute('aria-current')) === 'true',
+      left: await style(e, 'border-left-width'),
+      right: await style(e, 'border-right-width'),
+      bottom: await style(e, 'border-bottom-width'),
+      top: await style(e, 'border-top-width'),
+      topStyle: await style(e, 'border-top-style'),
+      topColor: await style(e, 'border-top-color'),
+      band: await style(e, '--band'),
+      outline: await style(e, 'outline-style'),
+      leftColor: await style(e, 'border-left-color'),
+      bg: await style(e, 'background-color'),
+      headBg: hasHead ? await style(head.first(), 'background-color') : '',
+      rowBg: (await row.count()) > 0 ? await style(row, 'background-color') : planBg,
+      marks: await head.locator(t('ade-task-line')).count(),
+      swatches: await e.locator(t('ade-task-swatch')).count(),
+    };
+  };
+  const read = async () => Promise.all((await page.locator(t('ade-card')).all()).map(readCard));
   await page.mouse.move(2, 2);
   const cards = await read();
   expect(cards.length).toBeGreaterThan(0);
@@ -158,18 +154,15 @@ test('card head buttons stay inside the card with the panel open', async ({ rela
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator(head('T_search')).click();
   await expect(page.locator(card('T_search'))).toHaveAttribute('aria-current', 'true');
-  const overflow = await heads(page).evaluateAll((els) =>
-    els.flatMap((h) => {
-      const cardEl = h.closest('[data-testid="ade-card"]');
-      const controls = [...h.querySelectorAll('[data-testid="ade-card-add"]')];
-      const last = controls.at(-1);
-      if (!cardEl || !last) return [];
-      const right = cardEl.getBoundingClientRect().right;
-      return last.getBoundingClientRect().right > right + 0.5
-        ? [cardEl.getAttribute('data-task-id')]
-        : [];
-    }),
-  );
+  const overflow: (string | null)[] = [];
+  for (const card of await page.locator(t('ade-card')).all()) {
+    const add = card.locator(`${t('ade-card-head')} ${t('ade-card-add')}`).last();
+    if ((await add.count()) === 0) continue;
+    const [outer, inner] = [await card.boundingBox(), await add.boundingBox()];
+    if (outer && inner && inner.x + inner.width > outer.x + outer.width + 0.5) {
+      overflow.push(await card.getAttribute('data-task-id'));
+    }
+  }
   expect(overflow).toEqual([]);
   expect(await heads(page).count()).toBeGreaterThan(0);
 });
@@ -179,27 +172,21 @@ test('card head fits at a narrow plan pane', async ({ relaunch }) => {
   await page.setViewportSize({ width: 960, height: 900 });
   await page.locator(head('T_search')).click();
   await expect(page.locator(card('T_search'))).toHaveAttribute('aria-current', 'true');
-  const bad = await heads(page).evaluateAll((els) =>
-    els.flatMap((h) => {
-      const controls = [...h.querySelectorAll('[data-testid="ade-card-add"]')];
-      const last = controls.at(-1);
-      const gap = last
-        ? h.getBoundingClientRect().right - last.getBoundingClientRect().right
-        : null;
-      const clipped = h.scrollWidth > h.clientWidth;
+  const bad: unknown[] = [];
+  for (const card of await page.locator(t('ade-card')).all()) {
+    for (const head of await card.locator(t('ade-card-head')).all()) {
+      const add = head.locator(t('ade-card-add')).last();
+      const addBox = (await add.count()) > 0 ? await add.boundingBox() : null;
+      const headBox = await head.boundingBox();
+      const gap = addBox && headBox ? headBox.x + headBox.width - (addBox.x + addBox.width) : null;
+      const { width: scrollWidth, clientWidth } = await scroll(head).read();
+      const clipped = scrollWidth > clientWidth;
       const tight = gap !== null && gap < 8 - 1;
-      return clipped || tight
-        ? [
-            {
-              id: h.closest('[data-testid="ade-card"]')?.getAttribute('data-task-id'),
-              scrollWidth: h.scrollWidth,
-              clientWidth: h.clientWidth,
-              gap,
-            },
-          ]
-        : [];
-    }),
-  );
+      if (clipped || tight) {
+        bad.push({ id: await card.getAttribute('data-task-id'), scrollWidth, clientWidth, gap });
+      }
+    }
+  }
   expect(bad).toEqual([]);
 });
 
@@ -207,10 +194,10 @@ test('branch rows start with the depth indent, no lead cell', async ({ relaunch 
   const { window: page } = await openPlan(relaunch);
   await expect(page.locator(t('ade-branch-lead'))).toHaveCount(0);
   const row = page.locator(`${t('ade-branch-row')}[data-depth="0"]`).first();
-  const start = await row.evaluate((el) => {
-    const body = el.children[1] as HTMLElement | undefined;
-    return body ? body.getBoundingClientRect().x - el.getBoundingClientRect().x : -1;
-  });
+  const body = row.locator(':scope > :nth-child(2)');
+  const rowBox = await row.boundingBox();
+  const bodyBox = (await body.count()) > 0 ? await body.boundingBox() : null;
+  const start = bodyBox && rowBox ? bodyBox.x - rowBox.x : -1;
   expect(start).toBeGreaterThanOrEqual(0);
   expect(start).toBeLessThan(16);
 });
@@ -228,9 +215,11 @@ for (const [name, width] of [
     const plan = await page.locator(t('ade-plan')).boundingBox();
     expect(plan?.width ?? 0).toBeGreaterThanOrEqual(360);
     expect(plan?.width ?? 0).toBeLessThanOrEqual(400);
-    const clipped = await page
-      .locator(t('ade-branch-line2'))
-      .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+    let clipped = 0;
+    for (const line of await page.locator(t('ade-branch-line2')).all()) {
+      const { width: scrollWidth, clientWidth } = await scroll(line).read();
+      if (scrollWidth > clientWidth) clipped++;
+    }
     expect(clipped).toBe(0);
     const cart = page.locator(`${t('ade-branch-row')}[data-branch-id="b_cart"]`);
     await expect(cart.locator(t('ade-branch-merged'))).toHaveText(['dev ✓']);
@@ -238,6 +227,103 @@ for (const [name, width] of [
     await cart.locator(t('ade-branch-line2')).hover();
     await expect(page.locator(t('ade-branch-tip')).getByText('Deployed to').first()).toBeVisible();
   });
+}
+
+// The head's second line ends in the time cell.
+const LINE2_LAST = ' > :nth-child(2) > :nth-child(2) > :last-child';
+
+async function boxOf(loc: UiLocator) {
+  return (await loc.count()) > 0 ? loc.first().boundingBox() : null;
+}
+
+async function rightOf(loc: UiLocator): Promise<number | null> {
+  const b = await boxOf(loc);
+  return b ? b.x + b.width : null;
+}
+
+async function headGeometry(card: UiLocator, h: UiLocator) {
+  const key = h.locator(t('ade-task-key'));
+  const hasKey = (await key.count()) > 0;
+  const k = await boxOf(key);
+  const titleBox = await boxOf(h.locator(t('ade-card-title')));
+  const statusBox = await boxOf(h.locator(t('ade-status-cell')));
+  const timeBox = await boxOf(h.locator(`:scope${LINE2_LAST}`));
+  let clipped = false;
+  if (hasKey) {
+    const { width, clientWidth } = await scroll(key.first()).read();
+    clipped = width > clientWidth;
+  }
+  const rows = card.locator(t('ade-branch-row'));
+  return {
+    id: (await card.getAttribute('data-task-id')) ?? '',
+    title: titleBox?.x,
+    status: statusBox?.x,
+    statusY:
+      statusBox && titleBox
+        ? statusBox.y + statusBox.height / 2 - (titleBox.y + titleBox.height / 2)
+        : null,
+    time: timeBox ? { x: timeBox.x, right: timeBox.x + timeBox.width, w: timeBox.width } : null,
+    key: {
+      text: hasKey ? await key.first().textContent() : null,
+      x: k?.x ?? null,
+      right: k ? k.x + k.width : null,
+      titleRight: titleBox ? titleBox.x + titleBox.width : null,
+      clipped,
+    },
+    meta: (await boxOf(h.locator(t('ade-card-meta'))))?.x,
+    headH: (await boxOf(h))?.height,
+    row: (await rows.count()) > 0 ? rows.first() : null,
+  };
+}
+
+async function branchRowGeometry(row: UiLocator) {
+  const cell = (i: number) => boxOf(row.locator(`:scope > :nth-child(2) > :nth-child(${i + 1})`));
+  const tag = await cell(4);
+  // A foreign branch leads with the owner pill, so its name sits right of the others.
+  const foreign = (await row.locator(t('ade-owner-pill')).count()) > 0;
+  return {
+    pr: (await cell(3))?.x,
+    tagRight: tag ? tag.x + tag.width : null,
+    tag: tag ? tag.x + tag.width / 2 : null,
+    name: foreign ? null : (await boxOf(row.locator(t('ade-branch-name'))))?.x,
+    rowH: (await boxOf(row))?.height,
+  };
+}
+
+async function rowGeometry(page: UiPage) {
+  const heads: Awaited<ReturnType<typeof headGeometry>>[] = [];
+  for (const card of await page.locator(t('ade-card')).all()) {
+    for (const h of await card.locator(t('ade-card-head')).all()) {
+      heads.push(await headGeometry(card, h));
+    }
+  }
+  const rows = await Promise.all(heads.flatMap((h) => (h.row ? [branchRowGeometry(h.row)] : [])));
+  const spanTitle: (number | undefined)[] = [];
+  for (const span of await page.locator(t('ade-span-row')).all()) {
+    spanTitle.push((await boxOf(span.locator(':scope > :nth-child(2)')))?.x);
+  }
+  let overflow = 0;
+  const named = page.locator(`${t('ade-card-title')}, ${t('ade-branch-name')}`);
+  for (const el of await named.all()) {
+    const { width, clientWidth } = await scroll(el).read();
+    if (width > clientWidth + 1 && (await style(el, 'text-overflow')) !== 'ellipsis') overflow++;
+  }
+  return {
+    title: heads.map((h) => h.title),
+    spanTitle,
+    status: heads.map((h) => h.status),
+    statusY: heads.map((h) => h.statusY),
+    time: heads.map((h) => h.time),
+    pr: rows.map((r) => r.pr),
+    tagRight: rows.map((r) => r.tagRight),
+    keys: Object.fromEntries(heads.map((h) => [h.id, h.key])),
+    meta: heads.map((h) => h.meta),
+    headH: heads.map((h) => h.headH),
+    name: rows.map((r) => r.name),
+    tag: rows.map((r) => r.tag),
+    rowH: rows.map((r) => r.rowH),
+    overflow,
+  };
 }
 
 // Layout only. Heads and branch rows share fixed column tracks; hover never moves a box.
@@ -252,7 +338,9 @@ for (const [name, width, height, open] of [
   ['the widened list', 1440, 1000, ''],
   ['the open-task list', 1280, 900, 'T_cart'],
 ] as const) {
-  test(`plan rows keep fixed columns and hover never reflows (${name})`, async ({ relaunch }) => {
+  test(`plan rows keep fixed columns and hover never reflows (${name})`, { tag: '@web' }, async ({
+    relaunch,
+  }) => {
     const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
     const { window: page } = await openPlan(relaunch, [
       { channel: IPC.adeTaskBoard, response: gridBoard },
@@ -262,81 +350,7 @@ for (const [name, width, height, open] of [
     await page.locator(t('ade-load-all')).click();
     if (open) await page.locator(head(open)).click();
 
-    const geo = await page.evaluate(() => {
-      const r = (el: Element | null | undefined) => {
-        const b = el?.getBoundingClientRect();
-        return b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
-      };
-      const heads = [...document.querySelectorAll('[data-testid="ade-card-head"]')];
-      const rows = heads.flatMap((h) => {
-        const list = [
-          ...(h
-            .closest('[data-testid="ade-card"]')
-            ?.querySelectorAll('[data-testid="ade-branch-row"]') ?? []),
-        ];
-        return list.length ? [list[0]] : [];
-      });
-      const cell = (el: Element, i: number) => el.children[1]?.children[i];
-      return {
-        title: heads.map((h) => r(h.querySelector('[data-testid="ade-card-title"]'))?.x),
-        spanTitle: [...document.querySelectorAll('[data-testid="ade-span-row"]')].map(
-          (el) => r(el.querySelector('span.truncate'))?.x,
-        ),
-        status: heads.map((h) => r(h.querySelector('[data-testid="ade-status-cell"]'))?.x),
-        statusY: heads.map((h) => {
-          const st = r(h.querySelector('[data-testid="ade-status-cell"]'));
-          const ti = r(h.querySelector('[data-testid="ade-card-title"]'));
-          return st && ti ? st.y + st.h / 2 - (ti.y + ti.h / 2) : null;
-        }),
-        time: heads.map((h) => {
-          const line2 = h.children[1]?.children[1];
-          const b = r(line2?.lastElementChild);
-          return b ? { x: b.x, right: b.x + b.w, w: b.w } : null;
-        }),
-        pr: rows.map((el) => r(cell(el, 3))?.x),
-        tagRight: rows.map((el) => {
-          const b = r(cell(el, 4));
-          return b ? b.x + b.w : null;
-        }),
-        keys: Object.fromEntries(
-          heads.map((h) => {
-            const key = h.querySelector('[data-testid="ade-task-key"]') as HTMLElement | null;
-            const title = r(h.querySelector('[data-testid="ade-card-title"]'));
-            const k = r(key);
-            return [
-              h.closest('[data-testid="ade-card"]')?.getAttribute('data-task-id') ?? '',
-              {
-                text: key?.textContent ?? null,
-                x: k?.x ?? null,
-                right: k ? k.x + k.w : null,
-                titleRight: title ? title.x + title.w : null,
-                clipped: key ? key.scrollWidth > key.clientWidth : false,
-              },
-            ];
-          }),
-        ),
-        meta: heads.map((h) => r(h.querySelector('[data-testid="ade-card-meta"]'))?.x),
-        headH: heads.map((h) => r(h)?.h),
-        // A foreign branch leads with the owner pill, so its name sits right of the others.
-        name: rows.map((el) =>
-          el.querySelector('[data-testid="ade-owner-pill"]')
-            ? null
-            : r(el.querySelector('[data-testid="ade-branch-name"]'))?.x,
-        ),
-        tag: rows.map((el) => {
-          const b = r(cell(el, 4));
-          return b ? b.x + b.w / 2 : null;
-        }),
-        rowH: rows.map((el) => r(el)?.h),
-        overflow: [
-          ...document.querySelectorAll(
-            '[data-testid="ade-card-title"], [data-testid="ade-branch-name"]',
-          ),
-        ]
-          .filter((el) => el.scrollWidth > el.clientWidth + 1)
-          .filter((el) => getComputedStyle(el).textOverflow !== 'ellipsis').length,
-      };
-    });
+    const geo = await rowGeometry(page);
     const same = (xs: (number | null | undefined)[]) => {
       const v = xs.filter((x): x is number => typeof x === 'number');
       expect(v.length).toBeGreaterThan(3);
@@ -382,12 +396,7 @@ for (const [name, width, height, open] of [
     // The wide list has room for the whole title; the open-task list cuts it before the key.
     if (open) expect(longGeo.titleEllipsed).toBe(true);
     expect(longGeo.title.right).toBeLessThanOrEqual((longGeo.key?.x ?? 0) + 1);
-    const timeRight = await page.evaluate((id) => {
-      const h = document.querySelector(
-        `[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`,
-      );
-      return h?.children[1]?.children[1]?.lastElementChild?.getBoundingClientRect().right ?? null;
-    }, 'T_search');
+    const timeRight = await rightOf(page.locator(`${head('T_search')}${LINE2_LAST}`));
     expect(Math.abs((shortGeo.key?.right ?? 0) - (timeRight ?? -99))).toBeLessThanOrEqual(1);
     for (const k of Object.values(geo.keys)) expect(k.clipped).toBe(false);
     same(geo.meta);
@@ -397,21 +406,22 @@ for (const [name, width, height, open] of [
     for (const h of geo.rowH) expect([28, 44]).toContain(Math.round(h ?? 0));
     expect(geo.overflow).toBe(0);
 
-    const boxes = async () =>
-      page.evaluate(() => {
-        const q = (sel: string) => {
-          const b = document.querySelector(sel)?.getBoundingClientRect();
-          return b ? [b.x, b.width, b.height].map(Math.round) : null;
-        };
-        const c = '[data-testid="ade-card"][data-task-id="T_auth"]';
-        const row = '[data-testid="ade-branch-row"][data-branch-id="b_auth"]';
-        return [
-          q(`${c} [data-testid="ade-card-title"]`),
-          q(`${c} [data-testid="ade-status-cell"]`),
-          q(`${c} [data-testid="ade-task-key"]`),
-          q(`${row} [data-testid="ade-branch-name"]`),
-        ];
-      });
+    const rounded = async (sel: string) => {
+      const b = await boxOf(page.locator(sel));
+      return b ? [b.x, b.width, b.height].map(Math.round) : null;
+    };
+    const boxes = () => {
+      const c = '[data-testid="ade-card"][data-task-id="T_auth"]';
+      const row = '[data-testid="ade-branch-row"][data-branch-id="b_auth"]';
+      return Promise.all(
+        [
+          `${c} [data-testid="ade-card-title"]`,
+          `${c} [data-testid="ade-status-cell"]`,
+          `${c} [data-testid="ade-task-key"]`,
+          `${row} [data-testid="ade-branch-name"]`,
+        ].map(rounded),
+      );
+    };
     const before = await boxes();
     await page.locator(head('T_auth')).hover();
     expect(await boxes()).toEqual(before);

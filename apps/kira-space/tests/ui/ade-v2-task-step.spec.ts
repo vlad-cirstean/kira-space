@@ -41,11 +41,12 @@ test('contract: the step leads the cell, the wait chip follows and the tooltip l
   await expect(page.locator(`${cell(TASK)} ${t('ade-task-status')}`)).toHaveText(
     'Review requested',
   );
-  const order = await page.locator(cell(TASK)).evaluate((el) => {
-    const at = (id: string) =>
-      [...el.querySelectorAll('*')].findIndex((e) => e.getAttribute('data-testid') === id);
-    return { step: at('ade-task-step'), chip: at('ade-task-status') };
-  });
+  const ids = await Promise.all(
+    (await page.locator(cell(TASK)).locator('[data-testid]').all()).map((e) =>
+      e.getAttribute('data-testid'),
+    ),
+  );
+  const order = { step: ids.indexOf('ade-task-step'), chip: ids.indexOf('ade-task-status') };
   expect(order.step).toBeGreaterThanOrEqual(0);
   expect(order.step).toBeLessThan(order.chip);
   await expect(page.locator(`${cell(TASK)} ${t('ade-task-waiting-on')}`)).toHaveCount(1);
@@ -63,9 +64,9 @@ test('clicking the cell opens no editor', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
 });
 
-test('a long step is cut to 20 characters and its tooltip holds the full name', async ({
-  relaunch,
-}) => {
+test('a long step is cut to 20 characters and its tooltip holds the full name', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const name = 'Reconcile the ledger exports with the bank statements';
   const { window: page } = await openPlan(relaunch, [board({ step: name, waitingOn: '' })]);
   const step = page.locator(`${cell(TASK)} ${t('ade-task-step')}`);

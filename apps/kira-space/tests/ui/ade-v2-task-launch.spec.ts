@@ -268,7 +268,7 @@ test('contract: Allowlist with no hosts opens the editor and saves the flow test
     'ade-sandbox-network',
     'args:AdeTaskService.UpdateTask',
   ).patch.sandbox.hosts;
-  const input = dialog.locator(`${t('ade-sandbox-hosts-input')} input`);
+  const input = dialog.locator(t('ade-sandbox-hosts-input')).getByRole('textbox');
   for (const host of hosts) {
     await input.fill(host);
     await input.press('Enter');

@@ -29,9 +29,10 @@ test('contract: the header icon opens the task Files window once', async ({ rela
   await expect(icon.locator('.codicon-files')).toHaveCount(0);
   await expect(icon).toHaveText('Files');
   await expect(icon).toBeEnabled();
-  const order = await page
-    .locator(`${t('ade-panel-review')}, ${t('ade-panel-files')}, ${t('ade-panel-more')}`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const actions = page.locator(
+    `${t('ade-panel-review')}, ${t('ade-panel-files')}, ${t('ade-panel-more')}`,
+  );
+  const order = await Promise.all((await actions.all()).map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['ade-panel-review', 'ade-panel-files', 'ade-panel-more']);
   // The labelled toolbar buttons share one component, variant and size.
   const review = page.locator(t('ade-panel-review'));
@@ -58,9 +59,10 @@ test('contract: a task with several rows asks which branch, then opens that row'
   await openTask(page, 'T_bill');
   const icon = page.locator(t('ade-panel-files'));
   await icon.click();
-  const ids = await page
-    .locator(`${t('context-menu')} [data-testid^="menu-item-ade-files-pick-"]`)
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(25)));
+  const picks = page.locator(`${t('context-menu')} [data-testid^="menu-item-ade-files-pick-"]`);
+  const ids = await Promise.all(
+    (await picks.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(25)),
+  );
   expect(ids.length).toBeGreaterThan(1);
   expect(calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(0);
   const pick = ids[ids.length - 1] as string;
@@ -120,9 +122,10 @@ test('a task with no repo row shows no Files button', async ({ relaunch }) => {
 async function moreMenuIds(page: UiPage): Promise<string[]> {
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(t('context-menu'))).toBeVisible();
-  return page
-    .locator(`${t('context-menu')} [data-testid^="menu-item-"]`)
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
+  const items = page.locator(`${t('context-menu')} [data-testid^="menu-item-"]`);
+  return Promise.all(
+    (await items.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(10)),
+  );
 }
 
 test('contract: the More menu reveals and opens the worktree', async ({ relaunch }) => {

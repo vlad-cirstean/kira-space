@@ -121,7 +121,7 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
     ).sort(),
   );
   await expectAgentLaunched(page, control, launch.command);
-  await expect(page.locator(`${t('repo-terminal-host')} textarea`)).toBeFocused();
+  await expect(page.locator(t('repo-terminal-host')).getByRole('textbox')).toBeFocused();
   expect(calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(0);
 });
 

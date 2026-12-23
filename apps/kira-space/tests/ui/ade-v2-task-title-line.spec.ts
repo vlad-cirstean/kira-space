@@ -1,4 +1,4 @@
-import { expect, style, test, type UiPage } from './fixtures';
+import { expect, scroll, style, test, type UiPage } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 
@@ -30,9 +30,9 @@ const setFont = (page: UiPage, px: number) =>
     px,
   );
 
-test('a long task title stays inside the colour band at every width and font size', async ({
-  relaunch,
-}) => {
+test('a long task title stays inside the colour band at every width and font size', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     adeBoardSnapshot((b) => {
       const task = b.tasks.find((x) => x.id === 'T_alerts');
@@ -47,11 +47,12 @@ test('a long task title stays inside the colour band at every width and font siz
       const title = page.locator(t('ade-panel-title'));
       await expect(title).toHaveValue(LONG);
       await expectClear(page);
-      expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      const { width: scrollWidth, clientWidth } = await scroll(title).read();
+      expect(scrollWidth > clientWidth).toBe(true);
       expect(await style(title, 'text-overflow')).toBe('ellipsis');
       await title.focus();
       await expectClear(page);
-      await title.evaluate((el) => (el as HTMLInputElement).blur());
+      await title.blur();
     }
   }
 });

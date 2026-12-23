@@ -15,10 +15,12 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-const rowPaths = (page: UiPage) =>
-  page
-    .locator(t('ade-files-row'))
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-path')));
+const rowPaths = async (page: UiPage) =>
+  Promise.all(
+    (await page.locator(t('ade-files-row')).all()).map((e) =>
+      e.getAttribute('data-path', { timeout: 500 }).catch(() => null),
+    ),
+  );
 async function expectOpenedInEditor(control: Parameters<typeof calls>[0], path: string) {
   await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({

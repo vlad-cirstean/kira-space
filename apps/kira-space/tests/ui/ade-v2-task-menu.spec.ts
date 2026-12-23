@@ -9,9 +9,10 @@ import { stubClipboard } from './support/logSpecs';
 // The task context menu: right-click, Shift+F10 and the panel's More button.
 
 async function menuIds(page: UiPage): Promise<string[]> {
-  return page
-    .locator(`${t('context-menu')} [data-testid^="menu-item-"]`)
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
+  const items = page.locator(`${t('context-menu')} [data-testid^="menu-item-"]`);
+  return Promise.all(
+    (await items.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(10)),
+  );
 }
 
 test('Kind No git tracking, Copy task id and Archive call their backends', async ({ relaunch }) => {
