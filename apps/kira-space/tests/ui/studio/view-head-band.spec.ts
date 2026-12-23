@@ -1,8 +1,9 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, style, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { expectShadowOnWeb } from './support/inlineColor';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
@@ -39,7 +40,7 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   await page.mouse.move(2, 2);
   await expect(deep).toHaveAttribute('aria-selected', 'true');
   await expect(deep).toHaveCSS('background-color', sky.hover);
-  expect(await style(deep, 'box-shadow')).not.toBe('none');
+  await expectShadowOnWeb(page, deep);
 
   await deep.dblclick();
   const head = page.locator('[data-testid="view-head"]');

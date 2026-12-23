@@ -1,5 +1,5 @@
 import { onWeb } from '@workbench/testing/ui/driver/web';
-import { expect, type UiLocator, type UiPage, webEval } from '../../fixtures';
+import { expect, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
 
 /** The inline colour of a cell; GPUI marks have none, and the computed colour covers them. */
 export async function inlineColorOf(page: UiPage, cell: UiLocator): Promise<string> {
@@ -29,5 +29,12 @@ export async function expectCurrentMatchContrast(page: UiPage): Promise<void> {
       return resolved;
     });
     expect(match).toBe(background);
+  });
+}
+
+/** A selected row carries an inset shadow; a GPUI mark has no shadow to read. */
+export async function expectShadowOnWeb(page: UiPage, row: UiLocator): Promise<void> {
+  await onWeb(page, async () => {
+    expect(await style(row, 'box-shadow')).not.toBe('none');
   });
 }

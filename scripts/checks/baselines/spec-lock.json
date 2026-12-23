@@ -1664,7 +1664,7 @@
     "apps/kira-space/tests/ui/studio/support/explainContract.ts": "71f8421272100e65d2e319e028adaca345830fd2",
     "apps/kira-space/tests/ui/studio/support/grid.ts": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
     "apps/kira-space/tests/ui/studio/support/gutterScenarios.ts": "215dfb895836222aafe0d8f395f413581dee671b",
-    "apps/kira-space/tests/ui/studio/support/inlineColor.ts": "bd14d58d8c8691b81bcaacdff0baf4686e8c0eb6",
+    "apps/kira-space/tests/ui/studio/support/inlineColor.ts": "3e18275ec2e88c7d00002631b402e7e606f324b2",
     "apps/kira-space/tests/ui/studio/support/keptTimes.ts": "e2dd1b64cbc90d049fd6412305946515e8ce7e24",
     "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts": "958e3aa6d31c46213d183e1e0ef0bf90e5abd0b5",
     "apps/kira-space/tests/ui/studio/support/measure.ts": "4c4d1994b4ef38b9f45be5e3a22802aebb9db719",
@@ -1697,7 +1697,7 @@
     "apps/kira-space/tests/ui/studio/tree.spec.ts": "193d9e8d69c332bb7c46b218e4c2fd219d377af1",
     "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts": "051717769b1cf0bfcda9bc6c8e71d3729d3536f8",
     "apps/kira-space/tests/ui/studio/view-connection-drop.spec.ts": "06e853e725df4a8700c92afc05f6a069791ef3d7",
-    "apps/kira-space/tests/ui/studio/view-head-band.spec.ts": "e3767a284badc63b5c00fe3f5fd6f50c1f97b949",
+    "apps/kira-space/tests/ui/studio/view-head-band.spec.ts": "0d81c6f45ff34c5299c481b38eac686c5f4fa3ed",
     "apps/kira-space/tests/ui/studio/workbench.spec.ts": "cc6197a9dd094effc9984a48a4c4bf6dcfbdaf10",
     "apps/kira-space/tests/ui/support/adeV2.ts": "c2545c7a77d1106d8d3472b5074e7355fbdb09ae",
     "apps/kira-space/tests/ui/support/approvalGeometry.ts": "aa677f8189410e5b037a1bdd7ef5ca1880d3d9a3",
@@ -2822,6 +2822,18 @@
       "old": "c873ea7e256e878c3935a31a31a93fbb1d733bcc",
       "new": "bd14d58d8c8691b81bcaacdff0baf4686e8c0eb6",
       "reason": "data view: the match contrast check reads computed CSS on the web only, and the match row is found through the row that holds it"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/inlineColor.ts",
+      "old": "bd14d58d8c8691b81bcaacdff0baf4686e8c0eb6",
+      "new": "3e18275ec2e88c7d00002631b402e7e606f324b2",
+      "reason": "view head band: the selected row's inset shadow is read on the web only, a GPUI mark has none"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/view-head-band.spec.ts",
+      "old": "e3767a284badc63b5c00fe3f5fd6f50c1f97b949",
+      "new": "0d81c6f45ff34c5299c481b38eac686c5f4fa3ed",
+      "reason": "view head band: the selected row's inset shadow is read on the web only, a GPUI mark has none"
     }
   ]
 }
