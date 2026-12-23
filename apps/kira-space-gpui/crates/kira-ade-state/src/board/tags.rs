@@ -395,3 +395,64 @@ pub fn pr_look(request: &ChangeRequest) -> PrLook {
     };
     look
 }
+
+/// One integration target or environment a branch of one's own is on: `dev ✓`, `▲prod ⚠`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Chip {
+    pub label: String,
+    pub stale: bool,
+}
+
+fn chips_apply(branch: &Branch) -> bool {
+    branch.kind == "mine" && !branch.name.is_empty()
+}
+
+/// Nothing for a target the branch is not merged into.
+pub fn integration_chips(branch: &Branch) -> Vec<Chip> {
+    if !chips_apply(branch) {
+        return Vec::new();
+    }
+    let merged = branch
+        .integration
+        .iter()
+        .filter(|i| i.status != "not merged");
+    merged
+        .map(|i| {
+            let target = match i.target.as_str() {
+                "develop" => "dev",
+                "staging" => "stg",
+                "release" => "rel",
+                other => other,
+            };
+            let stale = i.status != "merged";
+            Chip {
+                label: format!("{target} {}", if stale { '⚠' } else { '✓' }),
+                stale,
+            }
+        })
+        .collect()
+}
+
+/// Nothing for an environment the branch is not deployed to.
+pub fn deployment_chips(branch: &Branch) -> Vec<Chip> {
+    if !chips_apply(branch) {
+        return Vec::new();
+    }
+    let deployed = branch
+        .deployments
+        .iter()
+        .filter(|d| d.status != "not deployed");
+    deployed
+        .map(|d| {
+            let (mark, stale) = match d.status.as_str() {
+                "deployed" => ('✓', false),
+                "unknown" => ('?', false),
+                _ => ('⚠', true),
+            };
+            Chip {
+                label: format!("▲{} {mark}", d.env),
+                stale,
+            }
+        })
+        .collect()
+}

@@ -1,0 +1,548 @@
+//! One branch row of a task card: what it says and how it is drawn.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    App, InteractiveElement as _, IntoElement, ParentElement as _, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, div, px,
+};
+use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
+use kira_ade_state::board::tags::{
+    Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips, pr_look,
+};
+use kira_core::clock::Clock;
+use kira_core::text::t;
+use kira_i18n::format::compact_duration;
+use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::{Arg, Translator};
+use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::overlay::tooltip;
+use kira_ui::tokens::colours;
+use kira_ui::{icon, mark, text};
+use kira_wire::adewire::{Branch, ChangeRequest};
+
+use crate::text::count;
+
+pub(super) struct Base {
+    /// The base without its first path segment, empty inside the same task.
+    name: String,
+    others: bool,
+    pending: bool,
+}
+
+pub(super) struct Pr {
+    look: PrLook,
+    title: String,
+    url: String,
+}
+
+pub(super) struct BranchLine {
+    pub(super) id: String,
+    pub(super) depth: usize,
+    pub(super) repo: String,
+    pub(super) name: String,
+    /// Behind the fold.
+    pub(super) folded: bool,
+    draft: bool,
+    owner: Option<String>,
+    agent: bool,
+    pushed: bool,
+    detached: bool,
+    checked_out: Option<String>,
+    base: Option<Base>,
+    context: String,
+    tag: Tag,
+    pr: Option<Pr>,
+    merged: Vec<Chip>,
+    deployed: Vec<Chip>,
+}
+
+fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base> {
+    let pending = !branch.base_pending_from.is_empty();
+    let parent = graph.parent_of.get(branch.id.as_str());
+    if let Some(parent) = parent.and_then(|p| graph.by_branch.get(p)) {
+        let outside = parent.task_id != branch.task_id;
+        return Some(Base {
+            name: if outside {
+                short_branch_name(&parent.name).to_string()
+            } else {
+                String::new()
+            },
+            others: parent.kind == "review",
+            pending,
+        });
+    }
+    if branch.base.is_empty() || branch.base == main_name {
+        return pending.then(|| Base {
+            name: if branch.base.is_empty() {
+                main_name.to_string()
+            } else {
+                branch.base.clone()
+            },
+            others: false,
+            pending,
+        });
+    }
+    Some(Base {
+        name: short_branch_name(&branch.base).to_string(),
+        others: !branch.base_owner.is_empty(),
+        pending,
+    })
+}
+
+/// `Forks from <base>` of a branch not created yet, the request's title of a review.
+fn context_of(
+    branch: &Branch,
+    graph: &BranchGraph,
+    request: Option<&ChangeRequest>,
+    cx: &App,
+) -> String {
+    if !is_draft(branch) {
+        return match request {
+            Some(request) if branch.kind == "review" => request.title.clone(),
+            _ => String::new(),
+        };
+    }
+    let parent = graph.parent_of.get(branch.id.as_str());
+    let base = parent
+        .and_then(|p| graph.by_branch.get(p))
+        .map(|p| p.name.as_str())
+        .filter(|name| !name.is_empty())
+        .or_else(|| Some(branch.base.as_str()).filter(|base| !base.is_empty()))
+        .unwrap_or("main");
+    t(
+        cx,
+        space::ADE_BASE_MARKER_DRAFT_LABEL,
+        &[("base", Arg::Text(base.to_string()))],
+    )
+}
+
+pub(super) struct LineInput<'a> {
+    pub(super) tags: TagInput<'a>,
+    pub(super) repo: String,
+    pub(super) request: Option<&'a ChangeRequest>,
+    pub(super) depth: usize,
+    pub(super) folded: bool,
+}
+
+impl BranchLine {
+    pub(super) fn new(input: LineInput, cx: &App) -> Self {
+        let branch = input.tags.branch;
+        let graph = input.tags.graph;
+        let draft = is_draft(branch);
+        let head = branch.detached.as_ref();
+        Self {
+            id: branch.id.clone(),
+            depth: input.depth,
+            repo: input.repo,
+            name: if draft {
+                t(cx, common::NEW_BRANCH_LABEL, &[])
+            } else {
+                branch.name.clone()
+            },
+            folded: input.folded,
+            draft,
+            owner: (branch.kind == "review").then(|| branch.owner.clone()),
+            agent: branch.origin == "agent",
+            pushed: !branch.remote_tip.is_empty() && branch.remote_tip == branch.tip,
+            detached: head.is_some(),
+            checked_out: head.filter(|d| d.head != branch.name).map(|d| {
+                if d.head.is_empty() {
+                    "HEAD".to_string()
+                } else {
+                    d.head.clone()
+                }
+            }),
+            base: base_of(branch, graph, input.tags.main_name),
+            context: context_of(branch, graph, input.request, cx),
+            tag: branch_tag(&input.tags),
+            pr: input.request.map(|request| Pr {
+                look: pr_look(request),
+                title: request.title.clone(),
+                url: request.url.clone(),
+            }),
+            merged: integration_chips(branch),
+            deployed: deployment_chips(branch),
+        }
+    }
+}
+
+fn tone_colour(tone: Tone) -> gpui::Hsla {
+    match tone {
+        Tone::Red => colours::ERROR,
+        Tone::Amber => colours::WARN,
+        Tone::Blue => colours::ACCENT,
+        Tone::Grey => colours::FG_SUBTLE,
+        Tone::Green => colours::OK,
+        Tone::Purple => colours::STATUS_PURPLE,
+    }
+    .hsla()
+}
+
+fn tag_glyph(tag: &Tag) -> &'static str {
+    match tag.kind() {
+        "worktreeBusy" | "preparing" => "settings-gear",
+        "worktreeFailed" | "setupFailed" => "error",
+        "notCreated" => "circle-large-outline",
+        "merged" => "git-merge",
+        "parked" => "circle-slash",
+        "review" => "eye",
+        "reviewConflict" | "conflict" | "rebaseConflicts" => "flame",
+        "rebasePending" => "history",
+        "rebaseInProgress" => "debug-pause",
+        "baseMissing" => "debug-disconnect",
+        "notPushed" => "cloud-upload",
+        "remoteAhead" => "cloud-download",
+        "behind" => "arrow-down",
+        "sharesFiles" => "files",
+        "waiting" => "watch",
+        "baseAttention" => "warning",
+        "checking" => "loading",
+        "checkFailed" => "question",
+        _ => "check",
+    }
+}
+
+fn text_of(value: &str) -> Arg {
+    Arg::Text(value.to_string())
+}
+
+/// The words of a tag.
+fn tag_label(tag: &Tag, cx: &App) -> String {
+    use kira_i18n::messages::catalog::space as s;
+    match tag {
+        Tag::WorktreeCreating => t(cx, s::ADE_BOARD_BRANCH_TAG_WORKTREE_CREATING_LABEL, &[]),
+        Tag::WorktreeRemoving => t(cx, s::ADE_BOARD_BRANCH_TAG_WORKTREE_REMOVING_LABEL, &[]),
+        Tag::WorktreeFailed { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_WORKTREE_FAILED_LABEL, &[]),
+        Tag::NotCreated => t(cx, s::ADE_BOARD_BRANCH_TAG_NOT_CREATED_LABEL, &[]),
+        Tag::Preparing { since_ms } => {
+            let elapsed = Clock::now(cx).as_millisecond().saturating_sub(*since_ms);
+            let duration = compact_duration(
+                &Translator::new(Clock::locale(cx).clone()),
+                elapsed as f64,
+                false,
+            );
+            t(
+                cx,
+                s::ADE_BOARD_BRANCH_TAG_PREPARING_LABEL,
+                &[("duration", Arg::Text(duration))],
+            )
+        }
+        Tag::SetupFailed => t(cx, s::ADE_NEEDS_KIND_SETUP_FAILED_LABEL, &[]),
+        Tag::Merged => t(cx, common::MERGED_STATUS, &[]),
+        Tag::Parked => t(cx, s::ADE_BOARD_NO_TRACKING_LABEL, &[]),
+        Tag::Review => t(cx, common::REVIEW_LABEL, &[]),
+        Tag::ReviewConflict { .. } | Tag::Conflict { .. } | Tag::RebaseConflicts { .. } => {
+            t(cx, s::ADE_BOARD_BRANCH_TAG_CONFLICT_LABEL, &[])
+        }
+        Tag::RebasePending { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_REBASE_PENDING_LABEL, &[]),
+        Tag::RebaseInProgress => t(cx, s::ADE_BOARD_BRANCH_TAG_REBASE_IN_PROGRESS_LABEL, &[]),
+        Tag::BaseMissing { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_BASE_MISSING_LABEL, &[]),
+        Tag::PairCheckFailed | Tag::CheckFailed { .. } => {
+            t(cx, s::ADE_BOARD_BRANCH_TAG_CHECK_FAILED_LABEL, &[])
+        }
+        Tag::NotPushed => t(cx, s::ADE_BOARD_BRANCH_TAG_NOT_PUSHED_LABEL, &[]),
+        Tag::RemoteAhead { count: n, upstream } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_REMOTE_AHEAD_LABEL,
+            &[
+                ("count", count(usize::try_from(*n).unwrap_or_default())),
+                ("upstream", text_of(upstream)),
+            ],
+        ),
+        Tag::Behind { behind, base } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_BEHIND_LABEL,
+            &[
+                ("behind", Arg::Text(behind.to_string())),
+                ("base", text_of(base)),
+            ],
+        ),
+        Tag::SharesFiles { branch, .. } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_SHARES_FILES_LABEL,
+            &[("branch", text_of(short_branch_name(branch)))],
+        ),
+        Tag::Waiting { owner, .. } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_WAITING_LABEL,
+            &[("owner", text_of(owner))],
+        ),
+        Tag::BaseConflict => t(cx, s::ADE_BOARD_BRANCH_TAG_BASE_CONFLICT_LABEL, &[]),
+        Tag::BaseBehind => t(cx, s::ADE_BOARD_BRANCH_TAG_BASE_BEHIND_LABEL, &[]),
+        Tag::Checking => t(cx, s::ADE_BOARD_BRANCH_TAG_CHECKING_LOADING, &[]),
+        Tag::Clean => t(cx, s::ADE_BOARD_BRANCH_TAG_CLEAN_LABEL, &[]),
+    }
+}
+
+/// The sentence behind a tag, shown on hover.
+fn tag_tip(tag: &Tag, cx: &App) -> String {
+    use kira_i18n::messages::catalog::space as s;
+    match tag {
+        Tag::WorktreeCreating => t(cx, s::ADE_BOARD_BRANCH_TAG_WORKTREE_CREATING_TOOLTIP, &[]),
+        Tag::WorktreeRemoving => t(cx, s::ADE_BOARD_BRANCH_TAG_WORKTREE_REMOVING_TOOLTIP, &[]),
+        Tag::WorktreeFailed { error } => error.clone(),
+        Tag::Preparing { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_PREPARING_TOOLTIP, &[]),
+        Tag::SetupFailed => t(cx, s::ADE_BOARD_BRANCH_TAG_SETUP_FAILED_TOOLTIP, &[]),
+        Tag::Merged => t(cx, s::ADE_BOARD_BRANCH_TAG_MERGED_TOOLTIP, &[]),
+        Tag::Parked => t(cx, s::ADE_BOARD_BRANCH_TAG_PARKED_TOOLTIP, &[]),
+        Tag::Review => t(cx, s::ADE_BOARD_BRANCH_TAG_REVIEW_TOOLTIP, &[]),
+        Tag::ReviewConflict { with, files } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_REVIEW_OVERLAP_TOOLTIP,
+            &[
+                ("branch", text_of(with)),
+                ("files", Arg::Text(files.join(", "))),
+            ],
+        ),
+        Tag::Conflict { with, files } => t(
+            cx,
+            s::ADE_REBASE_CONFLICT_WITH_TOOLTIP,
+            &[
+                ("base", text_of(with)),
+                ("files", Arg::Text(files.join(", "))),
+            ],
+        ),
+        Tag::RebaseConflicts { base, files } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_REBASE_CONFLICTS_TOOLTIP,
+            &[
+                ("base", text_of(base)),
+                ("files", Arg::Text(files.join(", "))),
+            ],
+        ),
+        Tag::RebasePending { from, to } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_REBASE_PENDING_NOTE_HINT,
+            &[("from", text_of(from)), ("to", text_of(to))],
+        ),
+        Tag::RebaseInProgress => t(cx, s::ADE_BOARD_BRANCH_TAG_REBASE_IN_PROGRESS_TOOLTIP, &[]),
+        Tag::BaseMissing { base } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_BASE_MISSING_TOOLTIP,
+            &[("base", text_of(base))],
+        ),
+        Tag::PairCheckFailed => t(cx, s::ADE_BOARD_BRANCH_TAG_PAIR_CHECK_FAILED_TOOLTIP, &[]),
+        Tag::NotPushed => t(cx, s::ADE_BOARD_BRANCH_TAG_NOT_PUSHED_TOOLTIP, &[]),
+        Tag::RemoteAhead { count: n, upstream } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_REMOTE_AHEAD_TOOLTIP,
+            &[
+                ("count", count(usize::try_from(*n).unwrap_or_default())),
+                ("upstream", text_of(upstream)),
+            ],
+        ),
+        Tag::Behind { behind, base } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_BEHIND_TOOLTIP,
+            &[
+                ("count", count(usize::try_from(*behind).unwrap_or_default())),
+                ("base", text_of(base)),
+            ],
+        ),
+        Tag::SharesFiles { branch, file } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_SHARES_FILES_TOOLTIP,
+            &[("branch", text_of(branch)), ("file", text_of(file))],
+        ),
+        Tag::Waiting { branch, .. } => t(
+            cx,
+            s::ADE_BOARD_BRANCH_TAG_WAITING_TOOLTIP,
+            &[("branch", text_of(branch))],
+        ),
+        Tag::BaseConflict | Tag::BaseBehind => {
+            t(cx, s::ADE_BOARD_BRANCH_TAG_BASE_ATTENTION_TOOLTIP, &[])
+        }
+        Tag::Checking => t(cx, s::ADE_BOARD_BRANCH_TAG_CHECKING_TOOLTIP, &[]),
+        Tag::CheckFailed { reason } if !reason.is_empty() => reason.clone(),
+        Tag::CheckFailed { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_CHECK_FAILED_LABEL, &[]),
+        Tag::Clean => t(cx, s::ADE_BOARD_BRANCH_TAG_CLEAN_TOOLTIP, &[]),
+        Tag::NotCreated => tag_label(tag, cx),
+    }
+}
+
+fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
+    let look = &pr.look;
+    let url = pr.url.clone();
+    let body = div()
+        .id(SharedString::from(format!("ade-branch-pr-{row_id}")))
+        .flex_none()
+        .cursor_pointer()
+        .role(Role::Button)
+        .aria_label(SharedString::from(pr.title.clone()))
+        .text_color(tone_colour(look.tone))
+        .tooltip(tooltip(pr.title.clone(), None))
+        .on_click(move |_, _, cx| {
+            cx.stop_propagation();
+            cx.open_url(&url);
+        })
+        .child(icon(look.icon));
+    let mut glyph = mark("ade-branch-pr", body)
+        .data("pr-state", look.state.clone())
+        .data("tone", look.tone.name());
+    if let Some((checks, _)) = &look.checks {
+        glyph = glyph.data("checks", checks.clone());
+    }
+    if let Some(review) = look.review {
+        glyph = glyph.data("review", review);
+    }
+    if let Some(mergeable) = look.mergeable {
+        glyph = glyph.data("mergeable", mergeable);
+    }
+    if look.auto_merge {
+        glyph = glyph.data("auto-merge", "true");
+    }
+    glyph
+}
+
+fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
+    mark(
+        testid,
+        div()
+            .flex_none()
+            .text_color(if chip.stale {
+                colours::WARN.hsla()
+            } else {
+                colours::FG_SUBTLE.hsla()
+            })
+            .child(text(chip.label.clone())),
+    )
+}
+
+pub(super) fn draw(row: &BranchLine, cx: &App) -> impl IntoElement + use<> {
+    let muted = colours::FG_MUTED.hsla();
+    let base = row
+        .base
+        .as_ref()
+        .filter(|b| !b.name.is_empty() || b.pending);
+    let base = base.map(|base| {
+        let body = div()
+            .flex()
+            .flex_row()
+            .gap_1()
+            .text_color(if base.pending {
+                colours::WARN.hsla()
+            } else if base.others {
+                colours::ACCENT.hsla()
+            } else {
+                colours::FG_SUBTLE.hsla()
+            })
+            .child(icon("git-branch"))
+            .child(text(base.name.clone()));
+        let mut marker = mark("ade-base-marker", body);
+        if base.pending {
+            marker = marker.data("pending", "true");
+        }
+        marker
+    });
+    let tip = tag_tip(&row.tag, cx);
+    let tag = mark(
+        "ade-tag",
+        div()
+            .id(SharedString::from(format!("ade-tag-{}", row.id)))
+            .flex_none()
+            .role(Role::Image)
+            .aria_label(SharedString::from(tag_label(&row.tag, cx)))
+            .text_color(tone_colour(row.tag.tone()))
+            .tooltip(tooltip(tip, None))
+            .child(icon(tag_glyph(&row.tag))),
+    )
+    .kind(row.tag.kind())
+    .tone(row.tag.tone().name());
+    // A merged request's glyph already says so.
+    let merged_pr = row.pr.as_ref().is_some_and(|pr| pr.look.state == "merged");
+    let redundant = merged_pr && row.tag == Tag::Merged;
+    let main = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_2()
+        .child(mark(
+            "ade-branch-repo",
+            div().text_color(muted).child(text(row.repo.clone())),
+        ))
+        .when_some(row.owner.clone(), |line, owner| {
+            line.child(
+                badge("ade-owner-pill")
+                    .variant(BadgeVariant::Info)
+                    .label(owner),
+            )
+        })
+        .when(row.agent, |line| {
+            line.child(mark("ade-branch-agent", div().child(icon("sparkle"))))
+        })
+        .child(mark(
+            "ade-branch-name",
+            div()
+                .truncate()
+                .text_color(if row.draft || row.detached {
+                    colours::FG_SUBTLE.hsla()
+                } else {
+                    muted
+                })
+                .child(text(row.name.clone())),
+        ))
+        .when(row.pushed, |line| {
+            line.child(badge("ade-branch-pushed").label(t(
+                cx,
+                space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS,
+                &[],
+            )))
+        })
+        .when_some(row.checked_out.clone(), |line, branch| {
+            let label = t(
+                cx,
+                space::ADE_PLAN_BRANCH_ROW_CHECKED_OUT_LABEL,
+                &[("branch", Arg::Text(branch))],
+            );
+            line.child(
+                badge("ade-branch-checked-out")
+                    .variant(BadgeVariant::Warn)
+                    .label(label),
+            )
+        })
+        .children(base)
+        .child(if row.context.is_empty() {
+            div().flex_1().into_any_element()
+        } else {
+            mark(
+                "ade-branch-context",
+                div()
+                    .flex_1()
+                    .truncate()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(row.context.clone())),
+            )
+            .into_any_element()
+        })
+        .children(row.pr.as_ref().map(|pr| pr_glyph(&row.id, pr)))
+        .children((!redundant).then_some(tag));
+    let chips = !row.merged.is_empty() || !row.deployed.is_empty();
+    let second = chips.then(|| {
+        mark(
+            "ade-branch-line2",
+            div()
+                .flex()
+                .flex_row()
+                .justify_end()
+                .gap_2()
+                .children(row.merged.iter().map(|c| chip_line("ade-branch-merged", c)))
+                .children(
+                    row.deployed
+                        .iter()
+                        .map(|c| chip_line("ade-branch-deployed", c)),
+                ),
+        )
+    });
+    mark(
+        "ade-branch-row",
+        div()
+            .flex()
+            .flex_col()
+            .pr_2()
+            .pl(px(8. + 12. * row.depth as f32))
+            .child(main)
+            .children(second),
+    )
+    .data("branch-id", row.id.clone())
+    .data("depth", row.depth.to_string())
+}

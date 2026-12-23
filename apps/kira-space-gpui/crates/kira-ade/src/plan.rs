@@ -1,6 +1,7 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
 mod model;
+mod row;
 
 use std::collections::{HashMap, HashSet};
 
@@ -414,28 +415,7 @@ impl PlanView {
             .rows
             .iter()
             .filter(|row| open || !row.folded)
-            .map(|row| {
-                mark(
-                    "ade-branch-row",
-                    div()
-                        .flex()
-                        .flex_row()
-                        .gap_2()
-                        .pr_2()
-                        .pl(px(8. + 12. * row.depth as f32))
-                        .child(mark(
-                            "ade-branch-repo",
-                            div()
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(row.repo.clone())),
-                        ))
-                        .child(mark(
-                            "ade-branch-name",
-                            div().flex_1().truncate().child(text(row.name.clone())),
-                        )),
-                )
-                .data("branch-id", row.id.clone())
-            });
+            .map(|row| row::draw(row, cx));
         let fold = (card.hidden_rows > 0).then(|| {
             let view = cx.entity();
             let task_id = task_id.clone();

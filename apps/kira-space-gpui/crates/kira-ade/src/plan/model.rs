@@ -9,6 +9,7 @@ use kira_ade_state::board::calendar::{LATER, iso_to_days};
 use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
 use kira_ade_state::board::needs::{NeedsInput, WaitKind, needs_you, status_kinds};
 use kira_ade_state::board::order::Entry;
+use kira_ade_state::board::tags::TagInput;
 use kira_ade_state::board::timeline::{Band, Timeline, TimelineInput, WINDOW_DAYS, build};
 use kira_core::clock::Clock;
 use kira_core::settings::SettingsStore;
@@ -17,19 +18,11 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, format, space};
 use kira_wire::adewire::{Board, ChangeRequest, HistoryEntry, Repo, Session};
 
+use super::row::{BranchLine, LineInput};
 use crate::text::{count, day_label, month_name};
 
 /// Most wait chips a card shows; the rest fold into `+N`.
 const MAX_CHIPS: usize = 3;
-
-pub(super) struct BranchLine {
-    pub(super) id: String,
-    pub(super) depth: usize,
-    pub(super) repo: String,
-    pub(super) name: String,
-    /// Behind the fold.
-    pub(super) folded: bool,
-}
 
 pub(super) struct Card {
     pub(super) task_id: String,
@@ -171,21 +164,36 @@ impl Cards<'_> {
             })
             .collect();
         let fold = fold_rows(&folds, FOLD_CAP);
+        let repos = &self.inputs.board.repos;
         let lines = rows
             .iter()
             .filter_map(|row| {
-                let branch = graph.by_branch.get(row.id.as_str())?;
-                Some(BranchLine {
-                    id: row.id.clone(),
-                    depth: row.depth,
+                let branch = *graph.by_branch.get(row.id.as_str())?;
+                let main_name = repos
+                    .iter()
+                    .find(|r| r.code_repo_id == branch.code_repo_id)
+                    .map_or("", |r| r.main_name.as_str());
+                let tags = TagInput {
+                    branch,
+                    graph,
+                    unpushed: self
+                        .inputs
+                        .board
+                        .plan
+                        .unpushed
+                        .get(&branch.id)
+                        .is_some_and(|u| *u),
+                    after: &self.timeline.after,
+                    main_name,
+                };
+                let input = LineInput {
+                    tags,
                     repo: repo_label(self.inputs.repos, &branch.code_repo_id),
-                    name: if branch.name.is_empty() {
-                        t(cx, common::NEW_BRANCH_LABEL, &[])
-                    } else {
-                        branch.name.clone()
-                    },
+                    request: self.inputs.change_requests.get(&branch.id),
+                    depth: row.depth,
                     folded: !fold.shown.contains(&row.id),
-                })
+                };
+                Some(BranchLine::new(input, cx))
             })
             .collect();
         (lines, fold.hidden)
