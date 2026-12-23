@@ -452,3 +452,202 @@ fn vocabulary_and_quoting() {
     assert!(ident_needs_quoting("User") && ident_needs_quoting("select"));
     assert!(!ident_needs_quoting("user_id2"));
 }
+
+#[test]
+fn only_a_lone_query_is_explainable() {
+    for (sql, expected) in [
+        ("SELECT 1", true),
+        ("SELECT 1;", true),
+        ("SELECT 1;  \n", true),
+        ("/* a */ with x as (select 1) select * from x", true),
+        ("SELECT 1; DELETE FROM t", false),
+        ("SELECT 1; DELETE FROM t;", false),
+        ("-- note\nSELECT 1; DELETE FROM t", false),
+        ("DELETE FROM t", false),
+    ] {
+        assert_eq!(is_explainable(sql), expected, "{sql}");
+    }
+}
+
+fn contract(name: &str) -> Vec<String> {
+    let all: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../kira-space/tests/contract/studio-console-script.json"
+    ))
+    .expect("the contract reads");
+    serde_json::from_value(all[name].clone()).expect("a statement list")
+}
+
+fn list(statements: &[&str]) -> Vec<String> {
+    statements.iter().map(|s| (*s).to_owned()).collect()
+}
+
+fn target(connection_id: &str) -> Target {
+    Target {
+        connection_id: connection_id.to_owned(),
+        path: "database:app".to_owned(),
+    }
+}
+
+/// Runs `statements` on a fresh tracker and answers whether closing the tab would ask.
+fn open_after(kind: &str, statements: Vec<String>, outcome: RunOutcome) -> bool {
+    let mut transactions = Transactions::default();
+    transactions.track("a1", kind, target("a"), &statements, outcome);
+    transactions.has_open("a1")
+}
+
+fn failed(index: usize, errno: u64) -> RunOutcome {
+    RunOutcome {
+        failed: Some(Failure {
+            index: Some(index),
+            errno: Some(errno),
+        }),
+        open: None,
+    }
+}
+
+fn reported(open: bool) -> RunOutcome {
+    RunOutcome {
+        failed: None,
+        open: Some(open),
+    }
+}
+
+#[test]
+fn what_a_run_leaves_open() {
+    let ran = RunOutcome::default();
+    let ddl = contract("mysql#implicitCommit")[..3].to_vec();
+    let check = contract("mysql#checkTable")[..3].to_vec();
+    let no_index = RunOutcome {
+        failed: Some(Failure::default()),
+        open: None,
+    };
+    for (kind, statements, outcome, open) in [
+        ("mysql", ddl.clone(), ran, false),
+        ("postgres", ddl, ran, true),
+        ("mysql", contract("mysql#chain"), ran, true),
+        ("mysql", contract("mysql#failing"), failed(2, 1366), true),
+        ("mysql", contract("mysql#failing"), ran, false),
+        (
+            "mysql",
+            contract("mysql#parseErrorDDL"),
+            failed(2, 1064),
+            true,
+        ),
+        (
+            "mysql",
+            contract("mysql#runtimeErrorDDL"),
+            failed(2, 1050),
+            false,
+        ),
+        ("mysql", list(&["BEGIN", "COMMIT"]), failed(1, 1213), true),
+        ("mysql", list(&["BEGIN"]), no_index, false),
+        ("mysql", check, ran, false),
+        ("mysql", contract("mysql#reset"), failed(2, 1227), false),
+        ("mysql", contract("mysql#call"), ran, true),
+        ("mysql", list(&["# note\nBEGIN"]), ran, true),
+        (
+            "mysql",
+            list(&["BEGIN", "# drop it\nDROP TABLE t"]),
+            ran,
+            false,
+        ),
+        ("postgres", list(&["/* a /* b */ c */ BEGIN"]), ran, true),
+        ("postgres", list(&["SELECT 1"]), reported(true), true),
+        (
+            "mariadb",
+            list(&["BEGIN", "CHECK TABLE t"]),
+            reported(false),
+            false,
+        ),
+        ("sqlite", list(&["SAVEPOINT s1"]), ran, true),
+    ] {
+        assert_eq!(
+            open_after(kind, statements.clone(), outcome),
+            open,
+            "{kind} {statements:?} {outcome:?}"
+        );
+    }
+    assert_eq!(
+        strip_leading_comments("# note\nBEGIN", "postgres"),
+        "# note\nBEGIN"
+    );
+    assert_eq!(
+        strip_leading_comments("/* a /* b */ c */ BEGIN", "mysql"),
+        "c */ BEGIN"
+    );
+    assert_eq!(
+        strip_leading_comments("/* never closed BEGIN", "postgres"),
+        ""
+    );
+    let details =
+        serde_json::json!({ "statementIndex": 2, "sqlErrno": 1064, "inTransaction": true });
+    assert_eq!(
+        RunOutcome::failure(Some(&details)),
+        RunOutcome {
+            open: Some(true),
+            ..failed(2, 1064)
+        }
+    );
+    assert_eq!(RunOutcome::failure(None).open, None);
+}
+
+#[test]
+fn what_ends_a_session() {
+    let end = |statements: Vec<String>| {
+        let mut transactions = Transactions::default();
+        transactions.track(
+            "a1",
+            "mysql",
+            target("a"),
+            &statements,
+            RunOutcome::default(),
+        );
+        transactions.take("a1").map(|end| end.statements)
+    };
+    assert_eq!(
+        end(list(&["BEGIN", "USE other_db"])),
+        Some(list(&["ROLLBACK"]))
+    );
+    assert_eq!(
+        end(contract("mysql#autocommitOff")),
+        Some(contract("mysql#autocommitClose"))
+    );
+    assert_eq!(
+        end(list(&["SET autocommit=0", "COMMIT"])),
+        Some(list(&["SET autocommit=1"]))
+    );
+    assert_eq!(
+        end(list(&["SET autocommit=0", "BEGIN", "SET autocommit=1"])),
+        None
+    );
+    let mut xa = contract("mysql#xa");
+    assert_eq!(
+        end(xa.clone()),
+        Some(list(&["XA END 'kira_xa'", "XA ROLLBACK 'kira_xa'"]))
+    );
+    xa.push("XA END 'kira_xa'".to_owned());
+    assert_eq!(end(xa), Some(list(&["XA ROLLBACK 'kira_xa'"])));
+    assert_eq!(
+        end(list(&[
+            "XA START 'x'",
+            "XA END 'x'",
+            "XA PREPARE 'x'",
+            "XA COMMIT 'x'"
+        ])),
+        None
+    );
+}
+
+#[test]
+fn a_transaction_belongs_to_the_connection() {
+    let ran = RunOutcome::default();
+    let mut t = Transactions::default();
+    t.track("a1", "postgres", target("a"), &list(&["BEGIN"]), ran);
+    t.track("a2", "postgres", target("a"), &list(&["SELECT 1"]), ran);
+    t.track("b1", "postgres", target("b"), &list(&["SELECT 1"]), ran);
+    assert!(!t.has_open("a1") && !t.has_open("b1"));
+    assert_eq!(t.take("a1"), None);
+    assert!(t.has_open("a2"));
+    t.forget_connection("a");
+    assert!(!t.has_open("a2"));
+}
