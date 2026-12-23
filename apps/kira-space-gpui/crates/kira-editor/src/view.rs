@@ -1,16 +1,25 @@
 //! The editor view.
 
 use std::ops::Range;
+use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, Global,
     InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Pixels,
     Render, SharedString, Styled as _, Subscription, Window, actions, div, point, px,
 };
-use gpui_component::input::{EditorState, InputEvent, Redo};
+use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
+use gpui_component::input::{EditorState, InputEvent, Redo, RopeExt as _};
+use kira_ui::mark::mark;
+use kira_ui::timer::Debounce;
 
-use crate::EditorLanguage;
 use crate::edit::{self, Edit};
+use crate::lsp::{Completer, Hoverer};
+use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
+
+/// How long typing rests before the document is linted again.
+const LINT_DELAY: Duration = Duration::from_millis(250);
 
 actions!(
     kira_editor,
@@ -67,7 +76,11 @@ pub struct Editor {
     options: EditorOptions,
     /// The text of the last `set_text`, whose change event is not the user's.
     synced: Option<SharedString>,
+    /// The document as of its last change, for the mark.
+    text: SharedString,
     cursor: usize,
+    diagnostics: Option<Rc<dyn Diagnostics>>,
+    lint: Debounce<Self>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -82,6 +95,7 @@ impl Editor {
     ) -> Entity<Self> {
         bind_keys(cx);
         let (language, wrap, text) = (options.language, options.soft_wrap, text.into());
+        let shown = text.clone();
         let state = cx.new(|cx| {
             EditorState::new(window, cx)
                 .language(language.highlighter().name())
@@ -101,7 +115,10 @@ impl Editor {
                 state,
                 options,
                 synced: None,
+                text: shown,
                 cursor: 0,
+                diagnostics: None,
+                lint: Debounce::new(LINT_DELAY),
                 _subscriptions: [changes, moves],
             }
         })
@@ -110,14 +127,64 @@ impl Editor {
     fn on_input(&mut self, state: Entity<EditorState>, event: &InputEvent, cx: &mut Context<Self>) {
         match event {
             InputEvent::Change => {
-                if self.synced.take() != Some(state.read(cx).value()) {
+                self.text = state.read(cx).value();
+                if self.synced.take().as_ref() != Some(&self.text) {
                     cx.emit(EditorEvent::Changed);
                 }
+                // The library drops the set on every change.
+                self.lint.call(cx, Self::diagnose);
+                cx.notify();
             }
             InputEvent::Focus => cx.emit(EditorEvent::Focus),
             InputEvent::Blur => cx.emit(EditorEvent::Blur),
             InputEvent::PressEnter { .. } => {}
         }
+    }
+
+    pub fn set_completions(&mut self, source: Rc<dyn CompletionSource>, cx: &mut Context<Self>) {
+        self.state.update(cx, |state, _| {
+            state.lsp_mut().completion_provider = Some(Rc::new(Completer(source)));
+        });
+    }
+
+    pub fn set_hover(&mut self, source: Rc<dyn HoverSource>, cx: &mut Context<Self>) {
+        self.state.update(cx, |state, _| {
+            state.lsp_mut().hover_provider = Some(Rc::new(Hoverer(source)));
+        });
+    }
+
+    /// Lints now with `source`, then after each pause in typing.
+    pub fn set_diagnostics(&mut self, source: Rc<dyn Diagnostics>, cx: &mut Context<Self>) {
+        self.diagnostics = Some(source);
+        self.lint.cancel();
+        self.diagnose(cx);
+    }
+
+    fn diagnose(&mut self, cx: &mut Context<Self>) {
+        let Some(source) = self.diagnostics.clone() else {
+            return;
+        };
+        self.state.update(cx, |state, cx| {
+            let found = source.diagnose(&state.value());
+            let found: Vec<_> = found
+                .into_iter()
+                .map(|d| {
+                    let text = state.text();
+                    let range = text.offset_to_position(d.range.start)
+                        ..text.offset_to_position(d.range.end);
+                    let severity = match d.severity {
+                        Severity::Error => DiagnosticSeverity::Error,
+                        Severity::Warning => DiagnosticSeverity::Warning,
+                    };
+                    Diagnostic::new(range, d.message).with_severity(severity)
+                })
+                .collect();
+            if let Some(set) = state.diagnostics_mut() {
+                set.clear();
+                set.extend(found);
+                cx.notify();
+            }
+        });
     }
 
     pub fn text(&self, cx: &App) -> SharedString {
@@ -185,9 +252,9 @@ impl Editor {
     fn comment_token(&self) -> Option<&'static str> {
         match self.options.language {
             EditorLanguage::Sql => Some("--"),
-            EditorLanguage::Json | EditorLanguage::JavaScript => Some("//"),
+            EditorLanguage::Json | EditorLanguage::JavaScript | EditorLanguage::Mongo => Some("//"),
             EditorLanguage::Yaml => Some("#"),
-            EditorLanguage::Text | EditorLanguage::Markdown => None,
+            EditorLanguage::Text | EditorLanguage::Markdown | EditorLanguage::Redis => None,
         }
     }
 
@@ -296,7 +363,9 @@ impl Render for Editor {
             .readonly(self.options.readonly)
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);
-        div()
+        let lines = mark("editor-lines", div().size_full().child(input));
+        let editor = mark("editor", div().size_full().child(lines));
+        let host = div()
             .size_full()
             .key_context(CONTEXT)
             .on_action(cx.listener(Self::toggle_comment))
@@ -304,6 +373,9 @@ impl Render for Editor {
             .on_action(cx.listener(Self::move_down))
             .on_action(cx.listener(Self::add_next))
             .capture_key_down(cx.listener(Self::wrap_selection))
-            .child(input)
+            .child(editor);
+        mark("editor-host", host)
+            .data("language", self.options.language.id())
+            .data("kira-editor-text", self.text.clone())
     }
 }

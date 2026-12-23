@@ -47,6 +47,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder |
 | Event bus | `lib:@vueuse/core` | `event-bus` | In-process pub/sub: `useEventBus` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
+| Code editor and diff (GPUI) | `apps/kira-space-gpui/crates/kira-editor` | - | Any code text box or two-version view in the GPUI app: `Editor`, `DiffView`; a language plugs in through `CompletionSource`, `HoverSource`, `Diagnostics`; never gpui-component's editor by hand |
 | SQL rules in Rust: dialect of a kind, lex options, statement split, lint, keywords, token tree | `apps/kira-space-gpui/crates/kira-studio/src/sql` | - | Anything that reads or splits SQL text |
 | SQL identifier quoting in Rust (`sql::quote_ident`) | `apps/kira-space-gpui/crates/kira-studio/src/sql/dialect.rs` | `sql-ident` | Generated SQL |
 | SQL literal quoting in Rust (`sql::quote_literal`) | `apps/kira-space-gpui/crates/kira-studio/src/sql/dialect.rs` | `quote-escape` | Generated SQL |

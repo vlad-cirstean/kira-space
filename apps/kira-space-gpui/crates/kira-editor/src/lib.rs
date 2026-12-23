@@ -11,6 +11,7 @@ use similar as _;
 
 mod diff;
 mod edit;
+mod lsp;
 mod service;
 mod view;
 
@@ -35,15 +36,33 @@ pub enum EditorLanguage {
     JavaScript,
     Yaml,
     Markdown,
+    /// The console's `db.<collection>.<method>()` statements.
+    Mongo,
+    /// The console's command lines.
+    Redis,
 }
 
 impl EditorLanguage {
+    /// The web's name of the language.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Text => "plain",
+            Self::Sql => "sql",
+            Self::Json => "json",
+            Self::JavaScript => "javascript",
+            Self::Yaml => "yaml",
+            Self::Markdown => "markdown",
+            Self::Mongo => "mongo",
+            Self::Redis => "redis",
+        }
+    }
+
     pub fn highlighter(self) -> Language {
         match self {
-            Self::Text => Language::Plain,
+            Self::Text | Self::Redis => Language::Plain,
             Self::Sql => Language::Sql,
             Self::Json => Language::Json,
-            Self::JavaScript => Language::JavaScript,
+            Self::JavaScript | Self::Mongo => Language::JavaScript,
             Self::Yaml => Language::Yaml,
             Self::Markdown => Language::Markdown,
         }
