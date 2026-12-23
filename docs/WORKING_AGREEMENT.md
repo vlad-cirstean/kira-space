@@ -101,8 +101,8 @@ saving real tokens, not performing a style.
 ## Streams
 
 - Genuinely independent split runs as named streams (Stream A, Stream B, …), each its own git
-  worktree off same base commit. Pre-commit hook checks whole tree, so a shared checkout fails
-  implementers' commits on each other's half-done edits.
+  worktree off same base commit. Pre-commit `conventions` check reads whole tree, so a shared
+  checkout fails implementers' commits on each other's half-done edits.
 - Plan states split explicitly: per-stream file-ownership table naming each file's owner, plus
   confirmation of no ordering dependency between streams.
 - Small overlap allowed: a few shared files (registries, i18n catalogs, route tables, config lists)
@@ -110,8 +110,9 @@ saving real tokens, not performing a style.
   that rebase cleanly. Large or semantic overlap, or no confirmed absence of ordering dependency,
   means no split: one sequential implementer.
 - Cap concurrent streams at 3.
-- Landing: once every stream is implemented and independently verified, rebase each onto chapter
-  branch in any order. Resolve a conflict in a listed shared file; stop on any other (ownership
+- Landing: once every stream has its stream-end checks green (see Checks), first stream
+  fast-forwards onto chapter branch, each other rebases onto it. Never cherry-pick: it runs the hook per
+  commit, rebase and fast-forward run none. A one-stream wave is a plain `git merge --ff-only`. Resolve a conflict in a listed shared file; stop on any other (ownership
   boundary was wrong). Remove worktrees, push.
 
 ## Verify before accepting
@@ -121,7 +122,8 @@ saving real tokens, not performing a style.
   rule (library adoption, primitive replacement, scope boundaries). Hooks and tests passing is not
   enough.
 - Verify with a real check (grep for actual usage, build, count against plan's own numbers), never
-  by trusting subagent's result prose. "X now uses library Y" is confirmed by finding a real caller
+  by trusting subagent's result prose. A green stamp for the same content is a real check: do not
+  rerun it. "X now uses library Y" is confirmed by finding a real caller
   of Y, not by Y being present in repo.
 - Anything short of full ask (narrowed scope nobody agreed to, requirement quietly dropped, library
   "adopted" only as unused scaffolding) goes back to a subagent: same phase, same number. Never
@@ -130,12 +132,13 @@ saving real tokens, not performing a style.
 - Failing test, lint finding, typecheck error or any other code-quality/hook check gets fixed on the
   spot, pre-existing or not. "Pre-existing" skips only root-causing whether this phase caused it
   (confirm, e.g. `git diff --stat` against phase's start commit touches none of failing file), never
-  the fix. Fix and commit it in same implementation pass. Only exception: fix needs work genuinely
+  the fix. Fix and commit it in same implementation pass; findings of one gate go to one fixer. Only exception: fix needs work genuinely
   outside phase scope (different subsystem, real design decision). Then it becomes its own named
   follow-up phase in `SPEC.md`, not a line in a result section.
 - `--no-verify` never means done. Pre-commit hook failure gets root-caused and fixed. `--no-verify`
   only buys time to commit mid-investigation. Hook must pass clean in a normal, non-bypassed commit
-  before a phase or any task counts as done. Never report complete while a hook is red on any commit
+  before a phase or any task counts as done. Wave gate green for the final content counts as well
+  (a stamp for that content is enough). Never report complete while a hook is red on any commit
   that will ship.
 
 ## Resumability
@@ -155,14 +158,43 @@ resume from disk alone.
 - Set limit-reset wakeup only when user says so, never on own initiative. Use `send_later` for reset
   time with "resume from `SPEC.md`, `plans/`, git log". Cancel it when done.
 
+## Checks
+
+Each check runs once per content, as late as safe. Where each runs, stamp rule and digest:
+`docs/architecture/check-pipeline.md`. Hook and stamp usage: `docs/DEV_ENVIRONMENT.md`.
+
+- Commit is the fast gate: format, staged lint, whole-repo `conventions` and `docs`. Push, join
+  and wave gate are the heavy gate: clippy, cargo-shear, every `lint:rules` member, typecheck, Go
+  checks, run from stamps. A check with a green stamp for the same content never reruns.
+- Opus planner: names own crates, own tests and extra wave-gate items. Never lists gates per step.
+- Sonnet writer: `check` while writing. Commit per group. Stream-end set once (own-crate clippy,
+  own tests and specs, touched typecheck, `lint:rules` when TS, Vue or CSS changed), then handover
+  with stamp lines. No lint per commit, no dependents, no `lint:all`, no confirming rerun.
+- Join runner: replay (rebase, or `--ff-only` for one stream; never cherry-pick), combination check
+  (workspace `check`, `lint:rules`, typecheck when two streams touched TS), wiring, pin tip. One
+  lasting join worktree per chapter. Wave gate runs once, after the fixer; with no review it
+  follows the join and the combination check is dropped.
+- Reviewer: reads diff and source. Never builds, lints or tests to confirm green; cargo only for
+  seeded breaks. May start on the join's pinned tip while the runner wires; wiring commits go
+  into its second read. Join and review stay separate steps.
+- Fixer: `check -p` per fix, stream-end set once for touched crates, commit per group. No
+  whole-workspace check per finding. One fixer takes red combination check, lint and review findings.
+- Orchestrator: reads stamps (`gate --status` where present), `git log` and greps. Never asks an
+  agent to rerun a check to verify. Next wave may start from a pinned tip not yet through the wave
+  gate when its streams touch no file with an open important finding; it rebases onto the gated
+  tip before its own join. Push once per wave, after the gate.
+- Gates run one at a time through `scripts/build-gate.sh batch`.
+
 ## Testing
 
 - Implement whole plan first, then test once and fix what's found, fixes as follow-up commits.
   Commits still land incrementally for legible history; only timing of expensive verification
   changes, not correctness or commit granularity.
-- Per phase: fast checks (typecheck, lint, build) per commit are fine. Implementer runs only own new
-  or changed specs, and any expensive check (end-to-end/UI, real hardware) once near phase end.
-- Full runs of every test (non-UI and UI) run only in CI, never locally before a push. Fix every CI failure per CI run.
+- Checks run per the Checks section: commit hook only, stream-end set once, wave gate once.
+  Implementer runs only own new or changed specs, and any expensive check (end-to-end/UI, real
+  hardware) once near phase end.
+- Full runs of every test (non-UI and UI) run only in CI, never locally before a push. The wave gate
+  is no full test run: suites stay in CI and heavy batches. Fix every CI failure per CI run.
 - UI suites run in PR CI, not locally beyond implementer's own targeted specs.
 - Unit tests exist only for advanced, complex or deeply nested logic. Default: no dedicated unit
   test. A test earns its keep only guarding something genuinely hard to get right: parser/splitter
@@ -188,7 +220,8 @@ resume from disk alone.
 
 ## Code review
 
-- Code review (once a phase or batch is otherwise complete, on request) is one Opus subagent
+- Code review (once a phase or batch is otherwise complete, on request; within a phase, also per
+  wave, see Checks) is one Opus subagent
   covering four dimensions: (1) architecture/structure/maintainability/security, (2) functional
   correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
   diff repeat logic, reimplement a feature, or duplicate a recipe or primitive that already exists
