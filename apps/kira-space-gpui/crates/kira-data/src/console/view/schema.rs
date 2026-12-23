@@ -129,6 +129,8 @@ impl ConsoleView {
     }
 
     pub(super) fn language(&mut self, cx: &mut Context<Self>) -> Option<ConsoleLanguage> {
+        // Recorded for every kind: `schema_answered` serves again while the two differ.
+        self.schema.served = self.ddl_schema(cx);
         Some(match self.kind.as_str() {
             "mongodb" => ConsoleLanguage::Mongo(MongoNames {
                 collections: self.schema.names.collections.clone(),
@@ -137,7 +139,6 @@ impl ConsoleView {
             "redis" => ConsoleLanguage::Redis,
             kind => {
                 let dialect = SqlDialect::of_kind(kind)?;
-                self.schema.served = self.ddl_schema(cx);
                 ConsoleLanguage::Sql {
                     dialect,
                     schema: self.schema.served.clone(),
