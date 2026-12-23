@@ -276,6 +276,18 @@ impl DataView {
         let page = self.page_index;
         let size = self.page_size;
         let last = self.state.last(size);
+        let columns_tip = match &self.meta {
+            Some(meta) => {
+                let total = meta.columns.len();
+                let shown = self.projection.as_ref().map_or(total, Vec::len);
+                let args = [
+                    ("shown", kira_i18n::Arg::from(shown as i64)),
+                    ("total", kira_i18n::Arg::from(total as i64)),
+                ];
+                say_with(studio::GRID_COLUMNS_SHOWN_TOOLTIP, &args, cx).into()
+            }
+            None => say(studio::COMMON_COLUMNS_LABEL, cx),
+        };
         let mut bar = div()
             .flex()
             .flex_wrap()
@@ -356,23 +368,19 @@ impl DataView {
                 .on_press(press(|view, _, cx| view.count(cx))),
             )
             .child(
-                button(
-                    "toolbar-columns",
-                    "list-flat",
-                    say(studio::GRID_COLUMNS_SHOWN_TOOLTIP, cx),
-                )
-                .disabled(!has_page)
-                .data(
-                    "indicator",
-                    if self.projection.is_some() || !self.column_order.is_empty() {
-                        "true"
-                    } else {
-                        "false"
-                    },
-                )
-                .on_press(press(|view, window, cx| {
-                    view.open_columns(window.mouse_position(), cx);
-                })),
+                button("toolbar-columns", "list-flat", columns_tip)
+                    .disabled(!has_page)
+                    .data(
+                        "indicator",
+                        if self.projection.is_some() || !self.column_order.is_empty() {
+                            "true"
+                        } else {
+                            "false"
+                        },
+                    )
+                    .on_press(press(|view, window, cx| {
+                        view.open_columns(window.mouse_position(), cx);
+                    })),
             );
         bar = bar.child(
             button(

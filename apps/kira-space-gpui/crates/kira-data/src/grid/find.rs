@@ -18,7 +18,7 @@ use kira_ui::forms::form_input;
 use kira_ui::{mark, text};
 
 use super::DataView;
-use crate::view::{say, say_with};
+use crate::view::{counted, say, say_with};
 
 pub(crate) struct Find {
     pub(crate) open: bool,
@@ -318,7 +318,8 @@ impl DataView {
             .child(filter_rows)
             .child(mark("search-scope", div().child(text(scope))));
         if scanning {
-            bar = bar.child(text(say(studio::SEARCH_SCANNING_LOADING, cx)));
+            let found = counted(studio::SEARCH_SCANNING_LOADING, total as i64, cx);
+            bar = bar.child(text(found));
         }
         if total > held {
             let args = [("count", Arg::from(held as i64))];
