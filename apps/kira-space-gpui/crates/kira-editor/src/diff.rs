@@ -15,7 +15,7 @@ use kira_ui::tokens::colours;
 use similar::{ChangeTag, TextDiff};
 
 use crate::find::Walk;
-use crate::find_panel::{FindPanel, PanelEvent};
+use crate::find_panel::{FindHost, FindPanel, open_panel, walk_steps};
 use crate::{EditorLanguage, Find, FindQuery};
 
 pub(crate) const CONTEXT: &str = "KiraDiff";
@@ -83,6 +83,29 @@ pub struct DiffView {
     panel: Option<(Entity<FindPanel>, Subscription)>,
 }
 
+impl FindHost for DiffView {
+    fn slot(&mut self) -> &mut Option<(Entity<FindPanel>, Subscription)> {
+        &mut self.panel
+    }
+
+    fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>) {
+        self.find(&query, cx);
+    }
+
+    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        self.find_step(forward, cx);
+    }
+
+    fn counter(&self) -> String {
+        self.find_counter()
+    }
+
+    fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_find(cx);
+        window.focus(&self.focus, cx);
+    }
+}
+
 impl Focusable for DiffView {
     fn focus_handle(&self, _: &gpui::App) -> FocusHandle {
         self.focus.clone()
@@ -129,15 +152,7 @@ impl DiffView {
         self.reveal(cx);
     }
 
-    pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        self.walk.step(forward);
-        self.reveal(cx);
-    }
-
-    /// The current match and the count, as "3/7".
-    pub fn find_counter(&self) -> String {
-        self.walk.counter()
-    }
+    walk_steps!();
 
     pub fn clear_find(&mut self, cx: &mut Context<Self>) {
         self.hits = Vec::new();
@@ -147,41 +162,7 @@ impl DiffView {
 
     /// Opens the find bar, or focuses it.
     fn open_find(&mut self, _: &Find, window: &mut Window, cx: &mut Context<Self>) {
-        let panel = match &self.panel {
-            Some((panel, _)) => panel.clone(),
-            None => {
-                let panel = cx.new(|cx| FindPanel::new(window, cx));
-                let events = cx.subscribe_in(&panel, window, Self::on_panel);
-                self.panel = Some((panel.clone(), events));
-                panel
-            }
-        };
-        panel.update(cx, |panel, cx| panel.open("", window, cx));
-        cx.notify();
-    }
-
-    fn on_panel(
-        &mut self,
-        panel: &Entity<FindPanel>,
-        event: &PanelEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            PanelEvent::Query => {
-                let query = panel.read(cx).query();
-                self.find(&query, cx);
-            }
-            PanelEvent::Next => self.find_step(true, cx),
-            PanelEvent::Previous => self.find_step(false, cx),
-            PanelEvent::Close => {
-                self.panel = None;
-                self.clear_find(cx);
-                return window.focus(&self.focus, cx);
-            }
-        }
-        let counter = self.find_counter();
-        panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
+        open_panel(self, "", window, cx);
     }
 
     fn position(&self, hit: &Hit, cx: &Context<Self>) -> Option<DiffLinePosition> {

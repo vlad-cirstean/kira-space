@@ -23,7 +23,7 @@ use kira_ui::tokens::colours;
 
 use crate::edit::{self, Edit};
 use crate::find::{FindQuery, Walk};
-use crate::find_panel::{self, FindPanel, PanelEvent};
+use crate::find_panel::{self, FindHost, FindPanel, open_panel, walk_steps};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
@@ -136,6 +136,29 @@ pub struct Editor {
 
 impl EventEmitter<EditorEvent> for Editor {}
 
+impl FindHost for Editor {
+    fn slot(&mut self) -> &mut Option<(Entity<FindPanel>, Subscription)> {
+        &mut self.panel
+    }
+
+    fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>) {
+        self.find(query, cx);
+    }
+
+    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        self.find_step(forward, cx);
+    }
+
+    fn counter(&self) -> String {
+        self.find_counter()
+    }
+
+    fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_find(cx);
+        self.focus(window, cx);
+    }
+}
+
 impl Editor {
     pub fn new(
         options: EditorOptions,
@@ -214,16 +237,7 @@ impl Editor {
         self.reveal(cx);
     }
 
-    /// Selects the next or previous match, wrapping.
-    pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        self.walk.step(forward);
-        self.reveal(cx);
-    }
-
-    /// The current match and the count, as "3/7".
-    pub fn find_counter(&self) -> String {
-        self.walk.counter()
-    }
+    walk_steps!();
 
     pub fn clear_find(&mut self, cx: &mut Context<Self>) {
         self.query = FindQuery::default();
@@ -481,43 +495,12 @@ impl Editor {
     fn open_find(&mut self, _: &Find, window: &mut Window, cx: &mut Context<Self>) {
         let selection = self.selection(cx);
         let selected = self.text(cx)[selection].to_owned();
-        let panel = match &self.panel {
-            Some((panel, _)) => panel.clone(),
-            None => {
-                let panel = cx.new(|cx| FindPanel::new(window, cx));
-                let events = cx.subscribe_in(&panel, window, Self::on_panel);
-                self.panel = Some((panel.clone(), events));
-                panel
-            }
-        };
-        panel.update(cx, |panel, cx| panel.open(&selected, window, cx));
-        cx.notify();
-    }
-
-    fn on_panel(
-        &mut self,
-        panel: &Entity<FindPanel>,
-        event: &PanelEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            PanelEvent::Query => {
-                let query = panel.read(cx).query();
-                self.find(query, cx);
-            }
-            PanelEvent::Next => self.find_step(true, cx),
-            PanelEvent::Previous => self.find_step(false, cx),
-            PanelEvent::Close => return self.close_find(window, cx),
-        }
-        let counter = self.find_counter();
-        panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
+        open_panel(self, &selected, window, cx);
     }
 
     fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.panel = None;
-        self.clear_find(cx);
-        self.focus(window, cx);
+        self.closed(window, cx);
     }
 
     /// Escape in the document closes an open find bar.

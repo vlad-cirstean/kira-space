@@ -35,7 +35,7 @@ use kira_wire::model::TabRecord;
 use serde_json::json;
 
 use super::{
-    ConsoleLanguage, ConsoleRun, Executed, MongoNames, ddl_from_cached, execute, format_console,
+    ConsoleLanguage, ConsoleRun, Executed, MongoNames, ddl_from_columns, execute, format_console,
     outcome, run_all, run_statement,
 };
 use crate::grid::source::Empty;
@@ -269,7 +269,7 @@ impl ConsoleView {
                 return;
             };
             this.update(cx, |view, cx| {
-                view.schema = Rc::new(ddl_from_cached(&result.relations));
+                view.schema = Rc::new(ddl_from_columns(&result.relations));
                 view.serve_language(cx);
             })
             .ok();

@@ -18,7 +18,7 @@ use kira_wire::model::RelationColumns;
 use super::{mongo, redis};
 
 /// The cached columns in the DDL model, for a connection with no DDL document.
-pub fn ddl_from_cached(relations: &[RelationColumns]) -> DdlSchema {
+pub fn ddl_from_columns(relations: &[RelationColumns]) -> DdlSchema {
     let tables = relations
         .iter()
         .map(|relation| DdlTable {

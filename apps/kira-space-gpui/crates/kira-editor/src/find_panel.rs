@@ -147,3 +147,73 @@ impl Render for FindPanel {
             .children(buttons)
     }
 }
+
+/// A view that opens the find panel over itself and answers it.
+pub(crate) trait FindHost: Sized + 'static {
+    fn slot(&mut self) -> &mut Option<(Entity<FindPanel>, Subscription)>;
+    fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>);
+    fn step(&mut self, forward: bool, cx: &mut Context<Self>);
+    fn counter(&self) -> String;
+    /// Drops the marks and takes the focus back.
+    fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>);
+}
+
+/// Opens the host's panel with `selected` in it, or focuses the open one.
+pub(crate) fn open_panel<H: FindHost>(
+    host: &mut H,
+    selected: &str,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    let panel = match host.slot() {
+        Some((panel, _)) => panel.clone(),
+        None => {
+            let panel = cx.new(|cx| FindPanel::new(window, cx));
+            let events = cx.subscribe_in(&panel, window, on_panel);
+            *host.slot() = Some((panel.clone(), events));
+            panel
+        }
+    };
+    panel.update(cx, |panel, cx| panel.open(selected, window, cx));
+    cx.notify();
+}
+
+fn on_panel<H: FindHost>(
+    host: &mut H,
+    panel: &Entity<FindPanel>,
+    event: &PanelEvent,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    match event {
+        PanelEvent::Query => {
+            let query = panel.read(cx).query();
+            host.query_changed(query, cx);
+        }
+        PanelEvent::Next => host.step(true, cx),
+        PanelEvent::Previous => host.step(false, cx),
+        PanelEvent::Close => {
+            *host.slot() = None;
+            return host.closed(window, cx);
+        }
+    }
+    let counter = host.counter();
+    panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
+}
+
+/// The stepping of a view that holds a `walk` and can `reveal` its current match.
+macro_rules! walk_steps {
+    () => {
+        /// Selects the next or previous match, wrapping.
+        pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+            self.walk.step(forward);
+            self.reveal(cx);
+        }
+
+        /// The current match and the count, as "3/7".
+        pub fn find_counter(&self) -> String {
+            self.walk.counter()
+        }
+    };
+}
+pub(crate) use walk_steps;
