@@ -20,7 +20,7 @@ use super::ConsoleView;
 use crate::console::{ConsoleLanguage, MongoNames, TreeNames, ddl_from_columns, tree_names};
 
 /// A query and its redraw.
-type Held<R> = Option<(Query<R>, Subscription)>;
+pub(super) type Held<R> = Option<(Query<R>, Subscription)>;
 
 #[derive(Default)]
 pub(crate) struct Schema {
@@ -35,7 +35,7 @@ pub(crate) struct Schema {
     served: Rc<DdlSchema>,
 }
 
-fn hold<A: serde::Serialize + 'static, R>(
+pub(super) fn hold<A: serde::Serialize + 'static, R>(
     key: Result<Key<A, R>, serde_json::Error>,
     cx: &mut Context<ConsoleView>,
 ) -> Held<R>
