@@ -10,6 +10,7 @@ use regex as _;
 use similar as _;
 
 mod diff;
+mod edit;
 mod service;
 mod view;
 
@@ -20,7 +21,9 @@ pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
     Hover, HoverSource, Severity,
 };
-pub use view::{Editor, EditorOptions};
+pub use view::{
+    AddNextOccurrence, Editor, EditorEvent, EditorOptions, MoveLineDown, MoveLineUp, ToggleComment,
+};
 
 /// The languages a Kira editor highlights with a bundled grammar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
