@@ -4,6 +4,8 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use unicode_normalization::UnicodeNormalization as _;
+
 /// Output queued per tab before a sink attaches; the oldest chunk drops past this.
 pub const DRAIN_LIMIT_BYTES: usize = 256 * 1024;
 
@@ -76,11 +78,13 @@ struct Drain {
     bytes: usize,
 }
 
-/// Normalises separators only: no trailing one, but a lone root keeps its one.
+/// NFC, and no trailing separator; a lone root keeps its one. The web's rule, so both name a
+/// directory alike.
 pub fn canonical_path(path: &str) -> String {
-    let stripped = path.trim_end_matches(['/', '\\']);
-    if stripped.is_empty() && path.starts_with(['/', '\\']) {
-        return path[..1].to_owned();
+    let normalized: String = path.nfc().collect();
+    let stripped = normalized.trim_end_matches(['/', '\\']);
+    if stripped.is_empty() && normalized.starts_with(['/', '\\']) {
+        return normalized[..1].to_owned();
     }
     stripped.to_owned()
 }

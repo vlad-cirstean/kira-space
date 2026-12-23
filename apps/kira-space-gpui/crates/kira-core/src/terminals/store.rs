@@ -1,0 +1,411 @@
+//! The app's terminal sessions against the backend: the event stream, open and claim, writes in
+//! order, resizes, and the two sides of a tab move.
+
+use std::collections::HashMap;
+use std::time::Duration;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use gpui::{App, AppContext as _, Context, Entity, FutureExt as _, Subscription, Task};
+use kira_backend::CallError;
+use kira_i18n::messages::catalog::workbench;
+use kira_query::{client, error::error_text, hub};
+use kira_wire::bridge::{
+    TERMINAL_SERVICE_ADOPT, TERMINAL_SERVICE_CLAIM, TERMINAL_SERVICE_CLOSE,
+    TERMINAL_SERVICE_DEFAULT_CWD, TERMINAL_SERVICE_HOLD, TERMINAL_SERVICE_OPEN,
+    TERMINAL_SERVICE_RELEASE, TERMINAL_SERVICE_RESIZE, TERMINAL_SERVICE_WRITE,
+};
+use kira_wire::channels::TERMINAL_DATA;
+use kira_wire::terminal::{AdoptArgs, CloseArgs, Event, HoldArgs, OpenArgs, ResizeArgs, WriteArgs};
+
+use crate::behaviour::ordered::OrderedWrites;
+use crate::log;
+use crate::stores::Shared;
+use crate::terminals::{AdoptedOutput, Output, Status, TerminalSession, Terminals};
+use crate::text::t;
+
+/// How long a move waits for the events sent before it.
+const MOVE_SETTLE: Duration = Duration::from_millis(2000);
+const SCOPE: &str = "terminals";
+
+/// What one terminal is started with.
+#[derive(Clone, Debug, Default)]
+pub struct Launch {
+    pub tab_id: String,
+    pub code_repo_id: String,
+    pub cwd: String,
+    pub cols: i64,
+    pub rows: i64,
+    pub window_key: String,
+    /// Empty means a plain login shell.
+    pub command: String,
+    pub launch_kind: String,
+    pub script_id: String,
+    pub launch_token: String,
+}
+
+type Waiter = async_channel::Sender<()>;
+
+pub struct TerminalStore {
+    pub terminals: Terminals,
+    writes: OrderedWrites<u8>,
+    routed: HashMap<String, Vec<(i64, Waiter)>>,
+    exited: HashMap<String, Vec<Waiter>>,
+    _events: Option<Subscription>,
+}
+
+impl TerminalStore {
+    /// The app's one store, subscribed to the terminal events from its first use, so no output
+    /// races a launch.
+    pub fn shared(cx: &mut App) -> Entity<Self> {
+        if let Some(held) = Shared::<Self>::try_get(cx) {
+            return held;
+        }
+        let store = cx.new(Self::new);
+        Shared::install(store.clone(), cx);
+        store
+    }
+
+    fn new(cx: &mut Context<Self>) -> Self {
+        let weak = cx.entity().downgrade();
+        let events = hub::subscribe(TERMINAL_DATA, cx, move |push, cx| match push.payload {
+            Ok(event) => {
+                weak.update(cx, |this, cx| this.receive(event, cx)).ok();
+            }
+            Err(error) => log::warn(SCOPE, "unreadable terminal event", Some(&error)),
+        });
+        let call = client::call(TERMINAL_SERVICE_DEFAULT_CWD, [], cx);
+        cx.spawn(async move |this, cx| match call.wait().await {
+            Ok(found) => {
+                this.update(cx, |this, cx| {
+                    this.terminals.default_cwd = found.path;
+                    cx.notify();
+                })
+                .ok();
+            }
+            Err(error) => log::warn(SCOPE, "no default directory", Some(&error)),
+        })
+        .detach();
+        let executor = cx.to_async();
+        Self {
+            terminals: Terminals::default(),
+            writes: OrderedWrites::new(
+                move |id, bytes| {
+                    let args = WriteArgs {
+                        terminal_id: id.to_owned(),
+                        data: STANDARD.encode(bytes),
+                    };
+                    let executor = executor.clone();
+                    Box::pin(async move {
+                        let call =
+                            executor.update(|cx| client::call(TERMINAL_SERVICE_WRITE, (args,), cx));
+                        call.wait().await
+                    })
+                },
+                |id, error| log::warn(SCOPE, &format!("{id}: write failed"), Some(&error)),
+            ),
+            routed: HashMap::new(),
+            exited: HashMap::new(),
+            _events: Some(events),
+        }
+    }
+
+    fn receive(&mut self, event: Event, cx: &mut Context<Self>) {
+        let bytes = if event.data.is_empty() {
+            Vec::new()
+        } else {
+            match STANDARD.decode(&event.data) {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    log::warn(SCOPE, "unreadable terminal data", Some(&error));
+                    Vec::new()
+                }
+            }
+        };
+        let id = event.terminal_id.clone();
+        let before = self.terminals.session(&id).map(|s| s.status);
+        self.terminals.receive(Output {
+            terminal_id: id.clone(),
+            bytes,
+            end: Some(event.end),
+            exited: event.exited,
+            exit_code: event.exit_code,
+            error: event.error,
+        });
+        self.wake(&id);
+        // Output alone redraws nothing that reads the store; the screen redraws from its sink.
+        if before != self.terminals.session(&id).map(|s| s.status) {
+            cx.notify();
+        }
+    }
+
+    /// Ends the waits the last change satisfied.
+    fn wake(&mut self, id: &str) {
+        if let Some(waiters) = self.routed.get_mut(id) {
+            let terminals = &self.terminals;
+            waiters.retain(|(end, done)| {
+                let reached = terminals.routed_reached(id, *end);
+                if reached {
+                    done.try_send(()).ok();
+                }
+                !reached
+            });
+        }
+        if !self.terminals.is_running(id) {
+            for done in self.exited.remove(id).unwrap_or_default() {
+                done.try_send(()).ok();
+            }
+        }
+    }
+
+    pub fn session(&self, tab_id: &str) -> Option<&TerminalSession> {
+        self.terminals.session(tab_id)
+    }
+
+    /// Starts the terminal of a tab. A script run that outlived an app update still runs on the
+    /// backend and waits for a window: it is claimed instead of opened twice.
+    pub fn open(&mut self, launch: Launch, cx: &mut Context<Self>) {
+        let tab_id = launch.tab_id.clone();
+        self.terminals
+            .register(&tab_id, &launch.code_repo_id, &launch.cwd, &launch.command);
+        self.terminals.set_size(&tab_id, launch.cols, launch.rows);
+        cx.notify();
+        if launch.script_id.is_empty() {
+            self.send_open(launch, cx);
+            return;
+        }
+        self.terminals
+            .begin_claim(&tab_id, &launch.code_repo_id, &launch.cwd, &launch.command);
+        let call = client::call(TERMINAL_SERVICE_CLAIM, (adopt_args(&launch),), cx);
+        cx.spawn(async move |this, cx| {
+            let claimed = call.wait().await;
+            this.update(cx, |this, cx| match claimed {
+                Ok(held) => this.replay(&launch.tab_id, held.into(), cx),
+                Err(error) => {
+                    // Nothing waiting is the normal case.
+                    if !is_contract(&error) {
+                        log::warn(
+                            SCOPE,
+                            &format!("{}: claim failed", launch.tab_id),
+                            Some(&error),
+                        );
+                    }
+                    this.terminals.end_claim_failed(&launch.tab_id);
+                    this.send_open(launch, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn send_open(&mut self, launch: Launch, cx: &mut Context<Self>) {
+        let cwd = self
+            .terminals
+            .session(&launch.tab_id)
+            .map(|s| s.cwd.clone())
+            .unwrap_or_default();
+        let args = OpenArgs {
+            terminal_id: launch.tab_id.clone(),
+            cwd,
+            cols: launch.cols,
+            rows: launch.rows,
+            window_key: launch.window_key,
+            command: launch.command,
+            launch_kind: launch.launch_kind,
+            script_id: launch.script_id,
+            script_launch_token: launch.launch_token,
+            ..OpenArgs::default()
+        };
+        let call = client::call(TERMINAL_SERVICE_OPEN, (args,), cx);
+        let tab_id = launch.tab_id;
+        cx.spawn(async move |this, cx| {
+            let opened = call.wait().await;
+            this.update(cx, |this, cx| {
+                match opened {
+                    Ok(opened) => this.terminals.set_shell(&tab_id, opened.shell),
+                    Err(error) => this.terminals.fail(&tab_id, error_text(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub fn write(&self, tab_id: &str, bytes: Vec<u8>, cx: &App) {
+        self.writes.write(tab_id, bytes, cx);
+    }
+
+    pub fn resize(&mut self, tab_id: &str, cols: i64, rows: i64, cx: &App) {
+        if self.terminals.last_size(tab_id) == Some((cols, rows)) {
+            return;
+        }
+        self.terminals.set_size(tab_id, cols, rows);
+        let args = ResizeArgs {
+            terminal_id: tab_id.to_owned(),
+            cols,
+            rows,
+        };
+        let call = client::call(TERMINAL_SERVICE_RESIZE, (args,), cx);
+        log::fire(call, SCOPE, "resize failed", cx);
+    }
+
+    /// Kills the process and drops the session. Called for every closed tab, so an id without a
+    /// session costs nothing.
+    pub fn close(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        if self.terminals.session(tab_id).is_none() {
+            return;
+        }
+        self.detach(tab_id, cx);
+        let args = CloseArgs {
+            terminal_id: tab_id.to_owned(),
+        };
+        let call = client::call(TERMINAL_SERVICE_CLOSE, (args,), cx);
+        log::fire(call, SCOPE, "close failed", cx);
+    }
+
+    /// The session moved to another window: drops every local trace, the process stays.
+    pub fn detach(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        self.terminals.forget(tab_id);
+        self.writes.drop_lane(tab_id);
+        self.routed.remove(tab_id);
+        for done in self.exited.remove(tab_id).unwrap_or_default() {
+            done.try_send(()).ok();
+        }
+        cx.notify();
+    }
+
+    /// Source side of a move: holds a live session's output and waits for every event already
+    /// sent. `true` when the process is live, so the target takes its output over.
+    pub fn prepare_move(
+        &mut self,
+        tab_id: &str,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<bool, String>> {
+        let Some(status) = self.terminals.session(tab_id).map(|s| s.status) else {
+            return Task::ready(Err("terminal has no session".to_owned()));
+        };
+        if status != Status::Running {
+            return Task::ready(Ok(false));
+        }
+        let args = HoldArgs {
+            terminal_id: tab_id.to_owned(),
+        };
+        let call = client::call(TERMINAL_SERVICE_HOLD, (args,), cx);
+        let id = tab_id.to_owned();
+        cx.spawn(async move |this, cx| {
+            let held = call.wait().await.map_err(|e| error_text(&e))?;
+            let (done, wait) = async_channel::bounded(1);
+            this.update(cx, |this, _| {
+                if held.live {
+                    this.routed
+                        .entry(id.clone())
+                        .or_default()
+                        .push((held.end, done));
+                } else {
+                    // The shell ended after this window last saw it run: the target adopts the
+                    // recorded exit.
+                    this.exited.entry(id.clone()).or_default().push(done);
+                }
+                this.wake(&id);
+            })
+            .map_err(|e| e.to_string())?;
+            let executor = cx.background_executor().clone();
+            // A late event only shortens the snapshot: the backend replays what it holds.
+            wait.recv().with_timeout(MOVE_SETTLE, &executor).await.ok();
+            Ok(held.live)
+        })
+    }
+
+    /// Ends the hold of a move that failed: the backend replays the held bytes here.
+    pub fn release_move(&self, tab_id: &str, cx: &App) {
+        let args = HoldArgs {
+            terminal_id: tab_id.to_owned(),
+        };
+        let call = client::call(TERMINAL_SERVICE_RELEASE, (args,), cx);
+        log::fire(call, SCOPE, "release failed", cx);
+    }
+
+    /// Target side of a move, or the claim of a terminal no window owns (`claim`): re-creates the
+    /// session and, when it runs, takes over its output.
+    pub fn adopt(
+        &mut self,
+        entry: TerminalSession,
+        size: (i64, i64),
+        snapshot: &str,
+        window_key: &str,
+        claim: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let tab_id = entry.tab_id.clone();
+        let Some(adoption) = self.terminals.begin_adopt(entry, size, snapshot, claim) else {
+            return;
+        };
+        cx.notify();
+        if !adoption.running {
+            return;
+        }
+        let args = AdoptArgs {
+            terminal_id: tab_id.clone(),
+            window_key: window_key.to_owned(),
+        };
+        let method = if claim {
+            TERMINAL_SERVICE_CLAIM
+        } else {
+            TERMINAL_SERVICE_ADOPT
+        };
+        let call = client::call(method, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let taken = call.wait().await;
+            this.update(cx, |this, cx| {
+                match taken {
+                    Ok(held) => this.replay(&tab_id, held.into(), cx),
+                    Err(error) => {
+                        log::warn(SCOPE, &format!("{tab_id}: adopt failed"), Some(&error));
+                        this.terminals
+                            .fail_adopt(&tab_id, adoption, error_text(&error));
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn replay(&mut self, tab_id: &str, held: AdoptedOutput, cx: &mut Context<Self>) {
+        let notice = t(cx, workbench::TERMINAL_MOVE_TRUNCATED_STATUS, &[]);
+        self.terminals.replay_adopted(tab_id, held, &notice);
+        self.wake(tab_id);
+        cx.notify();
+    }
+}
+
+fn adopt_args(launch: &Launch) -> AdoptArgs {
+    AdoptArgs {
+        terminal_id: launch.tab_id.clone(),
+        window_key: launch.window_key.clone(),
+    }
+}
+
+fn is_contract(error: &CallError) -> bool {
+    matches!(error, CallError::Remote(wire) if wire.code == "E_CONTRACT")
+}
+
+impl From<kira_wire::terminal::AdoptResult> for AdoptedOutput {
+    fn from(result: kira_wire::terminal::AdoptResult) -> Self {
+        let data = STANDARD.decode(&result.data).unwrap_or_else(|error| {
+            log::warn(SCOPE, "unreadable held output", Some(&error));
+            Vec::new()
+        });
+        Self {
+            data,
+            end: result.end,
+            truncated: result.truncated,
+            exited: result.exited,
+            exit_code: result.exit_code,
+            error: result.error,
+        }
+    }
+}

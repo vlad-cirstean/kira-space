@@ -3,6 +3,9 @@
 pub mod file_links;
 pub mod mobile;
 pub mod registry;
+pub mod store;
+
+pub use store::{Launch, TerminalStore};
 
 pub use registry::{
     AdoptedOutput, Adoption, DRAIN_LIMIT_BYTES, Output, Status, TerminalSession, Terminals,

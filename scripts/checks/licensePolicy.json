@@ -179,6 +179,9 @@
       "tree-sitter-sequel": {
         "reviewed": "2026-12-22"
       },
+      "unicode-normalization": {
+        "reviewed": "2026-12-23"
+      },
       "unicode-segmentation": {
         "reviewed": "2026-12-23"
       },
