@@ -7,8 +7,6 @@ import (
 	"runtime"
 	"strings"
 	"time"
-
-	"github.com/shirou/gopsutil/v4/process"
 )
 
 // StatusBar.vue renders a plain "N%" in 4 characters without clamping, so a per-core sum would
@@ -354,28 +352,4 @@ func processCreateTime(pid int32) (int64, bool) {
 		return 0, false
 	}
 	return ps.createTime, true
-}
-
-// gopsutilProbe is probe_other.go's defaultProbe body, used only under !darwin || !cgo, so
-// darwin+cgo lint misses it.
-//
-//nolint:unused // build-tag-only consumer, see above
-func gopsutilProbe(pid int32) (procSample, bool) {
-	p, err := process.NewProcess(pid)
-	if err != nil {
-		return procSample{}, false
-	}
-	mi, err := p.MemoryInfo()
-	if err != nil || mi == nil {
-		return procSample{}, false
-	}
-	times, err := p.Times()
-	if err != nil {
-		return procSample{}, false
-	}
-	createTime, err := p.CreateTime()
-	if err != nil {
-		return procSample{}, false
-	}
-	return procSample{cpuSeconds: times.User + times.System, memBytes: mi.RSS, createTime: createTime}, true
 }
