@@ -1,0 +1,1192 @@
+/** The GPUI driver: one `kira-testhost` context per test behind the `UiPage` surface. Backend calls
+ * and streams the host reports are answered by the same mocks the web run uses; time is virtual, so
+ * a wait is a jump to the next timer and nothing sleeps. */
+import type { Element } from 'domhandler';
+import type { CallAnswer, CallMatcher } from './calls.ts';
+import { httpReplyOf, missingSnapshotAnswer } from './calls.ts';
+import { HostFailure, type MarkNode, type Reply, type StreamEvent, type TestHost } from './host.ts';
+import { createRealm, createTimers, type MockSocket, type Realm, type Timers } from './realm.ts';
+import {
+  type Doc,
+  documentOf,
+  elementsOf,
+  type Filter,
+  innerText,
+  isMarkAttribute,
+  isVisibleMark,
+  type RoleOptions,
+  resolve,
+  type Step,
+  textContent,
+} from './selectors.ts';
+import { styleOf } from './style.ts';
+import type {
+  UiBox,
+  UiConsoleMessage,
+  UiLocator,
+  UiLocatorFilter,
+  UiLocatorOptions,
+  UiPage,
+  UiSize,
+} from './surface';
+import { registerDriver, type UiDriverOps, type UiReport } from './web.ts';
+
+/** Virtual time an action waits for its target. */
+const ACTION_TIMEOUT = 60_000;
+/** A mock timer is reached in steps this long, so a host timer between is not jumped over. */
+const STEP = 50;
+const MAX_JUMPS = 20_000;
+
+export interface OpenOptions {
+  view: string;
+  args?: readonly string[];
+  viewport: UiSize;
+  now: number;
+  windowKey: string;
+}
+
+interface Script {
+  run: string;
+  arg?: unknown;
+}
+
+interface Delivery {
+  matcher: CallMatcher;
+  channel: string;
+  args: unknown;
+  answer: CallAnswer;
+}
+
+type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
+
+const SECONDARY: Modifier = process.platform === 'darwin' ? 'cmd' : 'ctrl';
+
+const MODIFIERS: Readonly<Record<string, string>> = {
+  Shift: 'shift',
+  Control: 'ctrl',
+  Alt: 'alt',
+  Meta: 'cmd',
+  ControlOrMeta: 'secondary',
+};
+
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ' ': 'space',
+};
+
+/** A Playwright key chord as a GPUI one. */
+export function chordOf(key: string, held: ReadonlySet<string> = new Set()): string {
+  const parts = key === '+' ? ['+'] : key.split(/(?<=[^+])\+/);
+  const name = parts.pop() as string;
+  const modifiers = new Set([...held, ...parts].map((m) => MODIFIERS[m] ?? m.toLowerCase()));
+  if (name.length === 1 && name !== name.toLowerCase() && modifiers.size === 0) {
+    modifiers.add('shift');
+  }
+  return [...modifiers, KEY_NAMES[name] ?? name.toLowerCase()].join('-');
+}
+
+const pointerModifiers = (held: Iterable<string>): Modifier[] =>
+  [...held].map((key) => {
+    const name = MODIFIERS[key] ?? key.toLowerCase();
+    return name === 'secondary' ? SECONDARY : (name as Modifier);
+  });
+
+const uiBox = (mark: MarkNode): UiBox => ({
+  x: mark.box.x,
+  y: mark.box.y,
+  width: mark.box.w,
+  height: mark.box.h,
+});
+
+const excerpt = (doc: Doc): string => {
+  const lines: string[] = [];
+  const walk = (element: Element, depth: number): void => {
+    const mark = doc.mark(element);
+    const attrs = Object.entries(element.attribs)
+      .filter(([name]) => name !== 'data-testid')
+      .map(([name, value]) => ` ${name}=${JSON.stringify(value)}`)
+      .join('');
+    const own = (mark.children ?? []).flatMap((c) => ('text' in c ? [c.text] : [])).join(' ');
+    lines.push(
+      `${'  '.repeat(depth)}${mark.testid ?? '(root)'}${attrs}${own ? ` ${JSON.stringify(own)}` : ''}`,
+    );
+    for (const child of elementsOf(element)) walk(child, depth + 1);
+  };
+  walk(doc.root, 0);
+  return lines.slice(0, 60).join('\n');
+};
+
+export class GpuiSession {
+  readonly page: GpuiPage;
+  readonly timers: Timers = createTimers();
+  readonly blank: boolean;
+  /** Logged errors and panics, drained by `report`. */
+  private readonly errors: string[] = [];
+  private readonly rawText = new Set<string>();
+  private readonly consoleListeners: Array<(message: UiConsoleMessage) => unknown> = [];
+  private readonly errorListeners: Array<(error: Error) => unknown> = [];
+  private matcher: CallMatcher | undefined;
+  private fqnToChannel: Readonly<Record<string, string>> = {};
+  private readonly scripts: Script[] = [];
+  private storage: Record<string, string> = {};
+  private realm: Realm;
+  private options: OpenOptions | undefined;
+  private tree: MarkNode | undefined;
+  private doc: Doc | undefined;
+  private dead = false;
+  private pumping = false;
+  private readonly aborts = new Map<number, AbortController>();
+  private readonly answers: Array<{ call: number; response: Response }> = [];
+  private readonly events: Array<{ name: string; data: unknown }> = [];
+  private readonly outbox: Array<Record<string, unknown>> = [];
+  private readonly sockets = new Map<number, { socket: MockSocket; waiting: string[] }>();
+  private readonly deliveries = new WeakMap<Response, Delivery>();
+
+  constructor(
+    private readonly host: TestHost,
+    /** Where errors of the app go besides `report`: the fixtures' `consoleErrors`. */
+    private readonly errorSink: string[],
+    options: { blank?: boolean } = {},
+  ) {
+    this.blank = options.blank ?? false;
+    this.realm = this.newRealm();
+    this.page = new GpuiPage(this);
+    registerDriver(this.page, this.driverOps());
+  }
+
+  // ---- lifecycle
+
+  private newRealm(): Realm {
+    const realm = createRealm({
+      timers: this.timers,
+      fetch: (input, init) => this.carry(input, init),
+      emit: (name, data) => void this.events.push({ name, data }),
+    });
+    for (const script of this.scripts) realm.addScript(script.run, script.arg);
+    return realm;
+  }
+
+  async open(options: OpenOptions): Promise<void> {
+    this.options = options;
+    this.dead = false;
+    this.tree = undefined;
+    this.doc = undefined;
+    const { viewport, ...rest } = options;
+    await this.send('open', { ...rest, ...viewport, storage: this.storage });
+    await this.pump();
+  }
+
+  /** As a browser reload: a fresh view and fresh in-page mocks, the same backend. */
+  async reopen(windowKey?: string): Promise<void> {
+    const options = this.options;
+    if (!options) throw new Error('reload before the app was opened');
+    await this.endContext();
+    this.aborts.clear();
+    this.sockets.clear();
+    this.answers.length = 0;
+    this.events.length = 0;
+    this.outbox.length = 0;
+    this.realm = this.newRealm();
+    await this.open({ ...options, windowKey: windowKey ?? options.windowKey });
+  }
+
+  private async endContext(): Promise<string[]> {
+    if (this.dead || this.host.exited) return [];
+    const reply = await this.send('close');
+    return (reply.result as { leaks?: string[] } | undefined)?.leaks ?? [];
+  }
+
+  /** Ends the context and returns everything that must fail the test. */
+  async close(): Promise<string[]> {
+    const leaks = this.options ? await this.endContext() : [];
+    this.dead = true;
+    const report = this.report();
+    return [
+      ...report.misses.map((channel) => `no mock answers ${channel}`),
+      ...report.errors.map((message) => `app error: ${message}`),
+      ...report.rawText.map((text) => `text no mark records: ${JSON.stringify(text)}`),
+      ...leaks.map((leak) => `leak: ${leak}`),
+    ];
+  }
+
+  report(): UiReport {
+    const report: UiReport = {
+      driver: 'gpui',
+      misses: (this.matcher?.misses().splice(0) ?? []).map((miss) => miss.channel),
+      errors: this.errors.splice(0),
+      rawText: [...this.rawText],
+    };
+    this.rawText.clear();
+    return report;
+  }
+
+  // ---- wire
+
+  /** One request; its reply's events are taken in before it returns. */
+  async send(cmd: string, fields?: Record<string, unknown>): Promise<Reply> {
+    if (this.dead) throw new HostFailure('closed', `${cmd}: the app context ended`);
+    const reply = await this.host.request(cmd, fields);
+    this.absorb(reply);
+    if (!reply.error) return reply;
+    // A panic ends the context and is one of the errors; as in a browser, the action that ran
+    // into it does not reject.
+    if (reply.error.kind !== 'panic') throw new HostFailure(reply.error.kind, reply.error.message);
+    this.dead = true;
+    if (!reply.errors?.some((e) => e.kind === 'panic')) this.fault(reply.error);
+    return reply;
+  }
+
+  private fault(error: { kind: string; message: string }): void {
+    this.errors.push(error.message);
+    this.errorSink.push(error.message);
+    if (error.kind === 'panic') {
+      for (const listener of this.errorListeners) listener(new Error(error.message));
+    } else {
+      const message = { type: () => 'error', text: () => error.message };
+      for (const listener of this.consoleListeners) listener(message);
+    }
+  }
+
+  private absorb(reply: Reply): void {
+    if (reply.tree) {
+      this.tree = reply.tree;
+      this.doc = undefined;
+    }
+    for (const error of reply.errors ?? []) this.fault(error);
+    for (const text of reply.rawText ?? []) this.rawText.add(text);
+    for (const id of reply.cancelled ?? []) {
+      this.aborts.get(id)?.abort();
+      this.aborts.delete(id);
+    }
+    for (const call of reply.calls ?? []) this.dispatch(call.id, call.method, call.args);
+    for (const event of reply.streams ?? []) this.stream(event);
+  }
+
+  document(): Doc {
+    this.doc ??= documentOf(this.tree ?? { n: 0, box: ZERO, clip: null });
+    return this.doc;
+  }
+
+  // ---- calls and streams
+
+  private fqnOf(method: string): string {
+    const known = Object.keys(this.fqnToChannel)[0];
+    return known ? `${known.slice(0, known.lastIndexOf('/') + 1)}bridge.${method}` : method;
+  }
+
+  private dispatch(id: number, method: string, args: unknown[]): void {
+    const abort = new AbortController();
+    this.aborts.set(id, abort);
+    const body = { object: 0, method: 0, args: { methodName: this.fqnOf(method), args } };
+    this.realm
+      .fetch('/wails/runtime', { method: 'POST', body: JSON.stringify(body), signal: abort.signal })
+      .then(
+        (response) => void this.answers.push({ call: id, response }),
+        (error: unknown) => {
+          if (!abort.signal.aborted) this.fault({ kind: 'log', message: String(error) });
+        },
+      );
+  }
+
+  /** The `fetch` under the in-page mocks: the same matching as the web carrier's route. */
+  private async carry(_input: unknown, init?: RequestInit): Promise<Response> {
+    const { args } = JSON.parse(String(init?.body)) as {
+      args: { methodName: string; args?: unknown[] };
+    };
+    const channel = this.fqnToChannel[args.methodName];
+    const first = args.args?.[0];
+    const matcher = this.matcher;
+    let answer: CallAnswer;
+    if (!channel || !matcher) {
+      const method = args.methodName;
+      this.errors.push(`no mock answers ${method}`);
+      answer = missingSnapshotAnswer(method, first);
+    } else {
+      const outcome = matcher.call(channel, first);
+      answer = outcome.kind === 'held' ? await outcome.answer : outcome;
+    }
+    const { status, body } = httpReplyOf(answer);
+    const response = new Response(body, { status });
+    if (channel && matcher) {
+      this.deliveries.set(response, { matcher, channel, args: first, answer });
+    }
+    return response;
+  }
+
+  private stream(event: StreamEvent): void {
+    if ('opened' in event) {
+      const socket = this.realm.openSocket(event.opened);
+      if (!socket) {
+        this.fault({ kind: 'log', message: `no mock serves the stream "${event.opened}"` });
+        return;
+      }
+      const entry = { socket, waiting: [] as string[] };
+      this.sockets.set(event.stream, entry);
+      socket.onmessage = ({ data }) =>
+        void this.outbox.push({
+          stream: event.stream,
+          data: Buffer.from(data).toString('base64'),
+        });
+      socket.onclose = () => void this.outbox.push({ stream: event.stream, close: true });
+      socket.onopen = () => {
+        for (const text of entry.waiting.splice(0)) socket.send(text);
+      };
+      return;
+    }
+    const entry = this.sockets.get(event.stream);
+    if (!entry) return;
+    if ('closed' in event) {
+      this.sockets.delete(event.stream);
+      entry.socket.onclose = null;
+      entry.socket.close();
+      return;
+    }
+    const text = Buffer.from(event.data, 'base64').toString('utf8');
+    if (entry.socket.readyState === 1) entry.socket.send(text);
+    else entry.waiting.push(text);
+  }
+
+  private async answer({ call, response }: { call: number; response: Response }): Promise<void> {
+    if (!this.aborts.delete(call)) return;
+    const text = await response.text();
+    const body = JSON.parse(text || 'null') as unknown;
+    await this.send(
+      'answer',
+      response.ok ? { call, result: body } : { call, error: (body as { cause: unknown }).cause },
+    );
+    const delivery = this.deliveries.get(response);
+    if (delivery) {
+      await delivery.matcher.delivered(delivery.channel, delivery.args, delivery.answer);
+    }
+  }
+
+  /** Delivers answers, events, stream bytes and due mock timers until none is left: what stays open
+   * is held by the spec or waits for time. */
+  async pump(): Promise<void> {
+    if (this.pumping) return;
+    this.pumping = true;
+    try {
+      for (let i = 0; i < MAX_JUMPS; i++) {
+        // Lets the mocks' promises and microtasks run.
+        await new Promise((done) => setImmediate(done));
+        if (this.dead) return;
+        const answer = this.answers.shift();
+        const event = this.events.shift();
+        const out = this.outbox.shift();
+        if (answer) await this.answer(answer);
+        if (event) await this.send('emit', { channel: event.name, payload: event.data ?? null });
+        if (out) await this.send('stream', out);
+        if (!answer && !event && !out && !this.timers.runDue()) return;
+      }
+      throw new Error('the app and its mocks never come to rest');
+    } finally {
+      this.pumping = false;
+    }
+  }
+
+  // ---- time
+
+  async advance(ms: number): Promise<void> {
+    await this.pump();
+    for (let left = ms; left > 0 && !this.dead; ) {
+      const timer = this.timers.nextDelay();
+      const step = timer === null ? left : Math.max(1, Math.min(left, timer, STEP));
+      this.timers.pass(step);
+      await this.send('clock', { advance: step });
+      await this.pump();
+      left -= step;
+    }
+  }
+
+  /** To the next timer of the app or a mock; `null` when neither has one. */
+  private async jump(): Promise<number | null> {
+    const timer = this.timers.nextDelay();
+    if (timer !== null) {
+      const step = Math.max(1, Math.min(timer, STEP));
+      await this.advance(step);
+      return step;
+    }
+    const reply = await this.send('clock', { next: true });
+    const advanced = (reply.result as { advanced?: number } | null | undefined)?.advanced;
+    if (advanced === undefined) return null;
+    this.timers.pass(advanced);
+    await this.pump();
+    return advanced;
+  }
+
+  /** Checks, else jumps to the next timer and checks again, until `timeout` of virtual time or no
+   * timer is left. Returns the last check. */
+  async until<R extends { ok: boolean }>(check: () => R | Promise<R>, timeout: number): Promise<R> {
+    await this.pump();
+    let result = await check();
+    let waited = 0;
+    for (let i = 0; !result.ok && waited < timeout && !this.dead && i < MAX_JUMPS; i++) {
+      const passed = await this.jump();
+      if (passed === null) break;
+      waited += passed;
+      result = await check();
+    }
+    return result;
+  }
+
+  // ---- input
+
+  async input(cmd: string, fields: Record<string, unknown>): Promise<Reply> {
+    await this.pump();
+    const reply = await this.send(cmd, fields);
+    await this.pump();
+    return reply;
+  }
+
+  // ---- driver seam
+
+  private driverOps(): UiDriverOps {
+    const locator = (value: UiLocator): GpuiLocator => value as unknown as GpuiLocator;
+    return {
+      style: async (target, property) => styleOf((await locator(target).one()).mark, property),
+      scrollRead: async (target) => {
+        const { mark } = await locator(target).one();
+        if (!mark.scroll) throw new Error(`${locator(target)} does not scroll`);
+        return { ...mark.scroll, clientWidth: mark.box.w, clientHeight: mark.box.h };
+      },
+      scrollTo: (target, to) => locator(target).scrollTo(to),
+      clipboardRead: async () => {
+        const reply = await this.input('clipboard', {});
+        return (reply.result as { text: string | null }).text ?? '';
+      },
+      clipboardWrite: async (_page, text) => void (await this.input('clipboard', { text })),
+      settle: async (_page, _reason, ms) => {
+        if (ms !== undefined) await this.advance(ms);
+        else await this.pump();
+      },
+      inMockPage: async <A, R>(run: (arg: A) => R | Promise<R>, arg: A): Promise<R> => {
+        const result = await this.realm.evaluate(run as (value: never) => unknown, arg);
+        await this.pump();
+        return result as R;
+      },
+      addMockScript: async (run, arg) => {
+        const script = { run: typeof run === 'string' ? run : run.toString(), arg };
+        this.scripts.push(script);
+        this.realm.addScript(script.run, script.arg);
+        if (this.options) await this.pump();
+      },
+      presetStorage: (entries) => {
+        this.storage = { ...this.storage, ...entries };
+      },
+      serveCalls: (matcher, fqnToChannel) => {
+        this.matcher = matcher;
+        this.fqnToChannel = fqnToChannel;
+      },
+      emit: async (name, data) => {
+        this.events.push({ name, data });
+        await this.pump();
+      },
+      // The app subscribes as it opens; a settled app has.
+      listenerReady: () => this.pump(),
+      report: async () => {
+        await this.pump();
+        return this.report();
+      },
+    };
+  }
+
+  listen(event: string, listener: (value: never) => unknown): void {
+    if (event === 'console') {
+      this.consoleListeners.push(listener as (message: UiConsoleMessage) => unknown);
+    } else if (event === 'pageerror') {
+      this.errorListeners.push(listener as (error: Error) => unknown);
+    } else throw new Error(`page.on("${event}") has no meaning on GPUI`);
+  }
+
+  get windowSize(): UiSize | null {
+    return this.options?.viewport ?? null;
+  }
+
+  set windowSize(size: UiSize) {
+    if (this.options) this.options = { ...this.options, viewport: size };
+  }
+
+  get wallTime(): number {
+    return (this.options?.now ?? Date.now()) + this.timers.now;
+  }
+}
+
+const ZERO = { x: 0, y: 0, w: 0, h: 0 };
+
+interface Found {
+  doc: Doc;
+  element: Element;
+  mark: MarkNode;
+}
+
+interface ClickOptions {
+  button?: 'left' | 'right' | 'middle';
+  clickCount?: number;
+  modifiers?: string[];
+  position?: { x: number; y: number };
+  force?: boolean;
+  timeout?: number;
+}
+
+export class GpuiLocator implements UiLocator {
+  constructor(
+    readonly session: GpuiSession,
+    readonly steps: readonly Step[] = [],
+  ) {}
+
+  private with(step: Step): GpuiLocator {
+    return new GpuiLocator(this.session, [...this.steps, step]);
+  }
+
+  toString(): string {
+    const text = this.steps.map((step) =>
+      step.kind === 'css'
+        ? step.selector
+        : JSON.stringify(step, (_k, v: unknown) => (v instanceof RegExp ? String(v) : v)),
+    );
+    return `locator(${text.join(' >> ')})`;
+  }
+
+  page(): UiPage {
+    return this.session.page;
+  }
+
+  // ---- finders
+
+  locator(selector: string | UiLocator, options?: UiLocatorOptions): GpuiLocator {
+    const next =
+      typeof selector === 'string'
+        ? this.with({ kind: 'css', selector })
+        : new GpuiLocator(this.session, [
+            ...this.steps,
+            ...(selector as unknown as GpuiLocator).steps,
+          ]);
+    return options ? next.filter(options) : next;
+  }
+
+  getByTestId(id: string | RegExp): GpuiLocator {
+    return this.with({ kind: 'testid', id });
+  }
+
+  getByRole(role: string, options: RoleOptions = {}): GpuiLocator {
+    return this.with({ kind: 'role', role, options });
+  }
+
+  getByText(text: string | RegExp, options?: { exact?: boolean }): GpuiLocator {
+    return this.with({ kind: 'text', text, exact: options?.exact ?? false });
+  }
+
+  getByLabel(text: string | RegExp, options?: { exact?: boolean }): GpuiLocator {
+    return this.with({ kind: 'label', text, exact: options?.exact ?? false });
+  }
+
+  getByPlaceholder(): GpuiLocator {
+    throw new Error('getByPlaceholder: marks carry no placeholder; use a test id');
+  }
+
+  getByTitle(): GpuiLocator {
+    throw new Error('getByTitle: marks carry no title; use a test id');
+  }
+
+  filter(options: UiLocatorFilter = {}): GpuiLocator {
+    const inner = (value: UiLocator | undefined): Step[] | undefined =>
+      value && [...(value as unknown as GpuiLocator).steps];
+    const filter: Filter = {
+      has: inner(options.has),
+      hasNot: inner(options.hasNot),
+      hasText: options.hasText,
+      hasNotText: options.hasNotText,
+      visible: options.visible,
+    };
+    return this.with({ kind: 'filter', filter });
+  }
+
+  and(other: UiLocator): GpuiLocator {
+    return this.with({ kind: 'and', steps: [...(other as unknown as GpuiLocator).steps] });
+  }
+
+  or(other: UiLocator): GpuiLocator {
+    return this.with({ kind: 'or', steps: [...(other as unknown as GpuiLocator).steps] });
+  }
+
+  nth(index: number): GpuiLocator {
+    return this.with({ kind: 'nth', index });
+  }
+
+  first(): GpuiLocator {
+    return this.nth(0);
+  }
+
+  last(): GpuiLocator {
+    return this.nth(-1);
+  }
+
+  async all(): Promise<GpuiLocator[]> {
+    return Array.from({ length: await this.count() }, (_, i) => this.nth(i));
+  }
+
+  // ---- resolution
+
+  /** What matches right now. */
+  matches(): Found[] {
+    const doc = this.session.document();
+    return resolve(doc, this.steps).map((element) => ({ doc, element, mark: doc.mark(element) }));
+  }
+
+  /** The one match, or `undefined`; two or more throw, as in Playwright. */
+  single(): Found | undefined {
+    const found = this.matches();
+    if (found.length > 1) {
+      throw new Error(`strict mode violation: ${this} resolved to ${found.length} elements`);
+    }
+    return found[0];
+  }
+
+  describeMiss(what: string): Error {
+    return new Error(`${this}: ${what}\n${excerpt(this.session.document())}`);
+  }
+
+  /** Waits for the one match. */
+  async one(timeout = ACTION_TIMEOUT): Promise<Found> {
+    const { found } = await this.session.until(() => {
+      const found = this.single();
+      return { ok: !!found, found };
+    }, timeout);
+    if (!found) throw this.describeMiss('no element');
+    return found;
+  }
+
+  /** Wheels the scrolling ancestors, outermost first, until the target's box is inside each. */
+  private async reveal(): Promise<void> {
+    for (let round = 0; round < 8; round++) {
+      const found = this.single();
+      if (!found) return;
+      const ancestors: MarkNode[] = [];
+      for (let up = found.element.parent; up; up = up.parent) {
+        const mark = found.doc.mark(up as Element);
+        if (mark?.scroll) ancestors.unshift(mark);
+      }
+      let moved = false;
+      for (const view of ancestors) {
+        const clip = view.clip;
+        if (!clip) continue;
+        const target = found.mark.box;
+        const delta = (start: number, size: number, from: number, room: number): number => {
+          if (start < from) return start - from;
+          if (start + size > from + room) return Math.min(start - from, start + size - from - room);
+          return 0;
+        };
+        const dx = delta(target.x, target.w, clip.x, clip.w);
+        const dy = delta(target.y, target.h, clip.y, clip.h);
+        if (!dx && !dy) continue;
+        await this.session.input('wheel', {
+          x: clip.x + clip.w / 2,
+          y: clip.y + clip.h / 2,
+          dx,
+          dy,
+        });
+        const after = this.single()?.mark.box;
+        moved = !!after && (after.x !== target.x || after.y !== target.y);
+        if (moved) break;
+      }
+      if (!moved) return;
+    }
+  }
+
+  /** The target once it can take a pointer: one, visible, enabled and on top at the point. */
+  private async target(
+    options: ClickOptions & { enabled?: boolean; hit?: boolean } = {},
+  ): Promise<Found & { x: number; y: number }> {
+    const { force, position, enabled = true, hit = true } = options;
+    let why = 'no element';
+    const check = async () => {
+      let found = this.single();
+      if (!found) return { ok: false, why: 'no element' };
+      await this.reveal();
+      found = this.single();
+      if (!found) return { ok: false, why: 'no element' };
+      const { mark } = found;
+      if (!isVisibleMark(mark)) return { ok: false, why: 'element is not visible' };
+      const clip = mark.clip as NonNullable<MarkNode['clip']>;
+      const x = position ? mark.box.x + position.x : clip.x + clip.w / 2;
+      const y = position ? mark.box.y + position.y : clip.y + clip.h / 2;
+      const at = { ...found, x, y };
+      if (force) return { ok: true, why, at };
+      if (enabled && mark.disabled) return { ok: false, why: 'element is not enabled' };
+      if (hit) {
+        const reply = await this.session.send('hit', { node: mark.n, x, y });
+        const answer = reply.result as { hit: boolean; top: number | null };
+        if (!answer.hit) {
+          const top =
+            answer.top === null ? undefined : findMark(found.doc.root, found.doc, answer.top);
+          return {
+            ok: false,
+            why: `${top?.testid ?? 'another element'} intercepts pointer events (covered)`,
+          };
+        }
+      }
+      return { ok: true, why, at };
+    };
+    const result = await this.session.until(check, options.timeout ?? ACTION_TIMEOUT);
+    why = result.why;
+    if (!result.ok || !('at' in result) || !result.at) throw this.describeMiss(why);
+    return result.at;
+  }
+
+  // ---- actions
+
+  async click(options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    const { x, y } = await this.target(options);
+    await this.session.page.mouse.press(x, y, options);
+  }
+
+  dblclick(options: ClickOptions = {}): Promise<void> {
+    return this.click({ ...options, clickCount: 2 });
+  }
+
+  async hover(options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    const { x, y } = await this.target({ ...options, enabled: false });
+    await this.session.page.mouse.move(x, y);
+  }
+
+  /** Focus is where a click put it: the host has no other way to move it. */
+  async focus(options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    const found = await this.one(options.timeout);
+    if (!hasFocus(found.doc, found.element)) await this.click(options);
+  }
+
+  async blur(): Promise<void> {
+    if (this.session.blank) return;
+    throw new Error('blur has no meaning on GPUI; move focus with a click or Tab');
+  }
+
+  private async editable(options: ClickOptions): Promise<void> {
+    const found = await this.target(options);
+    const { mark } = found;
+    const textual = /^(textbox|searchbox|combobox|textarea|textinput|spinbutton)$/i;
+    if (mark.value === undefined && !textual.test(mark.role ?? '')) {
+      throw new Error(`${this} is not a text input`);
+    }
+    await this.session.page.mouse.press(found.x, found.y, {});
+  }
+
+  async fill(value: string, options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    await this.editable(options);
+    await this.session.input('key', { key: 'secondary-a' });
+    if (value === '') await this.session.input('key', { key: 'backspace' });
+    else await this.session.input('text', { text: value });
+  }
+
+  clear(options: ClickOptions = {}): Promise<void> {
+    return this.fill('', options);
+  }
+
+  async selectText(options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    await this.editable(options);
+    await this.session.input('key', { key: 'secondary-a' });
+  }
+
+  async press(key: string, options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    await this.focus(options);
+    await this.session.page.keyboard.press(key);
+  }
+
+  async type(text: string, options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    await this.focus(options);
+    await this.session.input('text', { text });
+  }
+
+  pressSequentially(text: string, options: ClickOptions = {}): Promise<void> {
+    return this.type(text, options);
+  }
+
+  private async setChecked(wanted: boolean, options: ClickOptions): Promise<void> {
+    if (this.session.blank) return;
+    if (((await this.one(options.timeout)).mark.checked === 'true') === wanted) return;
+    await this.click(options);
+    if (((await this.one()).mark.checked === 'true') !== wanted) {
+      throw this.describeMiss('clicking did not change its checked state');
+    }
+  }
+
+  check(options: ClickOptions = {}): Promise<void> {
+    return this.setChecked(true, options);
+  }
+
+  uncheck(options: ClickOptions = {}): Promise<void> {
+    return this.setChecked(false, options);
+  }
+
+  async selectOption(): Promise<string[]> {
+    if (this.session.blank) return [];
+    throw new Error('selectOption: GPUI has no native select; click the option');
+  }
+
+  async dragTo(
+    target: UiLocator,
+    options: ClickOptions & {
+      sourcePosition?: ClickOptions['position'];
+      targetPosition?: ClickOptions['position'];
+    } = {},
+  ): Promise<void> {
+    if (this.session.blank) return;
+    const from = await this.target({ ...options, position: options.sourcePosition });
+    const mouse = this.session.page.mouse;
+    await mouse.move(from.x, from.y);
+    await mouse.down();
+    const to = await (target as unknown as GpuiLocator).target({
+      ...options,
+      position: options.targetPosition,
+      hit: false,
+    });
+    await mouse.move(to.x, to.y, { steps: 10 });
+    await mouse.up();
+  }
+
+  async scrollIntoViewIfNeeded(options: ClickOptions = {}): Promise<void> {
+    if (this.session.blank) return;
+    await this.one(options.timeout);
+    await this.reveal();
+  }
+
+  async scrollTo(to: { left?: number; top?: number }): Promise<void> {
+    if (this.session.blank) return;
+    const { mark } = await this.one();
+    if (!mark.scroll || !mark.clip) throw this.describeMiss('cannot be scrolled');
+    await this.session.input('wheel', {
+      x: mark.clip.x + mark.clip.w / 2,
+      y: mark.clip.y + mark.clip.h / 2,
+      dx: to.left === undefined ? 0 : to.left - mark.scroll.left,
+      dy: to.top === undefined ? 0 : to.top - mark.scroll.top,
+    });
+  }
+
+  async waitFor(
+    options: { state?: 'attached' | 'detached' | 'visible' | 'hidden'; timeout?: number } = {},
+  ): Promise<void> {
+    if (this.session.blank) return;
+    const state = options.state ?? 'visible';
+    const { ok } = await this.session.until(() => {
+      const found = this.single();
+      const visible = !!found && isVisibleMark(found.mark);
+      const holds = {
+        attached: !!found,
+        detached: !found,
+        visible,
+        hidden: !visible,
+      }[state];
+      return { ok: holds };
+    }, options.timeout ?? ACTION_TIMEOUT);
+    if (!ok) throw this.describeMiss(`did not become ${state}`);
+  }
+
+  // ---- reads
+
+  async count(): Promise<number> {
+    await this.session.pump();
+    return this.matches().length;
+  }
+
+  private async read<T>(timeout: number | undefined, get: (mark: MarkNode) => T): Promise<T> {
+    return get((await this.one(timeout)).mark);
+  }
+
+  innerText(options?: { timeout?: number }): Promise<string> {
+    return this.read(options?.timeout, innerText);
+  }
+
+  textContent(options?: { timeout?: number }): Promise<string | null> {
+    return this.read(options?.timeout, textContent);
+  }
+
+  async allInnerTexts(): Promise<string[]> {
+    await this.session.pump();
+    return this.matches().map((found) => innerText(found.mark));
+  }
+
+  async allTextContents(): Promise<string[]> {
+    await this.session.pump();
+    return this.matches().map((found) => textContent(found.mark));
+  }
+
+  inputValue(options?: { timeout?: number }): Promise<string> {
+    return this.read(options?.timeout, (mark) => {
+      if (mark.value === undefined) throw new Error(`${this} has no value: not an input`);
+      return mark.value;
+    });
+  }
+
+  async getAttribute(name: string, options?: { timeout?: number }): Promise<string | null> {
+    if (!isMarkAttribute(name)) throw new Error(`no mark has the attribute "${name}"`);
+    const found = await this.one(options?.timeout);
+    return found.element.attribs[name] ?? null;
+  }
+
+  async boundingBox(options?: { timeout?: number }): Promise<UiBox | null> {
+    const { mark } = await this.one(options?.timeout);
+    return mark.box.w > 0 || mark.box.h > 0 ? uiBox(mark) : null;
+  }
+
+  async isVisible(): Promise<boolean> {
+    await this.session.pump();
+    const found = this.single();
+    return !!found && isVisibleMark(found.mark);
+  }
+
+  async isHidden(): Promise<boolean> {
+    return !(await this.isVisible());
+  }
+
+  isDisabled(options?: { timeout?: number }): Promise<boolean> {
+    return this.read(options?.timeout, (mark) => !!mark.disabled);
+  }
+
+  async isEnabled(options?: { timeout?: number }): Promise<boolean> {
+    return !(await this.isDisabled(options));
+  }
+
+  isChecked(options?: { timeout?: number }): Promise<boolean> {
+    return this.read(options?.timeout, (mark) => mark.checked === 'true');
+  }
+}
+
+export function hasFocus(doc: Doc, element: Element): boolean {
+  return !!doc.mark(element).focused || elementsOf(element).some((child) => hasFocus(doc, child));
+}
+
+function findMark(element: Element, doc: Doc, n: number): MarkNode | undefined {
+  const mark = doc.mark(element);
+  if (mark.n === n) return mark;
+  for (const child of elementsOf(element)) {
+    const found = findMark(child, doc, n);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+class GpuiMouse {
+  private at = { x: 0, y: 0 };
+
+  constructor(
+    private readonly session: GpuiSession,
+    private readonly held: ReadonlySet<string>,
+  ) {}
+
+  private send(type: 'move' | 'down' | 'up', options: ClickOptions = {}): Promise<Reply> {
+    return this.session.send('mouse', {
+      type,
+      ...this.at,
+      button: options.button ?? 'left',
+      clicks: options.clickCount ?? 1,
+      modifiers: pointerModifiers([...this.held, ...(options.modifiers ?? [])]),
+    });
+  }
+
+  /** A whole click at a point, then the app comes to rest. */
+  async press(x: number, y: number, options: ClickOptions): Promise<void> {
+    await this.session.pump();
+    this.at = { x, y };
+    await this.send('move', options);
+    for (let click = 1; click <= (options.clickCount ?? 1); click++) {
+      await this.send('down', { ...options, clickCount: click });
+      await this.send('up', { ...options, clickCount: click });
+    }
+    await this.session.pump();
+  }
+
+  async move(x: number, y: number, options: { steps?: number } = {}): Promise<void> {
+    await this.session.pump();
+    const from = this.at;
+    const steps = options.steps ?? 1;
+    for (let i = 1; i <= steps; i++) {
+      this.at = { x: from.x + ((x - from.x) * i) / steps, y: from.y + ((y - from.y) * i) / steps };
+      await this.send('move');
+    }
+    await this.session.pump();
+  }
+
+  async down(options?: ClickOptions): Promise<void> {
+    await this.send('down', options);
+    await this.session.pump();
+  }
+
+  async up(options?: ClickOptions): Promise<void> {
+    await this.send('up', options);
+    await this.session.pump();
+  }
+
+  click(x: number, y: number, options: ClickOptions = {}): Promise<void> {
+    return this.press(x, y, options);
+  }
+
+  dblclick(x: number, y: number, options: ClickOptions = {}): Promise<void> {
+    return this.press(x, y, { ...options, clickCount: 2 });
+  }
+
+  async wheel(dx: number, dy: number): Promise<void> {
+    await this.session.input('wheel', {
+      ...this.at,
+      dx,
+      dy,
+      modifiers: pointerModifiers(this.held),
+    });
+  }
+}
+
+class GpuiKeyboard {
+  constructor(
+    private readonly session: GpuiSession,
+    private readonly held: Set<string>,
+  ) {}
+
+  async press(key: string): Promise<void> {
+    await this.session.input('key', { key: chordOf(key, this.held) });
+  }
+
+  async type(text: string): Promise<void> {
+    await this.session.input('text', { text });
+  }
+
+  insertText(text: string): Promise<void> {
+    return this.type(text);
+  }
+
+  async down(key: string): Promise<void> {
+    if (key in MODIFIERS) this.held.add(key);
+    else await this.press(key);
+  }
+
+  async up(key: string): Promise<void> {
+    this.held.delete(key);
+  }
+}
+
+const parseTicks = (ticks: number | string): number => {
+  if (typeof ticks === 'number') return ticks;
+  return ticks.split(':').reduce((total, part) => total * 60 + Number(part), 0) * 1000;
+};
+
+export class GpuiPage implements UiPage {
+  readonly mouse: GpuiMouse;
+  readonly keyboard: GpuiKeyboard;
+  private readonly root: GpuiLocator;
+
+  constructor(private readonly session: GpuiSession) {
+    this.root = new GpuiLocator(session);
+    const held = new Set<string>();
+    this.mouse = new GpuiMouse(session, held);
+    this.keyboard = new GpuiKeyboard(session, held);
+  }
+
+  readonly clock = {
+    install: async (options?: { time?: number | string | Date }): Promise<void> => {
+      if (options?.time === undefined) return;
+      if (Math.abs(new Date(options.time).getTime() - this.session.wallTime) > 1000) {
+        throw new Error('clock.install with a new time: pass clockTime to relaunch() on GPUI');
+      }
+    },
+    runFor: (ticks: number | string): Promise<void> => this.session.advance(parseTicks(ticks)),
+    fastForward: (ticks: number | string): Promise<void> => this.session.advance(parseTicks(ticks)),
+    pauseAt: async (time: number | string | Date): Promise<void> => {
+      const delta = new Date(time).getTime() - this.session.wallTime;
+      if (delta < 0) throw new Error('clock.pauseAt: the virtual clock does not go back');
+      await this.session.advance(delta);
+    },
+    resume: async (): Promise<void> => {},
+    setFixedTime: async (): Promise<void> => {
+      throw new Error('clock.setFixedTime has no meaning on GPUI');
+    },
+    setSystemTime: async (): Promise<void> => {
+      throw new Error('clock.setSystemTime has no meaning on GPUI');
+    },
+  };
+
+  locator(selector: string | UiLocator, options?: UiLocatorOptions): GpuiLocator {
+    return this.root.locator(selector, options);
+  }
+
+  getByTestId(id: string | RegExp): GpuiLocator {
+    return this.root.getByTestId(id);
+  }
+
+  getByRole(role: string, options?: RoleOptions): GpuiLocator {
+    return this.root.getByRole(role, options);
+  }
+
+  getByText(text: string | RegExp, options?: { exact?: boolean }): GpuiLocator {
+    return this.root.getByText(text, options);
+  }
+
+  getByLabel(text: string | RegExp, options?: { exact?: boolean }): GpuiLocator {
+    return this.root.getByLabel(text, options);
+  }
+
+  getByPlaceholder(): GpuiLocator {
+    return this.root.getByPlaceholder();
+  }
+
+  getByTitle(): GpuiLocator {
+    return this.root.getByTitle();
+  }
+
+  click(selector: string, options?: ClickOptions): Promise<void> {
+    return this.locator(selector).click(options);
+  }
+
+  fill(selector: string, value: string, options?: ClickOptions): Promise<void> {
+    return this.locator(selector).fill(value, options);
+  }
+
+  press(selector: string, key: string, options?: ClickOptions): Promise<void> {
+    return this.locator(selector).press(key, options);
+  }
+
+  selectOption(selector: string): Promise<string[]> {
+    return this.locator(selector).selectOption();
+  }
+
+  async waitForSelector(
+    selector: string,
+    options?: Parameters<GpuiLocator['waitFor']>[0],
+  ): Promise<null> {
+    await this.locator(selector).first().waitFor(options);
+    return null;
+  }
+
+  async goto(url: string): Promise<null> {
+    await this.session.reopen(new URL(url).searchParams.get('window') ?? undefined);
+    return null;
+  }
+
+  async reload(): Promise<null> {
+    await this.session.reopen();
+    return null;
+  }
+
+  async setViewportSize(size: UiSize): Promise<void> {
+    this.session.windowSize = size;
+    await this.session.input('resize', { ...size });
+  }
+
+  viewportSize(): UiSize | null {
+    return this.session.windowSize;
+  }
+
+  /** Reduced motion always holds on GPUI. */
+  async emulateMedia(): Promise<void> {}
+
+  on(event: string, listener: (value: never) => unknown): this {
+    this.session.listen(event, listener);
+    return this;
+  }
+}

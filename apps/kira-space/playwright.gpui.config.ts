@@ -1,0 +1,37 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { defineConfig } from '@playwright/test';
+
+// The one switch of the driver: the fixtures read it, no spec does. No browser is launched.
+process.env.KIRA_UI_DRIVER = 'gpui';
+
+/** Tests that do not pass on GPUI yet, keys as `scripts/checks/gpuiPending.ts` writes them:
+ * `<spec file under tests/ui> › <describe titles> › <title>`. They are left out here, never
+ * `test.skip`ped; `KIRA_UI_PENDING=include` runs them to find those that pass. */
+function pending(): RegExp[] {
+  const path = resolve(__dirname, '../../scripts/checks/baselines/gpui-pending.json');
+  if (process.env.KIRA_UI_PENDING === 'include' || !existsSync(path)) return [];
+  const { metrics } = JSON.parse(readFileSync(path, 'utf8')) as {
+    metrics: Record<string, number>;
+  };
+  // Playwright matches `grep` on the same titles joined by spaces, tags appended.
+  return Object.keys(metrics).map((key) => {
+    const title = key
+      .split(' › ')
+      .join(' ')
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^| )${title}( @\\S+)*$`);
+  });
+}
+
+export default defineConfig({
+  testDir: './tests/ui',
+  // `@web` tags a test that only a browser can run.
+  grepInvert: [/@web\b/, ...pending()],
+  workers: '100%',
+  fullyParallel: true,
+  retries: 0,
+  timeout: 60_000,
+  reporter: 'line',
+  outputDir: 'test-results',
+});
