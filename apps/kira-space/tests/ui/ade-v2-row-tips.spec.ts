@@ -35,7 +35,7 @@ test('action tooltips stack title above hint', async ({ relaunch }) => {
 test('sessions indicator says what a click does', async ({ relaunch }) => {
   const { window: page } = await openPlanWithTuiActivity(relaunch, { aa12: 'Notification' });
   const btn = page.locator(`${card('T_deps')} ${t('ade-card-sessions')}`);
-  await expect(btn).toHaveAttribute('data-state', 'input');
+  await expect(btn).toHaveAttribute('data-sessions', 'input');
   await btn.hover();
   await expect(tip(page).locator(t('tooltip-details-title'))).toHaveText('Agent needs your input');
   await expect(tip(page).locator(t('tooltip-details-hint'))).toHaveText(

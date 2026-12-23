@@ -34,7 +34,7 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   await page.locator(t('ade-load-all')).click();
   const none = page.locator(`${head('T_csv')} ${t('ade-row-lead')}`);
   await expect(none).toHaveCount(1);
-  await expect(none.locator(t('ade-card-sessions'))).toHaveAttribute('data-state', 'none');
+  await expect(none.locator(t('ade-card-sessions'))).toHaveAttribute('data-sessions', 'none');
 });
 
 test('the status glyph is gone and the status cell leads the head', async ({ relaunch }) => {

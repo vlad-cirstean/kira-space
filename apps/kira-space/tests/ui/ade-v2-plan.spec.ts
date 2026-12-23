@@ -189,15 +189,15 @@ test('a card shows its agent sessions as one state; click opens the Sessions tab
     '71b0': 'UserPromptSubmit',
   });
   const state = (id: string) => card(page, id).locator('[data-testid="ade-card-sessions"]');
-  await expect(state('T_bill')).toHaveAttribute('data-state', 'input');
+  await expect(state('T_bill')).toHaveAttribute('data-sessions', 'input');
   await expect(
     card(page, 'T_bill').locator('[data-testid="ade-row-lead"] [data-testid="ade-card-sessions"]'),
   ).toHaveCount(1);
-  await expect(state('T_hooks')).toHaveAttribute('data-state', 'running');
+  await expect(state('T_hooks')).toHaveAttribute('data-sessions', 'running');
   await expect(state('T_hooks')).toContainText('2');
-  await expect(state('T_notif')).toHaveAttribute('data-state', 'running');
+  await expect(state('T_notif')).toHaveAttribute('data-sessions', 'running');
   await expect(state('T_notif')).not.toContainText('1');
-  await expect(state('T_cart')).toHaveAttribute('data-state', 'none');
+  await expect(state('T_cart')).toHaveAttribute('data-sessions', 'none');
   await state('T_hooks').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
 });

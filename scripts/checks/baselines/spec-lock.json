@@ -1253,7 +1253,7 @@
     "apps/kira-space/tests/ui/ade-v2-base-rebase.spec.ts": "4af05d031a8090fd3501a4bcb359ae441a19e558",
     "apps/kira-space/tests/ui/ade-v2-board-coalesce.spec.ts": "f53e975e3a421b5ee532752916c8b2d9a574f89b",
     "apps/kira-space/tests/ui/ade-v2-branch-picker.spec.ts": "ca8ea173a85b44dad0857d3d07089998451a20ec",
-    "apps/kira-space/tests/ui/ade-v2-branch-sessions.spec.ts": "fa08bb3eba09d14152062df20b8517077df9e90d",
+    "apps/kira-space/tests/ui/ade-v2-branch-sessions.spec.ts": "dcec10630dd990d09a89cd987ff016b2719f7c2a",
     "apps/kira-space/tests/ui/ade-v2-card-icons.spec.ts": "398108b96f5acee03fa40722ac0d1af61ddd3852",
     "apps/kira-space/tests/ui/ade-v2-db-audit.spec.ts": "4e0f4121d8c686a8b76abc72849380bb8615d531",
     "apps/kira-space/tests/ui/ade-v2-details-autoupdate.spec.ts": "2b25677a38d9b4edd20198e99d2c3a6a5216f028",
@@ -1290,7 +1290,7 @@
     "apps/kira-space/tests/ui/ade-v2-panel.spec.ts": "642f2f8d988c5b5d5901b9b01ddf67d6970d32b7",
     "apps/kira-space/tests/ui/ade-v2-passive-base.spec.ts": "8db22c2c14c10c33f73690136734ef7d0201cc5b",
     "apps/kira-space/tests/ui/ade-v2-passive-git.spec.ts": "417b209f3dd043fbf89dbde1ff3abb09bb05a50c",
-    "apps/kira-space/tests/ui/ade-v2-plan.spec.ts": "e0f1e308e3a401833b985cdb9528a11301cbfdbe",
+    "apps/kira-space/tests/ui/ade-v2-plan.spec.ts": "8008e93462d793a38b78fa42c1e42ee90576cf12",
     "apps/kira-space/tests/ui/ade-v2-pr-glyph.spec.ts": "121410828d07b0ec99a38334438a04d996747278",
     "apps/kira-space/tests/ui/ade-v2-proof-chain.spec.ts": "0df9c0e4b2d4dbaf73a12fd9198e969cae7b0919",
     "apps/kira-space/tests/ui/ade-v2-repo-script.spec.ts": "7ccae0a8c28ce58cb852aaa75b45e820bff8e4bc",
@@ -1309,9 +1309,9 @@
     "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts": "f80b7ea623bd8babff86d49ef37a11e7a85a3a95",
     "apps/kira-space/tests/ui/ade-v2-review.spec.ts": "bc992b110176828a1ea2a737b33d3b2de22a68fb",
     "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "f3f94ff89159fe193eac5142f87212aae117ad1f",
-    "apps/kira-space/tests/ui/ade-v2-row-tips.spec.ts": "bef98806bd551774f33c04ec206ec8ad4771bef2",
+    "apps/kira-space/tests/ui/ade-v2-row-tips.spec.ts": "0e541bc9c16f28ef4f553e6aaa8b4866cac5ac32",
     "apps/kira-space/tests/ui/ade-v2-sandbox.spec.ts": "c5b5cbc25b0153720b69bafe1c26b4d5c3c65a99",
-    "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts": "34893154b6b3477fdcd6d9495a3cd5f184ab03c6",
+    "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts": "0537190c3ed05db662858fb2a1a6edd7ee792cc2",
     "apps/kira-space/tests/ui/ade-v2-sessions-menu.spec.ts": "e01cb95f08fa97312bb673a04eee9b2b96323911",
     "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts": "2ece2bbea94ecaf513ebc3d435a20de7e8642dbd",
     "apps/kira-space/tests/ui/ade-v2-setup-reattach.spec.ts": "c08e69a35740f428df5693cb4ec076cfdd3eb156",
@@ -1329,7 +1329,7 @@
     "apps/kira-space/tests/ui/ade-v2-task-launch.spec.ts": "4b0cff0365380dfea5b2f933f97d1cc0501c6fd4",
     "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts": "277d878265324f476a29f5f376770b5cca747b71",
     "apps/kira-space/tests/ui/ade-v2-task-panel.spec.ts": "59090663f618a1ac836927bdbeca9361176e1c0c",
-    "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts": "7df819028a57591f3833fe480607376ca9937819",
+    "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts": "26309ecf70585237358069f14f3a1dabebcc8678",
     "apps/kira-space/tests/ui/ade-v2-task-start.spec.ts": "aa4ab56cbfee46d92600015e0c6904b8fb3cd3e6",
     "apps/kira-space/tests/ui/ade-v2-task-step.spec.ts": "d372ff8cd12cdef2361e3a85409069e8756dd3e0",
     "apps/kira-space/tests/ui/ade-v2-task-title-line.spec.ts": "4d96db3d7b75bf2fa8fafed41d5ce8d5f196a37c",
@@ -2725,6 +2725,36 @@
       "old": "4c876f4434533fb7db5859e697155b3146f65245",
       "new": "f3f94ff89159fe193eac5142f87212aae117ad1f",
       "reason": "test(ui): find the estimate field by its test id alone"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-branch-sessions.spec.ts",
+      "old": "fa08bb3eba09d14152062df20b8517077df9e90d",
+      "new": "dcec10630dd990d09a89cd987ff016b2719f7c2a",
+      "reason": "test(ui): read the sessions indicator's value from data-sessions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "e0f1e308e3a401833b985cdb9528a11301cbfdbe",
+      "new": "8008e93462d793a38b78fa42c1e42ee90576cf12",
+      "reason": "test(ui): read the sessions indicator's value from data-sessions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-tips.spec.ts",
+      "old": "bef98806bd551774f33c04ec206ec8ad4771bef2",
+      "new": "0e541bc9c16f28ef4f553e6aaa8b4866cac5ac32",
+      "reason": "test(ui): read the sessions indicator's value from data-sessions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts",
+      "old": "34893154b6b3477fdcd6d9495a3cd5f184ab03c6",
+      "new": "0537190c3ed05db662858fb2a1a6edd7ee792cc2",
+      "reason": "test(ui): read the sessions indicator's value from data-sessions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts",
+      "old": "7df819028a57591f3833fe480607376ca9937819",
+      "new": "26309ecf70585237358069f14f3a1dabebcc8678",
+      "reason": "test(ui): read the sessions indicator's value from data-sessions"
     }
   ]
 }

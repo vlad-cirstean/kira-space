@@ -72,7 +72,7 @@ test('contract: a Stop with background tasks left keeps the session working unti
   await emitAgentEvent(page, TERMINAL, 'Stop', '', { background: 2 });
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'working');
   await expect(item(page)).toHaveAttribute('data-kind', 'working');
-  await expect(cardState(page)).toHaveAttribute('data-state', 'running');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'running');
 
   await emitAgentEvent(page, TERMINAL, 'PreToolUse', '', { agentId: 'a1' });
   await emitAgentEvent(page, TERMINAL, 'SubagentStop', '', { agentId: 'a1', background: 1 });
@@ -97,7 +97,7 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, sessionsControl('unseen'));
-  await expect(cardState(page)).toHaveAttribute('data-state', 'unseen');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'unseen');
   await openSessions(page, 'T_bill');
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'unseen');
   await page.locator(t('ade-session-tab-tk01')).hover();
@@ -118,13 +118,13 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   control.respond(IPC.adeTaskSessions, sessionsAt('seen'));
   await emitSessions(page);
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'idle');
-  await expect(cardState(page)).toHaveAttribute('data-state', 'open');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'open');
 
   const stopped = sessionsAt('seen') as { sessions: WireSession[] };
   for (const sess of stopped.sessions) sess.state = 'stopped';
   control.respond(IPC.adeTaskSessions, stopped);
   await emitSessions(page);
-  await expect(cardState(page)).toHaveAttribute('data-state', 'none');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'none');
 });
 
 test('the task agent indicator follows the shared table on the card and the shelf row', async ({
