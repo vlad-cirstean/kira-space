@@ -336,13 +336,8 @@ impl Render for ControlsGallery {
                 .min_w_0()
                 .gap(px(lengths::S_6))
         };
-        div()
-            .flex()
+        super::page()
             .items_start()
-            .gap(px(lengths::S_6))
-            .p(px(lengths::S_6))
-            .bg(colours::BG.hsla())
-            .text_color(colours::FG.hsla())
             .child(column().child(buttons()).child(marks()))
             .child(
                 column()

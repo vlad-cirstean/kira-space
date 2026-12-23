@@ -6,6 +6,44 @@ pub mod lists;
 pub mod overlay;
 pub mod panels;
 
+use gpui::{Div, IntoElement, ParentElement as _, Styled as _, div, px};
+
+use crate::mark::{mark, text};
+use crate::style::KiraStyle as _;
+use crate::tokens::{colours, lengths};
+
+/// A titled `width` by `height` bordered box around one widget.
+fn framed(
+    title: &'static str,
+    width: f32,
+    height: f32,
+    body: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .child(mark(format!("gallery-{title}"), text(title)).heading(2))
+        .child(
+            div()
+                .h(px(height))
+                .w(px(width))
+                .edge()
+                .border_1()
+                .child(body),
+        )
+}
+
+/// The padded page surface a gallery page draws on.
+fn page() -> Div {
+    div()
+        .flex()
+        .gap(px(lengths::S_6))
+        .p(px(lengths::S_6))
+        .bg(colours::BG.hsla())
+        .text_color(colours::FG.hsla())
+}
+
 #[cfg(test)]
 mod smoke {
     use gpui::{

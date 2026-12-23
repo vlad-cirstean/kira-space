@@ -19,7 +19,7 @@ use crate::forms::{
 };
 use crate::icon::icon;
 use crate::mark::text;
-use crate::tokens::{colours, lengths};
+use crate::tokens::lengths;
 
 /// The widgets this page draws, one name per public widget of `forms`.
 pub const WIDGETS: &[&str] = &[
@@ -549,13 +549,8 @@ impl Render for FormsGallery {
                 .w(px(360.0))
                 .child(save_bar(testid, "Discard", "Save"))
         };
-        div()
-            .flex()
+        super::page()
             .flex_col()
-            .gap(px(lengths::S_6))
-            .p(px(lengths::S_6))
-            .bg(colours::BG.hsla())
-            .text_color(colours::FG.hsla())
             .child(self.inputs())
             .child(self.groups(&this, cx))
             .child(self.choices(&this, window, cx))

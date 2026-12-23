@@ -7,12 +7,11 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
-use crate::mark::{mark, text};
+use crate::mark::text;
 use crate::panel::{
     SettingsEntry, SplitPane, TabItem, TabSpec, find_bar, panel, settings_frame, split_panes,
     status_bar, tab_strip, tabs, view_bar, workbench_frame,
 };
-use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours};
 
 /// One page: every panel, bar, frame, tab and log widget in every state.
@@ -20,19 +19,7 @@ use crate::tokens::{Colour, colours};
 pub struct Panels;
 
 fn section(title: &'static str, height: f32, body: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(4.0))
-        .child(mark(format!("gallery-{title}"), text(title)).heading(2))
-        .child(
-            div()
-                .h(px(height))
-                .w(px(460.0))
-                .edge()
-                .border_1()
-                .child(body),
-        )
+    super::framed(title, 460.0, height, body)
 }
 
 fn sample_log() -> Vec<LogLine> {

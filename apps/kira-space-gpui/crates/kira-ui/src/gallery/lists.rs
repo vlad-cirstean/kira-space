@@ -9,7 +9,7 @@ use crate::mark::{mark, text};
 use crate::picker::{
     BranchItem, PickerOption, ProjectItem, branch_picker, combobox, picker_popover, project_picker,
 };
-use crate::style::{Density, KiraStyle as _};
+use crate::style::Density;
 use crate::tokens::colours;
 use crate::tree::{TreeNode, tree};
 
@@ -18,19 +18,7 @@ use crate::tree::{TreeNode, tree};
 pub struct Lists;
 
 fn section(title: &'static str, body: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(4.0))
-        .child(mark(format!("gallery-{title}"), text(title)).heading(2))
-        .child(
-            div()
-                .h(px(220.0))
-                .w(px(300.0))
-                .edge()
-                .border_1()
-                .child(body),
-        )
+    super::framed(title, 300.0, 220.0, body)
 }
 
 pub(crate) fn sample_rows(prefix: &str, count: usize) -> Vec<ListRow> {
