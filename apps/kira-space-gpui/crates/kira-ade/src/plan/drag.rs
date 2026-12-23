@@ -1,0 +1,245 @@
+//! Dragging a task card to a day: where it would land, and the plan write of the release.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, Bounds, Context, DragMoveEvent, IntoElement, ParentElement as _, Pixels,
+    Render, Styled as _, Window, div, px,
+};
+use kira_ade_state::board::drop::{BandRule, BandSlot, DropTarget, drop_args, resolve_slot};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::common;
+use kira_query::client;
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::SetPlanArgs;
+use kira_wire::bridge;
+
+use super::PlanView;
+use super::model::{BandModel, PlanModel};
+
+/// The card being dragged; it draws itself under the pointer.
+#[derive(Clone)]
+pub(super) struct Dragged {
+    pub(super) task_id: String,
+    pub(super) title: String,
+}
+
+impl Render for Dragged {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px_2()
+            .py_1()
+            .max_w(px(280.))
+            .truncate()
+            .rounded_sm()
+            .border_1()
+            .border_color(colours::ACCENT.hsla())
+            .bg(colours::BG_ELEVATED.hsla())
+            .child(text(self.title.clone()))
+    }
+}
+
+/// Where bands and their cards were last painted. A slot's entry has no task.
+#[derive(Default)]
+struct Geometry {
+    bands: Vec<(i64, Bounds<Pixels>)>,
+    cards: HashMap<i64, Vec<(Option<String>, Bounds<Pixels>)>>,
+}
+
+impl Geometry {
+    fn slots(&self) -> Vec<BandSlot> {
+        self.bands
+            .iter()
+            .map(|(key, bounds)| BandSlot {
+                key: *key,
+                top: bounds.top().into(),
+                bottom: bounds.bottom().into(),
+                cards: self
+                    .cards
+                    .get(key)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|(id, card)| Some((id.clone()?, card.center().y.into())))
+                    .collect(),
+            })
+            .collect()
+    }
+}
+
+#[derive(Default)]
+pub(super) struct PlanDrag {
+    geometry: Rc<RefCell<Geometry>>,
+    /// The dragged task and what it is over.
+    held: Option<(String, Option<DropTarget>)>,
+    write: AsyncAction,
+}
+
+impl PlanDrag {
+    pub(super) fn active(&self, cx: &App) -> bool {
+        self.held.is_some() && cx.has_active_drag()
+    }
+}
+
+/// The write a release on `target` makes, `None` where it is refused.
+fn verdict(model: &PlanModel, dragged: &str, target: Option<&DropTarget>) -> Option<SetPlanArgs> {
+    let rules: Vec<BandRule> = model
+        .bands
+        .iter()
+        .map(|b| BandRule {
+            key: b.key,
+            past: b.past,
+            day_off: b.day_off,
+        })
+        .collect();
+    let day_of: HashMap<String, i64> = model
+        .bands
+        .iter()
+        .flat_map(|b| b.cards.iter().map(|c| (c.task_id.clone(), b.key)))
+        .collect();
+    drop_args(&rules, &day_of, &model.plan, &model.today, dragged, target)
+}
+
+impl PlanView {
+    /// The slot to draw, while a release there would write.
+    pub(super) fn drop_slot(&self, model: &PlanModel, cx: &App) -> Option<DropTarget> {
+        let (dragged, target) = self.drag.held.as_ref().filter(|_| cx.has_active_drag())?;
+        verdict(model, dragged, target.as_ref())?;
+        target.clone()
+    }
+
+    pub(super) fn drag_over(&mut self, event: &DragMoveEvent<Dragged>, cx: &mut Context<Self>) {
+        let dragged = event.drag(cx).task_id.clone();
+        let position = event.event.position;
+        let target = event.bounds.contains(&position).then(|| {
+            let slots = self.drag.geometry.borrow().slots();
+            resolve_slot(&slots, position.y.into(), &dragged)
+        });
+        let held = Some((dragged, target.flatten()));
+        if self.drag.held != held {
+            self.drag.held = held;
+            cx.notify();
+        }
+    }
+
+    pub(super) fn drop_task(&mut self, dragged: &Dragged, cx: &mut Context<Self>) {
+        let Some((_, target)) = self.drag.held.take() else {
+            return;
+        };
+        let args = self
+            .model(cx)
+            .and_then(|model| verdict(&model, &dragged.task_id, target.as_ref()));
+        if let Some(args) = args {
+            self.write_plan(args, cx);
+        }
+        cx.notify();
+    }
+
+    fn write_plan(&mut self, args: SetPlanArgs, cx: &mut Context<Self>) {
+        let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
+        self.drag.write.run(
+            cx,
+            |this: &mut Self| &mut this.drag.write,
+            |_| async move { call.await },
+            |(), _, _| {},
+        );
+    }
+
+    /// Why the last plan write was refused, until dismissed.
+    pub(super) fn plan_error(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let error = self.drag.write.error()?.to_string();
+        let view = cx.entity();
+        let dismiss = action_button("ade-plan-error-dismiss")
+            .label(t(cx, common::ACTION_DISMISS_LABEL, &[]))
+            .variant(ButtonVariant::Link)
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.drag.write.reset();
+                    cx.notify();
+                });
+            });
+        let body = div()
+            .flex()
+            .flex_row()
+            .gap_2()
+            .mb_2()
+            .p_2()
+            .border_1()
+            .border_color(colours::ERROR.hsla())
+            .text_color(colours::ERROR.hsla())
+            .child(div().flex_1().child(text(error)))
+            .child(dismiss);
+        Some(mark("ade-plan-error", body).into_any_element())
+    }
+
+    pub(super) fn bands(
+        &mut self,
+        model: &PlanModel,
+        slot: Option<&DropTarget>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let geometry = self.drag.geometry.clone();
+        let keys: Vec<i64> = model.bands.iter().map(|b| b.key).collect();
+        let bands: Vec<_> = model
+            .bands
+            .iter()
+            .map(|band| self.band(band, slot, cx).into_any_element())
+            .collect();
+        div()
+            .flex()
+            .flex_col()
+            .on_children_prepainted(move |bounds, _, _| {
+                geometry.borrow_mut().bands = keys.iter().copied().zip(bounds).collect();
+            })
+            .children(bands)
+    }
+
+    /// A band's cards, with the drop slot where the dragged one would land.
+    pub(super) fn band_cards(
+        &self,
+        band: &BandModel,
+        slot: Option<&DropTarget>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let placeholder = || {
+            let body = div()
+                .h(px(32.))
+                .rounded_sm()
+                .border_1()
+                .border_dashed()
+                .border_color(colours::ACCENT.hsla());
+            mark("ade-drop-slot", body).into_any_element()
+        };
+        let mut ids = Vec::new();
+        let mut children = Vec::new();
+        for card in &band.cards {
+            if matches!(slot, Some(DropTarget::Card(id)) if *id == card.task_id) {
+                ids.push(None);
+                children.push(placeholder());
+            }
+            ids.push(Some(card.task_id.clone()));
+            children.push(self.card(card, cx).into_any_element());
+        }
+        if slot == Some(&DropTarget::Band(band.key)) {
+            ids.push(None);
+            children.push(placeholder());
+        }
+        let geometry = self.drag.geometry.clone();
+        let key = band.key;
+        let list = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .min_h(px(8.))
+            .on_children_prepainted(move |bounds, _, _| {
+                let cards = ids.iter().cloned().zip(bounds).collect();
+                geometry.borrow_mut().cards.insert(key, cards);
+            })
+            .children(children);
+        mark("ade-band-drop", list)
+    }
+}

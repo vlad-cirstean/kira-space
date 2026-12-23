@@ -16,7 +16,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, format, space};
-use kira_wire::adewire::{Board, ChangeRequest, HistoryEntry, Repo, Session};
+use kira_wire::adewire::{Board, ChangeRequest, HistoryEntry, Plan, Repo, Session};
 
 use super::row::{BranchLine, LineInput};
 use crate::text::{count, day_label, month_name};
@@ -58,6 +58,8 @@ pub(super) struct BandModel {
     pub(super) hours: String,
     pub(super) today: bool,
     pub(super) weekend: bool,
+    pub(super) past: bool,
+    pub(super) day_off: bool,
     pub(super) cards: Vec<Card>,
     pub(super) spans: Vec<SpanLine>,
     pub(super) history: Vec<HistoryLine>,
@@ -65,6 +67,9 @@ pub(super) struct BandModel {
 
 #[derive(Default)]
 pub(super) struct PlanModel {
+    /// The stored plan and today's date, what a dropped card is written against.
+    pub(super) plan: Plan,
+    pub(super) today: String,
     pub(super) bands: Vec<BandModel>,
     pub(super) hidden_count: usize,
     pub(super) can_collapse: bool,
@@ -279,6 +284,8 @@ impl Cards<'_> {
             hours: hours_text(band.hours, cx),
             today: band.today,
             weekend: band.weekend,
+            past: band.past,
+            day_off: band.day_off,
             cards: band
                 .task_ids
                 .iter()
@@ -347,6 +354,8 @@ impl PlanModel {
             live,
         };
         Self {
+            plan: inputs.board.plan.clone(),
+            today: today.clone(),
             bands: timeline.bands.iter().map(|b| cards.band(b, cx)).collect(),
             hidden_count: timeline.hidden_count,
             can_collapse: timeline.can_collapse,

@@ -1,20 +1,23 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
+mod drag;
 mod fold;
 mod model;
 mod row;
 
+use drag::{Dragged, PlanDrag};
 use fold::FoldToggle;
 
 use std::collections::{HashMap, HashSet};
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
-    div, px,
+    AppContext as _, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Window, WindowId, div, px,
 };
 use kira_ade_state::board::calendar::LATER;
+use kira_ade_state::board::drop::DropTarget;
 use kira_ade_state::board::needs::{WaitKind, WaitTone};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
@@ -78,6 +81,7 @@ pub(crate) struct PlanView {
     show_history: bool,
     scroll: ScrollHandle,
     refresh: AsyncAction,
+    drag: PlanDrag,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -104,6 +108,7 @@ impl PlanView {
             show_all: false,
             show_history: false,
             scroll: ScrollHandle::new(),
+            drag: PlanDrag::default(),
             refresh: AsyncAction::default(),
             _subscriptions: subscriptions,
         }
@@ -379,6 +384,13 @@ impl PlanView {
             .child(head)
             .children(rows)
             .children(fold);
+        let dragged = Dragged {
+            task_id: task_id.clone(),
+            title: card.title.clone(),
+        };
+        let body = body
+            .id(SharedString::from(format!("ade-card-{task_id}")))
+            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
         let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
         if selected {
             card_mark = card_mark.data("selected", "true").data("current", "true");
@@ -488,7 +500,12 @@ impl PlanView {
         mark("ade-card-head", head)
     }
 
-    fn band(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn band(
+        &self,
+        band: &BandModel,
+        slot: Option<&DropTarget>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let head = mark(
             "ade-band-head",
             div()
@@ -541,7 +558,7 @@ impl PlanView {
                 .data("task-id", item.task_id.clone())
             })
             .collect();
-        let cards: Vec<_> = band.cards.iter().map(|card| self.card(card, cx)).collect();
+        let cards = self.band_cards(band, slot, cx);
         let body = div()
             .flex()
             .flex_col()
@@ -550,7 +567,7 @@ impl PlanView {
             .child(head)
             .children(history)
             .children(spans)
-            .children(cards);
+            .child(cards);
         let key = if band.key == LATER {
             LATER.to_string()
         } else {
@@ -590,7 +607,8 @@ impl Render for PlanView {
         let content = div().flex().flex_col().size_full();
         let content = match (&model, error) {
             (Some(model), _) => {
-                let bands: Vec<_> = model.bands.iter().map(|band| self.band(band, cx)).collect();
+                let slot = self.drop_slot(model, cx);
+                let bands = self.bands(model, slot.as_ref(), cx);
                 content.child(self.toolbar(model, cx)).child(
                     div()
                         .id("ade-plan-scroll")
@@ -601,7 +619,8 @@ impl Render for PlanView {
                         .flex()
                         .flex_col()
                         .px_2()
-                        .children(bands)
+                        .children(self.plan_error(cx))
+                        .child(bands)
                         .child(self.footer(model, cx)),
                 )
             }
@@ -619,7 +638,14 @@ impl Render for PlanView {
                     .child(text(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))),
             ),
         };
-        mark("ade-plan", content).scroll(&self.scroll)
+        let content = content
+            .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
+            .on_drop(cx.listener(|this, dragged, _, cx| this.drop_task(dragged, cx)));
+        let mut plan = mark("ade-plan", content).scroll(&self.scroll);
+        if self.drag.active(cx) {
+            plan = plan.data("dragging", "true");
+        }
+        plan
     }
 }
 

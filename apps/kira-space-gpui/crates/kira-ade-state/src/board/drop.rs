@@ -88,6 +88,41 @@ pub fn drop_args(
     }
 }
 
+/// One band as laid out: its vertical span and the middle of each of its cards, top to bottom.
+#[derive(Clone, Debug)]
+pub struct BandSlot {
+    pub key: i64,
+    pub top: f32,
+    pub bottom: f32,
+    pub cards: Vec<(String, f32)>,
+}
+
+/// The slot under `y`: in the nearest band, before the first other card whose middle is below it,
+/// else at the band's end. `None` where the dragged card already sits.
+pub fn resolve_slot(bands: &[BandSlot], y: f32, dragged: &str) -> Option<DropTarget> {
+    let distance = |band: &BandSlot| (band.top - y).max(y - band.bottom).max(0.0);
+    let band = bands
+        .iter()
+        .min_by(|a, b| distance(a).total_cmp(&distance(b)))?;
+    let cards = &band.cards;
+    let at = cards
+        .iter()
+        .position(|(id, middle)| id != dragged && *middle > y);
+    if let Some(own) = cards.iter().position(|(id, _)| id == dragged) {
+        let unmoved = match at {
+            Some(at) => at == own + 1,
+            None => own + 1 == cards.len(),
+        };
+        if unmoved {
+            return None;
+        }
+    }
+    Some(match at {
+        Some(at) => DropTarget::Card(cards[at].0.clone()),
+        None => DropTarget::Band(band.key),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
