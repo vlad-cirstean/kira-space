@@ -35,6 +35,16 @@ impl<T: 'static> Hydrated<T> {
         self.live.read(cx)
     }
 
+    /// Takes a state a call answered with, as a push would.
+    pub fn set(&self, value: T, cx: &mut App) {
+        self.live.update(cx, |live, cx| {
+            live.value = Some(value);
+            live.error = None;
+            live.pushed = true;
+            cx.notify();
+        });
+    }
+
     /// Ends with the first value, or with the first failure. For a boot step that must not wait
     /// out a refused call.
     pub fn ready(&self, cx: &mut App) -> Task<Result<(), CallError>> {

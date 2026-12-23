@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, Window, WindowBounds, WindowOptions,
-    div, point, px, size,
+    ParentElement as _, Render, Styled as _, Subscription, TitlebarOptions, Window, WindowBounds,
+    WindowOptions, div, point, px, size,
 };
 use gpui_component::Root;
 use kira_backend::Backend;
@@ -137,6 +137,12 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: bounds.map(WindowBounds::Windowed),
+            // The app draws the title bar; the system keeps its window controls over it.
+            titlebar: Some(TitlebarOptions {
+                title: Some(PRODUCT.into()),
+                appears_transparent: true,
+                traffic_light_position: None,
+            }),
             ..WindowOptions::default()
         },
         move |window, cx| {

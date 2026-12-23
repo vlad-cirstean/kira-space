@@ -5,6 +5,7 @@
 //! tokens.
 //! The press seam is `press::pressable`.
 
+use gpui::Toggled;
 use gpui::{
     App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
@@ -146,6 +147,7 @@ impl Look {
 pub struct ActionButton {
     testid: SharedString,
     label: Option<SharedString>,
+    name: Option<SharedString>,
     icon: Option<SharedString>,
     variant: ButtonVariant,
     size: ButtonSize,
@@ -167,6 +169,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
     ActionButton {
         testid: testid.into(),
         label: None,
+        name: None,
         icon: None,
         variant: ButtonVariant::default(),
         size: ButtonSize::default(),
@@ -188,6 +191,13 @@ impl ActionButton {
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// The accessible name of a button that draws only its icon.
+    #[must_use]
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
@@ -448,7 +458,10 @@ impl RenderOnce for ActionButton {
         let widget = Widget {
             disabled,
             role: Some(gpui::Role::Button),
-            label,
+            label: self.name.or(label),
+            checked: self
+                .pressed
+                .map(|on| if on { Toggled::True } else { Toggled::False }),
             ..Widget::default()
         };
         let mut tip = None;

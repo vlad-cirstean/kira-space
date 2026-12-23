@@ -14,14 +14,23 @@ mod settings;
 
 pub use settings::settings_dialog;
 
+use std::rc::Rc;
+
 use gpui::{AnyView, App, AppContext as _, Window};
-use kira_core::slices::{SettingsPane, Slice, SliceWindow};
+use kira_core::slices::{SettingsPane, Slice, SliceWindow, ViewFactory};
 
 pub struct ShellSlice;
 
 impl Slice for ShellSlice {
     fn name(&self) -> &'static str {
         "shell"
+    }
+
+    fn title_bar(&self) -> Option<ViewFactory> {
+        Some(Rc::new(|win, window, cx| {
+            let win = win.clone();
+            cx.new(|cx| window::TitleBar::new(&win, window, cx)).into()
+        }))
     }
 
     fn settings_panes(&self) -> Vec<SettingsPane> {

@@ -1,5 +1,5 @@
 {
-  "base": "9c685a7889b00b501b6d1a0d514c619c1ef5eed8",
+  "base": "2f753a0295bc479082a6d881bd78410669db21b5",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -1096,9 +1096,7 @@
     "module-state.spec.ts › Git: repo search survives a module round trip": 1,
     "module-state.spec.ts › Terminal tab: output scrolled up survives a module round trip": 1,
     "modules.spec.ts › a window boots into whatever mode windowsEnsure answers with, with no Git panel mounted alongside it": 1,
-    "modules.spec.ts › clicking a mode tab schedules exactly one debounced windowsSetMode, never a synchronous one (P22 D12/F20, shared)": 1,
     "modules.spec.ts › round trip: a repo's tabs hide behind Terminal, a Terminal-module tab opens and closes out of view in Git, and Agents shows no \"+\"": 1,
-    "modules.spec.ts › the title bar lists Agents, Runs, the Studio modules, then Git last": 1,
     "opened-file-edit.spec.ts › closing a tab with unsaved edits asks to discard": 1,
     "opened-file-edit.spec.ts › contract: a file changed on disk offers Refresh and Overwrite": 1,
     "opened-file-edit.spec.ts › contract: a held window close asks to discard, then closes": 1,
@@ -2323,15 +2321,10 @@
     "update-dialog.spec.ts › stepped update: offers the last patch of the next minor and names the newest": 1,
     "update-dialog.spec.ts › update available: the routed dialog shows, Later dismisses it, the item reopens it": 1,
     "window-chrome.spec.ts › a pushed kira:app:metrics sample renders CPU and memory, with App, Agents and Scripts in the tooltip": 1,
-    "window-chrome.spec.ts › kira:menu:openSettings opens the Settings dialog": 1,
     "window-chrome.spec.ts › kira:menu:tabClose closes the active tab": 1,
     "window-chrome.spec.ts › kira:menu:tabNext activates the next tab in the active workspace": 1,
     "window-chrome.spec.ts › kira:menu:toggleOperationsPanel toggles the operations dock": 1,
     "window-chrome.spec.ts › kira:menu:toggleProjectPanel toggles the project panel": 1,
-    "window-chrome.spec.ts › the date-format choice shows its real value on open (P117 S2)": 1,
-    "window-chrome.spec.ts › the keep-awake button is hidden when unsupported, shown and toggleable when supported": 1,
-    "window-chrome.spec.ts › the keep-awake button turns on from a pushed kira:keepAwake:changed event with no click": 1,
-    "window-chrome.spec.ts › the title bar has a New window button, rightmost of the action row, that calls WindowsService.OpenNew once per click": 1,
-    "window-chrome.spec.ts › the title bar shows Kira Space first, clear of the switcher and the actions": 1
+    "window-chrome.spec.ts › the date-format choice shows its real value on open (P117 S2)": 1
   }
 }
