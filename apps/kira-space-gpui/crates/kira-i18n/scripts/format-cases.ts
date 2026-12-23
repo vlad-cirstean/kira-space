@@ -127,7 +127,7 @@ async function main(): Promise<void> {
   }
   const sets: CaseSet[] = [];
   for (const locale of LOCALES) {
-    for (const zone of ZONES) sets.push(await spawnSet(locale, zone));
+    for (const zone of ZONES) sets.push(await childSet(locale, zone));
   }
   await Bun.write(OUT, `${JSON.stringify(sets, null, 2)}\n`);
   // The repo formatter owns the layout of JSON files.
@@ -135,7 +135,7 @@ async function main(): Promise<void> {
   if ((await format.exited) !== 0) throw new Error('format-cases: biome format failed');
 }
 
-export async function spawnSet(locale: string, zone: string): Promise<CaseSet> {
+export async function childSet(locale: string, zone: string): Promise<CaseSet> {
   const child = Bun.spawn(['bun', import.meta.path, '--child'], {
     env: { ...process.env, FORMAT_LOCALE: locale, TZ: zone },
     stdout: 'pipe',

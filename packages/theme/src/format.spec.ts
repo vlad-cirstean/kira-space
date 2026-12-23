@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   type CaseSet,
-  spawnSet,
+  childSet,
 } from '../../../apps/kira-space-gpui/crates/kira-i18n/scripts/format-cases';
 import cases from '../../../apps/kira-space-gpui/crates/kira-i18n/testdata/format-cases.json';
 import {
@@ -178,7 +178,7 @@ describe('formatRelative', () => {
 describe('format cases shared with kira-i18n', () => {
   for (const set of cases as CaseSet[]) {
     test(`${set.locale} in ${set.zone}`, async () => {
-      expect(await spawnSet(set.locale, set.zone)).toEqual(set);
+      expect(await childSet(set.locale, set.zone)).toEqual(set);
     });
   }
 });
