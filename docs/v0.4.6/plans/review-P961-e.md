@@ -24,3 +24,24 @@
 - `bun scripts/dedup/ratchet.ts` fails (`rs.prod` 885 against 30, `family.cache`, `family.debounce`).
   The entries naming `kira-ade` are matching `use` blocks; the other two families name no file of
   this stream.
+- Packet 3: on chapter/v0.4.6, tip stream/p961-e head. Slices: task and branch row menus with their
+  writes (force push, rename, estimate, archive), shell bar, capture, Later page, add popover with
+  notes editor and pasted link or issue, card session indicator and newest reply, repo chip hue,
+  branch row and pull request hover cards, archived finder. Tier: view (`kira-ade/src/plan*`) and
+  logic (`kira-ade-state/src/{task_sessions,board/tags}.rs`); git writes (force push, archive) high.
+  Web touched: sessions indicator states `data-sessions` (was `data-state`).
+- Specs: 76 of 230 E spec tests pass, 154 fail. Packet 2's "Not built" and "Gaps" lines are
+  superseded by the two below.
+- Not built, not blocked: rebase, change base, merge and start-agent dialog (`ade/v2/dialog`), row
+  fix menu items, `ade-branch-review` and `ade-rebase` row actions, send-to-agent in the at-risk
+  archive dialog; phone twin cases for every view since packet 1; history day bar and "current work";
+  plan drag auto-scroll, overdue and overflow buttons, day bars, stop-work confirm.
+- Waiting on wave 2 task panel: links strip, sessions, services, sandbox, task branch menu, archived
+  panel and Restore, main-tab last-said (87 of the failures name `ade-main-*` or `ade-panel*`).
+- Deviations: at-risk archive dialog cannot send to an agent; popovers are 288 px (web 480); notes
+  use the code editor in Markdown, without the web's rich toolbar, with their own placeholder;
+  `painted()` of 4096 zeros covers the editor's sizing run; `{agent}` is passed by hand until the
+  shell calls `set_message_defaults`; finder shows the archive date without the time; branch tip
+  name has no repo hue; the tip keeps a local key-value list (kira-ui's takes strings only).
+- `bun scripts/dedup/ratchet.ts` still fails on the chapter total (`rs.prod` 287 against 30); no
+  entry names `kira-ade` or `kira-ade-state`.
