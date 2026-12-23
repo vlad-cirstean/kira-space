@@ -201,6 +201,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn typed_order_by_names_only_whole_known_columns() {
+        let columns = ["id", "Created At", "a", "b"];
+        let named = |text: &str| -> Vec<(String, String)> {
+            let terms = text_sort_terms(text, &columns);
+            terms.into_iter().map(|t| (t.column, t.direction)).collect()
+        };
+        let want = [
+            ("id", "desc"),
+            ("Created At", "asc"),
+            ("a", "asc"),
+            ("b", "asc"),
+        ];
+        let want = want.map(|(c, d)| (c.to_owned(), d.to_owned()));
+        assert_eq!(named(r#"id desc, "Created At" ASC, `a`, b"#), want);
+        assert!(named("idx desc").is_empty());
+    }
+
+    #[test]
     fn only_the_current_request_lands() {
         let mut state = PagedState::default();
         let first = state.begin();
