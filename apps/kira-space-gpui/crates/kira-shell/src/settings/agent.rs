@@ -10,19 +10,19 @@ use kira_core::log;
 use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
-use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Choice, SelectSize, field, form_select, form_switch};
+use kira_ui::forms::{Choice, SelectSize, field, form_select};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 
 use super::draft::merged;
-use super::{muted, reset_button};
+use super::reset_button;
+use super::rows::{SwitchRow, agent_names};
 use kira_ui::tokens::lengths;
 use kira_wire::agentsvc::{Entry, Info};
 use kira_wire::bridge::{AGENT_NOTIFY_SERVICE_SEND_TEST, AGENT_SERVICE_INFO, AGENT_SERVICE_LIST};
@@ -235,20 +235,6 @@ impl AgentPane {
         });
     }
 
-    /// The names a catalog message takes as `{agent}`, `{product}`, `{headless}` and `{command}`.
-    fn names(&self, cx: &App) -> [(&'static str, Arg); 4] {
-        let fallback = t(cx, common::ORIGIN_AGENT_LABEL, &[]);
-        let info = self.info.as_ref().and_then(|q| q.state(cx).data);
-        let name =
-            |pick: fn(&Info) -> &str| info.map_or_else(|| fallback.clone(), |i| pick(i).to_owned());
-        [
-            ("agent", name(|i| &i.label).into()),
-            ("product", name(|i| &i.product_label).into()),
-            ("headless", name(|i| &i.headless_label).into()),
-            ("command", name(|i| &i.command).into()),
-        ]
-    }
-
     fn row(
         &self,
         leaf: Leaf,
@@ -258,7 +244,7 @@ impl AgentPane {
     ) -> AnyElement {
         let on = (leaf.get)(current);
         let at_default = on == (leaf.get)(&default_settings().agent);
-        let params = self.names(cx);
+        let params = agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx);
         let label = t(cx, leaf.label, &params);
         let weak = cx.weak_entity();
         let change = {
@@ -275,33 +261,16 @@ impl AgentPane {
             })
             .ok();
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .child(text(label.clone()));
-        if let Some(description) = leaf.description {
-            body = body.child(muted(t(cx, description, &params)));
+        SwitchRow {
+            testid: leaf.testid,
+            reset_testid: format!("settings-reset-agent-{}", leaf.name),
+            label,
+            description: leaf.description.map(|d| t(cx, d, &params)),
+            on,
+            disabled,
+            at_default,
         }
-        div()
-            .flex()
-            .items_start()
-            .gap(px(lengths::S_3))
-            .child(
-                form_switch(leaf.testid, label)
-                    .checked(on)
-                    .disabled(disabled)
-                    .on_change(change),
-            )
-            .child(body)
-            .child(reset_button(
-                format!("settings-reset-agent-{}", leaf.name),
-                at_default,
-                cx,
-                reset,
-            ))
-            .into_any_element()
+        .render(cx, change, reset)
     }
 
     fn send_test(cx: &mut App) {

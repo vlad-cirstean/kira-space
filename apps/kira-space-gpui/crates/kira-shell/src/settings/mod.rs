@@ -2,10 +2,13 @@
 //! footer that saves the draft once.
 
 mod about;
+mod advanced;
 mod agent;
+mod appearance;
 mod cli_tools;
 mod draft;
 mod file_types;
+mod rows;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -36,6 +39,22 @@ use kira_wire::model::Settings;
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {
     vec![
+        SettingsPane {
+            section: "Appearance",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| appearance::AppearancePane::new(draft, window, cx))
+                    .into()
+            }),
+        },
+        SettingsPane {
+            section: "Advanced",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| advanced::AdvancedPane::new(draft, window, cx))
+                    .into()
+            }),
+        },
         SettingsPane {
             section: "CLI tools",
             order: 0,
@@ -181,6 +200,7 @@ impl SettingsView {
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
+        rows::FieldErrors::clear(&self.draft, cx);
         self.model.update(cx, |m, cx| m.close(cx));
     }
 
@@ -240,6 +260,7 @@ impl SettingsView {
 impl Render for SettingsView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let dirty = draft::pending(&self.draft.read(cx).patch, &self.base).is_some();
+        let invalid = rows::FieldErrors::any(&self.draft, cx);
         let status = match self.saving.error() {
             Some(error) => mark(
                 "settings-save-error",
@@ -290,7 +311,7 @@ impl Render for SettingsView {
                 .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
                 .variant(ButtonVariant::DialogPrimary)
                 .size(ButtonSize::KiraLg)
-                .disabled(self.saving.pending())
+                .disabled(self.saving.pending() || invalid)
                 .on_press(save),
         )
     }
