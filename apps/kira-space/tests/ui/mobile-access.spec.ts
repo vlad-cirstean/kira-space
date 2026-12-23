@@ -256,9 +256,13 @@ test('a pushed device list replaces the rendered one', async ({ relaunch }) => {
     control: [{ channel: IPC.mobileStatusGet, response: runningStatus }],
   });
   await openPane(window);
-  await expect(window.locator('[data-testid="mobile-devices-empty"]')).toBeVisible();
+  const empty = window.locator('[data-testid="mobile-devices-empty"]');
+  await empty.scrollIntoViewIfNeeded();
+  await expect(empty).toBeVisible();
   await emitWailsEvent(window, IPC.mobileDevices, [device]);
-  await expect(window.locator('[data-testid="mobile-device-row-dev-1"]')).toBeVisible();
+  const row = window.locator('[data-testid="mobile-device-row-dev-1"]');
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toBeVisible();
 });
 
 const { pending: request } = contract<{ pending: Record<string, unknown> & { requestId: string } }>(

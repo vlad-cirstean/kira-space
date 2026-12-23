@@ -1397,7 +1397,7 @@
     "apps/kira-space/tests/ui/hosts.spec.ts": "c9f50118df81c270590aa2f12904794bf5389279",
     "apps/kira-space/tests/ui/list-keyboard-git.spec.ts": "c8cf358d78f23a1bfaa11824fe142ca9642d1b92",
     "apps/kira-space/tests/ui/list-keyboard.spec.ts": "07443265cbfae38a5ee75cbc0633157bada1b1c2",
-    "apps/kira-space/tests/ui/mobile-access.spec.ts": "009e9a6ee481b075f311ea3f35d5758bce149440",
+    "apps/kira-space/tests/ui/mobile-access.spec.ts": "289581478f38c25dfa1519677ab9661a78036f2b",
     "apps/kira-space/tests/ui/module-actions.spec.ts": "c23ab52cf63760fb50a347dc9c9d06f851b7e88d",
     "apps/kira-space/tests/ui/module-state.spec.ts": "f034ecdfcb538efce837f1871b4066e8da7daf17",
     "apps/kira-space/tests/ui/modules.spec.ts": "04201c12c2008334b3268702829dc438a51a51ad",
@@ -2683,6 +2683,12 @@
       "old": "c1495df25cc117218fe2e12ec6cd9894be078811",
       "new": "14083a721da09e11e2d8919eb17a02db59df1f57",
       "reason": "drop an allow the lint set does not need"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/mobile-access.spec.ts",
+      "old": "009e9a6ee481b075f311ea3f35d5758bce149440",
+      "new": "289581478f38c25dfa1519677ab9661a78036f2b",
+      "reason": "scroll the off-screen devices empty state and pushed row into view: GPUI refuses a clipped row as visible"
     }
   ]
 }
