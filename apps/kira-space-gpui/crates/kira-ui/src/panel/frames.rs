@@ -1,0 +1,549 @@
+//! Panel, view bar, status bar, settings frame, workbench frame and find bar: layout pieces that
+//! take slots and plain data.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+};
+use gpui_component::status_bar::StatusBar as NativeStatusBar;
+
+use crate::mark::{mark, text};
+use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::tokens::{colours, lengths};
+
+/// A titled region: a heading row with action slots, then the body.
+#[derive(IntoElement)]
+pub struct Panel {
+    testid: SharedString,
+    title: SharedString,
+    actions: Vec<AnyElement>,
+    body: Option<AnyElement>,
+}
+
+pub fn panel(testid: impl Into<SharedString>, title: impl Into<SharedString>) -> Panel {
+    Panel {
+        testid: testid.into(),
+        title: title.into(),
+        actions: Vec::new(),
+        body: None,
+    }
+}
+
+impl Panel {
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn body(mut self, body: impl IntoElement) -> Self {
+        self.body = Some(body.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for Panel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let head = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_3))
+            .h(px(lengths::BAR_H))
+            .px(px(lengths::S_4))
+            .border_b_1()
+            .edge()
+            .child(
+                div()
+                    .flex_1()
+                    .truncated(Truncate::End)
+                    .text_scale(TextSize::Md)
+                    .child(mark(format!("{}-title", self.testid), text(self.title)).heading(2)),
+            )
+            .children(self.actions);
+        let mut frame = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .bg(colours::BG.hsla())
+            .child(head);
+        if let Some(body) = self.body {
+            frame = frame.child(div().flex_1().min_h_0().child(body));
+        }
+        mark(self.testid, frame)
+    }
+}
+
+/// The bar over a view: title, optional subtitle and action slots at the end.
+#[derive(IntoElement)]
+pub struct ViewBar {
+    testid: SharedString,
+    title: SharedString,
+    subtitle: Option<SharedString>,
+    actions: Vec<AnyElement>,
+}
+
+pub fn view_bar(testid: impl Into<SharedString>, title: impl Into<SharedString>) -> ViewBar {
+    ViewBar {
+        testid: testid.into(),
+        title: title.into(),
+        subtitle: None,
+        actions: Vec::new(),
+    }
+}
+
+impl ViewBar {
+    #[must_use]
+    pub fn subtitle(mut self, subtitle: impl Into<SharedString>) -> Self {
+        self.subtitle = Some(subtitle.into());
+        self
+    }
+
+    #[must_use]
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for ViewBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let mut bar = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_4))
+            .h(px(lengths::BAR_H))
+            .px(px(lengths::S_5))
+            .bg(colours::BG_CHROME.hsla())
+            .border_b_1()
+            .edge()
+            .child(
+                div()
+                    .truncated(Truncate::End)
+                    .text_scale(TextSize::Md)
+                    .child(mark(format!("{}-title", self.testid), text(self.title)).heading(1)),
+            );
+        if let Some(subtitle) = self.subtitle {
+            bar = bar.child(
+                div()
+                    .flex_1()
+                    .truncated(Truncate::End)
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(mark(format!("{}-subtitle", self.testid), text(subtitle))),
+            );
+        } else {
+            bar = bar.child(div().flex_1());
+        }
+        mark(self.testid, bar.children(self.actions))
+    }
+}
+
+/// The bar at the window's foot, over gpui-component's `StatusBar` regions.
+#[derive(IntoElement)]
+pub struct StatusBar {
+    testid: SharedString,
+    left: Vec<AnyElement>,
+    right: Vec<AnyElement>,
+}
+
+pub fn status_bar(testid: impl Into<SharedString>) -> StatusBar {
+    StatusBar {
+        testid: testid.into(),
+        left: Vec::new(),
+        right: Vec::new(),
+    }
+}
+
+impl StatusBar {
+    #[must_use]
+    pub fn left(mut self, item: impl IntoElement) -> Self {
+        self.left.push(item.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn right(mut self, item: impl IntoElement) -> Self {
+        self.right.push(item.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for StatusBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let mut bar = NativeStatusBar::new();
+        for item in self.left {
+            bar = bar.left(item);
+        }
+        for item in self.right {
+            bar = bar.right(item);
+        }
+        mark(
+            self.testid,
+            div()
+                .h(px(lengths::STATUSBAR_H))
+                .bg(colours::BG_CHROME.hsla())
+                .text_scale(TextSize::Xs)
+                .text_color(colours::FG_MUTED.hsla())
+                .child(bar),
+        )
+    }
+}
+
+/// One entry of the settings navigation.
+#[derive(Clone, Debug)]
+pub struct SettingsEntry {
+    pub id: SharedString,
+    pub label: SharedString,
+    pub depth: usize,
+}
+
+type OnEntry = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+
+/// Navigation column at the left, the selected section's content at the right.
+#[derive(IntoElement)]
+pub struct SettingsFrame {
+    testid: SharedString,
+    entries: Vec<SettingsEntry>,
+    selected: SharedString,
+    content: Option<AnyElement>,
+    on_select: Option<OnEntry>,
+}
+
+pub fn settings_frame(
+    testid: impl Into<SharedString>,
+    entries: Vec<SettingsEntry>,
+    selected: impl Into<SharedString>,
+) -> SettingsFrame {
+    SettingsFrame {
+        testid: testid.into(),
+        entries,
+        selected: selected.into(),
+        content: None,
+        on_select: None,
+    }
+}
+
+impl SettingsFrame {
+    #[must_use]
+    pub fn content(mut self, content: impl IntoElement) -> Self {
+        self.content = Some(content.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn on_select(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
+        self.on_select = Some(Rc::new(f));
+        self
+    }
+}
+
+impl RenderOnce for SettingsFrame {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let mut nav = div()
+            .flex()
+            .flex_col()
+            .w(px(lengths::ROW_HEIGHT * 8.0))
+            .flex_none()
+            .border_r_1()
+            .edge()
+            .py(px(lengths::S_3));
+        for entry in &self.entries {
+            let on = entry.id == self.selected;
+            let (id, on_select) = (entry.id.clone(), self.on_select.clone());
+            let mut item = div()
+                .id(ElementId::Name(format!("settings-{}", entry.id).into()))
+                .flex()
+                .items_center()
+                .h(px(lengths::ROW_HEIGHT))
+                .pl(px(lengths::S_5 + lengths::S_6 * entry.depth as f32))
+                .text_scale(TextSize::Md)
+                .text_color(if on {
+                    colours::FG.hsla()
+                } else {
+                    colours::FG_MUTED.hsla()
+                })
+                .child(text(entry.label.clone()))
+                .on_click(move |_, window, cx| {
+                    if let Some(f) = &on_select {
+                        f(&id, window, cx);
+                    }
+                });
+            if on {
+                item = item.bg(colours::SELECT.hsla());
+            }
+            nav = nav.child(
+                mark(format!("{}-nav", self.testid), item)
+                    .data("section", entry.id.clone())
+                    .depth(entry.depth)
+                    .selected(on),
+            );
+        }
+        let mut frame = div().flex().size_full().bg(colours::BG.hsla()).child(nav);
+        if let Some(content) = self.content {
+            frame = frame.child(div().flex_1().min_w_0().overflow_hidden().child(content));
+        }
+        mark(self.testid, frame)
+    }
+}
+
+/// The window's regions: title bar, sidebar, tab strip over the editor, bottom panel, status bar.
+#[derive(IntoElement)]
+pub struct WorkbenchFrame {
+    testid: SharedString,
+    title_bar: Option<AnyElement>,
+    sidebar: Option<AnyElement>,
+    tabs: Option<AnyElement>,
+    main: Option<AnyElement>,
+    bottom: Option<AnyElement>,
+    status: Option<AnyElement>,
+    sidebar_width: f32,
+}
+
+pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
+    WorkbenchFrame {
+        testid: testid.into(),
+        title_bar: None,
+        sidebar: None,
+        tabs: None,
+        main: None,
+        bottom: None,
+        status: None,
+        sidebar_width: 240.0,
+    }
+}
+
+impl WorkbenchFrame {
+    #[must_use]
+    pub fn title_bar(mut self, el: impl IntoElement) -> Self {
+        self.title_bar = Some(el.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn sidebar(mut self, el: impl IntoElement) -> Self {
+        self.sidebar = Some(el.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn tabs(mut self, el: impl IntoElement) -> Self {
+        self.tabs = Some(el.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn main(mut self, el: impl IntoElement) -> Self {
+        self.main = Some(el.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn bottom(mut self, el: impl IntoElement) -> Self {
+        self.bottom = Some(el.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn status(mut self, el: impl IntoElement) -> Self {
+        self.status = Some(el.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn sidebar_width(mut self, width: f32) -> Self {
+        self.sidebar_width = width;
+        self
+    }
+}
+
+impl RenderOnce for WorkbenchFrame {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = self.testid;
+        let mut centre = div().flex().flex_col().flex_1().min_w_0().min_h_0();
+        if let Some(tabs) = self.tabs {
+            centre = centre.child(tabs);
+        }
+        if let Some(main) = self.main {
+            centre = centre.child(div().flex_1().min_h_0().child(main));
+        }
+        if let Some(bottom) = self.bottom {
+            centre = centre.child(
+                div()
+                    .h(px(lengths::ROW_HEIGHT * 8.0))
+                    .flex_none()
+                    .border_t_1()
+                    .edge()
+                    .child(mark(format!("{id}-bottom"), bottom)),
+            );
+        }
+        let mut row = div().flex().flex_1().min_h_0();
+        if let Some(sidebar) = self.sidebar {
+            row = row.child(
+                div()
+                    .w(px(self.sidebar_width))
+                    .flex_none()
+                    .border_r_1()
+                    .edge()
+                    .child(mark(format!("{id}-sidebar"), sidebar)),
+            );
+        }
+        let mut frame = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .bg(colours::BG.hsla())
+            .text_color(colours::FG.hsla());
+        if let Some(bar) = self.title_bar {
+            frame = frame.child(div().h(px(lengths::TITLEBAR_H)).flex_none().child(bar));
+        }
+        frame = frame.child(row.child(centre));
+        if let Some(status) = self.status {
+            frame = frame.child(status);
+        }
+        mark(id, frame)
+    }
+}
+
+type OnText = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// Search bar over an editor or log: the query input, a match counter, previous, next and close.
+#[derive(IntoElement)]
+pub struct FindBar {
+    testid: SharedString,
+    input: gpui::Entity<gpui_component::input::InputState>,
+    counter: SharedString,
+    previous: SharedString,
+    next: SharedString,
+    close: SharedString,
+    on_next: Option<OnText>,
+    on_previous: Option<OnText>,
+    on_close: Option<OnText>,
+}
+
+/// The input state is the caller's, so it can read the query and set focus on open.
+pub fn find_bar(
+    testid: impl Into<SharedString>,
+    input: &gpui::Entity<gpui_component::input::InputState>,
+    counter: impl Into<SharedString>,
+) -> FindBar {
+    FindBar {
+        testid: testid.into(),
+        input: input.clone(),
+        counter: counter.into(),
+        previous: "Previous".into(),
+        next: "Next".into(),
+        close: "Close".into(),
+        on_next: None,
+        on_previous: None,
+        on_close: None,
+    }
+}
+
+impl FindBar {
+    /// Labels of the three buttons.
+    #[must_use]
+    pub fn labels(
+        mut self,
+        previous: impl Into<SharedString>,
+        next: impl Into<SharedString>,
+        close: impl Into<SharedString>,
+    ) -> Self {
+        self.previous = previous.into();
+        self.next = next.into();
+        self.close = close.into();
+        self
+    }
+
+    /// Enter in the input and the next button.
+    #[must_use]
+    pub fn on_next(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_next = Some(Rc::new(f));
+        self
+    }
+
+    /// Shift+Enter in the input and the previous button.
+    #[must_use]
+    pub fn on_previous(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_previous = Some(Rc::new(f));
+        self
+    }
+
+    /// Escape and the close button.
+    #[must_use]
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Some(Rc::new(f));
+        self
+    }
+}
+
+impl RenderOnce for FindBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let call = |f: &Option<OnText>| {
+            let f = f.clone();
+            move |_: &gpui::ClickEvent, window: &mut Window, cx: &mut App| {
+                if let Some(f) = &f {
+                    f(window, cx);
+                }
+            }
+        };
+        let keys = {
+            let (next, previous, close) = (
+                self.on_next.clone(),
+                self.on_previous.clone(),
+                self.on_close.clone(),
+            );
+            move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
+                let handler = match (
+                    event.keystroke.key.as_str(),
+                    event.keystroke.modifiers.shift,
+                ) {
+                    ("enter", false) => &next,
+                    ("enter", true) => &previous,
+                    ("escape", _) => &close,
+                    _ => return,
+                };
+                if let Some(f) = handler {
+                    f(window, cx);
+                    cx.stop_propagation();
+                }
+            }
+        };
+        let id = self.testid.clone();
+        mark(
+            self.testid,
+            div()
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_3))
+                .h(px(lengths::BAR_H))
+                .px(px(lengths::S_4))
+                .bg(colours::BG_ELEVATED.hsla())
+                .capture_key_down(keys)
+                .child(div().flex_1().child(crate::widgets::text_input(
+                    format!("{id}-input"),
+                    &self.input,
+                )))
+                .child(
+                    div()
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(mark(format!("{id}-count"), text(self.counter))),
+                )
+                .child(
+                    crate::widgets::button(format!("{id}-previous"), self.previous)
+                        .on_click(call(&self.on_previous)),
+                )
+                .child(
+                    crate::widgets::button(format!("{id}-next"), self.next)
+                        .on_click(call(&self.on_next)),
+                )
+                .child(
+                    crate::widgets::button(format!("{id}-close"), self.close)
+                        .on_click(call(&self.on_close)),
+                ),
+        )
+    }
+}
