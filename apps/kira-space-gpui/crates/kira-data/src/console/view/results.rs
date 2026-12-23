@@ -1,0 +1,282 @@
+//! The result strip over one grid, and what the grid copies.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, relative,
+};
+use kira_core::announce::announce;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::view::overlays::OverlayRegistry;
+use kira_grid::{
+    RowSnapshot, Selection, disambiguate_names, rows_to_csv, rows_to_json, rows_to_tsv,
+};
+use kira_i18n::Arg;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::page::Page;
+use kira_studio::pending::{Pending, RowIndex};
+use kira_studio::view_op::Status;
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::{mark, text};
+
+use super::ConsoleView;
+use crate::grid::source::{Empty, Meta, PageSource, column_order};
+use crate::view::{say, say_with};
+
+fn item(id: &'static str, label: SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
+    let entry = Entry {
+        id: id.into(),
+        label,
+        ..Entry::default()
+    };
+    MenuItem::item(entry, run)
+}
+
+/// A menu entry that puts `text` on the clipboard and says `said`.
+fn copy(id: &'static str, label: Message, said: Message, value: String, cx: &App) -> MenuItem {
+    let said = say(said, cx);
+    item(id, say(label, cx), move |cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
+        announce(said.clone(), cx);
+    })
+}
+
+impl ConsoleView {
+    /// Points the grid at the result the strip shows.
+    pub(super) fn show_active(&mut self, cx: &mut Context<Self>) {
+        let page = self.run.results.active().map(|r| &r.page);
+        let Some(Page::Tabular(page)) = page else {
+            self.grid
+                .update(cx, |grid, cx| grid.set_source(Rc::new(Empty), cx));
+            cx.notify();
+            return;
+        };
+        let order = column_order(page, &[]);
+        let rows = Rc::new(RowIndex::new(Rc::new(page.clone()), None));
+        let empty = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
+        let source = Rc::new(PageSource::new(
+            rows,
+            order,
+            Pending::default(),
+            Meta::default(),
+            empty,
+        ));
+        self.grid.update(cx, |grid, cx| grid.set_source(source, cx));
+        cx.notify();
+    }
+
+    fn chip(&self, at: usize, seq: u64, shown: bool, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.entity();
+        let select = view.clone();
+        let label = say_with(
+            studio::CONSOLE_RESULT_TAB_LABEL,
+            &[("n", Arg::from(at as i64 + 1))],
+            cx,
+        );
+        let close = action_button("console-result-close")
+            .icon("close")
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |_, cx| {
+                view.update(cx, |view, cx| {
+                    view.run.results.close(seq);
+                    view.show_active(cx);
+                });
+            });
+        let name = div()
+            .id(("console-result", seq))
+            .child(text(label))
+            .on_click(move |_, _, cx| {
+                select.update(cx, |view, cx| {
+                    view.run.results.select(seq);
+                    view.show_active(cx);
+                });
+            });
+        let chip = div().flex().items_center().gap_1().child(name).child(close);
+        let chip = mark("console-result-tab", chip).data("data-active", shown.to_string());
+        let chip = if shown {
+            chip.data("class", "is-active")
+        } else {
+            chip
+        };
+        div()
+            .id(("console-result-chip", seq))
+            .child(chip)
+            .into_any_element()
+    }
+
+    pub(super) fn results(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let active = self.run.results.active().map(|r| r.seq);
+        let items: Vec<u64> = self.run.results.items().iter().map(|r| r.seq).collect();
+        let mut strip = div().flex().items_center().gap_1().px_2();
+        for (at, &seq) in items.iter().enumerate() {
+            strip = strip.child(self.chip(at, seq, Some(seq) == active, cx));
+        }
+        let status = match self.run.status() {
+            Status::Loading => Some(say(common::STATE_RUNNING_STATUS, cx).to_string()),
+            Status::Cancelled => Some(say(common::CANCELLED_STATUS, cx).to_string()),
+            Status::Idle => Some(say_with(
+                studio::CONSOLE_STATUS_RESULTS_STATUS,
+                &[("count", Arg::from(items.len() as i64))],
+                cx,
+            )),
+            Status::Error => None,
+        };
+        if let Some(status) = status {
+            strip = strip.child(mark("console-status", div().ml_auto().child(text(status))));
+        }
+        let truncated = match self.run.results.active().map(|r| &r.page) {
+            Some(Page::Tabular(page)) if page.position.truncated => Some(page.row_count),
+            _ => None,
+        };
+        let truncated = truncated.map(|count| {
+            let body = say_with(
+                studio::CONSOLE_RESULT_TRUNCATED_BODY,
+                &[("count", Arg::from(count as i64))],
+                cx,
+            );
+            let strip = alert(AlertVariant::Warn).strip(true).child(text(body));
+            mark("console-result-truncated", strip)
+        });
+        let grid = div().flex_1().min_h_0().child(self.grid.clone());
+        let panel = div()
+            .h(relative(0.6))
+            .flex()
+            .flex_col()
+            .min_h_0()
+            .child(mark("console-result-strip", strip))
+            .children(truncated)
+            .child(mark("console-result-grid", grid));
+        mark("console-results", panel).into_any_element()
+    }
+
+    fn snapshots(&self, rows: &[u64], columns: &[usize], cx: &App) -> Vec<RowSnapshot> {
+        let source = self.grid.read(cx).source().clone();
+        let names: Vec<&str> = columns
+            .iter()
+            .filter_map(|&c| Some(source.columns().get(c)?.key.as_ref()))
+            .collect();
+        let names = disambiguate_names(&names);
+        let page = match self.run.results.active().map(|r| &r.page) {
+            Some(Page::Tabular(page)) => page,
+            _ => return Vec::new(),
+        };
+        rows.iter()
+            .filter_map(|&row| usize::try_from(row).ok())
+            .map(|row| {
+                let mut snapshot = RowSnapshot {
+                    columns: names.clone(),
+                    ..RowSnapshot::default()
+                };
+                for (&column, name) in columns.iter().zip(&names) {
+                    let chunk = page.chunks.get(column);
+                    let value = chunk
+                        .filter(|c| row < page.row_count && !c.is_null(row))
+                        .map(|c| c.text(row).into_owned());
+                    if chunk.is_some_and(|c| row < page.row_count && c.is_truncated(row)) {
+                        snapshot.truncated.insert(name.clone());
+                    }
+                    if chunk.is_some_and(|c| row < page.row_count && c.is_binary(row)) {
+                        snapshot.binary.insert(name.clone());
+                    }
+                    snapshot.values.push(value);
+                }
+                snapshot
+            })
+            .collect()
+    }
+
+    /// The web's menus by what is selected: one cell, a range, or whole rows.
+    pub(super) fn cell_menu(
+        &mut self,
+        row: u64,
+        column: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let grid = self.grid.read(cx);
+        let selection = grid.selection().clone();
+        let count = grid.source().columns().len();
+        let rows = selection.rows(grid.source().row_count());
+        let columns = selection.columns(count);
+        let single = rows.len() <= 1 && columns.len() <= 1;
+        let (rows, columns) = if single {
+            (vec![row], vec![column])
+        } else {
+            (rows, columns)
+        };
+        let picked = self.snapshots(&rows, &columns, cx);
+        let items = if matches!(selection, Selection::Rows { .. }) {
+            vec![
+                copy(
+                    "copy-rows-tsv",
+                    studio::COPY_FORMAT_TSV_LABEL,
+                    studio::COPY_TSV_ANNOUNCE,
+                    rows_to_tsv(&picked),
+                    cx,
+                ),
+                copy(
+                    "copy-as-csv",
+                    studio::COPY_AS_CSV_LABEL,
+                    studio::COPY_CSV_ANNOUNCE,
+                    rows_to_csv(&picked),
+                    cx,
+                ),
+                copy(
+                    "copy-as-json",
+                    common::ACTION_COPY_AS_JSON_LABEL,
+                    common::COPY_COPIED_JSON_ANNOUNCE,
+                    rows_to_json(&picked),
+                    cx,
+                ),
+            ]
+        } else {
+            let tsv = rows_to_tsv(&picked);
+            let mut items = vec![copy(
+                "copy",
+                common::ACTION_COPY_LABEL,
+                if single {
+                    studio::COPY_CELL_ANNOUNCE
+                } else {
+                    studio::COPY_SELECTION_ANNOUNCE
+                },
+                tsv.clone(),
+                cx,
+            )];
+            if single {
+                let header = picked.first().map(|r| r.columns.join("\t"));
+                items.push(copy(
+                    "copy-with-header",
+                    studio::COPY_WITH_HEADER_LABEL,
+                    studio::COPY_WITH_HEADER_ANNOUNCE,
+                    format!("{}\n{tsv}", header.unwrap_or_default()),
+                    cx,
+                ));
+            } else {
+                items.push(copy(
+                    "copy-as-csv",
+                    studio::COPY_AS_CSV_LABEL,
+                    studio::COPY_CSV_ANNOUNCE,
+                    rows_to_csv(&picked),
+                    cx,
+                ));
+            }
+            items.push(copy(
+                "copy-as-json",
+                common::ACTION_COPY_AS_JSON_LABEL,
+                common::COPY_COPIED_JSON_ANNOUNCE,
+                rows_to_json(&picked),
+                cx,
+            ));
+            items
+        };
+        if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
+            overlays
+                .menu
+                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
+        }
+    }
+}

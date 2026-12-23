@@ -33,7 +33,7 @@ impl Slice for DataSlice {
     }
 
     fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
-        vec![Rc::new(grid::DataKind)]
+        vec![Rc::new(grid::DataKind), Rc::new(console::ConsoleKind)]
     }
 
     fn register_commands(
@@ -57,12 +57,18 @@ impl Slice for DataSlice {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        if tab.kind != grid::KIND {
-            return None;
-        }
         let id = window.window_handle().window_id();
         let tabs = cx.try_global::<Windows>()?.0.get(&id)?.clone();
-        let view = cx.new(|cx| grid::DataView::new(tab, tabs, window, cx));
-        Some(view.into())
+        match tab.kind.as_str() {
+            grid::KIND => Some(
+                cx.new(|cx| grid::DataView::new(tab, tabs, window, cx))
+                    .into(),
+            ),
+            console::KIND => Some(
+                cx.new(|cx| console::ConsoleView::new(tab, tabs, window, cx))
+                    .into(),
+            ),
+            _ => None,
+        }
     }
 }
