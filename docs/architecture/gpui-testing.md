@@ -65,7 +65,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `cmd` | Fields | `result` |
 |---|---|---|
 | `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey` | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
-| `close` | | `{ "leaks": [string], "open": [call id] }` |
+| `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
 | `wheel` | `x`, `y`, `dx`, `dy` (DOM sign: positive scrolls right and down), `modifiers?` | none |
 | `hit` | `node` (tree `n`), `x`, `y` | `{ "hit": bool, "top": n or null }`: whether that mark's hitbox is hovered at the point, else what covers it |
@@ -111,14 +111,15 @@ checked, text, colour and disabled come from the drawn element.
   reaches Playwright's timeout or no timer is pending. Then it fails once, with the tree excerpt.
 - A call no mock answers fails the test at teardown.
 - `toBeVisible` needs a non-empty box with a non-empty `clip`: an element scrolled out of sight is not visible here,
-  though Playwright accepts it. Actions scroll into view first.
+  though Playwright accepts it. Actions scroll into view first, and an element still clipped is refused (`clipped`).
+- A call id never repeats in one host process.
 
 ## Converting and locking specs
 
 - `bun scripts/spec-conversion/codemod.ts [--dry] (--all | <file>...)` rewrites types, waits, part selectors,
   focus polls and browser reads. It changes how a value is read, never what is claimed. It prints `residue` (hand
   work) and `web-only` (tests that need a fate) lines. Every `'REASON?'` it writes needs a real reason.
-- A spec takes `test`, `expect`, `part`, `style`, `scroll`, `clipboard`, `settle`, `report` and the `Ui*` types from
+- A spec takes `test`, `expect`, `part`, `style`, `scroll`, `clipboard`, `settle` and the `Ui*` types from
   its `tests/ui/fixtures` import, not from the driver modules: one import line, or `lint:dup` counts the same block in
   every spec. The codemod folds them there. Support files and scenarios import the driver modules.
 - `bun scripts/spec-conversion/compare.ts <base> [file...]` fails on a claim that is lost or changed against
@@ -151,7 +152,7 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | Spec writes | On GPUI |
 |---|---|
 | `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS`, or tag `@web` |
-| `toHaveCSS`, `style` | `color`, `background-color`, `border-*-color`, `width`, `height`. Another property throws |
+| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `width`, `height`. Another property, a border side included, throws |
 | Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
 | `focus`, `press` on a locator | Clicks first when it is not focused |
 | `blur`, `selectOption` | Throws |
@@ -165,7 +166,14 @@ other assertion in both directions, as in Playwright. `expect.poll` and `toPass`
 ### Teardown
 
 A call with no mock, an app error, text no mark records and a host leak each fail the test. A spec that means one
-drains it first: `report(page)` from `driver/web.ts`.
+drains it first: `report(page)` from `driver/web.ts`. Spec fixtures do not export it: only a driver case
+reads it.
+
+### Comparing drivers
+
+`bun scripts/checks/traceCompare.ts <web trace dir> <gpui trace dir>` reads the two `KIRA_UI_TRACE` directories and
+fails on a test whose channels or arguments differ. A blank run (`--blank`) ends with
+`scripts/checks/blankReport.ts`, which lists the tests that passed against an empty screen.
 
 ### Pending tests
 
