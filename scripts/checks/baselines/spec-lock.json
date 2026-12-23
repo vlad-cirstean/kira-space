@@ -1226,7 +1226,7 @@
     "apps/kira-space/tests/contract/terminal.json": "a22cbb43af615dae5eaa06c3967b065d614acb10",
     "apps/kira-space/tests/contract/unsaved-close.json": "78532d503b81d9673306e1478d9834e3db2f3100",
     "apps/kira-space/tests/support/appConstants.ts": "057ce12e9b7e9c222b6cbfc0b315141a64efa227",
-    "apps/kira-space/tests/support/encodeFrame.ts": "929d0eb40fcdf411634360a8fc65215710aad569",
+    "apps/kira-space/tests/support/encodeFrame.ts": "4b01e05d964320758bc60d1ed9f3777c236b07ea",
     "apps/kira-space/tests/support/seeds/md5Rows.ts": "48b0a5e94d4776fdae753735617b7419e2e5993e",
     "apps/kira-space/tests/support/stepsText.ts": "1e51b73e8379313d292c993ca807d13071448f23",
     "apps/kira-space/tests/support/taskAgentState.ts": "d9eafdfb3162ab00d44c992be08317f43448a4d3",
@@ -2461,6 +2461,12 @@
       "old": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
       "new": "9532a36a7fff578df60739bd417fa6361722b15f",
       "reason": "the two-tab window specs mock the terminal calls their terminal tabs make"
+      },
+      {
+      "path": "apps/kira-space/tests/support/encodeFrame.ts",
+      "old": "929d0eb40fcdf411634360a8fc65215710aad569",
+      "new": "4b01e05d964320758bc60d1ed9f3777c236b07ea",
+      "reason": "the mock page position writes no offset for an absent token: the GPUI frame verifier rejects it"
     }
   ]
 }

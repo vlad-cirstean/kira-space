@@ -150,16 +150,16 @@ function encodeColumnDescriptor(b: flatbuffers.Builder, c: ColumnDescriptor): fl
 function encodePagePosition(b: flatbuffers.Builder, p: PagePosition): flatbuffers.Offset {
   const nextTokenOff = p.nextToken !== null ? b.createString(p.nextToken) : 0;
   const prevTokenOff = p.prevToken !== null ? b.createString(p.prevToken) : 0;
-  return wire.PagePosition.createPagePosition(
-    b,
-    p.offset,
-    p.pageSize,
-    p.hasMore,
-    nextTokenOff,
-    prevTokenOff,
-    encodeStrategy(p.strategy),
-    p.truncated ?? false,
-  );
+  // Not createPagePosition: under forceDefaults an absent token would be written as a null offset.
+  wire.PagePosition.startPagePosition(b);
+  wire.PagePosition.addOffset(b, p.offset);
+  wire.PagePosition.addPageSize(b, p.pageSize);
+  wire.PagePosition.addHasMore(b, p.hasMore);
+  if (nextTokenOff) wire.PagePosition.addNextToken(b, nextTokenOff);
+  if (prevTokenOff) wire.PagePosition.addPrevToken(b, prevTokenOff);
+  wire.PagePosition.addStrategy(b, encodeStrategy(p.strategy));
+  wire.PagePosition.addTruncated(b, p.truncated ?? false);
+  return wire.PagePosition.endPagePosition(b);
 }
 
 function encodeTabularPage(b: flatbuffers.Builder, p: TabularPage): flatbuffers.Offset {
