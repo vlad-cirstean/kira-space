@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement,
+    AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, div, relative,
 };
@@ -23,6 +23,7 @@ use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::{mark, text};
 
 use super::ConsoleView;
+use crate::console::run::Results;
 use crate::grid::source::{Empty, Meta, PageSource, column_order};
 use crate::view::{say, say_with};
 
@@ -68,6 +69,55 @@ impl ConsoleView {
         cx.notify();
     }
 
+    fn close_results(&mut self, close: impl FnOnce(&mut Results<Page>), cx: &mut Context<Self>) {
+        close(&mut self.run.results);
+        self.show_active(cx);
+    }
+
+    fn chip_menu(
+        &mut self,
+        seq: u64,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let items = self.run.results.items();
+        let alone = items.len() < 2;
+        let last = items.last().is_some_and(|r| r.seq == seq);
+        let view = cx.entity();
+        let entry = |id: &'static str,
+                     label: Message,
+                     disabled: bool,
+                     close: fn(&mut Results<Page>, u64)| {
+            let view = view.clone();
+            let entry = Entry {
+                id: id.into(),
+                label: say(label, cx),
+                disabled,
+                ..Entry::default()
+            };
+            MenuItem::item(entry, move |cx| {
+                view.update(cx, |view, cx| view.close_results(|r| close(r, seq), cx));
+            })
+        };
+        let items = vec![
+            entry("close", common::ACTION_CLOSE_LABEL, false, Results::close),
+            entry(
+                "close-other-results",
+                common::ACTION_CLOSE_OTHERS_LABEL,
+                alone,
+                Results::close_others,
+            ),
+            entry(
+                "close-results-to-the-right",
+                common::ACTION_CLOSE_TO_THE_RIGHT_LABEL,
+                last,
+                Results::close_to_the_right,
+            ),
+        ];
+        open_menu(window, at, items, cx);
+    }
+
     fn chip(&self, at: usize, seq: u64, shown: bool, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let select = view.clone();
@@ -81,8 +131,7 @@ impl ConsoleView {
             .variant(ButtonVariant::Toolbar)
             .on_press(move |_, cx| {
                 view.update(cx, |view, cx| {
-                    view.run.results.close(seq);
-                    view.show_active(cx);
+                    view.close_results(|results| results.close(seq), cx);
                 });
             });
         let name = div()
@@ -101,8 +150,20 @@ impl ConsoleView {
         } else {
             chip
         };
+        let (middle, menu) = (cx.entity(), cx.entity());
         div()
             .id(("console-result-chip", seq))
+            .on_mouse_down(MouseButton::Middle, move |_, _, cx| {
+                middle.update(cx, |view, cx| {
+                    view.close_results(|results| results.close(seq), cx);
+                });
+            })
+            .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                cx.stop_propagation();
+                menu.update(cx, |view, cx| {
+                    view.chip_menu(seq, event.position, window, cx);
+                });
+            })
             .child(chip)
             .into_any_element()
     }
