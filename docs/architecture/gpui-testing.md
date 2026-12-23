@@ -116,18 +116,11 @@ checked, text, colour and disabled come from the drawn element.
   though Playwright accepts it. Actions scroll into view first, and an element still clipped is refused (`clipped`).
 - A call id never repeats in one host process, across contexts (`kira-backend`'s fake draws from one counter).
 
-## Converting and locking specs
+## Locking specs
 
-- `bun scripts/spec-conversion/codemod.ts [--dry] (--all | <file>...)` rewrites types, waits, part selectors,
-  focus polls and browser reads. It changes how a value is read, never what is claimed. It prints `residue` (hand
-  work) and `web-only` (tests that need a fate) lines. Every `'REASON?'` it writes needs a real reason.
 - A spec takes `test`, `expect`, `part`, `style`, `scroll`, `clipboard`, `settle` and the `Ui*` types from
   its `tests/ui/fixtures` import, not from the driver modules: one import line, or `lint:dup` counts the same block in
-  every spec. The codemod folds them there. Support files and scenarios import the driver modules.
-- `bun scripts/spec-conversion/compare.ts <base> [file...]` fails on a claim that is lost or changed against
-  `<base>`. A `note` line is for a reader to check. Run it on every converted file.
-- `bun scripts/spec-conversion/phoneGraph.ts <file>...` fails for a file the phone build bundles. A new test id or
-  a moved constant stays out of those.
+  every spec. Support files and scenarios import the driver modules.
 - check-conventions N28 (`scripts/checks/specNeutral.ts`) refuses browser access, class, tag and XPath selectors
   and `'REASON?'` in a spec. It has no allow list.
 - A test only a browser can run carries Playwright's `tag: '@web'`, never `@web` in its title. A spec takes web-only
@@ -182,6 +175,18 @@ fails on a test whose channels or arguments differ. A blank run (`--blank`) ends
 `scripts/checks/baselines/gpui-pending.json`, ratchet format: one metric per test, key
 `<file under tests/ui> › <describe titles> › <title>`. The config leaves them out;
 `KIRA_UI_PENDING=include` runs them, and so does a blank run.
+
+The first list (2,347 tests) came from one full GPUI run of the web specs (2,392 reached, 45 pass). A ratchet
+row has no reason field, so the reasons live here, by failure line of that run:
+
+| Count | Reason |
+|---|---|
+| 2,182 | `not built: app`: the spec opens the app view, which does not exist on GPUI yet. Includes `grid-copy-insert:60`, `grid-copy-menu:66` and `:181`, `grid-copy-truncated:52` (each opens `app` and fails at once) |
+| 99, 32, 22, 3 | `not built:` `ade-review-window`, `ade-files-window`, `opened-files-window`, `config-sync-window` |
+| 9 | `timezoneId and locale have no meaning on GPUI`: `cell-editor` and eight `proof-markdown` tests set them per test; they wait for the P960 clock and locale |
+
+A test leaves the list when it passes; `--full` after a run drops it. Driver time per test, 42 contract cases, one
+worker, fresh context each: median 87 ms, p90 133 ms, min 52 ms (P957: 87 to 128 ms).
 
 ### Driver contract
 

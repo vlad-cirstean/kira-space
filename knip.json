@@ -26,7 +26,6 @@
         "scripts/copy/*.ts",
         "scripts/dedup/*.ts",
         "scripts/checks/*.ts",
-        "scripts/spec-conversion/*.ts",
         // Manual, documented run (`scripts/demo-dbs/README.md`) — no package.json script wraps it.
         "scripts/demo-dbs/sqlite/seed.ts",
         "packages/db-fixtures/fixtures/*.ts",
