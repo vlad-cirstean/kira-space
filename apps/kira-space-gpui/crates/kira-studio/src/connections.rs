@@ -8,8 +8,9 @@ use kira_core::stores::Shared;
 use kira_query::{client, hub};
 use kira_wire::bridge::{
     CONNECTIONS_SERVICE_CONNECT, CONNECTIONS_SERVICE_DELETE, CONNECTIONS_SERVICE_DISCONNECT,
-    CONNECTIONS_SERVICE_DUPLICATE, CONNECTIONS_SERVICE_LIST, CONNECTIONS_SERVICE_SECRETS_STATUS,
-    CONNECTIONS_SERVICE_STATES, ConnectionsIdArgs, SecretStorageStatus,
+    CONNECTIONS_SERVICE_DUPLICATE, CONNECTIONS_SERVICE_LIST, CONNECTIONS_SERVICE_REORDER,
+    CONNECTIONS_SERVICE_SECRETS_STATUS, CONNECTIONS_SERVICE_STATES, ConnectionsIdArgs,
+    ConnectionsReorderArgs, SecretStorageStatus,
 };
 use kira_wire::channels::{CONNECTION_STATE, CONNECTIONS_CHANGED};
 use kira_wire::model::{ConnectionState, ConnectionSummary};
@@ -165,6 +166,28 @@ impl Connections {
             this.update(cx, |this, cx| this.upsert(created.clone(), cx))
                 .ok();
             Ok(created)
+        })
+    }
+
+    /// Saves a new order of every connection.
+    pub fn reorder(
+        &mut self,
+        ids: Vec<String>,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<(), CallError>> {
+        let call = client::call(
+            CONNECTIONS_SERVICE_REORDER,
+            (ConnectionsReorderArgs { ids },),
+            cx,
+        );
+        cx.spawn(async move |this, cx| {
+            let records = call.wait().await?;
+            this.update(cx, |this, cx| {
+                this.records = records;
+                cx.notify();
+            })
+            .ok();
+            Ok(())
         })
     }
 

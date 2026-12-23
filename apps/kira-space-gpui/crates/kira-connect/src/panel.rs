@@ -6,7 +6,7 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, TaskExt as _, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
@@ -17,6 +17,10 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::{self, Keep};
+use kira_query::hub;
+use kira_query::key::{Key, Prefix};
+use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::tree::{Tree, TreeRow};
 use kira_ui::controls::{
@@ -30,6 +34,9 @@ use kira_ui::panel::panel;
 use kira_ui::style::Density;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
+use kira_wire::channels::CONNECTION_CONFIG_CHANGED;
+use kira_wire::connfiles::View;
 
 use crate::dialogs::Dialogs;
 use crate::menu::{self, Ctx};
@@ -44,6 +51,8 @@ pub(crate) struct ProjectPanel {
     show_search: bool,
     debounce: Debounce<Self>,
     list: ListHandle,
+    /// Every connection file, for those that hold no connection.
+    files: Option<Query<View>>,
     rows: Rc<Vec<TreeRow>>,
     /// The row whose failure is shown whole, and where.
     error: Option<(String, Point<Pixels>)>,
@@ -65,7 +74,10 @@ impl ProjectPanel {
         let confirm =
             OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm);
         let search = cx.new(|cx| InputState::new(window, cx));
-        let subscriptions = vec![
+        let files = Key::new(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0])
+            .ok()
+            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let mut subscriptions = vec![
             cx.observe(&tree, |_, _, cx| cx.notify()),
             cx.observe(&connections, |_, _, cx| cx.notify()),
             cx.observe_in(&mode, window, |this, _, window, cx| {
@@ -79,7 +91,11 @@ impl ProjectPanel {
                     });
                 }
             }),
+            hub::subscribe(CONNECTION_CONFIG_CHANGED, cx, |_, cx| {
+                client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
+            }),
         ];
+        subscriptions.extend(files.as_ref().map(|q| q.observe(cx)));
         let mut panel = Self {
             ctx: Ctx {
                 tree,
@@ -93,6 +109,7 @@ impl ProjectPanel {
             show_search: false,
             debounce: Debounce::new(SEARCH_DEBOUNCE),
             list: ListHandle::new(),
+            files,
             rows: Rc::default(),
             error: None,
             new_chord: None,
@@ -118,6 +135,75 @@ impl ProjectPanel {
 
     fn row(&self, key: &str) -> Option<&TreeRow> {
         self.rows.iter().find(|r| r.key == key)
+    }
+
+    /// Moves the dragged connection before or after the connection of the row it landed on.
+    fn reorder(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
+        let (Some(dragged), Some(target)) = (self.rows.get(from), self.rows.get(to)) else {
+            return;
+        };
+        if dragged.kind != "connection" || !self.ctx.tree.read(cx).query().trim().is_empty() {
+            return;
+        }
+        let ids: Vec<String> = self
+            .ctx
+            .connections
+            .read(cx)
+            .records()
+            .iter()
+            .map(|r| r.id.clone())
+            .collect();
+        let Some(next) = moved(
+            &ids,
+            &dragged.connection_id,
+            &target.connection_id,
+            to > from,
+        ) else {
+            return;
+        };
+        let task = self.ctx.connections.update(cx, |c, cx| c.reorder(next, cx));
+        task.detach_and_log_err(cx);
+    }
+
+    fn broken_files(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let view = self.files.as_ref()?.state(cx).data?;
+        let broken: Vec<String> = view
+            .files
+            .iter()
+            .filter(|f| f.problem.is_some() && f.id.is_empty())
+            .map(|f| f.file.clone())
+            .collect();
+        if broken.is_empty() {
+            return None;
+        }
+        let rows = broken.into_iter().map(|file| {
+            let name = file.trim_end_matches(".yaml").to_owned();
+            let label = t(
+                cx,
+                studio::PROJECT_TREE_UNREADABLE_STATUS,
+                &[("name", name.into())],
+            );
+            let dialogs = self.ctx.dialogs.clone();
+            action_button(format!("tree-connection-broken-{file}"))
+                .label(label)
+                .icon("error")
+                .variant(ButtonVariant::Link)
+                .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_file(&file, cx)))
+                .into_any_element()
+        });
+        Some(
+            mark(
+                "tree-connection-broken",
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .p(px(lengths::S_1))
+                    .text_color(colours::ERROR.hsla())
+                    .children(rows.collect::<Vec<_>>()),
+            )
+            .into_any_element(),
+        )
     }
 
     /// The twisty, and Right and Left on a row.
@@ -322,8 +408,14 @@ impl ProjectPanel {
                 }
             }
         };
+        let reorder = weak.clone();
         let list = list
             .handle(&self.list)
+            .on_reorder(move |from, to, _, cx| {
+                reorder
+                    .update(cx, |this, cx| this.reorder(from, to, cx))
+                    .ok();
+            })
             .on_select(select)
             .on_open(open)
             .on_toggle(move |index, _, window, cx| toggle(index, window, cx))
@@ -424,6 +516,17 @@ fn show_menu(
     }
 }
 
+/// `ids` with `dragged` next to `target`, or `None` when that changes nothing.
+fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec<String>> {
+    if dragged == target {
+        return None;
+    }
+    let mut next: Vec<String> = ids.iter().filter(|id| *id != dragged).cloned().collect();
+    let at = next.iter().position(|id| id == target)? + usize::from(after);
+    next.insert(at, dragged.to_owned());
+    (next != ids).then_some(next)
+}
+
 impl Render for ProjectPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = self.ctx.connections.read(cx).records().is_empty();
@@ -469,6 +572,12 @@ impl Render for ProjectPanel {
                 .into_any_element()
         };
         let popover = self.popover(cx);
+        let body = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(div().flex_1().min_h_0().child(body))
+            .children(self.broken_files(cx));
         div()
             .size_full()
             .child(
