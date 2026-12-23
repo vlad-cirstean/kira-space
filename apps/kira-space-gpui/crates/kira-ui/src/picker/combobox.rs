@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
+    AnyElement, App, AppContext as _, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, RenderOnce,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
@@ -84,6 +84,8 @@ pub struct Combobox {
     on_select: Option<OnValue>,
     on_custom: Option<OnValue>,
     on_close: Option<OnClose>,
+    on_query: Option<OnValue>,
+    top: Option<AnyElement>,
 }
 
 /// A combobox over `options`. Its test id is the body's; rows are `<id>-option-<value>`, the search
@@ -112,6 +114,8 @@ pub fn combobox(
         on_select: None,
         on_custom: None,
         on_close: None,
+        on_query: None,
+        top: None,
     }
 }
 
@@ -175,6 +179,20 @@ impl Combobox {
         self
     }
 
+    /// Hears each change of the typed query.
+    #[must_use]
+    pub fn on_query(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
+        self.on_query = Some(Rc::new(f));
+        self
+    }
+
+    /// Drawn between the search and the list.
+    #[must_use]
+    pub fn top(mut self, element: impl IntoElement) -> Self {
+        self.top = Some(element.into_any_element());
+        self
+    }
+
     on_select_method!();
 
     /// Escape with no text typed.
@@ -227,6 +245,12 @@ impl RenderOnce for Combobox {
             let s = state.read(cx);
             (s.input.clone(), s.input.read(cx).value())
         };
+        if let Some(f) = self.on_query.clone()
+            && state.read(cx).query != query
+        {
+            let query = query.clone();
+            window.defer(cx, move |window, cx| f(&query, window, cx));
+        }
         let ranked = state.update(cx, |s, _| {
             if s.query != query {
                 s.query = query.clone();
@@ -431,6 +455,7 @@ impl RenderOnce for Combobox {
                     .p(px(lengths::S_3))
                     .child(form_input(format!("{}-search", self.testid), &input)),
             )
+            .children(self.top)
             .child(body);
         let status = |name: &str, text_: SharedString, tone: gpui::Hsla| {
             mark(
