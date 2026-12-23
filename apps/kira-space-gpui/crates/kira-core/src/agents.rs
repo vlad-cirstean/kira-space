@@ -219,12 +219,15 @@ impl AgentSessions {
         let hydrated = hydrate(AGENT_SESSIONS, TERMINAL_SERVICE_AGENT_SESSIONS, [], cx);
         let weak = cx.entity().downgrade();
         let observe = hydrated.observe(cx);
-        let prune = hub::subscribe(AGENT_SESSIONS, cx, {
-            let weak = weak.clone();
-            move |push, cx| {
-                if let Ok(event) = push.payload {
-                    weak.update(cx, |this, _| this.prune(&event.sessions)).ok();
-                }
+        // A pushed list and a refetched one both prune.
+        let prune = hydrated.on_change(cx, |this: &mut Self, cx| {
+            let listed = this
+                .sessions
+                .as_ref()
+                .and_then(|s| s.state(cx).value.as_ref())
+                .map(|e| e.sessions.clone());
+            if let Some(live) = listed {
+                this.prune(&live);
             }
         });
         let events = hub::subscribe(AGENT_EVENT, cx, move |push, cx| {

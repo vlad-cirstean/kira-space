@@ -190,7 +190,6 @@ impl OpLog {
     /// that finishes during the call is not lost.
     pub fn follow(&mut self, cx: &mut Context<Self>) {
         self.subscriptions.clear();
-        self.begin_hydrate();
         let weak = cx.entity().downgrade();
         let update = hub::subscribe(OP_UPDATE, cx, {
             let weak = weak.clone();
@@ -218,7 +217,17 @@ impl OpLog {
                 }
             }
         });
-        self.subscriptions = vec![update, batch];
+        // Dropped events can hide a finish: read the recent ops again.
+        let resync = hub::on_resync(cx, move |cx| {
+            weak.update(cx, |log, cx| log.load(cx)).ok();
+        });
+        self.subscriptions = vec![update, batch, resync];
+        self.load(cx);
+    }
+
+    /// Reads the recent ops, buffering what arrives meanwhile.
+    fn load(&mut self, cx: &mut Context<Self>) {
+        self.begin_hydrate();
         let call = client::call(
             OPS_SERVICE_RECENT,
             (OpsRecentArgs {
@@ -322,5 +331,50 @@ mod tests {
         assert_eq!(log.visible(|_| String::new()).len(), 2);
         log.status_filter = StatusFilter::Error;
         assert_eq!(log.visible(|_| String::new()).len(), 1);
+    }
+
+    #[gpui::test]
+    fn lost_events_mean_a_fresh_read_of_the_recent_ops(cx: &mut gpui::TestAppContext) {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use gpui::AppContext as _;
+        use kira_backend::Backend;
+        use kira_backend::fake::Fake;
+        use kira_wire::Channel;
+
+        let fake = Fake::new();
+        let reads = Arc::new(AtomicUsize::new(0));
+        let counted = reads.clone();
+        fake.on(OPS_SERVICE_RECENT, move |_: (OpsRecentArgs,)| {
+            // The first read sees the op running; the one after the loss sees it finished.
+            let status = if counted.fetch_add(1, Ordering::SeqCst) == 0 {
+                "running"
+            } else {
+                "ok"
+            };
+            Ok(vec![op("a", status, false)])
+        });
+        let backend: Arc<dyn Backend> = fake.clone();
+        let log = cx.update(|cx| {
+            client::install(backend, cx);
+            hub::install(fake.events(), cx);
+            cx.new(|cx| {
+                let mut log = OpLog::default();
+                log.follow(cx);
+                log
+            })
+        });
+        cx.run_until_parked();
+        assert_eq!(
+            log.read_with(cx, |l, _| l.records[0].status.clone()),
+            "running"
+        );
+        let noise: Channel<u8> = Channel::new("test:noise");
+        for _ in 0..5_000 {
+            assert!(fake.publish(noise, &1).is_ok());
+        }
+        cx.run_until_parked();
+        assert_eq!(log.read_with(cx, |l, _| l.records[0].status.clone()), "ok");
     }
 }

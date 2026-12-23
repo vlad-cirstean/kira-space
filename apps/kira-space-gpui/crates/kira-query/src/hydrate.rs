@@ -35,6 +35,44 @@ impl<T: 'static> Hydrated<T> {
         self.live.read(cx)
     }
 
+    /// Ends with the first value, or with the first failure. For a boot step that must not wait
+    /// out a refused call.
+    pub fn ready(&self, cx: &mut App) -> Task<Result<(), CallError>> {
+        let live = self.live.clone();
+        let (changed, wake) = async_channel::bounded(1);
+        let watch = cx.observe(&live, move |_, _| {
+            changed.try_send(()).ok();
+        });
+        cx.spawn(async move |cx| {
+            let _watch = watch;
+            loop {
+                let state = cx.update(|cx| {
+                    let state = live.read(cx);
+                    match (&state.value, &state.error) {
+                        (Some(_), _) => Some(Ok(())),
+                        (None, Some(error)) => Some(Err(error.clone())),
+                        (None, None) => None,
+                    }
+                });
+                if let Some(result) = state {
+                    return result;
+                }
+                if wake.recv().await.is_err() {
+                    return Ok(());
+                }
+            }
+        })
+    }
+
+    /// Calls `f` on every change, to act on what the view does not render.
+    pub fn on_change<V: 'static>(
+        &self,
+        cx: &mut Context<V>,
+        mut f: impl FnMut(&mut V, &mut Context<V>) + 'static,
+    ) -> Subscription {
+        cx.observe(&self.live, move |view, _, cx| f(view, cx))
+    }
+
     /// Renders `V` again on every change.
     pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
         cx.observe(&self.live, |_, _, cx| cx.notify())

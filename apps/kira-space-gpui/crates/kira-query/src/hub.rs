@@ -119,6 +119,27 @@ pub fn subscribe<T: DeserializeOwned + 'static>(
     })
 }
 
+/// Calls `handler` when events were dropped, so state that only events feed must be read again.
+pub fn on_resync(cx: &mut App, mut handler: impl FnMut(&mut App) + 'static) -> Subscription {
+    on_signal(cx, move |signal, cx| {
+        if matches!(signal, Signal::Resync) {
+            handler(cx);
+        }
+    })
+}
+
+/// Calls `handler` once the backend ended, with why.
+pub fn on_gone(
+    cx: &mut App,
+    mut handler: impl FnMut(&BackendGone, &mut App) + 'static,
+) -> Subscription {
+    on_signal(cx, move |signal, cx| {
+        if let Signal::Gone(gone) = signal {
+            handler(gone, cx);
+        }
+    })
+}
+
 pub(crate) fn on_signal(
     cx: &mut App,
     mut handler: impl FnMut(&Signal, &mut App) + 'static,

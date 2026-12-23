@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use gpui::TestAppContext;
 use kira_backend::fake::Fake;
-use kira_backend::message::Event;
+use kira_backend::message::{Event, WireError};
 use kira_backend::{Backend, CallError};
 use kira_wire::{Channel, Json, Method, channels};
 use serde_json::json;
@@ -460,6 +460,29 @@ fn a_gone_backend_shows_its_error_in_every_open_query(cx: &mut TestAppContext) {
         assert!(matches!(q.state(cx).error, Some(CallError::BackendGone(_))));
         assert!(matches!(h.state(cx).error, Some(CallError::BackendGone(_))));
     });
+}
+
+#[gpui::test]
+fn a_refused_snapshot_ends_ready_at_once_with_its_error(cx: &mut TestAppContext) {
+    let fake = setup(4096, cx);
+    fake.on(SNAPSHOT, |()| -> Result<String, WireError> {
+        Err(WireError {
+            code: "E_DENIED".into(),
+            message: "denied".into(),
+            details: None,
+        })
+    });
+    let h = hydrated(cx);
+    let outcome = Rc::new(RefCell::new(None));
+    let seen = outcome.clone();
+    let ready = cx.update(|cx| h.ready(cx));
+    cx.update(|cx| {
+        cx.spawn(async move |_| *seen.borrow_mut() = Some(ready.await))
+            .detach();
+    });
+    cx.run_until_parked();
+    let outcome = outcome.borrow_mut().take().expect("ready ended");
+    assert_eq!(outcome.unwrap_err().to_string(), "E_DENIED: denied");
 }
 
 #[gpui::test]

@@ -37,7 +37,7 @@ pub struct CodeRepos {
     /// a repo imported since.
     seq: u64,
     pub error: Option<String>,
-    subscription: Option<gpui::Subscription>,
+    subscriptions: Vec<gpui::Subscription>,
 }
 
 impl CodeRepos {
@@ -90,14 +90,23 @@ impl CodeRepos {
         cx: &mut Context<Self>,
     ) {
         let weak = cx.entity().downgrade();
-        self.subscription = Some(hub::subscribe(ADETASK_REPOS, cx, {
+        let push = hub::subscribe(ADETASK_REPOS, cx, {
             let weak = weak.clone();
             let on_removed = on_removed.clone();
             move |_, cx| {
                 weak.update(cx, |this, cx| this.reload(on_removed.clone(), cx))
                     .ok();
             }
-        }));
+        });
+        // Dropped pushes can hide an import or a removal.
+        let resync = hub::on_resync(cx, {
+            let on_removed = on_removed.clone();
+            move |cx| {
+                weak.update(cx, |this, cx| this.reload(on_removed.clone(), cx))
+                    .ok();
+            }
+        });
+        self.subscriptions = vec![push, resync];
         self.reload(on_removed, cx);
     }
 

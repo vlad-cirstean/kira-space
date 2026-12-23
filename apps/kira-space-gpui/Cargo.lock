@@ -3861,6 +3861,7 @@ dependencies = [
 name = "kira-query"
 version = "0.0.0"
 dependencies = [
+ "async-channel",
  "gpui",
  "kira-backend",
  "kira-i18n",
