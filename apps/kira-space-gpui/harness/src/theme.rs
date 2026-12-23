@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{App, SharedString};
-use gpui_component::theme::{Theme, ThemeConfig, ThemeMode};
+use gpui_component::theme::{Theme, ThemeMode};
 
 use crate::tokens::Tokens;
 
@@ -11,13 +11,11 @@ const MONO_FONT: &str = "JetBrains Mono";
 /// Maps app tokens onto `gpui-component`'s dark theme and switches to it.
 pub(crate) fn apply(tokens: &Tokens, cx: &mut App) {
     let t = |name: &str| Some(SharedString::from(tokens.hex(name)));
-    let mut config = ThemeConfig::default();
-    config.name = "kira-dark".into();
-    config.mode = ThemeMode::Dark;
-    config.font_size = Some(tokens.px("font-size"));
-    config.mono_font_size = Some(tokens.px("font-size"));
-    config.radius = Some(tokens.px("radius-sm") as usize);
-    config.radius_lg = Some(tokens.px("radius") as usize);
+    let mut config = kira_ui::theme::dark_config(
+        tokens.px("font-size"),
+        tokens.px("radius-sm"),
+        tokens.px("radius"),
+    );
 
     let fonts = cx.text_system().all_font_names();
     let has = |family: &str| fonts.iter().any(|f| f == family);

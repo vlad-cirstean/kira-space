@@ -169,6 +169,18 @@ fn label_text(option: &PickerOption, ranked: &Ranked) -> impl IntoElement {
     text(option.label.clone()).highlights(ranked.ranges.iter().map(|r| (r.clone(), bold)))
 }
 
+/// The frame of one suggestion row.
+fn row_frame(id: ElementId) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_3))
+        .h(px(lengths::ROW_HEIGHT))
+        .px(px(lengths::S_4))
+        .text_scale(TextSize::Md)
+}
+
 impl RenderOnce for Combobox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.testid.clone());
@@ -263,24 +275,17 @@ impl RenderOnce for Combobox {
                     at += 1;
                     let on = active == Some(index);
                     let pick = pick.clone();
-                    let mut row = div()
-                        .id(ElementId::Name(
-                            format!("{}-opt-{}", self.testid, r.index).into(),
-                        ))
-                        .role(gpui::Role::ListBoxOption)
-                        .aria_selected(on)
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_3))
-                        .h(px(lengths::ROW_HEIGHT))
-                        .px(px(lengths::S_4))
-                        .text_scale(TextSize::Md)
-                        .text_color(if option.disabled {
-                            colours::FG_SUBTLE.hsla()
-                        } else {
-                            colours::FG.hsla()
-                        })
-                        .child(div().truncated(Truncate::End).child(label_text(option, &r)));
+                    let mut row = row_frame(ElementId::Name(
+                        format!("{}-opt-{}", self.testid, r.index).into(),
+                    ))
+                    .role(gpui::Role::ListBoxOption)
+                    .aria_selected(on)
+                    .text_color(if option.disabled {
+                        colours::FG_SUBTLE.hsla()
+                    } else {
+                        colours::FG.hsla()
+                    })
+                    .child(div().truncated(Truncate::End).child(label_text(option, &r)));
                     if let Some(detail) = &option.detail {
                         row = row.child(
                             div()
@@ -326,14 +331,7 @@ impl RenderOnce for Combobox {
                 let pick = pick.clone();
                 let index = at;
                 let label = self.custom_label.clone().unwrap_or_default();
-                let mut row = div()
-                    .id(ElementId::Name(format!("{}-custom", self.testid).into()))
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_3))
-                    .h(px(lengths::ROW_HEIGHT))
-                    .px(px(lengths::S_4))
-                    .text_scale(TextSize::Md)
+                let mut row = row_frame(ElementId::Name(format!("{}-custom", self.testid).into()))
                     .child(text(format!("{label} “{typed}”")));
                 if on {
                     row = row.bg(colours::SELECT.hsla());

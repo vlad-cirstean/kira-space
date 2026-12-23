@@ -2848,6 +2848,7 @@ dependencies = [
  "gpui_platform",
  "hdrhistogram",
  "kira-css",
+ "kira-ui",
  "serde_json",
 ]
 

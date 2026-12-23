@@ -14,16 +14,22 @@ fn hex(colour: Colour) -> Option<SharedString> {
     Some(colour.hex().into())
 }
 
-/// Switches the app to the token theme. Call after `gpui_component::init` and after the fonts are
-/// added.
-pub fn apply(cx: &mut App) {
+/// The dark theme config with the token sizes, before fonts and colours.
+pub fn dark_config(font_size: f32, radius_sm: f32, radius: f32) -> ThemeConfig {
     let mut config = ThemeConfig::default();
     config.name = "kira-dark".into();
     config.mode = ThemeMode::Dark;
-    config.font_size = Some(lengths::FONT_SIZE);
-    config.mono_font_size = Some(lengths::FONT_SIZE);
-    config.radius = Some(lengths::RADIUS_SM as usize);
-    config.radius_lg = Some(lengths::RADIUS as usize);
+    config.font_size = Some(font_size);
+    config.mono_font_size = Some(font_size);
+    config.radius = Some(radius_sm as usize);
+    config.radius_lg = Some(radius as usize);
+    config
+}
+
+/// Switches the app to the token theme. Call after `gpui_component::init` and after the fonts are
+/// added.
+pub fn apply(cx: &mut App) {
+    let mut config = dark_config(lengths::FONT_SIZE, lengths::RADIUS_SM, lengths::RADIUS);
 
     let fonts = cx.text_system().all_font_names();
     let has = |family: &str| fonts.iter().any(|f| f == family);
