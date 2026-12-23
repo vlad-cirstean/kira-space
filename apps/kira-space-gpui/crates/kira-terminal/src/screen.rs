@@ -13,6 +13,8 @@ use alacritty_terminal::vte::ansi::{Processor, Rgb, StdSyncHandler};
 use gpui::{App, AppContext as _, Context, Entity, FutureExt as _, Global, Subscription, Task};
 use kira_core::terminals::TerminalStore;
 
+use crate::serialize::serialize;
+
 /// Scrollback limits of the web renderer.
 const AGENT_SCROLLBACK: usize = 1_000;
 const DEFAULT_SCROLLBACK: usize = 5_000;
@@ -80,6 +82,7 @@ impl Screen {
         }));
         let store = TerminalStore::shared(cx);
         store.update(cx, |store, _| {
+            let written = model.clone();
             let model = model.clone();
             store.terminals.attach_sink(tab_id, move |bytes| {
                 let mut model = model.borrow_mut();
@@ -88,6 +91,9 @@ impl Screen {
                 drop(model);
                 // One pending wake is enough: the view reads the newest state when it draws.
                 wake.try_send(()).ok();
+            });
+            store.terminals.attach_serializer(tab_id, move |max_bytes| {
+                serialize(&written.borrow().term, max_bytes)
             });
         });
         let (id, parsed) = (tab_id.to_owned(), model.clone());

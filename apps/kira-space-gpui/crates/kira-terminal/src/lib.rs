@@ -6,6 +6,7 @@ mod links;
 mod palette;
 mod paths;
 mod screen;
+mod serialize;
 mod view;
 
 pub use view::TerminalView;

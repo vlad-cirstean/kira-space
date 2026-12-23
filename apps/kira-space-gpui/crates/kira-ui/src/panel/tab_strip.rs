@@ -10,14 +10,14 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, ElementId, FocusHandle, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render, RenderOnce, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
-    px,
+    AnyElement, App, AppContext as _, Bounds, Context, ElementId, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render,
+    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, anchored, canvas, deferred, div, px,
 };
 
 use crate::icon::icon;
-use crate::mark::{mark, text};
+use crate::mark::{mark, text, unseen};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::tooltip_card;
 use crate::style::{KiraStyle as _, TextSize, Truncate, drag_ghost};
@@ -39,6 +39,8 @@ pub struct TabItem {
     pub rail: Option<Colour>,
     /// A small marker beside the title: icon name and tooltip text.
     pub badge: Option<(SharedString, SharedString)>,
+    /// In a set of two or more selected tabs: the status word a screen reader hears.
+    pub selected: Option<SharedString>,
 }
 
 impl TabItem {
@@ -53,6 +55,7 @@ impl TabItem {
             pinned: false,
             rail: None,
             badge: None,
+            selected: None,
         }
     }
 
@@ -103,6 +106,30 @@ impl TabItem {
     }
 }
 
+/// A tab released outside the window: the pointer then and where it held the tab.
+#[derive(Clone, Copy, Debug)]
+pub struct TornOff {
+    pub at: Point<Pixels>,
+    pub grab: Point<Pixels>,
+}
+
+/// The widest a tab grows before its title truncates, as the web's chip.
+const TAB_MAX_W: f32 = 208.0;
+
+type TearHint = Rc<dyn Fn(&str, &App) -> Option<SharedString>>;
+type OnTear = Rc<dyn Fn(&str, TornOff, &mut Window, &mut App)>;
+type OnKey = Rc<dyn Fn(&mut Window, &mut App) -> bool>;
+
+/// The drag in flight, shared by the strip's listeners.
+#[derive(Default)]
+struct Tearing {
+    grab: Point<Pixels>,
+    /// The tab under the pointer while a drag is held.
+    dragged: Option<SharedString>,
+    /// The dragged tab and its hint, while the pointer is outside the window.
+    outside: Option<(SharedString, SharedString)>,
+}
+
 /// The tab a step of `delta` from the active one lands on, never wrapping.
 pub fn step_tab(tabs: &[TabItem], delta: isize) -> Option<usize> {
     let from = tabs.iter().position(|t| t.active)?;
@@ -115,6 +142,8 @@ type OnMove = Rc<dyn Fn(&str, &str, &mut Window, &mut App)>;
 type OnMenu = Rc<dyn Fn(&str, Point<Pixels>, &mut Window, &mut App)>;
 
 struct StripState {
+    tearing: Entity<Tearing>,
+    _escape: Subscription,
     scroll: ScrollHandle,
     focus: FocusHandle,
     /// The active tab the row was last scrolled to: a wheel moves the row until it changes.
@@ -145,6 +174,8 @@ pub struct TabStrip {
     on_close: Option<OnId>,
     on_move: Option<OnMove>,
     on_menu: Option<OnMenu>,
+    on_escape: Option<OnKey>,
+    tear: Option<(TearHint, OnTear)>,
 }
 
 /// A strip of `tabs`. Its test id is the strip's. Inside: the lead slot `tab-strip-pinned`, the
@@ -158,6 +189,8 @@ pub fn tab_strip(testid: impl Into<SharedString>, tabs: Vec<TabItem>) -> TabStri
         on_close: None,
         on_move: None,
         on_menu: None,
+        on_escape: None,
+        tear: None,
     }
 }
 
@@ -185,6 +218,25 @@ impl TabStrip {
         self
     }
 
+    /// Escape with the strip focused; `true` when it did something.
+    #[must_use]
+    pub fn on_escape(mut self, f: impl Fn(&mut Window, &mut App) -> bool + 'static) -> Self {
+        self.on_escape = Some(Rc::new(f));
+        self
+    }
+
+    /// Dragging a tab out of the window: `hint` names what releasing would do, `None` for a tab
+    /// that stays; `drop` runs on the release. Escape while dragging cancels.
+    #[must_use]
+    pub fn on_tear_off(
+        mut self,
+        hint: impl Fn(&str, &App) -> Option<SharedString> + 'static,
+        drop: impl Fn(&str, TornOff, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.tear = Some((Rc::new(hint), Rc::new(drop)));
+        self
+    }
+
     /// A drag of tab `from` dropped on tab `to`.
     #[must_use]
     pub fn on_move(mut self, f: impl Fn(&str, &str, &mut Window, &mut App) + 'static) -> Self {
@@ -196,12 +248,28 @@ impl TabStrip {
 impl RenderOnce for TabStrip {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.testid.clone());
-        let (scroll, focus, active_at) = {
-            let state = window.use_keyed_state(id.clone(), cx, |_, cx| StripState {
-                scroll: ScrollHandle::new(),
-                focus: cx.focus_handle().tab_stop(true),
-                revealed: None,
-                active_at: Rc::default(),
+        let (scroll, focus, active_at, tearing) = {
+            let state = window.use_keyed_state(id.clone(), cx, |_, cx| {
+                let tearing = cx.new(|_| Tearing::default());
+                let held = tearing.clone();
+                let escape = cx.intercept_keystrokes(move |event, window, cx| {
+                    if event.keystroke.key == "escape" && cx.has_active_drag() {
+                        held.update(cx, |t, cx| {
+                            t.outside = None;
+                            cx.notify();
+                        });
+                        cx.stop_active_drag(window);
+                        cx.stop_propagation();
+                    }
+                });
+                StripState {
+                    tearing,
+                    _escape: escape,
+                    scroll: ScrollHandle::new(),
+                    focus: cx.focus_handle().tab_stop(true),
+                    revealed: None,
+                    active_at: Rc::default(),
+                }
             });
             let active = self.tabs.iter().find(|t| t.active && !t.pinned);
             state.update(cx, |s, _| {
@@ -217,10 +285,28 @@ impl RenderOnce for TabStrip {
                     }
                     s.revealed = at;
                 }
-                (s.scroll.clone(), s.focus.clone(), s.active_at.clone())
+                (
+                    s.scroll.clone(),
+                    s.focus.clone(),
+                    s.active_at.clone(),
+                    s.tearing.clone(),
+                )
             })
         };
-        let make = |tab: &TabItem| self.tab(tab, &active_at);
+        // A held tab of the selected set dims the whole set: the drop moves it as one.
+        let held = cx
+            .has_active_drag()
+            .then(|| tearing.read(cx).dragged.clone())
+            .flatten();
+        let set_held = held.as_ref().is_some_and(|id| {
+            self.tabs
+                .iter()
+                .any(|t| &t.id == id && t.selected.is_some())
+        });
+        let make = |tab: &TabItem| {
+            let dragging = held.as_ref() == Some(&tab.id) || (set_held && tab.selected.is_some());
+            self.tab(tab, &focus, &active_at, &tearing, dragging)
+        };
         let pinned: Vec<_> = self.tabs.iter().filter(|t| t.pinned).map(make).collect();
         let loose: Vec<_> = self.tabs.iter().filter(|t| !t.pinned).map(make).collect();
         let row = div()
@@ -235,11 +321,18 @@ impl RenderOnce for TabStrip {
         let keys = {
             let (tabs, activate) = (self.tabs.clone(), self.on_activate.clone());
             let (menu, at) = (self.on_menu.clone(), active_at.clone());
+            let escape = self.on_escape.clone();
             move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
                 let stroke = &event.keystroke;
                 if stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift) {
                     if let (Some(tab), Some(f)) = (tabs.iter().find(|t| t.active), &menu) {
                         f(&tab.id, at.get(), window, cx);
+                        cx.stop_propagation();
+                    }
+                    return;
+                }
+                if stroke.key == "escape" {
+                    if escape.as_ref().is_some_and(|f| f(window, cx)) {
                         cx.stop_propagation();
                     }
                     return;
@@ -255,10 +348,53 @@ impl RenderOnce for TabStrip {
                 cx.stop_propagation();
             }
         };
+        let mut root = div().relative();
+        if let Some((hint, drop)) = self.tear.clone() {
+            let held = tearing.clone();
+            root = root.on_drag_move::<Dragged>(move |event, window, cx| {
+                let at = event.event.position;
+                let inside = Bounds::new(Point::default(), window.viewport_size()).contains(&at);
+                let id = event.drag(cx).id.clone();
+                let next = (!inside)
+                    .then(|| hint(&id, cx).map(|words| (id, words)))
+                    .flatten();
+                held.update(cx, |t, cx| {
+                    if t.outside != next {
+                        t.outside = next;
+                        cx.notify();
+                    }
+                });
+            });
+            let held = tearing.clone();
+            root = root.on_mouse_up_out(MouseButton::Left, move |event, window, cx| {
+                let (out, grab) = held.update(cx, |t, cx| {
+                    cx.notify();
+                    (t.outside.take(), t.grab)
+                });
+                if let Some((id, _)) = out {
+                    let torn = TornOff {
+                        at: event.position,
+                        grab,
+                    };
+                    drop(&id, torn, window, cx);
+                }
+            });
+        }
+        if let Some((_, words)) = &tearing.read(cx).outside {
+            root = root.child(deferred(
+                anchored().child(mark(
+                    "tab-tearoff-hint",
+                    div()
+                        .p(px(lengths::S_3))
+                        .bg(colours::BG_CHROME.hsla())
+                        .text_scale(TextSize::Sm)
+                        .child(text(words.clone())),
+                )),
+            ));
+        }
         mark(
             self.testid.clone(),
-            div()
-                .track_focus(&focus)
+            root.track_focus(&focus)
                 .on_key_down(keys)
                 .flex()
                 .items_center()
@@ -279,7 +415,14 @@ impl RenderOnce for TabStrip {
 }
 
 impl TabStrip {
-    fn tab(&self, tab: &TabItem, active_at: &Rc<Cell<Point<Pixels>>>) -> AnyElement {
+    fn tab(
+        &self,
+        tab: &TabItem,
+        focus: &FocusHandle,
+        active_at: &Rc<Cell<Point<Pixels>>>,
+        tearing: &Entity<Tearing>,
+        dragging: bool,
+    ) -> AnyElement {
         let (activate, close, moved, menu) = (
             self.on_activate.clone(),
             self.on_close.clone(),
@@ -296,6 +439,8 @@ impl TabStrip {
             .items_center()
             .gap(px(lengths::S_3))
             .h_full()
+            .flex_none()
+            .max_w(px(TAB_MAX_W))
             .px(px(lengths::S_4))
             .text_scale(TextSize::Md)
             .text_color(if tab.active {
@@ -317,6 +462,9 @@ impl TabStrip {
                     .size_full(),
             );
         }
+        if dragging {
+            body = body.text_color(colours::FG_SUBTLE.hsla());
+        }
         if let Some(rail) = tab.rail {
             body = body.relative().child(
                 div()
@@ -332,9 +480,26 @@ impl TabStrip {
             body = body.child(icon(name.clone()));
         }
         let title = div()
+            .min_w_0()
             .truncated(Truncate::End)
             .child(mark("tab-title", text(tab.title.clone())));
-        body = body.child(if tab.preview { title.italic() } else { title });
+        let title = if tab.preview { title.italic() } else { title };
+        body = body.child(
+            mark("tab-activate", title)
+                .focus(focus)
+                .role(Role::Button, tab.title.clone()),
+        );
+        if let Some(status) = &tab.selected {
+            body = body.bg(colours::SELECT.hsla()).relative().child(
+                div()
+                    .absolute()
+                    .size(px(1.0))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_color(unseen())
+                    .child(text(status.clone())),
+            );
+        }
         if let Some((glyph, tip)) = &tab.badge {
             let card = tooltip_card(tip.clone());
             body = body.child(
@@ -403,7 +568,13 @@ impl TabStrip {
         let body = if tab.pinned {
             body
         } else {
-            body.on_drag(drag, |drag, _: Point<Pixels>, _, cx| {
+            let tearing = tearing.clone();
+            body.on_drag(drag, move |drag, grab: Point<Pixels>, _, cx| {
+                tearing.update(cx, |t, cx| {
+                    t.grab = grab;
+                    t.dragged = Some(drag.id.clone());
+                    cx.notify();
+                });
                 cx.new(|_| Ghost(drag.title.clone()))
             })
             .on_drop(move |from: &Dragged, window, cx| {
@@ -417,6 +588,8 @@ impl TabStrip {
             .active(tab.active)
             .flag("preview", tab.preview)
             .flag("pinned", tab.pinned)
+            .flag("selected", tab.selected.is_some())
+            .dragging(dragging)
             .flag("dirty", tab.dirty)
             .into_any_element()
     }

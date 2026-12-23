@@ -103,6 +103,8 @@ pub struct Terminals {
     adopting: HashMap<String, Vec<(i64, Vec<u8>)>>,
     /// Source-window screens waiting for the new sink; written first, exempt from the cap.
     snapshots: HashMap<String, String>,
+    /// Writes a shown screen out as text and escapes, newest lines within the given bytes.
+    serializers: HashMap<String, Box<dyn Fn(usize) -> String>>,
     last_size: HashMap<String, (i64, i64)>,
     /// The claim that made each claimed entry. A status event changes the entry, not this.
     claims: HashMap<String, u64>,
@@ -190,6 +192,7 @@ impl Terminals {
         self.routed_end.remove(tab_id);
         self.adopting.remove(tab_id);
         self.snapshots.remove(tab_id);
+        self.serializers.remove(tab_id);
         self.claims.remove(tab_id);
     }
 
@@ -293,6 +296,24 @@ impl Terminals {
 
     pub fn has_sink(&self, tab_id: &str) -> bool {
         self.sinks.contains_key(tab_id)
+    }
+
+    /// Registers how the tab's screen is written out for a move.
+    pub fn attach_serializer(&mut self, tab_id: &str, write: impl Fn(usize) -> String + 'static) {
+        self.serializers.insert(tab_id.to_owned(), Box::new(write));
+    }
+
+    /// The tab's screen within `max_bytes`; a tab no view ever showed gives its queued output.
+    pub fn screen_text(&self, tab_id: &str, max_bytes: usize) -> String {
+        if let Some(write) = self.serializers.get(tab_id) {
+            return write(max_bytes);
+        }
+        let mut text = self.snapshots.get(tab_id).cloned().unwrap_or_default();
+        for chunk in self.drains.get(tab_id).into_iter().flat_map(|d| &d.chunks) {
+            text.push_str(&String::from_utf8_lossy(chunk));
+        }
+        let from = text.ceil_char_boundary(text.len().saturating_sub(max_bytes));
+        text.split_off(from)
     }
 
     fn deliver(&mut self, tab_id: &str, bytes: Vec<u8>) {

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, Context, EventEmitter, Global, Task};
+use gpui::{App, Context, Entity, EventEmitter, Global, Task};
 use kira_backend::{Call, CallError};
 use kira_query::client;
 use kira_wire::Json;
@@ -14,6 +14,7 @@ use kira_wire::model::TabRecord;
 
 use super::save::{Saves, Snapshot};
 use super::selection::TabSelection;
+use super::window_move::TabWindowMove;
 use super::{OpenTab, Opened, TabKind};
 use crate::behaviour::reorder::move_block;
 use crate::ids::new_uuid;
@@ -78,6 +79,7 @@ pub struct TabsStore {
     saves: Saves,
     debounce: Debounce<Self>,
     selection: TabSelection,
+    mover: Option<Entity<TabWindowMove>>,
     /// The saved tabs were read. Until then nothing is saved: a save would replace the stored
     /// list with the few tabs opened since.
     hydrated: bool,
@@ -134,6 +136,7 @@ impl TabsStore {
             saves: Saves::default(),
             debounce: Debounce::new(SAVE_DELAY),
             selection: TabSelection::default(),
+            mover: None,
             hydrated: false,
             _flush: flush,
         }
@@ -889,6 +892,15 @@ impl TabsStore {
     }
 
     // --- moves between windows ---
+
+    /// The window's move controller; the files window and unit tests may have none.
+    pub fn mover(&self) -> Option<&Entity<TabWindowMove>> {
+        self.mover.as_ref()
+    }
+
+    pub fn set_mover(&mut self, mover: Entity<TabWindowMove>) {
+        self.mover = Some(mover);
+    }
 
     /// The stored record of a tab, as another window receives it.
     pub fn serialize_tab(&self, id: &str) -> Option<TabRecord> {

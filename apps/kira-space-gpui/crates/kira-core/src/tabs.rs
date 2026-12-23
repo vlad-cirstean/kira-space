@@ -9,6 +9,7 @@ pub mod save;
 pub mod selection;
 pub mod state;
 pub mod store;
+pub mod window_move;
 
 #[cfg(test)]
 mod tests;
@@ -91,6 +92,11 @@ pub trait TabKind {
     /// store is borrowed: never read a tab store from here.
     fn persisted(&self, _tab: &TabRecord) -> bool {
         true
+    }
+
+    /// The tab is private where it is: a move says so to the window that takes it.
+    fn incognito(&self, _tab_id: &str, _cx: &App) -> bool {
+        false
     }
 
     /// The token name of the colour on the tab's rail edge, when it has one.

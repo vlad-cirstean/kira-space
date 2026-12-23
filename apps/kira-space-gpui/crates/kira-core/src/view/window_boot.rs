@@ -16,6 +16,7 @@ use crate::mode::ModeStore;
 use crate::tabs::TabKind;
 use crate::tabs::access::TabStores;
 use crate::tabs::store::TabsStore;
+use crate::tabs::window_move::TabWindowMove;
 use crate::windows::WindowIdentity;
 use crate::workspace::{RepoRelease, WorkspaceStore};
 
@@ -113,6 +114,10 @@ impl WindowBoot {
                 this.update(cx, |boot, cx| {
                     if let Some(stores) = &boot.stores {
                         stores.workspace.update(cx, |w, cx| w.settle_restored(cx));
+                        // What another window handed over before this one could listen.
+                        if let Some(mover) = stores.tabs.read(cx).mover().cloned() {
+                            mover.update(cx, |m, cx| m.pull(cx));
+                        }
                     }
                 })
                 .map_err(|e| ("window tabs", e.to_string()))
@@ -150,6 +155,8 @@ impl WindowBoot {
                 cx,
             )
         });
+        let mover = cx.new(|cx| TabWindowMove::new(identity.clone(), &tabs, mode.clone(), cx));
+        tabs.update(cx, |t, _| t.set_mover(mover));
         let stores = WindowStores {
             mode,
             layout,

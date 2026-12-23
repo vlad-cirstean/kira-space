@@ -158,6 +158,17 @@ impl TerminalStore {
         }
     }
 
+    /// The store, when some terminal made it already.
+    pub fn try_shared(cx: &App) -> Option<Entity<Self>> {
+        Shared::<Self>::try_get(cx)
+    }
+
+    /// The tab's screen for a move, with its size in cells.
+    pub fn snapshot(&self, tab_id: &str, max_bytes: usize) -> (String, i64, i64) {
+        let (cols, rows) = self.terminals.last_size(tab_id).unwrap_or((80, 24));
+        (self.terminals.screen_text(tab_id, max_bytes), cols, rows)
+    }
+
     pub fn session(&self, tab_id: &str) -> Option<&TerminalSession> {
         self.terminals.session(tab_id)
     }
@@ -242,6 +253,13 @@ impl TerminalStore {
             return;
         }
         self.terminals.set_size(tab_id, cols, rows);
+        // An ended process has no size to follow.
+        if matches!(
+            self.terminals.session(tab_id).map(|s| s.status),
+            Some(Status::Exited | Status::Failed)
+        ) {
+            return;
+        }
         let args = ResizeArgs {
             terminal_id: tab_id.to_owned(),
             cols,

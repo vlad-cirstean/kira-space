@@ -439,6 +439,7 @@ const tearCount = computed(() => {
         :data-tab-kind="tab.kind"
         :data-active="tab.active"
         :data-selected="isSelected(tab)"
+        :data-dragging="draggedId === tab.id || isDimmed(tab) || undefined"
         :data-preview="isPreview(tab)"
         data-pinned="false"
         :data-color="host.railColorFor(tab)"
