@@ -15,7 +15,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::{OverlayRegistry, open_menu};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -253,7 +253,7 @@ impl ProjectPanel {
         };
         self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
         let items = menu::for_row(&self.ctx, &row, cx);
-        show_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 
     fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
@@ -304,7 +304,7 @@ impl ProjectPanel {
             ),
             menu::collapse_all(&self.ctx.tree, cx),
         ];
-        show_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 
     /// The tree's chords, bound in the `Tree` key context.
@@ -497,22 +497,6 @@ impl ProjectPanel {
                 )
                 .into_any_element(),
         )
-    }
-}
-
-fn show_menu(
-    at: Point<Pixels>,
-    items: Vec<kira_core::dialogs::context_menu::MenuItem>,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    if items.is_empty() {
-        return;
-    }
-    if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
-        overlays
-            .menu
-            .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
     }
 }
 

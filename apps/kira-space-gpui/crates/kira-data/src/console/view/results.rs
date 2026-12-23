@@ -9,7 +9,7 @@ use gpui::{
 };
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::open_menu;
 use kira_grid::{
     RowSnapshot, Selection, disambiguate_names, rows_to_csv, rows_to_json, rows_to_tsv,
 };
@@ -273,10 +273,6 @@ impl ConsoleView {
             ));
             items
         };
-        if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
-            overlays
-                .menu
-                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
-        }
+        open_menu(window, at, items, cx);
     }
 }
