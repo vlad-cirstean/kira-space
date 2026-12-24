@@ -4,13 +4,12 @@ use gpui::prelude::*;
 use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
 use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::data;
 use kira_studio::pending::CellDiff;
+use kira_studio::{beautify, data};
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
-use serde_json::Value;
 
 use super::DataView;
 use crate::view::say;
@@ -36,10 +35,7 @@ struct Diff {
 fn sides(cell: &CellDiff) -> (String, String, EditorLanguage) {
     let pretty = |side: &Option<String>| match side {
         None => Some(String::new()),
-        Some(side) => serde_json::from_str::<Value>(side)
-            .ok()
-            .filter(|v| v.is_object() || v.is_array())
-            .and_then(|v| serde_json::to_string_pretty(&v).ok()),
+        Some(side) => beautify::indent_json(side).filter(|s| s.starts_with(['{', '['])),
     };
     match (pretty(&cell.before), pretty(&cell.after)) {
         (Some(before), Some(after)) => (before, after, EditorLanguage::Json),

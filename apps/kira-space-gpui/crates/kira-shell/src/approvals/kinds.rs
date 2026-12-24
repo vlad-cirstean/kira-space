@@ -14,6 +14,7 @@ use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::beautify;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::approvals::Item;
@@ -835,9 +836,8 @@ impl ApprovalKind for ExecRun {
                 return Err((String::new(), body.content_type));
             }
             let json = (body.content_type.to_ascii_lowercase().contains("json") && !body.truncated)
-                .then(|| serde_json::from_str::<serde_json::Value>(&body.text).ok())
-                .flatten()
-                .and_then(|value| serde_json::to_string_pretty(&value).ok());
+                .then(|| beautify::indent_json(&body.text))
+                .flatten();
             match json {
                 Some(pretty) => Ok(Code::new(
                     "api-approval-body-text",

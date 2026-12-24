@@ -114,6 +114,12 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'json-pretty',
+    // Printing parsed JSON rounds numbers to `f64`; `beautify` keeps each as typed.
+    rs: { body: /\bto_(?:string|vec|writer)_pretty\b/ },
+    lib: { rs: /\bbeautify::(?:indent|pretty)_json\b/ },
+  },
+  {
     id: 'path-glob',
     go: {
       name: n('glob|normalizepath|relpath|iswithin|isunder|matchpath'),
