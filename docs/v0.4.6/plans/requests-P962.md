@@ -445,3 +445,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   `InlineEdit::sync`; two `kira-core` clippy fixes.
 - Left in E1: tabs, Main tab (links, branches, estimate, step), header actions and forward bar, Activity, row, menu,
   step, links and rules specs. E2, E3 and E4's workflows page, dialogs and board rows not started.
+## Stream C, C5 writer
+
+- Proof window lives in `kira-data/src/proof/` (it draws with the grid and document list there). Shared, additive:
+  `kira-data` now depends on `base64`, `kira-backend`, `kira-markdown`; `ListState::nested_open`; `TabSpec::icon`;
+  `kira_core::view::dialog_host::{guarded, run_later}`; `ApplyQueue` and `Source::text` in `behaviour/draft.rs`.
+- To harness/specs: `data-state` is refused by `isMarkAttribute`, so two `proof-stale` cases cannot read the stale
+  marker; `proof-window` "open, reveal and delete" has no mock for `kira:proof:openFolder`/`revealFolder`.
+- To kira-markdown: tables carry no `row`/`cell`/`columnheader` marks and diagrams show no `diagram-slice`/
+  `diagram-label` in the test host (four `proof-markdown` cases).
+- To kira-ade: the task band title bar (`ade-task-band`, `title-drag`, `proof-task` name) lives in `kira-ade`, which
+  `kira-data` cannot use; it needs a shared title bar (four `proof-task-band` cases).
+- Left in C5: screenshots (menu, status strip, `proof-copy-all`, two `proof-window` shot cases), saved view state
+  (scroll, selection, expansion), cell editor dock and grid copy menus.
