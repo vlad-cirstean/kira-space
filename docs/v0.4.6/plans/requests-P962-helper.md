@@ -37,3 +37,7 @@ Append only: need, slice, proposed signature.
 - URGENT, D1-1: an `InlineEdit` inside a list cannot take typed text. Keys bubble to `virtual_list` (type-ahead, Space, Enter) and then `panel_search`, which opens the search and ends the rename. Fix belongs in `kira-ui/src/list/virtual_list.rs` and `kira-core/src/view/panel_search.rs` (check `kira-ade/src/plan.rs` too). Blocks two D1 rename specs. Open.
 - D1-6 adds to the D1 duplication request above: the findings file lists 8 clone blocks with proposed signatures (`row_shell`, `matched_text` in `kira-ui/src/tree/`; `TreePanel`, `tree_scope`, `SearchField`, `header_button` in `kira-core/src/view/tree_panel.rs`). `tree_scope` also fixes D1-2 and D1-7. Open.
 - `virtual_list` has no sticky ancestor band (web collections tree has one). Open.
+
+## Question on the 10:05 order
+
+- Does "do not edit `apps/kira-space/**`" cover spec ports in `apps/kira-space/tests`? `P962.md` has each slice port its owed specs. F1 commit `a078ed2f` (09:46, on `stream/p962-f`, not merged) edits `docker-module.spec.ts`, `list-keyboard-docker.spec.ts`, `docker-real.spec.ts`, plus `data-*` attributes in `packages/docker-ui`. Writers are told to stop editing there until answered; F1 is held. Open.
