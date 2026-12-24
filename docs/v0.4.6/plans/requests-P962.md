@@ -495,3 +495,14 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   details and rules specs; E2, E3, E4 as before.
 - Web-only or elsewhere: rich-editor and `ade-notes-toolbar-btn` cases (notes are plain Markdown by decision);
   `strong` and list marks in note bodies are `kira-markdown`'s.
+
+## O, shell rest pass
+
+- To the second session, privacy bug (`kira-api`): `TabsStore` emits `TabsEvent::Received { incognito }` and nothing
+  handles it, so a private tab handed over from another window arrives not private and is saved
+  (`tab-window-move` incognito case).
+- To the second session (`kira-connect`): "Copy name" announces nothing; the exec docs link calls `OpenExternal`
+  itself and announces no failure; `ConfirmDialog` leaks at teardown in `copy-wording` delete connection.
+- Served: discard confirm over a nested dialog, `sync_placeholder` row (`kira-connect` `file_dialog.rs` may adopt it).
+- Open (O): `resize-handle-color` needs the pointer handle's mark under `with_handle_appearance`; chord chip joins its
+  label without a space; driver-neutral click and blur for specs.
