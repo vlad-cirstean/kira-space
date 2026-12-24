@@ -28,6 +28,7 @@ func main() {
 }
 
 func run() int {
+	shell := shellPID()
 	in, out, err := sidecar.ReserveStdio()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "kira-backend:", err)
@@ -50,6 +51,7 @@ func run() int {
 	server.Start()
 
 	options := buildOptions(boot, server)
+	options.UpdateWaitPID = shell
 	overrideNetwork(&options)
 	wired, err := appwire.Build(options)
 	if err != nil {
@@ -78,6 +80,15 @@ func run() int {
 		slog.Error("shell connection failed", "scope", "sidecar", "err", err)
 		fmt.Fprintln(os.Stderr, "kira-backend:", err)
 		return 1
+	}
+	return 0
+}
+
+// shellPID is the process an update must outlive: the shell, not this backend. Read at start,
+// before a dead shell reparents us. A parent of 1 means no shell, so the backend waits for itself.
+func shellPID() int {
+	if parent := os.Getppid(); parent > 1 {
+		return parent
 	}
 	return 0
 }
