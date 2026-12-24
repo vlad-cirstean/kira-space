@@ -1,5 +1,5 @@
 {
-  "base": "e6d867b0450200d8133ccc4019ba416fe04740b7",
+  "base": "84dbd917f99f01bbef3f2c4e5e7f0ec115b77eda",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -103,7 +103,6 @@
     "ade-v2-review.spec.ts › the review dialog resizes from its edges": 1,
     "ade-v2-review.spec.ts › the review gutter has no glyph margin and a hunk row holds the mark": 1,
     "ade-v2-review.spec.ts › the title bar follows the task window structure": 1,
-    "ade-v2-shell-bar.spec.ts › at 900px every top bar control is visible and inside the window": 1,
     "ade-v2-task-file-edit.spec.ts › a focus refetch with a new hash while dirty shows the conflict strip": 1,
     "ade-v2-task-files-window.spec.ts › an archived task's window shows the kind only": 1,
     "ade-v2-task-files-window.spec.ts › contract: a window booted with the target shows its task and branch row": 1,
@@ -123,12 +122,8 @@
     "ade-v2-timeline.spec.ts › contract: substeps render nested, with progress, reasons and the total": 1,
     "ade-v2-timeline.spec.ts › contract: the rail shows the canonical step text, item by item": 1,
     "ade-v2-timeline.spec.ts › the current step is marked and a repeat shows its count": 1,
-    "ade-v2-workflow-playbooks.spec.ts › + New creates a playbook and opens it in the markdown editor": 1,
-    "ade-v2-workflow-playbooks.spec.ts › Import sends the typed path and shows the backend error for a bad extension": 1,
     "ade-v2-workflow-playbooks.spec.ts › a playbook opens in the markdown editor; typing then Cmd+S saves the text": 1,
-    "ade-v2-workflow-playbooks.spec.ts › a save refused for a changed file offers Reload and Overwrite": 1,
     "ade-v2-workflow-playbooks.spec.ts › markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco": 1,
-    "ade-v2-workflow-playbooks.spec.ts › the list shows playbooks with their phases": 1,
     "ade-v2-worktree-remove.spec.ts › a discard refused as stale reloads the board for the current list and token": 1,
     "agent-provider.spec.ts › a provider whose CLI is missing is disabled and says so": 1,
     "agent-provider.spec.ts › the Agent pane lists every provider, disables a missing one and saves the pick": 1,
