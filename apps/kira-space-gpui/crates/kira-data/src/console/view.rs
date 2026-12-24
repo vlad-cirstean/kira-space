@@ -5,32 +5,29 @@ mod plan;
 mod results;
 mod saved;
 mod schema;
+mod search;
+mod session;
 pub(super) use schema::{Held, hold};
 
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, BorrowAppContext as _, Context, Entity, Global, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window,
-    div,
+    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
-use kira_core::tabs::{TabIcon, TabKind};
+use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
-use kira_grid::{GridEvent, GridView};
+use kira_grid::{GridEvent, GridMarks, GridView};
 use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
-use kira_studio::engine::EngineError;
 use kira_studio::tree::Tree;
 
-use kira_studio::sql::{
-    Failure, Formatted, RunOutcome, SessionEnd, SqlDialect, Target, Transactions, split_statements,
-    statement_at_offset,
-};
-use kira_studio::view_op::{Status, new_op_id};
+use kira_studio::sql::{Formatted, SqlDialect, split_statements, statement_at_offset};
+use kira_studio::view_op::Status;
 use kira_studio::{Connections, path};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
@@ -39,32 +36,13 @@ use kira_wire::Json;
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
-use super::{ConsoleRun, Executed, execute, format_console, outcome, run, run_all, run_statement};
+use super::run::Body;
+use super::{ConsoleRun, format_console, run, run_all, run_statement};
+use crate::find::{self, Find};
 use crate::grid::source::Empty;
 use crate::view::{say, say_with};
 
 pub(crate) const KIND: &str = "console";
-
-/// The sessions console tabs ran on, for what closing one must end.
-#[derive(Default)]
-struct Sessions(Transactions);
-
-impl Global for Sessions {}
-
-/// Ends what a closed tab's session still has open.
-fn end(end: SessionEnd, tab_id: &str, cx: &mut App) {
-    let target = end.target;
-    let reply = execute(
-        &new_op_id(),
-        tab_id,
-        &target.connection_id,
-        &target.path,
-        &end.statements,
-        cx,
-    );
-    // The tab is gone, so no view is left to show a failure.
-    cx.spawn(async move |_| drop(reply.await)).detach();
-}
 
 pub(crate) struct ConsoleKind;
 
@@ -103,10 +81,16 @@ impl TabKind for ConsoleKind {
         TabIcon::Named("terminal".into())
     }
 
+    fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
+        session::has_open(tab_id, cx)
+    }
+
+    fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
+        vec![session::watch(redraw, cx)]
+    }
+
     fn drop_resources(&self, tab_id: &str, cx: &mut App) {
-        if let Some(open) = cx.default_global::<Sessions>().0.take(tab_id) {
-            end(open, tab_id, cx);
-        }
+        session::closed(tab_id, cx);
     }
 
     fn module(&self) -> Option<&'static str> {
@@ -127,6 +111,8 @@ pub(crate) struct ConsoleView {
     tabs: Entity<TabsStore>,
     editor: Entity<Editor>,
     grid: Entity<GridView>,
+    shown: search::Shown,
+    find: Find,
     run: ConsoleRun,
     new_result_set: bool,
     /// Connecting ahead of a run.
@@ -144,8 +130,8 @@ pub(crate) struct ConsoleView {
     saved: saved::Saved,
     schema: schema::Schema,
     keys: Vec<Registration>,
-    /// Dropping it stops waiting for the reply.
-    running: Option<Task<()>>,
+    /// The check ahead of a run. Dropping it stops waiting for the reply.
+    checking: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -172,11 +158,16 @@ impl ConsoleView {
         };
         let typed = state["text"].as_str().unwrap_or_default().to_owned();
         let editor = Editor::new(options, typed, window, cx);
-        let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
+        let grid = cx.new(|_| GridView::new(Rc::new(Empty)).with_marks(GridMarks::CONSOLE_RESULT));
+        let find = Find::new(window, cx);
         let tree = Tree::shared(cx);
         let subscriptions = vec![
+            find.subscribe(window, cx),
             cx.observe_self(Self::schema_answered),
-            cx.observe(&connections, |view, _, cx| view.refresh_names(cx)),
+            cx.observe(&connections, |view, _, cx| {
+                view.forget_lost(cx);
+                view.refresh_names(cx);
+            }),
             cx.observe(&tree, |view, _, cx| view.refresh_names(cx)),
             // Explain follows the statement under the caret.
             cx.observe(&editor, |_, _, cx| cx.notify()),
@@ -199,6 +190,8 @@ impl ConsoleView {
             tabs,
             editor,
             grid,
+            shown: search::Shown::default(),
+            find,
             run: ConsoleRun::default(),
             new_result_set: state["newResultSet"].as_bool().unwrap_or(true),
             starting: false,
@@ -213,7 +206,7 @@ impl ConsoleView {
             saved: saved::Saved::default(),
             schema: schema::Schema::default(),
             keys: Vec::new(),
-            running: None,
+            checking: None,
             _subscriptions: subscriptions,
         };
         view.read_ddl(cx);
@@ -339,68 +332,6 @@ impl ConsoleView {
         );
     }
 
-    fn send(&mut self, op_id: String, statements: Vec<String>, cx: &mut Context<Self>) {
-        let reply = execute(
-            &op_id,
-            &self.tab_id,
-            &self.connection_id,
-            &self.path,
-            &statements,
-            cx,
-        );
-        self.running = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| view.landed(&op_id, &statements, reply, cx))
-                .ok();
-        }));
-        cx.notify();
-    }
-
-    fn landed(
-        &mut self,
-        op_id: &str,
-        statements: &[String],
-        reply: Result<Executed, EngineError>,
-        cx: &mut Context<Self>,
-    ) {
-        self.track(statements, outcome(&reply), cx);
-        self.run.landed(op_id, reply, self.new_result_set);
-        self.show_active(cx);
-    }
-
-    fn track(&mut self, statements: &[String], outcome: RunOutcome, cx: &mut Context<Self>) {
-        let target = Target {
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-        };
-        cx.default_global::<Sessions>();
-        cx.update_global::<Sessions, _>(|sessions, _| {
-            sessions
-                .0
-                .track(&self.tab_id, &self.kind, target, statements, outcome);
-        });
-    }
-
-    fn stop(&mut self, cx: &mut Context<Self>) {
-        if let Some(op_id) = self.run.stop() {
-            // The engine may have applied statements before the cancel reached it.
-            self.track(
-                &[],
-                RunOutcome {
-                    failed: Some(Failure::default()),
-                    open: None,
-                },
-                cx,
-            );
-            kira_studio::data::cancel(&op_id, cx);
-            if let Some(explain_op) = self.explain_op.take() {
-                kira_studio::data::cancel(&explain_op, cx);
-            }
-            self.running = None;
-        }
-        cx.notify();
-    }
-
     fn format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.typed(cx);
         let cursor = self.editor.read(cx).cursor(cx);
@@ -487,7 +418,13 @@ impl ConsoleView {
             }),
             key(ShortcutId::ViewFormat, Self::format),
             key(ShortcutId::ViewExplain, |view, _, cx| view.explain(cx)),
+            key(ShortcutId::ViewFind, find::open),
         ];
+    }
+
+    fn plan_shown(&self) -> bool {
+        let active = self.run.results.active();
+        active.is_some_and(|r| matches!(r.page, Body::Plan(_)))
     }
 
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -578,6 +515,19 @@ impl ConsoleView {
                         cx.notify();
                     })),
             )
+            .children((!self.plan_shown()).then(|| {
+                let tip = say(studio::CONSOLE_FIND_IN_RESULT_LABEL, cx);
+                button("console-search", "search")
+                    .tooltip(tooltip_card(tip))
+                    .pressed(self.find.open)
+                    .on_press(press(|view, window, cx| {
+                        if view.find.open {
+                            find::close(view, window, cx);
+                        } else {
+                            find::open(view, window, cx);
+                        }
+                    }))
+            }))
             .child(
                 button("console-saved-toggle", "bookmark")
                     .label(say(studio::CONSOLE_SAVED_MENU_TITLE, cx))

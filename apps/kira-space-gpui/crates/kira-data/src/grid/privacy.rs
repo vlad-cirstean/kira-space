@@ -16,6 +16,7 @@ use kira_wire::model::{self, MaskRule, MaskRuleFields};
 
 use super::DataView;
 use super::menu::on_view;
+use crate::find;
 use crate::view::say;
 
 /// Rules fold by column name over every table, the strictest winning.
@@ -142,7 +143,7 @@ impl DataView {
                     let masks = Masks::new(&view.privacy.rules, bytes(&hex));
                     view.privacy.masks = Some(Rc::new(masks));
                     view.edit.clear(&view.grid, cx);
-                    view.rescan(cx);
+                    find::rescan(view, cx);
                     view.redraw(true, cx);
                 }
                 Ok(_) => {}
@@ -155,7 +156,7 @@ impl DataView {
 
     pub(super) fn toggle_mask_preview(&mut self, cx: &mut Context<Self>) {
         if self.privacy.masks.take().is_some() {
-            self.rescan(cx);
+            find::rescan(self, cx);
             self.redraw(true, cx);
         } else if self.pending.is_empty() {
             self.show_masked(cx);

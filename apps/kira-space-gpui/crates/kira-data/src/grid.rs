@@ -3,13 +3,13 @@
 mod columns;
 mod dirty;
 mod edit;
-mod find;
 mod fk;
 mod history;
 mod menu;
 mod preview;
-mod privacy;
+pub(crate) mod privacy;
 mod run_state;
+mod search;
 pub(crate) mod source;
 mod sql;
 mod tips;
@@ -49,6 +49,7 @@ use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
 use kira_wire::model::{ObjectMeta, SortSpec, TabRecord};
 use serde_json::json;
 
+use crate::find::{self, Find};
 use crate::view::say;
 use source::{Empty, Meta, PageSource, column_order};
 
@@ -179,7 +180,7 @@ pub(crate) struct DataView {
     pending: Pending,
     /// The page rows the grid shows when a search filters them.
     shown: Option<Rc<Vec<usize>>>,
-    find: find::Find,
+    find: Find,
     privacy: privacy::Privacy,
     history: history::History,
     columns: Option<columns::Draft>,
@@ -264,7 +265,7 @@ impl DataView {
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
             subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
         }
-        let find = find::Find::new(window, cx);
+        let find = Find::new(window, cx);
         subscriptions.push(find.subscribe(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;
         let mut view = Self {
@@ -401,7 +402,7 @@ impl DataView {
         self.edit.clear(&self.grid, cx);
         // Another page's records: nothing to carry the selection over to.
         self.shown = None;
-        self.rescan(cx);
+        find::rescan(self, cx);
         self.redraw(false, cx);
         if self.meta.is_none() {
             self.describe(cx);
@@ -443,7 +444,7 @@ impl DataView {
             shown: self.shown.clone(),
             first_row: u64::try_from(self.page_index * self.page_size).unwrap_or(0),
             scan: self.find.scan.clone(),
-            current: self.current_match(),
+            current: find::current_match(self),
         };
         let empty = say(studio::COMMON_NO_ROWS_EMPTY, cx);
         let source: Rc<dyn RowSource> = Rc::new(PageSource::new(
@@ -724,7 +725,8 @@ impl Render for DataView {
             window,
             ShortcutId::ViewFind,
             move |window, cx| {
-                find.update(cx, |view, cx| view.open_find(window, cx)).ok();
+                find.update(cx, |view, cx| find::open(view, window, cx))
+                    .ok();
             },
             cx,
         ));
@@ -759,7 +761,7 @@ impl Render for DataView {
             .child(self.head(cx))
             .child(self.toolbar(cx))
             .child(self.filter_bar(cx))
-            .children(self.search_bar(cx));
+            .children(find::bar(self, cx));
         if !self.connected(cx) && self.rows.is_none() {
             return root.child(self.disconnected(cx));
         }

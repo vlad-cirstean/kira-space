@@ -1,7 +1,5 @@
 //! The result strip over one grid, and what the grid copies.
 
-use std::rc::Rc;
-
 use gpui::{
     AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -17,14 +15,13 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
-use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::{icon, mark, text};
 
 use super::ConsoleView;
 use crate::console::run::{Body, ResultSet, Results};
-use crate::grid::source::{Empty, Meta, PageSource, column_order};
+use crate::find;
 use crate::view::{say, say_with};
 
 fn item(id: &'static str, label: SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
@@ -46,28 +43,6 @@ fn copy(id: &'static str, label: Message, said: Message, value: String, cx: &App
 }
 
 impl ConsoleView {
-    /// Points the grid at the result the strip shows.
-    pub(super) fn show_active(&mut self, cx: &mut Context<Self>) {
-        let Some(page) = self.run.results.active().and_then(|r| r.page.table()) else {
-            self.grid
-                .update(cx, |grid, cx| grid.set_source(Rc::new(Empty), cx));
-            cx.notify();
-            return;
-        };
-        let order = column_order(page, &[]);
-        let rows = Rc::new(RowIndex::new(Rc::new(page.clone()), None));
-        let empty = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
-        let source = Rc::new(PageSource::new(
-            rows,
-            order,
-            Pending::default(),
-            Meta::default(),
-            empty,
-        ));
-        self.grid.update(cx, |grid, cx| grid.set_source(source, cx));
-        cx.notify();
-    }
-
     fn close_results(&mut self, close: impl FnOnce(&mut Results<Body>), cx: &mut Context<Self>) {
         close(&mut self.run.results);
         self.show_active(cx);
@@ -234,6 +209,7 @@ impl ConsoleView {
             .min_h_0()
             .children(self.stale_strip(cx))
             .child(mark("console-result-strip", strip))
+            .children(find::bar(self, cx))
             .children(truncated)
             .child(div().flex_1().min_h_0().child(shown));
         mark("console-results", panel).into_any_element()
@@ -271,7 +247,8 @@ impl ConsoleView {
             return Vec::new();
         };
         rows.iter()
-            .filter_map(|&row| usize::try_from(row).ok())
+            // A filtered grid draws other rows than the page holds there.
+            .filter_map(|&row| usize::try_from(source.record(row)).ok())
             .map(|row| {
                 let mut snapshot = RowSnapshot {
                     columns: names.clone(),

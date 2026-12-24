@@ -19,6 +19,7 @@ use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
 use super::{DataView, PAGE_SIZES};
+use crate::find;
 use crate::view::{counted, say, say_with};
 
 pub(crate) struct Filters {
@@ -419,7 +420,7 @@ impl DataView {
             )
             .disabled(!has_page)
             .pressed(self.find.open)
-            .on_press(press(|view, window, cx| view.open_find(window, cx))),
+            .on_press(press(find::open)),
         );
         if self.privacy.has_rules() {
             let tooltip = if !self.pending.is_empty() {

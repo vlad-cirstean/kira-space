@@ -127,7 +127,7 @@ impl ConsoleView {
                 let threshold_rows = view.threshold_rows(cx);
                 let call =
                     view.explain_call(op_id.clone(), vec![statement.clone()], threshold_rows, cx);
-                view.running = Some(cx.spawn(async move |this, cx| {
+                view.checking = Some(cx.spawn(async move |this, cx| {
                     let reply = call.await;
                     this.update(cx, |view, cx| {
                         if !view.run.finish(&op_id) {
@@ -179,7 +179,7 @@ impl ConsoleView {
         self.explain_op = Some(explain_op.clone());
         let threshold_rows = self.threshold_rows(cx);
         let call = self.explain_call(explain_op, explained.clone(), threshold_rows, cx);
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.checking = Some(cx.spawn(async move |this, cx| {
             let reply = call.await;
             this.update(cx, |view, cx| {
                 view.explain_op = None;

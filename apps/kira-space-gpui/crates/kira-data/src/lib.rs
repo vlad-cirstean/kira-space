@@ -6,6 +6,7 @@ use kira_query as _;
 use serde as _;
 
 pub mod console;
+mod find;
 mod grid;
 mod view;
 
