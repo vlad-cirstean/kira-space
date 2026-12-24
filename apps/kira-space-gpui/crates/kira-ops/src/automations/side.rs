@@ -56,6 +56,7 @@ use super::data::Automations;
 use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{self, TabKey, Win};
 use super::live::LiveRuns;
+use super::restore::RestoreBanner;
 use super::{
     PanelRow, command_summary, config_name, free_collection_name, live_by_script, panel_is_empty,
     panel_rows, schedule_text,
@@ -98,6 +99,7 @@ pub(crate) struct SidePanel {
     win: Win,
     store: Entity<Automations>,
     running: Entity<LiveRuns>,
+    restore: Entity<RestoreBanner>,
     chords: Vec<Registration>,
     search: SearchField<Self>,
     query: String,
@@ -119,6 +121,7 @@ impl SidePanel {
         let store = Automations::of(cx);
         let mode = win.stores.mode.clone();
         let running = cx.new(|cx| LiveRuns::new(Win::of(win), cx));
+        let restore = cx.new(|cx| RestoreBanner::new(&Win::of(win), cx));
         let (mut search, typed) = SearchField::new(
             window,
             cx,
@@ -150,6 +153,7 @@ impl SidePanel {
             win: Win::of(win),
             store,
             running,
+            restore,
             chords: Vec::new(),
             search,
             query: kept,
@@ -1420,6 +1424,7 @@ impl Render for SidePanel {
             .flex()
             .flex_col()
             .size_full()
+            .child(self.restore.clone())
             .child(div().flex_1().min_h_0().child(body))
             .child(self.running.clone());
         panel_search(

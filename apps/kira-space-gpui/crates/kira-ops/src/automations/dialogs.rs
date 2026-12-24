@@ -33,6 +33,8 @@ pub(crate) struct Dialogs {
     pub(crate) target: Option<String>,
     /// The script whose schedule runs now, once confirmed.
     pub(crate) run_now: Option<String>,
+    /// Whether the runs a restart cut are being reviewed.
+    pub(crate) restore: bool,
 }
 
 impl Dialogs {
@@ -57,6 +59,11 @@ impl Dialogs {
 
     pub(crate) fn open_run_now(&mut self, script_id: String, cx: &mut Context<Self>) {
         self.run_now = Some(script_id);
+        cx.notify();
+    }
+
+    pub(crate) fn open_restore(&mut self, cx: &mut Context<Self>) {
+        self.restore = true;
         cx.notify();
     }
 }

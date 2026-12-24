@@ -31,13 +31,15 @@ impl Slice for OpsSlice {
         let files = automations::host::<automations::FileDialog>(win.clone(), window, cx);
         let runs = automations::host::<automations::RunDialog>(win.clone(), window, cx);
         let confirms = automations::host::<automations::ScheduleConfirm>(win.clone(), window, cx);
-        let targets = automations::host::<automations::TargetDialog>(win, window, cx);
+        let targets = automations::host::<automations::TargetDialog>(win.clone(), window, cx);
+        let restores = automations::host::<automations::RestoreSheet>(win, window, cx);
         vec![
             host.into(),
             files.into(),
             runs.into(),
             confirms.into(),
             targets.into(),
+            restores.into(),
         ]
     }
 

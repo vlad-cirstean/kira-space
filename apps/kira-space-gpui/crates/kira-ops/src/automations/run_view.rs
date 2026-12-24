@@ -95,15 +95,12 @@ impl RunView {
             .gap(px(lengths::S_4))
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(
-                mark(
-                    "run-status",
-                    badge("run-status-badge")
-                        .variant(state_variant(&run.state))
-                        .label(t(cx, state_label(&run.state), &[])),
-                )
-                .data("state", run.state.clone()),
-            )
+            .child(mark(
+                "run-status",
+                badge("run-status-badge")
+                    .variant(state_variant(&run.state))
+                    .label(t(cx, state_label(&run.state), &[])),
+            ))
             .child(mark(
                 "run-elapsed",
                 div().child(text(kira_core::runs::elapsed_text(

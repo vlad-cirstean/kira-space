@@ -68,15 +68,12 @@ impl Render for ScriptStrip {
                 .px(px(lengths::S_2))
                 .bg(colours::BG_ELEVATED.hsla())
                 .text_scale(TextSize::Sm)
-                .child(
-                    mark(
-                        "run-status",
-                        badge("run-status-badge")
-                            .variant(state_variant(&run.state))
-                            .label(t(cx, state_label(&run.state), &[])),
-                    )
-                    .data("state", run.state.clone()),
-                )
+                .child(mark(
+                    "run-status",
+                    badge("run-status-badge")
+                        .variant(state_variant(&run.state))
+                        .label(t(cx, state_label(&run.state), &[])),
+                ))
                 .child(mark(
                     "run-elapsed",
                     div().text_color(colours::FG_MUTED.hsla()).child(text(
