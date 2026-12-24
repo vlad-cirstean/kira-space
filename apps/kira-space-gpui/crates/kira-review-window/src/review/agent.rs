@@ -5,12 +5,15 @@ use std::future::Future;
 use std::pin::Pin;
 
 use gpui::{
-    Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
+    Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use kira_core::log;
 use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore};
 use kira_core::text::t;
+use kira_core::view::agent_start::{
+    self, ServiceNames, ServicesGate, ensure_services, when_prepared,
+};
 use kira_core::windows::{FlushBarriers, FlushHandle};
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
@@ -24,8 +27,8 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::adewire::{
-    Board, Launch as AgentLaunch, ReviewWindowTarget, Session, SessionsResult, StartTaskArgs,
-    WindowKeyArgs,
+    Board, Launch as AgentLaunch, ReposResult, ReviewWindowTarget, Session, SessionsResult,
+    StartTaskArgs, WindowKeyArgs,
 };
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_RETURN_REVIEW_AGENT, ADE_TASK_SERVICE_REVIEW_AGENT_TAKE,
@@ -33,6 +36,9 @@ use kira_wire::bridge::{
     ReviewAgentArrival,
 };
 use kira_wire::channels::ADETASK_REVIEW_AGENT;
+
+use super::header;
+use crate::queries;
 
 const SCOPE: &str = "review";
 /// The bridge's snapshot budget for one terminal.
@@ -78,6 +84,8 @@ pub(crate) struct AgentPane {
     arrived: bool,
     claimed: String,
     starting: bool,
+    repos: Option<Query<ReposResult>>,
+    gate: Entity<ServicesGate>,
     error: SharedString,
     _flush: FlushHandle,
     _subscriptions: Vec<Subscription>,
@@ -88,6 +96,7 @@ impl AgentPane {
         window_key: String,
         target: &ReviewWindowTarget,
         board: Option<Query<Board>>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let sessions = Key::new(ADE_TASK_SERVICE_SESSIONS, &[])
@@ -95,6 +104,10 @@ impl AgentPane {
             .map(|key| Query::new(&key, Keep::Idle, cx));
         let mut subscriptions: Vec<Subscription> = board.iter().map(|q| q.observe(cx)).collect();
         subscriptions.extend(sessions.iter().map(|q| q.observe(cx)));
+        let repos = queries::repos(cx).ok();
+        subscriptions.extend(repos.iter().map(|q| q.observe(cx)));
+        let gate = cx.new(|cx| ServicesGate::new(window, cx));
+        subscriptions.push(cx.observe(&gate, |_, _, cx| cx.notify()));
         let terminals = TerminalStore::shared(cx);
         subscriptions.push(cx.observe(&terminals, |_, _, cx| cx.notify()));
         let me = cx.weak_entity();
@@ -114,6 +127,8 @@ impl AgentPane {
             arrived: false,
             claimed: String::new(),
             starting: false,
+            repos,
+            gate,
             error: SharedString::default(),
             _flush: flush,
             _subscriptions: subscriptions,
@@ -162,7 +177,7 @@ impl AgentPane {
     }
 
     /// The orchestrator's terminal id and directory, once the sessions are read.
-    fn orchestrator(&self, cx: &gpui::App) -> Option<(String, String)> {
+    fn orchestrator(&self, cx: &App) -> Option<(String, String)> {
         let sessions = self.sessions.as_ref()?.state(cx).data?;
         running_orchestrator(&sessions.sessions, &self.task_id)
             .filter(|s| !s.terminal_id.is_empty())
@@ -200,18 +215,29 @@ impl AgentPane {
     fn start(&mut self, cx: &mut Context<Self>) {
         self.starting = true;
         self.error = SharedString::default();
-        let args = StartTaskArgs {
-            task_id: self.task_id.clone(),
-            provider: String::new(),
-        };
-        let call = client::call(ADE_TASK_SERVICE_START_TASK, (args,), cx);
+        let task_id = self.task_id.clone();
+        let gate = self.gate.downgrade();
         cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
+            let answer = if ensure_services(&gate, &task_id, cx).await {
+                Some(
+                    when_prepared(cx, |cx| {
+                        let args = StartTaskArgs {
+                            task_id: task_id.clone(),
+                            provider: String::new(),
+                        };
+                        client::call(ADE_TASK_SERVICE_START_TASK, (args,), cx).wait()
+                    })
+                    .await,
+                )
+            } else {
+                None
+            };
             this.update(cx, |this, cx| {
                 this.starting = false;
                 match answer {
-                    Ok(launch) => this.open(&launch, cx),
-                    Err(error) => this.error = error.to_string().into(),
+                    Some(Ok(launch)) => this.open(&launch, cx),
+                    Some(Err(error)) => this.error = error.to_string().into(),
+                    None => {}
                 }
                 cx.notify();
             })
@@ -283,10 +309,7 @@ impl AgentPane {
 }
 
 /// Before the close completes, hands the shown terminal back with its screen.
-fn hand_back(
-    pane: &WeakEntity<AgentPane>,
-    cx: &mut gpui::App,
-) -> Pin<Box<dyn Future<Output = ()>>> {
+fn hand_back(pane: &WeakEntity<AgentPane>, cx: &mut App) -> Pin<Box<dyn Future<Output = ()>>> {
     let held = pane
         .update(cx, |pane, _| {
             let terminal = pane.view.take().map(|(id, _)| id)?;
@@ -332,6 +355,30 @@ fn hand_back(
     })
 }
 
+impl ServiceNames for AgentPane {
+    fn task_title(&self, task_id: &str, cx: &Context<Self>) -> String {
+        let board = self.board.as_ref().and_then(|q| q.state(cx).data);
+        board
+            .and_then(|board| queries::task_face(board, task_id, &header::untitled(cx)))
+            .map(|(title, _)| title)
+            .unwrap_or_default()
+    }
+
+    fn branch_name(&self, branch_id: &str, cx: &Context<Self>) -> Option<String> {
+        let board = self.board.as_ref()?.state(cx).data?;
+        let found = board.branches.iter().find(|b| b.id == branch_id)?;
+        Some(found.name.clone())
+    }
+
+    fn repo_name(&self, code_repo_id: &str, cx: &Context<Self>) -> String {
+        self.repos
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .and_then(|repos| queries::repo_label(repos, code_repo_id))
+            .unwrap_or_else(|| code_repo_id.to_owned())
+    }
+}
+
 impl Render for AgentPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow(cx);
@@ -347,7 +394,13 @@ impl Render for AgentPane {
         };
         mark(
             "ade-review-agent",
-            div().flex().flex_col().size_full().min_h_0().child(body),
+            div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .min_h_0()
+                .child(body)
+                .children(agent_start::services_dialog(&self.gate, self, cx)),
         )
     }
 }

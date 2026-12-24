@@ -45,11 +45,11 @@ use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
-use crate::services::Gate;
 use crate::workflows::WorkflowsPage;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
+use kira_core::view::agent_start::{self, ServicesGate};
 use kira_core::view::window_boot::WindowStores;
 use kira_core::workspace::WorkspaceStore;
 use kira_ui::forms::InlineEdit;
@@ -149,10 +149,7 @@ pub(crate) struct PlanView {
     workflows_page: Option<Entity<WorkflowsPage>>,
     pub(crate) workspace: Entity<WorkspaceStore>,
     pub(crate) tabs: Entity<TabsStore>,
-    pub(crate) gate: Option<Gate>,
-    /// Tasks whose start went on without their services: not asked again.
-    pub(crate) gate_skipped: HashSet<String>,
-    pub(crate) gate_layer: LayerSlot,
+    pub(crate) gate: Entity<ServicesGate>,
     pub(crate) hosts_editor: Option<HostsEditor>,
     pub(crate) hosts_save: AsyncAction,
     pub(crate) hosts_layer: LayerSlot,
@@ -315,6 +312,8 @@ impl PlanView {
         subscriptions.push(cx.observe(&runs, |_, _, cx| cx.notify()));
         let hosts = HostList::shared(cx);
         subscriptions.push(cx.observe(&hosts, |_, _, cx| cx.notify()));
+        let gate = cx.new(|cx| ServicesGate::new(window, cx));
+        subscriptions.push(cx.observe(&gate, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe_in(&mode, window, |this, mode, window, cx| {
             let ade = mode.read(cx).active() == "ade";
             this.hold_new_chord(ade, window, cx);
@@ -328,9 +327,7 @@ impl PlanView {
             workflows_page: None,
             workspace: stores.workspace.clone(),
             tabs: stores.tabs.clone(),
-            gate: None,
-            gate_skipped: HashSet::new(),
-            gate_layer: LayerSlot::default(),
+            gate,
             hosts_editor: None,
             hosts_save: AsyncAction::default(),
             hosts_layer: LayerSlot::default(),
@@ -509,8 +506,6 @@ impl PlanView {
             this.confirm_layer.sync(confirm, &layers, window, cx);
             let hosts = this.hosts_editor_open();
             this.hosts_layer.sync(hosts, &layers, window, cx);
-            let gate = this.gate.is_some();
-            this.gate_layer.sync(gate, &layers, window, cx);
         });
     }
 
@@ -1084,7 +1079,7 @@ impl Render for PlanView {
             .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
             .children(self.hosts_dialog(cx))
-            .children(self.services_dialog(cx))
+            .children(agent_start::services_dialog(&self.gate, self, cx))
             .children(self.estimate_popover(cx))
             .children(self.sandbox_popover(cx))
             .children(self.sessions_menu_popover(cx))

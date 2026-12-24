@@ -2,26 +2,25 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AsyncApp, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, Task,
-    WeakEntity, Window, div, point, prelude::FluentBuilder as _, px,
+    AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, Task, WeakEntity, Window,
+    div, point, prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
+use kira_core::view::agent_start::when_prepared;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::CallError;
 use kira_query::{client, error::error_text};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
-use kira_wire::adewire::{Launch, Session, TakeOverArgs};
+use kira_wire::adewire::{Session, TakeOverArgs};
 use kira_wire::bridge;
 
 use crate::activity::{relative, tool_label};
@@ -37,8 +36,6 @@ const FILTER_FROM: usize = 6;
 const WIDTH: f32 = 480.0;
 const MAX_HEIGHT: f32 = 480.0;
 /// Between retries of a take over that waits for its worktree's prepare script.
-const PREPARE_RETRY: Duration = Duration::from_secs(2);
-
 type Close = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Default)]
@@ -497,25 +494,6 @@ impl PlanView {
         });
         self.panel.sessions.menu.taking = Some((session_id, task));
         cx.notify();
-    }
-}
-
-/// Repeats a launch while a fresh worktree's prepare script holds it.
-pub(crate) async fn when_prepared<F>(
-    cx: &mut AsyncApp,
-    mut call: impl FnMut(&mut App) -> F,
-) -> Result<Launch, CallError>
-where
-    F: Future<Output = Result<Launch, CallError>>,
-{
-    loop {
-        let call = cx.update(&mut call);
-        match call.await {
-            Err(error) if error.to_string().starts_with("E_PREPARING:") => {
-                cx.background_executor().timer(PREPARE_RETRY).await;
-            }
-            launched => return launched,
-        }
     }
 }
 
