@@ -312,6 +312,19 @@ impl Editor {
         cx.notify();
     }
 
+    /// Muted text an empty document shows.
+    pub fn set_placeholder(
+        &mut self,
+        placeholder: impl Into<SharedString>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let placeholder = placeholder.into();
+        self.state.update(cx, |state, cx| {
+            state.set_placeholder(placeholder, window, cx);
+        });
+    }
+
     /// Text shown muted after the caret's line, such as who last changed it.
     pub fn set_blame(&mut self, blame: Option<SharedString>, cx: &mut Context<Self>) {
         self.blame = blame;
