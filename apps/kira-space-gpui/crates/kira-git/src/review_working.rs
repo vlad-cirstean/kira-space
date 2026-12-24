@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
 use kira_core::announce::announce;
 use kira_core::text::t;
@@ -187,7 +187,12 @@ impl ReviewView {
         }
     }
 
-    pub(crate) fn working_section(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// `fill`: the section is the only list and takes the pane, else it is as tall as its rows.
+    pub(crate) fn working_section(
+        &mut self,
+        fill: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         if self.working.count() == 0 {
             return None;
         }
@@ -217,11 +222,13 @@ impl ReviewView {
                 ("total", Arg::Count(states.len() as i64)),
             ],
         )));
+        let rows = self.working.tree.read(cx).row_count();
         let this = cx.weak_entity();
         let section = disclosure("review-working-header")
             .label(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[]))
             .open(self.working.open)
-            .fill(true)
+            .fill(fill)
+            .shrink(!fill)
             .aside(counts)
             .on_toggle(move |open, _, cx| {
                 this.update(cx, |this, cx| {
@@ -241,14 +248,20 @@ impl ReviewView {
                 div()
                     .flex()
                     .flex_col()
-                    .flex_1()
                     .min_h_0()
+                    .when(fill, |el| el.flex_1())
+                    .when(!fill, |el| el.h(px(lengths::ROW_HEIGHT * rows as f32)))
                     .child(self.working.tree.clone()),
             ));
         Some(
             mark(
                 "review-working",
-                div().flex().flex_col().flex_1().min_h_0().child(section),
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_h_0()
+                    .when(fill, |el| el.flex_1())
+                    .child(section),
             )
             .into_any_element(),
         )

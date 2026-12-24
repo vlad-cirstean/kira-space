@@ -230,6 +230,10 @@ fn row(
         kind,
         check,
     } = item;
+    let reviewed = check
+        .as_ref()
+        .filter(|_| matches!(kind, Kind::File { .. }))
+        .map(|c| c.state.name());
     let check = check.map(|check| {
         let id = match kind {
             Kind::Dir { .. } => SharedString::from("review-folder-check"),
@@ -333,6 +337,10 @@ fn row(
         .depth(depth)
         .flag("selected", selected)
         .role(role, name);
+    let marked = match reviewed {
+        Some(state) => marked.data("review-state", state),
+        None => marked,
+    };
     match focus {
         Some((handle, stop)) => marked
             .focus(&handle)

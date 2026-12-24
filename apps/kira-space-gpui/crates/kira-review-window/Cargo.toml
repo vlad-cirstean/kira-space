@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 gpui.workspace = true
 kira-core.workspace = true
+kira-git-state.workspace = true
 kira-i18n.workspace = true
 kira-query.workspace = true
 kira-ui.workspace = true

@@ -170,6 +170,15 @@ pub enum Attention {
 }
 
 impl Attention {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Unreviewed => "unreviewed",
+            Self::Partial => "partial",
+            Self::Reviewed => "reviewed",
+            Self::Changed => "changed",
+        }
+    }
+
     /// Whether ticking the box marks the file reviewed, and not unreviewed.
     pub fn marks_on_toggle(self) -> bool {
         matches!(self, Self::Unreviewed | Self::Changed)

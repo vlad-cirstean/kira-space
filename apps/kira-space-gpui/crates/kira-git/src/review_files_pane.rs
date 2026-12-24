@@ -230,7 +230,7 @@ impl ReviewView {
             let note = t(cx, git::REVIEW_EMPTY_BODY, &params);
             mark("review-empty", div().px(px(lengths::S_2)).child(text(note)))
         });
-        let working = self.working_section(cx).map(|section| {
+        let working = self.working_section(working_only, cx).map(|section| {
             div()
                 .flex()
                 .flex_col()
