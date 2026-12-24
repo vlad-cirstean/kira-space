@@ -1,15 +1,13 @@
-//! App syntax tokens as a `gpui-component` highlight theme, plus the SQL capture renames.
+//! The app's highlight theme, so the look compare checks its colours, plus the SQL capture renames.
 
 use std::rc::Rc;
 
 use anyhow::{Context as _, Result, bail};
 use gpui::App;
 use gpui_component::{
-    highlighter::{HighlightThemeStyle, LanguageConfig, LanguageRegistry},
+    highlighter::{LanguageConfig, LanguageRegistry},
     theme::{Theme, ThemeMode},
 };
-use harness::Tokens;
-use serde_json::{Value, json};
 
 /// Captures `tree-sitter-sequel` emits that the library has no name for, and the name each takes.
 const RENAMES: [(&str, &str); 5] = [
@@ -26,39 +24,9 @@ const STRING_ALL: &str = "(literal) @string";
 const STRING_NOT_NUMBER: &str =
     "((literal) @string (#not-match? @string \"^[-+]?[0-9]*\\\\.?[0-9]*$\"))";
 
-fn color(tokens: &Tokens, name: &str) -> Value {
-    json!({ "color": tokens.hex(name) })
-}
-
-/// `--kira-syntax-*` mapped onto the library's highlight names.
-pub(crate) fn highlight_style(tokens: &Tokens) -> Result<HighlightThemeStyle> {
-    let c = |name| color(tokens, name);
-    let value = json!({
-        "editor.background": tokens.hex("bg"),
-        "editor.foreground": tokens.hex("fg"),
-        "editor.line_number": tokens.hex("fg-muted"),
-        "editor.active_line_number": tokens.hex("fg"),
-        "syntax": {
-            "comment": c("syntax-comment"),
-            "string": c("syntax-string"),
-            "number": c("syntax-number"),
-            "boolean": c("syntax-keyword"),
-            "keyword": c("syntax-keyword"),
-            "attribute": c("syntax-attribute"),
-            "function": c("syntax-function"),
-            "property": c("syntax-name"),
-            "variable": c("syntax-name"),
-            "type": c("syntax-name"),
-            "operator": c("syntax-operator"),
-            "punctuation": c("syntax-punctuation"),
-        },
-    });
-    serde_json::from_value(value).context("highlight theme")
-}
-
 /// Registers `sql` with renamed captures, then installs the app highlight theme.
 pub(crate) fn install(cx: &mut App) -> Result<()> {
-    let style = highlight_style(cx.global::<Tokens>())?;
+    let style = kira_ui::theme::highlight_style().context("highlight theme")?;
     let theme = Theme::global_mut(cx);
     let mut config = (*theme.dark_theme).clone();
     config.highlight = Some(style);

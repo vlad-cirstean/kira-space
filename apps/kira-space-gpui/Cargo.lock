@@ -1521,8 +1521,8 @@ dependencies = [
  "gpui",
  "gpui-component",
  "harness",
+ "kira-ui",
  "lsp-types",
- "serde_json",
  "similar",
  "tree-sitter",
  "tree-sitter-sequel",
@@ -4226,6 +4226,7 @@ dependencies = [
  "gpui",
  "gpui-component",
  "kira-css",
+ "serde_json",
  "vte",
 ]
 

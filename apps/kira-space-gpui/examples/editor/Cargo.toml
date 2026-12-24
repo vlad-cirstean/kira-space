@@ -6,11 +6,11 @@ publish.workspace = true
 
 [dependencies]
 harness.workspace = true
+kira-ui.workspace = true
 gpui.workspace = true
 gpui-component = { workspace = true, features = ["tree-sitter-sql"] }
 similar = "=2.7.0"
 lsp-types = "=0.97.0"
-serde_json.workspace = true
 anyhow.workspace = true
 tree-sitter = "=0.27.3"
 tree-sitter-sequel = "=0.3.13"

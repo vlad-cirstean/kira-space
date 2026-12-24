@@ -3,7 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{App, SharedString};
+use gpui_component::highlighter::HighlightThemeStyle;
 use gpui_component::theme::{Theme, ThemeConfig, ThemeMode};
+use serde_json::json;
 
 use crate::tokens::{Colour, colours, lengths};
 
@@ -44,12 +46,52 @@ pub fn set_fonts(config: &mut ThemeConfig, cx: &App) -> Vec<&'static str> {
     missing
 }
 
+/// `--kira-syntax-*` and the editor surface, as the web's Monaco theme maps them. Without it
+/// gpui-component keeps its light highlight theme under the dark app.
+pub fn highlight_style() -> Result<HighlightThemeStyle, serde_json::Error> {
+    let c = |colour: Colour| json!({ "color": colour.hex() });
+    serde_json::from_value(json!({
+        "editor.background": colours::BG.hex(),
+        "editor.foreground": colours::FG.hex(),
+        "editor.gutter.background": colours::BG.hex(),
+        "editor.active_line.background": colours::BG_INPUT.hex(),
+        "editor.line_number": colours::FG_MUTED.hex(),
+        "editor.active_line_number": colours::FG.hex(),
+        "syntax": {
+            "attribute": c(colours::SYNTAX_ATTRIBUTE),
+            "boolean": c(colours::SYNTAX_KEYWORD),
+            "comment": c(colours::SYNTAX_COMMENT),
+            "comment.doc": c(colours::SYNTAX_COMMENT),
+            "constant": c(colours::SYNTAX_KEYWORD),
+            "function": c(colours::SYNTAX_FUNCTION),
+            "keyword": c(colours::SYNTAX_KEYWORD),
+            "number": c(colours::SYNTAX_NUMBER),
+            "operator": c(colours::SYNTAX_OPERATOR),
+            "preproc": c(colours::SYNTAX_META),
+            "property": c(colours::SYNTAX_NAME),
+            "punctuation": c(colours::SYNTAX_PUNCTUATION),
+            "string": c(colours::SYNTAX_STRING),
+            "string.escape": c(colours::SYNTAX_STRING),
+            "string.special": c(colours::SYNTAX_STRING),
+            "tag": c(colours::SYNTAX_TAG),
+            "type": c(colours::SYNTAX_NAME),
+            "variable": c(colours::SYNTAX_NAME),
+        },
+    }))
+}
+
 /// Switches the app to the token theme. Call after `gpui_component::init` and after the fonts are
 /// added.
 pub fn apply(cx: &mut App) {
     let mut config = dark_config(lengths::FONT_SIZE, lengths::RADIUS_SM, lengths::RADIUS);
 
     set_fonts(&mut config, cx);
+    #[expect(
+        clippy::expect_used,
+        reason = "constant input, parsed by the test below"
+    )]
+    let highlight = highlight_style().expect("the highlight theme parses");
+    config.highlight = Some(highlight);
 
     let c = &mut config.colors;
     c.background = hex(colours::BG);
@@ -85,4 +127,45 @@ pub fn apply(cx: &mut App) {
     // `init` leaves light mode on; `change` reloads the mode from `dark_theme`.
     Theme::global_mut(cx).dark_theme = Rc::new(config);
     Theme::change(ThemeMode::Dark, None, cx);
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use gpui_component::theme::{Theme, ThemeMode};
+
+    use crate::tokens::colours;
+
+    /// The editor, the diff view and `EditorLanguage::highlights` all read this theme.
+    #[gpui::test]
+    fn code_takes_the_dark_token_colours(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            super::apply(cx);
+            let theme = &Theme::global(cx).highlight_theme;
+            assert_eq!(theme.appearance, ThemeMode::Dark);
+            let surface = &theme.style;
+            for (got, token) in [
+                (surface.editor_background, colours::BG),
+                (surface.editor_gutter_background, colours::BG),
+                (surface.editor_active_line, colours::BG_INPUT),
+                (surface.editor_foreground, colours::FG),
+                (surface.editor_line_number, colours::FG_MUTED),
+            ] {
+                assert_eq!(got, Some(token.hsla()));
+            }
+            for (name, token) in [
+                ("keyword", colours::SYNTAX_KEYWORD),
+                ("function", colours::SYNTAX_FUNCTION),
+                ("variable", colours::SYNTAX_NAME),
+                ("property", colours::SYNTAX_NAME),
+                ("type", colours::SYNTAX_NAME),
+                ("number", colours::SYNTAX_NUMBER),
+                ("string", colours::SYNTAX_STRING),
+            ] {
+                let colour = theme.style.syntax.style(name).and_then(|s| s.color);
+                assert_eq!(colour, Some(token.hsla()), "{name}");
+            }
+        });
+    }
 }

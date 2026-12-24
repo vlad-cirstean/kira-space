@@ -15,6 +15,7 @@ gallery = []
 gpui.workspace = true
 gpui-component.workspace = true
 vte.workspace = true
+serde_json.workspace = true
 
 [build-dependencies]
 kira-css.workspace = true
