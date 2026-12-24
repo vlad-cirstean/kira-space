@@ -1,0 +1,127 @@
+//! What the two panes beside the graph share: whose files they list, the tree and its events.
+
+use gpui::{
+    App, AppContext as _, ClipboardItem, Context, Div, Entity, EventEmitter, Pixels, Point,
+    Styled as _, Window, div, px,
+};
+use kira_core::clock::Clock;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::tabs::store::TabsStore;
+use kira_core::text::t;
+use kira_git_state::host::Host;
+use kira_git_state::session::GitSession;
+use kira_git_state::view_state::FileListMode;
+use kira_i18n::Translator;
+use kira_i18n::messages::catalog::{common, git};
+use kira_review::changed::{ChangedFiles, FilesEvent};
+use kira_ui::tokens::lengths;
+
+pub(crate) enum PaneEvent {
+    Say(String),
+    Mode(FileListMode),
+}
+
+pub(crate) struct PaneFiles {
+    pub(crate) session: Entity<GitSession>,
+    tabs: Entity<TabsStore>,
+    code_repo_id: String,
+    pub(crate) tree: Entity<ChangedFiles>,
+    /// What the tree was last reset for.
+    pub(crate) shown: Option<String>,
+    pub(crate) translator: Translator,
+}
+
+impl PaneFiles {
+    pub(crate) fn new<V>(
+        session: Entity<GitSession>,
+        tabs: Entity<TabsStore>,
+        code_repo_id: &str,
+        mode: FileListMode,
+        window: &mut Window,
+        cx: &mut Context<V>,
+    ) -> Self {
+        Self {
+            session,
+            tabs,
+            code_repo_id: code_repo_id.to_owned(),
+            tree: cx.new(|cx| ChangedFiles::new(mode, window, cx)),
+            shown: None,
+            translator: Translator::new(Clock::locale(cx).clone()),
+        }
+    }
+
+    pub(crate) fn host(&self, cx: &App) -> Option<Host> {
+        let session = self.session.read(cx);
+        Some(Host::new(
+            session.window().clone(),
+            self.tabs.clone(),
+            &self.code_repo_id,
+            session.repo_id()?,
+        ))
+    }
+
+    pub(crate) fn path(&self, file: usize, cx: &App) -> Option<String> {
+        self.tree.read(cx).file(file).map(|f| f.path.clone())
+    }
+}
+
+/// The menu row that copies `path` and has the pane say so.
+pub(crate) fn copy_path_item<V: EventEmitter<PaneEvent> + 'static>(
+    path: String,
+    cx: &mut Context<V>,
+) -> MenuItem {
+    let view = cx.weak_entity();
+    let entry = Entry::new(
+        "copyPath",
+        t(cx, common::ACTION_COPY_PATH_LABEL, &[]),
+        "copy",
+    );
+    MenuItem::item(entry, move |cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
+        view.update(cx, |_, cx| {
+            cx.emit(PaneEvent::Say(t(cx, git::COPY_FILE_PATH_ANNOUNCE, &[])));
+        })
+        .ok();
+    })
+}
+
+/// The bar over a pane's files.
+pub(crate) fn pane_head() -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(lengths::S_3))
+        .h(px(lengths::BAR_H))
+        .px(px(lengths::S_4))
+}
+
+pub(crate) trait FilePane: EventEmitter<PaneEvent> + Sized + 'static {
+    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>);
+
+    fn file_menu(
+        &mut self,
+        file: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    );
+
+    /// Only a commit has parents to list its files against.
+    fn set_parent(&mut self, _at: usize, _cx: &mut Context<Self>) {}
+
+    fn on_files(
+        &mut self,
+        _: &Entity<ChangedFiles>,
+        event: &FilesEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match *event {
+            FilesEvent::Open { file, pinned } => self.open_file(file, pinned, cx),
+            FilesEvent::Menu { file, at } => self.file_menu(file, at, window, cx),
+            FilesEvent::Mode(mode) => cx.emit(PaneEvent::Mode(mode)),
+            FilesEvent::Parent(at) => self.set_parent(at, cx),
+        }
+    }
+}

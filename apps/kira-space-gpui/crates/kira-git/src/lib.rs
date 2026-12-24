@@ -14,6 +14,7 @@ mod force_push;
 mod list;
 mod local_pane;
 mod name_dialog;
+mod pane;
 mod prompts;
 mod ref_menu;
 mod refs_popover;
