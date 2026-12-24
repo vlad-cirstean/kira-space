@@ -9,7 +9,7 @@ use kira_wire::bridge::{
     self, CodeWorkspaceReadFileArgs, CodeWorkspaceWriteFileArgs, GitFileReadArgs,
     OpenedFilesReadArgs, OpenedFilesWriteArgs,
 };
-use kira_wire::codeworkspace::{EditContent, FileContent};
+use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 use kira_wire::gitrpc::FileReadParams;
 use kira_wire::gitsession::BlobResult;
 
@@ -20,6 +20,10 @@ pub type Writing = Task<Result<String, CallError>>;
 
 pub trait FileIo: 'static {
     fn read(&self, cx: &mut App) -> Reading;
+    /// A read a backend may answer `unchanged` while the file still has `stat`.
+    fn read_since(&self, _stat: Option<FileStat>, cx: &mut App) -> Reading {
+        self.read(cx)
+    }
     /// By default the viewer's read, judged by `edit_content`.
     fn read_for_edit(&self, cx: &mut App) -> Editing {
         let read = self.read(cx);
@@ -47,7 +51,15 @@ impl RepoFileIo {
 
 impl FileIo for RepoFileIo {
     fn read(&self, cx: &mut App) -> Reading {
-        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_READ_FILE, (self.args(),), cx);
+        self.read_since(None, cx)
+    }
+
+    fn read_since(&self, stat: Option<FileStat>, cx: &mut App) -> Reading {
+        let args = CodeWorkspaceReadFileArgs {
+            if_stat: stat,
+            ..self.args()
+        };
+        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_READ_FILE, (args,), cx);
         cx.background_spawn(call.wait())
     }
 

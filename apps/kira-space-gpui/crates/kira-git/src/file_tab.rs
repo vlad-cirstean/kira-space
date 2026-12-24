@@ -25,7 +25,9 @@ pub(crate) struct FileTab {
     tabs: Entity<TabsStore>,
     id: String,
     kind: &'static str,
-    _subscriptions: [Subscription; 2],
+    /// The tab is the one its slot shows.
+    shown: bool,
+    _subscriptions: [Subscription; 3],
 }
 
 impl FileTab {
@@ -115,14 +117,33 @@ impl FileTab {
             }
             let events = cx.subscribe(&view, Self::on_view);
             let reveals = cx.subscribe_in(&tabs, window, Self::on_tabs);
+            let showing = cx.observe_in(&tabs, window, Self::follow_shown);
             Self {
                 view,
                 tabs,
                 id,
                 kind,
-                _subscriptions: [events, reveals],
+                shown: true,
+                _subscriptions: [events, reveals, showing],
             }
         }))
+    }
+
+    /// Rereads a file whose tab comes back to the front.
+    fn follow_shown(
+        &mut self,
+        tabs: Entity<TabsStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let tabs = tabs.read(cx);
+        let shown = tabs
+            .tab(&self.id)
+            .is_some_and(|tab| tabs.active_id(&tabs.key_of(tab)) == Some(self.id.as_str()));
+        if shown && !self.shown {
+            self.view.update(cx, |view, cx| view.reread(window, cx));
+        }
+        self.shown = shown;
     }
 
     fn on_view(&mut self, _: Entity<FileView>, event: &FileViewEvent, cx: &mut Context<Self>) {

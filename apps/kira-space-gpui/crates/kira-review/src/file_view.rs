@@ -36,7 +36,7 @@ use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::sr_only;
 use kira_ui::tokens::colours;
-use kira_wire::codeworkspace::{EditContent, FileContent};
+use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 
 use crate::blame::{BlameSource, LineBlame, annotation, byline};
 use crate::file_io::FileIo;
@@ -96,6 +96,8 @@ pub struct FileView {
     markdown: Option<Entity<Markdown>>,
     /// The text the buffer was last synced with: the disk's.
     saved: SharedString,
+    /// Of the text read last, for a reread that skips an unchanged file.
+    stat: Option<FileStat>,
     edit: Entity<FileEdit>,
     seen_discard: u64,
     reading: bool,
@@ -191,6 +193,7 @@ impl FileView {
             editor_events: None,
             markdown: None,
             saved: SharedString::default(),
+            stat: None,
             edit,
             read_only: false,
             not_utf8: false,
@@ -343,6 +346,7 @@ impl FileView {
         self.read_only = content.read_only;
         self.not_utf8 = content.not_utf8;
         self.saved = content.text.clone().into();
+        self.stat.clone_from(&content.stat);
         let writable = self.spec.mode == Mode::Always && !content.read_only && !content.not_utf8;
         self.build_editor(self.saved.clone(), !writable, window, cx);
         if writable {
@@ -359,6 +363,36 @@ impl FileView {
         self.sync_blame(cx);
         self.show_markdown(window, cx);
         cx.notify();
+    }
+
+    /// The file is on screen again: what was read may be stale. A draft is left alone.
+    pub fn reread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.busy || self.editing(cx) || matches!(self.phase, Phase::Loading) {
+            return;
+        }
+        let read = self.io.read_since(self.stat.clone(), cx);
+        when_read(read, window, cx, |this, answer, window, cx| {
+            if this.editing(cx) {
+                return;
+            }
+            match answer {
+                Ok(content) if content.kind == "unchanged" => {}
+                Ok(content) if content.kind == "found" && this.editor.is_some() => {
+                    this.phase = Phase::Shown;
+                    this.read_only = content.read_only;
+                    this.not_utf8 = content.not_utf8;
+                    this.stat = content.stat;
+                    this.saved = content.text.into();
+                    if let Some(editor) = &this.editor {
+                        let text = this.saved.clone();
+                        editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
+                    }
+                    this.show_markdown(window, cx);
+                    cx.notify();
+                }
+                answer => this.loaded(answer, window, cx),
+            }
+        });
     }
 
     /// The editor is kept, so the caret and the scroll stay.
