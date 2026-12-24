@@ -113,3 +113,31 @@ At 218515fce. `kira_ui`.
 Answers (O): the tree row is added. Sticky rows: `virtual_list(..).sticky(kira_ui::list::STICKY_MAX_ROWS, render_pinned)`; `render_pinned(index, window, cx)`
 draws one band row (opaque, own test id and clicks); `reveal`, `set_active` and keys leave room for the band. `lint:dup` is green again (owner clones
 removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the baseline).
+
+## Helper slice D1, served by O
+
+- D1-6, D1-2, D1-7: built. `kira_ui::tree::{RowShell, row_shell, matched_text}`,
+  `kira_core::view::tree_panel::{TreePanel, tree_scope, SearchField, header_button}`,
+  `Entry::new`, `MenuItem::action(entry, shortcut, danger, run)` (`MenuItem::item` keeps its two
+  arguments), `Question::delete`. Differences from the findings' signatures: `tree_scope` takes `&V`
+  for the list handle; `row_shell` takes the twisty's label and `RowShell::band`; `matched_text`
+  returns `kira_ui::Text`; `SearchField::new` takes the field getter and the apply step.
+- `tree_scope` wraps the list only. Keys and menus of the search field and strips stay outside it.
+- D1-1: fixed. `virtual_list` takes keys only while its own handle holds the focus; `panel_search`
+  and `tree_scope` leave keys to any focused text input.
+- `mark_highlights`: a range mark now reads the range's text (GPUI driver `selectors.ts` changed).
+- `lint:dup` was red after C1 landed beside the seam, so O moved `kira-connect` `row.rs` (row shell,
+  twisty, highlight) and `panel.rs` (`tree_panel::row_height`) onto it; rebase the C1 branch over
+  that. Owner C: `panel.rs` `tree()`, search field, header buttons and `menu.rs` `entry`/`item`
+  still are its own; move them onto the seam.
+- Sticky band: built, see "Stream B, B1" answers.
+
+## Stream A: answers to slice C1 requests
+
+- `Tree::set_visibility(connection_id, TreeVisibility, cx)`: done; the filters push goes through it too.
+- `is_leaf(node, key_browser)`: `kira_studio::tree::is_leaf`.
+- `is_space`: `kira_studio::sql::is_space`, the web's `\s`. `beautify/xml.rs` keeps its own byte set: it matches the web's XML rule, which is narrower.
+- Set as default: `kira_studio::console_defaults::{set, get}`; open a console at `console_path(connection_id, path, cx)`.
+- `count-rows`, `count-documents`: open the tab, then `kira_studio::tab_requests::request(tab_id, TabRequest::Count, cx)`. The data view takes it; the documents view does with A3.
+- `saved-filters`: `Tree::load_saved_queries(connection_id, path, cx)` before the menu opens, `Tree::saved_queries(connection_id, path)` for its rows; a pick opens the data tab and requests `TabRequest::Apply { filter, sort }` from the entry's `FilterBody`. Touching the entry's use time (`QUERIES_SERVICE_TOUCH`) stays with the caller.
+- S3 bucket upload menu item: open, comes with A4, which builds the upload dialog.

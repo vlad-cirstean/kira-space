@@ -251,13 +251,17 @@ fn text_json(text: &TextNode) -> Value {
             json!({ "start": units(range.start), "end": units(range.end), "color": hex(*color) })
         })
         .collect();
-    json!({
+    let mut out = json!({
         "text": text.text,
         "box": rect(text.bounds),
         "clip": text.clip.map_or(Value::Null, rect),
         "runs": runs,
         "truncated": text.truncated,
-    })
+    });
+    if text.echo {
+        out["echo"] = true.into();
+    }
+    out
 }
 
 /// The root covers the window; `legacy` adds the subtrees a harness hook view marked.

@@ -59,6 +59,7 @@ use crate::find::{self, Find};
 use crate::view::say;
 use crate::view::{self, patch_tab};
 use kira_core::dialogs::context_menu::MenuItem;
+use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use source::{Empty, Meta, PageSource, column_order};
 
@@ -292,6 +293,12 @@ impl DataView {
                     .ok();
             }
         }));
+        subscriptions.push(
+            cx.observe_global_in::<TabRequests>(window, |view, window, cx| {
+                view.take_requests(window, cx);
+            }),
+        );
+        cx.defer_in(window, |view, window, cx| view.take_requests(window, cx));
         subscriptions.push(committed::observe(cx));
         subscriptions.extend(filters.subscribe(window, cx));
         subscriptions.push(SettingsStore::observe(cx));
@@ -558,6 +565,18 @@ impl DataView {
             .ok();
         })
         .detach();
+    }
+
+    fn take_requests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for asked in tab_requests::take(&self.tab_id, cx) {
+            match asked {
+                TabRequest::Count => self.count(cx),
+                TabRequest::Apply { filter, sort } => {
+                    self.set_query(filter, sort, window, cx);
+                    self.revert_query(window, cx);
+                }
+            }
+        }
     }
 
     fn count(&mut self, cx: &mut Context<Self>) {

@@ -89,6 +89,8 @@ pub struct TextNode {
     pub truncated: bool,
     /// Byte ranges of `text`, each with its colour.
     pub runs: Vec<(std::ops::Range<usize>, Hsla)>,
+    /// Repeats part of a sibling's text, so that a mark over a range reads it; only that mark does.
+    pub echo: bool,
 }
 
 #[derive(Clone, Debug)]

@@ -8,6 +8,15 @@ use kira_wire::model::{ConnectionState, ConnectionSummary, TreeNode, TreeVisibil
 /// Kinds that get their own folder, in render order.
 const GROUPED_KINDS: [&str; 5] = ["view", "matview", "sequence", "function", "consumerGroup"];
 
+/// A row that opens rather than expands. A key browser stops at its database or bucket.
+pub fn is_leaf(node: &TreeNode, key_browser: bool) -> bool {
+    if node.kind == "table" {
+        return !node.has_children;
+    }
+    (key_browser && matches!(node.kind.as_str(), "database" | "bucket"))
+        || matches!(node.kind.as_str(), "view" | "matview" | "topic")
+}
+
 /// `{connection}|{path}`; `''` is the connection's own row.
 pub fn row_key(connection_id: &str, path: &str) -> String {
     format!("{connection_id}|{path}")
@@ -76,14 +85,6 @@ impl View<'_> {
         })
     }
 
-    fn leaf(&self, node: &TreeNode) -> bool {
-        if node.kind == "table" {
-            return !node.has_children;
-        }
-        (self.key_browser && matches!(node.kind.as_str(), "database" | "bucket"))
-            || matches!(node.kind.as_str(), "view" | "matview" | "topic")
-    }
-
     fn matches(&self, name: &str) -> bool {
         !self.query.is_empty() && name.to_lowercase().contains(self.query)
     }
@@ -148,7 +149,7 @@ impl View<'_> {
     fn node(&self, node: &TreeNode, depth: usize, out: &mut Rows) -> bool {
         let key = row_key(self.connection_id, &node.path);
         let matched = self.matches(&node.name);
-        let leaf = self.leaf(node);
+        let leaf = is_leaf(node, self.key_browser);
         let children = (!leaf).then(|| self.cache.children.get(&key)).flatten();
         let natural = !leaf && self.cache.expanded.contains(&key);
         let searching = !self.query.is_empty();
