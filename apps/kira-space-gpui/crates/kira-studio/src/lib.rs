@@ -21,6 +21,7 @@ pub mod path;
 pub mod pending;
 pub mod proof;
 pub mod search;
+pub mod shell_words;
 pub mod sql;
 pub mod stream;
 pub mod tree;
