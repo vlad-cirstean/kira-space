@@ -108,7 +108,9 @@ impl FileTab {
         Some(cx.new(|cx| {
             let view = cx.new(|cx| FileView::new(spec, io, window, cx));
             if let Some((blame, reveal)) = blame {
-                view.update(cx, |view, cx| view.set_blame_source(blame, reveal, cx));
+                view.update(cx, |view, cx| {
+                    view.set_blame_source(blame, Some(reveal), cx)
+                });
             }
             let events = cx.subscribe(&view, Self::on_view);
             let reveals = cx.subscribe_in(&tabs, window, Self::on_tabs);

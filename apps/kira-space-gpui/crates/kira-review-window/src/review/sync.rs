@@ -246,7 +246,7 @@ impl SyncStrip {
 }
 
 /// A badge that tells more when the pointer rests on it.
-pub(super) fn hinted(
+pub(crate) fn hinted(
     testid: &'static str,
     variant: BadgeVariant,
     label: impl Into<SharedString>,

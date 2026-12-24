@@ -36,7 +36,7 @@ use kira_ui::style::sr_only;
 use kira_ui::tokens::colours;
 use kira_wire::codeworkspace::{EditContent, FileContent};
 
-use crate::blame::{BlameSource, LineBlame, annotation};
+use crate::blame::{BlameSource, LineBlame, annotation, byline};
 use crate::file_io::FileIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
@@ -152,7 +152,10 @@ impl FileView {
             }
         });
         let discard = cx.observe_in(&edit, window, Self::follow_discard);
-        let settings = SettingsStore::observe(cx);
+        let settings = SettingsStore::on_change(cx, |this: &mut Self, cx| {
+            this.sync_blame(cx);
+            cx.notify();
+        });
         let mut view = Self {
             reading: spec.reading,
             reveal_line: spec.reveal_line,
@@ -184,22 +187,28 @@ impl FileView {
     }
 
     /// Blames the caret's line with `source`, for the file as last saved.
-    /// `reveal` shows a commit in its graph.
+    /// `reveal` shows a commit in its graph, where the window has one.
     pub fn set_blame_source(
         &mut self,
         source: Rc<dyn BlameSource>,
-        reveal: Reveal,
+        reveal: Option<Reveal>,
         cx: &mut Context<Self>,
     ) {
         self.blame_source = Some(source);
-        self.reveal_commit = Some(reveal);
+        self.reveal_commit = reveal;
         self.sync_blame(cx);
     }
 
     /// Blame runs for a clean, read buffer while the setting is on.
     fn sync_blame(&mut self, cx: &mut Context<Self>) {
+        // A file that is always writable blames while it is clean.
+        let still = if self.spec.mode == Mode::Always {
+            !self.dirty(cx)
+        } else {
+            !self.editing(cx)
+        };
         let wanted = matches!(self.phase, Phase::Shown)
-            && !self.editing(cx)
+            && still
             && SettingsStore::get(cx).appearance.inline_blame;
         match (&self.blame_source, wanted) {
             (Some(source), true) if self.blame.is_none() => {
@@ -244,6 +253,12 @@ impl FileView {
         };
         let items = vec![MenuItem::item(entry, move |cx| reveal(&sha, cx))];
         overlays::open_menu(window, at, items, cx);
+    }
+
+    /// The caret line's blame as a status bar shows it.
+    pub fn blame_byline(&self, cx: &gpui::App) -> Option<String> {
+        let (blame, _) = self.blame.as_ref()?;
+        byline(&self.translator, blame.read(cx).shown(), cx)
     }
 
     pub fn editor(&self) -> Option<&Entity<Editor>> {
@@ -877,7 +892,8 @@ impl FileView {
         if let Some(description) = description {
             state = state.description(description);
         }
-        state.into_any_element()
+        let error = format!("{}-viewer-error", self.spec.prefix);
+        mark(error, div().size_full().child(state)).into_any_element()
     }
 }
 

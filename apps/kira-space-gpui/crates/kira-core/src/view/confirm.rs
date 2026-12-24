@@ -99,12 +99,25 @@ impl DiscardPrompt for DiscardAsk {
 
 /// The question a dirty dialog asks before Escape or its X throws the typed text away.
 pub fn ask_discard(window: &Window, cx: &mut App, yes: impl FnOnce(&mut App) + 'static) {
+    let title = t(cx, common::DISCARD_TITLE, &[]);
+    let message = t(cx, common::DISCARD_BODY, &[]);
+    ask_discard_saying(title, message, window, cx, yes);
+}
+
+/// As `ask_discard`, naming what would be lost.
+pub fn ask_discard_saying(
+    title: String,
+    message: String,
+    window: &Window,
+    cx: &mut App,
+    yes: impl FnOnce(&mut App) + 'static,
+) {
     let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
         return;
     };
     let question = Question {
-        title: t(cx, common::DISCARD_TITLE, &[]),
-        message: t(cx, common::DISCARD_BODY, &[]),
+        title,
+        message,
         confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
         tone: Tone::Danger,
         secondary_label: String::new(),

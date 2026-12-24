@@ -71,6 +71,25 @@ impl BlameSource for GitBlame {
     }
 }
 
+/// `<author>, <age>`, for a status bar.
+pub(crate) fn byline(translator: &Translator, shown: &BlameLine, cx: &App) -> Option<String> {
+    let BlameLine::Resolved {
+        author,
+        author_time_seconds,
+        ..
+    } = shown
+    else {
+        return annotation(translator, shown, cx);
+    };
+    let now = Clock::now(cx).as_millisecond();
+    let age = format::age_compact(translator, *author_time_seconds, now);
+    Some(t(
+        cx,
+        common::COMMA_PAIR_LABEL,
+        &[("first", author.as_str().into()), ("second", age.into())],
+    ))
+}
+
 /// `<author>, <age> · <subject>`.
 pub(crate) fn annotation(translator: &Translator, shown: &BlameLine, cx: &App) -> Option<String> {
     match shown {
@@ -82,26 +101,21 @@ pub(crate) fn annotation(translator: &Translator, shown: &BlameLine, cx: &App) -
             summary,
             ..
         } => {
+            let subject = clamp_subject(summary);
+            if subject.is_empty() {
+                return byline(translator, shown, cx);
+            }
             let now = Clock::now(cx).as_millisecond();
             let age = format::age_compact(translator, *author_time_seconds, now);
-            let subject = clamp_subject(summary);
-            Some(if subject.is_empty() {
-                t(
-                    cx,
-                    common::COMMA_PAIR_LABEL,
-                    &[("first", author.as_str().into()), ("second", age.into())],
-                )
-            } else {
-                t(
-                    cx,
-                    space::REPO_BLAME_LINE_LABEL,
-                    &[
-                        ("author", author.as_str().into()),
-                        ("when", age.into()),
-                        ("subject", subject.into()),
-                    ],
-                )
-            })
+            Some(t(
+                cx,
+                space::REPO_BLAME_LINE_LABEL,
+                &[
+                    ("author", author.as_str().into()),
+                    ("when", age.into()),
+                    ("subject", subject.into()),
+                ],
+            ))
         }
     }
 }

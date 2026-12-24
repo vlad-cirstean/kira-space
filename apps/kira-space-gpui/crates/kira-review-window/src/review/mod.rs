@@ -9,7 +9,7 @@ mod removed;
 mod route;
 mod send_bar;
 mod submit;
-mod sync;
+pub(crate) mod sync;
 mod working;
 
 use std::rc::Rc;

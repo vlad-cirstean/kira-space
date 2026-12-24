@@ -244,22 +244,20 @@ test('file rows carry per-language icons, directories keep their codicon', async
     taskFilesControl(taskDirSnaps(FILES_BRANCH, { '': ['src/', 'app.ts', 'main.go'] })),
   );
   const row = (path: string) => page.locator(`${t('ade-files-row')}[data-path="${path}"]`);
-  const goIcon = row('main.go').locator(`${part('tree-node-icon')}`);
-  const tsIcon = row('app.ts').locator(`${part('tree-node-icon')}`);
+  const goIcon = row('main.go').locator(`${part('tree-node-icon')} [data-file-icon]`);
+  const tsIcon = row('app.ts').locator(`${part('tree-node-icon')} [data-file-icon]`);
   await expect(goIcon).toBeVisible();
   await expect(tsIcon).toBeVisible();
-  const [goStyle, tsStyle] = await Promise.all([
-    goIcon.getAttribute('style'),
-    tsIcon.getAttribute('style'),
+  const [goName, tsName] = await Promise.all([
+    goIcon.getAttribute('data-file-icon'),
+    tsIcon.getAttribute('data-file-icon'),
   ]);
-  expect(goStyle).toContain('mask-image');
-  expect(tsStyle).toContain('mask-image');
-  expect(goStyle).not.toBe(tsStyle);
+  expect(goName).not.toBe(tsName);
 
-  // The src folder keeps a codicon glyph, not a mask icon.
+  // The src folder keeps a codicon glyph, not a file icon.
   const dir = row('src');
   await expect(dir.locator(`${codicon('folder')}, ${codicon('folder-opened')}`)).toHaveCount(1);
-  await expect(dir.locator(`${part('tree-node-icon')}[style*="mask-image"]`)).toHaveCount(0);
+  await expect(dir.locator(`${part('tree-node-icon')} [data-file-icon]`)).toHaveCount(0);
 });
 
 test('contract: a refused read shows the message in the viewer', async ({ relaunch }) => {
@@ -299,9 +297,12 @@ test('the header buttons reveal and open the open file, else the root; same look
   await expect(editor).toHaveText('Open in VS Code');
   await expect(reveal.locator(`${codicon('folder-opened')}`)).toBeVisible();
   await expect(editor.locator(`${codicon('code')}`)).toBeVisible();
-  const cls = async (l: typeof reveal) => (await l.getAttribute('class')) ?? '';
-  expect(await cls(reveal)).toBe(await cls(editor));
-  expect(await cls(reveal)).toContain('h-control');
+  const look = async (l: typeof reveal) => [
+    await l.getAttribute('data-variant'),
+    await l.getAttribute('data-size'),
+  ];
+  expect(await look(reveal)).toEqual(await look(editor));
+  expect(await look(reveal)).toEqual(['toolbar', 'kira']);
   await reveal.click();
   await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({
@@ -376,7 +377,11 @@ test('contract: a .git pointer file opens read only', async ({ relaunch }) => {
       {
         channel: IPC.adeTaskFileRead,
         args: { branchId: FILES_BRANCH, path: '.git' },
-        response: contract('ade-task-files', 'read#gitFile'),
+        // The recorded stat is masked.
+        response: {
+          ...contract<object>('ade-task-files', 'read#gitFile'),
+          stat: { hash: 'h', size: 0 },
+        },
       },
     ]),
   );

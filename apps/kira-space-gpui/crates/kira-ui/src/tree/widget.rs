@@ -6,12 +6,13 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    div, px,
 };
 
 use super::rows::{TreeNode, TreeRow, flatten, reveal};
-use crate::icon::icon;
+use crate::icon::{file_icon, icon};
 use crate::list::{ListHandle, ListRow, virtual_list};
 use crate::mark::{mark, text};
 use crate::style::{Density, KiraStyle as _, TextSize, Truncate};
@@ -39,8 +40,10 @@ pub struct Tree {
     density: Density,
     on_select: Option<OnKey>,
     on_open: Option<OnKey>,
+    on_move: Option<OnKey>,
     on_toggle: Option<OnToggle>,
     handle: Option<ListHandle>,
+    focus_rows: bool,
     on_menu: Option<OnMenu>,
     on_visible: Option<OnVisible>,
 }
@@ -57,8 +60,10 @@ pub fn tree(testid: impl Into<SharedString>, nodes: impl Into<Rc<Vec<TreeNode>>>
         density: Density::default(),
         on_select: None,
         on_open: None,
+        on_move: None,
         on_toggle: None,
         handle: None,
+        focus_rows: false,
         on_menu: None,
         on_visible: None,
     }
@@ -92,6 +97,13 @@ impl Tree {
         self
     }
 
+    /// Arrow, Home and End keys moved the selection; without this `on_select` runs for them.
+    #[must_use]
+    pub fn on_move(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
+        self.on_move = Some(Rc::new(f));
+        self
+    }
+
     /// The reader opened or closed a group, by the keys or a click on the chevron. With it the
     /// host owns the open groups and passes them in `expanded`.
     #[must_use]
@@ -106,6 +118,13 @@ impl Tree {
     #[must_use]
     pub fn handle(mut self, handle: &ListHandle) -> Self {
         self.handle = Some(handle.clone());
+        self
+    }
+
+    /// Each row holds the focus itself, the roving stop alone in the tab order.
+    #[must_use]
+    pub fn focus_rows(mut self) -> Self {
+        self.focus_rows = true;
         self
     }
 
@@ -135,6 +154,7 @@ fn row_element(
     row: &TreeRow,
     selected: bool,
     active: bool,
+    focus: Option<FocusHandle>,
     toggle: impl Fn(bool, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     let chevron = if row.has_children {
@@ -177,21 +197,40 @@ fn row_element(
             .bg(colours::SELECT.hsla())
             .text_color(colours::SELECT_TEXT.hsla());
     }
-    if let Some(name) = &row.icon {
+    if let Some(focus) = &focus {
+        body = body.track_focus(focus);
+    }
+    let extra = row.extra.as_deref();
+    if let Some(path) = extra.and_then(|e| e.file_icon.clone()) {
+        body = body.child(mark("tree-node-icon", file_icon(path)));
+    } else if let Some(name) = &row.icon {
         body = body.child(mark("tree-node-icon", icon(name.clone())));
     }
-    let label = mark(
-        "tree-label",
-        div()
-            .truncated(Truncate::End)
-            .child(text(row.label.clone())),
-    );
-    mark(format!("{testid}-row"), body.child(label))
-        .data("key", row.key.clone())
-        .depth(row.depth)
-        .selected(selected)
-        .focused(active)
-        .flag("disabled", row.disabled)
+    let mut label = div()
+        .truncated(Truncate::End)
+        .child(text(row.label.clone()));
+    if let Some(colour) = extra.and_then(|e| e.colour) {
+        label = label.text_color(colour.hsla());
+    }
+    if extra.is_some_and(|e| e.struck) {
+        label = label.line_through();
+    }
+    let mut marked = mark(
+        format!("{testid}-row"),
+        body.child(mark("tree-label", label)),
+    )
+    .data("key", row.key.clone())
+    .depth(row.depth)
+    .selected(selected)
+    .focused(active)
+    .flag("disabled", row.disabled);
+    for (name, value) in extra.into_iter().flat_map(|e| &e.data) {
+        marked = marked.data(name, value.clone());
+    }
+    if let Some(focus) = &focus {
+        marked = marked.focus(focus);
+    }
+    marked
 }
 
 impl RenderOnce for Tree {
@@ -223,6 +262,7 @@ impl RenderOnce for Tree {
             },
         );
         let own_selection = self.on_select.is_none();
+        let picked_for_move = picked.clone();
         let kept = window.use_keyed_state(
             ElementId::Name(format!("{}-rows", self.testid).into()),
             cx,
@@ -281,6 +321,12 @@ impl RenderOnce for Tree {
         } else {
             self.selected.clone()
         };
+        let stops = self.focus_rows.then(|| {
+            let key = ElementId::Name(format!("{}-stops", self.testid).into());
+            let own = window.use_keyed_state(key, cx, |_, _| ListHandle::default());
+            self.handle.clone().unwrap_or_else(|| own.read(cx).clone())
+        });
+        let row_stops = stops.clone();
         let testid = self.testid.clone();
         let render_rows = rows.clone();
         let toggler = set_open.clone();
@@ -288,8 +334,11 @@ impl RenderOnce for Tree {
             self.testid.clone(),
             list_rows,
             self.density.row_height(),
-            move |ctx, _, _| {
+            move |ctx, _, cx| {
                 let row = &render_rows[ctx.index];
+                let focus = row_stops
+                    .as_ref()
+                    .map(|stops| stops.row_focus(&row.key, ctx.active, cx));
                 let key = row.key.clone();
                 let toggler = toggler.clone();
                 row_element(
@@ -297,6 +346,7 @@ impl RenderOnce for Tree {
                     row,
                     selected.as_ref() == Some(&row.key),
                     ctx.active && ctx.focused,
+                    focus,
                     move |expand, window, cx| toggler(&key, expand, window, cx),
                 )
                 .into_any_element()
@@ -323,11 +373,24 @@ impl RenderOnce for Tree {
                 }
             });
         }
+        if let Some(f) = self.on_move {
+            let rows = rows.clone();
+            let picked = picked_for_move;
+            list = list.on_move(move |index, window, cx| {
+                if own_selection {
+                    picked.update(cx, |picked, cx| {
+                        *picked = Some(rows[index].key.clone());
+                        cx.notify();
+                    });
+                }
+                f(&rows[index].key, window, cx);
+            });
+        }
         if let Some(f) = self.on_open {
             let rows = rows.clone();
             list = list.on_open(move |index, window, cx| f(&rows[index].key, window, cx));
         }
-        if let Some(handle) = &self.handle {
+        if let Some(handle) = stops.as_ref().or(self.handle.as_ref()) {
             list = list.handle(handle);
         }
         if let Some(f) = self.on_menu {

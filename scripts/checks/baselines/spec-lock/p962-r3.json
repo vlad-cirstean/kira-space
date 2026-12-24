@@ -23,6 +23,12 @@
       "old": "7fba4767352ec58e158baec4f010bae76ffb8f4b",
       "new": "f7d56e15dd45e248fd4c86754fec10ed0835cfc2",
       "reason": "agent spec answers the window flush; review comment fixtures use string ids and carry origin, as the wire does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files.spec.ts",
+      "old": "9513619a36f9bede0420e2f78c4cc68124738280",
+      "new": "92949e80b359266babbcb684fee27100cfbfdf2d",
+      "reason": "task Files: the icon check reads data-file-icon, the header buttons compare data-variant and data-size, and the .git read fills the stat the recording masks"
     }
   ]
 }

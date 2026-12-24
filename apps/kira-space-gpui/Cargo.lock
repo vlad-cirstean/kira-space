@@ -4273,9 +4273,11 @@ dependencies = [
  "kira-git-state",
  "kira-i18n",
  "kira-query",
+ "kira-review",
  "kira-terminal",
  "kira-ui",
  "kira-wire",
+ "serde",
  "serde_json",
 ]
 
