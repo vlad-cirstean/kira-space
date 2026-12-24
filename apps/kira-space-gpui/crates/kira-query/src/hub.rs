@@ -1,8 +1,11 @@
 //! The only reader of `Backend::events`: clones of the receiver share one queue, so a second reader
 //! would steal events. Handlers run on the foreground thread, in arrival order.
 
-use gpui::{AnyWindowHandle, App, AppContext as _, Entity, EventEmitter, Global, Subscription};
+use gpui::{
+    AnyWindowHandle, App, AppContext as _, Context, Entity, EventEmitter, Global, Subscription,
+};
 use kira_backend::message::{Event, Events};
+use kira_backend::relay::RESTARTED;
 use kira_backend::{BackendGone, CallError};
 use kira_wire::Channel;
 use serde::de::DeserializeOwned;
@@ -67,15 +70,23 @@ pub(crate) fn install_limited(events: Events, backlog: usize, cx: &mut App) {
             // Dropping the backlog loses pushes, so every cached answer is read again and every
             // snapshot holder is told.
             let lagged = events.len() > backlog;
+            // A restart is news no later read brings back, so it outlives the backlog.
+            let mut restarted = None;
             if lagged {
-                while events.try_recv().is_ok() {}
+                while let Ok(dropped) = events.try_recv() {
+                    if dropped.channel == RESTARTED.name() {
+                        restarted = Some(dropped);
+                    }
+                }
             }
             let delivered = weak.update(cx, |_, cx| {
                 channels::renew(&event, cx);
                 cx.emit(event);
+                if let Some(restarted) = restarted {
+                    cx.emit(restarted);
+                }
                 if lagged {
-                    client::invalidate_all(cx);
-                    cx.emit(Signal::Resync);
+                    read_again(cx);
                 }
             });
             if delivered.is_err() {
@@ -104,6 +115,17 @@ pub(crate) fn install_limited(events: Events, backlog: usize, cx: &mut App) {
     })
     .detach();
     cx.set_global(HubHandle(hub));
+}
+
+fn read_again(cx: &mut Context<Hub>) {
+    client::invalidate_all(cx);
+    cx.emit(Signal::Resync);
+}
+
+/// Every cached answer is stale and every snapshot holder reads again, as after dropped events.
+pub fn resync(cx: &mut App) {
+    let hub = cx.global::<HubHandle>().0.clone();
+    hub.update(cx, |_, cx| read_again(cx));
 }
 
 fn closed() -> BackendGone {
@@ -168,12 +190,13 @@ pub(crate) fn on_signal(
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     use gpui::TestAppContext;
     use kira_backend::Backend as _;
     use kira_backend::fake::Fake;
+    use kira_backend::relay::RESTARTED;
     use kira_wire::Channel;
 
     const NAMES: Channel<String> = Channel::new("test:names");
@@ -199,5 +222,22 @@ mod tests {
         assert!(fake.publish(NAMES, &"c".to_owned()).is_ok());
         cx.run_until_parked();
         assert_eq!(got.borrow().len(), 2);
+    }
+
+    #[gpui::test]
+    fn a_restart_outlives_a_dropped_backlog(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        let restarts = Rc::new(Cell::new(0));
+        let seen = restarts.clone();
+        let _subscription = cx.update(|cx| {
+            super::install_limited(fake.events(), 1, cx);
+            super::subscribe(RESTARTED, cx, move |_, _| seen.set(seen.get() + 1))
+        });
+        for _ in 0..3 {
+            assert!(fake.publish(NAMES, &"a".to_owned()).is_ok());
+        }
+        assert!(fake.publish(RESTARTED, &()).is_ok());
+        cx.run_until_parked();
+        assert_eq!(restarts.get(), 1);
     }
 }
