@@ -1420,11 +1420,11 @@
     "apps/kira-space/tests/ui/repo-file-gate.spec.ts": "0cb7d14edab47d1c49ddbba8b1ce1f9996aeb655",
     "apps/kira-space/tests/ui/repo-file-tree.spec.ts": "c0c5592d7a0b45a42dea900006544f2249962b37",
     "apps/kira-space/tests/ui/repo-floating-geometry.spec.ts": "e76dc07349b1eefff2c1ea00771ccca422e12af6",
-    "apps/kira-space/tests/ui/repo-graph-badges.spec.ts": "5d2d597c3e05e1ef3bc95261b23286eb615f5096",
+    "apps/kira-space/tests/ui/repo-graph-badges.spec.ts": "3b3f24c3e78aa81ede97e395c3d105b097902f39",
     "apps/kira-space/tests/ui/repo-graph-branch-order.spec.ts": "8e6dac8e25626cbb95aca249b7b6337f42f1b7d0",
     "apps/kira-space/tests/ui/repo-graph-change-request-badge.spec.ts": "5ac5f58c7844609d6bb23c614fd4faedcc8fa881",
     "apps/kira-space/tests/ui/repo-graph-change-request-index.spec.ts": "d6b30694bd794df1d1367dd8bd9702cd8e7d8de9",
-    "apps/kira-space/tests/ui/repo-graph-columns.spec.ts": "f895b37f1044d7aacabe3eed9b425d0d4222eb12",
+    "apps/kira-space/tests/ui/repo-graph-columns.spec.ts": "b0ce1d4f6c80f0f1dc6ed037434298d6c908409b",
     "apps/kira-space/tests/ui/repo-graph-failures.spec.ts": "4ca1955f5519f0d755cd4c0b2e9ef07ba6d0c9aa",
     "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts": "5a93184f4fec9c365efb1eb32a35954eb78fafbc",
     "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts": "a5512d99475d5f15bda1b5d9b19c610144253255",
@@ -2997,6 +2997,18 @@
       "old": "c18b2c963a9d912aab18a7657979206c7ec78b33",
       "new": "3af5d9d3841725520d4023f128dfe68d3a330709",
       "reason": "restored graph tabs call the git service on first paint; the strict driver fails an unanswered call"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-badges.spec.ts",
+      "old": "5d2d597c3e05e1ef3bc95261b23286eb615f5096",
+      "new": "3b3f24c3e78aa81ede97e395c3d105b097902f39",
+      "reason": "DOM-only reads ported to element boxes: the graph node part's centre, and badge parts inside the badge box"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "f895b37f1044d7aacabe3eed9b425d0d4222eb12",
+      "new": "b0ce1d4f6c80f0f1dc6ed037434298d6c908409b",
+      "reason": "DOM-only reads ported to element boxes: the graph node part's centre, and badge parts inside the badge box"
     }
   ]
 }

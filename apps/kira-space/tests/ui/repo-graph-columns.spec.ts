@@ -32,25 +32,17 @@ const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[dat
 const detail = (p: UiPage) => p.locator('[data-testid="detail-region"]');
 
 /** The graph node's centre and the subject's, in the viewport, for one row. */
-const nodeAndSubjectY = (p: UiPage, n: number) =>
-  webEval(
-    p,
-    (index) => {
-      const rowEl = document.querySelector(
-        `[data-testid="commit-grid"] .slick-row[data-row="${index}"]`,
-      );
-      const circle = rowEl?.querySelector('[data-testid="graph-svg"] circle');
-      const subject = rowEl?.querySelector('[data-testid="message-subject"]');
-      if (!rowEl || !circle || !subject) throw new Error(`row ${index}: missing element`);
-      const rowTop = rowEl.getBoundingClientRect().top;
-      const box = subject.getBoundingClientRect();
-      return {
-        nodeY: rowTop + Number(circle.getAttribute('cy')),
-        subjectY: box.top + box.height / 2,
-      };
-    },
-    n,
-  );
+async function nodeAndSubjectY(p: UiPage, n: number): Promise<{ nodeY: number; subjectY: number }> {
+  const centre = async (selector: string) => {
+    const box = await row(p, n).locator(selector).boundingBox();
+    if (!box) throw new Error(`row ${n}: ${selector} has no box`);
+    return box.y + box.height / 2;
+  };
+  return {
+    nodeY: await centre(`[data-testid="graph-svg"] ${part('graph-node')}`),
+    subjectY: await centre('[data-testid="message-subject"]'),
+  };
+}
 
 async function closeDetail(p: UiPage): Promise<void> {
   await p.keyboard.press('Escape');

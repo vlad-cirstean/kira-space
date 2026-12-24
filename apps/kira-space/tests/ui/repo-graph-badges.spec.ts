@@ -1,4 +1,4 @@
-import { expect, part, scroll, test, type UiLocator, type UiPage, webEval } from './fixtures';
+import { expect, part, test, type UiLocator, type UiPage } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -58,11 +58,12 @@ async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
     expect(strip.bottom).toBeLessThanOrEqual(subject.top + 0.5);
     expect(Math.abs(decorated.height - (plain.height + badge.height))).toBeLessThanOrEqual(1);
 
-    const { cy, rowTop } = await webEval(row(page, n), (el) => ({
-      cy: Number(el.querySelector('[data-testid="graph-svg"] circle')?.getAttribute('cy')),
-      rowTop: el.getBoundingClientRect().top,
-    }));
-    expect(Math.abs(rowTop + cy - (subject.top + subject.height / 2))).toBeLessThanOrEqual(2);
+    const node = await rect(
+      row(page, n).locator(`[data-testid="graph-svg"] ${part('graph-node')}`),
+    );
+    expect(
+      Math.abs(node.top + node.height / 2 - (subject.top + subject.height / 2)),
+    ).toBeLessThanOrEqual(2);
   }
 
   const rows = await Promise.all(
@@ -86,13 +87,18 @@ async function expectBadgesWhole(page: UiPage): Promise<void> {
     for (let i = 0; i < count; i++) {
       const badge = badges.nth(i);
       const box = await rect(badge);
-      const size = await scroll(badge).read();
+      // Content that overflows the badge ends right of its box.
+      const parts = await badge.locator('> *').all();
+      const widest = Math.max(
+        box.right,
+        ...(await Promise.all(parts.map(rect))).map((r) => r.right),
+      );
       // The label follows the icon; the overflow chip has neither and is its own label.
       const label = badge.locator('> :not([data-testid="badge-icon"])');
       const info = {
         left: box.left,
         right: box.right,
-        boxClipped: size.width > size.clientWidth + 1,
+        boxClipped: widest > box.right + 1,
         labelWidth: (await label.count()) > 0 ? (await rect(label.first())).width : box.width,
         tip: (await badge.getAttribute('data-kira-tip')) ?? '',
       };
