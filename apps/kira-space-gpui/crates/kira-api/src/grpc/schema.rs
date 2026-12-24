@@ -504,7 +504,10 @@ impl GrpcView {
             .justify_between()
             .px(px(lengths::S_2))
             .cursor_pointer()
-            .child(text(method.name.clone()))
+            .child(mark(
+                "grpc-method-name",
+                div().child(text(method.name.clone())),
+            ))
             .child(
                 badge("grpc-method-streaming-badge")
                     .label(t(cx, label, &[]))
