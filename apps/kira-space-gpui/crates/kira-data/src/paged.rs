@@ -96,6 +96,33 @@ macro_rules! page_fields {
 }
 pub(crate) use page_fields;
 
+/// [`PageHost`] over a view that steps from page to page.
+macro_rules! turned_host {
+    () => {
+        fn has_page(&self) -> bool {
+            self.shown.is_some()
+        }
+
+        fn load_if_due(&mut self, cx: &mut Context<Self>) {
+            if self.due(cx) {
+                self.load(Move::to(self.page_index, self.page_size), cx);
+            }
+            cx.notify();
+        }
+    };
+}
+pub(crate) use turned_host;
+
+/// The index and size of a [`TurnedPages`] view.
+macro_rules! turned_fields {
+    () => {
+        fn page_index(&mut self) -> &mut i64 {
+            &mut self.page_index
+        }
+    };
+}
+pub(crate) use turned_fields;
+
 /// A page reply of a kind the view does not show.
 pub(crate) fn unexpected(page: &Page) -> EngineError {
     EngineError {

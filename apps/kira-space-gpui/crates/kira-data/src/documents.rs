@@ -44,7 +44,7 @@ use crate::documents::edit::EDITOR_HEIGHT;
 use crate::field_sample::FieldSample;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
-use crate::paged::{Chrome, PageHost, TurnedPages, page_fields};
+use crate::paged::{Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
@@ -344,22 +344,11 @@ impl PageHost for DocumentView {
         self.shown = None;
     }
 
-    fn has_page(&self) -> bool {
-        self.shown.is_some()
-    }
-
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        if self.due(cx) {
-            self.load(Move::to(self.page_index, self.page_size), cx);
-        }
-        cx.notify();
-    }
+    turned_host!();
 }
 
 impl TurnedPages for DocumentView {
-    fn page_index(&mut self) -> &mut i64 {
-        &mut self.page_index
-    }
+    turned_fields!();
 
     fn show_page(&mut self, op_id: &str, page: Page, cx: &mut Context<Self>) -> Result<(), Page> {
         let Page::Document(page) = page else {

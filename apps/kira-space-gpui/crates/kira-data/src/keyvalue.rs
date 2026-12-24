@@ -30,7 +30,9 @@ use serde_json::json;
 
 use crate::celleditor::{self, CellPanel, PageStamp, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
-use crate::paged::{self, Chrome, NodeKind, PageHost, TurnedPages, list_find};
+use crate::paged::{
+    self, Chrome, NodeKind, PageHost, TurnedPages, list_find, turned_fields, turned_host,
+};
 use crate::pager::page_size_of;
 use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
@@ -436,22 +438,11 @@ impl PageHost for KeyValuePane {
         self.shown = None;
     }
 
-    fn has_page(&self) -> bool {
-        self.shown.is_some()
-    }
-
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        if self.due(cx) {
-            self.load(Move::to(self.page_index, self.page_size), cx);
-        }
-        cx.notify();
-    }
+    turned_host!();
 }
 
 impl TurnedPages for KeyValuePane {
-    fn page_index(&mut self) -> &mut i64 {
-        &mut self.page_index
-    }
+    turned_fields!();
 
     fn show_page(&mut self, op_id: &str, page: Page, cx: &mut Context<Self>) -> Result<(), Page> {
         let Page::KeyValue(page) = page else {

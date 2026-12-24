@@ -26,7 +26,7 @@ use crate::grid::suggest::{Field, QuerySource};
 use crate::paged::{halt_button, press, refresh_button, tool_button};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
-use crate::view::{counted, say, say_with, view_head};
+use crate::view::{self, counted, say, say_with, view_head};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
@@ -50,13 +50,7 @@ impl Filters {
         window: &mut Window,
         cx: &mut Context<DataView>,
     ) -> Self {
-        let mut input = |value: String, placeholder: &'static str| {
-            cx.new(|cx| {
-                InputState::new(window, cx)
-                    .placeholder(placeholder)
-                    .default_value(value)
-            })
-        };
+        let mut input = |value, placeholder| view::filled_input(value, placeholder, window, cx);
         let filter = input(filter.unwrap_or_default().to_owned(), "WHERE");
         let order_by = input(order_text(sort), "ORDER BY");
         let search = input(String::new(), "");
