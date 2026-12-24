@@ -46,7 +46,6 @@ const TREE = {
       id: 'col-shared',
       name: 'Two windows',
       file: 'two-windows.collection.yaml',
-      environment: '',
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
