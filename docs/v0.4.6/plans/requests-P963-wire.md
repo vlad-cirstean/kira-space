@@ -30,3 +30,7 @@ here. P963 is not complete until it lands.
   `apps/kira-space-gpui/crates/kira-testhost/src/tree.rs`, `crates/kira-ui/src/mark/{record,text}.rs`,
   `packages/workbench/src/testing/ui/driver/{host,selectors}.ts` (changed since `bca85ca9`, not only P961). Writer of
   each change runs `specLock.ts --row <stream> <reason>`.
+
+## P963 packet A
+
+- P963-3. `primitives.md` row "strict request decode", owner `internal/jsonx` (`Strict`, `KeyChecker`, `Reason`), no guard family.
