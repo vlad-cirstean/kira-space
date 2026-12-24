@@ -3,7 +3,9 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
+use gpui::{
+    AnyElement, App, Context, Entity, KeyDownEvent, SharedString, Subscription, Window, div, px,
+};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
@@ -19,6 +21,7 @@ use kira_wire::model::SortSpec;
 
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
+use crate::filter_history::{self, HistoryHost as _};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
 use crate::view::{self, node_kind_label, say, say_with};
@@ -195,7 +198,10 @@ impl DocumentView {
     fn apply_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let search = self.filters.search.read(cx).value().to_string();
         let sort = document::parse_sort(&self.filters.sort.read(cx).value());
-        self.set_query(search, sort, window, cx);
+        if search != self.search || sort != self.sort {
+            self.set_query(search, sort, window, cx);
+            self.record_history(cx);
+        }
     }
 
     /// Puts the applied query back in the boxes.
@@ -341,6 +347,15 @@ impl DocumentView {
                 .disabled(!has_page)
                 .on_press(press(|view, _, cx| view.set_all_open(false, cx))),
             )
+            .child(
+                button(
+                    "document-toolbar-search",
+                    "search",
+                    say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
+                )
+                .pressed(self.find.open)
+                .on_press(press(|view, window, cx| view.toggle_find(window, cx))),
+            )
             .child(div().flex_1())
             .child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
         mark("document-toolbar", bar).into_any_element()
@@ -355,6 +370,19 @@ impl DocumentView {
         self.filters.sort_box.update(cx, |field, cx| {
             field.set_prefix_active(sorted, cx);
         });
+        let open = cx.entity();
+        let history = action_button("document-filter-history-button")
+            .icon("history")
+            .variant(ButtonVariant::Toolbar)
+            .tooltip(tooltip_card(say(
+                studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL,
+                cx,
+            )))
+            .on_press(move |window, cx| {
+                open.update(cx, |view, cx| {
+                    view.open_history(window.mouse_position(), cx)
+                });
+            });
         let view = cx.entity();
         let clear = action_button("document-filter-clear")
             .icon("clear-all")
@@ -363,8 +391,8 @@ impl DocumentView {
             .tooltip(tooltip_card(say(studio::COMMON_CLEAR_FILTERS_TOOLTIP, cx)))
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| {
-                    view.set_query(String::new(), None, window, cx);
-                    view.revert_query(window, cx);
+                    view.apply(None, None, window, cx);
+                    view.record_history(cx);
                 });
             });
         let bar = div()
@@ -375,6 +403,7 @@ impl DocumentView {
             .h(px(32.0))
             .border_b_1()
             .border_color(colours::BORDER.hsla())
+            .child(history)
             .child(div().flex_1().child(self.filters.search_box.clone()))
             .child(
                 div()
@@ -382,7 +411,14 @@ impl DocumentView {
                     .flex_none()
                     .child(self.filters.sort_box.clone()),
             )
-            .child(clear);
-        mark("document-filter-toolbar", bar).into_any_element()
+            .child(clear)
+            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" {
+                    view.revert_query(window, cx);
+                }
+            }));
+        let toolbar = mark("document-filter-toolbar", bar);
+        let popover = filter_history::popover(self, cx);
+        div().child(toolbar).children(popover).into_any_element()
     }
 }

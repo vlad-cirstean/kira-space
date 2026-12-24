@@ -5,12 +5,13 @@ mod menu;
 mod projection;
 mod tools;
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, SharedString, Subscription,
-    Task, Window, div,
+    AnyElement, AnyWindowHandle, App, Context, Entity, FocusHandle, Pixels, Point, ScrollStrategy,
+    SharedString, Subscription, Task, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
@@ -27,8 +28,10 @@ use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Read, Scope};
+use kira_studio::document;
 use kira_studio::engine::EngineError;
 use kira_studio::page::{DocumentPage, Page, Strategy};
+use kira_studio::search::Scan;
 use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, Move, PagedState, Status};
@@ -44,6 +47,8 @@ use serde_json::json;
 
 use crate::doc_list::{self, Doc, DocList, ListState};
 use crate::documents::edit::EDITOR_HEIGHT;
+use crate::filter_history::{History, HistoryHost};
+use crate::find::{self, Find, FindHost, find_fields};
 use crate::pager::{self, PAGE_SIZES, Paged, sync_jump};
 use crate::view::{self, patch_tab, say};
 use crate::{committed, dirty};
@@ -151,6 +156,8 @@ pub(crate) struct DocumentView {
     /// Every document is open unless closed.
     list: ListState,
     action_error: Option<String>,
+    history: History,
+    find: Find,
     fields: Option<projection::Draft>,
     creating: Option<edit::Draft>,
     editing: Option<edit::Draft>,
@@ -161,10 +168,13 @@ pub(crate) struct DocumentView {
     filters: tools::Filters,
     reconnecting: bool,
     refresh_key: Option<Registration>,
+    find_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
     counting: Option<Task<()>>,
     tr: Translator,
+    /// Takes the focus of a click on nothing focusable, so a filter box blurs.
+    root_focus: FocusHandle,
     tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
@@ -219,6 +229,8 @@ impl DocumentView {
             SettingsStore::observe(cx),
         ];
         subscriptions.extend(filters.subscribe(window, cx));
+        let find = Find::new(window, cx);
+        subscriptions.push(find.subscribe(window, cx));
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
             subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
         }
@@ -242,6 +254,8 @@ impl DocumentView {
             shown: None,
             list,
             action_error: None,
+            history: History::default(),
+            find,
             fields: None,
             creating: None,
             editing: None,
@@ -251,9 +265,11 @@ impl DocumentView {
             filters,
             reconnecting: false,
             refresh_key: None,
+            find_key: None,
             loading: None,
             counting: None,
             tr: Translator::new(Clock::locale(cx).clone()),
+            root_focus: cx.focus_handle(),
             tick: None,
             _subscriptions: subscriptions,
         };
@@ -324,6 +340,7 @@ impl DocumentView {
                     self.list.opened.clear();
                     self.list.selected = None;
                     self.shown = Some(Rc::new(Shown::new(&page)));
+                    find::rescan(self, cx);
                     // An edited document that left the page takes its draft with it.
                     if self.editing.is_some() && self.editing_row().is_none() {
                         self.close_draft(false, cx);
@@ -475,8 +492,10 @@ impl DocumentView {
 
     fn body_list(&self, cx: &mut Context<Self>) -> AnyElement {
         let docs = self.shown.as_ref().map(|s| s.docs.len());
+        let rows = self.drawn_rows();
         let body = match docs {
-            Some(count @ 1..) => doc_list::list(self, (0..count).collect(), cx),
+            Some(1..) if rows.is_empty() => self.no_matches(cx),
+            Some(1..) => doc_list::list(self, rows, cx),
             _ => {
                 let title = match docs {
                     Some(_) => say(studio::DOCUMENTS_EMPTY, cx),
@@ -490,6 +509,109 @@ impl DocumentView {
             }
         };
         mark("document-list", div().size_full().child(body)).into_any_element()
+    }
+}
+
+impl DocumentView {
+    /// The page rows drawn: all of them, or what the search leaves.
+    fn drawn_rows(&self) -> Vec<usize> {
+        let count = self.shown.as_ref().map_or(0, |s| s.docs.len());
+        self.find.filtered().unwrap_or_else(|| (0..count).collect())
+    }
+
+    fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.find.open {
+            find::close(self, window, cx);
+        } else {
+            find::open(self, window, cx);
+        }
+    }
+
+    /// The search filters every loaded document away.
+    fn no_matches(&self, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.entity().downgrade();
+        let show_all = action_button("document-show-all-rows")
+            .label(say(studio::SEARCH_SHOW_ALL_ROWS_LABEL, cx))
+            .variant(ButtonVariant::Dialog)
+            .on_press(move |_, cx| {
+                view.update(cx, find::show_all).ok();
+            });
+        let panel = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
+            .icon("search")
+            .fill(true)
+            .child(show_all);
+        mark("document-no-matching-rows", div().size_full().child(panel)).into_any_element()
+    }
+}
+
+impl FindHost for DocumentView {
+    const PREFIX: &'static str = "document-";
+
+    find_fields!();
+
+    fn find_rows(&self) -> Option<usize> {
+        self.shown.as_ref().map(|s| s.docs.len())
+    }
+
+    // A document is searched as its one preview line.
+    fn find_step(&self, scan: &mut Scan) {
+        if let Some(shown) = &self.shown {
+            scan.step(shown.docs.len(), 1, |row, _| {
+                Some(document::preview_line(&shown.docs.get(row)?.body))
+            });
+        }
+    }
+
+    fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)> {
+        Some((row, column))
+    }
+
+    fn find_reveal(&mut self, row: usize, _column: usize, cx: &mut Context<Self>) {
+        if let Some(at) = self.drawn_rows().iter().position(|&r| r == row) {
+            self.list.scroll.scroll_to_item(at, ScrollStrategy::Nearest);
+            cx.notify();
+        }
+    }
+
+    fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.list.focus.clone().focus(window, cx);
+    }
+
+    fn find_redraw(&mut self, _keep: bool, cx: &mut Context<Self>) {
+        cx.notify();
+    }
+}
+
+impl HistoryHost for DocumentView {
+    fn history(&self) -> &History {
+        &self.history
+    }
+
+    fn history_mut(&mut self) -> &mut History {
+        &mut self.history
+    }
+
+    fn scope(&self) -> (String, String) {
+        (self.connection_id.clone(), self.path.clone())
+    }
+
+    fn applied(&self) -> (Option<String>, Option<SortSpec>) {
+        (self.filter(), self.sort.clone())
+    }
+
+    fn apply(
+        &mut self,
+        filter: Option<String>,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_query(filter.unwrap_or_default(), sort, window, cx);
+        self.revert_query(window, cx);
+    }
+
+    fn history_failed(&mut self, error: String) {
+        self.action_error = Some(error);
     }
 }
 
@@ -510,6 +632,14 @@ impl DocList for DocumentView {
 
     fn open_changed(&mut self, cx: &mut Context<Self>) {
         self.save_closed(cx);
+    }
+
+    fn search_match(&self, row: usize) -> Option<bool> {
+        self.find.matched(row)
+    }
+
+    fn search_preview(&self) -> Option<Rc<RefCell<Scan>>> {
+        self.find.scan.clone()
     }
 
     fn open_row_menu(
@@ -624,6 +754,7 @@ impl Paged for DocumentView {
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
         self.refresh_key = Some(view::command(
             ShortcutId::ViewRefresh,
             |view: &mut Self, _, cx| view.refresh(cx),
@@ -645,13 +776,15 @@ impl Render for DocumentView {
         });
         let mut root = div()
             .key_context("KiraView")
+            .track_focus(&self.root_focus)
             .relative()
             .flex()
             .flex_col()
             .size_full()
             .child(self.head(cx))
             .child(self.toolbar(cx))
-            .child(self.filter_bar(cx));
+            .child(self.filter_bar(cx))
+            .children(find::bar(self, cx));
         let stale = self.stale(cx);
         if stale {
             root = root.child(view::stale_strip(

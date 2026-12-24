@@ -20,6 +20,7 @@ use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
 use super::{DataView, shown_sort};
+use crate::filter_history::{self, History, HistoryHost};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
 use crate::pager::{self, Paged as _};
@@ -570,12 +571,45 @@ impl DataView {
             .child(div().flex_1().child(self.filters.where_box.clone()))
             .child(div().flex_1().child(self.filters.order_box.clone()))
             .child(clear);
-        let popover = self.history_popover(cx);
+        let popover = filter_history::popover(self, cx);
         let toolbar = mark("filter-toolbar", bar);
         div().child(toolbar).children(popover).into_any_element()
     }
 
     pub(super) fn end_editing_before_redraw(&mut self, cx: &mut Context<Self>) {
         self.edit.clear(&self.grid, cx);
+    }
+}
+
+impl HistoryHost for DataView {
+    fn history(&self) -> &History {
+        &self.history
+    }
+
+    fn history_mut(&mut self) -> &mut History {
+        &mut self.history
+    }
+
+    fn scope(&self) -> (String, String) {
+        (self.connection_id.clone(), self.path.clone())
+    }
+
+    fn applied(&self) -> (Option<String>, Option<SortSpec>) {
+        (self.filter.clone(), self.sort.clone())
+    }
+
+    fn apply(
+        &mut self,
+        filter: Option<String>,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_query(filter, sort, window, cx);
+        self.revert_query(window, cx);
+    }
+
+    fn history_failed(&mut self, error: String) {
+        self.edit.error = Some(error);
     }
 }

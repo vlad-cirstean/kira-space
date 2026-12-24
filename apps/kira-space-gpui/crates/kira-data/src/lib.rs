@@ -12,6 +12,7 @@ mod definition;
 mod dirty;
 mod doc_list;
 mod documents;
+mod filter_history;
 mod find;
 mod grid;
 mod pager;

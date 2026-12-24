@@ -1,16 +1,16 @@
 //! The list of documents: a head line each, and the tree of the open ones. The documents view and
 //! the console's document results host it.
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, ClickEvent, Context, ElementId, FocusHandle, KeyDownEvent, MouseButton,
-    MouseDownEvent, Overflow, Pixels, Point, Role, ScrollStrategy, SharedString, Size, Window, div,
-    px, size,
+    AnyElement, App, ClickEvent, Context, ElementId, FocusHandle, HighlightStyle, KeyDownEvent,
+    MouseButton, MouseDownEvent, Overflow, Pixels, Point, Role, ScrollStrategy, SharedString, Size,
+    Window, div, px, size,
 };
 use gpui_component::{ActiveTheme as _, VirtualListScrollHandle, v_virtual_list};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -19,6 +19,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::beautify;
 use kira_studio::document::{self, Kind, Node, Token};
 use kira_studio::page::DocumentPage;
+use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
@@ -137,6 +138,11 @@ pub(crate) trait DocList: Render + Sized {
 
     /// `Some` for a row the search matched; `true` for the match the bar stands on.
     fn search_match(&self, _row: usize) -> Option<bool> {
+        None
+    }
+
+    /// The pattern a closed, matched row shows its preview line under.
+    fn search_preview(&self) -> Option<Rc<RefCell<Scan>>> {
         None
     }
 
@@ -286,7 +292,8 @@ fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
         return HEAD + height;
     }
     let Some(state) = view.list_state().filter(|s| s.is_open(&doc.id)) else {
-        return HEAD;
+        let preview = view.search_preview().is_some() && view.search_match(row).is_some();
+        return HEAD + if preview { LINE } else { 0.0 };
     };
     let Some(root) = doc.root() else {
         return HEAD + RAW;
@@ -307,7 +314,9 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
             .filter_map(|&row| Some(size(px(0.0), px(height(view, row, docs.get(row)?)))))
             .collect(),
     );
-    let (scroll, focus) = (state.scroll.clone(), state.focus.clone());
+    let scroll = state.scroll.clone();
+    let stop = state.selected.filter(|row| rows.contains(row));
+    let stop = stop.or_else(|| rows.first().copied());
     let rows = Rc::new(rows);
     let (drawn, shown) = (rows.clone(), docs.clone());
     let mut list = v_virtual_list(
@@ -316,7 +325,10 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
         sizes,
         move |view: &mut V, range: Range<usize>, _, cx| {
             range
-                .filter_map(|at| Some(draw_row(view, &shown, *drawn.get(at)?, cx)))
+                .filter_map(|at| {
+                    let row = *drawn.get(at)?;
+                    Some(draw_row(view, &shown, row, stop == Some(row), cx))
+                })
                 .collect()
         },
     )
@@ -327,7 +339,6 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
         .id("document-listbox")
         .role(Role::ListBox)
         .aria_label(say(studio::COMMON_DOCUMENTS_ARIA, cx))
-        .track_focus(&focus)
         .on_key_down(cx.listener(move |view: &mut V, event, window, cx| {
             list_key(view, &rows, event, window, cx);
         }))
@@ -349,7 +360,7 @@ fn list_key<V: DocList>(
     let (Some(docs), Some(state)) = (view.docs(), view.list_state()) else {
         return;
     };
-    let selected = state.selected;
+    let selected = state.selected.or_else(|| rows.first().copied());
     let key = event.keystroke.key.as_str();
     if key == "menu" || (key == "f10" && event.keystroke.modifiers.shift) {
         if let Some(row) = selected {
@@ -359,8 +370,13 @@ fn list_key<V: DocList>(
         return;
     }
     if (key == "enter" || key == "space")
-        && let Some(doc) = selected.and_then(|row| docs.get(row))
+        && let Some(row) = selected
+        && let Some(doc) = docs.get(row)
     {
+        if let Some(state) = view.list_state_mut() {
+            state.selected = Some(row);
+            cx.notify();
+        }
         if key == "enter" {
             view.toggle_document(&doc.id, cx);
         }
@@ -387,7 +403,13 @@ fn list_key<V: DocList>(
     }
 }
 
-fn draw_row<V: DocList>(view: &mut V, docs: &[Doc], row: usize, cx: &mut Context<V>) -> AnyElement {
+fn draw_row<V: DocList>(
+    view: &mut V,
+    docs: &[Doc],
+    row: usize,
+    stop: bool,
+    cx: &mut Context<V>,
+) -> AnyElement {
     let editing = view.editing().is_some_and(|(at, _)| at == row);
     let extras = view.row_extras(row, cx);
     let matched = view.search_match(row);
@@ -407,9 +429,11 @@ fn draw_row<V: DocList>(view: &mut V, docs: &[Doc], row: usize, cx: &mut Context
     let fields = counted(studio::DOCUMENTS_ROW_FIELD_COUNT_STATUS, fields as i64, cx);
     let head = div()
         .id(("document-head", row))
-        .role(Role::ListBoxOption)
         .aria_selected(selected)
         .aria_label(doc.id_label.clone())
+        .when_some(stop.then(|| state.focus.clone()), |el, focus| {
+            el.track_focus(&focus)
+        })
         .flex()
         .flex_none()
         .items_center()
@@ -458,7 +482,20 @@ fn draw_row<V: DocList>(view: &mut V, docs: &[Doc], row: usize, cx: &mut Context
         }))
         .child(div().flex_1())
         .children(extras);
+    let head = mark("document-head", head)
+        .data("nav-key", doc.id.clone())
+        .data("tabindex", if stop { "0" } else { "-1" })
+        .selected(selected)
+        .role(Role::ListBoxOption, doc.id_label.clone());
+    let head = match stop.then(|| state.focus.clone()) {
+        Some(focus) => head.focus(&focus),
+        None => head,
+    };
     let body = (open || editing).then(|| body(view, doc, row, cx));
+    let preview = view
+        .search_preview()
+        .filter(|_| body.is_none() && matched.is_some())
+        .map(|scan| preview(doc, &scan.borrow()));
     let element = div()
         .flex()
         .flex_col()
@@ -471,7 +508,8 @@ fn draw_row<V: DocList>(view: &mut V, docs: &[Doc], row: usize, cx: &mut Context
             }),
         )
         .child(head)
-        .children(body);
+        .children(body)
+        .children(preview);
     mark(V::ROW, element)
         .data("id", SharedString::from(doc.id.clone()))
         .data("row", row.to_string())
@@ -574,4 +612,22 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
         .data("path", node.path.clone())
         .data("depth", line.depth.to_string())
         .into_any_element()
+}
+
+/// The one line a search reads, its matches marked.
+fn preview(doc: &Doc, scan: &Scan) -> AnyElement {
+    let line = document::preview_line(&doc.body);
+    let style = HighlightStyle {
+        background_color: Some(kira_ui::search_match()),
+        ..HighlightStyle::default()
+    };
+    let found: Vec<_> = scan.ranges(&line).map(|range| (range, style)).collect();
+    let element = div()
+        .h(px(LINE))
+        .px_2()
+        .truncate()
+        .text_sm()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(line).highlights(found));
+    mark("document-search-preview", element).into_any_element()
 }

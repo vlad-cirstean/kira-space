@@ -1,6 +1,7 @@
 //! Search over a loaded page, one chunk of rows at a time so a large page never stalls a frame.
 
 use std::collections::HashSet;
+use std::ops::Range;
 
 use regex::{Regex, RegexBuilder};
 
@@ -108,6 +109,12 @@ impl Scan {
         }
         self.next = end;
         self.done = end >= rows;
+    }
+
+    /// The byte ranges of `text` the query matches.
+    pub fn ranges<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
+        let found = self.pattern.find_iter(text).filter(|m| !m.is_empty());
+        found.map(|m| m.range())
     }
 
     pub fn has(&self, row: usize, column: usize) -> bool {

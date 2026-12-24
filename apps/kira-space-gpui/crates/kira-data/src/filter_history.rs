@@ -1,4 +1,5 @@
-//! The filter history popover: saved filters (pin, rename, delete) over the recent ones.
+//! The filter history popover of a data view: saved filters (pin, rename, delete) over the recent
+//! ones.
 
 use gpui::{
     AnyElement, AppContext as _, ClickEvent, Context, Entity, InteractiveElement as _, IntoElement,
@@ -18,7 +19,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::model::{FilterBody, FilterHistoryEntry, SavedQuery, SortSpec};
 
-use super::DataView;
 use crate::saved_row::{Acts, saved_row};
 use crate::view::say;
 
@@ -26,6 +26,43 @@ use crate::view::say;
 enum Naming {
     Current,
     Saved(String),
+}
+
+/// A view whose applied query the popover keeps and sets.
+pub(crate) trait HistoryHost: Sized + 'static {
+    fn history(&self) -> &History;
+    fn history_mut(&mut self) -> &mut History;
+    /// The connection and the path the lists belong to.
+    fn scope(&self) -> (String, String);
+    /// The applied filter and sort.
+    fn applied(&self) -> (Option<String>, Option<SortSpec>);
+    fn apply(
+        &mut self,
+        filter: Option<String>,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    );
+    fn history_failed(&mut self, error: String);
+
+    /// Keeps the applied query in the recent list; the server drops an empty one.
+    fn record_history(&self, cx: &mut Context<Self>) {
+        let ((connection_id, path), (filter, sort)) = (self.scope(), self.applied());
+        let args = QueriesHistoryRecordArgs {
+            connection_id,
+            path,
+            r#where: filter,
+            order_by: sort,
+        };
+        let call = client::call(QUERIES_SERVICE_HISTORY_RECORD, (args,), cx);
+        // A lost history entry is not worth a message over the view.
+        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+    }
+
+    fn open_history(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        self.history_mut().at = Some(at);
+        load(self, cx);
+    }
 }
 
 #[derive(Default)]
@@ -55,258 +92,242 @@ fn summary(filter: Option<&str>, sort: Option<&SortSpec>) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join(" / "))
 }
 
-impl DataView {
-    /// Keeps the applied query in the recent list; the server drops an empty one.
-    pub(super) fn record_history(&self, cx: &mut Context<Self>) {
-        let args = QueriesHistoryRecordArgs {
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-            r#where: self.filter.clone(),
-            order_by: self.sort.clone(),
-        };
-        let call = client::call(QUERIES_SERVICE_HISTORY_RECORD, (args,), cx);
-        // A lost history entry is not worth a message over the grid.
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
-    }
-
-    pub(super) fn open_history(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        self.history.at = Some(at);
-        self.load_history(cx);
-    }
-
-    fn load_history(&mut self, cx: &mut Context<Self>) {
-        let saved = QueriesListArgs {
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-        };
-        let recent = QueriesHistoryListArgs {
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-            limit: 20,
-        };
-        let saved = client::call(QUERIES_SERVICE_LIST, (saved,), cx);
-        let recent = client::call(QUERIES_SERVICE_HISTORY_LIST, (recent,), cx);
-        cx.spawn(async move |this, cx| {
-            let saved = saved.wait().await;
-            let recent = recent.wait().await;
-            this.update(cx, |view, cx| {
-                match (saved, recent) {
-                    (Ok(saved), Ok(recent)) => {
-                        view.history.saved = saved;
-                        view.history.recent = recent;
-                    }
-                    (Err(error), _) | (_, Err(error)) => {
-                        view.edit.error = Some(error.to_string());
-                    }
+fn load<H: HistoryHost>(view: &mut H, cx: &mut Context<H>) {
+    let (connection_id, path) = view.scope();
+    let saved = QueriesListArgs {
+        connection_id: connection_id.clone(),
+        path: path.clone(),
+    };
+    let recent = QueriesHistoryListArgs {
+        connection_id,
+        path,
+        limit: 20,
+    };
+    let saved = client::call(QUERIES_SERVICE_LIST, (saved,), cx);
+    let recent = client::call(QUERIES_SERVICE_HISTORY_LIST, (recent,), cx);
+    cx.spawn(async move |this, cx| {
+        let saved = saved.wait().await;
+        let recent = recent.wait().await;
+        this.update(cx, |view, cx| {
+            match (saved, recent) {
+                (Ok(saved), Ok(recent)) => {
+                    view.history_mut().saved = saved;
+                    view.history_mut().recent = recent;
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn close_history(&mut self, cx: &mut Context<Self>) {
-        self.history.at = None;
-        self.history.naming = None;
-        cx.notify();
-    }
-
-    fn apply_entry(
-        &mut self,
-        filter: Option<String>,
-        sort: Option<SortSpec>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.close_history(cx);
-        self.set_query(filter, sort, window, cx);
-        self.revert_query(window, cx);
-    }
-
-    fn apply_saved(&mut self, entry: &SavedQuery, window: &mut Window, cx: &mut Context<Self>) {
-        let body: FilterBody = match serde_json::from_value(entry.body.clone()) {
-            Ok(body) => body,
-            Err(error) => {
-                self.edit.error = Some(error.to_string());
-                return;
+                (Err(error), _) | (_, Err(error)) => {
+                    view.history_failed(error.to_string());
+                }
             }
-        };
-        let args = QueriesIdArgs {
-            id: entry.id.clone(),
-        };
-        let call = client::call(QUERIES_SERVICE_TOUCH, (args,), cx);
-        // The use time only orders the list.
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
-        self.apply_entry(body.r#where, body.order_by, window, cx);
-    }
-
-    /// Runs a saved-list write, then reads the lists again.
-    fn written<R: 'static, E: std::fmt::Display + 'static>(
-        &mut self,
-        reply: impl Future<Output = Result<R, E>> + 'static,
-        cx: &mut Context<Self>,
-    ) {
-        cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                if let Err(error) = reply {
-                    view.edit.error = Some(error.to_string());
-                }
-                view.load_history(cx);
-            })
-            .ok();
+            cx.notify();
         })
-        .detach();
-    }
+        .ok();
+    })
+    .detach();
+}
 
-    fn pin(&mut self, entry: &SavedQuery, cx: &mut Context<Self>) {
-        let args = QueriesUpdateArgs {
-            id: entry.id.clone(),
-            pinned: Some(!entry.pinned),
-            ..QueriesUpdateArgs::default()
-        };
-        let call = client::call(QUERIES_SERVICE_UPDATE, (args,), cx);
-        self.written(call.wait(), cx);
-    }
+fn close_history<H: HistoryHost>(view: &mut H, cx: &mut Context<H>) {
+    view.history_mut().at = None;
+    view.history_mut().naming = None;
+    cx.notify();
+}
 
-    fn delete_saved(&mut self, id: String, cx: &mut Context<Self>) {
-        let call = client::call(QUERIES_SERVICE_DELETE, (QueriesIdArgs { id },), cx);
-        self.written(call.wait(), cx);
-    }
+fn apply_entry<H: HistoryHost>(
+    view: &mut H,
+    filter: Option<String>,
+    sort: Option<SortSpec>,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    close_history(view, cx);
+    view.apply(filter, sort, window, cx);
+}
 
-    fn name_prompt(
-        &mut self,
-        what: Naming,
-        value: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let input = cx.new(|cx| InputState::new(window, cx).default_value(value));
-        self.history.naming = Some((what, input));
-        cx.notify();
-    }
-
-    fn submit_name(&mut self, cx: &mut Context<Self>) {
-        let Some((what, input)) = self.history.naming.take() else {
-            return;
-        };
-        let name = input.read(cx).value().trim().to_owned();
-        cx.notify();
-        if name.is_empty() {
+fn apply_saved<H: HistoryHost>(
+    view: &mut H,
+    entry: &SavedQuery,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    let body: FilterBody = match serde_json::from_value(entry.body.clone()) {
+        Ok(body) => body,
+        Err(error) => {
+            view.history_failed(error.to_string());
             return;
         }
-        match what {
-            Naming::Current => {
-                let args = QueriesSaveArgs {
-                    connection_id: self.connection_id.clone(),
-                    path: self.path.clone(),
-                    name,
-                    body: FilterBody {
-                        r#where: self.filter.clone(),
-                        order_by: self.sort.clone(),
-                    },
-                    pinned: false,
-                };
-                let call = client::call(QUERIES_SERVICE_SAVE, (args,), cx);
-                self.written(call.wait(), cx);
-            }
-            Naming::Saved(id) => {
-                let args = QueriesUpdateArgs {
-                    id,
-                    name: Some(name),
-                    ..QueriesUpdateArgs::default()
-                };
-                let call = client::call(QUERIES_SERVICE_UPDATE, (args,), cx);
-                self.written(call.wait(), cx);
-            }
-        }
-    }
+    };
+    let args = QueriesIdArgs {
+        id: entry.id.clone(),
+    };
+    let call = client::call(QUERIES_SERVICE_TOUCH, (args,), cx);
+    // The use time only orders the list.
+    cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+    apply_entry(view, body.r#where, body.order_by, window, cx);
+}
 
-    fn recent_row(
-        &self,
-        at: usize,
-        entry: &FilterHistoryEntry,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let view = cx.entity();
-        let (filter, sort) = (entry.r#where.clone(), entry.order_by.clone());
-        let none = say(studio::FILTER_HISTORY_NO_FILTER_LABEL, cx);
-        let label = summary(filter.as_deref(), sort.as_ref()).unwrap_or_else(|| none.to_string());
-        let row = div().id(("history-entry", at)).child(text(label)).on_click(
-            move |_: &ClickEvent, window, cx| {
-                let (filter, sort) = (filter.clone(), sort.clone());
-                view.update(cx, |view, cx| view.apply_entry(filter, sort, window, cx));
-            },
-        );
-        mark("history-entry", row).into_any_element()
-    }
+/// Runs a saved-list write, then reads the lists again.
+fn written<H: HistoryHost, R: 'static, E: std::fmt::Display + 'static>(
+    reply: impl Future<Output = Result<R, E>> + 'static,
+    cx: &mut Context<H>,
+) {
+    cx.spawn(async move |this, cx| {
+        let reply = reply.await;
+        this.update(cx, |view, cx| {
+            if let Err(error) = reply {
+                view.history_failed(error.to_string());
+            }
+            load(view, cx);
+        })
+        .ok();
+    })
+    .detach();
+}
 
-    pub(super) fn history_popover(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let at = self.history.at?;
-        let view = cx.entity();
-        let close = view.clone();
-        let mut popover = point_popover("filter-history", at)
-            .on_close(move |_, cx| close.update(cx, |view, cx| view.close_history(cx)));
-        popover = popover.child(text(say(studio::FILTER_HISTORY_SAVED_TITLE, cx)));
-        if self.history.saved.is_empty() {
-            let empty = say(studio::PROJECT_MENU_SAVED_FILTERS_EMPTY, cx);
-            popover = popover.child(text(empty));
-        }
-        for (index, entry) in self.history.saved.iter().enumerate() {
-            let acts = Acts {
-                apply: |view: &mut Self, entry, window, cx| view.apply_saved(&entry, window, cx),
-                pin: |view, entry, _, cx| view.pin(&entry, cx),
-                rename: |view, entry, window, cx| {
-                    view.name_prompt(Naming::Saved(entry.id), entry.name, window, cx);
+fn pin<H: HistoryHost>(entry: &SavedQuery, cx: &mut Context<H>) {
+    let args = QueriesUpdateArgs {
+        id: entry.id.clone(),
+        pinned: Some(!entry.pinned),
+        ..QueriesUpdateArgs::default()
+    };
+    let call = client::call(QUERIES_SERVICE_UPDATE, (args,), cx);
+    written(call.wait(), cx);
+}
+
+fn delete_saved<H: HistoryHost>(id: String, cx: &mut Context<H>) {
+    let call = client::call(QUERIES_SERVICE_DELETE, (QueriesIdArgs { id },), cx);
+    written(call.wait(), cx);
+}
+
+fn name_prompt<H: HistoryHost>(
+    view: &mut H,
+    what: Naming,
+    value: String,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    let input = cx.new(|cx| InputState::new(window, cx).default_value(value));
+    view.history_mut().naming = Some((what, input));
+    cx.notify();
+}
+
+fn submit_name<H: HistoryHost>(view: &mut H, cx: &mut Context<H>) {
+    let Some((what, input)) = view.history_mut().naming.take() else {
+        return;
+    };
+    let name = input.read(cx).value().trim().to_owned();
+    cx.notify();
+    if name.is_empty() {
+        return;
+    }
+    match what {
+        Naming::Current => {
+            let ((connection_id, path), (filter, sort)) = (view.scope(), view.applied());
+            let args = QueriesSaveArgs {
+                connection_id,
+                path,
+                name,
+                body: FilterBody {
+                    r#where: filter,
+                    order_by: sort,
                 },
-                delete: |view, entry, _, cx| view.delete_saved(entry.id, cx),
+                pinned: false,
             };
-            popover = popover.child(saved_row("saved-entry", index, entry, acts, cx));
+            let call = client::call(QUERIES_SERVICE_SAVE, (args,), cx);
+            written(call.wait(), cx);
         }
-        popover = popover.child(text(say(studio::SAVED_LIST_RECENT_LABEL, cx)));
-        if self.history.recent.is_empty() {
-            let empty = say(studio::FILTER_HISTORY_EMPTY_RECENT_EMPTY, cx);
-            popover = popover.child(text(empty));
-        }
-        for (index, entry) in self.history.recent.iter().enumerate() {
-            popover = popover.child(self.recent_row(index, entry, cx));
-        }
-        let save = view.clone();
-        popover = popover.child(
-            action_button("save-current-filter")
-                .icon("add")
-                .label(say(studio::FILTER_HISTORY_SAVE_CURRENT_LABEL, cx))
-                .variant(ButtonVariant::Toolbar)
-                .on_press(move |window, cx| {
-                    save.update(cx, |view, cx| {
-                        view.name_prompt(Naming::Current, String::new(), window, cx);
-                    });
-                }),
-        );
-        if let Some((what, input)) = &self.history.naming {
-            let title = match what {
-                Naming::Current => studio::FILTER_HISTORY_NAME_PROMPT_TITLE,
-                Naming::Saved(_) => studio::FILTER_HISTORY_RENAME_PROMPT_TITLE,
+        Naming::Saved(id) => {
+            let args = QueriesUpdateArgs {
+                id,
+                name: Some(name),
+                ..QueriesUpdateArgs::default()
             };
-            let submit = view.clone();
-            let cancel = view.clone();
-            let prompt = text_prompt(
-                say(title, cx),
-                input,
-                say(common::ACTION_CANCEL_LABEL, cx),
-                say(common::ACTION_SAVE_LABEL, cx),
-                say(common::ACTION_CLOSE_LABEL, cx),
-            )
-            .on_submit(move |_, cx| submit.update(cx, |view, cx| view.submit_name(cx)))
-            .on_close(move |_, cx| {
-                cancel.update(cx, |view, cx| {
-                    view.history.naming = None;
-                    cx.notify();
-                });
-            });
-            popover = popover.child(prompt);
+            let call = client::call(QUERIES_SERVICE_UPDATE, (args,), cx);
+            written(call.wait(), cx);
         }
-        Some(popover.into_any_element())
     }
+}
+
+fn recent_row<H: HistoryHost>(
+    at: usize,
+    entry: &FilterHistoryEntry,
+    cx: &mut Context<H>,
+) -> AnyElement {
+    let entity = cx.entity();
+    let (filter, sort) = (entry.r#where.clone(), entry.order_by.clone());
+    let none = say(studio::FILTER_HISTORY_NO_FILTER_LABEL, cx);
+    let label = summary(filter.as_deref(), sort.as_ref()).unwrap_or_else(|| none.to_string());
+    let row = div().id(("history-entry", at)).child(text(label)).on_click(
+        move |_: &ClickEvent, window, cx| {
+            let (filter, sort) = (filter.clone(), sort.clone());
+            entity.update(cx, |view, cx| apply_entry(view, filter, sort, window, cx));
+        },
+    );
+    mark("history-entry", row).into_any_element()
+}
+
+pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<AnyElement> {
+    let at = view.history().at?;
+    let entity = cx.entity();
+    let close = entity.clone();
+    let mut popover = point_popover("filter-history", at)
+        .on_close(move |_, cx| close.update(cx, |view, cx| close_history(view, cx)));
+    popover = popover.child(text(say(studio::FILTER_HISTORY_SAVED_TITLE, cx)));
+    if view.history().saved.is_empty() {
+        let empty = say(studio::PROJECT_MENU_SAVED_FILTERS_EMPTY, cx);
+        popover = popover.child(text(empty));
+    }
+    for (index, entry) in view.history().saved.iter().enumerate() {
+        let acts = Acts {
+            apply: |view: &mut H, entry, window, cx| apply_saved(view, &entry, window, cx),
+            pin: |_, entry, _, cx| pin(&entry, cx),
+            rename: |view, entry, window, cx| {
+                name_prompt(view, Naming::Saved(entry.id), entry.name, window, cx);
+            },
+            delete: |_, entry, _, cx| delete_saved(entry.id, cx),
+        };
+        popover = popover.child(saved_row("saved-entry", index, entry, acts, cx));
+    }
+    popover = popover.child(text(say(studio::SAVED_LIST_RECENT_LABEL, cx)));
+    if view.history().recent.is_empty() {
+        let empty = say(studio::FILTER_HISTORY_EMPTY_RECENT_EMPTY, cx);
+        popover = popover.child(text(empty));
+    }
+    for (index, entry) in view.history().recent.iter().enumerate() {
+        popover = popover.child(recent_row::<H>(index, entry, cx));
+    }
+    let save = entity.clone();
+    popover = popover.child(
+        action_button("save-current-filter")
+            .icon("add")
+            .label(say(studio::FILTER_HISTORY_SAVE_CURRENT_LABEL, cx))
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |window, cx| {
+                save.update(cx, |view, cx| {
+                    name_prompt(view, Naming::Current, String::new(), window, cx);
+                });
+            }),
+    );
+    if let Some((what, input)) = &view.history().naming {
+        let title = match what {
+            Naming::Current => studio::FILTER_HISTORY_NAME_PROMPT_TITLE,
+            Naming::Saved(_) => studio::FILTER_HISTORY_RENAME_PROMPT_TITLE,
+        };
+        let submit = entity.clone();
+        let cancel = entity.clone();
+        let prompt = text_prompt(
+            say(title, cx),
+            input,
+            say(common::ACTION_CANCEL_LABEL, cx),
+            say(common::ACTION_SAVE_LABEL, cx),
+            say(common::ACTION_CLOSE_LABEL, cx),
+        )
+        .on_submit(move |_, cx| submit.update(cx, |view, cx| submit_name(view, cx)))
+        .on_close(move |_, cx| {
+            cancel.update(cx, |view, cx| {
+                view.history_mut().naming = None;
+                cx.notify();
+            });
+        });
+        popover = popover.child(prompt);
+    }
+    Some(popover.into_any_element())
 }

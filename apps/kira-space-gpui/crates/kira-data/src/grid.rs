@@ -4,7 +4,6 @@ mod cell;
 mod columns;
 mod edit;
 mod fk;
-mod history;
 mod menu;
 mod preview;
 pub(crate) mod privacy;
@@ -50,6 +49,7 @@ use kira_wire::model::{ObjectMeta, SortSpec, SortTerm, TabRecord};
 use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
+use crate::filter_history::History;
 use crate::find::{self, Find};
 use crate::pager::{self, PAGE_SIZES, Paged, sync_jump};
 use crate::view::say;
@@ -176,7 +176,7 @@ pub(crate) struct DataView {
     shown: Option<Rc<Vec<usize>>>,
     find: Find,
     privacy: privacy::Privacy,
-    history: history::History,
+    history: History,
     columns: Option<columns::Draft>,
     edit: edit::EditState,
     grid: Entity<GridView>,
@@ -304,7 +304,7 @@ impl DataView {
             shown: None,
             find,
             privacy: privacy::Privacy::default(),
-            history: history::History::default(),
+            history: History::default(),
             columns: None,
             edit: edit::EditState::default(),
             grid,
