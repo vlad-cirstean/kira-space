@@ -30,7 +30,7 @@ use crate::overlay::chrome::open_focus;
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
-use crate::overlay::tooltip::tooltip;
+use crate::overlay::tooltip::{TooltipCard, tooltip, tooltip_of};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths, numbers};
@@ -47,6 +47,8 @@ pub struct Row {
     pub swatch: Option<Colour>,
     /// Why the row is disabled or what it does; shown as a tooltip and kept as text a spec reads.
     pub hint: Option<SharedString>,
+    /// A card of its own instead of the plain hint as the tooltip.
+    pub card: Option<TooltipCard>,
     /// The printed key chord.
     pub shortcut: Option<SharedString>,
     pub disabled: bool,
@@ -57,6 +59,7 @@ setters!(Row {
     icon: opt_text,
     swatch: opt(Colour),
     hint: opt_text,
+    card: opt(TooltipCard),
     shortcut: opt_text,
     disabled: val(bool),
     test_id: opt_text,
@@ -993,7 +996,9 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
             }
         });
     }
-    if let Some(hint) = row.hint.clone() {
+    if let Some(card) = row.card.clone() {
+        el = el.tooltip(tooltip_of(card));
+    } else if let Some(hint) = row.hint.clone() {
         el = el.tooltip(tooltip(hint, None));
     }
 

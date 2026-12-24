@@ -1,5 +1,5 @@
 {
-  "base": "5803720b7731e8413e2433f32bc51e0cb5534791",
+  "base": "9170d4376e080908465338a70d766ef68fd59da3",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -54,8 +54,6 @@
     "ade-v2-review-deleted.spec.ts › a committed deleted file reads as its old text": 1,
     "ade-v2-review-deleted.spec.ts › a deleted file restored on disk switches to a diff": 1,
     "ade-v2-review-deleted.spec.ts › an uncommitted deleted file reads as its old text": 1,
-    "ade-v2-review-open.spec.ts › Cmd/Ctrl+Shift+R reviews the focused or selected target": 1,
-    "ade-v2-review-open.spec.ts › the picker lists a branch with no commits as disabled with the reason": 1,
     "ade-v2-review-rereview.spec.ts › next and previous walk the files still to review": 1,
     "ade-v2-review-since.spec.ts › a file changed since its review colours like a normal diff": 1,
     "ade-v2-review-since.spec.ts › a fully reviewed file shows no rail and no tint": 1,

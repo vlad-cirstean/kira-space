@@ -36,6 +36,7 @@ use later::ShelfDrag;
 use shell::Capture;
 pub(crate) use shell::Tab;
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use crate::BoardTasks;
@@ -46,7 +47,7 @@ use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
 use crate::workflows::WorkflowsPage;
-use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
+use gpui::{App, AppContext as _, Entity, FocusHandle, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::agent_start::{self, ServicesGate};
@@ -143,6 +144,8 @@ pub(crate) use flow::{launch_agent_terminal, open_agent_terminal};
 
 pub(crate) struct PlanView {
     pub(crate) tab: Tab,
+    /// Focus of the board's card heads and branch rows, which Review code reads.
+    pub(crate) focus_marks: RefCell<HashMap<String, FocusHandle>>,
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
     agents_page: Option<Entity<AgentsPage>>,
@@ -207,6 +210,7 @@ pub(crate) struct PlanView {
     pub(crate) window_key: String,
     /// `app.new`, held while Agents is the active module.
     new_chord: Option<Registration>,
+    review_chord: Option<Registration>,
     view: WeakEntity<PlanView>,
     _subscriptions: Vec<Subscription>,
 }
@@ -235,7 +239,18 @@ impl PlanView {
     fn hold_new_chord(&mut self, ade: bool, window: &Window, cx: &mut Context<Self>) {
         if !ade {
             self.new_chord = None;
+            self.review_chord = None;
         } else if self.new_chord.is_none() {
+            let view = cx.weak_entity();
+            self.review_chord = Some(Commands::register(
+                window,
+                ShortcutId::AdeReviewCode,
+                move |window, cx| {
+                    view.update(cx, |this, cx| this.review_code(window, cx))
+                        .ok();
+                },
+                cx,
+            ));
             let view = cx.weak_entity();
             self.new_chord = Some(Commands::register(
                 window,
@@ -320,8 +335,10 @@ impl PlanView {
         }));
         let mut view = Self {
             new_chord: None,
+            review_chord: None,
             expanded_run: None,
             tab: Tab::Plan,
+            focus_marks: RefCell::new(HashMap::new()),
             repos_page: None,
             agents_page: None,
             workflows_page: None,

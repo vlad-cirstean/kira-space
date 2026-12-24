@@ -44,8 +44,8 @@ use kira_wire::Channel;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
 use kira_wire::channels::{
     MENU_API_ENVIRONMENTS, MENU_CHECK_FOR_UPDATES, MENU_COMMAND_PALETTE, MENU_IMPORT, MENU_NEW,
-    MENU_NEW_ALTERNATE, MENU_TAB_CLOSE, MENU_TAB_NEXT, MENU_TAB_PREV, MENU_TOGGLE_OPERATIONS_PANEL,
-    MENU_TOGGLE_PROJECT_PANEL, MENU_VIEW_FIND,
+    MENU_NEW_ALTERNATE, MENU_REVIEW_CODE, MENU_TAB_CLOSE, MENU_TAB_NEXT, MENU_TAB_PREV,
+    MENU_TOGGLE_OPERATIONS_PANEL, MENU_TOGGLE_PROJECT_PANEL, MENU_VIEW_FIND,
 };
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
 
@@ -814,7 +814,7 @@ fn shell_commands(
 }
 
 /// The application menu's items for the chords above, run in the window the event is for.
-fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 12] {
+fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 13] {
     let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
         let key = win.key.clone();
         hub::subscribe(channel, cx, move |push, cx| {
@@ -847,6 +847,7 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
         run(MENU_CHECK_FOR_UPDATES, ShortcutId::AppCheckForUpdates, cx),
         find,
         run(MENU_COMMAND_PALETTE, ShortcutId::ViewCommandPalette, cx),
+        run(MENU_REVIEW_CODE, ShortcutId::AdeReviewCode, cx),
         run(MENU_TAB_NEXT, ShortcutId::TabNext, cx),
         run(MENU_TAB_PREV, ShortcutId::TabPrev, cx),
         run(MENU_TAB_CLOSE, ShortcutId::TabClose, cx),

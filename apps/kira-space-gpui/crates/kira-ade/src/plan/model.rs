@@ -643,7 +643,7 @@ impl PlanModel {
     }
 
     /// The card holding a branch row, and the row.
-    pub(super) fn row(&self, branch_id: &str) -> Option<(&Card, &BranchLine)> {
+    pub(crate) fn row(&self, branch_id: &str) -> Option<(&Card, &BranchLine)> {
         self.bands
             .iter()
             .flat_map(|b| b.cards.iter())

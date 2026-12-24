@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
-    MouseDownEvent, ParentElement as _, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, div, point, px,
+    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    MouseButton, MouseDownEvent, ParentElement as _, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -850,6 +850,7 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
 
 pub(super) fn draw(
     row: &BranchLine,
+    focus: FocusHandle,
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
@@ -906,7 +907,7 @@ pub(super) fn draw(
         .bg(colours::BG_CHROME.hsla())
         .group(ROW_GROUP)
         .cursor_pointer()
-        .focusable()
+        .track_focus(&focus)
         .on_click(move |_, _, cx| {
             pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
         });
