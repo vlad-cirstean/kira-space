@@ -373,3 +373,14 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Request to O, B4: unmocked `GitService.AppInit`/`RepoOpen` fail a GPUI spec where the web driver only logs (`list-keyboard` git repo list passes every step and fails on this alone; also several `repo-workspace` and `color-rails` cases).
 - Blocked, B4: config form, script picker, services and the repo menu's "Configure" need the ADE Repos page (`kira-ade` has none; slice E4).
 - Request to O, B4: the GPUI driver knows no `aria-valuenow` mark attribute (`repo-resize`, both cases).
+
+## E4, Repositories page (landed; for lane B)
+
+- `kira-ade` has the Repos tab (list, identity, remove, hide, scan folders, other files). Lane B, config form: set the
+  `kira_core::ade_pages::RepoFileSlot` global (returns the view and a `dirty` closure); without it no editor shows.
+  Then `ade-repos` "selecting a repo" and "leaving with unsaved edit", and `repo-config-*`, can be unpended.
+- Lane B: Git start import and repo row "Configure" call `kira_core::ade_pages::ReposAsk::ask(window_key, repo_id)` and
+  set mode `ade`.
+- `kira_core::view::swatch::swatch_row` is new; `kira-connect` `file_form.rs` swatches can adopt it. Open.
+- To O: `ade-repos` "folder Hide all" fails only on the unmocked `setFolderHidden` reply (web driver logs it); "ADE empty
+  state" reads `data-state`, which no mark has. Open.
