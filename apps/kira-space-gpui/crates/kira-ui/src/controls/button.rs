@@ -12,7 +12,7 @@ use gpui::{
     Window, div, px,
 };
 
-use super::kbd::kbd;
+use super::kbd::{Chord, kbd};
 use super::press::{Press, focus_for, pressable};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
@@ -158,7 +158,7 @@ pub struct ActionButton {
     pending: bool,
     disabled: bool,
     pressed: Option<bool>,
-    shortcut: Option<SharedString>,
+    shortcut: Option<Chord>,
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
     focus: Option<FocusHandle>,
@@ -258,7 +258,7 @@ impl ActionButton {
 
     /// The chord text shown after the label.
     #[must_use]
-    pub fn shortcut(mut self, chord: impl Into<SharedString>) -> Self {
+    pub fn shortcut(mut self, chord: impl Into<Chord>) -> Self {
         self.shortcut = Some(chord.into());
         self
     }
@@ -472,6 +472,11 @@ impl RenderOnce for ActionButton {
             el = el.child(text(label));
         }
         el = el.children(self.content);
+        let aria = self
+            .shortcut
+            .as_ref()
+            .or(self.tip.as_ref().and_then(TooltipCard::chord_of))
+            .and_then(|chord| chord.aria.clone());
         if let Some(chord) = self.shortcut {
             el = el.child(kbd(chord));
         }
@@ -506,6 +511,9 @@ impl RenderOnce for ActionButton {
         }
         if let Some(pressed) = self.pressed {
             marked = marked.flag("pressed", pressed);
+        }
+        if let Some(aria) = aria {
+            marked = marked.data("keyshortcuts", aria);
         }
         for (name, value) in self.data {
             marked = marked.data(&name, value);

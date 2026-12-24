@@ -6,9 +6,33 @@ use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
+/// A chord as printed, with the registry id and the `aria-keyshortcuts` form when it runs one.
+#[derive(Clone, Debug, Default)]
+pub struct Chord {
+    pub text: SharedString,
+    pub id: Option<SharedString>,
+    pub aria: Option<SharedString>,
+}
+
+impl<T: Into<SharedString>> From<T> for Chord {
+    fn from(text: T) -> Self {
+        Self {
+            text: text.into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl Chord {
+    pub(crate) fn key(&self) -> SharedString {
+        self.id.clone().unwrap_or_else(|| self.text.clone())
+    }
+}
+
 /// A key or chord chip: `kbd`.
-pub fn kbd(chord: impl Into<SharedString>) -> impl IntoElement {
+pub fn kbd(chord: impl Into<Chord>) -> impl IntoElement {
     let chord = chord.into();
+    let key = chord.key();
     mark(
         "kbd",
         div()
@@ -23,7 +47,7 @@ pub fn kbd(chord: impl Into<SharedString>) -> impl IntoElement {
             .bg(colours::BG_INPUT.hsla())
             .text_color(colours::FG_MUTED.hsla())
             .text_scale(TextSize::Sm)
-            .child(text(chord.clone())),
+            .child(text(chord.text)),
     )
-    .data("shortcut", chord)
+    .data("shortcut", key)
 }

@@ -14,7 +14,7 @@ pub use badge::{
     path_chip, value_chip,
 };
 pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
-pub use kbd::kbd;
+pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
 pub use status::{progress, skeleton, status_dot};

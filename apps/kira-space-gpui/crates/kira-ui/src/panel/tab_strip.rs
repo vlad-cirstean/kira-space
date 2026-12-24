@@ -179,6 +179,7 @@ pub struct TabStrip {
     on_menu: Option<OnMenu>,
     on_escape: Option<OnKey>,
     tear: Option<(TearHint, OnTear)>,
+    actions: Option<AnyElement>,
 }
 
 /// A strip of `tabs`. Its test id is the strip's. Inside: the lead slot `tab-strip-pinned`, the
@@ -194,6 +195,7 @@ pub fn tab_strip(testid: impl Into<SharedString>, tabs: Vec<TabItem>) -> TabStri
         on_menu: None,
         on_escape: None,
         tear: None,
+        actions: None,
     }
 }
 
@@ -237,6 +239,13 @@ impl TabStrip {
         drop: impl Fn(&str, TornOff, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.tear = Some((Rc::new(hint), Rc::new(drop)));
+        self
+    }
+
+    /// What stays after the scrolling row: the module's new-tab button.
+    #[must_use]
+    pub fn actions(mut self, actions: impl IntoElement) -> Self {
+        self.actions = Some(actions.into_any_element());
         self
     }
 
@@ -412,7 +421,8 @@ impl RenderOnce for TabStrip {
                     "tab-strip-pinned",
                     div().flex().flex_none().children(pinned),
                 ))
-                .child(row),
+                .child(row)
+                .children(self.actions),
         )
         .focus(&focus)
         .widget(crate::mark::Widget {

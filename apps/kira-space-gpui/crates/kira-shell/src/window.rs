@@ -10,7 +10,7 @@ use kira_core::commands::{Commands, Registration};
 use kira_core::layout::LayoutStore;
 use kira_core::log;
 use kira_core::mode::ModeStore;
-use kira_core::shortcuts::{ShortcutId, hint};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
@@ -138,7 +138,7 @@ impl TitleBar {
             )
         };
         let tipped = |(button, card): (ActionButton, _), id: ShortcutId| {
-            button.tooltip(kira_ui::overlay::TooltipCard::shortcut(card, hint(id, cx)))
+            button.tooltip(kira_ui::overlay::TooltipCard::shortcut(card, chord(id, cx)))
         };
 
         let toggle_project = {

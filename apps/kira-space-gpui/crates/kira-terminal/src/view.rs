@@ -24,7 +24,7 @@ use kira_core::terminals::{Launch, Status, TerminalStore};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_query::client;
+use kira_query::{client, error::error_text};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::overlay::context_menu;
 use kira_ui::overlay::menu::{MenuEntry, Row};
@@ -99,6 +99,8 @@ enum Link {
         line: i64,
         col: i64,
         abs: String,
+        /// The matched text, `:line:col` included.
+        text: String,
     },
 }
 
@@ -106,7 +108,7 @@ impl Link {
     fn label(&self) -> &str {
         match self {
             Self::Web(uri) => uri,
-            Self::File { path, .. } => path,
+            Self::File { text, .. } => text,
         }
     }
 }
@@ -616,6 +618,7 @@ impl TerminalView {
             .filter(|(_, abs)| !abs.is_empty())
             .map(|(c, abs)| {
                 let link = Link::File {
+                    text: line.1[c.found.start..c.found.end].to_owned(),
                     path: c.found.path,
                     line: c.found.line.unwrap_or(0),
                     col: c.found.col.unwrap_or(0),
@@ -652,7 +655,13 @@ impl TerminalView {
                     col: *col,
                 };
                 let call = client::call(OPENED_FILES_SERVICE_TERMINAL_OPEN, (args,), cx);
-                kira_core::log::fire(call, SCOPE, "open failed", cx);
+                cx.spawn(async move |_, cx| {
+                    if let Err(error) = call.await {
+                        kira_core::log::warn(SCOPE, "open failed", Some(&error));
+                        cx.update(|cx| kira_core::announce::announce(error_text(&error), cx));
+                    }
+                })
+                .detach();
             }
         }
     }

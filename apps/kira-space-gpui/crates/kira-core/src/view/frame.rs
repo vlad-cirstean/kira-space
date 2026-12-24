@@ -10,9 +10,11 @@ use gpui::{
 use kira_i18n::messages::catalog::workbench;
 use kira_ui::panel::{status_bar, workbench_frame};
 
+use super::new_tab;
 use super::tabs::TabStripView;
-use crate::commands::Commands;
+use crate::commands::{Commands, Registration};
 use crate::dialogs::context_menu::ContextMenu;
+use crate::shortcuts::ShortcutId;
 use crate::slices::{Contributions, ModuleDef, SliceWindow, Slices, StatusSide, ViewFactory};
 use crate::text::t;
 
@@ -39,6 +41,8 @@ pub struct WorkbenchFrameView {
     tabs: HashMap<String, AnyView>,
     /// The main view drawn last.
     drawn: Option<EntityId>,
+    /// `app.new` in the git module; studio and the board hold their own.
+    new_chord: Option<Registration>,
     /// The layers over the frame: dialogs, menus, toasts.
     overlays: Vec<AnyView>,
     _subscriptions: Vec<Subscription>,
@@ -85,6 +89,7 @@ impl WorkbenchFrameView {
             modules: HashMap::new(),
             tabs: HashMap::new(),
             drawn: None,
+            new_chord: None,
             overlays,
             _subscriptions: subscriptions,
         }
@@ -108,6 +113,28 @@ impl WorkbenchFrameView {
         })
     }
 
+    fn hold_new_chord(&mut self, git: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !git {
+            self.new_chord = None;
+        } else if self.new_chord.is_none() {
+            let (tabs, workspace) = (
+                self.win.stores.tabs.clone(),
+                self.win.stores.workspace.clone(),
+            );
+            self.new_chord = Some(Commands::register(
+                window,
+                ShortcutId::AppNew,
+                move |_, cx| {
+                    let slot = workspace.read(cx).visible_workspace(cx);
+                    if let Some(target) = new_tab::target(&slot, cx) {
+                        target.open(&tabs, &workspace, cx);
+                    }
+                },
+                cx,
+            ));
+        }
+    }
+
     /// The view of the visible workspace's active tab.
     fn tab_view(&mut self, window: &mut Window, cx: &mut App) -> Option<AnyView> {
         let key = self.win.stores.workspace.read(cx).visible_workspace(cx);
@@ -129,6 +156,7 @@ impl Render for WorkbenchFrameView {
         let bottom_shown = self.win.stores.layout.read(cx).operations_visible();
         let mode = self.win.stores.mode.read(cx).active().to_owned();
         let sizes = self.win.stores.layout.read(cx).sizes_for(&mode, cx);
+        self.hold_new_chord(mode == "git", window, cx);
         let module = cx
             .try_global::<Contributions>()
             .and_then(|added| added.modules.iter().find(|m| m.mode == mode))

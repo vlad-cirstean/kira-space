@@ -15,6 +15,7 @@ use kira_wire::bridge::TabDrop;
 use kira_wire::model::TabRecord;
 
 use super::hue::hue;
+use super::new_tab;
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem};
 use crate::shortcuts::ShortcutId;
 use crate::tabs::repo::WORKBENCH_TAB_SCOPE;
@@ -405,7 +406,13 @@ impl Render for TabStripView {
         let (menus, menu) = (self.store.clone(), self.menu.clone());
         let (escape, hinted, torn) = (self.store.clone(), self.store.clone(), self.store.clone());
         let slot = key.clone();
-        tab_strip(TEST_ID, items)
+        let add = new_tab::button(&key, &self.store, &self.workspace, cx);
+        let strip = tab_strip(TEST_ID, items);
+        let strip = match add {
+            Some(add) => strip.actions(add),
+            None => strip,
+        };
+        strip
             .on_activate(move |id, window, cx| {
                 let held = window.modifiers();
                 activate.update(cx, |s, cx| select_or_activate(s, &slot, id, held, cx));

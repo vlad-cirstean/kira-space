@@ -12,6 +12,7 @@ use gpui::{
     Styled as _, Window, anchored, deferred, div, px,
 };
 
+use crate::controls::Chord;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize};
@@ -27,7 +28,7 @@ pub struct TooltipCard {
     hint: Option<SharedString>,
     body: Option<Rc<dyn Fn() -> AnyElement>>,
     details: Option<SharedString>,
-    shortcut: Option<SharedString>,
+    shortcut: Option<Chord>,
     framed: bool,
 }
 
@@ -50,9 +51,13 @@ impl TooltipCard {
         self
     }
 
+    pub(crate) fn chord_of(&self) -> Option<&Chord> {
+        self.shortcut.as_ref()
+    }
+
     /// The printed chord that follows the text.
     #[must_use]
-    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+    pub fn shortcut(mut self, shortcut: impl Into<Chord>) -> Self {
         self.shortcut = Some(shortcut.into());
         self
     }
@@ -160,14 +165,16 @@ impl RenderOnce for TooltipCard {
                         })),
                 )
                 .children(self.shortcut.map(|chord| {
+                    let key = chord.key();
                     mark(
                         "tooltip-shortcut",
                         div()
                             .flex_none()
                             .text_scale(TextSize::Sm)
                             .text_color(colours::FG_MUTED.hsla())
-                            .child(text(chord)),
+                            .child(text(chord.text)),
                     )
+                    .data("shortcut", key)
                 }))
         };
         let body = if self.framed {

@@ -105,6 +105,26 @@ impl Chord {
         text
     }
 
+    /// The `aria-keyshortcuts` form: `Meta+N`, `Control+Shift+P`.
+    pub fn aria(&self, mac: bool) -> String {
+        let key = match self.key {
+            "Return" => "Enter".to_owned(),
+            key if key.len() == 1 => key.to_uppercase(),
+            key => key.to_owned(),
+        };
+        [
+            (self.ctrl || (self.cmd_or_ctrl && !mac), "Control"),
+            (mac && self.cmd_or_ctrl, "Meta"),
+            (self.alt, "Alt"),
+            (self.shift, "Shift"),
+        ]
+        .into_iter()
+        .filter_map(|(on, name)| on.then_some(name))
+        .chain([key.as_str()])
+        .collect::<Vec<_>>()
+        .join("+")
+    }
+
     /// What a menu or a tooltip shows: `Ctrl+Shift+P`, or `⇧⌘P` on macOS.
     pub fn text(&self, mac: bool) -> String {
         if mac {
@@ -166,6 +186,17 @@ fn gpui_key(key: &str) -> String {
 /// The chord of `id` as a menu or tooltip shows it, on the platform of `cx`.
 pub fn hint(id: ShortcutId, cx: &App) -> String {
     id.binding().chord_for(is_mac(cx)).text(is_mac(cx))
+}
+
+/// [`hint`] with the id and `aria-keyshortcuts` form, for a button or tooltip that runs `id`.
+pub fn chord(id: ShortcutId, cx: &App) -> kira_ui::controls::Chord {
+    let mac = is_mac(cx);
+    let binding = id.binding().chord_for(mac);
+    kira_ui::controls::Chord {
+        text: binding.text(mac).into(),
+        id: Some(id.name().into()),
+        aria: Some(binding.aria(mac).into()),
+    }
 }
 
 pub fn is_mac(cx: &App) -> bool {
