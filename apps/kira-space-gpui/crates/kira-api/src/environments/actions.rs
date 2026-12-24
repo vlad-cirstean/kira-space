@@ -4,6 +4,7 @@ use gpui::{App, Context};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_query::client::{self, Call, CallError};
+use kira_query::error::error_text;
 use kira_studio::environments::matrix::Owner;
 use kira_wire::bridge::{
     ApiConfigView, ApiUnlockArgs, ApiUnlockResult, ENVIRONMENTS_SERVICE_CREATE,
@@ -44,6 +45,21 @@ pub(crate) fn run<V: 'static, R: serde::de::DeserializeOwned + 'static>(
         .ok();
     })
     .detach();
+}
+
+/// A view with a strip for the last failed write.
+pub(crate) trait ShowsError: 'static {
+    fn show_error(&mut self, error: Option<String>);
+}
+
+/// [`run`] for a write whose only outcome is that strip.
+pub(crate) fn report<V: ShowsError, R: serde::de::DeserializeOwned + 'static>(
+    call: Call<R>,
+    cx: &mut Context<V>,
+) {
+    run(call, cx, |view, result, _| {
+        view.show_error(result.err().map(|e| error_text(&e)));
+    });
 }
 
 /// Secret values travel in `edits` only: a plain call, so nothing caches them.

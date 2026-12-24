@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, InteractiveElement as _, IntoElement,
+    AnyElement, App, ClipboardItem, Context, Div, Entity, InteractiveElement as _, IntoElement,
     KeyDownEvent, MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _,
     Styled as _, WeakEntity, Window, div, px,
 };
@@ -15,22 +15,45 @@ use kira_core::text::t;
 use kira_core::view::hue::hue;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_query::error::error_text;
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{InlineEdit, form_input};
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::form_input;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, lengths};
 
 use super::actions;
 use super::data::refresh;
-use super::view::{EnvironmentsView, RowEdit, RowMode};
+use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
 
 pub(super) const NAME_WIDTH: f32 = 224.0;
 pub(super) const COLUMN_MIN: f32 = 176.0;
 const MENU_WIDTH: f32 = 40.0;
 const ROW_HEIGHT: f32 = 32.0;
+
+/// The ellipsis of a row or a column, named after it.
+fn actions_button(
+    testid: String,
+    name: &str,
+    view: Entity<EnvironmentsView>,
+    items: impl Fn(&mut EnvironmentsView, &mut Context<EnvironmentsView>) -> Vec<MenuItem> + 'static,
+    cx: &App,
+) -> ActionButton {
+    action_button(testid)
+        .icon("ellipsis")
+        .label(t(
+            cx,
+            workbench::ENVIRONMENTS_VARIABLES_ACTIONS_ARIA,
+            &[("name", name.to_owned().into())],
+        ))
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::KiraIcon)
+        .on_press(move |window, cx| {
+            let at = window.mouse_position();
+            let rows = view.update(cx, |this, cx| items(this, cx));
+            open_menu(window, at, rows, cx);
+        })
+}
 
 /// A radio row of a picker menu.
 pub(super) fn radio<V: 'static>(
@@ -405,12 +428,9 @@ impl EnvironmentsView {
                 "files",
                 &weak,
                 false,
-                move |this, _, cx| {
+                move |_, _, cx| {
                     let call = actions::duplicate_environment(duplicate.clone(), cx);
-                    actions::run(call, cx, |this, result, _| {
-                        this.error = result.err().map(|e| error_text(&e));
-                    });
-                    let _ = this;
+                    actions::report(call, cx);
                 },
             ),
             danger(item(
@@ -451,9 +471,7 @@ impl EnvironmentsView {
         };
         ids.swap(from, to);
         let call = actions::reorder_environments(ids, cx);
-        actions::run(call, cx, |this, result, _| {
-            this.error = result.err().map(|e| error_text(&e));
-        });
+        actions::report(call, cx);
     }
 
     fn ask_delete_environment(&mut self, id: String, name: &str, cx: &mut Context<Self>) {
@@ -472,9 +490,7 @@ impl EnvironmentsView {
         let window = self.window;
         actions::confirm(question, cx, window, move |_, cx| {
             let call = actions::delete_environment(id, cx);
-            actions::run(call, cx, |this, result, _| {
-                this.error = result.err().map(|e| error_text(&e));
-            });
+            actions::report(call, cx);
         });
     }
 
@@ -575,9 +591,7 @@ impl EnvironmentsView {
         let window = self.window;
         actions::confirm(question, cx, window, move |_, cx| {
             let call = actions::unlock(edits, cx);
-            actions::run(call, cx, |this, result, _| {
-                this.error = result.err().map(|e| error_text(&e));
-            });
+            actions::report(call, cx);
         });
     }
 
@@ -598,39 +612,15 @@ impl EnvironmentsView {
             RowMode::Describe => workbench::ENVIRONMENTS_VARIABLES_ROW_DESCRIPTION_ARIA,
         };
         let label = t(cx, label, &[("name", name.to_owned().into())]);
-        let (commit, cancel) = (cx.weak_entity(), cx.weak_entity());
-        let field = cx.new(|cx| {
-            InlineEdit::new(
-                "matrix-row-input",
-                label,
-                &start,
-                move |value, _, cx| {
-                    let (weak, value) = (commit.clone(), value.to_owned());
-                    cx.spawn(async move |cx| {
-                        cx.update(|cx| {
-                            weak.update(cx, |this, cx| this.commit_row_edit(value, cx))
-                                .ok();
-                        });
-                        Ok(())
-                    })
-                },
-                move |_, cx| {
-                    cancel
-                        .update(cx, |this, cx| {
-                            this.row_edit = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-            .allow_empty(mode == RowMode::Describe)
-        });
-        let focus = field.clone();
-        window.defer(cx, move |window, cx| {
-            focus.update(cx, |field, cx| field.focus(window, cx));
-        });
+        let field = inline_field(
+            ("matrix-row-input", label),
+            &start,
+            mode == RowMode::Describe,
+            Self::commit_row_edit,
+            |this| this.row_edit = None,
+            window,
+            cx,
+        );
         self.row_edit = Some(RowEdit {
             name: name.to_owned(),
             mode,
@@ -671,9 +661,7 @@ impl EnvironmentsView {
 
     fn set_active(&mut self, id: String, cx: &mut Context<Self>) {
         let call = actions::set_active_environment(id, cx);
-        actions::run(call, cx, |this, result, _| {
-            this.error = result.err().map(|e| error_text(&e));
-        });
+        actions::report(call, cx);
         refresh(cx);
     }
 
@@ -790,23 +778,13 @@ impl EnvironmentsView {
                     );
                 }
                 let (menu_view, column) = (view.clone(), owner.clone());
-                cell = cell.child(div().flex_1()).child(
-                    action_button(format!("matrix-col-menu-{}", owner.id))
-                        .icon("ellipsis")
-                        .label(t(
-                            cx,
-                            workbench::ENVIRONMENTS_VARIABLES_ACTIONS_ARIA,
-                            &[("name", owner.name.clone().into())],
-                        ))
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::KiraIcon)
-                        .on_press(move |window, cx| {
-                            let at = window.mouse_position();
-                            let items =
-                                menu_view.update(cx, |this, cx| this.column_menu(&column, cx));
-                            open_menu(window, at, items, cx);
-                        }),
-                );
+                cell = cell.child(div().flex_1()).child(actions_button(
+                    format!("matrix-col-menu-{}", owner.id),
+                    &owner.name,
+                    menu_view,
+                    move |this, cx| this.column_menu(&column, cx),
+                    cx,
+                ));
                 let cell = mark(format!("matrix-col-{}", owner.id), cell);
                 let cell = if owner.broken {
                     cell.data("broken", "true")
@@ -816,6 +794,22 @@ impl EnvironmentsView {
                 cell.into_any_element()
             })
             .collect()
+    }
+
+    /// A cell of the Name column, which stays put while the value columns scroll under it.
+    fn pinned(&self) -> Div {
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .w(px(NAME_WIDTH))
+            .h_full()
+            .px(px(lengths::S_3))
+            .relative()
+            .left(-self.scroll.offset().x)
+            .border_r_1()
+            .border_color(colours::BORDER.hsla())
+            .occlude()
     }
 
     fn name_cell(
@@ -874,22 +868,11 @@ impl EnvironmentsView {
         let (names, chord_name) = (names.clone(), name.clone());
         mark(
             format!("matrix-name-{name}"),
-            div()
+            self.pinned()
                 .id(SharedString::from(format!("matrix-name-{name}")))
                 .key_context(Scope::Grid.key_context().unwrap_or_default())
                 .track_focus(&focus)
-                .flex()
-                .flex_none()
-                .items_center()
-                .w(px(NAME_WIDTH))
-                .h_full()
-                .px(px(lengths::S_3))
-                .relative()
-                .left(-self.scroll.offset().x)
                 .bg(colours::BG.hsla())
-                .border_r_1()
-                .border_color(colours::BORDER.hsla())
-                .occlude()
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                     this.cell_key((row, 0), &names, columns, event, window, cx);
                 }))
@@ -915,20 +898,13 @@ impl EnvironmentsView {
         let lock = matrix.lock(&name);
         let view = cx.entity();
         let menu_name = name.clone();
-        let menu = action_button(format!("matrix-row-menu-{name}"))
-            .icon("ellipsis")
-            .label(t(
-                cx,
-                workbench::ENVIRONMENTS_VARIABLES_ACTIONS_ARIA,
-                &[("name", name.clone().into())],
-            ))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                let items = view.update(cx, |this, cx| this.row_menu(&menu_name, cx));
-                open_menu(window, at, items, cx);
-            });
+        let menu = actions_button(
+            format!("matrix-row-menu-{name}"),
+            &name,
+            view,
+            move |this, cx| this.row_menu(&menu_name, cx),
+            cx,
+        );
         let mut cells: Vec<AnyElement> = Vec::new();
         for (index, owner) in columns.iter().enumerate() {
             let focus = self.cell_focus(&name, index + 1, cx);
@@ -1022,20 +998,10 @@ impl EnvironmentsView {
                 this.clear_new_row(window, cx);
             }
         });
-        let name = div()
+        let name = self
+            .pinned()
             .id("matrix-new-row")
-            .flex()
-            .flex_none()
-            .items_center()
-            .w(px(NAME_WIDTH))
-            .h_full()
-            .px(px(lengths::S_3))
-            .relative()
-            .left(-self.scroll.offset().x)
             .bg(colours::BG.hsla())
-            .border_r_1()
-            .border_color(colours::BORDER.hsla())
-            .occlude()
             .on_key_down(escape)
             .child(
                 form_input("matrix-new-name", &self.new_name)
@@ -1099,22 +1065,11 @@ impl EnvironmentsView {
                     .children(add),
             )
             .children(heads)
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .w(px(NAME_WIDTH))
-                    .h_full()
-                    .px(px(lengths::S_3))
-                    .relative()
-                    .left(-self.scroll.offset().x)
-                    .bg(colours::BG_ELEVATED.hsla())
-                    .border_r_1()
-                    .border_color(colours::BORDER.hsla())
-                    .occlude()
-                    .child(text(t(cx, common::FIELD_NAME_LABEL, &[]))),
-            );
+            .child(self.pinned().bg(colours::BG_ELEVATED.hsla()).child(text(t(
+                cx,
+                common::FIELD_NAME_LABEL,
+                &[],
+            ))));
         let mut rows: Vec<AnyElement> = Vec::with_capacity(names.len() + 2);
         rows.push(head.into_any_element());
         for row in 0..names.len() {

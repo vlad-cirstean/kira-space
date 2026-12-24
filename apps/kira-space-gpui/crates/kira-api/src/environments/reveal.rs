@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use gpui::{App, Context, Task, Window};
+use gpui::{App, Context, Entity, SharedString, Task, Window};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -11,6 +11,7 @@ use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Call};
 use kira_query::error::error_text;
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_wire::bridge::{
     VARIABLES_SERVICE_REVEAL, VARIABLES_SERVICE_REVEAL_HISTORY, VariablesRevealArgs,
     VariablesRevealHistoryArgs,
@@ -113,6 +114,30 @@ fn keep<V: Revealer>(view: &mut V, key: Key, value: String, cx: &mut Context<V>)
             _expiry: expiry,
         },
     );
+}
+
+/// The eye of a value the backend can show.
+pub(crate) fn eye_button<V: Revealer>(
+    testid: impl Into<SharedString>,
+    key: Key,
+    visible: bool,
+    view: Entity<V>,
+    cx: &App,
+) -> ActionButton {
+    action_button(testid)
+        .icon(if visible { "eye-closed" } else { "eye" })
+        .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
+        .pressed(visible)
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::KiraIcon)
+        .on_press(move |window, cx| {
+            view.update(cx, |this, cx| {
+                if !this.revealed().toggle(&key) {
+                    reveal(key.clone(), false, window, cx);
+                }
+                cx.notify();
+            });
+        })
 }
 
 /// Runs the reveal gate: a plain answer shows, a confirmation request asks first.

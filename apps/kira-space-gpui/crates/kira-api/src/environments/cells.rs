@@ -17,7 +17,7 @@ use kira_ui::tokens::{colours, lengths};
 
 use super::actions;
 use super::reveal::{self, Key};
-use super::view::EnvironmentsView;
+use super::view::{EnvironmentsView, inline_field};
 
 pub(super) const MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
 
@@ -90,40 +90,15 @@ impl EnvironmentsView {
             }
         } else {
             let start = variable.map(|v| v.value.clone()).unwrap_or_default();
-            let (commit, cancel) = (cx.weak_entity(), cx.weak_entity());
-            let inline = cx.new(|cx| {
-                InlineEdit::new(
-                    "matrix-cell-input",
-                    label,
-                    &start,
-                    move |value, _, cx| {
-                        let (weak, value) = (commit.clone(), value.to_owned());
-                        cx.spawn(async move |cx| {
-                            cx.update(|cx| {
-                                weak.update(cx, |this, cx| this.commit_plain(value, cx))
-                                    .ok();
-                            });
-                            Ok(())
-                        })
-                    },
-                    move |_, cx| {
-                        cancel
-                            .update(cx, |this, cx| {
-                                this.editing = None;
-                                cx.notify();
-                            })
-                            .ok();
-                    },
-                    window,
-                    cx,
-                )
-                .allow_empty(true)
-            });
-            let focus = inline.clone();
-            window.defer(cx, move |window, cx| {
-                focus.update(cx, |field, cx| field.focus(window, cx));
-            });
-            Field::Plain(inline)
+            Field::Plain(inline_field(
+                ("matrix-cell-input", label),
+                &start,
+                true,
+                Self::commit_plain,
+                |this| this.editing = None,
+                window,
+                cx,
+            ))
         };
         self.editing = Some(CellEdit {
             owner_id: owner_id.to_owned(),
@@ -409,22 +384,15 @@ impl EnvironmentsView {
                     .filter(|_| visible)
                     .map_or_else(|| MASK.to_owned(), str::to_owned);
                 let (view, eye_key) = (cx.entity(), key);
-                let mut content = content.child(mono(value).flex_1()).child(
-                    action_button(format!("matrix-reveal-{name}-{}", owner.id))
-                        .icon(if visible { "eye-closed" } else { "eye" })
-                        .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
-                        .pressed(visible)
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::KiraIcon)
-                        .on_press(move |window, cx| {
-                            view.update(cx, |this, cx| {
-                                if !this.revealed.toggle(&eye_key) {
-                                    reveal::reveal(eye_key.clone(), false, window, cx);
-                                }
-                                cx.notify();
-                            });
-                        }),
-                );
+                let mut content = content
+                    .child(mono(value).flex_1())
+                    .child(reveal::eye_button(
+                        format!("matrix-reveal-{name}-{}", owner.id),
+                        eye_key,
+                        visible,
+                        view,
+                        cx,
+                    ));
                 if !broken {
                     let view = cx.entity();
                     let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());

@@ -6,11 +6,10 @@ use gpui::{
 };
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
-use kira_i18n::messages::catalog::{common, workbench};
+use kira_i18n::messages::catalog::workbench;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::tokens::{colours, lengths};
@@ -115,22 +114,13 @@ impl EnvironmentsView {
             );
             if entry.is_secret {
                 let view = cx.entity();
-                row = row.child(
-                    action_button("variable-history-reveal")
-                        .icon(if visible { "eye-closed" } else { "eye" })
-                        .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
-                        .pressed(visible)
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::KiraIcon)
-                        .on_press(move |window, cx| {
-                            view.update(cx, |this, cx| {
-                                if !this.revealed.toggle(&key) {
-                                    reveal::reveal(key.clone(), false, window, cx);
-                                }
-                                cx.notify();
-                            });
-                        }),
-                );
+                row = row.child(reveal::eye_button(
+                    "variable-history-reveal",
+                    key,
+                    visible,
+                    view,
+                    cx,
+                ));
             }
             popover = popover.child(mark("variable-history-entry", row));
         }

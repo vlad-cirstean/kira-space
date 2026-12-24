@@ -21,13 +21,13 @@ use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, CallError, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{config_form, file_form};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, save_error,
+    ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert, save_error,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -37,6 +37,7 @@ use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
+use kira_wire::configfs::FormResult;
 use serde_json::{Value, json};
 
 use super::actions;
@@ -127,6 +128,15 @@ struct FileDialog {
     error: Option<String>,
     top: bool,
     _subscriptions: Vec<Subscription>,
+}
+
+fn show_yaml_button(testid: &'static str, view: Entity<FileDialog>, cx: &App) -> ActionButton {
+    action_button(testid)
+        .label(t(cx, common::CONFIG_FORM_SHOW_YAML_LABEL, &[]))
+        .variant(ButtonVariant::Link)
+        .on_press(move |_, cx| {
+            view.update(cx, |this, cx| this.show_section("yaml", cx));
+        })
 }
 
 fn text_of(value: &Value) -> String {
@@ -252,35 +262,44 @@ impl FileDialog {
         }
         let text = self.draft.draft().clone();
         self.decoded = Some(text.clone());
+        self.ask_form(text.clone(), Vec::new(), cx, move |this, result, cx| {
+            if *this.draft.draft() != text {
+                return;
+            }
+            match result {
+                Ok(result) => {
+                    this.undecodable = result.problem.is_some();
+                    this.problem = result.problem;
+                    if !result.value.is_null() {
+                        this.baseline = result.value.clone();
+                        this.model = result.value;
+                    }
+                }
+                Err(error) => {
+                    this.undecodable = true;
+                    this.problem = Some(problem_of(error_text(&error)));
+                }
+            }
+            cx.notify();
+        });
+    }
+
+    fn ask_form(
+        &self,
+        text: String,
+        edits: Vec<kira_wire::configfs::Edit>,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, Result<FormResult, CallError>, &mut Context<Self>) + 'static,
+    ) {
         let args = ApiFormArgs {
             file: self.file.clone(),
-            text: text.clone(),
-            edits: Vec::new(),
+            text,
+            edits,
         };
         let call = client::call(bridge::API_CONFIG_SERVICE_FORM, (args,), cx);
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                if *this.draft.draft() != text {
-                    return;
-                }
-                match result {
-                    Ok(result) => {
-                        this.undecodable = result.problem.is_some();
-                        this.problem = result.problem;
-                        if !result.value.is_null() {
-                            this.baseline = result.value.clone();
-                            this.model = result.value;
-                        }
-                    }
-                    Err(error) => {
-                        this.undecodable = true;
-                        this.problem = Some(problem_of(error_text(&error)));
-                    }
-                }
-                cx.notify();
-            })
-            .ok();
+            this.update(cx, |this, cx| done(this, result, cx)).ok();
         })
         .detach();
     }
@@ -330,45 +349,35 @@ impl FileDialog {
         }
         self.applying = true;
         let sent = self.model.clone();
-        let args = ApiFormArgs {
-            file: self.file.clone(),
-            text: self.draft.draft().clone(),
-            edits,
-        };
-        let call = client::call(bridge::API_CONFIG_SERVICE_FORM, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.applying = false;
-                match result {
-                    Ok(result) => {
-                        this.decoded = Some(result.text.clone());
-                        this.draft.edit(result.text);
-                        this.problem = result.problem;
-                        this.baseline = if result.value.is_null() {
-                            sent
-                        } else {
-                            result.value
-                        };
-                    }
-                    Err(error) => {
-                        this.problem = Some(problem_of(error_text(&error)));
-                        this.apply_again = false;
-                        this.save_after = false;
-                        cx.notify();
-                        return;
-                    }
+        let text = self.draft.draft().clone();
+        self.ask_form(text, edits, cx, move |this, result, cx| {
+            this.applying = false;
+            match result {
+                Ok(result) => {
+                    this.decoded = Some(result.text.clone());
+                    this.draft.edit(result.text);
+                    this.problem = result.problem;
+                    this.baseline = if result.value.is_null() {
+                        sent
+                    } else {
+                        result.value
+                    };
                 }
-                if std::mem::take(&mut this.apply_again) {
-                    this.apply_model(cx);
-                } else {
-                    this.finish_apply(cx);
+                Err(error) => {
+                    this.problem = Some(problem_of(error_text(&error)));
+                    this.apply_again = false;
+                    this.save_after = false;
+                    cx.notify();
+                    return;
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+            }
+            if std::mem::take(&mut this.apply_again) {
+                this.apply_model(cx);
+            } else {
+                this.finish_apply(cx);
+            }
+            cx.notify();
+        });
     }
 
     fn finish_apply(&mut self, cx: &mut Context<Self>) {
@@ -976,14 +985,7 @@ impl FileDialog {
         )));
         if show_yaml {
             let view = cx.entity();
-            bar = bar.child(
-                action_button("config-file-problem-show-yaml")
-                    .label(t(cx, common::CONFIG_FORM_SHOW_YAML_LABEL, &[]))
-                    .variant(ButtonVariant::Link)
-                    .on_press(move |_, cx| {
-                        view.update(cx, |this, cx| this.show_section("yaml", cx));
-                    }),
-            );
+            bar = bar.child(show_yaml_button("config-file-problem-show-yaml", view, cx));
         }
         mark("config-file-problem", bar).into_any_element()
     }
@@ -1056,14 +1058,13 @@ impl FileDialog {
                 out.push(
                     mark(
                         "api-variables-problem",
-                        alert(AlertVariant::Error).child(text(message)).child(
-                            action_button("api-variables-problem-show-yaml")
-                                .label(t(cx, common::CONFIG_FORM_SHOW_YAML_LABEL, &[]))
-                                .variant(ButtonVariant::Link)
-                                .on_press(move |_, cx| {
-                                    view.update(cx, |this, cx| this.show_section("yaml", cx));
-                                }),
-                        ),
+                        alert(AlertVariant::Error)
+                            .child(text(message))
+                            .child(show_yaml_button(
+                                "api-variables-problem-show-yaml",
+                                view,
+                                cx,
+                            )),
                     )
                     .into_any_element(),
                 );

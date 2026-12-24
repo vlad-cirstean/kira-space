@@ -77,6 +77,57 @@ pub(crate) struct EnvironmentsView {
     _subscriptions: Vec<Subscription>,
 }
 
+/// A field over `start`, focused with its text selected.
+pub(super) fn inline_field(
+    (testid, label): (&'static str, String),
+    start: &str,
+    allow_empty: bool,
+    commit: fn(&mut EnvironmentsView, String, &mut Context<EnvironmentsView>),
+    cancel: fn(&mut EnvironmentsView),
+    window: &mut Window,
+    cx: &mut Context<EnvironmentsView>,
+) -> Entity<InlineEdit> {
+    let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
+    let field = cx.new(|cx| {
+        InlineEdit::new(
+            testid,
+            label,
+            start,
+            move |value, _, cx| {
+                let (view, value) = (commits.clone(), value.to_owned());
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        view.update(cx, |this, cx| commit(this, value, cx)).ok();
+                    });
+                    Ok(())
+                })
+            },
+            move |_, cx| {
+                cancels
+                    .update(cx, |this, cx| {
+                        cancel(this);
+                        cx.notify();
+                    })
+                    .ok();
+            },
+            window,
+            cx,
+        )
+        .allow_empty(allow_empty)
+    });
+    let focus = field.clone();
+    window.defer(cx, move |window, cx| {
+        focus.update(cx, |field, cx| field.focus(window, cx));
+    });
+    field
+}
+
+impl actions::ShowsError for EnvironmentsView {
+    fn show_error(&mut self, error: Option<String>) {
+        self.error = error;
+    }
+}
+
 impl Revealer for EnvironmentsView {
     fn revealed(&mut self) -> &mut Revealed {
         &mut self.revealed

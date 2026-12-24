@@ -40,6 +40,12 @@ pub(super) struct SecretsSection {
     _subscriptions: Vec<Subscription>,
 }
 
+impl actions::ShowsError for SecretsSection {
+    fn show_error(&mut self, error: Option<String>) {
+        self.error = error;
+    }
+}
+
 impl SecretsSection {
     pub(super) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let value = cx.new(|cx| InputState::new(window, cx));
@@ -146,9 +152,7 @@ impl SecretsSection {
                 owner: target.owner,
             };
             let call = client::call(bridge::API_CONFIG_SERVICE_DELETE_SECRET, (args,), cx);
-            actions::run(call, cx, |this, result, _| {
-                this.error = result.err().map(|e| error_text(&e));
-            });
+            actions::report(call, cx);
         });
     }
 
