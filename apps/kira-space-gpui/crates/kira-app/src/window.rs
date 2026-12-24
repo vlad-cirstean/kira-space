@@ -89,6 +89,7 @@ pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, slices: Sli
     OverlayRegistry::install(cx);
     Actions::install(cx);
     cx.set_global(slices.contributions());
+    cx.set_global(slices.clone());
     cx.set_global(Windows {
         backend,
         slices,

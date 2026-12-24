@@ -13,6 +13,7 @@ gpui-kit-assets.workspace = true
 gpui_platform.workspace = true
 kira-ade.workspace = true
 kira-ade-task.workspace = true
+kira-review-window.workspace = true
 kira-api.workspace = true
 kira-backend.workspace = true
 kira-connect.workspace = true

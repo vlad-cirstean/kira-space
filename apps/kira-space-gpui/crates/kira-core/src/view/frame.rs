@@ -13,6 +13,7 @@ use kira_ui::mark::mark;
 use kira_ui::panel::{status_bar, workbench_frame};
 
 use super::new_tab;
+use super::tab_views::TabViews;
 use super::tabs::TabStripView;
 use crate::commands::{Commands, Registration};
 use crate::dialogs::context_menu::ContextMenu;
@@ -40,8 +41,7 @@ pub struct WorkbenchFrameView {
     status: Vec<(StatusSide, AnyView)>,
     /// Built at a module's first show, kept while the window lives.
     modules: HashMap<&'static str, ModuleViews>,
-    /// By tab id; dropped with the tab.
-    tabs: HashMap<String, AnyView>,
+    tabs: TabViews,
     /// The main view drawn last.
     drawn: Option<EntityId>,
     /// `app.new` in the git module; studio and the board hold their own.
@@ -90,7 +90,7 @@ impl WorkbenchFrameView {
             bottom,
             status,
             modules: HashMap::new(),
-            tabs: HashMap::new(),
+            tabs: TabViews::default(),
             drawn: None,
             new_chord: None,
             overlays,
@@ -140,16 +140,7 @@ impl WorkbenchFrameView {
 
     /// The view of the visible workspace's active tab.
     fn tab_view(&mut self, window: &mut Window, cx: &mut App) -> Option<AnyView> {
-        let key = self.win.stores.workspace.read(cx).visible_workspace(cx);
-        let store = self.win.stores.tabs.read(cx);
-        self.tabs.retain(|id, _| store.tab(id).is_some());
-        let tab = store.tab(store.active_id(&key)?)?.clone();
-        if let Some(view) = self.tabs.get(&tab.id) {
-            return Some(view.clone());
-        }
-        let view = self.slices.tab_view(&tab, &self.win, window, cx)?;
-        self.tabs.insert(tab.id, view.clone());
-        Some(view)
+        self.tabs.active(&self.slices, &self.win, window, cx)
     }
 }
 

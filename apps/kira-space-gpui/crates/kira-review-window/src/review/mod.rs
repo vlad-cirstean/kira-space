@@ -1,0 +1,267 @@
+//! The review window of one branch: header, the files to read, this window's diff tabs and the
+//! agent.
+
+mod header;
+mod panes;
+
+use std::rc::Rc;
+
+use crate::queries;
+use gpui::{
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    Render, Styled as _, Subscription, Window, div,
+};
+use kira_core::repos::CodeRepos;
+use kira_core::slices::{SliceWindow, Slices};
+use kira_core::stores::Shared;
+use kira_core::tabs::kinds::REPO_DIFF;
+use kira_core::tabs::state::RepoDiffState;
+use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::tab_views::TabViews;
+use kira_core::view::tabs::TabStripView;
+use kira_core::work::review_pane::{FileOrigin, ReviewPane, ReviewPaneRef, ReviewPaneSlot};
+use kira_query::client;
+use kira_query::hub;
+use kira_query::key::Prefix;
+use kira_query::query::Query;
+use kira_wire::adewire::{Board, ReposResult, ReviewWindowTarget};
+use kira_wire::bridge::ADE_TASK_SERVICE_REVIEW_WINDOW_TARGET;
+use kira_wire::channels::ADETASK_BOARD;
+
+/// The left pane and the tab strip of one target.
+struct Body {
+    target: ReviewWindowTarget,
+    pane: Rc<dyn ReviewPane>,
+    strip: Entity<TabStripView>,
+    _listed: Subscription,
+}
+
+pub(crate) struct ReviewWindow {
+    win: SliceWindow,
+    target: Option<Query<Option<ReviewWindowTarget>>>,
+    board: Option<Query<Board>>,
+    repos: Option<Query<ReposResult>>,
+    body: Option<Body>,
+    tabs: TabViews,
+    /// The open diff the list cursor follows.
+    active: Option<(FileOrigin, String)>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl ReviewWindow {
+    pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let target = queries::review_target(&win.key, cx).ok();
+        let board = queries::board(cx).ok();
+        let repos = queries::repos(cx).ok();
+        let mut subscriptions = vec![
+            cx.observe(&win.stores.tabs, |this, _, cx| this.follow(cx)),
+            cx.observe_window_activation(window, |this, window, cx| {
+                if window.is_window_active()
+                    && let Some(body) = &this.body
+                {
+                    body.pane.refresh(cx);
+                }
+            }),
+        ];
+        subscriptions.extend(target.iter().map(|q| q.observe(cx)));
+        subscriptions.extend(board.iter().map(|q| q.observe(cx)));
+        subscriptions.extend(repos.iter().map(|q| q.observe(cx)));
+        if let Some(repos) = Shared::<CodeRepos>::try_get(cx) {
+            subscriptions.push(cx.observe(&repos, |_, _, cx| cx.notify()));
+        }
+        // A board push that names the task can move its branch, base or worktree.
+        let me = cx.weak_entity();
+        subscriptions.push(hub::subscribe(ADETASK_BOARD, cx, move |push, cx| {
+            let Ok(event) = push.payload else {
+                return;
+            };
+            me.update(cx, |this, cx| this.board_changed(&event.task_ids, cx))
+                .ok();
+        }));
+        Self {
+            win: win.clone(),
+            target,
+            board,
+            repos,
+            body: None,
+            tabs: TabViews::default(),
+            active: None,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn board_changed(&mut self, task_ids: &[String], cx: &mut Context<Self>) {
+        let Some(body) = &self.body else {
+            return;
+        };
+        if task_ids.is_empty() || task_ids.contains(&body.target.task_id) {
+            client::invalidate(&Prefix::method(ADE_TASK_SERVICE_REVIEW_WINDOW_TARGET), cx);
+        }
+    }
+
+    fn read_target(&self, cx: &App) -> Option<ReviewWindowTarget> {
+        self.target.as_ref()?.state(cx).data.cloned().flatten()
+    }
+
+    /// Builds the panes of a new target; a changed one replaces every pane.
+    fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(target) = self.read_target(cx) else {
+            return;
+        };
+        if self
+            .body
+            .as_ref()
+            .is_some_and(|body| same_target(&body.target, &target))
+        {
+            return;
+        }
+        let Some(build) = cx.try_global::<ReviewPaneSlot>().map(|slot| slot.0.clone()) else {
+            return;
+        };
+        let root = root_of(&target, cx);
+        let stores = self.win.stores.clone();
+        stores.workspace.update(cx, |workspace, cx| {
+            workspace.open_review_workspace(&target.code_repo_id, cx);
+        });
+        let pane = build(
+            ReviewPaneRef {
+                window_key: self.win.key.clone(),
+                code_repo_id: target.code_repo_id.clone(),
+                git_repo_id: target.git_repo_id.clone(),
+                root,
+                branch: target.branch.clone(),
+                base: target.base.clone(),
+                tabs: stores.tabs.clone(),
+            },
+            window,
+            cx,
+        );
+        let Some(menu) = OverlayRegistry::of(window.window_handle().window_id(), cx)
+            .map(|overlays| overlays.menu)
+        else {
+            return;
+        };
+        let strip = cx.new(|cx| TabStripView::new(stores.tabs, stores.workspace, menu, cx));
+        let me = cx.weak_entity();
+        let listed = pane.on_change(
+            Box::new(move |cx| {
+                me.update(cx, |this, cx| {
+                    this.reveal(cx);
+                    cx.notify();
+                })
+                .ok();
+            }),
+            cx,
+        );
+        self.tabs = TabViews::default();
+        self.body = Some(Body {
+            target,
+            pane,
+            strip,
+            _listed: listed,
+        });
+        self.follow(cx);
+    }
+
+    /// The list follows the centre: this branch's active diff tab moves the list cursor.
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        self.active = self.active_diff(cx);
+        self.reveal(cx);
+        cx.notify();
+    }
+
+    fn reveal(&self, cx: &mut Context<Self>) {
+        if let (Some(body), Some((origin, path))) = (&self.body, &self.active) {
+            body.pane.reveal_file(*origin, path, cx);
+        }
+    }
+
+    fn active_diff(&self, cx: &App) -> Option<(FileOrigin, String)> {
+        let target = &self.body.as_ref()?.target;
+        let slot = self.win.stores.workspace.read(cx).visible_workspace(cx);
+        let tabs = self.win.stores.tabs.read(cx);
+        let tab = tabs.tab(tabs.active_id(&slot)?)?;
+        if tab.kind != REPO_DIFF || slot != target.code_repo_id {
+            return None;
+        }
+        let state: RepoDiffState = serde_json::from_value(tab.state.clone()).ok()?;
+        let origin = match (state.working, state.review) {
+            (Some(working), _) if working.branch_id == target.branch_id => FileOrigin::Working,
+            (None, Some(review)) if review.branch == target.branch => FileOrigin::Committed,
+            _ => return None,
+        };
+        Some((origin, tab.path.clone()))
+    }
+
+    fn centre_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyView> {
+        let slices = cx.try_global::<Slices>()?.clone();
+        self.tabs.active(&slices, &self.win, window, cx)
+    }
+
+    fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let body = self.body.as_ref()?;
+        let (target, pane, strip) = (body.target.clone(), body.pane.clone(), body.strip.clone());
+        let face = self.face(&target, cx);
+        let hue = face.as_ref().map(|(_, hue)| *hue);
+        strip.update(cx, |strip, cx| strip.rail(hue, cx));
+        let header = header::header(self, &target, face, cx);
+        let centre = self.centre_view(window, cx);
+        let panes = panes::panes(pane.view(), strip.into(), centre, window, cx);
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .child(header)
+                .child(panes)
+                .into_any_element(),
+        )
+    }
+
+    fn face(&self, target: &ReviewWindowTarget, cx: &App) -> Option<(String, &'static str)> {
+        let board = self.board.as_ref()?.state(cx).data?;
+        queries::task_face(board, &target.task_id, &header::untitled(cx))
+    }
+
+    fn repo_label(&self, code_repo_id: &str, cx: &App) -> String {
+        let configured = self
+            .repos
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .and_then(|repos| queries::repo_label(repos, code_repo_id));
+        configured
+            .or_else(|| {
+                let repos = Shared::<CodeRepos>::try_get(cx)?;
+                repos.read(cx).record(code_repo_id).map(|r| r.name.clone())
+            })
+            .unwrap_or_else(|| code_repo_id.to_owned())
+    }
+}
+
+/// The repository's root, else the branch's worktree when this machine lists no such record.
+fn root_of(target: &ReviewWindowTarget, cx: &App) -> String {
+    Shared::<CodeRepos>::try_get(cx)
+        .and_then(|repos| {
+            let repos = repos.read(cx);
+            repos.record(&target.code_repo_id).map(|r| r.root.clone())
+        })
+        .unwrap_or_else(|| target.worktree.clone())
+}
+
+/// Whether two reads name the same review: any other change remounts the panes.
+fn same_target(a: &ReviewWindowTarget, b: &ReviewWindowTarget) -> bool {
+    a.git_repo_id == b.git_repo_id
+        && a.branch == b.branch
+        && a.base == b.base
+        && a.worktree == b.worktree
+        && a.change_request == b.change_request
+}
+
+impl Render for ReviewWindow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync(window, cx);
+        let content = self.content(window, cx);
+        let shell = div().size_full().children(content);
+        kira_ui::mark::mark("ade-review-window", shell)
+    }
+}

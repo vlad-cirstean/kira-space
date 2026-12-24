@@ -15,6 +15,7 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::window_drag::window_drag;
 use kira_core::windows::WindowRole;
 use kira_core::work::keep_awake::KeepAwake;
 use kira_i18n::message::Message;
@@ -49,7 +50,6 @@ pub(crate) struct TitleBar {
     layout: Entity<LayoutStore>,
     awake_watch: Option<Subscription>,
     /// The bar is held; the next move drags the window.
-    pressed: bool,
     title_scroll: ScrollHandle,
     hosts: Entity<HostIndicator>,
     win: SliceWindow,
@@ -98,7 +98,6 @@ impl TitleBar {
             mode,
             layout,
             awake_watch: None,
-            pressed: false,
             title_scroll: ScrollHandle::new(),
             hosts: cx.new(|cx| HostIndicator::new(win.key.clone(), cx)),
             _subscriptions: subscriptions,
@@ -267,7 +266,7 @@ fn title_button(testid: &'static str, name: SharedString, glyph: &'static str) -
 }
 
 impl Render for TitleBar {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = mark(
             "titlebar-app-title",
             div()
@@ -306,39 +305,17 @@ impl Render for TitleBar {
             .items_center()
             .justify_center()
             .child(self.switcher(cx));
+        let bar = div()
+            .relative()
+            .flex()
+            .items_center()
+            .size_full()
+            .pl(px(lengths::TITLEBAR_INSET_LEFT))
+            .pr(px(lengths::S_3))
+            .bg(colours::BG_CHROME.hsla());
         mark(
             "titlebar",
-            div()
-                .relative()
-                .flex()
-                .items_center()
-                .size_full()
-                .pl(px(lengths::TITLEBAR_INSET_LEFT))
-                .pr(px(lengths::S_3))
-                .bg(colours::BG_CHROME.hsla())
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
-                        this.pressed = event.click_count == 1;
-                        window.blur(cx);
-                        if event.click_count == 2 {
-                            window.titlebar_double_click();
-                        }
-                    }),
-                )
-                .on_mouse_up(
-                    MouseButton::Left,
-                    cx.listener(|this, _, _, _| this.pressed = false),
-                )
-                // The window moves once the press becomes a drag, so a click stays a click.
-                .on_mouse_move(
-                    cx.listener(|this, event: &gpui::MouseMoveEvent, window, _| {
-                        let held = event.pressed_button == Some(MouseButton::Left);
-                        if std::mem::take(&mut this.pressed) && held {
-                            window.start_window_move();
-                        }
-                    }),
-                )
+            window_drag(bar, "titlebar", window, cx)
                 .child(title)
                 .child(switcher)
                 .child(div().ml_auto().child(self.actions(cx))),

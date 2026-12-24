@@ -11,6 +11,7 @@ harness = { path = "harness" }
 kira-ade = { path = "crates/kira-ade" }
 kira-ade-task = { path = "crates/kira-ade-task" }
 kira-ade-state = { path = "crates/kira-ade-state" }
+kira-review-window = { path = "crates/kira-review-window" }
 kira-api = { path = "crates/kira-api" }
 kira-app = { path = "crates/kira-app" }
 kira-backend = { path = "crates/kira-backend" }

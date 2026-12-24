@@ -202,9 +202,11 @@ fn divider(
     } = at;
     let size = state.read(cx).sizes().get(target).copied();
     let now = size.map_or(asked, f32::from).round().to_string();
-    let id = own.unwrap_or_else(|| SharedString::from(format!("{testid}-handle-{index}")));
+    // Two dividers may share a test id, so focus and element id go by position.
+    let key = SharedString::from(format!("{testid}-handle-{index}"));
+    let id = own.unwrap_or_else(|| key.clone());
     let focus = window
-        .use_keyed_state(ElementId::Name(id.clone()), cx, |_, cx| {
+        .use_keyed_state(ElementId::Name(key.clone()), cx, |_, cx| {
             cx.focus_handle().tab_stop(true)
         })
         .read(cx)
@@ -215,7 +217,7 @@ fn divider(
     };
     let state = state.clone();
     let el = div()
-        .id(ElementId::Name(id.clone()))
+        .id(ElementId::Name(key))
         .absolute()
         .track_focus(&focus)
         .on_key_down(move |event, window, cx| {

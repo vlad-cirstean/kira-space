@@ -141,7 +141,11 @@ impl gpui::RenderOnce for FormCheckbox {
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()
             .focus_ring()
-            .child(frame);
+            .child(frame)
+            .when(self.indeterminate, |el| {
+                let dash = div().absolute().top_0().left_0().size_full();
+                el.relative().child(mark("checkbox-mixed-mark", dash))
+            });
         mark(self.testid, el)
             .data("slot", "checkbox")
             .flag("invalid", self.invalid)

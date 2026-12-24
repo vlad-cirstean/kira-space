@@ -273,6 +273,9 @@ impl Global for Contributions {}
 #[derive(Clone)]
 pub struct Slices(Rc<[Rc<dyn Slice>]>);
 
+/// Set at start, for a window body that draws tabs of other slices.
+impl gpui::Global for Slices {}
+
 impl Slices {
     pub fn new(slices: Vec<Rc<dyn Slice>>) -> Self {
         Self(slices.into())
