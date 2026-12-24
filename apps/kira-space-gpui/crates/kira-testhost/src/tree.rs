@@ -106,6 +106,10 @@ impl Paint {
                         border_order = quad.order;
                         painted.border = Some(color);
                     }
+                    // GPUI draws a short rounded fill in strips too.
+                    if radius.iter().any(|corner| *corner > 0.0) {
+                        painted.radius = radius;
+                    }
                     let (side, width) = if shown.size.height.0 < b.size.height.0 {
                         let top = (shown.origin.y.0 - b.origin.y.0).abs() < 1.0;
                         (if top { "top" } else { "bottom" }, shown.size.height.0)

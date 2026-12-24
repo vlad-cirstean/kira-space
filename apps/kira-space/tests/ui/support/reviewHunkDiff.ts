@@ -190,3 +190,13 @@ export async function openDiffWindow(
   await page.locator(t('ade-review-window')).waitFor();
   return page;
 }
+
+/** How the diff draws its sides: the new side starts at the middle, or at the left edge. */
+export const diffLayout = async (diff: UiLocator): Promise<'side-by-side' | 'inline'> => {
+  const [all, modified] = await Promise.all([
+    diff.boundingBox(),
+    diff.locator(part('diff-modified')).boundingBox(),
+  ]);
+  if (!all || !modified) throw new Error('no diff drawn');
+  return modified.x - all.x > all.width / 4 ? 'side-by-side' : 'inline';
+};

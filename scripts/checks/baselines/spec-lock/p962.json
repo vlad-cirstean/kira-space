@@ -95,6 +95,42 @@
       "old": "d5dc3eff2c9a7b9f2e38fb3e9c59e36332635566",
       "new": "7f440c587e1161cb27f85fb0432ad4fa2a4266ed",
       "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "6a66b4c99fd51abbb0adf8a512ce2f0bdd493b3b",
+      "new": "24de9fea2ea39d7c2e8edbd7faf0b7ebaa3cb776",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "a9fb9cb32362824cca35ec748924a3dbe0bd666f",
+      "new": "1cf2fdf6186f5b7df65c143b9624e4ee4d116678",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "599de9fc1f08ca371817830c18fd39af60a74318",
+      "new": "7b53a880f39c7a450c549f56b0a20efe41161a52",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewHunkDiff.ts",
+      "old": "8ae613fbcc43971911626ea9d109cfcf3907e47e",
+      "new": "00e4e5b82d0f3b6ad77617cc928def644446c2f2",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers-git.spec.ts",
+      "old": "36596da74f42b9ada322ad782294058f94dfca15",
+      "new": "8fb1dde827755f7742213540a02fb91317c12e24",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "bd429273ff72820deed178293cce9a19ddd29b9c",
+      "new": "2159360ca7c45b0699ad98c79ecaa8f4453bcb47",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
     }
   ]
 }

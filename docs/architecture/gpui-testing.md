@@ -216,7 +216,7 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | Spec writes | On GPUI |
 |---|---|
 | `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS`, or tag `@web` |
-| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `opacity`, `width`, `height`, and a border side's width and colour. Another property throws |
+| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `border-radius`, `opacity`, `width`, `height`, and a border side's width and colour. Another property throws |
 | Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
 | `focus`, `press` on a locator | Clicks first when it is not focused |
 | `blur`, `selectOption` | Throws |
