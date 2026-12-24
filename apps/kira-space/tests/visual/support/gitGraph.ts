@@ -88,7 +88,12 @@ export function graphMockResults(world: GraphWorld) {
       body: world.body,
       trailers: world.trailers,
       signature: { status: 'N', signer: '' },
-      decoration: rows[1]?.decoration,
+      // The backend sends every field, whatever the kind.
+      decoration: rows[1]?.decoration.map((ref) => ({
+        isHead: false,
+        index: 0,
+        ...(ref as object),
+      })),
       parentIndex: 0,
       files: FILES,
     },
