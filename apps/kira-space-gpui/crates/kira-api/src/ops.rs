@@ -16,13 +16,14 @@ use kira_wire::bridge::{
     COLLECTIONS_SERVICE_CREATE_ITEM, COLLECTIONS_SERVICE_DELETE_MANY, COLLECTIONS_SERVICE_EXPORT,
     COLLECTIONS_SERVICE_GET_GRPC_REQUEST, COLLECTIONS_SERVICE_GET_REQUEST,
     COLLECTIONS_SERVICE_IMPORT, COLLECTIONS_SERVICE_MOVE_ITEMS, COLLECTIONS_SERVICE_RENAME,
-    COLLECTIONS_SERVICE_REORDER_COLLECTIONS, CollectionsCreateCollectionArgs,
+    COLLECTIONS_SERVICE_REORDER_COLLECTIONS, CollectionSummary, CollectionsCreateCollectionArgs,
     CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs, CollectionsDeleteManyArgs,
     CollectionsExportArgs, CollectionsImportArgs, CollectionsItemArgs, CollectionsMoveItemsArgs,
     CollectionsReorderCollectionsArgs, CollectionsTargetArgs, ExportReport,
     FILES_SERVICE_CHOOSE_OPEN_MANY, FILES_SERVICE_CHOOSE_SAVE, FileFilter, FilesChooseOpenArgs,
     FilesChooseSaveArgs,
 };
+use kira_wire::model::CollectionItem;
 
 use crate::panel::CollectionsPanel;
 use crate::tabs;
@@ -64,11 +65,7 @@ impl CollectionsPanel {
     }
 
     pub(crate) fn create_collection(&mut self, cx: &mut Context<Self>) {
-        let args = CollectionsCreateCollectionArgs {
-            name: t(cx, common::NEW_COLLECTION_LABEL, &[]),
-        };
-        let call = client::call(COLLECTIONS_SERVICE_CREATE_COLLECTION, (args,), cx);
-        self.run(call, cx, |this, made, _| {
+        self.run(new_collection(cx), cx, |this, made, _| {
             this.selection.only(&collection_key(&made.id));
         });
     }
@@ -94,10 +91,7 @@ impl CollectionsPanel {
             request: None,
         };
         let call = client::call(COLLECTIONS_SERVICE_CREATE_ITEM, (args,), cx);
-        self.run(call, cx, move |this, made, cx| {
-            this.reveal(&collection_id, parent_id.as_deref(), cx);
-            this.selection.only(&item_key(&made.id));
-        });
+        self.made_item(call, collection_id, parent_id, cx);
     }
 
     pub(crate) fn create_grpc_item(
@@ -113,6 +107,16 @@ impl CollectionsPanel {
             request: None,
         };
         let call = client::call(COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, (args,), cx);
+        self.made_item(call, collection_id, parent_id, cx);
+    }
+
+    fn made_item(
+        &mut self,
+        call: Call<CollectionItem>,
+        collection_id: String,
+        parent_id: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         self.run(call, cx, move |this, made, cx| {
             this.reveal(&collection_id, parent_id.as_deref(), cx);
             this.selection.only(&item_key(&made.id));
@@ -171,11 +175,7 @@ impl CollectionsPanel {
     }
 
     pub(crate) fn move_to_new_collection(&mut self, rows: Vec<Picked>, cx: &mut Context<Self>) {
-        let args = CollectionsCreateCollectionArgs {
-            name: t(cx, common::NEW_COLLECTION_LABEL, &[]),
-        };
-        let call = client::call(COLLECTIONS_SERVICE_CREATE_COLLECTION, (args,), cx);
-        self.run(call, cx, move |this, made, cx| {
+        self.run(new_collection(cx), cx, move |this, made, cx| {
             this.move_to_collection(&rows, made.id.clone(), cx);
             this.begin_rename(collection_key(&made.id), cx);
         });
@@ -324,33 +324,18 @@ impl CollectionsPanel {
             }],
         };
         let chosen = client::call(FILES_SERVICE_CHOOSE_OPEN_MANY, (args,), cx);
-        self.busy = true;
-        cx.spawn(async move |this, cx| {
-            let paths: Option<Vec<String>> = match chosen.wait().await {
-                Ok(c) if !c.canceled && !c.files.is_empty() => {
-                    Some(c.files.into_iter().map(|f| f.path).collect())
-                }
-                Ok(_) => None,
-                Err(error) => {
-                    this.update(cx, |this, cx| this.fail(&error, cx)).ok();
-                    None
-                }
-            };
-            let call = match paths {
-                Some(paths) => {
+        self.after_dialog(
+            chosen,
+            |c, cx| {
+                let paths: Vec<String> = c.files.into_iter().map(|f| f.path).collect();
+                (!c.canceled && !paths.is_empty()).then(|| {
                     let args = CollectionsImportArgs { paths };
-                    Some(cx.update(|cx| client::call(COLLECTIONS_SERVICE_IMPORT, (args,), cx)))
-                }
-                None => None,
-            };
-            let result = match call {
-                Some(call) => Some(call.wait().await),
-                None => None,
-            };
-            this.update(cx, |this, cx| {
-                this.busy = false;
+                    client::call(COLLECTIONS_SERVICE_IMPORT, (args,), cx)
+                })
+            },
+            |this, result, cx| {
                 match result {
-                    Some(Ok(result)) => {
+                    Ok(result) => {
                         this.error = None;
                         if let Some(first) = result.files.iter().find_map(|f| f.collection.as_ref())
                         {
@@ -360,17 +345,13 @@ impl CollectionsPanel {
                         }
                         this.report = Some(result);
                     }
-                    Some(Err(error)) => this.error = Some(error_text(&error)),
-                    None => return cx.notify(),
+                    Err(error) => this.error = Some(error_text(&error)),
                 }
                 // A partial import's rows must show too.
                 refresh(cx);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+            cx,
+        );
     }
 
     /// Writes Postman v2.1; secrets export without values and gRPC requests are skipped.
@@ -383,36 +364,56 @@ impl CollectionsPanel {
         };
         let chosen = client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx);
         let collection_id = row.id.clone();
+        self.after_dialog(
+            chosen,
+            |c, cx| {
+                let path = c.file_path.filter(|p| !c.canceled && !p.is_empty())?;
+                let args = CollectionsExportArgs {
+                    collection_id,
+                    path,
+                };
+                Some(client::call(COLLECTIONS_SERVICE_EXPORT, (args,), cx))
+            },
+            |this, result, cx| match result {
+                Ok(report) => {
+                    this.error = None;
+                    this.export_warning = export_warning(&report, cx);
+                }
+                Err(error) => this.error = Some(error_text(&error)),
+            },
+            cx,
+        );
+    }
+
+    /// Asks through a file dialog, then makes the call `next` builds from the answer. The panel
+    /// is busy until both are done; a dismissed dialog ends it with no call.
+    fn after_dialog<C, R>(
+        &mut self,
+        chosen: Call<C>,
+        next: impl FnOnce(C, &mut App) -> Option<Call<R>> + 'static,
+        done: impl FnOnce(&mut Self, Result<R, CallError>, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) where
+        C: serde::de::DeserializeOwned + 'static,
+        R: serde::de::DeserializeOwned + 'static,
+    {
         self.busy = true;
         cx.spawn(async move |this, cx| {
-            let path = match chosen.wait().await {
-                Ok(c) if !c.canceled => c.file_path.filter(|p| !p.is_empty()),
-                Ok(_) => None,
+            let call = match chosen.wait().await {
+                Ok(answer) => cx.update(|cx| next(answer, cx)),
                 Err(error) => {
                     this.update(cx, |this, cx| this.fail(&error, cx)).ok();
                     None
                 }
             };
-            let call = path.map(|path| {
-                let args = CollectionsExportArgs {
-                    collection_id,
-                    path,
-                };
-                cx.update(|cx| client::call(COLLECTIONS_SERVICE_EXPORT, (args,), cx))
-            });
             let result = match call {
                 Some(call) => Some(call.wait().await),
                 None => None,
             };
             this.update(cx, |this, cx| {
                 this.busy = false;
-                match result {
-                    Some(Ok(report)) => {
-                        this.error = None;
-                        this.export_warning = export_warning(&report, cx);
-                    }
-                    Some(Err(error)) => this.error = Some(error_text(&error)),
-                    None => {}
+                if let Some(result) = result {
+                    done(this, result, cx);
                 }
                 cx.notify();
             })
@@ -427,6 +428,13 @@ impl CollectionsPanel {
             self.expand(&key, cx);
         }
     }
+}
+
+fn new_collection(cx: &mut App) -> Call<CollectionSummary> {
+    let args = CollectionsCreateCollectionArgs {
+        name: t(cx, common::NEW_COLLECTION_LABEL, &[]),
+    };
+    client::call(COLLECTIONS_SERVICE_CREATE_COLLECTION, (args,), cx)
 }
 
 fn export_warning(report: &ExportReport, cx: &App) -> Option<String> {
