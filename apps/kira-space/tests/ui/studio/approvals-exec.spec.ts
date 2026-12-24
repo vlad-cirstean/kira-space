@@ -313,6 +313,7 @@ test('contract: a missing CLI shows install steps for this OS and its docs link'
   await expect(
     page.locator(t('settings-exec-tool-steps-kubectl')).getByRole('listitem'),
   ).toHaveCount(2);
+  await page.locator(t('settings-exec-tool-docs-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-tool-docs-kubectl'))).toBeVisible();
   await expect(page.locator(t('settings-exec-tool-copy-kubectl-check'))).toBeVisible();
 });
@@ -347,6 +348,7 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
   const rows = page.locator(t('settings-exec-rule-kubectl'));
 
   await openExecPane(page);
+  await page.locator(t('settings-exec-rules-empty-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-rules-empty-kubectl'))).toBeVisible();
 
   await addRule(page, 'kubectl', {
@@ -363,6 +365,7 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
 
   await rows.first().locator(t('exec-rule-remove')).click();
   await expect.poll(lastSet).toEqual({ patch: { dbMcp: { execRules: [] } } });
+  await page.locator(t('settings-exec-rules-empty-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-rules-empty-kubectl'))).toBeVisible();
 
   await addRule(page, 'kubectl', {
@@ -395,6 +398,7 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
     verbs: ['*'],
     effects: ['*'],
   });
+  await page.locator(t('settings-exec-allow-any-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-allow-any-kubectl'))).toBeVisible();
   await addRule(page, 'kubectl', {
     action: 'deny',
@@ -509,6 +513,7 @@ test('every effect denied with no allow rule warns that all commands are refused
     ],
   });
   await openExecPane(page);
+  await page.locator(t('settings-exec-no-allow-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-no-allow-kubectl'))).toBeVisible();
   await expect(page.locator(t('settings-exec-no-allow-curl'))).toBeHidden();
 });

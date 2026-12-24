@@ -173,6 +173,13 @@ impl Windows {
         cx.global::<Self>().by_key.get(key).map(|e| e.handle)
     }
 
+    /// The key of the window `id` shows.
+    pub fn key_of(id: gpui::WindowId, cx: &App) -> Option<String> {
+        Self::keys(cx)
+            .into_iter()
+            .find(|key| Self::handle(key, cx).is_some_and(|held| held.window_id() == id))
+    }
+
     pub fn role(key: &str, cx: &App) -> Option<WindowRole> {
         cx.global::<Self>().by_key.get(key)?.role
     }

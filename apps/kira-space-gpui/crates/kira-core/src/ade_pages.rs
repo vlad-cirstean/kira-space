@@ -35,9 +35,9 @@ pub struct RepoFileView {
     pub dirty: Rc<dyn Fn(&App) -> bool>,
 }
 
-pub type RepoFileBuilder = Rc<dyn Fn(RepoFileRef, &mut Window, &mut App) -> RepoFileView>;
+type BuildRepoFile = dyn Fn(RepoFileRef, &mut Window, &mut App) -> RepoFileView;
 
 /// The editor the Repositories page shows under a repo, given by the slice that owns it.
-pub struct RepoFileSlot(pub RepoFileBuilder);
+pub struct RepoFileSlot(pub Rc<BuildRepoFile>);
 
 impl Global for RepoFileSlot {}

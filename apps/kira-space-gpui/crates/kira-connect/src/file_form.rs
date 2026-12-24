@@ -2,17 +2,15 @@
 
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Role, StatefulInteractiveElement as _, Styled as _, Toggled, WeakEntity,
-    Window, div, px,
+    ParentElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use gpui_component::input::Enter;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::hue::{self, hue};
+use kira_core::view::swatch::swatch_row;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, shared, studio};
@@ -510,48 +508,18 @@ impl FileDialog {
     }
 
     fn swatches(&self, cx: &mut Context<Self>) -> AnyElement {
-        let chosen = Some(self.text_of(&["color"]))
-            .filter(|c| !c.is_empty())
-            .unwrap_or("none")
-            .to_owned();
+        let chosen = self.text_of(&["color"]);
         let disabled = self.form.undecodable;
-        let dots = hue::CHOICES.map(|name| {
-            let checked = chosen == name;
-            let label = t(cx, hue::label(name), &[]);
-            mark(
-                format!("color-{name}"),
-                div()
-                    .id(name)
-                    .role(Role::RadioButton)
-                    .aria_toggled(if checked {
-                        Toggled::True
-                    } else {
-                        Toggled::False
-                    })
-                    .aria_label(label)
-                    .tab_index(0)
-                    .size(px(18.0))
-                    .rounded_full()
-                    .border_2()
-                    .border_color(if checked {
-                        colours::FG.hsla()
-                    } else {
-                        colours::BORDER.hsla()
-                    })
-                    .when_some(hue(name), |el, colour| el.bg(colour.hsla()))
-                    .when(!disabled, |el| {
-                        el.on_click(cx.listener(move |this, _, _, cx| {
-                            this.set_leaf(&["color"], Some(name.into()), cx);
-                        }))
-                    }),
-            )
-        });
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
-            .children(dots)
-            .into_any_element()
+        let form = cx.entity().downgrade();
+        let pick = move |name: &'static str, _: &mut Window, cx: &mut App| {
+            if !disabled {
+                form.update(cx, |this, cx| {
+                    this.set_leaf(&["color"], Some(name.into()), cx);
+                })
+                .ok();
+            }
+        };
+        swatch_row("connection-colour", chosen, pick, cx)
     }
 
     fn mode_toggle(&self, uri: bool, disabled: bool, cx: &mut Context<Self>) -> AnyElement {

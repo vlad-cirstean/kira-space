@@ -15,6 +15,7 @@ mod file_types;
 mod git;
 mod hosts;
 mod llm;
+mod mcp_kept;
 mod mobile;
 mod prelude;
 mod qr;
@@ -159,6 +160,11 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
                 cx.new(|cx| advanced::AdvancedPane::new(draft, window, cx))
                     .into()
             }),
+        },
+        SettingsPane {
+            section: "Studio MCP variables",
+            order: 0,
+            view: Rc::new(|_, window, cx| cx.new(|cx| mcp_kept::KeptPane::new(window, cx)).into()),
         },
         SettingsPane {
             section: "Cache",

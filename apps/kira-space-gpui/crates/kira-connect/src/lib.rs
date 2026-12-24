@@ -16,6 +16,7 @@ mod filter_tree;
 mod filters_dialog;
 mod listing;
 mod mask_review;
+mod mcp_settings;
 mod mcp_tab;
 mod mcp_tables;
 mod menu;
@@ -34,7 +35,7 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
 use kira_core::boot::{BootPhase, BootStep};
-use kira_core::slices::{ModuleDef, Slice, SliceWindow};
+use kira_core::slices::{ModuleDef, SettingsPane, Slice, SliceWindow};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::objects::Uploads;
 use kira_studio::{Connections, tree::Tree};
@@ -77,6 +78,10 @@ impl Slice for ConnectSlice {
             cx.new(|cx| start::StudioStart::new(win, cx)).into()
         }));
         vec![module]
+    }
+
+    fn settings_panes(&self) -> Vec<SettingsPane> {
+        mcp_settings::panes()
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
