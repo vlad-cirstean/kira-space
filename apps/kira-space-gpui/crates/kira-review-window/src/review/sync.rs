@@ -252,11 +252,20 @@ pub(crate) fn hinted(
     label: impl Into<SharedString>,
     hint: impl Into<SharedString>,
 ) -> impl IntoElement {
+    let pill = badge(testid).variant(variant).label(label.into());
+    hinted_pill(testid, pill, hint)
+}
+
+fn hinted_pill(
+    testid: &'static str,
+    pill: impl IntoElement,
+    hint: impl Into<SharedString>,
+) -> impl IntoElement {
     div()
         .id(SharedString::from(format!("{testid}-hint")))
         .flex_none()
         .tooltip(tooltip(hint.into(), None))
-        .child(badge(testid).variant(variant).label(label.into()))
+        .child(pill)
 }
 
 fn diverged(testid: &'static str, side: &RefSync, cx: &App) -> impl IntoElement + use<> {
@@ -269,7 +278,11 @@ fn diverged(testid: &'static str, side: &RefSync, cx: &App) -> impl IntoElement 
         ],
     );
     let label = t(cx, space::ADE_REVIEW_SYNC_DIVERGED_STATUS, &[]);
-    hinted(testid, BadgeVariant::Warn, label, hint)
+    let pill = badge(testid)
+        .variant(BadgeVariant::Warn)
+        .attr("sync", "diverged")
+        .label(label);
+    hinted_pill(testid, pill, hint)
 }
 
 impl Render for SyncStrip {
@@ -304,7 +317,8 @@ impl Render for SyncStrip {
         if sync.branch.state == "ahead" {
             let params = [("count", Arg::Count(sync.branch.ahead))];
             let label = t(cx, space::ADE_REVIEW_SYNC_AHEAD_STATUS, &params);
-            strip = strip.child(badge("ade-review-sync-branch-state").label(label));
+            let pill = badge("ade-review-sync-branch-state").attr("sync", "ahead");
+            strip = strip.child(pill.label(label));
         }
         if sync.branch.state == "diverged" {
             strip = strip.child(diverged("ade-review-sync-branch-state", &sync.branch, cx));

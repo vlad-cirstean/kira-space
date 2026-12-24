@@ -137,6 +137,7 @@ impl RenderOnce for PickerPopover {
                     .child(text(detail)),
             );
         }
+        let content = SharedString::from(format!("{}-content", self.testid));
         mark(
             self.testid.clone(),
             Popover::new(SharedString::from(format!("{}-popover", self.testid)))
@@ -149,10 +150,11 @@ impl RenderOnce for PickerPopover {
                 .open(open)
                 .on_open_change(move |open, window, cx| set(*open, window, cx))
                 .content(move |_, window, cx| {
-                    div()
+                    let popup = div()
                         .w(px(width))
                         .h(px(lengths::ROW_HEIGHT * 10.0))
-                        .child(body(&close, window, cx))
+                        .child(body(&close, window, cx));
+                    mark(content.clone(), popup)
                 }),
         )
         .data("haspopup", "listbox")

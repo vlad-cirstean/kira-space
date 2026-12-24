@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, Render, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::Needle;
@@ -129,6 +129,7 @@ pub(crate) struct RefsPopover {
     menu: RefMenu,
     filter: Entity<InputState>,
     tab: Tab,
+    scroll: ScrollHandle,
     /// How many times a section was asked for more.
     more: HashMap<&'static str, usize>,
     rows: HashMap<String, FocusHandle>,
@@ -189,6 +190,7 @@ impl RefsPopover {
             menu,
             filter,
             tab: Tab::Branches,
+            scroll: ScrollHandle::new(),
             more: HashMap::new(),
             rows: HashMap::new(),
             order: Vec::new(),
@@ -951,12 +953,17 @@ impl Render for RefsPopover {
                 t(cx, common::ACTION_CLEAR_LABEL, &[]),
             ))
             .child(
-                div()
-                    .id("branch-rows")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .children(body),
+                mark(
+                    "branch-rows",
+                    div()
+                        .id("branch-rows")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .track_scroll(&self.scroll)
+                        .children(body),
+                )
+                .scroll(&self.scroll),
             );
         mark("refs-popover", root).role(Role::Dialog, region)
     }

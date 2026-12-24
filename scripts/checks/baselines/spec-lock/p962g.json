@@ -53,6 +53,18 @@
       "old": "2e5eb0868054d772888a4a3eedc99b4bbdaa1cbe",
       "new": "8db2ee5e17de1f611593f5f3fe5d5aaa7c8c462d",
       "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-sync.spec.ts",
+      "old": "cfee1b30680834c216ca8cd4ac2c37a3d876fdc4",
+      "new": "5db651bab4bbc5985d930e653983375831e4401b",
+      "reason": "review specs: read the sync state from data-sync and the checkbox tick from aria-checked, which both apps give"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "f80b7ea623bd8babff86d49ef37a11e7a85a3a95",
+      "new": "65fd070b406cc3cd15fefc52cce2f26748453f06",
+      "reason": "review specs: read the sync state from data-sync and the checkbox tick from aria-checked, which both apps give"
     }
   ]
 }
