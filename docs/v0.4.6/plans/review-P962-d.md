@@ -1,3 +1,4 @@
 # P962 stream D packets
 
 - base `b39f3793`, tip `540520b0`; D early work (curl parser, reference scan, collection drop order); high tier (curl); web lines 1,230; `rs.prod` within baseline (`lint:dup` green); specs none (no view); tests `kira-studio` api 7, `kira-api` 6; keys left none.
+- base `b39f3793`, tip `5e0018e3`; D1 (collections panel, start view, menus, drag, import/export; fixes C-1, D-2, C-5 operator list in `shell_words`); normal tier; web lines 2,398; `rs.prod` 326 over baseline 30 (`lint:dup` red: remaining D clones are all against `kira-connect` panel, row and menu); specs 13 passed on tier A, run before the last rename-click fix and import/export refactor; tests `kira-studio` 52, `kira-api` 5; keys left: two rename tests (fix unverified), `text-mark` search test, D2 and D3 views; D-1 open (`is_space` is `pub(super)`).
