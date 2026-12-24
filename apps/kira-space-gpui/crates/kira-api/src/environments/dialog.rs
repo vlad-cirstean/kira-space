@@ -9,7 +9,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    Subscription, Toggled, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
@@ -524,9 +524,9 @@ impl FileDialog {
             let errors = self.errors_of(id);
             let mut tab = div()
                 .id(SharedString::from(format!("api-tab-{id}")))
-                .role(Role::Tab)
+                .role(Role::Button)
                 .aria_label(label.clone())
-                .aria_selected(on)
+                .aria_toggled(if on { Toggled::True } else { Toggled::False })
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_1))
@@ -545,12 +545,7 @@ impl FileDialog {
                         .child(text(errors.to_string())),
                 ));
             }
-            let state = if on { "on" } else { "off" };
-            row = row.child(
-                mark(format!("api-tab-{id}"), tab)
-                    .selected(on)
-                    .data("state", state),
-            );
+            row = row.child(mark(format!("api-tab-{id}"), tab));
         }
         row.into_any_element()
     }
