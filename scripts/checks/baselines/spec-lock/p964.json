@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-backend/src/fake.rs",
+      "old": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
+      "new": "b35a691886991e282674aeb45fd7e90d2d6166fb",
+      "reason": "fake backend says when it has exited, so the relay's dead-backend path is testable"
+    }
+  ]
+}

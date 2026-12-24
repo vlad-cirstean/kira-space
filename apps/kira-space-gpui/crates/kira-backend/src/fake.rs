@@ -368,6 +368,10 @@ impl Backend for Fake {
         lock(&self.state).windows.push(state);
     }
 
+    fn is_gone(&self) -> bool {
+        lock(&self.state).gone.is_some()
+    }
+
     fn request_close(&self, key: &str) -> Call<CloseAnswer> {
         let mut state = lock(&self.state);
         state.windows.push(WindowState {
