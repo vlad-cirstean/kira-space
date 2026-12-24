@@ -56,7 +56,7 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
                 .tint(kind.rail_colour(tab, cx).and_then(tint));
             item = match kind.icon(tab, cx) {
                 TabIcon::Named(name) => item.icon(name),
-                TabIcon::File(_) => item.icon("file"),
+                TabIcon::File(path) => item.file_icon(path),
             };
             match kind.badge(tab, cx) {
                 Some(badge) => item.badge(badge.icon, badge.tooltip),

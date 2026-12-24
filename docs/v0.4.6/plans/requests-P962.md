@@ -57,6 +57,8 @@ Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
   `packages/git-ui/src/icons/setiFileIcon.ts` (`seti-icons` data, `go.mod` family as `.go`, spec files orange).
   Needs a build-time embed in `kira-ui`. The changed-files tree shows the `file` codicon until then;
   `ade-v2-task-files` (stream G) needs distinct icons per file type.
+  Served: `kira_ui::icon::file_icon(path)`, `.size(px)`, and `TabItem::file_icon`; mark `icon` with `data-file-icon=<seti name>`, so
+  the spec's `style` `mask-image` check ports to that attribute (G).
 
 ## Stream A
 

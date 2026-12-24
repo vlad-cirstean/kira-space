@@ -21,6 +21,7 @@ log = "0.4.35"
 
 [build-dependencies]
 kira-css.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 regex.workspace = true

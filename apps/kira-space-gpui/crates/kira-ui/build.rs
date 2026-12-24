@@ -9,6 +9,7 @@ use std::path::PathBuf;
 const CSS: &str = "../../../../packages/theme/src/tokens.css";
 const ROOT_MANIFEST: &str = "../../../../package.json";
 const CODICONS: &str = "../../../../node_modules/@vscode/codicons";
+const SETI: &str = "../../../../packages/git-ui/node_modules/seti-icons/lib";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed={CSS}");
@@ -60,7 +61,65 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = PathBuf::from(std::env::var("OUT_DIR")?);
     std::fs::write(dir.join("tokens.rs"), out)?;
     std::fs::write(dir.join("codicons.rs"), codicons()?)?;
+    std::fs::write(dir.join("seti.rs"), seti()?)?;
     Ok(())
+}
+
+/// The seti-ui file icons the web draws beside a file name, from its `seti-icons` package: the
+/// SVGs and the name, extension and partial-name tables that pick one.
+fn seti() -> Result<String, Box<dyn std::error::Error>> {
+    let read = |name: &str| {
+        let path = format!("{SETI}/{name}");
+        println!("cargo:rerun-if-changed={path}");
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{path}: {e} (run `bun install`)"));
+        serde_json::from_str::<serde_json::Value>(&text)
+    };
+    let definitions = read("definitions.json")?;
+    let icons = read("icons.json")?;
+    let pair = |value: &serde_json::Value| -> Option<(String, String)> {
+        Some((value[0].as_str()?.to_owned(), value[1].as_str()?.to_owned()))
+    };
+    let mut out = String::from("static SETI_SVGS: &[(&str, &str)] = &[\n");
+    let svgs: BTreeMap<&String, &serde_json::Value> =
+        icons.as_object().ok_or("seti icons")?.iter().collect();
+    for (name, svg) in svgs {
+        let svg = svg.as_str().ok_or("seti svg")?;
+        // The package's SVGs have no namespace, which the SVG renderer needs.
+        let svg = if svg.contains("xmlns=") {
+            svg.to_owned()
+        } else {
+            svg.replacen("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" ", 1)
+        };
+        writeln!(out, "    ({name:?}, {svg:?}),")?;
+    }
+    out.push_str("];\n");
+    for (table, key) in [("SETI_FILES", "files"), ("SETI_EXTENSIONS", "extensions")] {
+        writeln!(out, "static {table}: &[(&str, &str, &str)] = &[")?;
+        let rows: BTreeMap<&String, &serde_json::Value> = definitions[key]
+            .as_object()
+            .ok_or("seti table")?
+            .iter()
+            .collect();
+        for (name, value) in rows {
+            let (icon, colour) = pair(value).ok_or("seti row")?;
+            writeln!(out, "    ({name:?}, {icon:?}, {colour:?}),")?;
+        }
+        out.push_str("];\n");
+    }
+    out.push_str("static SETI_PARTIALS: &[(&str, &str, &str)] = &[\n");
+    for row in definitions["partials"].as_array().ok_or("seti partials")? {
+        let name = row[0].as_str().ok_or("seti partial")?;
+        let (icon, colour) = pair(&row[1]).ok_or("seti partial")?;
+        writeln!(out, "    ({name:?}, {icon:?}, {colour:?}),")?;
+    }
+    out.push_str("];\n");
+    let (icon, colour) = pair(&definitions["default"]).ok_or("seti default")?;
+    writeln!(
+        out,
+        "static SETI_DEFAULT: (&str, &str) = ({icon:?}, {colour:?});"
+    )?;
+    Ok(out)
 }
 
 /// Every codicon name of the web's font with its SVG, from the package version the repo pins.

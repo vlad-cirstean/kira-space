@@ -3,6 +3,8 @@
 //! Callers pass the codicon name the web twin uses (`packages/theme/src/icons.ts`); the SVGs are
 //! those of the `@vscode/codicons` version the web pins (`build.rs`).
 
+mod file;
+
 use std::time::Duration;
 
 use gpui::{
@@ -10,6 +12,8 @@ use gpui::{
     Styled as _, div, px, radians,
 };
 use gpui_component::Icon;
+
+pub use file::{FileIcon, file_icon};
 
 use crate::mark::mark;
 use crate::tokens::lengths;
