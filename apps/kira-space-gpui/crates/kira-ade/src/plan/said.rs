@@ -29,7 +29,11 @@ impl PlanView {
             .flex()
             .flex_row()
             .items_center()
+            .justify_center()
             .gap_0p5()
+            .h(px(22.))
+            .min_w(px(22.))
+            .px_1()
             .child(glyph(state))
             .when_counted(counted, count);
         let view = cx.entity();
@@ -39,7 +43,7 @@ impl PlanView {
             .content(content)
             .name(tip.clone())
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
+            .size(ButtonSize::Inline)
             .data("sessions", state.name())
             .tooltip(tooltip_card(tip).hint(t(cx, hint, &[])))
             .on_press(move |_, cx| {

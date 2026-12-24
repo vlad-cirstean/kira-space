@@ -4,8 +4,9 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Entity, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    point, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -801,11 +802,23 @@ pub(super) fn draw(
         )
     });
     let (menu_view, menu_branch) = (view.clone(), row.id.clone());
+    let (key_view, key_branch) = (view.clone(), row.id.clone());
     mark(
         "ade-branch-row",
         div()
             .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
             .group(ROW_GROUP)
+            .focusable()
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                let key = &event.keystroke;
+                if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
+                    cx.stop_propagation();
+                    let at = point(px(super::card::HEAD_MENU_X), window.mouse_position().y);
+                    key_view.update(cx, |this, cx| {
+                        this.open_row_menu(&key_branch, at, window, cx);
+                    });
+                }
+            })
             .on_mouse_down(
                 MouseButton::Right,
                 move |event: &MouseDownEvent, window, cx| {

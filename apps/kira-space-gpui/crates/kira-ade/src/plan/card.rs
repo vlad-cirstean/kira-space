@@ -52,11 +52,11 @@ impl PlanView {
             .rounded_sm()
             .border_1()
             .border_color(if selected {
-                colours::ACCENT.hsla()
+                colours::FG.hsla()
             } else {
-                colours::BORDER.hsla()
+                card.hue.bands().0.hsla()
             })
-            .bg(colours::BG_ELEVATED.hsla())
+            .overflow_hidden()
             .child(head)
             .children(said)
             .children(rows)
@@ -114,6 +114,12 @@ impl PlanView {
             .children(self.op_chip(&card.task_id, cx))
             .child(self.estimate_chip(card, cx));
         let key_task = task_id.clone();
+        let (band, lifted) = card.hue.bands();
+        let ground = if self.selected.as_deref() == Some(&task_id) {
+            lifted
+        } else {
+            band
+        };
         let head = div()
             .id(SharedString::from(format!("ade-card-head-{task_id}")))
             .flex()
@@ -123,6 +129,8 @@ impl PlanView {
             .px_2()
             .h(px(44.))
             .cursor_pointer()
+            .bg(ground.hsla())
+            .hover(move |style| style.bg(lifted.hsla()))
             .group(HEAD_GROUP)
             .focusable()
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
@@ -230,7 +238,7 @@ impl PlanView {
 
 pub(super) const HEAD_GROUP: &str = "ade-card-head";
 /// Where the menu opens from the keyboard.
-const HEAD_MENU_X: f32 = 48.;
+pub(super) const HEAD_MENU_X: f32 = 48.;
 
 fn chip(testid: &'static str, kind: WaitKind, cx: &App) -> impl IntoElement + use<> {
     let (variant, tone) = match kind.tone() {

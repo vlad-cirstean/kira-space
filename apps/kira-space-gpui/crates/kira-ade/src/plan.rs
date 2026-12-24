@@ -602,11 +602,16 @@ impl PlanView {
                         .flex_row()
                         .gap_2()
                         .px_2()
+                        .rounded_sm()
+                        .border_1()
+                        .border_color(span.hue.bands().0.hsla())
+                        .bg(span.hue.bands().0.hsla())
                         .text_color(colours::FG_SUBTLE.hsla())
                         .child(div().flex_1().truncate().child(text(span.title.clone())))
                         .child(text(format!("{}/{}", span.day, span.days))),
                 )
                 .data("task-id", span.task_id.clone())
+                .data("hue", span.hue.name())
             })
             .collect();
         let history: Vec<_> = band

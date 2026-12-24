@@ -27,8 +27,27 @@ use kira_wire::adewire::{
     Board, ChangeRequest, ChangeRequestsResult, HistoryEntry, Plan, Repo, Session,
 };
 
+use kira_ui::controls::Hue;
+
 use super::row::{BranchLine, LineInput};
 use crate::text::{count, day_label, month_name};
+
+/// The band hue of a task's stored colour slot.
+fn task_hue(slot: i64) -> Hue {
+    const HUES: [Hue; 10] = [
+        Hue::Red,
+        Hue::Teal,
+        Hue::Amber,
+        Hue::Violet,
+        Hue::Blue,
+        Hue::Orange,
+        Hue::Magenta,
+        Hue::Green,
+        Hue::Lime,
+        Hue::Sky,
+    ];
+    HUES[usize::try_from(slot.rem_euclid(10)).unwrap_or_default()]
+}
 
 /// Most wait chips a card shows; the rest fold into `+N`.
 const MAX_CHIPS: usize = 3;
@@ -51,6 +70,7 @@ pub(super) struct Card {
     /// The step the agent is on, empty when it named none.
     pub(super) step: String,
     pub(super) parked: bool,
+    pub(super) hue: Hue,
     pub(super) chips: Vec<WaitKind>,
     pub(super) more_chips: usize,
     pub(super) rows: Vec<BranchLine>,
@@ -59,6 +79,7 @@ pub(super) struct Card {
 
 pub(super) struct SpanLine {
     pub(super) task_id: String,
+    pub(super) hue: Hue,
     pub(super) title: String,
     pub(super) day: usize,
     pub(super) days: usize,
@@ -352,6 +373,7 @@ impl Cards<'_> {
                 .map_or_else(String::new, |task| task.est.clone()),
             step: task.map_or_else(String::new, |task| task.step.clone()),
             parked: task.is_some_and(|task| task.kind == "parked"),
+            hue: task.map_or(Hue::Grey, |task| task_hue(task.color)),
             chips,
             more_chips,
             rows,
@@ -468,6 +490,12 @@ impl Cards<'_> {
                 .map(|span| SpanLine {
                     task_id: span.task_id.clone(),
                     title: self.title(&span.task_id, cx),
+                    hue: self
+                        .timeline
+                        .graph
+                        .by_task
+                        .get(span.task_id.as_str())
+                        .map_or(Hue::Grey, |task| task_hue(task.color)),
                     day: span.day_number,
                     days: span.day_count,
                 })

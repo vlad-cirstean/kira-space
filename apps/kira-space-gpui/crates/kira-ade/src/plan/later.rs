@@ -167,7 +167,11 @@ impl PlanView {
             .px_2()
             .py_1()
             .cursor_grab()
-            .when(selected, |row| row.bg(colours::SELECT.hsla()))
+            .bg(if selected {
+                card.hue.bands().1.hsla()
+            } else {
+                card.hue.bands().0.hsla()
+            })
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.selected = Some(select_task.clone());
                 cx.notify();
@@ -210,7 +214,9 @@ impl PlanView {
             })
             .child(mark("ade-shelf-ago", div().flex_none().w_16().child(ago)))
             .child(more);
-        let mut row = mark("ade-shelf-row", body).data("task-id", task_id);
+        let mut row = mark("ade-shelf-row", body)
+            .data("task-id", task_id)
+            .data("hue", card.hue.name());
         if selected {
             row = row.data("selected", "true");
         }
