@@ -110,6 +110,7 @@ const RESULTS = {
     fastForward: false,
     resolvedBranch: 'main',
   },
+  'gitHost.providers': { providers: [] },
   'remote.pullPreflight': {
     strategy: 'merge',
     source: 'default',

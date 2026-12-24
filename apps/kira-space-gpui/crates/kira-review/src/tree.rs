@@ -307,6 +307,7 @@ fn row(
                         .child(text(status.letter));
                     el.child(
                         mark(format!("{testid}-status"), letter)
+                            .font_data()
                             .data("tone", status.tone.name())
                             .data("kira-tip", status.tip),
                     )

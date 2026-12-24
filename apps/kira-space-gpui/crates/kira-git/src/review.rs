@@ -21,7 +21,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, action_button, empty_state, inline_state,
 };
-use kira_ui::forms::{search_field, toggle_group};
+use kira_ui::forms::{search_field, sync_placeholder, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{ComboboxLabels, PickerOption, branch_picker, picker_popover};
 use kira_ui::tokens::{colours, lengths};
@@ -614,6 +614,8 @@ impl gpui::RenderOnce for PickerBody {
 
 impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
+        sync_placeholder(&self.filter, placeholder.into(), window, cx);
         let root = div()
             .id("repo-review-host")
             .role(Role::Group)

@@ -17,7 +17,9 @@ use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::forms::{Choice, SelectSize, form_select, search_field, toggle_group};
+use kira_ui::forms::{
+    Choice, SelectSize, form_select, search_field, sync_placeholder, toggle_group,
+};
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::tokens::lengths;
@@ -516,7 +518,9 @@ impl PanelSearch for ChangedFiles {
 }
 
 impl Render for ChangedFiles {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
+        sync_placeholder(&self.filter, placeholder.into(), window, cx);
         let flat = self.mode == FileListMode::Flat;
         let (files, rows) = (self.files.clone(), self.rows.clone());
         let checks = self.checks(cx);

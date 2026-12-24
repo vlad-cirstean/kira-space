@@ -53,6 +53,12 @@
       "old": "51cf46a3b46a73f59b497246bd60a34862718042",
       "new": "491305ca492b52f7b803dda251fe964231c345a1",
       "reason": "specs answer the git calls their app makes through the git stream mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage-git.spec.ts",
+      "old": "a1c7a58d3424114fe29990fcaa8012eec67b0657",
+      "new": "7c9bf7b073097a54e84631dac8454d0d6902c570",
+      "reason": "copy coverage answers the host providers call"
     }
   ]
 }
