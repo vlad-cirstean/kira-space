@@ -295,3 +295,17 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   the lane's `input.rs` change reverted.
 - Web-only: `ui-leftovers` "filter history: pin toggles the row" asserts `toHaveClass`; stays pending.
 - `lint:dup` is red on the chapter: `family.cache` 107 (baseline 106), `rs.prod` 1048 (baseline 30).
+
+## O, after O3 and part of O4
+
+- Landed: Hosts, Shared config (pane, toast, review window), Git and Capture panes, capture popup, opened-files
+  window, unsaved-file prompts. `primitives.md` rows for lane A are in.
+- To E: `host-offline` needs a host notice in the ADE views; `kira-ade/src/plan/add.rs` repeats
+  `kira_core::hosts::host_label`.
+- Waiting on other streams: `module-actions`, `module-state`, `modules`, `panel-find`, `panel-resize` (Automations and
+  ADE panels).
+- Stay pending on Linux: `shortcut-hints` Mac rows, the `capture` hint `⌘⏎`, the `settings-capture` recorder (Ctrl
+  beside Cmd). `opened-files` "a later open" and `config-sync-repos` copy need a git stream mock and the repos view.
+- No blame status item exists, so the files window's status bar is empty.
+- Open (O): O5; the config-file dialog shell and save/conflict draft extraction; `lint:dup` `family.cache` 107
+  against 106 and `rs.prod` over its baseline.
