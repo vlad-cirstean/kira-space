@@ -285,3 +285,13 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To O, done in lane: `kira-studio` declares `serde_json` `preserve_order` itself; `celleditor::iso_utc` is public.
 - To O: `primitives.md` rows for `kira_studio::document` (EJSON tree and shell text) and `kira-data` `pager` (page
   controls), `committed` (sibling-tab reload), `view::{on_view, detail, menu_item}`.
+
+## Lane A, documents view (history, page find)
+
+- To O, done in lane: `kira-ui` `forms::input` marks a prefixed field `field-box` and its words `filter-label`; the GPUI
+  driver reads `data-tabindex` as `tabindex` (lock row in `p962-a.json`).
+- To O: `primitives.md` rows for `kira-data` `doc_list` (document list) and `filter_history` (filter history popover).
+- To O: `http-raw.spec.ts` "Http raw — the editor" is red on the chapter (`text no mark records: "Added"`), also with
+  the lane's `input.rs` change reverted.
+- Web-only: `ui-leftovers` "filter history: pin toggles the row" asserts `toHaveClass`; stays pending.
+- `lint:dup` is red on the chapter: `family.cache` 107 (baseline 106), `rs.prod` 1048 (baseline 30).
