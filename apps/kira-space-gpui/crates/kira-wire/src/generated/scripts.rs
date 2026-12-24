@@ -45,12 +45,12 @@ pub struct DeleteCollectionArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileView {
     pub file: String,
     pub path: String,
     pub text: String,
     pub hash: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,
@@ -60,7 +60,6 @@ pub struct FileView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct McpAccess {
     pub enabled: bool,
     pub description: String,
@@ -71,7 +70,6 @@ pub struct McpAccess {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Schedule {
     pub cron: String,
     pub timezone: String,
@@ -88,7 +86,6 @@ pub struct Schedule {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Param {
     pub name: String,
     pub r#type: String,
@@ -102,7 +99,6 @@ pub struct Param {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct McpChoice {
     pub server: String,
     #[serde(rename = "allTools")]
@@ -113,7 +109,6 @@ pub struct McpChoice {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Smart {
     pub model: String,
     #[serde(rename = "maxBudgetUsd")]
@@ -131,7 +126,6 @@ pub struct Smart {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CustomScript {
     pub id: String,
     pub name: String,
@@ -151,11 +145,14 @@ pub struct CustomScript {
     pub kind: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub params: Vec<Param>,
+    #[serde(deserialize_with = "crate::required")]
     pub smart: Option<Smart>,
     #[serde(rename = "useAdeDir")]
     pub use_ade_dir: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub schedule: Option<Schedule>,
     pub environment: String,
+    #[serde(deserialize_with = "crate::required")]
     pub mcp: Option<McpAccess>,
     #[serde(rename = "savedSecrets", deserialize_with = "crate::null_default")]
     pub saved_secrets: Vec<String>,
@@ -163,7 +160,6 @@ pub struct CustomScript {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Collection {
     pub name: String,
     #[serde(rename = "sortOrder")]
@@ -172,7 +168,6 @@ pub struct Collection {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileProblem {
     pub file: String,
     pub id: String,
@@ -184,7 +179,6 @@ pub struct FileProblem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Snapshot {
     pub dir: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -293,7 +287,6 @@ pub struct ReorderCollectionsArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Part {
     pub text: String,
     pub var: String,
@@ -302,7 +295,6 @@ pub struct Part {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Dir {
     pub path: String,
     pub mode: String,

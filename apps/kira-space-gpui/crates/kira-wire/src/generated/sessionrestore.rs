@@ -9,7 +9,6 @@ use super::scriptruns;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct State {
     pub open: bool,
     #[serde(deserialize_with = "crate::null_default")]
@@ -42,9 +41,9 @@ pub struct Args {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AgentResult {
     pub id: String,
+    #[serde(deserialize_with = "crate::required")]
     pub launch: Option<adewire::Launch>,
     pub code: String,
     pub error: String,
@@ -52,10 +51,10 @@ pub struct AgentResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Result {
     #[serde(deserialize_with = "crate::null_default")]
     pub scripts: Vec<scriptruns::RestoreOutcome>,
+    #[serde(deserialize_with = "crate::required")]
     pub docker: Option<docker::RestoreResult>,
     #[serde(deserialize_with = "crate::null_default")]
     pub agents: Vec<AgentResult>,

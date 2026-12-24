@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct App {
     pub path: String,
     #[serde(rename = "bundleId")]
@@ -14,17 +13,16 @@ pub struct App {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExtStatus {
     pub ext: String,
     pub uti: String,
     pub state: String,
+    #[serde(deserialize_with = "crate::required")]
     pub handler: Option<App>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Group {
     pub id: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -33,7 +31,6 @@ pub struct Group {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StatusResult {
     pub supported: bool,
     #[serde(deserialize_with = "crate::null_default")]
@@ -51,7 +48,6 @@ pub struct SetArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SetResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub unrestored: Vec<String>,

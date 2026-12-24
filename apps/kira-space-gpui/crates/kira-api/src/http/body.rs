@@ -24,7 +24,7 @@ use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
 use super::view::HttpView;
-use crate::request::{BodySource, SharedScope};
+use crate::request::{BodySource, SharedScope, remove_button};
 
 const CODE_LANGUAGES: [(&str, &str); 3] = [
     ("javascript", "JavaScript"),
@@ -357,11 +357,8 @@ impl HttpView {
                         .child(text(caption)),
                 ))
                 .child(
-                    action_button("http-binary-clear-file")
-                        .icon("close")
+                    remove_button("http-binary-clear-file")
                         .label(t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]))
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::KiraIcon)
                         .on_press(move |window, cx| {
                             view.update(cx, |view, cx| {
                                 view.change(window, cx, |state| state.binary_file = None);

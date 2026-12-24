@@ -68,8 +68,10 @@ type decl struct {
 	module string
 	name   string
 	// pos orders declarations within a module as the Go source does.
-	pos    token.Position
-	anon   bool
+	pos  token.Position
+	anon bool
+	// sent marks a struct Go writes, whose always-written fields a decoder requires.
+	sent   bool
 	fields []field
 	consts []konst
 	base   string // integer newtypes
@@ -80,8 +82,10 @@ type field struct {
 	typ               *rtype
 	omitEmpty         bool
 	omitZero          bool
-	flatten           bool
-	boxed             bool
+	// promoted marks a field of an embedded pointer, which Go omits while the pointer is nil.
+	promoted bool
+	flatten  bool
+	boxed    bool
 }
 
 type konst struct{ name, value string }
@@ -436,6 +440,7 @@ type jsonField struct {
 	omitEmpty bool
 	omitZero  bool
 	flatten   bool
+	promoted  bool
 	// nullable keeps a nil list or map apart from an empty one.
 	nullable bool
 }
@@ -455,6 +460,8 @@ type fieldWalk struct {
 	path    string
 	visited map[*types.Struct]bool
 	all     []jsonField
+	// promoted counts the embedded pointers above the struct being walked.
+	promoted int
 }
 
 func (w *fieldWalk) walk(s *types.Struct, depth int, order []int) error {
@@ -472,7 +479,15 @@ func (w *fieldWalk) walk(s *types.Struct, depth int, order []int) error {
 		name, opts, _ := strings.Cut(tag, ",")
 		at := append(append([]int{}, order...), i)
 		if es, ok := embeddedStruct(v); ok && name == "" {
-			if err := w.walk(es, depth+1, at); err != nil {
+			_, pointer := types.Unalias(v.Type()).Underlying().(*types.Pointer)
+			if pointer {
+				w.promoted++
+			}
+			err := w.walk(es, depth+1, at)
+			if pointer {
+				w.promoted--
+			}
+			if err != nil {
 				return err
 			}
 			continue
@@ -480,7 +495,7 @@ func (w *fieldWalk) walk(s *types.Struct, depth int, order []int) error {
 		if !v.Exported() {
 			continue
 		}
-		f := jsonField{name: name, tagged: name != "", depth: depth, order: at, typ: v.Type(), owner: v.Name()}
+		f := jsonField{name: name, tagged: name != "", depth: depth, order: at, typ: v.Type(), owner: v.Name(), promoted: w.promoted > 0}
 		if f.name == "" {
 			f.name = v.Name()
 		}
@@ -588,7 +603,7 @@ func (u *universe) fields(s *types.Struct, owner *decl, path string) ([]field, e
 			return nil, fmt.Errorf("%s: two fields map to %s", at, ident)
 		}
 		idents[ident] = true
-		out = append(out, field{ident: ident, wire: wire, json: f.name, typ: t, omitEmpty: f.omitEmpty, omitZero: f.omitZero, flatten: f.flatten})
+		out = append(out, field{ident: ident, wire: wire, json: f.name, typ: t, omitEmpty: f.omitEmpty, omitZero: f.omitZero, promoted: f.promoted, flatten: f.flatten})
 	}
 	return out, nil
 }
@@ -633,6 +648,24 @@ func (u *universe) fieldType(t types.Type, owner *decl, goName, path string) (*r
 		}
 	}
 	return u.rust(t, path)
+}
+
+// markSent marks every struct reachable from a value Go writes.
+func markSent(t *rtype) {
+	if t == nil {
+		return
+	}
+	if t.kind != kindDecl {
+		markSent(t.elem)
+		return
+	}
+	if t.decl.kind != declStruct || t.decl.sent {
+		return
+	}
+	t.decl.sent = true
+	for _, f := range t.decl.fields {
+		markSent(f.typ)
+	}
 }
 
 // boxRecursive boxes every by-value field whose struct contains its owner by value again.

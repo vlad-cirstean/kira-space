@@ -2,22 +2,23 @@
 //! leaves the field with the call that sends it.
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window,
+    div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
+use kira_core::view::config_secrets::{
+    SecretEntry, secret_delete_button, secret_set_button, secret_value_input, storage_off,
+};
 use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::secret_input;
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 
@@ -48,22 +49,13 @@ impl actions::ShowsError for SecretsSection {
 
 impl SecretsSection {
     pub(super) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let value = cx.new(|cx| InputState::new(window, cx));
-        value.update(cx, |state, cx| state.set_masked(true, window, cx));
+        let (value, typed) = secret_value_input(Self::submit, window, cx);
         let config = Key::new(bridge::API_CONFIG_SERVICE_VIEW, &[(); 0])
             .ok()
             .map(|key| Query::new(&key, Keep::WhileOpen, cx));
         let mut subscriptions: Vec<Subscription> =
             config.as_ref().map(|q| q.observe(cx)).into_iter().collect();
-        subscriptions.push(cx.subscribe_in(
-            &value,
-            window,
-            |this, _, event, window, cx| match event {
-                InputEvent::PressEnter { .. } => this.submit(window, cx),
-                InputEvent::Change => cx.notify(),
-                InputEvent::Focus | InputEvent::Blur => {}
-            },
-        ));
+        subscriptions.push(typed);
         Self {
             config,
             target: None,
@@ -157,61 +149,16 @@ impl SecretsSection {
     }
 
     fn set_dialog(&self, target: &Target, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let view = cx.entity();
-        let (close, toggle, save) = (view.clone(), view.clone(), view);
-        let value = div().flex().flex_col().gap(px(lengths::S_1)).child(text(t(
-            cx,
-            common::FIELD_VALUE_LABEL,
-            &[],
-        )));
-        let value = value.child(
-            secret_input(
-                "api-secret-value",
-                &self.value,
-                t(cx, common::SECRET_SHOW_LABEL, &[]),
-            )
-            .visible(self.visible)
-            .on_toggle(move |_, cx| {
-                toggle.update(cx, |this, cx| {
-                    this.visible = !this.visible;
-                    cx.notify();
-                });
-            }),
-        );
-        let title = t(
-            cx,
-            common::CONFIG_SECRETS_DIALOG_TITLE,
-            &[("name", target.name.clone().into())],
-        );
-        let mut surface = dialog(
-            "api-secret-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid("api-secret-close")
-        .size(DialogSize::Sm)
-        .on_close(move |window, cx| {
-            close.update(cx, |this, cx| this.close(window, cx));
-        })
-        .body(value)
-        .body(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-            cx,
-            common::CONFIG_SECRETS_DIALOG_HINT,
-            &[],
-        ))));
-        if let Some(error) = &self.error {
-            surface = surface.body(alert(AlertVariant::Error).child(text(error.clone())));
+        SecretEntry {
+            prefix: "api-secret",
+            name: &target.name,
+            input: &self.value,
+            visible: self.visible,
+            error: self.error.as_deref(),
+            blocked: self.saving,
+            pending: false,
         }
-        surface.footer(
-            action_button("api-secret-save")
-                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::KiraLg)
-                .disabled(self.saving || self.value.read(cx).value().is_empty())
-                .on_press(move |window, cx| {
-                    save.update(cx, |this, cx| this.submit(window, cx));
-                }),
-        )
+        .dialog(|this| &mut this.visible, Self::close, Self::submit, cx)
     }
 }
 
@@ -246,14 +193,7 @@ impl Render for SecretsSection {
                 &[("ref", "${secret:name}".into())],
             ))));
         if let Some(storage) = storage.filter(|s| !s.available) {
-            let reason = storage
-                .reason
-                .filter(|r| !r.is_empty())
-                .unwrap_or_else(|| t(cx, common::CONFIG_SECRETS_STORAGE_OFF_HINT, &[]));
-            section = section.child(mark(
-                "api-secrets-storage-off",
-                alert(AlertVariant::Warn).child(text(reason)),
-            ));
+            section = section.child(storage_off("api-secrets-storage-off", storage.reason, cx));
         }
         for (owner, name, set) in rows {
             let target = Target { owner, name };
@@ -285,11 +225,7 @@ impl Render for SecretsSection {
                     text(t(cx, state, &[])),
                 ))
                 .child(
-                    action_button(format!("api-secret-set-{}", target.name))
-                        .icon("edit")
-                        .label(t(cx, common::CONFIG_SECRETS_SET_LABEL, &[]))
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::Kira)
+                    secret_set_button(format!("api-secret-set-{}", target.name), cx)
                         .disabled(!available)
                         .on_press(move |window, cx| {
                             view.update(cx, |this, cx| this.open(edit.clone(), window, cx));
@@ -297,11 +233,7 @@ impl Render for SecretsSection {
                 );
             if set {
                 row = row.child(
-                    action_button(format!("api-secret-delete-{}", target.name))
-                        .icon("trash")
-                        .label(t(cx, common::ACTION_DELETE_LABEL, &[]))
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::Kira)
+                    secret_delete_button(format!("api-secret-delete-{}", target.name), cx)
                         .on_press(move |window, cx| {
                             deleting.update(cx, |this, cx| {
                                 this.ask_delete(remove.clone(), window, cx);

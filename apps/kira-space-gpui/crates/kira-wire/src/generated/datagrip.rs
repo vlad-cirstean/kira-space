@@ -6,20 +6,18 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReportRow {
     pub uuid: String,
     pub name: String,
     pub created: bool,
     #[serde(rename = "passwordImported")]
     pub password_imported: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Report {
     #[serde(deserialize_with = "crate::null_default")]
     pub rows: Vec<ReportRow>,
@@ -38,26 +36,37 @@ impl PasswordOutlook {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PreviewRow {
     pub uuid: String,
     pub name: String,
     pub importable: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub database: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub username: Option<String>,
-    #[serde(rename = "passwordOutlook", skip_serializing_if = "crate::is_zero")]
+    #[serde(
+        rename = "passwordOutlook",
+        default,
+        skip_serializing_if = "crate::is_zero"
+    )]
     pub password_outlook: PasswordOutlook,
-    #[serde(rename = "skipReason", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "skipReason",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub skip_reason: String,
-    #[serde(rename = "skipDetail", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "skipDetail",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub skip_detail: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub warnings: Vec<String>,
@@ -65,7 +74,6 @@ pub struct PreviewRow {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Preview {
     #[serde(rename = "projectDir")]
     pub project_dir: String,

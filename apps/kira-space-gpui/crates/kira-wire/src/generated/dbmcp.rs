@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TableEntry {
     pub r#ref: String,
     pub kind: String,
@@ -12,7 +11,6 @@ pub struct TableEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TablesListing {
     #[serde(deserialize_with = "crate::null_default")]
     pub tables: Vec<TableEntry>,

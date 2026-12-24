@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Field {
     pub name: String,
     pub value: String,
@@ -12,7 +11,6 @@ pub struct Field {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FormField {
     pub name: String,
     pub kind: String,
@@ -24,7 +22,6 @@ pub struct FormField {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Body {
     pub mode: String,
     pub raw: String,
@@ -40,7 +37,6 @@ pub struct Body {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Header {
     pub name: String,
     pub value: String,
@@ -48,7 +44,6 @@ pub struct Header {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RedirectHop {
     pub status: i64,
     pub url: String,
@@ -56,7 +51,6 @@ pub struct RedirectHop {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WireExchange {
     pub request: String,
     #[serde(rename = "responseHead")]
@@ -70,7 +64,6 @@ pub struct WireExchange {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Response {
     pub status: i64,
     #[serde(rename = "statusText")]
@@ -91,7 +84,7 @@ pub struct Response {
     pub final_url: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub redirects: Vec<RedirectHop>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wire: Option<WireExchange>,
 }
 

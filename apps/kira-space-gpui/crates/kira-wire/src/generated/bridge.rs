@@ -109,7 +109,6 @@ pub struct AdeTaskFilesSearchArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AdeTaskLaunchers {
     pub reveal: String,
     pub editor: bool,
@@ -135,7 +134,6 @@ pub struct AdeTaskFilesFindArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AdeTaskFileDir {
     #[serde(deserialize_with = "crate::null_default")]
     pub entries: Vec<codeworkspace::FileEntry>,
@@ -146,7 +144,6 @@ pub struct AdeTaskFileDir {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AdeTaskFileStatus {
     #[serde(deserialize_with = "crate::null_default")]
     pub status: BTreeMap<String, String>,
@@ -170,7 +167,6 @@ pub struct ReportFocusArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AgentSessionWire {
     #[serde(rename = "terminalId")]
     pub terminal_id: String,
@@ -179,7 +175,6 @@ pub struct AgentSessionWire {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AgentSessionsEvent {
     #[serde(deserialize_with = "crate::null_default")]
     pub sessions: Vec<AgentSessionWire>,
@@ -187,12 +182,12 @@ pub struct AgentSessionsEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiConfigFile {
     pub file: String,
     pub kind: String,
     pub path: String,
     pub name: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,
@@ -202,7 +197,6 @@ pub struct ApiConfigFile {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiConfigSecret {
     pub owner: String,
     pub name: String,
@@ -212,7 +206,6 @@ pub struct ApiConfigSecret {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiConfigView {
     pub dir: String,
     #[serde(rename = "environmentsDir")]
@@ -260,9 +253,9 @@ pub struct ApiUnlockArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiUnlockResult {
     pub outcome: String,
+    #[serde(deserialize_with = "crate::required")]
     pub view: Option<ApiConfigView>,
 }
 
@@ -295,12 +288,12 @@ pub struct ApiFormArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiFileDetail {
     pub file: String,
     pub path: String,
     pub text: String,
     pub hash: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,
@@ -310,20 +303,18 @@ pub struct ApiFileDetail {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiDataChange {
     pub kind: String,
-    #[serde(rename = "itemId", skip_serializing_if = "String::is_empty")]
+    #[serde(rename = "itemId", default, skip_serializing_if = "String::is_empty")]
     pub item_id: String,
-    #[serde(skip_serializing_if = "crate::is_zero")]
+    #[serde(default, skip_serializing_if = "crate::is_zero")]
     pub scope: model::VariableScope,
-    #[serde(rename = "ownerId", skip_serializing_if = "String::is_empty")]
+    #[serde(rename = "ownerId", default, skip_serializing_if = "String::is_empty")]
     pub owner_id: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiDataChanged {
     #[serde(deserialize_with = "crate::null_default")]
     pub changes: Vec<ApiDataChange>,
@@ -331,7 +322,6 @@ pub struct ApiDataChanged {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AppInfo {
     #[serde(rename = "appVersion")]
     pub app_version: String,
@@ -345,7 +335,6 @@ pub struct AppInfo {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CaptureItem {
     pub id: String,
     pub kind: String,
@@ -377,7 +366,6 @@ pub struct CaptureConfirmArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CaptureResult {
     #[serde(rename = "taskId")]
     pub task_id: String,
@@ -393,7 +381,6 @@ pub struct ToolsArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ToolStatus {
     pub kind: String,
     pub path: String,
@@ -407,7 +394,6 @@ pub struct ToolStatus {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Tool {
     pub kind: String,
     pub provider: String,
@@ -419,7 +405,6 @@ pub struct Tool {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ToolsResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub tools: Vec<Tool>,
@@ -496,22 +481,21 @@ pub struct CodeRepoHeadsArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeRepoHead {
     pub id: String,
+    #[serde(deserialize_with = "crate::required")]
     pub head: Option<gitclient::HeadState>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeRepoWorktreeLink {
     pub id: String,
     #[serde(rename = "parentId")]
     pub parent_id: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
 }
 
@@ -528,14 +512,12 @@ pub struct CodeWorkspaceWriteFileArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeWorkspaceWriteResult {
     pub hash: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeSearchEventErr {
     pub code: String,
     pub message: String,
@@ -543,7 +525,6 @@ pub struct CodeSearchEventErr {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeSearchEvent {
     #[serde(rename = "searchId")]
     pub search_id: String,
@@ -551,15 +532,14 @@ pub struct CodeSearchEvent {
     #[serde(deserialize_with = "crate::null_default")]
     pub files: Vec<filesearch::FileMatches>,
     pub done: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<filesearch::Stats>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<CodeSearchEventErr>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeWorkspaceSearchHandle {
     #[serde(rename = "searchId")]
     pub search_id: String,
@@ -567,7 +547,6 @@ pub struct CodeWorkspaceSearchHandle {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CollectionSummary {
     pub id: String,
     pub name: String,
@@ -583,7 +562,6 @@ pub struct CollectionSummary {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CollectionsTree {
     #[serde(deserialize_with = "crate::null_default")]
     pub collections: Vec<CollectionSummary>,
@@ -712,7 +690,6 @@ pub struct CollectionsReorderCollectionsArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ImportWarning {
     pub kind: String,
     pub count: i64,
@@ -721,7 +698,6 @@ pub struct ImportWarning {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ImportReport {
     #[serde(rename = "collectionId")]
     pub collection_id: String,
@@ -744,7 +720,6 @@ pub struct CollectionsImportArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EnvironmentImportReport {
     #[serde(rename = "environmentId")]
     pub environment_id: String,
@@ -758,20 +733,21 @@ pub struct EnvironmentImportReport {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ImportFileResult {
     pub path: String,
     #[serde(rename = "fileName")]
     pub file_name: String,
     pub kind: String,
+    #[serde(deserialize_with = "crate::required")]
     pub collection: Option<ImportReport>,
+    #[serde(deserialize_with = "crate::required")]
     pub environment: Option<EnvironmentImportReport>,
+    #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ImportResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub files: Vec<ImportFileResult>,
@@ -788,7 +764,6 @@ pub struct CollectionsExportArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExportReport {
     #[serde(rename = "secretCount")]
     pub secret_count: i64,
@@ -907,7 +882,6 @@ pub struct ConnectionFormArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConnectionFiltersChangedEvent {
     #[serde(rename = "connectionId")]
     pub connection_id: String,
@@ -948,12 +922,12 @@ pub struct ConnectionsRevealArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SecretStorageStatus {
     pub available: bool,
     pub backend: String,
     #[serde(rename = "insecureFallback")]
     pub insecure_fallback: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub reason: Option<String>,
 }
 
@@ -976,7 +950,6 @@ pub struct ConsoleExplainArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConsoleExplainResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub plans: Vec<queryplan::Plan>,
@@ -1001,7 +974,6 @@ pub struct DataGripImportArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DbMcpStatus {
     pub running: bool,
     pub command: String,
@@ -1023,7 +995,6 @@ pub struct DbMcpSetEnabledArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DbMcpInstallResult {
     pub outcome: String,
     pub detail: String,
@@ -1041,7 +1012,6 @@ pub struct DbMcpApprovalArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DbMcpPendingKeep {
     pub name: String,
     pub r#type: String,
@@ -1055,7 +1025,6 @@ pub struct DbMcpPendingKeep {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DbMcpPendingResponse {
     #[serde(rename = "requestId")]
     pub request_id: String,
@@ -1074,7 +1043,6 @@ pub struct ExecToolsArgs {}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExecTool {
     pub binary: String,
     pub label: String,
@@ -1092,7 +1060,6 @@ pub struct ExecTool {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExecToolsResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub tools: Vec<ExecTool>,
@@ -1134,7 +1101,6 @@ pub struct EnvironmentsEffectiveArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RevealTerminalEvent {
     #[serde(rename = "terminalId")]
     pub terminal_id: String,
@@ -1142,7 +1108,6 @@ pub struct RevealTerminalEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RevealTaskEvent {
     #[serde(rename = "taskId")]
     pub task_id: String,
@@ -1150,7 +1115,6 @@ pub struct RevealTaskEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RevealScriptRunEvent {
     #[serde(rename = "runId")]
     pub run_id: String,
@@ -1159,21 +1123,18 @@ pub struct RevealScriptRunEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PromptRevealEvent {
     pub id: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LlmPromptsChangedEvent {
     pub revision: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConnectionConfigChangedEvent {}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1186,10 +1147,9 @@ pub struct FilesChooseSaveArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FilesChooseSaveResult {
     pub canceled: bool,
-    #[serde(rename = "filePath")]
+    #[serde(rename = "filePath", deserialize_with = "crate::required")]
     pub file_path: Option<String>,
 }
 
@@ -1217,7 +1177,6 @@ pub struct FilesChooseOpenArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChosenFile {
     pub path: String,
     pub name: String,
@@ -1226,7 +1185,6 @@ pub struct ChosenFile {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FilesChooseOpenManyResult {
     pub canceled: bool,
     #[serde(deserialize_with = "crate::null_default")]
@@ -1235,9 +1193,9 @@ pub struct FilesChooseOpenManyResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FilesChooseOpenResult {
     pub canceled: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub file: Option<ChosenFile>,
 }
 
@@ -1251,9 +1209,9 @@ pub struct FilesChooseFolderArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FilesChooseFolderResult {
     pub canceled: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub path: Option<String>,
 }
 
@@ -1276,7 +1234,6 @@ pub struct FiltersReplaceArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GitCredentialPrompt {
     #[serde(rename = "requestId")]
     pub request_id: String,
@@ -1866,7 +1823,6 @@ pub struct GrpcCallArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GrpcCallEventErr {
     pub code: String,
     pub message: String,
@@ -1874,7 +1830,6 @@ pub struct GrpcCallEventErr {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GrpcCallEvent {
     #[serde(rename = "callId")]
     pub call_id: String,
@@ -1882,9 +1837,9 @@ pub struct GrpcCallEvent {
     #[serde(deserialize_with = "crate::null_default")]
     pub messages: Vec<grpcclient::Message>,
     pub done: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<grpcclient::CallResult>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<GrpcCallEventErr>,
 }
 
@@ -1917,20 +1872,18 @@ pub struct GrpcHistoryAdoptArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GrpcHistoryAdoptResult {
     pub adopted: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct HostView {
     pub id: String,
     pub name: String,
     pub kind: String,
     pub image: hosts::ImageSpec,
-    #[serde(rename = "seedDepth")]
+    #[serde(rename = "seedDepth", deserialize_with = "crate::required")]
     pub seed_depth: Option<i64>,
     pub state: String,
     pub reason: String,
@@ -1943,7 +1896,6 @@ pub struct HostView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct HostOpView {
     #[serde(rename = "opId")]
     pub op_id: u64,
@@ -2013,7 +1965,6 @@ pub struct HttpSendArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeepAwakeStatus {
     pub manual: bool,
     pub supported: bool,
@@ -2029,27 +1980,24 @@ pub struct KeepAwakeSetManualArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeptChanged {
     pub revision: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeptSrc {
     pub kind: String,
     pub mcp: String,
     pub tool: String,
     pub request: String,
     pub client: String,
-    #[serde(rename = "taskId", skip_serializing_if = "String::is_empty")]
+    #[serde(rename = "taskId", default, skip_serializing_if = "String::is_empty")]
     pub task_id: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeptEntryView {
     pub id: String,
     pub name: String,
@@ -2072,7 +2020,6 @@ pub struct KeptEntryView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeptList {
     #[serde(deserialize_with = "crate::null_default")]
     pub entries: Vec<KeptEntryView>,
@@ -2089,7 +2036,6 @@ pub struct KeptValueArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeptValue {
     pub json: String,
     pub r#type: String,
@@ -2105,9 +2051,10 @@ pub struct KeptRevealArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct KeptReveal {
+    #[serde(deserialize_with = "crate::required")]
     pub value: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub outcome: String,
 }
@@ -2210,7 +2157,6 @@ pub struct MaskReviewPendingArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MaskReviewPending {
     pub count: i64,
 }
@@ -2225,7 +2171,6 @@ pub struct MaskRulesListArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MaskRulesChangedEvent {
     #[serde(rename = "connectionId")]
     pub connection_id: String,
@@ -2261,7 +2206,6 @@ pub struct MaskRulesRegenerateKeyArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobileNetwork {
     pub interface: String,
     pub address: String,
@@ -2274,7 +2218,6 @@ pub struct MobileNetwork {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobileStatus {
     pub enabled: bool,
     pub running: bool,
@@ -2288,7 +2231,9 @@ pub struct MobileStatus {
     pub stop_reason: String,
     #[serde(rename = "stopDetail")]
     pub stop_detail: String,
+    #[serde(deserialize_with = "crate::required")]
     pub current: Option<MobileNetwork>,
+    #[serde(deserialize_with = "crate::required")]
     pub trusted: Option<MobileNetwork>,
     #[serde(rename = "trustedAt")]
     pub trusted_at: i64,
@@ -2296,7 +2241,6 @@ pub struct MobileStatus {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobilePairingRequest {
     #[serde(rename = "requestId")]
     pub request_id: String,
@@ -2314,15 +2258,14 @@ pub struct MobilePairingRequest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobilePairingSnapshot {
+    #[serde(deserialize_with = "crate::required")]
     pub pending: Option<MobilePairingRequest>,
     pub queued: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobilePairingActionResult {
     pub result: String,
 }
@@ -2398,7 +2341,6 @@ pub struct OpenedFilesTerminalResolveArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct OpenedFilesTerminalResolveResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub paths: Vec<String>,
@@ -2514,7 +2456,6 @@ pub struct ProofOpenArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofOpenResult {
     pub key: String,
     pub opened: bool,
@@ -2529,15 +2470,13 @@ pub struct ProofWindowKeyArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofWindowTarget {
-    #[serde(rename = "sessionId")]
+    #[serde(rename = "sessionId", deserialize_with = "crate::required")]
     pub session_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofShotClipboard {
     #[serde(rename = "multiImage")]
     pub multi_image: bool,
@@ -2545,7 +2484,6 @@ pub struct ProofShotClipboard {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofShotClipResult {
     pub id: String,
 }
@@ -2571,14 +2509,12 @@ pub struct ProofShotClipArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofCommitShotClipResult {
     pub count: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofShotLocation {
     pub path: String,
     pub custom: bool,
@@ -2587,7 +2523,6 @@ pub struct ProofShotLocation {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofChooseShotLocationResult {
     pub canceled: bool,
     pub location: ProofShotLocation,
@@ -2603,7 +2538,6 @@ pub struct ProofOpenShotFolderArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofShotFolderResult {
     pub id: String,
     pub path: String,
@@ -2622,7 +2556,6 @@ pub struct ProofSaveJpegToArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProofSaveJpegToResult {
     pub path: String,
 }
@@ -2637,7 +2570,6 @@ pub struct ProofShotFolderArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedQueriesChangedEvent {
     #[serde(rename = "connectionId")]
     pub connection_id: String,
@@ -2646,7 +2578,6 @@ pub struct SavedQueriesChangedEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FilterHistoryChangedEvent {
     #[serde(rename = "connectionId")]
     pub connection_id: String,
@@ -2767,22 +2698,20 @@ pub struct ResponseHistoryAdoptArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ResponseHistoryAdoptResult {
     pub adopted: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TabTerminal {
     pub snapshot: String,
     pub cols: i64,
     pub rows: i64,
     pub status: String,
-    #[serde(rename = "exitCode", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "exitCode", default, skip_serializing_if = "Option::is_none")]
     pub exit_code: Option<i64>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
     pub shell: String,
 }
@@ -2811,7 +2740,6 @@ pub struct OpenReviewWindowArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewWindowResult {
     pub opened: bool,
     #[serde(rename = "agentMoved")]
@@ -2820,12 +2748,11 @@ pub struct ReviewWindowResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewAgentArrival {
     #[serde(rename = "terminalId")]
     pub terminal_id: String,
     pub cwd: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terminal: Option<TabTerminal>,
 }
 
@@ -2902,11 +2829,10 @@ pub struct TabDrop {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TabInbound {
     pub tab: model::TabRecord,
     pub incognito: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terminal: Option<TabTerminal>,
     pub focus: bool,
 }
@@ -2927,7 +2853,6 @@ pub struct TabsMoveArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TabsMoveResult {
     #[serde(rename = "windowKey")]
     pub window_key: String,
@@ -2936,7 +2861,6 @@ pub struct TabsMoveResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TabWindowTarget {
     pub key: String,
     pub number: i64,
@@ -2944,7 +2868,6 @@ pub struct TabWindowTarget {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TabCaps {
     #[serde(rename = "dragOut")]
     pub drag_out: bool,
@@ -2993,7 +2916,6 @@ pub struct TreeInvalidateArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct UpdateStatus {
     #[serde(rename = "updateAvailable")]
     pub update_available: bool,
@@ -3044,14 +2966,13 @@ pub struct VariablesRevealHistoryArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WindowOpenLaunchEvent {
     pub launch: adewire::Launch,
     #[serde(rename = "taskId")]
     pub task_id: String,
     #[serde(rename = "branchId")]
     pub branch_id: String,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub background: bool,
 }
 

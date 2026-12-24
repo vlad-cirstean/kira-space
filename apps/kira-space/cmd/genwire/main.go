@@ -51,6 +51,15 @@ var streamTypes = []string{
 	spacePkg + "gitrpc.graphChunk",
 }
 
+// streamDirection names who reads a stream struct: everything but the graph chunks goes to Go.
+func streamDirection(key string) string {
+	switch key {
+	case spacePkg + "graphplane.outHeader", spacePkg + "gitrpc.graphChunk":
+		return "toUi"
+	}
+	return "toGo"
+}
+
 var loadPatterns = []string{
 	"./apps/kira-space/internal/appwire",
 	"./apps/kira-space/internal/bridge/channeltypes",

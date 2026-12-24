@@ -22,7 +22,6 @@ impl EventKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AgentEvent {
     #[serde(rename = "terminalId")]
     pub terminal_id: String,
@@ -48,7 +47,6 @@ pub struct AgentEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct UserServer {
     pub name: String,
     pub transport: String,

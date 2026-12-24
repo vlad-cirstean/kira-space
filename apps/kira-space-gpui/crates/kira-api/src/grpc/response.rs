@@ -15,7 +15,7 @@ use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
@@ -298,7 +298,7 @@ impl GrpcView {
     fn message_list(&mut self, cx: &mut Context<Self>) -> AnyElement {
         self.sync_messages();
         let body = if self.message_count_held() == 0 {
-            self.empty_messages(cx)
+            self.empty_answer(cx)
         } else {
             let view = cx.weak_entity();
             list(self.messages.list.clone(), move |ix, window, cx| {
@@ -309,16 +309,6 @@ impl GrpcView {
             .into_any_element()
         };
         mark("grpc-message-list", div().size_full().min_h_0().child(body)).into_any_element()
-    }
-
-    fn empty_messages(&self, cx: &mut Context<Self>) -> AnyElement {
-        let empty = empty_state(t(cx, studio::GRPC_RESPONSE_EMPTY, &[])).icon("arrow-right");
-        let open = |view: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-            view.change(window, cx, |state| {
-                state.response_pane = ResponsePane::History
-            });
-        };
-        self.with_history_hint(empty, open, cx)
     }
 
     fn metadata_view(&self, cx: &mut Context<Self>) -> AnyElement {

@@ -1,5 +1,5 @@
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -558,8 +558,11 @@ fn flush_ended(cx: &mut TestAppContext) -> Rc<Cell<bool>> {
     ended
 }
 
-/// Keeps the tabs whose state says `incognito` out of storage.
-struct Private;
+/// Keeps the tabs whose state says `incognito`, or that arrived as private, out of storage.
+#[derive(Default)]
+struct Private {
+    arrived: RefCell<HashSet<String>>,
+}
 
 impl TabKind for Private {
     fn kind(&self) -> &'static str {
@@ -582,7 +585,12 @@ impl TabKind for Private {
     }
     fn drop_resources(&self, _: &str, _: &mut App) {}
     fn persisted(&self, tab: &TabRecord) -> bool {
-        tab.state["incognito"] != true
+        tab.state["incognito"] != true && !self.arrived.borrow().contains(&tab.id)
+    }
+    fn received(&self, tab_id: &str, incognito: bool) {
+        if incognito {
+            self.arrived.borrow_mut().insert(tab_id.to_owned());
+        }
     }
 }
 
@@ -593,7 +601,7 @@ fn a_kind_keeps_one_tab_out_of_storage_by_its_state(cx: &mut TestAppContext) {
         cx.new(|cx| {
             TabsStore::new(
                 WindowIdentity::new("w2", WindowRole::Main),
-                vec![Rc::new(Private) as Rc<dyn TabKind>],
+                vec![Rc::new(Private::default()) as Rc<dyn TabKind>],
                 cx,
             )
         })
@@ -625,4 +633,43 @@ fn a_kind_keeps_one_tab_out_of_storage_by_its_state(cx: &mut TestAppContext) {
         .map(|t| t["path"].clone())
         .collect();
     assert_eq!(paths, [json!("pfalse")]);
+}
+
+#[gpui::test]
+fn a_private_tab_from_another_window_is_never_saved(cx: &mut TestAppContext) {
+    let rig = rig(cx);
+    let store = cx.update(|cx| {
+        cx.new(|cx| {
+            TabsStore::new(
+                WindowIdentity::new("w2", WindowRole::Main),
+                vec![Rc::new(Private::default()) as Rc<dyn TabKind>],
+                cx,
+            )
+        })
+    });
+    store.update(cx, |s, cx| {
+        s.apply_listed(Vec::new(), cx);
+        for (id, incognito) in [("secret", true), ("plain", false)] {
+            let tab = TabRecord {
+                id: id.into(),
+                kind: "private".into(),
+                path: id.into(),
+                state: json!({}),
+                ..TabRecord::default()
+            };
+            s.receive_tab(tab, incognito, true, cx);
+        }
+    });
+    cx.run_until_parked();
+    let saves = rig.saves();
+    let ids: Vec<_> = saves
+        .iter()
+        .filter(|args| args[0]["windowKey"] == "w2")
+        .flat_map(|args| args[0]["tabs"].as_array().unwrap().iter())
+        .map(|t| t["id"].clone())
+        .collect();
+    assert!(
+        ids.contains(&json!("plain")) && !ids.contains(&json!("secret")),
+        "{ids:?}"
+    );
 }

@@ -80,14 +80,14 @@ pub(crate) struct EnvironmentsView {
 }
 
 /// A field over `start`, focused with its text selected.
-pub(super) fn inline_field(
+pub(crate) fn inline_field<V: 'static>(
     (testid, label): (&'static str, String),
     start: &str,
     allow_empty: bool,
-    commit: impl Fn(&mut EnvironmentsView, String, &mut Context<EnvironmentsView>) + Clone + 'static,
-    cancel: impl Fn(&mut EnvironmentsView) + 'static,
+    commit: impl Fn(&mut V, String, &mut Context<V>) + Clone + 'static,
+    cancel: impl Fn(&mut V) + 'static,
     window: &mut Window,
-    cx: &mut Context<EnvironmentsView>,
+    cx: &mut Context<V>,
 ) -> Entity<InlineEdit> {
     let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
     let field = cx.new(|cx| {

@@ -75,6 +75,14 @@ pub(crate) fn bar_row() -> Div {
         .border_color(colours::BORDER.hsla())
 }
 
+/// The "x" that drops a chosen file or path.
+pub(crate) fn remove_button(id: impl Into<SharedString>) -> ActionButton {
+    action_button(id.into())
+        .icon("close")
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::KiraIcon)
+}
+
 /// An icon button of a toolbar, named by its tooltip.
 pub(crate) fn tool_button(id: &'static str, icon: &'static str, label: String) -> ActionButton {
     action_button(id)

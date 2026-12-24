@@ -95,6 +95,8 @@ pub(crate) struct HistoryTexts {
     pub cap_note: Message,
     /// Takes `count`.
     pub view: Message,
+    /// The empty answer pane.
+    pub empty: Message,
 }
 
 pub(crate) trait HistoryHost: RequestView {
@@ -232,13 +234,11 @@ pub(crate) trait HistoryHost: RequestView {
         self.await_written(call, None, cx);
     }
 
-    /// The offer under an empty answer pane to look at what was recorded.
-    fn with_history_hint(
-        &self,
-        empty: EmptyState,
-        open: fn(&mut Self, &mut Window, &mut Context<Self>),
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>);
+
+    /// The empty answer pane, offering a look at what was recorded.
+    fn empty_answer(&self, cx: &mut Context<Self>) -> AnyElement {
+        let empty = empty_state(t(cx, Self::TEXTS.empty, &[])).icon("arrow-right");
         let count = self.history().entries.len();
         if count == 0 {
             return empty.into_any_element();
@@ -247,7 +247,7 @@ pub(crate) trait HistoryHost: RequestView {
         let link = action_button(Self::IDS.hint)
             .label(label)
             .variant(ButtonVariant::Link)
-            .on_press(pressed(cx.weak_entity(), open));
+            .on_press(pressed(cx.weak_entity(), Self::open_history_pane));
         empty.child(link).into_any_element()
     }
 

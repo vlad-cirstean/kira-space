@@ -237,6 +237,7 @@ function installInBrowser({
       ResetWindow: null,
       'app.init': {
         serverVersion: 'ui-test',
+        dateFormat: '',
         git: { kind: 'ok', path: '/usr/bin/git', version: '2.40.0' },
       },
       'repo.list': { candidates: [], activeRepoId: repoId },
@@ -262,6 +263,7 @@ function installInBrowser({
       },
       // Repo holds queue their next open behind a close, so an unanswered close would stall it.
       'repo.close': {},
+      'graph.refresh': { restarted: false },
       ...extraResults,
     };
     if (method === undefined || !(method in resultByMethod)) return undefined;

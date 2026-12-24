@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MetaPair {
     pub name: String,
     pub value: String,
@@ -23,7 +22,6 @@ pub struct TlsConfig {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Method {
     pub name: String,
     #[serde(rename = "fullName")]
@@ -42,7 +40,6 @@ pub struct Method {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Service {
     pub name: String,
     #[serde(rename = "fullName")]
@@ -53,7 +50,6 @@ pub struct Service {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Schema {
     #[serde(deserialize_with = "crate::null_default")]
     pub services: Vec<Service>,
@@ -64,7 +60,6 @@ pub struct Schema {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Message {
     pub seq: i64,
     pub json: String,
@@ -76,7 +71,6 @@ pub struct Message {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CallResult {
     pub code: i32,
     #[serde(rename = "codeName")]
@@ -94,6 +88,7 @@ pub struct CallResult {
     #[serde(rename = "messageBytes")]
     pub message_bytes: i64,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]

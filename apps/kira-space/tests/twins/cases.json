@@ -328,7 +328,13 @@
         "kind": "mine",
         "conflictCheck": "done",
         "mergedIntoMain": true,
-        "setup": { "state": "failed", "note": "", "startedAt": 0 }
+        "setup": {
+          "state": "failed",
+          "note": "",
+          "startedAt": 0,
+          "finishedAt": null,
+          "exitCode": null
+        }
       },
       "unpushed": false,
       "kind": "setupFailed",

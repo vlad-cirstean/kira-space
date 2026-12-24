@@ -8,20 +8,18 @@ use crate::Json;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Origin {
     pub client: String,
     pub cwd: String,
     pub task: String,
     pub step: String,
     pub source: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub session: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Target {
     pub name: String,
     pub kind: String,
@@ -33,7 +31,6 @@ pub struct Target {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Operation {
     pub class: String,
     pub tone: String,
@@ -41,7 +38,6 @@ pub struct Operation {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Item {
     pub id: String,
     pub kind: String,
@@ -53,14 +49,17 @@ pub struct Item {
     pub target: Target,
     pub operation: Operation,
     pub reason: String,
-    #[serde(rename = "agentNote", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "agentNote",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub agent_note: String,
     pub payload: Json,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Result {
     pub id: String,
     pub code: String,

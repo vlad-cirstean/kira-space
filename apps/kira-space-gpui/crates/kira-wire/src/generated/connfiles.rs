@@ -7,11 +7,11 @@ use super::secrets;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileView {
     pub file: String,
     pub id: String,
     pub name: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,
@@ -19,7 +19,6 @@ pub struct FileView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SecretView {
     pub kind: String,
     pub name: String,
@@ -29,7 +28,6 @@ pub struct SecretView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct View {
     pub dir: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -41,12 +39,12 @@ pub struct View {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileDetail {
     pub file: String,
     pub path: String,
     pub text: String,
     pub hash: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,

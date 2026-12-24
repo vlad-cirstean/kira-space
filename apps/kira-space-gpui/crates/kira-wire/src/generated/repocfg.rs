@@ -16,10 +16,10 @@ pub struct FormArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileItem {
     pub file: String,
     pub path: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,
@@ -28,7 +28,6 @@ pub struct FileItem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ListView {
     pub dir: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -56,7 +55,6 @@ pub struct SaveArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileView {
     pub file: String,
     #[serde(rename = "filePath")]
@@ -65,6 +63,7 @@ pub struct FileView {
     pub text: String,
     pub hash: String,
     pub exists: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,

@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PortFile {
     pub role: String,
     pub path: String,
@@ -13,7 +12,6 @@ pub struct PortFile {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PortProvider {
     pub id: String,
     pub label: String,
@@ -30,7 +28,6 @@ pub struct BackupsArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Backup {
     pub role: String,
     pub target: String,
@@ -51,7 +48,6 @@ pub struct RestoreArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExportFile {
     pub role: String,
     pub path: String,
@@ -64,7 +60,6 @@ pub struct ExportFile {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExportServer {
     pub name: String,
     pub action: String,
@@ -74,7 +69,6 @@ pub struct ExportServer {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Skipped {
     pub what: String,
     pub reason: String,
@@ -82,7 +76,6 @@ pub struct Skipped {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExportPreview {
     pub token: String,
     pub provider: String,
@@ -119,7 +112,6 @@ pub struct ExportApplyArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Source {
     pub role: String,
     pub path: String,
@@ -129,7 +121,6 @@ pub struct Source {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SecretSlot {
     pub name: String,
     pub field: String,
@@ -138,7 +129,6 @@ pub struct SecretSlot {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Item {
     pub id: String,
     pub kind: String,
@@ -155,7 +145,6 @@ pub struct Item {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ImportPreview {
     pub token: String,
     pub provider: String,
@@ -193,7 +182,6 @@ pub struct ImportApplyArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ServerResult {
     pub name: String,
     pub outcome: String,
@@ -202,7 +190,6 @@ pub struct ServerResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PortResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub written: Vec<String>,

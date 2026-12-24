@@ -4,11 +4,11 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Status {
     pub available: bool,
     pub backend: String,
     #[serde(rename = "insecureFallback")]
     pub insecure_fallback: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub reason: Option<String>,
 }

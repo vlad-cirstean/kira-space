@@ -62,21 +62,26 @@ pub struct Input {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TestResult {
     pub ok: bool,
-    #[serde(rename = "serverVersion", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "serverVersion",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub server_version: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RevealResult {
+    #[serde(deserialize_with = "crate::required")]
     pub password: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub uri: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub outcome: String,
 }
