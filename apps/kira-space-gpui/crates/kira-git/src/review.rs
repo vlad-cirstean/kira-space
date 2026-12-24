@@ -5,11 +5,15 @@ use std::collections::HashMap;
 use gpui::{
     AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::commands::{Commands, Registration};
+use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::{t, toggle_items};
+use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::host::Host;
 use kira_git_state::review::{Pane, Phase, Review};
 use kira_git_state::review_comments::{self, ReviewComments};
@@ -22,6 +26,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, action_button, empty_state, inline_state,
 };
 use kira_ui::forms::{search_field, sync_placeholder, toggle_group};
+use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::picker::{ComboboxLabels, PickerOption, branch_picker, picker_popover};
 use kira_ui::tokens::{colours, lengths};
@@ -31,6 +36,7 @@ use kira_wire::gitreview::Reason;
 use crate::review_comments_pane;
 use crate::review_commits::Commits;
 use crate::review_files_pane::FilesPane;
+use crate::review_working::Working;
 
 /// Branches asked to be reviewed, by window and code repository, until the panel takes them.
 #[derive(Default)]
@@ -58,6 +64,12 @@ impl ReviewRequests {
     }
 }
 
+/// What a view of another slice's window compares: it cannot be changed there.
+pub(crate) struct Lock {
+    pub(crate) branch: String,
+    pub(crate) base: Option<String>,
+}
+
 pub(crate) struct ReviewView {
     pub(crate) session: Entity<GitSession>,
     pub(crate) review: Entity<Review>,
@@ -76,22 +88,31 @@ pub(crate) struct ReviewView {
     waiting: Option<String>,
     resumed: bool,
     saved: Option<Json>,
+    locked: bool,
+    /// The locked target until the repository is open.
+    lock: Option<Lock>,
+    pub(crate) working: Working,
+    step_chords: Vec<Registration>,
+    /// The committed file last seen selected, which moves the cursor when another is.
+    seen: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl ReviewView {
+    #[expect(clippy::too_many_arguments, reason = "one view, one call per host")]
     pub(crate) fn new(
         window_key: &str,
         code_repo_id: &str,
         known_repo_id: &str,
         root: &str,
         tabs: Entity<TabsStore>,
+        lock: Option<Lock>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let session = GitSessions::of(window_key, code_repo_id, root, cx);
         let git_window = session.read(cx).window().clone();
-        let review = cx.new(|cx| Review::new(git_window.clone(), false, cx));
+        let review = cx.new(|cx| Review::new(git_window.clone(), lock.is_some(), cx));
         let files = cx.new(|cx| ReviewFiles::new(git_window.clone(), cx));
         let comments = cx.new(|cx| ReviewComments::new(git_window, cx));
         let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
@@ -101,7 +122,7 @@ impl ReviewView {
             cx.observe(&session, |this: &mut Self, _, cx| this.opened(cx)),
             cx.observe(&refs, |_, _, cx| cx.notify()),
             cx.observe(&review, |this: &mut Self, _, cx| this.reviewed(cx)),
-            cx.observe(&files, |_, _, cx| cx.notify()),
+            cx.observe(&files, |this: &mut Self, _, cx| this.listed(cx)),
             cx.observe(&comments, |_, _, cx| cx.notify()),
             cx.subscribe(&files, |this, _, open, cx| {
                 if let Some(host) = this.host(cx) {
@@ -110,6 +131,7 @@ impl ReviewView {
             }),
             cx.subscribe(&filter, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
+                    this.listed(cx);
                     this.save(cx);
                     cx.notify();
                 }
@@ -129,12 +151,31 @@ impl ReviewView {
             commits: Commits::new(cx),
             files_pane: FilesPane::new(window, cx),
             waiting: None,
-            resumed: false,
+            resumed: lock.is_some(),
             saved: None,
+            locked: lock.is_some(),
+            lock,
+            working: Working::new(window, cx),
+            step_chords: Vec::new(),
+            seen: None,
             _subscriptions: subscriptions,
         };
+        crate::review_pane::navigate(window_key, code_repo_id, cx);
         this.opened(cx);
         this
+    }
+
+    /// Keeps the trees in line with the list, so a step or a navigator reads the order shown.
+    fn listed(&mut self, cx: &mut Context<Self>) {
+        self.sync_committed_tree(cx);
+        let selected = self.files.read(cx).selected().map(str::to_owned);
+        if selected != self.seen {
+            self.seen.clone_from(&selected);
+            if let Some(path) = selected {
+                self.set_cursor(FileOrigin::Committed, path, cx);
+            }
+        }
+        cx.notify();
     }
 
     /// The panel header's search button: the filter field of this view.
@@ -181,7 +222,9 @@ impl ReviewView {
             let refs = session.refs.clone();
             refs.update(cx, |refs, cx| refs.set_repo_id(Some(repo_id), cx));
         }
-        if let Some(branch) = self.waiting.take() {
+        if let Some(Lock { branch, base }) = self.lock.take() {
+            self.target(branch, base, Pane::Files, cx);
+        } else if let Some(branch) = self.waiting.take() {
             self.resumed = true;
             self.pick_branch(branch, cx);
         } else if !self.resumed {
@@ -273,6 +316,9 @@ impl ReviewView {
 
     fn save(&mut self, cx: &mut Context<Self>) {
         let review = self.review.read(cx);
+        if self.locked {
+            return;
+        }
         // A branch being resolved would save over the base it is resumed with.
         if matches!(review.phase(), Phase::Resolving) {
             return;
@@ -364,45 +410,21 @@ impl ReviewView {
         let resolution = review.resolution().cloned();
         let listing = *review.phase() == Phase::Listing;
         let base = resolution.as_ref().and_then(|r| r.base.clone());
-        let back = cx.listener(|this, (): &(), window, cx| this.back(window, cx));
-        let swap = cx.listener(|this, (): &(), _, cx| {
-            this.commits.forget();
-            this.review.update(cx, Review::swap_base_and_branch);
-        });
-        let label = base.unwrap_or_else(|| t(cx, git::REVIEW_BASE_CHOOSE_LABEL, &[]));
-        let body = self.picker(
-            "base-selector",
-            |this, base, cx| {
-                this.commits.forget();
-                this.review
-                    .update(cx, |review, cx| review.set_base(base, cx));
-            },
-            cx,
-        );
-        let mut row = bar()
-            .child(
-                action_button("review-back-button")
-                    .size(ButtonSize::IconSm)
-                    .icon("arrow-left")
-                    .name(t(cx, git::REVIEW_BACK_TOOLTIP, &[]))
-                    .on_press(move |window, cx| back(&(), window, cx)),
-            )
-            .child(mark(
-                "review-branch-name",
-                div().min_w_0().truncate().child(text(branch)),
-            ))
-            .child(picker_popover(
-                "base-selector",
-                label,
-                move |_, window, cx| body(window, cx),
-            ))
-            .child(
-                action_button("review-swap-button")
-                    .size(ButtonSize::IconSm)
-                    .icon("arrow-swap")
-                    .name(t(cx, git::REVIEW_SWAP_TOOLTIP, &[]))
-                    .on_press(move |window, cx| swap(&(), window, cx)),
-            );
+        let mut row = if self.locked {
+            bar()
+                .child(icon("git-branch"))
+                .child(branch_name(branch))
+                .child(icon("arrow-swap"))
+                .child(mark(
+                    "review-base-name",
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .child(text(base.unwrap_or_default())),
+                ))
+        } else {
+            self.sides(branch, base, cx)
+        };
         if let Some(resolution) = resolution.filter(|r| listing && r.range.kind == "ready") {
             let commits = t(
                 cx,
@@ -434,9 +456,67 @@ impl ReviewView {
         row
     }
 
+    /// The bar's start while both sides can be changed: back, the base picker and the swap.
+    fn sides(
+        &mut self,
+        branch: SharedString,
+        base: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let back = cx.listener(|this, (): &(), window, cx| this.back(window, cx));
+        let swap = cx.listener(|this, (): &(), _, cx| {
+            this.commits.forget();
+            this.review.update(cx, Review::swap_base_and_branch);
+        });
+        let label = base.unwrap_or_else(|| t(cx, git::REVIEW_BASE_CHOOSE_LABEL, &[]));
+        let body = self.picker(
+            "base-selector",
+            |this, base, cx| {
+                this.commits.forget();
+                this.review
+                    .update(cx, |review, cx| review.set_base(base, cx));
+            },
+            cx,
+        );
+        bar()
+            .child(
+                action_button("review-back-button")
+                    .size(ButtonSize::IconSm)
+                    .icon("arrow-left")
+                    .name(t(cx, git::REVIEW_BACK_TOOLTIP, &[]))
+                    .on_press(move |window, cx| back(&(), window, cx)),
+            )
+            .child(branch_name(branch))
+            .child(picker_popover(
+                "base-selector",
+                label,
+                move |_, window, cx| body(window, cx),
+            ))
+            .child(
+                action_button("review-swap-button")
+                    .size(ButtonSize::IconSm)
+                    .icon("arrow-swap")
+                    .name(t(cx, git::REVIEW_SWAP_TOOLTIP, &[]))
+                    .on_press(move |window, cx| swap(&(), window, cx)),
+            )
+    }
+
+    /// No commits, only uncommitted files: no Commits pane, the rest stays.
+    fn working_only(&self, cx: &App) -> bool {
+        *self.review.read(cx).phase() == Phase::Empty && self.working.count() > 0
+    }
+
+    fn shown_pane(&self, cx: &App) -> Pane {
+        match self.review.read(cx).pane() {
+            Pane::Commits if self.working_only(cx) => Pane::Files,
+            pane => pane,
+        }
+    }
+
     fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let working_only = self.working_only(cx);
+        let active = self.shown_pane(cx);
         let review = self.review.read(cx);
-        let active = review.pane();
         let commits = review
             .resolution()
             .and_then(|r| r.range.commit_count)
@@ -466,6 +546,9 @@ impl ReviewView {
         ];
         let mut row = bar();
         for (pane, testid, label, glyph, count) in panes {
+            if working_only && pane == Pane::Commits {
+                continue;
+            }
             let press = cx.listener(move |this, (): &(), _, cx| {
                 this.review
                     .update(cx, |review, cx| review.set_pane(pane, cx));
@@ -590,7 +673,9 @@ impl ReviewView {
                 InlineKind::Empty,
                 t(cx, git::REVIEW_UNRELATED_BODY, &params),
             ),
-            Phase::Empty => (InlineKind::Empty, t(cx, git::REVIEW_EMPTY_BODY, &params)),
+            Phase::Empty if self.working.count() == 0 => {
+                (InlineKind::Empty, t(cx, git::REVIEW_EMPTY_BODY, &params))
+            }
             Phase::Error(error) => (
                 InlineKind::Error,
                 t(
@@ -602,10 +687,17 @@ impl ReviewView {
                     ],
                 ),
             ),
-            Phase::Idle | Phase::Listing => return None,
+            Phase::Idle | Phase::Listing | Phase::Empty => return None,
         };
         Some(inline_state(kind).child(text(message)).into_any_element())
     }
+}
+
+fn branch_name(branch: SharedString) -> impl IntoElement {
+    mark(
+        "review-branch-name",
+        div().min_w_0().truncate().child(text(branch)),
+    )
 }
 
 /// The height of one line of the panel's bars.
@@ -655,13 +747,32 @@ impl Render for ReviewView {
             let body = self.no_branch(cx);
             return mark("repo-review-host", root.child(body));
         }
-        let listing = *self.review.read(cx).phase() == Phase::Listing;
+        let panes = *self.review.read(cx).phase() == Phase::Listing || self.working_only(cx);
+        // The step chords are the locked window's; a hidden view holds none.
+        self.step_chords = match self.locked && panes {
+            true => [
+                (ShortcutId::ReviewNextUnreviewed, true),
+                (ShortcutId::ReviewPreviousUnreviewed, false),
+            ]
+            .map(|(id, forward)| {
+                let this = cx.weak_entity();
+                let step = move |_: &mut Window, cx: &mut App| {
+                    this.update(cx, |this, cx| this.step(forward, cx)).ok();
+                };
+                Commands::register(window, id, step, cx)
+            })
+            .into(),
+            false => Vec::new(),
+        };
+        let root = root.when(self.locked, |el| {
+            el.key_context(Scope::View.key_context().unwrap_or_default())
+        });
         let mut root = root.child(self.header(cx));
         if let Some(note) = self.phase_note(cx) {
             root = root.child(note);
         }
-        if listing {
-            let pane = self.review.read(cx).pane();
+        if panes {
+            let pane = self.shown_pane(cx);
             root = root.child(self.toolbar(cx));
             let body = match pane {
                 Pane::Commits => self.commit_list(window, cx),

@@ -368,6 +368,8 @@ pub struct Disclosure {
     label: Option<SharedString>,
     meta: bool,
     open: bool,
+    fill: bool,
+    aside: Option<AnyElement>,
     on_toggle: Option<Toggle>,
     children: Vec<AnyElement>,
 }
@@ -378,6 +380,8 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
         label: None,
         meta: false,
         open: false,
+        fill: false,
+        aside: None,
         on_toggle: None,
         children: Vec::new(),
     }
@@ -400,6 +404,20 @@ impl Disclosure {
     #[must_use]
     pub fn open(mut self, open: bool) -> Self {
         self.open = open;
+        self
+    }
+
+    /// The body takes the height the parent leaves, for a list that scrolls itself.
+    #[must_use]
+    pub fn fill(mut self, fill: bool) -> Self {
+        self.fill = fill;
+        self
+    }
+
+    /// Drawn after the label, across the rest of the header.
+    #[must_use]
+    pub fn aside(mut self, aside: impl IntoElement) -> Self {
+        self.aside = Some(aside.into_any_element());
         self
     }
 
@@ -459,16 +477,22 @@ impl RenderOnce for Disclosure {
                         .when_some(self.label, |el, label| el.child(text(label))),
                 )
                 .data("slot", "collapsible-trigger"),
-            );
+            )
+            .when_some(self.aside, |el, aside| {
+                el.child(div().flex_1().min_w_0().child(aside))
+            });
+        let fill = self.fill;
         div()
             .flex()
             .flex_col()
+            .when(fill, |el| el.min_h_0().when(open, |el| el.flex_1()))
             .child(mark(self.testid, header).focus(&focus).flag("open", open))
             .when(open, |el| {
                 el.child(
                     div()
                         .flex()
                         .flex_col()
+                        .when(fill, |el| el.flex_1().min_h_0())
                         .gap(px(lengths::S_4))
                         .pt(px(lengths::S_2))
                         .children(self.children),
