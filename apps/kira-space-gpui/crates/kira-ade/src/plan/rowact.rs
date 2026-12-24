@@ -1,8 +1,10 @@
 //! What a branch row's buttons and menu fixes start.
 
-use gpui::{App, Context, Window, WindowId};
+use gpui::{App, Context, Task, Window, WindowId};
 use kira_ade_state::board::rebase::{Fix, RowAction};
+use kira_ade_state::sessions::running_orchestrator;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::terminals::{TerminalStore, hand_over};
 use kira_core::text::t;
 use kira_core::view::toasts::toast_error;
 use kira_i18n::{
@@ -11,7 +13,7 @@ use kira_i18n::{
 };
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
-use kira_wire::bridge::{self, OpenReviewWindowArgs};
+use kira_wire::bridge::{self, OpenReviewWindowArgs, ReviewAgentMove, ReviewWindowResult};
 
 use super::PlanView;
 use super::acts;
@@ -41,15 +43,56 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let args = OpenReviewWindowArgs {
-            branch_id: branch_id.to_string(),
-            window_key: self.window_key.clone(),
-            agent: None,
-        };
         let id = window.window_handle().window_id();
-        let call = client::call(bridge::ADE_TASK_SERVICE_OPEN_REVIEW_WINDOW, (args,), cx);
         let task_id = self.branch_facts(branch_id, cx).map(|facts| facts.0);
+        let call = self.review_call(branch_id, task_id.as_deref(), cx);
         self.run_for_task(task_id, call, id, cx);
+    }
+
+    /// Opens the review window, taking the task's running orchestrator along when this window
+    /// holds its terminal.
+    fn review_call(
+        &self,
+        branch_id: &str,
+        task_id: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<ReviewWindowResult, CallError>> {
+        let (branch_id, window_key) = (branch_id.to_string(), self.window_key.clone());
+        let store = TerminalStore::shared(cx);
+        let agent = task_id.and_then(|task_id| {
+            running_orchestrator(&self.sessions(cx), task_id)
+                .filter(|s| store.read(cx).session(&s.terminal_id).is_some())
+                .map(|s| (s.id.clone(), s.terminal_id.clone()))
+        });
+        cx.spawn(async move |_, cx| {
+            let args = OpenReviewWindowArgs {
+                branch_id,
+                window_key,
+                agent: None,
+            };
+            if let Some((session_id, terminal_id)) = agent {
+                let (mut args, id) = (args.clone(), terminal_id.clone());
+                let moved = hand_over(
+                    &store,
+                    &terminal_id,
+                    cx,
+                    move |payload, cx| {
+                        args.agent = Some(ReviewAgentMove {
+                            session_id,
+                            terminal_id: id,
+                            terminal: payload,
+                        });
+                        open_call(args, cx)
+                    },
+                    |result: &ReviewWindowResult| result.agent_moved,
+                )
+                .await;
+                if let Some(result) = moved {
+                    return result;
+                }
+            }
+            cx.update(|cx| open_call(args, cx)).await
+        })
     }
 
     /// Awaits `call`; a refusal shows on the panel of the task, else as a toast.
@@ -124,4 +167,11 @@ impl PlanView {
         };
         fixes.iter().map(item_of).collect()
     }
+}
+
+fn open_call(
+    args: OpenReviewWindowArgs,
+    cx: &mut App,
+) -> impl Future<Output = Result<ReviewWindowResult, CallError>> + use<> {
+    client::call(bridge::ADE_TASK_SERVICE_OPEN_REVIEW_WINDOW, (args,), cx).wait()
 }

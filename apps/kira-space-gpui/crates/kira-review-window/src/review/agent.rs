@@ -8,8 +8,9 @@ use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div, px,
 };
+use kira_ade_state::sessions::running_orchestrator;
 use kira_core::log;
-use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore};
+use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore, hand_over};
 use kira_core::text::t;
 use kira_core::view::agent_start::{
     self, ServiceNames, ServicesGate, ensure_services, when_prepared,
@@ -27,8 +28,8 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::adewire::{
-    Board, Launch as AgentLaunch, ReposResult, ReviewWindowTarget, Session, SessionsResult,
-    StartTaskArgs, WindowKeyArgs,
+    Board, Launch as AgentLaunch, ReposResult, ReviewWindowTarget, SessionsResult, StartTaskArgs,
+    WindowKeyArgs,
 };
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_RETURN_REVIEW_AGENT, ADE_TASK_SERVICE_REVIEW_AGENT_TAKE,
@@ -41,22 +42,6 @@ use super::header;
 use crate::queries;
 
 const SCOPE: &str = "review";
-/// The bridge's snapshot budget for one terminal.
-const MAX_SNAPSHOT_BYTES: usize = 4 << 20;
-
-/// The task's running orchestrator: its newest TUI session tied to no branch.
-fn running_orchestrator<'a>(sessions: &'a [Session], task_id: &str) -> Option<&'a Session> {
-    sessions
-        .iter()
-        .filter(|s| {
-            s.task_id == task_id
-                && s.mode == "tui"
-                && s.branch_id.is_empty()
-                && s.state == "running"
-        })
-        .max_by_key(|s| s.started_at)
-}
-
 /// The entry of a terminal that runs an agent in `cwd`.
 fn agent_entry(terminal_id: &str, cwd: &str) -> TerminalSession {
     TerminalSession {
@@ -323,34 +308,26 @@ fn hand_back(pane: &WeakEntity<AgentPane>, cx: &mut App) -> Pin<Box<dyn Future<O
         return Box::pin(async {});
     };
     let store = TerminalStore::shared(cx);
-    let prepared = store.update(cx, |store, cx| store.prepare_move(&terminal, cx));
-    let cx = cx.to_async();
+    let mut cx = cx.to_async();
     Box::pin(async move {
-        let live = match prepared.await {
-            Ok(true) => true,
-            Ok(false) => return,
-            Err(error) => {
-                log::warn(SCOPE, "agent return failed", Some(&error));
-                return;
-            }
-        };
-        let call = cx.update(|cx| {
-            let payload = store
-                .read(cx)
-                .move_payload(&terminal, live, MAX_SNAPSHOT_BYTES);
-            let args = ReturnReviewAgentArgs {
-                window_key,
-                terminal_id: terminal.clone(),
-                terminal: payload,
-            };
-            client::call(ADE_TASK_SERVICE_RETURN_REVIEW_AGENT, (args,), cx)
-        });
-        match call.wait().await {
-            Ok(()) => cx.update(|cx| store.update(cx, |store, cx| store.detach(&terminal, cx))),
-            Err(error) => {
-                cx.update(|cx| store.read(cx).release_move(&terminal, cx));
-                log::warn(SCOPE, "agent return failed", Some(&error));
-            }
+        let id = terminal.clone();
+        let returned = hand_over(
+            &store,
+            &terminal,
+            &mut cx,
+            move |payload, cx| {
+                let args = ReturnReviewAgentArgs {
+                    window_key,
+                    terminal_id: id,
+                    terminal: payload,
+                };
+                client::call(ADE_TASK_SERVICE_RETURN_REVIEW_AGENT, (args,), cx).wait()
+            },
+            |_| true,
+        )
+        .await;
+        if let Some(Err(error)) = returned {
+            log::warn(SCOPE, "agent return failed", Some(&error));
         }
     })
 }
