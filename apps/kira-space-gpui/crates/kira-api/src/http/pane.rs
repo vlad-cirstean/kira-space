@@ -9,7 +9,7 @@ use gpui::{
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
-use kira_core::shortcuts::{ShortcutId, chord};
+use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
 use kira_core::view::overlays::open_menu;
@@ -723,6 +723,7 @@ impl Render for HttpView {
         // A row measured at its narrowest would otherwise wrap a label letter by letter.
         let mut root = div()
             .whitespace_nowrap()
+            .key_context(Scope::View.key_context().unwrap_or_default())
             .flex()
             .flex_col()
             .size_full()
