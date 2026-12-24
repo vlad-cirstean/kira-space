@@ -4,11 +4,38 @@ use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, d
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
+use kira_query::client::CallError;
+use kira_query::error::error_text;
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::scriptruns::Preview;
 
 const MASKED: &str = "••••••••";
+
+/// What a dialog shows of a script that was deleted while it was open.
+pub(crate) fn script_gone(cx: &App) -> Vec<AnyElement> {
+    vec![
+        alert(AlertVariant::Error)
+            .child(text(t(cx, msg::SCRIPT_GONE_ERROR, &[])))
+            .into_any_element(),
+    ]
+}
+
+/// A failed preview keeps the last one and says why.
+pub(crate) fn keep_preview(
+    result: Result<Preview, CallError>,
+    preview: &mut Option<Preview>,
+    failed: &mut Option<String>,
+) {
+    match result {
+        Ok(read) => {
+            *preview = Some(read);
+            *failed = None;
+        }
+        Err(error) => *failed = Some(error_text(&error)),
+    }
+}
 
 /// `words` with each variable's value, or name, shown as a chip.
 pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {

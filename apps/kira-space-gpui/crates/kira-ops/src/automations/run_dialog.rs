@@ -31,7 +31,7 @@ use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{run_preview, var_chip};
+use super::preview::{keep_preview, run_preview, script_gone, var_chip};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -160,13 +160,7 @@ impl RunDialog {
                 if this.args(cx) != args {
                     return;
                 }
-                match result {
-                    Ok(preview) => {
-                        this.preview = Some(preview);
-                        this.preview_error = None;
-                    }
-                    Err(error) => this.preview_error = Some(error_text(&error)),
-                }
+                keep_preview(result, &mut this.preview, &mut this.preview_error);
                 this.previewed = Some(args);
                 cx.notify();
             })
@@ -284,15 +278,7 @@ impl RunDialog {
     }
 
     fn picked(&mut self, pick: Pick, cx: &mut Context<Self>) {
-        match pick {
-            Pick::Task(id) => {
-                if self.task_id != id {
-                    self.branch_id.clear();
-                }
-                self.task_id = id;
-            }
-            Pick::Branch(id) => self.branch_id = id,
-        }
+        pick.apply(&mut self.task_id, &mut self.branch_id);
         self.changed(cx);
     }
 
@@ -385,11 +371,7 @@ impl RunDialog {
 
     fn body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(script) = self.script(cx) else {
-            return vec![
-                alert(AlertVariant::Error)
-                    .child(text(t(cx, msg::SCRIPT_GONE_ERROR, &[])))
-                    .into_any_element(),
-            ];
+            return script_gone(cx);
         };
         let mut out = Vec::new();
         if !self.params.read(cx).is_empty() {
