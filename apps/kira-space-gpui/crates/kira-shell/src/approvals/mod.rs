@@ -11,7 +11,7 @@ mod kinds;
 mod panels;
 mod response;
 
-pub(crate) use kinds::kinds;
+pub(crate) use kinds::{KeptRow, kinds};
 
 use std::collections::HashMap;
 use std::time::Duration;

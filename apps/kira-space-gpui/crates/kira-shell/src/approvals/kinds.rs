@@ -45,7 +45,7 @@ use kira_wire::bridge::{
     DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingKeep, DbMcpPendingResponse,
     KEPT_VARS_SERVICE_CLEAR, KEPT_VARS_SERVICE_DROP_STAGED, KEPT_VARS_SERVICE_REVEAL,
     KEPT_VARS_SERVICE_REVEAL_STAGED, KEPT_VARS_SERVICE_VALUE, KeptClearArgs, KeptDropStagedArgs,
-    KeptRevealArgs, KeptRevealStagedArgs, KeptValueArgs, MASK_RULES_SERVICE_LIST,
+    KeptEntryView, KeptRevealArgs, KeptRevealStagedArgs, KeptValueArgs, MASK_RULES_SERVICE_LIST,
     MaskRulesListArgs,
 };
 use serde::Deserialize;
@@ -100,6 +100,9 @@ struct KeptUse {
     pending: bool,
     source: KeptSource,
     sites: Vec<KeptSite>,
+    /// The allowed hosts, which only the settings list shows.
+    #[serde(skip)]
+    origin: String,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -1454,9 +1457,14 @@ fn kept_details(u: &KeptUse, cx: &App) -> Vec<String> {
     let places = used_in(u, cx);
     let used = (!places.is_empty())
         .then(|| t(cx, studio::KEPT_USED_IN_LABEL, &[("sites", places.into())]));
+    let origin = (!u.origin.is_empty()).then(|| {
+        let origin = [("origin", u.origin.clone().into())];
+        t(cx, studio::KEPT_ORIGIN_LABEL, &origin)
+    });
     [
         Some(set_by),
         Some(u.source.client.clone()),
+        origin,
         last_set,
         expires,
         used,
@@ -1510,7 +1518,7 @@ enum Remove {
 
 /// One temporary variable: name, kind, value, time left and its cross. A secret shows dots; Reveal
 /// asks the OS gate, and its value lives only in this row until it hides.
-pub(super) struct KeptRow {
+pub(crate) struct KeptRow {
     u: KeptUse,
     testid: String,
     remove: Remove,
@@ -1527,6 +1535,30 @@ pub(super) struct KeptRow {
 }
 
 impl KeptRow {
+    /// A row of the settings list, whose cross clears the variable.
+    pub(crate) fn listed(e: KeptEntryView) -> Self {
+        let remove = Remove::Clear(e.id.clone());
+        let u = KeptUse {
+            id: e.id,
+            name: e.name,
+            r#type: e.r#type,
+            items: e.items,
+            secret: e.secret,
+            preview: e.preview,
+            preview_truncated: e.preview_truncated,
+            created_at: e.created_at,
+            expires_at: e.expires_at,
+            source: KeptSource {
+                kind: e.source.kind,
+                request: e.source.request,
+                client: e.source.client,
+            },
+            origin: e.origin,
+            ..KeptUse::default()
+        };
+        Self::new(u, "kept-entry".into(), remove)
+    }
+
     fn new(u: KeptUse, testid: String, remove: Remove) -> Self {
         Self {
             u,
