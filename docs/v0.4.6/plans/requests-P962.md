@@ -372,3 +372,4 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Shared, B4 repo list: `VirtualList::drag_only` / `TreePanel::DRAG_ONLY`, `tree::row_shell_marked`, `hue::{CHOICES, label, resolved}` (`kira-connect` file form uses them; `kira-api` still has its own list), `context_menu::defer_shortcut` (the `kira-api` and `kira-connect` panels can adopt it).
 - Request to O, B4: unmocked `GitService.AppInit`/`RepoOpen` fail a GPUI spec where the web driver only logs (`list-keyboard` git repo list passes every step and fails on this alone; also several `repo-workspace` and `color-rails` cases).
 - Blocked, B4: config form, script picker, services and the repo menu's "Configure" need the ADE Repos page (`kira-ade` has none; slice E4).
+- Request to O, B4: the GPUI driver knows no `aria-valuenow` mark attribute (`repo-resize`, both cases).
