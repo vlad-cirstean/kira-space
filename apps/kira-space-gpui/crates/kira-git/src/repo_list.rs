@@ -49,7 +49,7 @@ use kira_wire::bridge::{
 use kira_wire::model::CodeRepo;
 
 use crate::repo_rows::{Item, View, repo_row, state_row, worktree_row};
-use crate::review::{ReviewRequests, ReviewView};
+use crate::review::{Place, ReviewRequests, ReviewView};
 
 mod menu;
 
@@ -851,8 +851,15 @@ impl RepoList {
         let record = self.repos.read(cx).record(code_repo_id)?;
         let (root, git_id) = (record.root.clone(), record.repo_id.clone());
         let (key, tabs) = (self.window_key.clone(), self.tabs.clone());
-        let view = cx
-            .new(|cx| ReviewView::new(&key, code_repo_id, &git_id, &root, tabs, None, window, cx));
+        let view = cx.new(|cx| {
+            let place = Place {
+                window_key: &key,
+                code_repo_id,
+                known_repo_id: &git_id,
+                root: &root,
+            };
+            ReviewView::new(place, tabs, None, window, cx)
+        });
         self.reviews.insert(code_repo_id.to_owned(), view.clone());
         Some(view)
     }

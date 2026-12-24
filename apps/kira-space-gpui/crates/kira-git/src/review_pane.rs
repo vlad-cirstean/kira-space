@@ -12,7 +12,7 @@ use kira_core::work::review_pane::{
     FileOrigin, ReviewPane, ReviewPaneRef, ReviewPaneSlot, WorkingSection,
 };
 
-use crate::review::{Lock, ReviewView};
+use crate::review::{Lock, Place, ReviewView};
 
 pub(crate) fn provide(cx: &mut App) {
     cx.set_global(ReviewPaneSlot(Rc::new(build)));
@@ -24,16 +24,13 @@ fn build(at: ReviewPaneRef, window: &mut Window, cx: &mut App) -> Rc<dyn ReviewP
         base: (!at.base.is_empty()).then_some(at.base),
     };
     let view = cx.new(|cx| {
-        ReviewView::new(
-            &at.window_key,
-            &at.code_repo_id,
-            &at.git_repo_id,
-            &at.root,
-            at.tabs,
-            Some(lock),
-            window,
-            cx,
-        )
+        let place = Place {
+            window_key: &at.window_key,
+            code_repo_id: &at.code_repo_id,
+            known_repo_id: &at.git_repo_id,
+            root: &at.root,
+        };
+        ReviewView::new(place, at.tabs, Some(lock), window, cx)
     });
     Rc::new(Pane(view))
 }

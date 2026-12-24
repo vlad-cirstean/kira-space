@@ -70,6 +70,15 @@ pub(crate) struct Lock {
     pub(crate) base: Option<String>,
 }
 
+/// The window and repository a review view is made for.
+pub(crate) struct Place<'a> {
+    pub(crate) window_key: &'a str,
+    pub(crate) code_repo_id: &'a str,
+    /// The host's git id of the repository, empty when it knows none yet.
+    pub(crate) known_repo_id: &'a str,
+    pub(crate) root: &'a str,
+}
+
 pub(crate) struct ReviewView {
     pub(crate) session: Entity<GitSession>,
     pub(crate) review: Entity<Review>,
@@ -99,17 +108,19 @@ pub(crate) struct ReviewView {
 }
 
 impl ReviewView {
-    #[expect(clippy::too_many_arguments, reason = "one view, one call per host")]
     pub(crate) fn new(
-        window_key: &str,
-        code_repo_id: &str,
-        known_repo_id: &str,
-        root: &str,
+        place: Place<'_>,
         tabs: Entity<TabsStore>,
         lock: Option<Lock>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let Place {
+            window_key,
+            code_repo_id,
+            known_repo_id,
+            root,
+        } = place;
         let session = GitSessions::of(window_key, code_repo_id, root, cx);
         let git_window = session.read(cx).window().clone();
         let review = cx.new(|cx| Review::new(git_window.clone(), lock.is_some(), cx));
