@@ -606,3 +606,31 @@ Open:
 - Review agent pane: Start has no services gate or setup-wait retry, which only `kira-ade` has.
 - `repo-graph-failures` "a stopped auto-fetch shows the marker" and `repo-review-interaction` "the Review
   pane shows each comment kind, state and the agent reply" fail here and are not listed as pending.
+
+## Handover, git screens and review/Files writer
+
+Landed: the two unlisted failures (stale mocks); a task files search hit selects its columns; reread of a repo file
+when its tab returns; persisted git panel tab; kept scroll in the changed-files tree; review sync pill marked
+`data-sync` in both apps; commit grid row label; comment list refresh spinner; scroll mark on the refs popover list;
+file row menu in an expanded review commit; `*-content` mark on the picker popup.
+
+Not done:
+- Review agent pane Start has no required-services gate or setup-wait retry. The owners are `kira-ade`
+  (`services.rs::ensure_services`, `launch.rs::when_prepared`), another writer's crate. Move both where
+  `kira-review-window` can use them; do not copy. Web: `sessions/useAgentStart.ts`.
+- `repo-config-*`, `repo-script-picker`, `repo-services`, `ade-v2-repo-script` Run script case: wait on the unmerged
+  repo settings form (`stream/p962-b6-config`).
+- `kira-ade` owned: `git-host-provider`, Review code hand-off and shortcut (`review-agent`, `review-open`, R8),
+  task Files header icon.
+- D2 to D4: thread, mark, comment and uncommitted-diff review cases.
+- `review-module-state` first case: scroll now kept; the selected row is out of view and the GPUI list draws no
+  overscan (web draws 8 rows). Needs overscan in `kira_ui::list`.
+- `repo-floating-geometry`: the context menu snaps inside the window where the web flips it above the point; the
+  picker popup ends 7 px past a very narrow window. Both shared overlays.
+- `ade-v2-review` pane handle cases read `localStorage`, which the GPUI driver only returns on close: needs a live
+  storage read in the driver and `kira-testhost`.
+- Other review port work: `toHaveClass`, `webPage` and `padding-left` checks; diff layout toggle to `data-layout`;
+  `review-follow` rows out of view (same overscan gap or missing reveal, not checked); blame on the modified side
+  asks line 1, not 2 (`review.spec` 308, `review-working` 124).
+- `ui-leftovers-git` branch picker asserts a class.
+- Title bar and title band cases: `taskWindowTitleBar.ts` edit waits for the user.
