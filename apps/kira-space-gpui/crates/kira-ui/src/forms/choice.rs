@@ -739,6 +739,7 @@ pub fn form_select<D>(
     size: SelectSize,
     invalid: bool,
     disabled: bool,
+    listed: &[SharedString],
 ) -> impl IntoElement
 where
     D: gpui_component::searchable_list::SearchableListDelegate + 'static,
@@ -766,7 +767,17 @@ where
         .text_scale(TextSize::Md)
         .when(size == SelectSize::Kira, |el| el.control_height())
         .when(size == SelectSize::KiraLg, |el| el.control_height_lg())
-        .child(select);
+        .child(select)
+        // A closed web `<select>` has its options in the tree; a spec reads them the same way.
+        .when(crate::mark::RECORDING, |el| {
+            el.children(listed.iter().enumerate().map(|(at, name)| {
+                mark(
+                    format!("{testid}-option-{at}"),
+                    div().absolute().child(text(name.clone())),
+                )
+                .role(Role::ListBoxOption, name.clone())
+            }))
+        });
     let el = if disabled {
         faded(el, DISABLED_ALPHA).into_any_element()
     } else {

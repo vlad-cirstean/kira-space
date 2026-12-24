@@ -398,6 +398,7 @@ impl FormsGallery {
                         SelectSize::KiraLg,
                         false,
                         false,
+                        &[],
                     )
                     .into_any_element(),
                     form_select(
@@ -407,6 +408,7 @@ impl FormsGallery {
                         SelectSize::Kira,
                         true,
                         false,
+                        &[],
                     )
                     .into_any_element(),
                     form_select(
@@ -416,6 +418,7 @@ impl FormsGallery {
                         SelectSize::KiraLg,
                         false,
                         true,
+                        &[],
                     )
                     .into_any_element(),
                 ]),

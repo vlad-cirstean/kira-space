@@ -294,6 +294,7 @@ impl AgentPane {
                 SelectSize::Kira,
                 false,
                 false,
+                &[],
             )
         });
         let weak = cx.weak_entity();

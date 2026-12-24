@@ -36,6 +36,7 @@ pub(crate) struct RepoSettingsDialog {
     hosts: Entity<SelectState<Vec<Choice>>>,
     /// The value behind each row of the host select.
     host_ids: Vec<String>,
+    host_names: Vec<SharedString>,
     /// The typed page size is a whole number in range.
     valid: bool,
     saving: bool,
@@ -137,6 +138,7 @@ impl RepoSettingsDialog {
             candidates,
             hosts,
             host_ids: Vec::new(),
+            host_names: Vec::new(),
             valid: true,
             saving: false,
             error: None,
@@ -164,6 +166,7 @@ impl RepoSettingsDialog {
             .position(|id| *id == self.draft.kira_space_git_host_provider)
             .map(IndexPath::new);
         self.host_ids = ids;
+        self.host_names = choices.iter().map(|choice| choice.0.clone()).collect();
         self.hosts.update(cx, |hosts, cx| {
             hosts.set_items(choices, window, cx);
             hosts.set_selected_index(selected, window, cx);
@@ -337,6 +340,7 @@ impl RepoSettingsDialog {
                 SelectSize::KiraLg,
                 false,
                 false,
+                &self.host_names,
             )))
             .child(legend(say(cx, common::ACTION_PULL_LABEL)))
             .child(field(say(cx, git::DIALOG_REPO_SETTINGS_STRATEGY_LABEL)).child(strategy));

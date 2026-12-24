@@ -265,6 +265,7 @@ impl SearchBox {
     fn row(&self, cx: &mut Context<Self>) -> AnyElement {
         let query = self.search.read(cx).query().clone();
         let value = query.text.clone();
+        let value_empty = value.is_empty();
         let label = t(cx, common::ACTION_SEARCH_LABEL, &[]);
         let field = mark(
             "search-field",
@@ -278,6 +279,10 @@ impl SearchBox {
         .text_input(value)
         .role(Role::ComboBox, label)
         .focus(self.input.read(cx).presentation().focus_handle());
+        let field = match self.cursor.selected.filter(|_| !value_empty) {
+            Some(at) => field.active_descendant(&format!("search-option-{at}")),
+            None => field,
+        };
         let mut row = div()
             .flex()
             .items_center()

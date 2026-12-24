@@ -272,6 +272,7 @@ impl AppearancePane {
                 SelectSize::KiraLg,
                 false,
                 false,
+                &[],
             )))
             .child(mark(
                 "font-preview",
