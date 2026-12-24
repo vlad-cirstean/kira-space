@@ -190,6 +190,21 @@ find_host!(
 );
 
 impl Editor {
+    /// An empty editable editor of a form, named `label`.
+    pub fn empty(
+        language: EditorLanguage,
+        label: SharedString,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let options = EditorOptions {
+            language,
+            label,
+            ..EditorOptions::default()
+        };
+        Self::new(options, String::new(), window, cx)
+    }
+
     pub fn new(
         options: EditorOptions,
         text: impl Into<SharedString>,
