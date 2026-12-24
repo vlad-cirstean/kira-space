@@ -818,10 +818,14 @@ impl Render for DataView {
             return root.child(self.disconnected(cx));
         }
         if self.stale(cx) {
-            let strip = alert(AlertVariant::Warn)
-                .strip(true)
-                .child(text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx)));
-            root = root.child(mark("grid-stale", strip));
+            root = root.child(view::stale_strip(
+                "grid-stale",
+                "grid-stale-reconnect",
+                studio::COMMON_RECONNECT_AND_LOAD_LABEL,
+                self.reconnecting,
+                Self::reconnect,
+                cx,
+            ));
         }
         if self.privacy.on() {
             let why = say(studio::GRID_MASK_PREVIEW_DESCRIPTION, cx);

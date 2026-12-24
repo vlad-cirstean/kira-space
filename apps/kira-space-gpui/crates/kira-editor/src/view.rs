@@ -19,6 +19,7 @@ use gpui_component::input::{
 };
 use kira_ui::mark::mark;
 use kira_ui::search_match;
+use kira_ui::style::unpainted;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 
@@ -421,13 +422,12 @@ impl Editor {
                     };
                     let line = text.slice_line(row).to_string();
                     let colours = language.highlights(&line, cx);
-                    let line = div()
+                    let line = unpainted(div())
                         .font_family(font.clone())
                         .text_size(size)
                         .whitespace_nowrap()
                         .h(at.size.height)
                         .text_color(kira_ui::mark::unseen())
-                        .opacity(0.)
                         .child(kira_ui::mark::text(line).highlights(colours));
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
                     // The gutter's number, which the library paints too.

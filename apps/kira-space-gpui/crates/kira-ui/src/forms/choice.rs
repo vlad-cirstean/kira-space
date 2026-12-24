@@ -792,16 +792,33 @@ impl gpui_component::searchable_list::SearchableListItem for Choice {
     }
 }
 
+/// What a closed select states for specs: its option names and, for one built over
+/// `SelectGroup`s, the group labels.
+#[derive(Clone, Copy, Default)]
+pub struct Listed<'a> {
+    pub options: &'a [SharedString],
+    pub groups: &'a [SharedString],
+}
+
+impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
+    fn from(options: &'a T) -> Self {
+        Self {
+            options: options.as_ref(),
+            groups: &[],
+        }
+    }
+}
+
 /// A select that opens a list of choices. gpui-component draws the list and keys; the box here
 /// carries the token border, height and invalid state.
-pub fn form_select<D>(
+pub fn form_select<'a, D>(
     testid: impl Into<SharedString>,
     state: &Entity<SelectState<D>>,
     label: impl Into<SharedString>,
     size: SelectSize,
     invalid: bool,
     disabled: bool,
-    listed: &[SharedString],
+    listed: impl Into<Listed<'a>>,
 ) -> impl IntoElement
 where
     D: gpui_component::searchable_list::SearchableListDelegate + 'static,
@@ -809,6 +826,7 @@ where
 {
     let testid = testid.into();
     let label = label.into();
+    let listed = listed.into();
     let select = Select::new(state)
         .appearance(false)
         .accessibility_label(label.clone())
@@ -832,12 +850,16 @@ where
         .child(select)
         // A closed web `<select>` has its options in the tree; a spec reads them the same way.
         .when(crate::mark::RECORDING, |el| {
-            el.children(listed.iter().enumerate().map(|(at, name)| {
+            el.children(listed.options.iter().enumerate().map(|(at, name)| {
                 mark(
                     format!("{testid}-option-{at}"),
                     div().absolute().child(text(name.clone())),
                 )
                 .role(Role::ListBoxOption, name.clone())
+            }))
+            .children(listed.groups.iter().enumerate().map(|(at, name)| {
+                mark(format!("{testid}-group-{at}"), div().absolute())
+                    .role(Role::Group, name.clone())
             }))
         });
     let el = if disabled {

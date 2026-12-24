@@ -16,6 +16,7 @@ use gpui::{
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use super::sticky::{Band, RenderPinned};
+use super::text_input_focused;
 use crate::mark::{Widget, mark};
 use crate::style::drag_ghost;
 use crate::tokens::lengths;
@@ -546,8 +547,8 @@ struct KeyContext {
 
 impl KeyContext {
     fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
-        // A control inside a row keeps its own keys: a rename input takes letters, Space, Enter.
-        if !self.state.read(cx).focus.is_focused(window) {
+        // A rename input inside a row keeps its own keys: letters, Space, Enter.
+        if text_input_focused(window) {
             return;
         }
         let stroke = &event.keystroke;

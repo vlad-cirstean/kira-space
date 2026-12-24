@@ -12,12 +12,13 @@
 //! A submenu opens to the right of its row, or to the left when only that side has room.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AnyElement, App, Entity, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString,
+    Anchor, AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, Toggled, Window, anchored, canvas, deferred, div,
     point, px,
 };
@@ -364,6 +365,14 @@ impl MenuState {
         }
     }
 
+    /// Row `at` of level `depth` holds the focus, so the next key starts there.
+    fn take(&mut self, depth: usize, at: usize) {
+        if self.open.len() != depth || self.cursor != Some(at) {
+            self.open.truncate(depth);
+            self.cursor = Some(at);
+        }
+    }
+
     /// The pointer moved onto row `at` of level `depth`.
     fn hover(&mut self, root: &[MenuEntry], depth: usize, at: usize) {
         self.reveal = false;
@@ -404,8 +413,50 @@ setters!(Menu {
     on_close: cb,
 });
 
+/// One focus handle per row of the open levels, by level and row.
+#[derive(Default)]
+struct RowFocus(HashMap<(usize, usize), FocusHandle>);
+
+impl RowFocus {
+    fn ensure(&mut self, depth: usize, at: usize, cx: &mut App) -> FocusHandle {
+        self.0
+            .entry((depth, at))
+            .or_insert_with(|| cx.focus_handle())
+            .clone()
+    }
+
+    fn ensure_open(&mut self, root: &[MenuEntry], open: &[usize], cx: &mut App) {
+        let mut items = root;
+        for depth in 0..=open.len() {
+            let navs = navigable(items);
+            for at in 0..navs.len() {
+                self.ensure(depth, at, cx);
+            }
+            match open
+                .get(depth)
+                .and_then(|&at| navs.get(at))
+                .map(|nav| &nav.act)
+            {
+                Some(Act::Open(children)) => items = children,
+                _ => break,
+            }
+        }
+    }
+
+    fn focused(&self, window: &Window) -> Option<(usize, usize)> {
+        self.0
+            .iter()
+            .find(|(_, handle)| handle.is_focused(window))
+            .map(|(at, _)| *at)
+    }
+}
+
 #[derive(Clone)]
 struct Ctx {
+    rows: Entity<RowFocus>,
+    /// The menu's own handle.
+    focus: FocusHandle,
+    handles: std::rc::Rc<HashMap<(usize, usize), FocusHandle>>,
     scrolls: Scrolls,
     /// Level and row to bring into view in this draw.
     reveal: Option<(usize, usize)>,
@@ -487,7 +538,20 @@ impl RenderOnce for Menu {
                 .then(|| state.cursor.map(|at| (state.open.len(), at)))
                 .flatten()
         });
+        let rows = window.use_keyed_state(
+            SharedString::from(format!("{}:rows", self.testid)),
+            cx,
+            |_, _| RowFocus::default(),
+        );
+        let open = state.read(cx).open.clone();
+        let handles = rows.update(cx, |rows, cx| {
+            rows.ensure_open(&self.items, &open, cx);
+            std::rc::Rc::new(rows.0.clone())
+        });
         let ctx = Ctx {
+            rows,
+            focus: focus.clone(),
+            handles,
             scrolls: scrolls.clone(),
             reveal,
             testid: self.testid.clone(),
@@ -511,7 +575,11 @@ impl RenderOnce for Menu {
                 let Some(key) = plain_key(event).filter(|_| top) else {
                     return;
                 };
+                let held = key_ctx.rows.read(cx).focused(window);
                 let outcome = key_ctx.state.update(cx, |state, cx| {
+                    if let Some((depth, at)) = held {
+                        state.take(depth, at);
+                    }
                     let outcome = state.key(&key_ctx.items, key);
                     state.reveal = true;
                     cx.notify();
@@ -520,7 +588,16 @@ impl RenderOnce for Menu {
                 // The state lease ended: a callback may touch any entity.
                 match outcome {
                     Outcome::Ignored => return,
-                    Outcome::Handled => {}
+                    // The focus follows the highlight.
+                    Outcome::Handled => {
+                        let state = key_ctx.state.read(cx);
+                        if let Some((depth, at)) = state.cursor.map(|at| (state.open.len(), at)) {
+                            let handle = key_ctx
+                                .rows
+                                .update(cx, |rows, cx| rows.ensure(depth, at, cx));
+                            window.focus(&handle, cx);
+                        }
+                    }
                     Outcome::Close => key_ctx.close(window, cx),
                     Outcome::Run { run, close } => {
                         if close {
@@ -888,8 +965,16 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
             .relative()
             .child(bring_into_view(ctx.scrolls.level(depth)));
     }
-    el = el.on_hover(move |hovered, _, cx| {
+    let handle = ctx.handles.get(&(depth, at)).filter(|_| !disabled);
+    if let Some(handle) = handle {
+        el = el.track_focus(handle);
+    }
+    el = el.on_hover(move |hovered, window, cx| {
         if *hovered && !disabled {
+            // The pointer owns the highlight now: no row keeps the focus behind it.
+            if hover_ctx.rows.read(cx).focused(window).is_some() {
+                window.focus(&hover_ctx.focus, cx);
+            }
             let items = hover_ctx.items.clone();
             hover_ctx.state.update(cx, |state, cx| {
                 state.hover(&items, depth, at);
@@ -928,14 +1013,16 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         Kind::Sub { open } => el = el.aria_expanded(open),
         Kind::Item { .. } => {}
     }
-    let mut marked = mark(testid, el)
-        .highlighted(highlighted && !disabled)
-        .widget(Widget {
-            disabled,
-            role: Some(widget_role),
-            label: Some(row.label.clone()),
-            ..Widget::default()
-        });
+    let mut marked = mark(testid, el);
+    if let Some(handle) = handle {
+        marked = marked.focus(handle);
+    }
+    let mut marked = marked.highlighted(highlighted && !disabled).widget(Widget {
+        disabled,
+        role: Some(widget_role),
+        label: Some(row.label.clone()),
+        ..Widget::default()
+    });
     if danger {
         marked = marked.variant("danger");
     }

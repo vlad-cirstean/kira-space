@@ -1,0 +1,153 @@
+// Package wirereport exists only inside the recorder's build overlay. It appends every wire value
+// a flow test produces to a file in KIRA_WIRE_OUT.
+package wirereport
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"hash/maphash"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sync"
+)
+
+type record struct {
+	Kind string          `json:"k"`
+	Name string          `json:"n"`
+	OK   bool            `json:"ok"`
+	Root string          `json:"root"`
+	V    json.RawMessage `json:"v"`
+}
+
+var (
+	mu   sync.Mutex
+	out  *os.File
+	seed = maphash.MakeSeed()
+	seen = map[uint64]bool{}
+)
+
+func put(kind, name string, ok bool, v []byte) {
+	dir := os.Getenv("KIRA_WIRE_OUT")
+	if dir == "" || len(v) == 0 || string(v) == "null" && kind == "event" {
+		return
+	}
+	root := ""
+	if home := os.Getenv("KIRA_SPACE_HOME"); home != "" {
+		root = filepath.Dir(home)
+	}
+	line, err := json.Marshal(record{Kind: kind, Name: name, OK: ok, Root: root, V: v})
+	if err != nil {
+		return
+	}
+	line = append(line, '\n')
+	mu.Lock()
+	defer mu.Unlock()
+	h := maphash.Bytes(seed, line)
+	if seen[h] {
+		return
+	}
+	seen[h] = true
+	if out == nil {
+		out, err = os.OpenFile(filepath.Join(dir, fmt.Sprintf("%d.jsonl", os.Getpid())), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		if err != nil {
+			return
+		}
+	}
+	_, _ = out.Write(line)
+}
+
+// Recorded is one bound call between entry and return.
+type Recorded struct {
+	name string
+	args []byte
+}
+
+// Call marshals the arguments at entry, as the body may change them.
+func Call(name string, args ...any) Recorded {
+	r := Recorded{name: name}
+	if len(args) > 0 {
+		r.args, _ = json.Marshal(args)
+	}
+	return r
+}
+
+// Return keeps the arguments and, unless err, the results.
+func (r Recorded) Return(err error, results ...any) {
+	ok := err == nil
+	put("args", r.name, ok, r.args)
+	if !ok {
+		return
+	}
+	for _, v := range results {
+		if b, merr := json.Marshal(v); merr == nil {
+			put("result", r.name, true, b)
+		}
+	}
+}
+
+func Event(channel string, data any) {
+	if data == nil {
+		return
+	}
+	if b, err := json.Marshal(data); err == nil {
+		put("event", channel, true, b)
+	}
+}
+
+// Payload records a decoded engine request payload that its own validation accepts.
+func Payload(v interface{ Validate() error }) {
+	if v.Validate() != nil {
+		return
+	}
+	if b, err := json.Marshal(v); err == nil {
+		put("toGo", "adapterhost."+reflect.TypeOf(v).Name(), true, b)
+	}
+}
+
+func EngineFrame(raw []byte) {
+	var f struct {
+		Kind string `json:"kind"`
+	}
+	if json.Unmarshal(raw, &f) == nil && f.Kind == "req" {
+		put("toGo", "adapterhost.requestFrame", true, raw)
+	}
+}
+
+func GraphIn(raw []byte) {
+	var f struct {
+		T      string          `json:"t"`
+		Params json.RawMessage `json:"params"`
+	}
+	if json.Unmarshal(raw, &f) != nil {
+		return
+	}
+	switch f.T {
+	case "open", "credit", "cancel":
+		put("toGo", "graphplane.inFrame", true, raw)
+	}
+	if f.T == "open" && len(f.Params) > 0 {
+		put("toGo", "gitrpc.GraphStreamParams", true, f.Params)
+	}
+}
+
+func GraphOut(b []byte) {
+	if len(b) > 5 && b[0] == 0 {
+		n := int(binary.BigEndian.Uint32(b[1:5]))
+		if n > len(b)-5 {
+			return
+		}
+		b = b[5 : 5+n]
+	}
+	var h struct {
+		Chunk json.RawMessage `json:"chunk"`
+	}
+	if json.Unmarshal(b, &h) != nil {
+		return
+	}
+	put("toUi", "graphplane.outHeader", true, b)
+	if len(h.Chunk) > 0 {
+		put("toUi", "gitrpc.graphChunk", true, h.Chunk)
+	}
+}

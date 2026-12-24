@@ -1,0 +1,107 @@
+{
+  "TerminalService.Adopt": {
+    "args": [
+      {
+        "terminalId": "<id:1>",
+        "windowKey": "<id:2>"
+      }
+    ],
+    "result": {
+      "data": "ZGllDQpsb2dvdXQNCg==",
+      "end": 17,
+      "exitCode": 3,
+      "exited": true,
+      "truncated": false
+    }
+  },
+  "TerminalService.AgentSessions": {
+    "result": {
+      "sessions": [
+        {
+          "cwd": "<home>/kira-space-wts/<id:1>/api/<wt>",
+          "terminalId": "<id:2>"
+        }
+      ]
+    }
+  },
+  "TerminalService.Claim": {
+    "args": [
+      {
+        "terminalId": "<id:1>",
+        "windowKey": "w-late"
+      }
+    ],
+    "result": {
+      "data": "YmVmb3JlDQo=",
+      "end": 8,
+      "exited": false,
+      "truncated": false
+    }
+  },
+  "TerminalService.Close": {
+    "args": [
+      {
+        "terminalId": "<id:1>"
+      }
+    ]
+  },
+  "TerminalService.DefaultCwd": {
+    "result": {
+      "path": "<home>"
+    }
+  },
+  "TerminalService.Hold": {
+    "args": [
+      {
+        "terminalId": "<id:1>"
+      }
+    ],
+    "result": {
+      "end": 14,
+      "live": true
+    }
+  },
+  "TerminalService.Open": {
+    "args": [
+      {
+        "agentLaunchToken": "",
+        "cols": 80,
+        "command": "echo forged",
+        "cwd": "<tmp>",
+        "launchKind": "script",
+        "rows": 24,
+        "scriptId": "job",
+        "scriptLaunchToken": "",
+        "terminalId": "f",
+        "windowKey": "w-term"
+      }
+    ],
+    "result": {
+      "shell": "/bin/bash"
+    }
+  },
+  "TerminalService.Release": {
+    "args": [
+      {
+        "terminalId": "t4"
+      }
+    ]
+  },
+  "TerminalService.Resize": {
+    "args": [
+      {
+        "cols": 100,
+        "rows": 30,
+        "terminalId": "<id:1>"
+      }
+    ]
+  },
+  "TerminalService.Write": {
+    "args": [
+      {
+        "data": "Aw==",
+        "terminalId": "t1"
+      }
+    ]
+  }
+}

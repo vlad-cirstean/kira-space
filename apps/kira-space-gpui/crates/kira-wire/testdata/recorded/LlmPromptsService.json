@@ -1,0 +1,190 @@
+{
+  "LlmPromptsService.List": {
+    "result": {
+      "prompts": [
+        {
+          "applies": "nextCall",
+          "defaultChanged": false,
+          "defaultText": "Git: run any git or gh command in Bash.",
+          "field": "",
+          "fragments": [],
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "id": "space.rule.gitLocal",
+          "invalid": "",
+          "kind": "fragment",
+          "name": "",
+          "overridden": false,
+          "parent": "",
+          "purposeKey": "llmPrompts.entry.spaceRuleGitLocal.description",
+          "schema": "",
+          "text": "Git: run any git or gh command in Bash.",
+          "titleKey": "llmPrompts.entry.spaceRuleGitLocal.title",
+          "updatedAt": 0,
+          "usedByKey": "llmPrompts.entry.spaceRuleGitLocal.usedBy.body",
+          "vars": []
+        },
+        {
+          "applies": "nextCall",
+          "defaultChanged": false,
+          "defaultText": "Kira follows branch switches, renames, rebases, worktrees made in git.",
+          "field": "",
+          "fragments": [],
+          "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "id": "space.rule.gitBookkeeping",
+          "invalid": "",
+          "kind": "fragment",
+          "name": "",
+          "overridden": false,
+          "parent": "",
+          "purposeKey": "llmPrompts.entry.spaceRuleGitBookkeeping.description",
+          "schema": "",
+          "text": "Kira follows branch switches, renames, rebases, worktrees made in git.",
+          "titleKey": "llmPrompts.entry.spaceRuleGitBookkeeping.title",
+          "updatedAt": 0,
+          "usedByKey": "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
+          "vars": []
+        },
+        {
+          "applies": "nextCall",
+          "defaultChanged": false,
+          "defaultText": "exec git runs fetch, pull, push and clone outside any sandbox and records the push.",
+          "field": "",
+          "fragments": [],
+          "hash": "0000000000000000000000000000000000000000000000000000000000000003",
+          "id": "space.rule.gitNetwork",
+          "invalid": "",
+          "kind": "fragment",
+          "name": "",
+          "overridden": false,
+          "parent": "",
+          "purposeKey": "llmPrompts.entry.spaceRuleGitNetwork.description",
+          "schema": "",
+          "text": "exec git runs fetch, pull, push and clone outside any sandbox and records the push.",
+          "titleKey": "llmPrompts.entry.spaceRuleGitNetwork.title",
+          "updatedAt": 0,
+          "usedByKey": "llmPrompts.entry.spaceRuleGitNetwork.usedBy.body",
+          "vars": []
+        }
+      ],
+      "revision": 1,
+      "storeError": ""
+    }
+  },
+  "LlmPromptsService.Preview": {
+    "args": [
+      {
+        "id": "ade.step.sentBack",
+        "text": "Step {{.Step}} is back with you: {{.Reason}}. Redo it."
+      }
+    ],
+    "result": {
+      "errors": [
+        {
+          "col": 0,
+          "id": "headless.tool.finish_step.arg.status",
+          "line": 0,
+          "message": "The prompt must use the variable .Results."
+        },
+        {
+          "col": 2,
+          "id": "headless.tool.finish_step.arg.status",
+          "line": 1,
+          "message": "The template can’t be rendered: executing \"headless.tool.finish_step.arg.status\" at <.Nope>: can't evaluate field Nope in type llmprompts.StatusVars."
+        }
+      ],
+      "parts": []
+    }
+  },
+  "LlmPromptsService.Save": {
+    "args": [
+      {
+        "changes": [
+          {
+            "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+            "id": "headless.space.suffix",
+            "text": "Use git and gh as you see fit."
+          },
+          {
+            "baseHash": "0000000000000000000000000000000000000000000000000000000000000002",
+            "id": "headless.space.instructions",
+            "text": "{{template \"space.rule.finish\"}}"
+          },
+          {
+            "baseHash": "0000000000000000000000000000000000000000000000000000000000000003",
+            "id": "space.compact.reminder",
+            "text": "{{template \"space.rule.folder\" .}}\n{{template \"space.rule.links\"}}\n{{template \"space.rule.finish\"}}\n{{template \"space.rule.playbooks\" .}}"
+          }
+        ]
+      }
+    ],
+    "result": {
+      "prompts": [
+        {
+          "applies": "nextCall",
+          "defaultChanged": false,
+          "defaultText": "Git: run any git or gh command in Bash.",
+          "field": "",
+          "fragments": [],
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "id": "space.rule.gitLocal",
+          "invalid": "",
+          "kind": "fragment",
+          "name": "",
+          "overridden": false,
+          "parent": "",
+          "purposeKey": "llmPrompts.entry.spaceRuleGitLocal.description",
+          "schema": "",
+          "text": "Git: run any git or gh command in Bash.",
+          "titleKey": "llmPrompts.entry.spaceRuleGitLocal.title",
+          "updatedAt": 0,
+          "usedByKey": "llmPrompts.entry.spaceRuleGitLocal.usedBy.body",
+          "vars": []
+        },
+        {
+          "applies": "nextCall",
+          "defaultChanged": false,
+          "defaultText": "Kira follows branch switches, renames, rebases, worktrees made in git.",
+          "field": "",
+          "fragments": [],
+          "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "id": "space.rule.gitBookkeeping",
+          "invalid": "",
+          "kind": "fragment",
+          "name": "",
+          "overridden": false,
+          "parent": "",
+          "purposeKey": "llmPrompts.entry.spaceRuleGitBookkeeping.description",
+          "schema": "",
+          "text": "Kira follows branch switches, renames, rebases, worktrees made in git.",
+          "titleKey": "llmPrompts.entry.spaceRuleGitBookkeeping.title",
+          "updatedAt": 0,
+          "usedByKey": "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
+          "vars": []
+        },
+        {
+          "applies": "nextCall",
+          "defaultChanged": false,
+          "defaultText": "exec git runs fetch, pull, push and clone outside any sandbox and records the push.",
+          "field": "",
+          "fragments": [],
+          "hash": "0000000000000000000000000000000000000000000000000000000000000003",
+          "id": "space.rule.gitNetwork",
+          "invalid": "",
+          "kind": "fragment",
+          "name": "",
+          "overridden": false,
+          "parent": "",
+          "purposeKey": "llmPrompts.entry.spaceRuleGitNetwork.description",
+          "schema": "",
+          "text": "exec git runs fetch, pull, push and clone outside any sandbox and records the push.",
+          "titleKey": "llmPrompts.entry.spaceRuleGitNetwork.title",
+          "updatedAt": 0,
+          "usedByKey": "llmPrompts.entry.spaceRuleGitNetwork.usedBy.body",
+          "vars": []
+        }
+      ],
+      "revision": 1,
+      "storeError": ""
+    }
+  }
+}

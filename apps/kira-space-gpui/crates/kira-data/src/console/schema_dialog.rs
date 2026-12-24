@@ -4,11 +4,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Empty, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
+    AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
+    Styled as _, Subscription, WeakEntity, Window, div, px,
 };
-use kira_core::view::confirm::ask_discard;
-use kira_core::view::layers::{HostLayers, LayerSlot};
+use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
@@ -34,59 +33,25 @@ use crate::view::{counted, say, say_with};
 /// The summary waits this long: a parse of a large document is no per-keystroke work.
 const SUMMARY_DELAY: Duration = Duration::from_millis(250);
 
-/// The window's holder of the dialog; its view is the window host.
-#[derive(Default)]
-pub(crate) struct SchemaHost {
-    open: Option<(Entity<SchemaDialog>, Subscription)>,
-    slot: LayerSlot,
-    layers: HostLayers,
+pub(crate) type SchemaHost = DialogHost<SchemaDialog>;
+
+/// Opens the dialog for one connection in the window's `host`.
+pub(crate) fn open_schema(
+    host: &Entity<SchemaHost>,
+    connection_id: String,
+    window: &mut Window,
+    cx: &mut gpui::App,
+) {
+    host.update(cx, |host, cx| {
+        host.open(
+            |host, window, cx| SchemaDialog::new(connection_id, host, window, cx),
+            window,
+            cx,
+        );
+    });
 }
 
-impl SchemaHost {
-    pub(crate) fn new(window: &Window, cx: &mut Context<Self>) -> Self {
-        Self {
-            layers: HostLayers::of(window, cx),
-            ..Self::default()
-        }
-    }
-
-    pub(crate) fn open(
-        &mut self,
-        connection_id: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let host = cx.entity().downgrade();
-        let view = cx.new(|cx| SchemaDialog::new(connection_id, host, window, cx));
-        let subscription = cx.observe(&view, |_, _, cx| cx.notify());
-        self.open = Some((view, subscription));
-        self.layer(true, window, cx);
-    }
-
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = None;
-        self.layer(false, window, cx);
-    }
-
-    fn layer(&mut self, shown: bool, window: &mut Window, cx: &mut Context<Self>) {
-        self.layers.sync(&mut self.slot, shown, window, cx);
-        cx.notify();
-    }
-}
-
-impl Render for SchemaHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some((view, _)) = &self.open else {
-            return Empty.into_any_element();
-        };
-        let top = self.layers.is_top(&self.slot, cx);
-        view.update(cx, |view, _| view.top = top);
-        // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
-        view.clone().into_any_element()
-    }
-}
-
-struct SchemaDialog {
+pub(crate) struct SchemaDialog {
     connection_id: String,
     name: String,
     kind: String,
@@ -297,6 +262,12 @@ fn summary(kind: &str, draft: &str, cx: &gpui::App) -> Option<SharedString> {
     )
 }
 
+impl DialogView for SchemaDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
 impl Render for SchemaDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title: SharedString = if self.name.is_empty() {
@@ -322,7 +293,6 @@ impl Render for SchemaDialog {
             .into()
         });
         let view = cx.entity().downgrade();
-        let discard = view.clone();
         let [footer] = self.footer(cx);
         dialog("schema-dialog", title, say(common::ACTION_CLOSE_LABEL, cx))
             .size(DialogSize::Xl)
@@ -333,17 +303,7 @@ impl Render for SchemaDialog {
             .on_close(move |window, cx| {
                 view.update(cx, |view, cx| view.close(window, cx)).ok();
             })
-            .on_discard(move |window, cx| {
-                let view = discard.clone();
-                let handle = window.window_handle();
-                ask_discard(window, cx, move |cx| {
-                    handle
-                        .update(cx, |_, window, cx| {
-                            view.update(cx, |view, cx| view.close(window, cx)).ok();
-                        })
-                        .ok();
-                });
-            })
+            .on_discard(discard_and_close(self.host.clone()))
             .body(text(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx)))
             .body(div().flex_1().min_h_0().child(self.editor.clone()))
             .body(mark(

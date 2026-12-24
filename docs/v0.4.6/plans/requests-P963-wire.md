@@ -39,3 +39,10 @@ here. P963 is not complete until it lands.
 - P961-3. `highlight::tests::the_bundled_sql_query_still_has_the_captures_renamed` fails: `@field is gone`
   (`crates/kira-editor/src/highlight.rs:196`), tip `af92e94e2`. All other Rust tests pass except P961-2;
   generated wire code is current.
+
+## P963 packet B
+
+- P963-4. `docs/DEV_ENVIRONMENT.md`: re-record wire values with `KIRA_WIRE_RECORD=write go test -tags server
+  ./apps/kira-space/cmd/wirerecord -run TestRecord` (needs Docker, 6 to 12 minutes).
+- P963-5. `primitives.md` row "recorded wire values": `kira-wire/testdata/recorded`, `apps/kira-space/cmd/wirerecord`.
+- P963-6. Notice: a new bound method or channel needs a recorded value.
