@@ -579,6 +579,7 @@ pub(super) struct CopySource {
 
 struct CopyDialog {
     frame: Frame,
+    command: Entity<TextareaState>,
     source: CopySource,
     /// Dynamic values generated at open, so a re-read never changes the command.
     generated: Vec<String>,
@@ -613,7 +614,7 @@ fn deferred(resolved: &Resolved) -> Vec<String> {
 }
 
 impl CopyDialog {
-    fn new(frame: Frame, source: CopySource, _: &mut Window, _: &mut Context<Self>) -> Self {
+    fn new(frame: Frame, source: CopySource, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut generated = Vec::new();
         let mut record = |name: &str| {
             let value = generate(name)?;
@@ -622,8 +623,10 @@ impl CopyDialog {
         };
         let first = resolve_request(&source.state, &source.values, Some(&mut record));
         let pending = deferred(&first);
+        let command = cx.new(|cx| TextareaState::new(window, cx));
         Self {
             frame,
+            command,
             source,
             generated,
             ids: Vec::new(),
@@ -732,8 +735,13 @@ impl CopyDialog {
 }
 
 impl Render for CopyDialog {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let command = self.command();
+        if self.command.read(cx).value() != command.as_str() {
+            let next = command.clone();
+            self.command
+                .update(cx, |state, cx| state.set_value(next, window, cx));
+        }
         let masked = self.masked();
         let any_shown = masked.len() < self.pending.len();
         let title = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);
@@ -741,16 +749,11 @@ impl Render for CopyDialog {
             .frame
             .dialog("copy-as-curl-dialog", title, cx)
             .size(DialogSize::Lg)
-            .body(mark(
-                "copy-as-curl-command",
-                div()
-                    .id("copy-as-curl-scroll")
-                    .max_h(px(280.0))
-                    .overflow_y_scroll()
-                    .p(px(lengths::S_3))
-                    .bg(colours::BG_CHROME.hsla())
-                    .child(text(command.clone())),
-            ));
+            .body(
+                form_textarea("copy-as-curl-command", &self.command)
+                    .label(t(cx, common::FIELD_COMMAND_LABEL, &[]))
+                    .readonly(true),
+            );
         if !self.pending.is_empty() {
             let strip = if masked.is_empty() {
                 t(cx, studio::API_CURL_REAL_SECRETS_BODY, &[])

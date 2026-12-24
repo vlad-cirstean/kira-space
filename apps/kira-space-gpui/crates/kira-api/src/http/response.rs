@@ -20,6 +20,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
 
+use super::pane::segmented;
 use super::view::HttpView;
 
 pub(super) struct ResponseArea {
@@ -185,34 +186,29 @@ impl HttpView {
             ResponsePane::Headers => "headers",
             _ => "body",
         };
-        let item = |value: &'static str, label: String| ToggleItem {
-            value: value.into(),
-            label: label.into(),
-            icon: None,
-        };
         let view = cx.weak_entity();
-        let panes = toggle_group(
+        let panes = segmented(
+            "http-response-pane-toggle",
             "http-response-pane",
             vec![
-                item("body", t(cx, common::BODY_LABEL, &[])),
-                item("headers", t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[])),
+                ("body", t(cx, common::BODY_LABEL, &[])),
+                ("headers", t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[])),
             ],
-            vec![pane.into()],
-        )
-        .on_change(move |values, window, cx| {
-            let Some(picked) = values.iter().find(|v| v.as_ref() != pane) else {
-                return;
-            };
-            let next = if picked.as_ref() == "headers" {
-                ResponsePane::Headers
-            } else {
-                ResponsePane::Body
-            };
-            view.update(cx, |view, cx| {
-                view.change(window, cx, |state| state.response_pane = next);
-            })
-            .ok();
-        });
+            pane,
+            move |value, window, cx| {
+                let next = if value == "headers" {
+                    ResponsePane::Headers
+                } else {
+                    ResponsePane::Body
+                };
+                view.update(cx, |view, cx| {
+                    view.change(window, cx, |state| state.response_pane = next);
+                })
+                .ok();
+            },
+            window,
+            cx,
+        );
         let mut bar = div()
             .flex()
             .flex_none()

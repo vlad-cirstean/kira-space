@@ -22,7 +22,7 @@ use kira_studio::environments::{BINDING_ACTIVE, BINDING_OFF, active_environment}
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, status_dot,
 };
-use kira_ui::forms::{ToggleItem, search_field, toggle_group};
+use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
@@ -256,7 +256,7 @@ impl HttpView {
         cx.notify();
     }
 
-    fn pane_bar(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn pane_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.state;
         let counted = |label: String, count: String| {
             if count.is_empty() {
@@ -296,20 +296,15 @@ impl HttpView {
                     .map(|r| r.enabled && !r.name.trim().is_empty()),
             ),
         };
-        let item = |value: &'static str, label: String| ToggleItem {
-            value: value.into(),
-            label: label.into(),
-            icon: None,
-        };
         let items = vec![
-            item(
+            (
                 "params",
                 counted(
                     t(cx, studio::HTTP_PANE_PARAMS_LABEL, &[]),
                     named(&mut params.iter().map(|p| !p.name.is_empty())),
                 ),
             ),
-            item(
+            (
                 "headers",
                 counted(
                     t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
@@ -321,8 +316,8 @@ impl HttpView {
                     ),
                 ),
             ),
-            item("body", counted(t(cx, body_label(state), &[]), body)),
-            item(
+            ("body", counted(t(cx, body_label(state), &[]), body)),
+            (
                 "settings",
                 counted(
                     t(cx, common::MODULE_SETTINGS_LABEL, &[]),
@@ -336,16 +331,19 @@ impl HttpView {
         ];
         let shown = pane_value(state.request_pane);
         let view = cx.weak_entity();
-        let toggle = toggle_group("http-request-pane-toggle", items, vec![shown.into()]).on_change(
-            move |values, window, cx| {
-                let Some(picked) = values.iter().find(|v| v.as_ref() != shown).cloned() else {
-                    return;
-                };
+        let toggle = segmented(
+            "http-request-pane-toggle",
+            "http-request-pane",
+            items,
+            shown,
+            move |value, window, cx| {
                 view.update(cx, |view, cx| {
-                    view.change(window, cx, |state| state.request_pane = pane_of(&picked));
+                    view.change(window, cx, |state| state.request_pane = pane_of(value));
                 })
                 .ok();
             },
+            window,
+            cx,
         );
         let button = |id: &'static str, icon: &'static str, label: String, on: bool| {
             action_button(id)
@@ -632,6 +630,8 @@ impl HttpView {
             .id(id)
             .flex_1()
             .min_h_0()
+            .flex()
+            .flex_col()
             .overflow_y_scroll()
             .child(content.clone())
             .into_any_element()
@@ -695,14 +695,16 @@ impl Render for HttpView {
             })
             .ok();
         });
+        // A row measured at its narrowest would otherwise wrap a label letter by letter.
         let mut root = div()
+            .whitespace_nowrap()
             .flex()
             .flex_col()
             .size_full()
             .min_h_0()
             .child(self.head(cx))
             .child(self.send_bar(cx))
-            .child(self.pane_bar(cx))
+            .child(self.pane_bar(window, cx))
             .children(self.error_strip(cx))
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));
@@ -719,4 +721,40 @@ fn body_label(state: &HttpState) -> kira_i18n::message::Message {
         BodyMode::File if state.binary_file.is_some() => studio::HTTP_PANE_BODY_FILE_LABEL,
         _ => common::BODY_LABEL,
     }
+}
+
+/// A segmented switch whose items are `<prefix>-<value>`, under the group mark `group`.
+pub(super) fn segmented(
+    group: &'static str,
+    prefix: &'static str,
+    items: Vec<(&'static str, String)>,
+    selected: &'static str,
+    pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let pick = Rc::new(pick);
+    let buttons: Vec<AnyElement> = items
+        .into_iter()
+        .map(|(value, label)| {
+            let pick = pick.clone();
+            toggle_button(
+                ToggleSpec {
+                    testid: format!("{prefix}-{value}").into(),
+                    label: label.into(),
+                    glyph: None,
+                    pressed: value == selected,
+                    variant: ToggleVariant::default(),
+                    size: ToggleSize::default(),
+                    on_press: Some(Rc::new(move |window: &mut Window, cx: &mut App| {
+                        pick(value, window, cx);
+                    })),
+                },
+                window,
+                cx,
+            )
+            .into_any_element()
+        })
+        .collect();
+    mark(group, div().flex().items_center().children(buttons)).into_any_element()
 }
