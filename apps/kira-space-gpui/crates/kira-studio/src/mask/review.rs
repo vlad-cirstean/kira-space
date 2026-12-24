@@ -1,16 +1,16 @@
 //! New columns: the live columns that no rule masks and nobody allowed, which the MCP agent does
 //! not get. The reviewed list is the connection file's `mask_review.columns`, in the order written.
 
+use kira_core::behaviour::query::Needle;
 use std::collections::{HashMap, HashSet};
 
 use kira_wire::maskreview::ListedColumn;
 
+use crate::connections::mcp::is_sql;
+
 /// Kinds with fixed columns to review.
 pub fn applies(kind: &str) -> bool {
-    matches!(
-        kind,
-        "postgres" | "mysql" | "mariadb" | "clickhouse" | "sqlite"
-    )
+    is_sql(kind)
 }
 
 /// A rule of the connection file, as far as review reads it.
@@ -84,10 +84,10 @@ pub fn effective_filter(choice: Option<Filter>, waiting: usize) -> Filter {
 }
 
 pub fn shown<'a>(rows: &[Row<'a>], filter: Filter, search: &str) -> Vec<Row<'a>> {
-    let needle = search.trim().to_lowercase();
+    let needle = Needle::new(search);
     rows.iter()
         .filter(|r| filter == Filter::All || r.state == State::Pending)
-        .filter(|r| r.column.r#ref.to_lowercase().contains(&needle))
+        .filter(|r| needle.matches(&r.column.r#ref))
         .copied()
         .collect()
 }

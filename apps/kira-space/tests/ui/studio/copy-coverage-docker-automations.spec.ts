@@ -55,13 +55,14 @@ const NETWORKS = [
 ];
 
 const DOCKER_DATA = [
-  /solo|old-job|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
+  /solo|old-job|kira-flow-edit|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
   /^(Up|Exited)\b|^(Debian|linux|amd64|local|default)$/,
   /^(running|exited|paused|restarting|created|dead|no|always|on-failure|unless-stopped|tcp|udp|sctp|volume|bind)$/,
   /^workdir\b/,
   /^\s*[\d.,]+\s*(B|KB|MB|GB|kB|%|ms|s)?\s*$/,
   /\b\d+(\.\d+)?\s?(B|KB|MB|GB|kB)\b/,
   /\bago\b|\bUTC\b|\d{4}-\d{2}-\d{2}/,
+  /^\{"Id"|^(c-old|sh)$|^\d+ · local$|^[A-Z][a-z]{2} \d{1,2}, \d{4},/,
 ];
 
 async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]): Promise<UiPage> {

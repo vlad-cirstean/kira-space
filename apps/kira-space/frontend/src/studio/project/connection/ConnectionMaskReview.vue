@@ -257,7 +257,7 @@ const STATE_VARIANT = { masked: 'ok', reviewed: 'default', pending: 'warn' } as 
                 :style="{ transform: `translateY(${item.start}px)` }"
                 data-testid="connection-privacy-review-row"
                 :data-ref="rows[item.index]?.column.ref"
-                :data-state="rows[item.index]?.state"
+                :data-review-state="rows[item.index]?.state"
               >
                 <span class="flex-1 min-w-0 font-data">
                   <TruncatedText :text="rows[item.index]?.column.ref ?? ''" />

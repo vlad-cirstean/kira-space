@@ -104,6 +104,18 @@ impl PackedStream {
         true
     }
 
+    /// The store, when a snapshot still shares it, so the next page would copy it whole.
+    pub fn shared_store(&self) -> Option<Arc<CommitStore>> {
+        (self.staging.is_none() && Arc::strong_count(&self.store) > 1).then(|| self.store.clone())
+    }
+
+    /// Takes `copy` in place of `of`, so the next page appends to it.
+    pub fn adopt(&mut self, of: &Arc<CommitStore>, copy: Arc<CommitStore>) {
+        if Arc::ptr_eq(&self.store, of) {
+            self.store = copy;
+        }
+    }
+
     pub fn reset(&mut self) {
         self.corruptions = 0;
         self.staging = None;

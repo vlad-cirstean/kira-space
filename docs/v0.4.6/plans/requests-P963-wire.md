@@ -14,3 +14,25 @@ Generator step C1 makes always-sent fields required. No compile break expected; 
 decode at test run (`kira-core`, `kira-data`, `kira-query`, `kira-git-state`, `kira-studio`, `kira-git` tests, GPUI
 specs with partial mocks). Kept on local branch `wire/P963-required`, unpushed. Failing test list and patch follow
 here. P963 is not complete until it lands.
+
+## P967 (plan `P967.md`)
+
+- P967-1. `kira-app`: take the version from build env `KIRA_APP_VERSION`. It sends 0.0.0 today.
+- P967-2. `kira-app`: show start failures in the UI, not only on stderr.
+- P967-3. Grant `internal/appupdate` (packet A, updater waits for the shell).
+- P967-4. Grant `go.mod`, `go.sum` (packet B, DMG library).
+- P967-5. `primitives.md` row "App package".
+- P967-6. P964: opening a file while the app is closed now reaches the Rust shell.
+
+## P961 closing check
+
+- P961-1. Rule `spec-lock` (N28) fails `lint:rules` in `check:phase`: no reason rows for
+  `apps/kira-space-gpui/crates/kira-testhost/src/tree.rs`, `crates/kira-ui/src/mark/{record,text}.rs`,
+  `packages/workbench/src/testing/ui/driver/{host,selectors}.ts` (changed since `bca85ca9`, not only P961). Writer of
+  each change runs `specLock.ts --row <stream> <reason>`.
+
+## P963 packet A
+
+- P963-3. `primitives.md` row "strict request decode", owner `internal/jsonx` (`Strict`, `KeyChecker`, `Reason`), no guard family.
+- P961-2. `cargo test -p kira-gallery --lib` `coverage::every_public_widget_has_a_gallery_entry` fails: no gallery
+  entry for `tree::matched_text`, `tree::row_shell` (`crates/kira-gallery/src/coverage.rs:113`).

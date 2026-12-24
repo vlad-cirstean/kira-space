@@ -1,26 +1,25 @@
 //! One row of the project tree.
 
 use gpui::{
-    AnyElement, App, HighlightStyle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
-    Window, div, px,
+    AnyElement, App, AppContext as _, Div, DragMoveEvent, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::tree::TreeRow;
-use kira_ui::controls::{SpinnerIcon, Tone, spinner, status_dot};
+use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::tree::{RowShell, matched_text, row_shell};
 
+use crate::drag::{DraggedConnection, DropAt};
 use crate::engines::by_kind;
 use crate::panel::ProjectPanel;
-
-/// Row indent: depth 0 lines up with the panel header.
-const INDENT: f32 = 14.0;
-const INDENT_BASE: f32 = 6.0;
 
 /// What the connection a row sits under adds to it.
 #[derive(Clone, Default)]
@@ -31,6 +30,12 @@ pub(crate) struct Under {
     pub(crate) status: String,
     /// The error of a failed connect, else the server version.
     pub(crate) status_detail: Option<String>,
+    /// The connection's file has an error; the row keeps its last valid name and colour.
+    pub(crate) unreadable: bool,
+    /// The row can be picked up to reorder.
+    pub(crate) draggable: bool,
+    /// The drop line of a drag over this row: after it, else before.
+    pub(crate) drop_after: Option<bool>,
 }
 
 fn node_icon(row: &TreeRow) -> &'static str {
@@ -133,87 +138,32 @@ fn column_type_icon(data_type: &str) -> &'static str {
     }
 }
 
-/// The plural name of a folder's kind. `function` folders hold procedures too on MariaDB and MySQL.
+/// The plural name of a kind. `function` holds procedures too on MariaDB and MySQL.
 pub(crate) fn group_label(kind: &str, engine: &str, cx: &App) -> String {
     let message = match kind {
+        "connection" => common::MODULE_CONNECTIONS_LABEL,
+        "database" => studio::PROJECT_GROUP_DATABASE_LABEL,
+        "schema" => studio::PROJECT_GROUP_SCHEMA_LABEL,
+        "table" => studio::PROJECT_GROUP_TABLE_LABEL,
         "view" => studio::PROJECT_GROUP_VIEW_LABEL,
         "matview" => studio::PROJECT_GROUP_MATVIEW_LABEL,
         "sequence" => studio::PROJECT_GROUP_SEQUENCE_LABEL,
         "function" if matches!(engine, "mariadb" | "mysql") => studio::PROJECT_GROUP_ROUTINE_LABEL,
         "function" => studio::PROJECT_GROUP_FUNCTION_LABEL,
-        _ => studio::PROJECT_GROUP_CONSUMER_GROUP_LABEL,
+        "column" => studio::COMMON_COLUMNS_LABEL,
+        "collection" => studio::API_COLLECTIONS_TITLE,
+        "namespace" => studio::PROJECT_GROUP_NAMESPACE_LABEL,
+        "key" => studio::BROWSE_LIST_ARIA,
+        "topic" => studio::PROJECT_GROUP_TOPIC_LABEL,
+        "partition" => studio::PROJECT_GROUP_PARTITION_LABEL,
+        "consumerGroup" => studio::PROJECT_GROUP_CONSUMER_GROUP_LABEL,
+        "queue" => studio::PROJECT_GROUP_QUEUE_LABEL,
+        "bucket" => studio::PROJECT_GROUP_BUCKET_LABEL,
+        "prefix" => studio::PROJECT_GROUP_PREFIX_LABEL,
+        "object" => studio::PROJECT_FILTERS_DIALOG_OBJECTS_HEADING_LABEL,
+        _ => return kind.to_owned(),
     };
     t(cx, message, &[])
-}
-
-/// The label's matched substrings, marked. `query` is lower-cased.
-fn label(name: &str, query: &str) -> impl IntoElement {
-    let lower = name.to_lowercase();
-    let style = HighlightStyle {
-        background_color: Some(colours::SELECT.hsla()),
-        ..HighlightStyle::default()
-    };
-    // Lower-casing may change byte lengths; then nothing is marked rather than the wrong bytes.
-    let ranges: Vec<_> = if query.is_empty() || lower.len() != name.len() {
-        Vec::new()
-    } else {
-        lower
-            .match_indices(query)
-            .map(|(at, hit)| at..at + hit.len())
-            .filter(|r| name.is_char_boundary(r.start) && name.is_char_boundary(r.end))
-            .map(|r| (r, style))
-            .collect()
-    };
-    text(SharedString::from(name.to_owned())).highlights(ranges)
-}
-
-fn twisty(row: &TreeRow, panel: &WeakEntity<ProjectPanel>, cx: &App) -> AnyElement {
-    // A leaf keeps the column, so names stay aligned.
-    if !row.has_children {
-        return div().flex_none().size(px(14.0)).into_any_element();
-    }
-    let (panel, key, expanded) = (panel.clone(), row.key.clone(), row.expanded);
-    let glyph = if row.loading {
-        mark(
-            "tree-row-spinner",
-            div().child(spinner(13.0, SpinnerIcon::Loading, None)),
-        )
-        .into_any_element()
-    } else {
-        icon(if expanded {
-            "chevron-down"
-        } else {
-            "chevron-right"
-        })
-        .size(13.0)
-        .into_any_element()
-    };
-    let name = if expanded {
-        common::ACTION_COLLAPSE_LABEL
-    } else {
-        common::ACTION_EXPAND_LABEL
-    };
-    mark(
-        "tree-twisty",
-        div()
-            .id(SharedString::from(format!("twisty:{key}")))
-            .role(Role::Button)
-            .aria_label(t(cx, name, &[]))
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(14.0))
-            .text_color(colours::FG_MUTED.hsla())
-            .on_click(move |_, window: &mut Window, cx: &mut App| {
-                cx.stop_propagation();
-                panel
-                    .update(cx, |panel, cx| panel.toggle(&key, window, cx))
-                    .ok();
-            })
-            .child(glyph),
-    )
-    .into_any_element()
 }
 
 fn status(under: &Under) -> AnyElement {
@@ -283,6 +233,62 @@ fn meta(value: &str) -> gpui::Div {
         .child(text(value.to_owned()))
 }
 
+/// Every row watches the drag, so a child row takes the line away; only a connection shows one.
+fn drag_target(
+    mut el: Stateful<Div>,
+    row: &TreeRow,
+    name: &str,
+    draggable: bool,
+    panel: &WeakEntity<ProjectPanel>,
+) -> Stateful<Div> {
+    let target = (row.kind == "connection").then(|| row.connection_id.clone());
+    if draggable && let Some(id) = &target {
+        let dragged = DraggedConnection {
+            id: id.clone(),
+            name: SharedString::from(name.to_owned()),
+        };
+        el = el.on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
+    }
+    let (watch, dropped) = (panel.clone(), panel.clone());
+    el.on_drag_move(move |event: &DragMoveEvent<DraggedConnection>, _, cx| {
+        let (bounds, at) = (event.bounds, event.event.position);
+        if !bounds.contains(&at) {
+            if let Some(id) = &target {
+                watch.update(cx, |panel, cx| panel.leave(id, cx)).ok();
+            }
+            return;
+        }
+        let dragged = event.drag(cx).id.clone();
+        let drop = target
+            .clone()
+            .filter(|id| *id != dragged)
+            .map(|connection_id| DropAt {
+                connection_id,
+                after: at.y > bounds.center().y,
+            });
+        watch.update(cx, |panel, cx| panel.hover(drop, cx)).ok();
+    })
+    .on_drop(move |dragged: &DraggedConnection, _, cx| {
+        let id = dragged.id.clone();
+        dropped.update(cx, |panel, cx| panel.reorder(&id, cx)).ok();
+    })
+}
+
+fn problem(cx: &App) -> impl IntoElement {
+    let why = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+    mark(
+        "tree-connection-problem",
+        div()
+            .id("tree-connection-problem")
+            .flex()
+            .flex_none()
+            .text_color(colours::ERROR.hsla())
+            .tooltip(tooltip(why.clone(), None))
+            .child(icon("error").size(13.0))
+            .child(sr_only(why)),
+    )
+}
+
 pub(crate) fn render(
     row: &TreeRow,
     under: &Under,
@@ -297,34 +303,37 @@ pub(crate) fn render(
         None => row.name.clone(),
     };
     let band = hue::band(&under.colour);
-    let mut el = div()
-        .id(SharedString::from(format!("row:{}", row.key)))
-        .role(Role::TreeItem)
-        .aria_level(row.depth + 1)
-        .aria_selected(selected)
-        .aria_label(SharedString::from(name.clone()))
-        .relative()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_1))
-        .size_full()
-        .pl(px(INDENT_BASE + INDENT * row.depth as f32))
-        .pr(px(INDENT_BASE))
-        .whitespace_nowrap()
-        .overflow_hidden();
-    if row.has_children {
-        el = el.aria_expanded(row.expanded);
-    }
-    el = match band {
-        Some((_, hover)) if selected => el
-            .bg(hover.hsla())
-            .border_1()
-            .border_color(colours::FG.hsla()),
-        Some((rest, hover)) => el.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
-        None if selected => el.bg(colours::SELECT.hsla()),
-        None => el.hover(|el| el.bg(colours::BG_INPUT.hsla())),
+    let shell = RowShell {
+        key: row.key.clone().into(),
+        label: name.clone().into(),
+        depth: row.depth,
+        has_children: row.has_children,
+        expanded: row.expanded,
+        loading: row.loading,
+        selected,
+        band,
     };
-    el = el.child(twisty(row, panel, cx));
+    let twisty = if row.expanded {
+        common::ACTION_COLLAPSE_LABEL
+    } else {
+        common::ACTION_EXPAND_LABEL
+    };
+    let (weak, key) = (panel.clone(), row.key.clone());
+    let mut el = row_shell(&shell, t(cx, twisty, &[]), move |window, cx| {
+        weak.update(cx, |panel, cx| panel.toggle(&key, window, cx))
+            .ok();
+    });
+    el = drag_target(el, row, &name, under.draggable, panel);
+    if let Some(after) = under.drop_after {
+        let line = div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .h(px(2.0))
+            .bg(colours::ACCENT.hsla());
+        let line = if after { line.bottom_0() } else { line.top_0() };
+        el = el.child(mark("tree-drop-indicator", line));
+    }
     if connection {
         el = el.child(status(under));
         if let Some(engine) = by_kind(&under.engine) {
@@ -352,8 +361,11 @@ pub(crate) fn render(
             .flex_none()
             .max_w_full()
             .truncate()
-            .child(label(&name, query)),
+            .child(matched_text(&name, query)),
     ));
+    if connection && under.unreadable {
+        el = el.child(problem(cx));
+    }
     if !row.badges.is_empty() {
         el = el.child(
             div()

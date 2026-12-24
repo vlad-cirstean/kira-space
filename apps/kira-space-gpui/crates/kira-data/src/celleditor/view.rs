@@ -11,16 +11,25 @@ use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::beautify::{self, Mode};
 use kira_studio::celleditor::{self as cells, CellFormat, FORMAT_GROUPS, Generator, Note};
+use kira_studio::path;
 use kira_ui::controls::{
-    ActionButton, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
+    ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::panel::{FindLabels, FindOption, find_bar};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
+use std::rc::Rc;
 
 use super::{CellPanel, PanelEvent, ReadOnly};
 use crate::view::{say, say_with, type_text};
+
+/// The loaded value against the document.
+pub(super) struct Sides {
+    before: SharedString,
+    after: SharedString,
+    language: EditorLanguage,
+}
 
 /// The largest value a page carries whole.
 const CELL_CAP: f64 = 64.0 * 1024.0;
@@ -102,7 +111,7 @@ fn button(
 }
 
 impl CellPanel {
-    fn status(&self, format: CellFormat, cx: &App) -> String {
+    fn status(&self, cx: &App) -> String {
         let Some(cell) = &self.cell else {
             return String::new();
         };
@@ -110,7 +119,7 @@ impl CellPanel {
             return say(studio::COMMON_NULL_VALUE_LABEL, cx).to_string();
         }
         let mut parts = vec![bytes(self.buffer.doc.len() as f64)];
-        parts.extend(cells::describe_value(format, &self.buffer.doc).map(|n| note(&n, cx)));
+        parts.extend(self.derived.description.as_ref().map(|n| note(n, cx)));
         if cell.truncated {
             let size = [("size", Arg::from(bytes(CELL_CAP)))];
             parts.push(say_with(
@@ -125,11 +134,10 @@ impl CellPanel {
 
     fn formats_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let picked = self.picked(cx);
-        let detected = self.guess().map(|g| note(&g.reason, cx));
+        let detected = self.derived.guess.as_ref().map(|g| note(&g.reason, cx));
         let panel = cx.entity().downgrade();
         let option = |id: String, label: SharedString, hint, format: Option<CellFormat>| {
             let panel = panel.clone();
-            let handle = window.window_handle();
             let value = format.map(|f| SharedString::from(f.id()));
             RadioRow::Option(Box::new(RadioOption {
                 entry: Entry {
@@ -143,18 +151,13 @@ impl CellPanel {
                 run: std::rc::Rc::new(move |cx: &mut App| {
                     let panel = panel.clone();
                     cx.defer(move |cx| {
-                        handle
-                            .update(cx, |_, window, cx| {
-                                panel
-                                    .update(cx, |panel, cx| panel.pick(format, window, cx))
-                                    .ok();
-                            })
-                            .ok();
+                        panel.update(cx, |panel, cx| panel.pick(format, cx)).ok();
                     });
                 }),
             }))
         };
-        let shown = self.guess().map_or(CellFormat::Text, |g| g.format);
+        let guess = self.derived.guess.as_ref();
+        let shown = guess.map_or(CellFormat::Text, |g| g.format);
         let auto = auto_label(shown, cx);
         let mut rows = vec![option(
             "format-auto".into(),
@@ -204,7 +207,9 @@ impl CellPanel {
                 "target",
                 Arg::from(format!(
                     "{}.{}",
-                    cell.path.rsplit(['/', '.']).next().unwrap_or_default(),
+                    path::tail(&cell.path)
+                        .map(|(_, name)| name)
+                        .unwrap_or_default(),
                     cell.name
                 )),
             ),
@@ -235,29 +240,31 @@ impl CellPanel {
                 cell.value.is_none(),
                 "cell-editor-badge-null",
                 studio::COMMON_NULL_VALUE_LABEL,
+                BadgeVariant::Info,
             ),
             (
                 cell.value.as_deref() == Some(""),
                 "cell-editor-badge-empty",
                 studio::CELL_EDITOR_EMPTY_STATUS,
+                BadgeVariant::Info,
             ),
             (
                 cell.truncated,
                 "cell-editor-badge-truncated",
                 studio::COMMON_TRUNCATED_STATUS,
+                BadgeVariant::Warn,
             ),
         ];
-        for (_, testid, label) in flags.into_iter().filter(|(on, ..)| *on) {
-            bar = bar.child(badge(testid).label(say(label, cx)));
+        for (_, testid, label, tone) in flags.into_iter().filter(|(on, ..)| *on) {
+            bar = bar.child(badge(testid).variant(tone).label(say(label, cx)));
         }
-        bar = bar.child(mark("cell-editor-status", text(self.status(format, cx))));
-        if let Some(problem) = self.problem(format) {
-            bar = bar.child(mark(
-                "cell-editor-invalid",
-                div()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(note(&problem.note, cx))),
-            ));
+        let capped = |pill: Badge| div().max_w(px(224.0)).min_w_0().child(pill.truncate(true));
+        bar = bar.child(capped(badge("cell-editor-status").label(self.status(cx))));
+        if let Some(problem) = &self.derived.problem {
+            let pill = badge("cell-editor-invalid")
+                .variant(BadgeVariant::Error)
+                .label(note(&problem.note, cx));
+            bar = bar.child(capped(pill));
         }
         let picker = action_button("cell-editor-format")
             .label(self.picker_label(format, cx))
@@ -273,9 +280,6 @@ impl CellPanel {
                 }
             });
         bar = bar.child(picker);
-        if !self.viewer {
-            bar = bar.child(self.edit_actions(format, &panel, cx));
-        }
         let available = self.diff_available();
         let mut right = div().flex().flex_1().justify_end().items_center().gap_1();
         if let Some(reason) = self.read_only() {
@@ -316,7 +320,10 @@ impl CellPanel {
         )
         .pressed(self.diff_open)
         .disabled(!available);
-        bar.child(diff).child(right).into_any_element()
+        if !self.viewer {
+            bar = bar.child(self.edit_actions(format, &panel, cx)).child(diff);
+        }
+        bar.child(right).into_any_element()
     }
 
     fn edit_actions(
@@ -416,9 +423,8 @@ impl CellPanel {
         }
     }
 
-    /// The loaded value against the document, both indented when every side that has a value
-    /// parses.
-    fn sides(&self) -> (String, String, EditorLanguage) {
+    /// Both sides indented when every side that has a value parses.
+    pub(super) fn sides(&self) -> Sides {
         let before = self.base().flatten().cloned();
         let after = self.buffer.doc.clone();
         let format = cells::detect(&cells::DetectInput {
@@ -427,43 +433,41 @@ impl CellPanel {
             column: "",
         })
         .first()
-        .map(|g| g.format);
+        .map_or(CellFormat::Text, |g| g.format);
         let indent: Option<fn(&str) -> Option<String>> = match format {
-            Some(CellFormat::Json) => Some(beautify::indent_json),
-            Some(CellFormat::Xml) => {
+            CellFormat::Json => Some(beautify::indent_json),
+            CellFormat::Xml => {
                 Some(|s| cells::beautify_for(CellFormat::Xml, s, Mode::Indented)?.ok())
             }
             _ => None,
         };
-        let language = match format {
-            Some(CellFormat::Json) => EditorLanguage::Json,
-            _ => EditorLanguage::Text,
-        };
-        if let Some(indent) = indent {
-            let pretty_before = before.as_deref().map_or(Some(String::new()), indent);
-            if let (Some(before), Some(after)) = (pretty_before, indent(&after)) {
-                return (before, after, language);
-            }
+        let pretty = indent.and_then(|indent| {
+            let before = before.as_deref().map_or(Some(String::new()), indent)?;
+            Some((before, indent(&after)?))
+        });
+        let (before, after) = pretty.unwrap_or_else(|| (before.unwrap_or_default(), after));
+        Sides {
+            before: before.into(),
+            after: after.into(),
+            language: super::language_of(format),
         }
-        (before.unwrap_or_default(), after, language)
     }
 
-    fn diff_pane(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let (before, after, language) = self.sides();
+    fn diff_pane(&mut self, sides: Rc<Sides>, cx: &mut Context<Self>) -> AnyElement {
         let kept = self
             .diff
             .as_ref()
-            .filter(|(b, a, _)| *b == before && *a == after)
-            .map(|(.., view)| view.clone());
+            .filter(|(shown, _)| Rc::ptr_eq(shown, &sides))
+            .map(|(_, view)| view.clone());
         let view: Entity<DiffView> = kept.unwrap_or_else(|| {
-            let (b, a) = (before.clone(), after.clone());
-            let view = cx.new(|cx| DiffView::new(b, a, language, cx));
-            self.diff = Some((before.clone(), after.clone(), view.clone()));
+            let (before, after) = (sides.before.to_string(), sides.after.to_string());
+            let view = cx.new(|cx| DiffView::new(before, after, sides.language, cx));
+            self.diff = Some((sides.clone(), view.clone()));
             view
         });
         let diff = mark("cell-editor-diff", div().flex_1().min_h_0().child(view))
-            .data("kira-diff-original-text", before)
-            .data("kira-diff-modified-text", after);
+            .data("kira-diff-original-text", sides.before.clone())
+            .data("kira-diff-modified-text", sides.after.clone());
         mark(
             "cell-editor-diff-pane",
             div().flex_1().min_h_0().child(diff),
@@ -472,8 +476,8 @@ impl CellPanel {
     }
 
     fn panes(&mut self, format: CellFormat, cx: &mut Context<Self>) -> AnyElement {
-        if self.diff_open && self.diff_available() {
-            return self.diff_pane(cx);
+        if let Some(sides) = self.derived.sides.clone().filter(|_| self.diff_available()) {
+            return self.diff_pane(sides, cx);
         }
         let decoded = format.is_encoded() && !format.is_timestamp();
         let encoded = div().flex_1().min_h_0().child(self.editor.clone());
@@ -497,7 +501,7 @@ impl CellPanel {
         let heading = |label: SharedString| div().flex_none().px_2().child(text(label));
         if decoded {
             body = body.child(heading(say(studio::CELL_EDITOR_DECODED_LABEL, cx)));
-            let pane = if cells::decode_to_text(format, &self.buffer.doc).is_some() {
+            let pane = if self.derived.decodes {
                 mark(
                     "cell-editor-decoded",
                     div().flex_1().min_h_0().child(self.decoded.clone()),
@@ -624,7 +628,7 @@ impl Render for CellPanel {
         if self.time.picker.is_some() {
             self.sync_clock(window, cx);
         }
-        let guess = self.guess().map_or("", |g| g.format.id());
+        let guess = self.derived.guess.as_ref().map_or("", |g| g.format.id());
         let formatted = match &self.buffer.formatted {
             Some((Mode::Indented, out)) if *out == self.buffer.doc => "indented",
             Some((Mode::Compact, out)) if *out == self.buffer.doc => "compact",
@@ -661,7 +665,7 @@ impl Render for CellPanel {
             .data("detected", guess)
             .data("formatted", formatted)
             .flag("dirty", self.dirty())
-            .flag("invalid", self.problem(format).is_some());
+            .flag("invalid", self.derived.problem.is_some());
         if self.viewer {
             panel = panel.flag("read-only", true);
         }
@@ -691,7 +695,12 @@ impl CellPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.find.is_none() && self.editable() {
+        // An open picker or find bar takes the key first, and keeps the edit.
+        let overlay = self.find.is_some()
+            || self.time.picker.is_some()
+            || self.editor.read(cx).is_find_open()
+            || self.decoded.read(cx).is_find_open();
+        if !overlay && self.editable() {
             self.revert(window, cx);
             cx.stop_propagation();
         }

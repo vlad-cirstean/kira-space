@@ -3,6 +3,7 @@ package model
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
 // PageCursor is a discriminated union like SortSpec (queries.go): the struct holds all arms'
@@ -66,4 +67,29 @@ func (c *PageCursor) UnmarshalJSON(data []byte) error {
 	default:
 		return fmt.Errorf("model: PageCursor: unknown mode %q", probe.Mode)
 	}
+}
+
+// CheckKeys refuses a key the cursor's mode does not have (jsonx.KeyChecker).
+func (PageCursor) CheckKeys(data json.RawMessage) error {
+	return checkArmKeys(data, "mode", map[string][]string{
+		"offset": {"offset"}, "after": {"token"}, "before": {"token"},
+	})
+}
+
+// checkArmKeys refuses a union object holding a key that is neither tag nor one of its arm's.
+func checkArmKeys(data json.RawMessage, tag string, arms map[string][]string) error {
+	var object map[string]json.RawMessage
+	if err := json.Unmarshal(data, &object); err != nil {
+		return err
+	}
+	var arm string
+	if err := json.Unmarshal(object[tag], &arm); err != nil {
+		return fmt.Errorf("model: missing %s", tag)
+	}
+	for key := range object {
+		if key != tag && !slices.Contains(arms[arm], key) {
+			return fmt.Errorf("json: unknown field %q", key)
+		}
+	}
+	return nil
 }

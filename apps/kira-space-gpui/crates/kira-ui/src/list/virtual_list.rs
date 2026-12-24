@@ -546,6 +546,10 @@ struct KeyContext {
 
 impl KeyContext {
     fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
+        // A control inside a row keeps its own keys: a rename input takes letters, Space, Enter.
+        if !self.state.read(cx).focus.is_focused(window) {
+            return;
+        }
         let stroke = &event.keystroke;
         let mods = &stroke.modifiers;
         let (key, rows) = (stroke.key.as_str(), &self.rows);

@@ -113,3 +113,76 @@ At 218515fce. `kira_ui`.
 Answers (O): the tree row is added. Sticky rows: `virtual_list(..).sticky(kira_ui::list::STICKY_MAX_ROWS, render_pinned)`; `render_pinned(index, window, cx)`
 draws one band row (opaque, own test id and clicks); `reveal`, `set_active` and keys leave room for the band. `lint:dup` is green again (owner clones
 removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the baseline).
+
+## Helper slice D1, served by O
+
+- D1-6, D1-2, D1-7: built. `kira_ui::tree::{RowShell, row_shell, matched_text}`,
+  `kira_core::view::tree_panel::{TreePanel, tree_scope, SearchField, header_button}`,
+  `Entry::new`, `MenuItem::action(entry, shortcut, danger, run)` (`MenuItem::item` keeps its two
+  arguments), `Question::delete`. Differences from the findings' signatures: `tree_scope` takes `&V`
+  for the list handle; `row_shell` takes the twisty's label and `RowShell::band`; `matched_text`
+  returns `kira_ui::Text`; `SearchField::new` takes the field getter and the apply step.
+- `tree_scope` wraps the list only. Keys and menus of the search field and strips stay outside it.
+- D1-1: fixed. `virtual_list` takes keys only while its own handle holds the focus; `panel_search`
+  and `tree_scope` leave keys to any focused text input.
+- `mark_highlights`: a range mark now reads the range's text (GPUI driver `selectors.ts` changed).
+- `lint:dup` was red after C1 landed beside the seam, so O moved `kira-connect` `row.rs` (row shell,
+  twisty, highlight) and `panel.rs` (`tree_panel::row_height`) onto it; rebase the C1 branch over
+  that. Owner C: `panel.rs` `tree()`, search field, header buttons and `menu.rs` `entry`/`item`
+  still are its own; move them onto the seam.
+- Sticky band: built, see "Stream B, B1" answers.
+
+## Stream A: answers to slice C1 requests
+
+- `Tree::set_visibility(connection_id, TreeVisibility, cx)`: done; the filters push goes through it too.
+- `is_leaf(node, key_browser)`: `kira_studio::tree::is_leaf`.
+- `is_space`: `kira_studio::sql::is_space`, the web's `\s`. `beautify/xml.rs` keeps its own byte set: it matches the web's XML rule, which is narrower.
+- Set as default: `kira_studio::console_defaults::{set, get}`; open a console at `console_path(connection_id, path, cx)`.
+- `count-rows`, `count-documents`: open the tab, then `kira_studio::tab_requests::request(tab_id, TabRequest::Count, cx)`. The data view takes it; the documents view does with A3.
+- `saved-filters`: `Tree::load_saved_queries(connection_id, path, cx)` before the menu opens, `Tree::saved_queries(connection_id, path)` for its rows; a pick opens the data tab and requests `TabRequest::Apply { filter, sort }` from the entry's `FilterBody`. Touching the entry's use time (`QUERIES_SERVICE_TOUCH`) stays with the caller.
+- S3 bucket upload menu item: open, comes with A4, which builds the upload dialog.
+
+## Helper slices C1 and F1, served by O
+
+- C1 `FormCheckbox`: done, the mark has `data-slot="checkbox"`.
+- C1 sticky tree rows: built. `virtual_list(..).sticky(kira_ui::list::STICKY_MAX_ROWS, render)`; the
+  host's `render(index, ..)` marks the row `tree-sticky-row` with `data-path` and `data-depth`.
+  `kira-connect` has to call it (owner C).
+- C1 `config_form.rs` and the config-file dialog draft logic: not on the chapter tip, only on the
+  held C1 branch. O moves them to `kira-core` as soon as C1 is merged.
+- F1 restore dialog: done. `kira_core::restore::{restore_dialog, RestoreDialog, Sheet, Picks,
+  Confirmed}`, the web `RestoreDialog.vue` contract.
+- F1 activate-only callback: already there. With `on_move` set, `on_select` runs on click, Space and
+  Enter (Enter goes to `on_open` when set), never on arrows.
+- F1 `log_lines`: done, filter matches are `text-mark` marks. `Text::mark_ranges` marks chosen ranges.
+
+## Stream B, B2 part 1
+
+- To A (`kira-editor`): put the `editor-blame` mark on the painted annotation (the file view adds a hidden one now); a host entry
+  in the context menu, for "Open blame commit in graph" (Shift+F10 only now); a public `open_find`; Go, TypeScript and the other web languages in `EditorLanguage`.
+- To O: the opened-files window content blocks the `opened-*` specs and most `repo-file-*` ones. `primitives.md` row "File view
+  (GPUI)", owner `kira-review` (`FileView`, `FileIo`, `LineBlame`).
+
+- C1 `expectHighlighted`: done. The editor's line probe carries the highlighter's colours per line,
+  and the helper reads them without a browser. It checks the language and theme, not painted pixels
+  (the library exposes none). No spec calling it reaches its screen yet, so it has not run in one.
+
+## Lane A rows, served by O
+
+`primitives.md` has rows for `kira_studio::celleditor`, `kira-data` `CellPanel`/`dock`,
+`console_defaults` and `tab_requests`.
+
+## Stream B, where lane B stands (wrapped up on the token limit)
+
+- Done: B1; AB-8 to AB-18; B2 file view, blame, diff and multi-diff tabs, `git-start`.
+- Left in B2: nothing to build in `kira-git` or `kira-review` except what waits on others below. B3, B4, B5 not started.
+- To A (`kira-editor` `DiffView`): `diff-original` and `diff-modified` marks with editor lines, a cursor (blame and Go to file at
+  the line), inline and side-by-side modes, next and previous change, a whole-line removed tint on `Editor` for a deleted file.
+  Until then diffs have no blame, layout toggle or change steps.
+- To the ADE slice: a way to open the repositories view; `git-start-import` only switches to the ADE module now.
+- `repo-workspace` specs (B4) that fail on an unmocked `RepoOpen`: the GPUI repository list reads each branch and the driver
+  rejects the unmocked call.
+- Open: `lint:rules` fails on the chapter tip for spec-lock rows of `kira-testhost`, `kira-ui` and workbench driver files; no
+  stream B file.
+- Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
+  (working branch) diff rereads, on window focus.

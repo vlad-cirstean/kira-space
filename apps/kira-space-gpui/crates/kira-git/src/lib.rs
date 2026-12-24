@@ -7,11 +7,14 @@ mod badges;
 mod chrome;
 mod columns;
 mod detail_pane;
+mod diff_tab;
+mod file_tab;
 mod list;
 mod refs_popover;
 mod repo_list;
 mod repo_settings;
 mod search_box;
+mod start;
 mod view;
 
 use std::collections::HashMap;
@@ -21,7 +24,7 @@ use gpui::{AnyView, App, AppContext as _, Global, Window, WindowId};
 use kira_core::commands::Registration;
 use kira_core::log;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
-use kira_core::tabs::kinds::REPO_GRAPH;
+use kira_core::tabs::kinds::{LOCAL_FILE, REPO_DIFF, REPO_FILE, REPO_GRAPH, REPO_MULTI_DIFF};
 use kira_core::workspace::RepoRelease;
 use kira_git_state::client::GitWindow;
 use kira_git_state::session::{SessionRelease, forget_window};
@@ -81,6 +84,16 @@ impl Slice for GitSlice {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
+        if tab.kind == REPO_FILE || tab.kind == LOCAL_FILE {
+            hold_window(&win.key, window, cx);
+            let tabs = win.stores.tabs.clone();
+            return file_tab::FileTab::new(tab, &win.key, tabs, window, cx).map(Into::into);
+        }
+        if tab.kind == REPO_DIFF || tab.kind == REPO_MULTI_DIFF {
+            hold_window(&win.key, window, cx);
+            let tabs = win.stores.tabs.clone();
+            return diff_tab::view(tab, &win.key, tabs, window, cx);
+        }
         if tab.kind != REPO_GRAPH {
             return None;
         }
@@ -96,6 +109,9 @@ impl Slice for GitSlice {
             hold_window(&win.key, window, cx);
             cx.new(|cx| repo_list::RepoList::new(win, window, cx))
                 .into()
+        }));
+        module.start = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
+            cx.new(|_| start::GitStart::new(win)).into()
         }));
         vec![module]
     }

@@ -27,16 +27,16 @@ pub struct MarkedText {
     inner: StyledText,
     content: SharedString,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
-    marked_ranges: Option<&'static str>,
+    marked_ranges: Option<(&'static str, Vec<Range<usize>>)>,
 }
 
 /// The box of each highlighted range, on the line where it starts.
 fn range_bounds<'a>(
     layout: &'a TextLayout,
-    highlights: &'a [(Range<usize>, HighlightStyle)],
-) -> impl Iterator<Item = Bounds<Pixels>> + 'a {
+    ranges: &'a [Range<usize>],
+) -> impl Iterator<Item = (Range<usize>, Bounds<Pixels>)> + 'a {
     let height = layout.line_height();
-    highlights.iter().filter_map(move |(range, _)| {
+    ranges.iter().filter_map(move |range| {
         let from = layout.position_for_index(range.start)?;
         let to = layout.position_for_index(range.end)?;
         let right = if to.y == from.y {
@@ -44,7 +44,8 @@ fn range_bounds<'a>(
         } else {
             layout.bounds().right()
         };
-        Some(Bounds::new(from, size(right - from.x, height)))
+        let bounds = Bounds::new(from, size(right - from.x, height));
+        Some((range.clone(), bounds))
     })
 }
 
@@ -81,7 +82,7 @@ fn runs(
 impl Element for MarkedText {
     /// The text colour in force when the text was shaped.
     type RequestLayoutState = Hsla;
-    type PrepaintState = Vec<(Bounds<Pixels>, Hitbox)>;
+    type PrepaintState = Vec<(Range<usize>, Bounds<Pixels>, Hitbox)>;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -114,11 +115,11 @@ impl Element for MarkedText {
     ) -> Self::PrepaintState {
         self.inner
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
-        if self.marked_ranges.is_none() {
+        let Some((_, ranges)) = &self.marked_ranges else {
             return Vec::new();
-        }
-        range_bounds(self.inner.layout(), &self.highlights)
-            .map(|at| (at, window.insert_hitbox(at, HitboxBehavior::Normal)))
+        };
+        range_bounds(self.inner.layout(), ranges)
+            .map(|(range, at)| (range, at, window.insert_hitbox(at, HitboxBehavior::Normal)))
             .collect()
     }
 
@@ -144,9 +145,17 @@ impl Element for MarkedText {
         for (_, colour) in &mut runs {
             colour.a *= opacity;
         }
-        if let Some(testid) = self.marked_ranges {
-            for (at, hitbox) in ranges.drain(..) {
-                record::begin(record::Node::plain(testid, at, clip, hitbox));
+        if let Some((testid, _)) = &self.marked_ranges {
+            for (range, at, hitbox) in ranges.drain(..) {
+                record::begin(record::Node::plain(*testid, at, clip, hitbox));
+                record::text(TextNode {
+                    text: self.content[range].to_owned(),
+                    bounds: at,
+                    clip: (!clip.is_empty()).then_some(clip),
+                    truncated: false,
+                    runs: Vec::new(),
+                    echo: true,
+                });
                 record::end();
             }
         }
@@ -155,6 +164,7 @@ impl Element for MarkedText {
             truncated: shown.as_str() != self.content.as_ref(),
             runs,
             text: self.content.to_string(),
+            echo: false,
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
         });

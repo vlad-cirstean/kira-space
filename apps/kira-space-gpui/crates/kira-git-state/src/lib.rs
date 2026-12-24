@@ -28,6 +28,8 @@ pub mod review_ranges;
 #[cfg(test)]
 mod review_tests;
 mod scope;
+
+pub use scope::on_repo_changed;
 pub mod search;
 pub mod search_state;
 pub mod selection;

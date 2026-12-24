@@ -49,7 +49,7 @@ const portLabel = computed(() => {
     data-testid="docker-row"
     :data-id="container.id"
     :data-name="container.name"
-    :data-state="container.state"
+    :data-container-state="container.state"
     role="option"
     :aria-selected="selected"
     @click="emit('select', container)"

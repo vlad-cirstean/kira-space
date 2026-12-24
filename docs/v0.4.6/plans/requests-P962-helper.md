@@ -69,3 +69,59 @@ Append only: need, slice, proposed signature.
 ## Chapter tip
 
 - `lint:rules` is red on the chapter tip: `check-tokens` reads the test string at `kira-studio/src/celleditor/detect.rs:448` (`0xdeadbeefdeadbeef`) as a colour literal. Lane A. Open.
+
+## Slice C2
+
+- O: routed masking prompt ("Review masking"): `kira-shell/src/prompts/mod.rs` `supported()` lacks `Kind::MASKING`; a seam for slices. Blocks one `connection-mask-review` case. Open.
+
+## Slice D2
+
+- O: `kira-ui` `secret_input` eye: pressed state (`aria-pressed`) and a tooltip while disabled. Blocks 2 `secret-reveal` tests. Open.
+- O: `kira-ui` menu: ArrowRight does not focus the submenu item. Blocks the `api-variables-matrix` share test. Open.
+- O: a generic one-model `DialogHost` in `kira-core` (copies: `kira-api` environments, `kira-data` `schema_dialog`). Open.
+- O: `kira-ade` `auto_scroll` shared, for the collections drag (D1-10). Open.
+
+## Slice F2
+
+- O: `base64.workspace = true` in `crates/kira-ops/Cargo.toml` (and its `Cargo.lock` line), for Docker exec (`ExecWrite` takes base64, `DOCKER_EXEC` events carry it). Blocks `ExecView`, the Terminal tab and 2 `docker-module` terminal specs. Open.
+
+## Web app bug, found by the C2 review (ships on `main`)
+
+- IMPORTANT (C2-4): `CONNECTION_FIELDS` in `apps/kira-space/frontend/src/studio/project/connection/form.ts` lacks `mcp.tables` and `mask_review`. The dialog saves only listed fields (`useConfigFormDraft` `diffLeaves`), so limiting MCP tables or changing column mask review in the web app is never saved. Helper does not change web code; main decides who fixes. Open.
+
+## Slices D1 and D2 (branch `stream/p962-d`, tip `b9ee64c5`)
+
+- QUESTION: `lint:dup` `rs.prod` is 64 (baseline 30). D's only clones are 3 pairs, `kira-api` `environments/dialog.rs` against `kira-data` `console/schema_dialog.rs`, removable only by the one-model `DialogHost` in `kira-core` (asked above). May D land before that, or does it wait? Held meanwhile. Open.
+- O: `tree_scope` builds the list itself, so a slice cannot call `virtual_list(..).sticky(..)`. Wanted: a sticky option, e.g. `TreePanel::sticky_row(index)`. Open.
+- O: `lint:rules` `conventions` is red on the chapter: spec-lock rows missing for `kira-testhost/src/tree.rs`, `kira-ui/src/mark/{record,text}.rs`, workbench testing `driver/{host,selectors}.ts`. Open.
+
+## D2 landed
+
+- Landed D2 (tip 6f4b90a5) per the order. `lint:dup` `rs.prod` 64.
+- Red on the chapter, not from D: `tokens` (`kira-editor/src/view.rs:430`, `.opacity(0.)`), `conventions` (spec-lock rows
+  missing: `kira-testhost/src/tree.rs`, `kira-ui/src/mark{,/record,/text}.rs`,
+  `packages/workbench/src/testing/ui/{codeEditor.ts,driver/host.ts,driver/selectors.ts}`).
+
+## C3: two `kira-shell` seams (blocks db.query extras, db.exemption)
+
+- db.exemption draws db.query's body, private `QueryBody` in `kira-shell/src/approvals/kinds.rs`. Move it to
+  `kira_core::view::approval::query_body(...)`, or let C edit `kira-shell/src/approvals` to register db.exemption.
+- "Review result before it is sent" (web `ReviewResultOption.vue`) has no hook. Add
+  `ApprovalKind::footer_option(&self, item, view, cx) -> Option<AnyElement>`, drawn left in the dialog footer, used by
+  db.query, db.exemption, exec.run.
+- Also: `kira-data/src/grid/privacy.rs` should use `MaskKind::{LISTED,label,correlates}`; `approvals/kinds.rs` should
+  use `mcp::Enforcement::message`; `primitives.md` rows for `kira_studio::connections::mcp` and `mask::review`.
+
+## `VirtualList` drops keys when a row holds focus (regression, CI red)
+
+- Since bba93ff8, `VirtualList::key_down` returns unless the list's own handle is focused. All 4
+  `list-keyboard-docker` specs fail (no arrows, Home/End, Enter, menu key); they have no pending keys. No kira-ops
+  workaround. Want: opt-in for host-named row handles, or skip only for text inputs.
+
+## Landed F1 fixes, F2, C1, C2
+
+- On the chapter. `lint:rules` red only on `tokens` and the 7 spec-lock rows above. `lint:dup` red (`rs.prod` 313):
+  `config_form.rs` (kira-connect vs kira-studio/environments, ours to fix), docker detail/overview (ours),
+  `kira-review` diff/file view and `schema_dialog.rs` (yours/A).
+- F1-15 needs a window-visibility seam in kira-core. F1-20: `row_height` duplicates `kira-connect/src/panel.rs` and
+  belongs in kira-core.

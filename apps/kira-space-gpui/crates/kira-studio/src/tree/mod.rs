@@ -11,16 +11,16 @@ use kira_core::stores::Shared;
 use kira_query::error::error_text;
 use kira_query::{client, hub};
 use kira_wire::bridge::{
-    FILTERS_SERVICE_LIST, FiltersListArgs, TREE_SERVICE_CHILDREN, TREE_SERVICE_INVALIDATE,
-    TreeChildrenArgs, TreeInvalidateArgs,
+    FILTERS_SERVICE_LIST, FiltersListArgs, QUERIES_SERVICE_LIST, QueriesListArgs,
+    TREE_SERVICE_CHILDREN, TREE_SERVICE_INVALIDATE, TreeChildrenArgs, TreeInvalidateArgs,
 };
 use kira_wire::channels::{
     CONNECTION_FILTERS_CHANGED, CONNECTION_METADATA_INVALIDATED, CONNECTION_STATE,
     CONNECTIONS_CHANGED,
 };
-use kira_wire::model::TreeNode;
+use kira_wire::model::{SavedQuery, TreeNode, TreeVisibility};
 
-pub use rows::{Cache, Rows, TreeRow, group_parent, row_key};
+pub use rows::{Cache, Rows, TreeRow, group_parent, is_leaf, row_key};
 
 mod reveal;
 pub use reveal::reveal_menu;
@@ -30,6 +30,7 @@ use crate::connections::Connections;
 #[derive(Default)]
 pub struct Tree {
     cache: Cache,
+    saved: HashMap<String, Vec<SavedQuery>>,
     query: String,
     selected: Option<String>,
     /// A revealed row the panel has yet to scroll to.
@@ -406,6 +407,59 @@ impl Tree {
         .detach();
     }
 
+    /// Hides what `visibility` names, as a saved filter does, and reads the open rows again.
+    pub fn set_visibility(
+        &mut self,
+        connection_id: &str,
+        visibility: TreeVisibility,
+        cx: &mut Context<Self>,
+    ) {
+        self.cache
+            .visibility
+            .insert(connection_id.to_owned(), visibility);
+        self.reload_expanded(connection_id, cx);
+        cx.notify();
+    }
+
+    /// The saved filters of a relation, as last read.
+    pub fn saved_queries(&self, connection_id: &str, path: &str) -> &[SavedQuery] {
+        self.saved
+            .get(&row_key(connection_id, path))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// Reads them again. Asked before a relation's menu opens: another window may have saved one.
+    pub fn load_saved_queries(
+        &mut self,
+        connection_id: &str,
+        path: &str,
+        cx: &mut Context<Self>,
+    ) -> Task<()> {
+        let args = QueriesListArgs {
+            connection_id: connection_id.to_owned(),
+            path: path.to_owned(),
+        };
+        let call = client::call(QUERIES_SERVICE_LIST, (args,), cx);
+        let (connection_id, path) = (connection_id.to_owned(), path.to_owned());
+        let epoch = self.epochs.get(&connection_id).copied();
+        cx.spawn(async move |this, cx| {
+            let result = call.wait().await;
+            this.update(cx, |this, cx| {
+                if this.epochs.get(&connection_id).copied() != epoch {
+                    return;
+                }
+                match result {
+                    Ok(list) => {
+                        this.saved.insert(row_key(&connection_id, &path), list);
+                    }
+                    Err(error) => this.report(&connection_id, &path, &error, cx),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+    }
+
     /// Reads every expanded path again, parents first and one at a time.
     fn reload_expanded(&mut self, connection_id: &str, cx: &mut Context<Self>) {
         let prefix = row_key(connection_id, "");
@@ -441,6 +495,7 @@ impl Tree {
         self.cache.loading.retain(kept);
         self.cache.errors.retain(|k, _| kept(k));
         self.cache.visibility.remove(connection_id);
+        self.saved.retain(|k, _| kept(k));
         if self.selected.as_ref().is_some_and(|k| !kept(k)) {
             self.selected = None;
         }
@@ -461,11 +516,7 @@ impl Tree {
                 if let Ok(event) = push.payload {
                     filtered
                         .update(cx, |this, cx| {
-                            this.cache
-                                .visibility
-                                .insert(event.connection_id.clone(), event.visibility);
-                            this.reload_expanded(&event.connection_id, cx);
-                            cx.notify();
+                            this.set_visibility(&event.connection_id, event.visibility, cx);
                         })
                         .ok();
                 }

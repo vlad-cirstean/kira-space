@@ -3,7 +3,7 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openConnectionTab } from './support/connectionForm';
+import { lastEdits, openConnectionTab } from './support/connectionForm';
 
 // Contract dbmcp-browse; backend half dbmcpflow TestDbMcpBrowsePrompt. The MCP tab's masked-read
 // row and its approval item.
@@ -23,16 +23,6 @@ async function openTab(
 
 const masked = (page: import('@workbench/testing/ui/driver/api').UiPage, value: string) =>
   page.locator(`[data-testid="connection-mcp-masked-${value}"]`);
-
-function lastEdits(control: { log(): { channel: string; args: unknown }[] }) {
-  const call = control
-    .log()
-    .filter((e) => e.channel === IPC.connectionConfigForm)
-    .at(-1)?.args as { edits: { path: string[]; value?: unknown; unset: boolean }[] } | undefined;
-  return call?.edits.map(
-    (e) => `${e.path.join('.')}=${e.unset ? 'unset' : JSON.stringify(e.value)}`,
-  );
-}
 
 test('the row sits above the mode rows and inherit names the read mode', async ({ relaunch }) => {
   const { page } = await openTab(relaunch, 'sqlite', { enabled: true, read: 'deny' });
