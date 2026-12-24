@@ -10,6 +10,7 @@ mod detail_pane;
 mod diff_tab;
 mod file_tab;
 mod list;
+mod prompts;
 mod refs_popover;
 mod repo_list;
 mod repo_settings;

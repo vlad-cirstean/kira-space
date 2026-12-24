@@ -24,6 +24,8 @@ use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph::{RowKind, TipRef};
 use kira_git_state::graph_view::{Loading, RevealStart, Revealed};
 use kira_git_state::notice::{self, FailureNotice};
+use kira_git_state::operation::describe_in_progress;
+use kira_git_state::ops::CheckoutMode;
 use kira_git_state::search::SearchQuery;
 use kira_git_state::selection::Selection;
 use kira_git_state::session::{GitSession, GitSessions, Opening};
@@ -396,24 +398,6 @@ impl RepoGraphView {
     }
 
     fn ops_changed(&mut self, cx: &mut Context<Self>) {
-        // Nothing draws these questions yet, and an unanswered one holds every operation: decline.
-        let ops = self.session.read(cx).ops.clone();
-        let asked = ops.read(cx);
-        let (checkout, pull) = (
-            asked.pending_checkout().is_some(),
-            asked.pending_post_checkout_pull().is_some(),
-        );
-        if checkout || pull {
-            cx.defer(move |cx| {
-                ops.update(cx, |ops, cx| {
-                    if checkout {
-                        ops.resolve_checkout(None, cx);
-                    } else {
-                        ops.resolve_post_checkout_pull(false, cx);
-                    }
-                });
-            });
-        }
         let said = self.session.read(cx).ops.read(cx).announcement();
         if said != self.heard.0 {
             let said = said.to_owned();
@@ -788,7 +772,39 @@ impl RepoGraphView {
                 .ok();
             })
         };
+        let ops = self.session.read(cx).ops.clone();
+        let asked = ops.read(cx);
+        // A half-done operation says why the move waits.
+        let waits = (!asked.can_run("checkout"))
+            .then(|| {
+                asked
+                    .status()?
+                    .in_progress
+                    .as_ref()
+                    .map(describe_in_progress)
+            })
+            .flatten()
+            .map(|(message, param)| match &param {
+                Some((name, value)) => t(cx, message, &[(*name, Arg::from(value.as_str()))]),
+                None => t(cx, message, &[]),
+            });
+        let detach = Entry {
+            id: "checkoutDetached".into(),
+            label: t(cx, git::MENU_CHECKOUT_DETACHED_LABEL, &[]).into(),
+            icon: Some("check".into()),
+            disabled: waits.is_some(),
+            detail: waits.map(Into::into),
+            ..Entry::default()
+        };
+        let target = sha.clone();
         let items = vec![
+            MenuItem::item(detach, move |cx| {
+                let target = target.clone();
+                ops.update(cx, |ops, cx| {
+                    ops.run_checkout(target, CheckoutMode::Detach, cx);
+                });
+            }),
+            MenuItem::Separator,
             copy(
                 "copySha",
                 git::MENU_COPY_SHA_LABEL,
@@ -1371,6 +1387,9 @@ impl Render for RepoGraphView {
         }
         if let Some((dialog, _)) = &self.settings_dialog {
             root = root.child(dialog.clone());
+        }
+        if let Some(prompt) = self.prompt(cx) {
+            root = root.child(prompt);
         }
         mark("repo-graph-host", root)
     }
