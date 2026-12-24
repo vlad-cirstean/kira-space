@@ -98,6 +98,8 @@ impl Connections {
                 if !this.listed_since {
                     this.records = records;
                 }
+                // The answer holds every live state, but for those told since it was asked.
+                this.states.retain(|id, _| this.stated_since.contains(id));
                 for state in states {
                     if !this.stated_since.contains(&state.connection_id) {
                         this.apply(state);
@@ -118,13 +120,20 @@ impl Connections {
         let store = cx.entity().downgrade();
         let states = store.clone();
         let restarted = store.clone();
+        let read_again = store.clone();
         self.followed = vec![
             // A new backend holds no live connection and says nothing of the old ones.
-            hub::on_resync(cx, move |cx| {
+            hub::on_restart(cx, move |cx| {
                 restarted
                     .update(cx, |this, cx| {
                         this.states.clear();
                         cx.notify();
+                    })
+                    .ok();
+            }),
+            hub::on_resync(cx, move |cx| {
+                read_again
+                    .update(cx, |this, cx| {
                         let read = this.hydrate(cx);
                         cx.spawn(async move |_, _| {
                             if let Err(error) = read.await {

@@ -89,7 +89,7 @@ impl LogsView {
         });
         // The stream ended with its backend, and nothing says so.
         let weak = cx.weak_entity();
-        let restarted = hub::on_resync(cx, move |cx| {
+        let restarted = hub::on_restart(cx, move |cx| {
             weak.update(cx, Self::schedule_open).ok();
         });
         cx.on_release(Self::close).detach();
