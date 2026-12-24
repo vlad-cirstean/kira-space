@@ -2024,10 +2024,7 @@ fn kept_panel(kept: &[KeptUse], prefix: &'static str, cx: &mut App) -> Option<En
 
 /// Opens the temporary variables settings of the window that shows the card.
 pub(super) fn manage_kept(window: &mut Window, cx: &mut App) {
-    let id = window.window_handle().window_id();
-    let key = Windows::keys(cx)
-        .into_iter()
-        .find(|key| Windows::handle(key, cx).is_some_and(|held| held.window_id() == id));
+    let key = Windows::key_of(window.window_handle().window_id(), cx);
     if let Some(key) = key {
         settings_dialog(&key, cx).update(cx, |model, cx| model.open_at(KEPT_SECTION, cx));
     }
