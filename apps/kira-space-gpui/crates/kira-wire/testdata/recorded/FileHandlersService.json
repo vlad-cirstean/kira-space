@@ -1,0 +1,70 @@
+{
+  "FileHandlersService.Set": {
+    "args": [
+      {
+        "exts": ["json", "yaml", "go"],
+        "on": true
+      }
+    ],
+    "result": {
+      "unrestored": ["go"]
+    }
+  },
+  "FileHandlersService.Status": {
+    "result": {
+      "groups": [
+        {
+          "extensions": [
+            {
+              "ext": "ts",
+              "handler": null,
+              "state": "unavailable",
+              "uti": "test.uti.ts"
+            },
+            {
+              "ext": "tsx",
+              "handler": null,
+              "state": "unavailable",
+              "uti": "test.uti.tsx"
+            },
+            {
+              "ext": "mts",
+              "handler": null,
+              "state": "unavailable",
+              "uti": "test.uti.mts"
+            }
+          ],
+          "id": "code"
+        },
+        {
+          "extensions": [
+            {
+              "ext": "json",
+              "handler": {
+                "bundleId": "com.example.Editor",
+                "name": "Example Editor",
+                "path": "/Applications/Example Editor.app"
+              },
+              "state": "other",
+              "uti": "test.uti.json"
+            },
+            {
+              "ext": "jsonc",
+              "handler": null,
+              "state": "unavailable",
+              "uti": "test.uti.jsonc"
+            },
+            {
+              "ext": "jsonl",
+              "handler": null,
+              "state": "unavailable",
+              "uti": "test.uti.jsonl"
+            }
+          ],
+          "id": "data"
+        }
+      ],
+      "supported": true
+    }
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "ConnectionConfigService.DeleteFile": {
+    "args": [
+      {
+        "file": "broken.yaml"
+      }
+    ]
+  },
+  "ConnectionConfigService.File": {
+    "args": [
+      {
+        "file": "broken.yaml"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "file": "pg-copy.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "id": "<id:1>",
+      "lastGood": false,
+      "path": "<space>/config/connections/pg-copy.yaml",
+      "problem": null,
+      "secrets": [
+        {
+          "kind": "password",
+          "name": "pg-copy.password",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "text": "# Staging database.\n# Kira connection. Options: AGENTS.md in this folder.\nname: Pg copy # shown in the sidebar\nkind: postgres\ncolor: blue\nhost: 127.0.0.1\nport: 5432\ndatabase: app\nusername: kira\npassword: ${secret:pg-copy.password}\nmcp:\n  read: deny\n  write: deny\n  auto_explain: false\n  statement_timeout_sec: 0\n"
+    }
+  },
+  "ConnectionConfigService.Form": {
+    "args": [
+      {
+        "edits": [
+          {
+            "path": ["port"],
+            "unset": false,
+            "value": 5433
+          },
+          {
+            "path": ["mcp", "description"],
+            "unset": false,
+            "value": "Replica for reports"
+          },
+          {
+            "path": ["masks"],
+            "unset": false,
+            "value": [
+              {
+                "column": "email",
+                "kind": "email",
+                "table": "users"
+              }
+            ]
+          }
+        ],
+        "file": "pg.yaml",
+        "text": "# Staging database for the web team.\nname: Pg # shown in the sidebar\nkind: postgres\nhost: 127.0.0.1\nport: 5432\ndatabase: app\nusername: kira\npassword: ${secret:pg.password}\nmcp:\n  read: deny\n  write: deny\n  auto_explain: false\ncolor: blue\n"
+      }
+    ],
+    "result": {
+      "problem": null,
+      "text": "# Staging database for the web team.\nname: Pg # shown in the sidebar\nkind: postgres\nhost: 127.0.0.1\nport: 5433\ndatabase: app\nusername: kira\npassword: ${secret:pg.password}\nmcp:\n  read: deny\n  write: deny\n  auto_explain: false\n  description: Replica for reports\nmasks:\n  - column: email\n    kind: email\n    table: users\n",
+      "value": {
+        "database": "app",
+        "host": "127.0.0.1",
+        "kind": "postgres",
+        "masks": [
+          {
+            "column": "email",
+            "kind": "email",
+            "table": "users"
+          }
+        ],
+        "mcp": {
+          "auto_explain": false,
+          "description": "Replica for reports",
+          "read": "deny",
+          "write": "deny"
+        },
+        "name": "Pg",
+        "password": "<masked>",
+        "port": 1,
+        "username": "kira"
+      }
+    }
+  },
+  "ConnectionConfigService.SaveFile": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "file": "local.yaml",
+        "text": "# Kira connection. Options: AGENTS.md in this folder.\nname: Local saved\nkind: sqlite\ncolor: green\ndatabase: <tmp>/fixture.db\nmcp:\n  read: deny\n  write: deny\n  auto_explain: false\n  statement_timeout_sec: 0\ntree:\n  hidden_kinds:\n    - view\n  hidden_paths:\n    - main\n"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "file": "pg.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "id": "<id:1>",
+      "lastGood": false,
+      "path": "<space>/config/connections/pg.yaml",
+      "problem": null,
+      "secrets": [
+        {
+          "kind": "password",
+          "name": "pg-staging.password",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "text": "# Staging database for the web team.\nname: Pg # shown in the sidebar\nkind: postgres\nhost: 127.0.0.1\nport: 5432\ndatabase: app\nusername: kira\npassword: ${secret:pg-staging.password}\nmcp:\n  read: deny\n  write: deny\n  auto_explain: false\ncolor: blue\n"
+    }
+  },
+  "ConnectionConfigService.SetSecret": {
+    "args": [
+      {
+        "kind": "password",
+        "name": "pg-staging.password",
+        "value": "typed-pw-9c1f"
+      }
+    ],
+    "result": {
+      "dir": "<space>/config/connections",
+      "files": [
+        {
+          "file": "pg.yaml",
+          "id": "<id:1>",
+          "lastGood": false,
+          "name": "Pg",
+          "problem": null
+        }
+      ],
+      "secrets": [
+        {
+          "kind": "password",
+          "name": "pg-staging.password",
+          "referenced": false,
+          "set": true
+        },
+        {
+          "kind": "password",
+          "name": "pg.password",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  },
+  "ConnectionConfigService.View": {
+    "result": {
+      "dir": "<space>/config/connections",
+      "files": [
+        {
+          "file": "pg.yaml",
+          "id": "<id:1>",
+          "lastGood": false,
+          "name": "Pg",
+          "problem": null
+        }
+      ],
+      "secrets": [
+        {
+          "kind": "password",
+          "name": "pg-staging.password",
+          "referenced": false,
+          "set": true
+        },
+        {
+          "kind": "password",
+          "name": "pg.password",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  }
+}

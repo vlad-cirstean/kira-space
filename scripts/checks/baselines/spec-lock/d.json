@@ -23,6 +23,24 @@
       "old": "c3c9624b04bd136448dd5a39c32a0eb0ca7e8800",
       "new": "d04365d02d58ef5aa5debafd83b7099acecc778b",
       "reason": "variables dialog specs: aria-selected for the GPUI tabs, default config view and file answers the desktop driver requires"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-config-files.spec.ts",
+      "old": "6a16b53fa9da0794f5dc3013ccb2ac8701348b5c",
+      "new": "b156a453d34bf2eb28e6a6b76599a014885d6e71",
+      "reason": "variables specs: tabs state aria-pressed, a settle for the typing pause, the decode answer after a save"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-form.spec.ts",
+      "old": "39af1611088f57ec583450d6d691d02b166cdaad",
+      "new": "4d1d097bc9ba7558a6762598c218fed547ffa5c9",
+      "reason": "variables specs: tabs state aria-pressed, a settle for the typing pause, the decode answer after a save"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "b3166d567dc4007b82a663d42a03fce2c033d5b9",
+      "new": "aba3c03da50b34a47f0e05a65cb6b2e43b1fa2de",
+      "reason": "variables specs: tabs state aria-pressed, a settle for the typing pause, the decode answer after a save"
     }
   ]
 }

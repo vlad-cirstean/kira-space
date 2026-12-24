@@ -1,0 +1,15 @@
+{
+  "PreparedService.Take": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "connectionId": "<id:1>",
+      "kind": "sql",
+      "path": "",
+      "text": "select id, body\nfrom notes\nwhere body like 'o%'\norder by id; -- verbatim ünï"
+    }
+  }
+}

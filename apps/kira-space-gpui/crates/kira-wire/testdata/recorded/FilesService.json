@@ -1,0 +1,58 @@
+{
+  "FilesService.ChooseFolder": {
+    "args": [
+      {
+        "title": "Add repository"
+      }
+    ],
+    "result": {
+      "canceled": false,
+      "path": "<tmp>"
+    }
+  },
+  "FilesService.ChooseOpen": {
+    "args": [{}],
+    "result": {
+      "canceled": false,
+      "file": {
+        "name": "export.json",
+        "path": "<tmp>/export.json",
+        "size": 1831
+      }
+    }
+  },
+  "FilesService.ChooseOpenMany": {
+    "args": [{}],
+    "result": {
+      "canceled": false,
+      "files": [
+        {
+          "name": "collection.json",
+          "path": "<tmp>/collection.json",
+          "size": 381
+        },
+        {
+          "name": "environment.json",
+          "path": "<tmp>/environment.json",
+          "size": 613
+        },
+        {
+          "name": "bad.json",
+          "path": "<tmp>/bad.json",
+          "size": 17
+        }
+      ]
+    }
+  },
+  "FilesService.ChooseSave": {
+    "args": [
+      {
+        "defaultName": "Exports.postman_collection.json"
+      }
+    ],
+    "result": {
+      "canceled": false,
+      "filePath": "<tmp>/Exports.postman_collection.json"
+    }
+  }
+}

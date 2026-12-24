@@ -1,0 +1,207 @@
+{
+  "DbMcpService.ExecTools": {
+    "args": [{}],
+    "result": {
+      "tools": [
+        {
+          "binary": "curl",
+          "builtin": true,
+          "defaults": {
+            "destructive": "allow",
+            "read": "allow",
+            "write": "allow"
+          },
+          "effects": ["read", "write", "destructive"],
+          "label": "curl",
+          "review": true,
+          "setup": {
+            "docsUrl": "",
+            "steps": []
+          },
+          "status": {
+            "kind": "builtin"
+          },
+          "target": "host",
+          "verbs": ["GET", "HEAD", "OPTIONS"]
+        },
+        {
+          "binary": "docker",
+          "builtin": false,
+          "defaults": {
+            "destructive": "allow",
+            "read": "allow",
+            "write": "allow"
+          },
+          "effects": ["read", "write", "destructive"],
+          "label": "docker",
+          "review": true,
+          "setup": {
+            "docsUrl": "https://docs.docker.com/get-started/get-docker/",
+            "steps": [
+              {
+                "command": "brew install docker",
+                "os": "darwin",
+                "purpose": "install"
+              },
+              {
+                "command": "sudo snap install docker",
+                "os": "linux",
+                "purpose": "install"
+              },
+              {
+                "command": "winget install -e --id Docker.DockerDesktop",
+                "os": "windows",
+                "purpose": "install"
+              }
+            ]
+          },
+          "status": {
+            "kind": "ok",
+            "path": "/usr/bin/docker",
+            "version": "29.10.2"
+          },
+          "target": "name",
+          "verbs": ["ps", "images", "logs"]
+        },
+        {
+          "binary": "gh",
+          "builtin": false,
+          "defaults": {
+            "destructive": "allow",
+            "read": "allow",
+            "write": "allow"
+          },
+          "effects": ["read", "write", "destructive"],
+          "label": "gh",
+          "review": true,
+          "setup": {
+            "docsUrl": "https://cli.github.com/",
+            "steps": [
+              {
+                "command": "brew install gh",
+                "os": "darwin",
+                "purpose": "install"
+              },
+              {
+                "command": "sudo apt install gh",
+                "os": "linux",
+                "purpose": "install"
+              },
+              {
+                "command": "winget install --id GitHub.cli",
+                "os": "windows",
+                "purpose": "install"
+              }
+            ]
+          },
+          "status": {
+            "kind": "ok",
+            "path": "<bin>/gh",
+            "reason": "version check exited with code 1"
+          },
+          "target": "name",
+          "verbs": ["pr", "issue", "run"]
+        }
+      ]
+    }
+  },
+  "DbMcpService.InstallAgent": {
+    "result": {
+      "detail": "",
+      "outcome": "notFound",
+      "probed": ["claude (on PATH)", "<home>/.claude/local/claude", "<home>/.local/bin/claude"]
+    }
+  },
+  "DbMcpService.PendingResponse": {
+    "args": [
+      {
+        "requestId": "<id:1>"
+      }
+    ],
+    "result": {
+      "isError": false,
+      "keep": [
+        {
+          "bytes": 6,
+          "items": 0,
+          "name": "account_id",
+          "preview": "\"acct\"",
+          "previewTruncated": false,
+          "secret": false,
+          "type": "string"
+        },
+        {
+          "bytes": 5,
+          "items": 0,
+          "name": "token",
+          "preview": "\"tok\"",
+          "previewTruncated": false,
+          "secret": false,
+          "type": "string"
+        }
+      ],
+      "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
+      "requestId": "<id:1>",
+      "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
+    }
+  },
+  "DbMcpService.Regenerate": {
+    "result": {
+      "agentAvailable": false,
+      "command": "claude mcp remove --scope user 'kira-studio' 2>/dev/null; claude mcp add-json --scope user 'kira-studio' '{\"type\":\"http\",\"url\":\"http://127.0.0.1:1/mcp\",\"headersHelper\":\"'\\''<space>/mcp-header-helper.sh'\\''\",\"timeout\":2100000}'",
+      "error": "",
+      "expiresAt": "<time>",
+      "probed": null,
+      "running": true
+    }
+  },
+  "DbMcpService.SetEnabled": {
+    "args": [
+      {
+        "enabled": true
+      }
+    ],
+    "result": {
+      "agentAvailable": false,
+      "command": "claude mcp remove --scope user 'kira-studio' 2>/dev/null; claude mcp add-json --scope user 'kira-studio' '{\"type\":\"http\",\"url\":\"http://127.0.0.1:1/mcp\",\"headersHelper\":\"'\\''<space>/mcp-header-helper.sh'\\''\",\"timeout\":2100000}'",
+      "error": "",
+      "expiresAt": "<time>",
+      "probed": ["claude (on PATH)", "<home>/.claude/local/claude", "<home>/.local/bin/claude"],
+      "running": true
+    }
+  },
+  "DbMcpService.Status": {
+    "result": {
+      "agentAvailable": false,
+      "command": "claude mcp remove --scope user 'kira-studio' 2>/dev/null; claude mcp add-json --scope user 'kira-studio' '{\"type\":\"http\",\"url\":\"http://127.0.0.1:1/mcp\",\"headersHelper\":\"'\\''<space>/mcp-header-helper.sh'\\''\",\"timeout\":2100000}'",
+      "error": "",
+      "expiresAt": "<time>",
+      "probed": null,
+      "running": true
+    }
+  },
+  "DbMcpService.Tables": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "tables": [
+        {
+          "kind": "table",
+          "ref": "notes"
+        },
+        {
+          "kind": "table",
+          "ref": "secret"
+        },
+        {
+          "kind": "view",
+          "ref": "secret_view"
+        }
+      ],
+      "truncated": false
+    }
+  }
+}

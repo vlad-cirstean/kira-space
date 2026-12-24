@@ -1,0 +1,149 @@
+{
+  "browser.openUrl": {
+    "args": {
+      "url": "https://example.com/pr/1"
+    }
+  },
+  "clipboard.setImage": {
+    "args": {
+      "paths": ["<tmp>/a.png"]
+    }
+  },
+  "clipboard.text": {
+    "result": {
+      "ok": true,
+      "text": "copied text"
+    }
+  },
+  "dialog.openDirectory": {
+    "args": {
+      "title": "Choose a folder"
+    },
+    "result": {
+      "path": "<tmp>/repo"
+    }
+  },
+  "dialog.openFile": {
+    "args": {
+      "filterName": "JSON",
+      "filterPattern": "*.json",
+      "title": "Open"
+    },
+    "result": {
+      "path": "<tmp>/in.json"
+    }
+  },
+  "dialog.openFiles": {
+    "args": {
+      "filterName": "Images",
+      "filterPattern": "*.png",
+      "title": "Attach"
+    },
+    "result": {
+      "paths": ["<tmp>/a.png", "<tmp>/b.png"]
+    }
+  },
+  "dialog.saveFile": {
+    "args": {
+      "directory": "<tmp>/out",
+      "filename": "export.csv"
+    },
+    "result": {
+      "path": "<tmp>/out/export.csv"
+    }
+  },
+  "file.open": {
+    "args": {
+      "path": "<tmp>/repo/README.md"
+    }
+  },
+  "file.reveal": {
+    "args": {
+      "path": "<tmp>/repo/README.md"
+    }
+  },
+  "hostcall.CloseAnswer": {
+    "toGo": {
+      "action": "hide"
+    }
+  },
+  "hostcall.WindowState": {
+    "toGo": {
+      "accelerator": "CmdOrCtrl+Shift+K",
+      "bounds": {
+        "height": 600,
+        "width": 800,
+        "x": 10,
+        "y": 20
+      },
+      "event": "shortcut",
+      "key": "w2"
+    }
+  },
+  "notify.clear": {
+    "args": {
+      "id": "n1"
+    }
+  },
+  "notify.show": {
+    "args": {
+      "body": "Review is ready",
+      "data": {
+        "taskId": "t1"
+      },
+      "id": "n1",
+      "thread": "tasks",
+      "title": "Task finished"
+    }
+  },
+  "shortcut.register": {
+    "args": {
+      "accelerator": "CmdOrCtrl+Shift+K"
+    }
+  },
+  "shortcut.unregister": {
+    "args": {
+      "accelerator": "CmdOrCtrl+Shift+K"
+    }
+  },
+  "window.close": {
+    "args": {
+      "key": "w2"
+    },
+    "result": {
+      "found": true
+    }
+  },
+  "window.open": {
+    "args": {
+      "kind": "torn",
+      "record": {
+        "bounds": {
+          "height": 600,
+          "width": 800,
+          "x": 10,
+          "y": 20
+        },
+        "key": "w2",
+        "order": 1
+      }
+    }
+  },
+  "window.raise": {
+    "args": {
+      "key": "w2"
+    },
+    "result": {
+      "found": true
+    }
+  },
+  "window.setTitle": {
+    "args": {
+      "key": "w2",
+      "title": "Kira Space"
+    },
+    "result": {
+      "found": true
+    }
+  }
+}
