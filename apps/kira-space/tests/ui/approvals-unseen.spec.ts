@@ -1,8 +1,9 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
-import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, part, studioTest as test } from './fixtures';
 import { dbQueryItem } from './support/approvalItems';
 import { contract } from './support/contract';
+import { IPC } from './support/ipcChannels';
 
 // Nothing an approval does may be off the card: what it uploads, what it filters, what each flag
 // does and every line of its statement.
@@ -67,4 +68,30 @@ test('the last line of a long statement is inside its box in a narrow window', a
       return line && frame ? line.y + line.height - (frame.y + frame.height) : 999;
     })
     .toBeLessThanOrEqual(1);
+});
+
+test('a held approve chord answers once, not the item that follows', async ({ relaunch }) => {
+  const first = liveItem(dbQueryItem('db.query:first', 1));
+  const next = liveItem(dbQueryItem('db.query:next', 2), 600, first.createdAt + 1);
+  const { window: page, control } = await relaunch({
+    control: [{ channel: IPC.approvalsAnswer, response: answeredOk([first.id]) }],
+  });
+  const answers = () => control.log().filter((e) => e.channel === IPC.approvalsAnswer);
+  await pushApprovals(page, [first, next]);
+  await expect(page.locator(t('approvals-position'))).toHaveText('1 of 2');
+  // A prompt takes no chord until it has been up a moment.
+  const armed = () =>
+    expect(page.locator(t('approvals-dialog'))).toHaveAttribute('data-chords-armed', 'true');
+  await armed();
+  await page.keyboard.down('Control');
+  await page.keyboard.down('Enter');
+  await expect.poll(answers).toHaveLength(1);
+  await pushApprovals(page, [next]);
+  await expect(page.locator(t('approvals-position'))).toHaveCount(0);
+  await armed();
+  // Still held: the key repeats onto an item nobody has read.
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await page.keyboard.up('Control');
+  expect(answers()).toHaveLength(1);
 });
