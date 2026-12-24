@@ -20,6 +20,8 @@ pub(crate) enum Phase {
 pub(crate) enum Command {
     Open(Open),
     Close,
+    /// Answers what local storage holds now.
+    Storage {},
     Mouse {
         r#type: MouseKind,
         x: f32,

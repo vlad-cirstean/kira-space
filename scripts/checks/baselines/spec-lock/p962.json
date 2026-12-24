@@ -65,6 +65,36 @@
       "old": "eef174de470166b671854f73f4fa5301766f843e",
       "new": "a5a7c79e7e275cf75c862f011905e08f001723cb",
       "reason": "read off-screen rows after scrolling to them: a GPUI list draws the rows in view only, with no overscan"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "0041cf6a2cce6cdea09347789a560738d0c4c0e8",
+      "new": "e77cf69e56486263582205f713221a76fd4feec7",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "87b2c561442ecbed116cef512fb2f569a171bf05",
+      "new": "9702716dc769c0a975ed015184a2e50d444d52de",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "88c53fc195756b52cc478cd419bb2482c190acba",
+      "new": "c780e036de9304a6f613a36299471d7e910dc5dd",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "c373fbe8c00b56a2c7ba6912a9f7381f41b525ca",
+      "new": "62060b684733162216f1fdba848d03606c591f7b",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "d5dc3eff2c9a7b9f2e38fb3e9c59e36332635566",
+      "new": "7f440c587e1161cb27f85fb0432ad4fa2a4266ed",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
     }
   ]
 }
