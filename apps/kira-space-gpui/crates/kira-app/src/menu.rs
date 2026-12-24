@@ -219,29 +219,128 @@ fn menus(cx: &App) -> [Menu; 4] {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::collections::BTreeMap;
     use std::rc::Rc;
 
     use gpui::TestAppContext;
-    use kira_backend::fake::Fake;
     use kira_core::clock::Clock;
-    use kira_core::persisted::{MemoryStorage, Persisted};
-    use kira_wire::appstorage::WindowRecord;
     use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
-    use kira_wire::hostcall::{WindowKind, WindowOpenArgs};
+    use serde_json::Value;
 
     use super::*;
+    use crate::window::tests::{KEY, open_main, start};
+
+    /// The Wails template's order, exported by its Go test.
+    const TEMPLATE: &str = include_str!("../testdata/menu.json");
+    const CATALOG: &str = include_str!("../../../../../packages/theme/src/i18n/en.json");
+
+    /// One item as both sides name it: a separator, a system role, or a label with its channel
+    /// where the item pushes one.
+    fn built(item: &MenuItem) -> String {
+        let (name, action, os_action) = match item {
+            MenuItem::Separator => return "-".into(),
+            MenuItem::SystemMenu(_) => return "role:services".into(),
+            MenuItem::Submenu(menu) => return format!("submenu:{}", menu.name),
+            MenuItem::Action {
+                name,
+                action,
+                os_action,
+                ..
+            } => (name, action, os_action),
+        };
+        let action = action.as_any();
+        let role = match os_action {
+            Some(OsAction::Undo) => Some("undo"),
+            Some(OsAction::Redo) => Some("redo"),
+            Some(OsAction::Cut) => Some("cut"),
+            Some(OsAction::Copy) => Some("copy"),
+            Some(OsAction::Paste) => Some("paste"),
+            Some(OsAction::SelectAll) => Some("selectAll"),
+            None if action.is::<About>() => Some("about"),
+            None if action.is::<HideApp>() => Some("hide"),
+            None if action.is::<HideOthers>() => Some("hideOthers"),
+            None if action.is::<ShowAll>() => Some("showAll"),
+            None if action.is::<Minimize>() => Some("minimise"),
+            None if action.is::<Zoom>() => Some("zoom"),
+            None => action
+                .downcast_ref::<Shortcut>()
+                .filter(|chord| chord.id == ShortcutId::WindowClose)
+                .map(|_| "closeWindow"),
+        };
+        match (role, action.downcast_ref::<MenuPush>()) {
+            (Some(role), _) => format!("role:{role}"),
+            (None, Some(push)) => format!("{name} {}", push.channel),
+            (None, None) => name.to_string(),
+        }
+    }
+
+    /// `entry` of the template, in the same terms; `pushed` are the channels items push.
+    fn listed(entry: &Value, catalog: &Value, pushed: &[&str]) -> String {
+        if entry["separator"] == true {
+            return "-".into();
+        }
+        if let Some(role) = entry["role"].as_str() {
+            return format!("role:{role}");
+        }
+        let text = text(&entry["label"], catalog);
+        match entry["channel"].as_str() {
+            Some(channel) if pushed.contains(&channel) => format!("{text} {channel}"),
+            _ => text,
+        }
+    }
+
+    /// The English text of a catalog key; the unnamed first menu takes the app's name.
+    fn text(key: &Value, catalog: &Value) -> String {
+        let key = key.as_str().unwrap_or_default();
+        if key.is_empty() {
+            return PRODUCT.into();
+        }
+        let pointer = format!("/{}", key.replace('.', "/"));
+        let text = catalog.pointer(&pointer).and_then(Value::as_str);
+        text.unwrap_or(key).replace("{appName}", PRODUCT)
+    }
+
+    #[gpui::test]
+    fn the_menu_follows_the_wails_template(cx: &mut TestAppContext) {
+        let template: Value = serde_json::from_str(TEMPLATE).expect("menu.json reads");
+        let catalog: Value = serde_json::from_str(CATALOG).expect("en.json reads");
+        let pushed = [
+            MENU_NEW_CONNECTION.name(),
+            MENU_NEW_REQUEST.name(),
+            MENU_IMPORT_POSTMAN.name(),
+            MENU_IMPORT_DATA_GRIP.name(),
+        ];
+        let expected: Vec<(String, Vec<String>)> = template
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|menu| {
+                let items = menu["items"].as_array().into_iter().flatten();
+                let items = items.map(|entry| listed(entry, &catalog, &pushed));
+                (text(&menu["label"], &catalog), items.collect())
+            })
+            .collect();
+        let got: Vec<(String, Vec<String>)> = cx.update(|cx| {
+            gpui_component::init(cx);
+            Clock::install_system(cx);
+            menus(cx)
+                .iter()
+                .map(|menu| {
+                    (
+                        menu.name.to_string(),
+                        menu.items.iter().map(built).collect(),
+                    )
+                })
+                .collect()
+        });
+        assert_eq!(got, expected);
+    }
 
     #[gpui::test]
     fn items_run_with_and_without_a_window(cx: &mut TestAppContext) {
-        let fake = Fake::new();
+        let fake = start(cx);
         let pushed = Rc::new(Cell::new(0));
         let seen = pushed.clone();
         cx.update(|cx| {
-            gpui_component::init(cx);
-            Clock::install_system(cx);
-            cx.set_global(Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
-            crate::start(fake.clone(), cx);
             hub::subscribe(MENU_NEW_CONNECTION, cx, move |_, _| {
                 seen.set(seen.get() + 1)
             })
@@ -266,17 +365,9 @@ mod tests {
         cx.run_until_parked();
         assert_eq!((pushed.get(), new_windows()), (0, 1));
 
-        let args = WindowOpenArgs {
-            kind: WindowKind::NORMAL,
-            record: WindowRecord {
-                key: "main".into(),
-                ..WindowRecord::default()
-            },
-        };
-        cx.update(|cx| window::open(&args, cx));
-        cx.run_until_parked();
+        open_main(cx);
         cx.update(|cx| {
-            if let Some(window) = Registry::handle("main", cx) {
+            if let Some(window) = Registry::handle(KEY, cx) {
                 window
                     .update(cx, |_, window, _| window.activate_window())
                     .ok();

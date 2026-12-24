@@ -754,7 +754,7 @@ impl Render for Shell {
 type Retry = Box<dyn Fn(&mut App)>;
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     use gpui::TestAppContext;
@@ -772,9 +772,9 @@ mod tests {
         assert_eq!(decide(&CloseAction("later".into())), Closing::Hold);
     }
 
-    const KEY: &str = "main";
+    pub(crate) const KEY: &str = "main";
 
-    fn start(cx: &mut TestAppContext) -> Arc<Fake> {
+    pub(crate) fn start(cx: &mut TestAppContext) -> Arc<Fake> {
         let fake = Fake::new();
         cx.update(|cx| {
             gpui_component::init(cx);
@@ -785,7 +785,7 @@ mod tests {
         fake
     }
 
-    fn open_main(cx: &mut TestAppContext) {
+    pub(crate) fn open_main(cx: &mut TestAppContext) {
         let args = WindowOpenArgs {
             kind: WindowKind::NORMAL,
             record: WindowRecord {
