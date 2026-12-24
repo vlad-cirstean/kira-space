@@ -8,7 +8,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, PathBuilder, Pixels, SharedString, StatefulInteractiveElement as _,
+    ParentElement as _, PathBuilder, Pixels, Point, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, canvas, div, point, px,
 };
 use kira_core::clock::Clock;
@@ -22,6 +22,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, CardVariant, InlineKind, Tone, action_button, alert,
     card, inline_state, status_dot,
 };
+use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{Density, KiraStyle as _, TextSize};
@@ -172,18 +173,26 @@ pub(super) fn usage_bar(percent: f64) -> AnyElement {
     mark("docker-usage-bar", track).into_any_element()
 }
 
-/// The last samples as a filled line, scaled to the highest of them.
-pub(super) fn sparkline(values: Vec<f64>, colour: Hsla, height: Pixels) -> AnyElement {
+/// The last samples as a filled line against `top`, or against the highest of them without one.
+pub(super) fn sparkline(
+    values: Vec<f64>,
+    top: Option<f64>,
+    colour: Hsla,
+    height: Pixels,
+) -> AnyElement {
+    let top = top
+        .filter(|t| *t > 0.0)
+        .unwrap_or_else(|| values.iter().copied().fold(1.0_f64, f64::max));
     let area = div()
         .absolute()
         .size_full()
-        .child(trace(values.clone(), colour, Trace::Area));
+        .child(trace(values.clone(), top, colour, Trace::Area));
     div()
         .relative()
         .w_full()
         .h(height)
         .child(faded(area, AREA_ALPHA))
-        .child(trace(values, colour, Trace::Line))
+        .child(trace(values, top, colour, Trace::Line))
         .into_any_element()
 }
 
@@ -195,14 +204,13 @@ enum Trace {
     Line,
 }
 
-fn trace(values: Vec<f64>, colour: Hsla, kind: Trace) -> impl IntoElement {
+fn trace(values: Vec<f64>, top: f64, colour: Hsla, kind: Trace) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, (), window, _| {
             if values.len() < 2 {
                 return;
             }
-            let top = values.iter().copied().fold(1.0_f64, f64::max);
             let step = bounds.size.width / (values.len() - 1) as f32;
             let at = |i: usize| {
                 let level = (values[i] / top).clamp(0.0, 1.0) as f32;
@@ -257,7 +265,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         .filter(|c| !c.is_empty())
         .unwrap_or_else(|| "docker".to_owned());
     let insecure = status.is_some_and(|s| !s.endpoint.host.is_empty() && !s.endpoint.secure);
-    let automatic = status.is_none_or(|s| s.endpoint.source != "config");
+    let automatic = status.is_none_or(|s| s.endpoint.source != "selected");
     let contexts = docker_store.contexts(cx).to_vec();
     let chip_label = t(
         cx,
@@ -265,6 +273,8 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         &[("context", context.clone().into())],
     );
     let store = store.clone();
+    let anchor: Rc<Cell<Point<Pixels>>> = Rc::default();
+    let below = anchor.clone();
     let chip = action_button("docker-endpoint-chip")
         .variant(ButtonVariant::Ghost)
         .name(chip_label)
@@ -283,6 +293,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 .child(text(context.clone())),
         )
         .on_press(move |window, cx| {
+            let at = anchor.get();
             let entry = |id: &str, label: String, detail: Option<String>, testid: &str| Entry {
                 id: id.to_owned().into(),
                 test_id: Some(testid.to_owned().into()),
@@ -290,11 +301,12 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 detail: detail.map(Into::into),
                 ..Entry::default()
             };
+            let window_id = window.window_handle().window_id();
             let pick = |name: String| {
                 let store = store.clone();
                 Rc::new(move |cx: &mut App| {
                     let name = name.clone();
-                    store.update(cx, |s, cx| s.use_context(name, cx));
+                    store.update(cx, |s, cx| s.use_context(name, window_id, cx));
                 })
             };
             let mut rows = vec![
@@ -334,13 +346,22 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 value: Some(value.into()),
                 items: rows,
             };
-            open_menu(window, window.mouse_position(), vec![menu], cx);
+            open_menu(window, at, vec![menu], cx);
         });
     div()
         .flex()
         .items_center()
         .gap(px(lengths::S_2))
-        .child(chip)
+        .child(
+            div().relative().child(chip).child(
+                canvas(
+                    move |bounds, _, _| below.set(bounds.bottom_left()),
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            ),
+        )
         .when(insecure, |el| {
             el.child(mark(
                 "docker-insecure",
@@ -462,16 +483,7 @@ pub(super) fn measured_section(
 #[derive(Clone, Default)]
 pub(super) struct RowFocus {
     rows: Rc<RefCell<HashMap<SharedString, FocusHandle>>>,
-    last: Rc<Cell<Input>>,
-}
-
-/// The list's last input: it reports a row the arrows reached as it reports a chosen one.
-#[derive(Clone, Copy, Default, PartialEq)]
-enum Input {
-    #[default]
-    Other,
-    Move,
-    Enter,
+    entered: Rc<Cell<bool>>,
 }
 
 impl RowFocus {
@@ -483,6 +495,23 @@ impl RowFocus {
             .clone()
     }
 
+    /// The handle of a row being drawn; a row that got the keyboard becomes the active one.
+    pub(super) fn claim(
+        &self,
+        key: &str,
+        active: bool,
+        list: &ListHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> FocusHandle {
+        let focus = self.handle(key, cx);
+        if focus.is_focused(window) && !active {
+            list.set_active(key.to_owned());
+            window.on_next_frame(|window, _| window.refresh());
+        }
+        focus
+    }
+
     /// Moves the keyboard to the row the list made active.
     pub(super) fn follow(&self) -> impl Fn(&str, &mut Window, &mut App) + 'static {
         let rows = self.clone();
@@ -491,30 +520,20 @@ impl RowFocus {
 
     /// Holds the list, noting what reaches it.
     pub(super) fn watch(&self, list: AnyElement) -> AnyElement {
-        let (key, pointer) = (self.last.clone(), self.last.clone());
+        let (key, pointer) = (self.entered.clone(), self.entered.clone());
         div()
             .size_full()
             .flex()
             .flex_col()
-            .capture_key_down(move |event, _, _| {
-                key.set(match event.keystroke.key.as_str() {
-                    "up" | "down" | "home" | "end" => Input::Move,
-                    "enter" => Input::Enter,
-                    _ => Input::Other,
-                });
-            })
-            .capture_any_mouse_down(move |_, _, _| pointer.set(Input::Other))
+            .capture_key_down(move |event, _, _| key.set(event.keystroke.key == "enter"))
+            .capture_any_mouse_down(move |_, _, _| pointer.set(false))
             .child(list)
             .into_any_element()
     }
 
-    /// Whether the arrows just moved the active row.
-    pub(super) fn moved(&self) -> bool {
-        self.last.get() == Input::Move
-    }
-
+    /// Whether Enter, not the pointer, is what reached the list last.
     pub(super) fn entered(&self) -> bool {
-        self.last.get() == Input::Enter
+        self.entered.get()
     }
 }
 

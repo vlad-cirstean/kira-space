@@ -1,0 +1,82 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts",
+      "old": "004cc3d8d75d8221ce6ffeb0e0f0dae8ccc3dada",
+      "new": "0c29f36a37122dbacfc98c0b58b7c4754c80ef94",
+      "reason": "connection tabs on GPUI: scroll into view, data-review-state, kind menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-access.spec.ts",
+      "old": "06aa922881f445b49ed7a4fc32b29bc89c0ec716",
+      "new": "d5deaf7f4dc581eff542f4d98fb86ccd3a6f65a7",
+      "reason": "connection tabs on GPUI: scroll into view, data-review-state, kind menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts",
+      "old": "7bf4cb0cc4a71f26c71c10c78ecdac09d7e9e05e",
+      "new": "a9be5bbf9800f846d3b1aef0f10e1a6d17b53c06",
+      "reason": "connection tabs on GPUI: scroll into view, data-review-state, kind menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-timeout.spec.ts",
+      "old": "f32ef9961008c0a0ef04bcbb93664dc3bb6f2177",
+      "new": "8f644ad2cd1eec1edb0347516d4a4bd1e26d7e2a",
+      "reason": "connection tabs on GPUI: scroll into view, data-review-state, kind menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-privacy.spec.ts",
+      "old": "9ab3bef724e35b8ec374797e13450dfdc4680914",
+      "new": "1b20dba718ed55b946de30dd9ced92d7c2e9681d",
+      "reason": "connection tabs on GPUI: scroll into view, data-review-state, kind menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/privacyTab.ts",
+      "old": "004a344b7127539aa9ac29ea93eaca54e9c9a31c",
+      "new": "2c5c8ce43cd2f3dd675795d7fbf1fd124de2a85a",
+      "reason": "connection tabs on GPUI: scroll into view, data-review-state, kind menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts",
+      "old": "0c29f36a37122dbacfc98c0b58b7c4754c80ef94",
+      "new": "51a370006da57b97119cb87fda031d6ce6ec1f33",
+      "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-masked.spec.ts",
+      "old": "311e67aeb068bd52a8ebb6edcbae21003427d2ac",
+      "new": "d840d2b4b4589937ad70ca62c03110b4899ac455",
+      "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts",
+      "old": "a9be5bbf9800f846d3b1aef0f10e1a6d17b53c06",
+      "new": "ab1dda19327f2f39c5508a8d41c3a939820ab34d",
+      "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-privacy.spec.ts",
+      "old": "1b20dba718ed55b946de30dd9ced92d7c2e9681d",
+      "new": "1490380d50f027b783f512b66eb1959e644153b3",
+      "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/connectionForm.ts",
+      "old": "e96fa3781a6e3d62c24eb66c626a1a3ef1c98e4e",
+      "new": "9ce6b3f307368b5a05354a1672306e6285ee7b36",
+      "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/privacyTab.ts",
+      "old": "2c5c8ce43cd2f3dd675795d7fbf1fd124de2a85a",
+      "new": "6f7a1a1bbe7c2063b3a5829c7e3d38e94083c300",
+      "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts",
+      "old": "51a370006da57b97119cb87fda031d6ce6ec1f33",
+      "new": "b2af3a8cac30e9324dc6ff0ac854cf695f1d7716",
+      "reason": "column review spec asserts the unset edit"
+    }
+  ]
+}

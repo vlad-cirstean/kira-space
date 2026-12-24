@@ -33,8 +33,9 @@ pub(super) fn stats_pane(
         size.is_some_and(|s| s.measuring),
         size.and_then(|s| s.error.clone()),
     );
-    let latest = docker_store.stats.get(id).cloned();
-    let history: Vec<StatsSample> = docker_store
+    let samples = docker_store.samples.read(cx);
+    let latest = samples.latest.get(id).cloned();
+    let history: Vec<StatsSample> = samples
         .history
         .get(id)
         .map(|ring| ring.iter().cloned().collect())
@@ -162,6 +163,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
         ))
         .child(sparkline(
             history.iter().map(|s| s.cpu_percent).collect(),
+            None,
             colours::ACCENT.hsla(),
             px(96.0),
         ));
@@ -183,6 +185,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
         ))
         .child(sparkline(
             history.iter().map(|s| s.mem_usage as f64).collect(),
+            Some(latest.mem_limit as f64),
             colours::HUE_TEAL.hsla(),
             px(96.0),
         ));

@@ -5,6 +5,7 @@ import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { lastEdits } from './support/connectionForm';
 import { connectionRow } from './support/tree';
 
 // Column review in the connection Privacy tab and the masking prompt. Backend half: dbmcpflow
@@ -58,21 +59,21 @@ function control(d: Draft) {
 }
 
 async function open(relaunch: Relaunch, d: Draft = {}) {
-  const { window: page } = await relaunch({ control: control(d) });
+  const { window: page, control: ipc } = await relaunch({ control: control(d) });
   await (await connectionRow(page, 'Local')).click({ button: 'right' });
   await page.click('[data-testid="menu-item-edit"]');
   await expect(page.locator(dlg)).toBeVisible();
   await page.locator('[data-testid="connection-tab-privacy"]').click();
-  return page;
+  return { page, ipc };
 }
 
-const action = (page: Awaited<ReturnType<typeof open>>, ref: string, id: string) =>
+const action = (page: Awaited<ReturnType<typeof open>>['page'], ref: string, id: string) =>
   page.locator(`${rows}[data-ref="${ref}"] [data-testid="connection-privacy-review-${id}"]`);
 
 test('contract: rows show masked, reviewed and needs-review states from the draft', async ({
   relaunch,
 }) => {
-  const page = await open(relaunch, {
+  const { page } = await open(relaunch, {
     reviewed: ['notes.id'],
     masks: [{ column: 'body', kind: 'redact' }],
   });
@@ -80,15 +81,15 @@ test('contract: rows show masked, reviewed and needs-review states from the draf
   await page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
   await expect(page.locator(rows)).toHaveCount(all.length);
   await expect(page.locator(`${rows}[data-ref="notes.id"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'reviewed',
   );
   await expect(page.locator(`${rows}[data-ref="notes.body"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'masked',
   );
   await expect(page.locator(`${rows}[data-ref="notes.secret"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'pending',
   );
   await expect(action(page, 'notes.body', 'allow')).toHaveCount(0);
@@ -103,7 +104,7 @@ test('contract: rows show masked, reviewed and needs-review states from the draf
 test('the default filter shows what needs review; search narrows the list', async ({
   relaunch,
 }) => {
-  const page = await open(relaunch, { reviewed: ['notes.id'] });
+  const { page } = await open(relaunch, { reviewed: ['notes.id'] });
   await expect(page.locator(rows)).toHaveCount(2);
   await page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
   await page.locator('[data-testid="connection-privacy-review-search"]').fill('secret');
@@ -111,7 +112,7 @@ test('the default filter shows what needs review; search narrows the list', asyn
 });
 
 test('Allow reviews one column; Allow all waiting reviews the rest', async ({ relaunch }) => {
-  const page = await open(relaunch, { reviewed: ['notes.id'] });
+  const { page } = await open(relaunch, { reviewed: ['notes.id'] });
   await action(page, 'notes.body', 'allow').click();
   await expect(page.locator(rows)).toHaveCount(1);
   await page.locator('[data-testid="connection-privacy-review-allow-all"]').click();
@@ -120,13 +121,13 @@ test('Allow reviews one column; Allow all waiting reviews the rest', async ({ re
   );
   await page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
   await expect(page.locator(`${rows}[data-ref="notes.secret"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'reviewed',
   );
 });
 
 test('turning the switch on records every live column as reviewed', async ({ relaunch }) => {
-  const page = await open(relaunch);
+  const { page, ipc } = await open(relaunch);
   const on = page.locator('[data-testid="connection-privacy-review-on"]');
   await expect(on).toHaveAttribute('aria-checked', 'false');
   await expect(page.locator('[data-testid="connection-privacy-review-status"]')).toContainText(
@@ -134,28 +135,31 @@ test('turning the switch on records every live column as reviewed', async ({ rel
   );
   await on.click();
   await expect(on).toHaveAttribute('aria-checked', 'true');
+  const live = listing().columns.map((c) => c.ref);
+  await expect.poll(() => lastEdits(ipc)).toContain(`mask_review.columns=${JSON.stringify(live)}`);
   await expect(page.locator('[data-testid="connection-privacy-review-status"]')).toContainText(
     'Every column is masked or allowed',
   );
 });
 
 test('turning the switch off asks first', async ({ relaunch }) => {
-  const page = await open(relaunch, { reviewed: ['notes.id'] });
+  const { page, ipc } = await open(relaunch, { reviewed: ['notes.id'] });
   const on = page.locator('[data-testid="connection-privacy-review-on"]');
   await on.click();
   await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText('unmasked');
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(on).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(() => lastEdits(ipc)).toContain('mask_review=unset');
 });
 
 test('an unreachable server says to connect and keeps the saved entries', async ({ relaunch }) => {
-  const page = await open(relaunch, { reviewed: ['notes.id'], offline: true });
+  const { page } = await open(relaunch, { reviewed: ['notes.id'], offline: true });
   await expect(page.locator('[data-testid="connection-privacy-review-offline"]')).toBeVisible();
   await expect(page.locator(rows)).toHaveCount(0);
 });
 
 test('a kind without columns says review does not apply', async ({ relaunch }) => {
-  const page = await open(relaunch, { kind: 'redis' });
+  const { page } = await open(relaunch, { kind: 'redis' });
   await expect(page.locator('[data-testid="connection-privacy-review-na"]')).toBeVisible();
   await expect(page.locator('[data-testid="connection-privacy-review-on"]')).toHaveCount(0);
 });

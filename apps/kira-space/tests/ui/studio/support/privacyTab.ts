@@ -1,4 +1,5 @@
 import type { MaskReviewListing } from '@shared/domain/maskReview';
+import { onWeb } from '@workbench/testing/ui/driver/web';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 import { openConnectionTab, type Relaunch } from './connectionForm';
@@ -38,12 +39,28 @@ function draftFile(d: Draft) {
   return { text: `${lines.join('\n')}\n`, value };
 }
 
-export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
-  const { page } = await openConnectionTab(relaunch, draftFile(d), 'privacy', [
+export function openPrivacy(relaunch: Relaunch, d: Draft = {}) {
+  return openConnectionTab(relaunch, draftFile(d), 'privacy', [
     { channel: IPC.maskReviewColumns, response: listing() },
     { channel: IPC.maskReviewPending, response: { count: 0 } },
   ]);
-  return page;
+}
+
+export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
+  return (await openPrivacy(relaunch, d)).page;
 }
 
 export type Page = Awaited<ReturnType<typeof openPrivacyTab>>;
+
+/** The web states the kind with a native select, GPUI with a menu button. */
+export async function pickKind(page: Page, kind: string) {
+  const picker = page.locator('[data-testid="mask-rule-add-kind"]');
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+    await picker.selectOption(kind);
+  });
+  if (web) return;
+  await picker.click();
+  await page.locator(`[data-testid="mask-kind-menu-${kind}"]`).click();
+}

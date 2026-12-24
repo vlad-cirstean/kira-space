@@ -13,8 +13,10 @@ use super::common::endpoint_chip;
 use super::store::Docker;
 
 fn retry(testid: &'static str, store: &Entity<Docker>, cx: &App) -> AnyElement {
+    let retrying = store.read(cx).retrying;
     let store = store.clone();
     action_button(testid)
+        .pending(retrying)
         .icon("refresh")
         .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
         .variant(ButtonVariant::Toolbar)
@@ -107,5 +109,7 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
     let state = state
         .child(actions)
         .child(muted(t(cx, docker::UNAVAILABLE_RECHECK_HINT, &[])));
-    mark("docker-unavailable", div().size_full().child(state)).into_any_element()
+    mark("docker-unavailable", div().size_full().child(state))
+        .data("slot", "empty-state")
+        .into_any_element()
 }

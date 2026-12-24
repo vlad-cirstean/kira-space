@@ -172,15 +172,14 @@ impl LogsView {
             return;
         }
         if !event.lines.is_empty() {
+            let from = self.lines.len();
             for line in event.lines {
                 let mut next = LogLine::new(self.seq, &line.stream, line.text);
                 next.ts = (!line.ts.is_empty()).then(|| SharedString::from(line.ts));
                 self.seq += 1;
                 self.lines.push(next);
             }
-            let over = self.lines.len().saturating_sub(MAX_LINES);
-            self.lines.drain(..over);
-            self.refilter();
+            self.append(from);
         }
         if event.ended {
             self.ended = true;
@@ -192,13 +191,29 @@ impl LogsView {
     }
 
     fn refilter(&mut self) {
-        self.shown = Rc::new(
-            self.filter
-                .shown(&self.lines, |line| &line.text)
-                .into_iter()
-                .cloned()
-                .collect(),
-        );
+        self.shown = Rc::new(self.matching(&self.lines));
+    }
+
+    /// The lines the filter keeps; without one, no line is read.
+    fn matching(&self, lines: &[LogLine]) -> Vec<LogLine> {
+        if self.filter.filter().trim().is_empty() {
+            return lines.to_vec();
+        }
+        let kept = self.filter.shown(lines, |line| &line.text);
+        kept.into_iter().cloned().collect()
+    }
+
+    /// Takes in the lines from `from` on, and drops what fell off the top.
+    fn append(&mut self, from: usize) {
+        let fresh = self.matching(&self.lines[from..]);
+        let over = self.lines.len().saturating_sub(MAX_LINES);
+        self.lines.drain(..over);
+        let shown = Rc::make_mut(&mut self.shown);
+        shown.extend(fresh);
+        if let Some(first) = self.lines.first().map(|l| l.id) {
+            let gone = shown.partition_point(|l| l.id < first);
+            shown.drain(..gone);
+        }
     }
 
     fn toggle(

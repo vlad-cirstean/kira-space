@@ -163,6 +163,14 @@ func (op *MutationRowOp) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// CheckKeys refuses a key the op's kind does not have (jsonx.KeyChecker); the row values'
+// keys are column names, so they stay free.
+func (MutationRowOp) CheckKeys(data json.RawMessage) error {
+	return checkArmKeys(data, "kind", map[string][]string{
+		"update": {"key", "changes", "expect"}, "insert": {"values"}, "delete": {"key", "expect"},
+	})
+}
+
 func unmarshalExpect(raw json.RawMessage) (RowValues, error) {
 	if len(raw) == 0 {
 		return nil, nil

@@ -5,8 +5,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
-    Subscription, Window, div, px,
+    IntoElement, ParentElement as _, Pixels, Point, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -31,7 +31,7 @@ use super::common::{
     RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, origin_icon, row_body,
     row_height,
 };
-use super::store::{Action, DetailTab, Docker, Kind, Section, Selection};
+use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
 use super::unavailable::connection_state;
 use super::{
     ContainerFilter, ContainerRow, GroupAction, ImageRow, container_empty, container_rows,
@@ -43,6 +43,7 @@ pub struct DockerPanel {
     store: Entity<Docker>,
     search: Entity<InputState>,
     show_search: bool,
+    switch_scroll: ScrollHandle,
     lists: [ListHandle; 4],
     focus: [RowFocus; 4],
     _subscriptions: Vec<Subscription>,
@@ -70,14 +71,23 @@ impl DockerPanel {
     pub fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let store = Docker::of(&win.key, &win.stores.mode, cx);
         let search = cx.new(|cx| InputState::new(window, cx));
+        let mut jumps = store.read(cx).jumps;
         let subscriptions = vec![
-            cx.observe(&store, |_, _, cx| cx.notify()),
+            cx.observe_in(&store, window, move |this: &mut Self, store, window, cx| {
+                let now = store.read(cx).jumps;
+                if now != jumps {
+                    jumps = now;
+                    this.clear_search(window, cx);
+                }
+                cx.notify();
+            }),
             cx.observe(&search, |_, _, cx| cx.notify()),
         ];
         Self {
             store,
             search,
             show_search: false,
+            switch_scroll: ScrollHandle::new(),
             lists: std::array::from_fn(|_| ListHandle::new()),
             focus: std::array::from_fn(|_| RowFocus::default()),
             _subscriptions: subscriptions,
@@ -138,6 +148,7 @@ impl DockerPanel {
             "refresh",
             t(cx, common::ACTION_REFRESH_LABEL, &[]),
         )
+        .pending(self.store.read(cx).refreshing(cx))
         .on_press(|_, cx| Docker::reread(cx));
         [
             search.into_any_element(),
@@ -282,11 +293,7 @@ impl DockerPanel {
             move |at: RowCtx, window: &mut Window, cx: &mut App| {
                 let row = &rows[at.index];
                 let key = &keys[at.index];
-                let row_focus = focus.handle(key, cx);
-                if row_focus.is_focused(window) && !at.active {
-                    handle.set_active(key.clone());
-                    window.on_next_frame(|window, _| window.refresh());
-                }
+                let row_focus = focus.claim(key, at.active, &handle, window, cx);
                 match row {
                     Row::Group {
                         project,
@@ -311,9 +318,8 @@ impl DockerPanel {
             }
         };
         let select = {
-            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
+            let (rows, store) = (rows.clone(), store.clone());
             move |index: usize, _: &mut Window, cx: &mut App| match rows.get(index) {
-                _ if focus.moved() => {}
                 Some(Row::Container { container, .. }) => store.update(cx, |s, cx| {
                     s.open_container(&container.id, DetailTab::Overview, cx)
                 }),
@@ -323,18 +329,13 @@ impl DockerPanel {
                 None => {}
             }
         };
-        // Enter chooses as a click does; a double click opens the logs.
+        // Enter and a double click open the logs; on a group only Enter opens or closes it.
         let open = {
             let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
             move |index: usize, _: &mut Window, cx: &mut App| match rows.get(index) {
-                Some(Row::Container { container, .. }) => {
-                    let tab = if focus.entered() {
-                        DetailTab::Overview
-                    } else {
-                        DetailTab::Logs
-                    };
-                    store.update(cx, |s, cx| s.open_container(&container.id, tab, cx));
-                }
+                Some(Row::Container { container, .. }) => store.update(cx, |s, cx| {
+                    s.open_container(&container.id, DetailTab::Logs, cx)
+                }),
                 Some(Row::Group { project, .. }) if focus.entered() => {
                     store.update(cx, |s, cx| s.toggle_group(project, cx));
                 }
@@ -364,6 +365,7 @@ impl DockerPanel {
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(select)
+            .on_move(|_, _, _| {})
             .on_open(open)
             .on_toggle(toggle)
             .on_menu(menu)
@@ -406,11 +408,7 @@ impl DockerPanel {
             let (rows, focus, handle) = (rows.clone(), focus.clone(), handle.clone());
             move |at: RowCtx, window: &mut Window, cx: &mut App| {
                 let row = &rows[at.index];
-                let row_focus = focus.handle(&row.id, cx);
-                if row_focus.is_focused(window) && !at.active {
-                    handle.set_active(row.id.clone());
-                    window.on_next_frame(|window, _| window.refresh());
-                }
+                let row_focus = focus.claim(&row.id, at.active, &handle, window, cx);
                 let on = selected.as_deref() == Some(row.id.as_str());
                 let body = div()
                     .id(SharedString::from(row.id.clone()))
@@ -446,7 +444,7 @@ impl DockerPanel {
                                     .child(text(row.meta.clone())),
                             ),
                     );
-                mark("docker-row", body)
+                mark("docker-row", body.aria_selected(on))
                     .focus(&row_focus)
                     .data("id", row.id.clone())
                     .selected(on)
@@ -469,15 +467,11 @@ impl DockerPanel {
                 }
             }
         };
-        let moved = focus.clone();
         let list = virtual_list(testid, list_rows, row_height(cx), render)
             .handle(&handle)
             .on_active_change(focus.follow())
-            .on_select(move |i, _, cx| {
-                if !moved.moved() {
-                    select(i, cx);
-                }
-            })
+            .on_select(move |i, _, cx| select(i, cx))
+            .on_move(|_, _, _| {})
             .into_any_element();
         focus.watch(list)
     }
@@ -486,6 +480,11 @@ impl DockerPanel {
         let section = self.store.read(cx).section;
         let query = self.query(cx);
         let docker_store = self.store.read(cx);
+        match docker_store.load(section, cx) {
+            Load::Ready => {}
+            Load::Loading => return list_loading(cx),
+            Load::Failed(error) => return list_failed(error, cx),
+        }
         match section {
             Section::Containers => self.containers(cx),
             Section::Images => {
@@ -611,6 +610,23 @@ fn network_resource(network: &Network) -> Resource {
         title: network.name.clone(),
         meta: meta_line([used(network.containers), Some(network.driver.clone())]),
     }
+}
+
+fn list_loading(cx: &App) -> AnyElement {
+    let state = empty_state(t(cx, common::STATE_LOADING_LOADING, &[]))
+        .loading(true)
+        .fill(true);
+    mark("docker-list-loading", div().size_full().child(state)).into_any_element()
+}
+
+fn list_failed(error: String, cx: &App) -> AnyElement {
+    let retry = action_button("docker-list-retry")
+        .icon("refresh")
+        .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+        .variant(ButtonVariant::Toolbar)
+        .on_press(|_, cx| Docker::reread(cx));
+    let state = empty_state(error).icon("warning").fill(true).child(retry);
+    mark("docker-list-error", div().size_full().child(state)).into_any_element()
 }
 
 fn list_empty(glyph: &'static str, title: String, hint: Option<String>) -> AnyElement {
@@ -794,6 +810,7 @@ fn container_row(
         .pl(px(if grouped { lengths::S_6 } else { lengths::S_3 }))
         .pr(px(lengths::S_2))
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
+        .aria_selected(selected)
         .child(mark(
             "docker-state-dot",
             div().child(status_dot(state_tone(&container.state), false, None)),
@@ -904,7 +921,15 @@ impl Render for DockerPanel {
                     ),
                 ));
             }
-            body = body.child(div().px(px(lengths::S_2)).child(self.sections(cx)));
+            // A long language makes the switch wider than the panel: it scrolls sideways.
+            let switch = div()
+                .id("docker-sections")
+                .overflow_x_scroll()
+                .track_scroll(&self.switch_scroll)
+                .px(px(lengths::S_2))
+                .flex()
+                .child(div().flex_none().child(self.sections(cx)));
+            body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
             if section == Section::Containers {
                 body = body.child(self.summary(cx));
             }

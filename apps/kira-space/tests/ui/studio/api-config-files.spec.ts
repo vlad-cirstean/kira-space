@@ -123,7 +123,10 @@ test('api config files — the tree shows the file, a bad edit shows its line, E
   await page.click('[data-testid="menu-item-yaml"]');
   const dialog = page.locator('[data-testid="api-variables-dialog"]');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute('data-state', 'on');
+  await expect(dialog.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(dialog.locator('[data-testid="config-file-problem"]')).toContainText(
     'Can’t be read',
   );

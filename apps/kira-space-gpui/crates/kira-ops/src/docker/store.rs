@@ -4,10 +4,11 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, Subscription};
+use gpui::{App, AppContext as _, Context, Entity, Subscription, WindowId};
 use kira_core::mode::ModeStore;
 use kira_core::per_window::PerWindow;
 use kira_core::persisted::Persisted;
+use kira_core::view::toasts::toast_error;
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::hub;
@@ -18,12 +19,14 @@ use kira_wire::Method;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
 use kira_wire::docker::{
-    Container, ContainerDetail, ContainerSize, ContextInfo, DiskUsage, IdArgs, Image, InspectArgs,
-    InspectResult, ListArgs, Network, StatsArgs, StatsSample, Status, StatusArgs, UseContextArgs,
-    Volume, WindowArgs,
+    Container, ContainerDetail, ContainerSize, ContextInfo, DiskUsage, EditSpec, IdArgs, Image,
+    InspectArgs, InspectResult, ListArgs, Network, StatsArgs, StatsSample, Status, StatusArgs,
+    UseContextArgs, Volume, WindowArgs,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+
+use super::edit_store::Edits;
 
 const SECTION_KEY: &str = "kira.docker.section";
 const SHOW_STOPPED_KEY: &str = "kira.docker.showStopped";
@@ -97,6 +100,7 @@ pub(super) enum DetailTab {
     Logs,
     Stats,
     Inspect,
+    Edit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,6 +116,52 @@ pub(super) struct Measured<T> {
     pub(super) data: Option<T>,
     pub(super) measuring: bool,
     pub(super) error: Option<String>,
+}
+
+/// The stats pushed for running containers. Its own entity: a tick redraws only what draws them.
+#[derive(Default)]
+pub(super) struct Samples {
+    pub(super) latest: HashMap<String, StatsSample>,
+    pub(super) history: HashMap<String, VecDeque<StatsSample>>,
+}
+
+impl Samples {
+    fn take(&mut self, samples: Vec<StatsSample>) {
+        for sample in samples {
+            let history = self.history.entry(sample.id.clone()).or_default();
+            history.push_back(sample.clone());
+            if history.len() > HISTORY {
+                history.pop_front();
+            }
+            self.latest.insert(sample.id.clone(), sample);
+        }
+    }
+
+    /// Forgets what is not running: a restart draws its own line.
+    fn keep(&mut self, running: &[String]) -> bool {
+        let before = (self.latest.len(), self.history.len());
+        self.latest
+            .retain(|id, _| running.binary_search(id).is_ok());
+        self.history
+            .retain(|id, _| running.binary_search(id).is_ok());
+        before != (self.latest.len(), self.history.len())
+    }
+}
+
+/// Redraws `V` when the store or the stats samples change.
+pub(super) fn watch<V: 'static>(store: &Entity<Docker>, cx: &mut Context<V>) -> [Subscription; 2] {
+    let samples = store.read(cx).samples.clone();
+    [
+        cx.observe(store, |_, _, cx| cx.notify()),
+        cx.observe(&samples, |_, _, cx| cx.notify()),
+    ]
+}
+
+/// How one list's read stands.
+pub(super) enum Load {
+    Loading,
+    Failed(String),
+    Ready,
 }
 
 /// A query with the subscription that redraws on its changes.
@@ -138,16 +188,27 @@ pub(super) struct Docker {
     networks: Option<Read<Vec<Network>>>,
     detail: Option<(String, Read<ContainerDetail>)>,
     inspect: Option<((Kind, String), Read<InspectResult>)>,
-    pub(super) stats: HashMap<String, StatsSample>,
-    pub(super) history: HashMap<String, VecDeque<StatsSample>>,
+    pub(super) samples: Entity<Samples>,
     subscribed: Vec<String>,
+    /// The feed may have been dropped on the other side: subscribe again, whatever it holds.
+    resubscribe: bool,
+    /// The lists still hold the previous engine's answers.
+    switched: bool,
+    /// A Retry is waiting for its answer.
+    pub(super) retrying: bool,
+    /// Counts the links that change the section, so the panel drops its search.
+    pub(super) jumps: u64,
     stats_delay: Debounce<Self>,
     sizes: HashMap<String, Measured<ContainerSize>>,
     pub(super) disk: Measured<DiskUsage>,
+    pub(super) edits: Edits,
+    edit_spec: Option<(String, Read<EditSpec>)>,
     /// The engine `disk` was read for.
     disk_scope: String,
     pub(super) busy: HashSet<String>,
     pub(super) errors: HashMap<String, String>,
+    /// The state each failed action left its container in.
+    failed_in: HashMap<String, String>,
     poll: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
@@ -161,9 +222,24 @@ impl Docker {
     fn new(window_key: String, mode: &Entity<ModeStore>, cx: &mut Context<Self>) -> Self {
         let weak = cx.weak_entity();
         let stats = hub::subscribe(w::DOCKER_STATS, cx, move |push, cx| {
+            // Every window hears every push; only its own carries what this one asked for.
+            let window = push.window;
             let Ok(event) = push.payload else { return };
-            weak.update(cx, |this, cx| this.sampled(event.samples, cx))
-                .ok();
+            weak.update(cx, |this, cx| {
+                if window.as_ref().is_none_or(|w| *w == this.window_key) {
+                    this.sampled(event.samples, cx);
+                }
+            })
+            .ok();
+        });
+        // A context switch or an engine restart drops the feed: ask for it again.
+        let weak = cx.weak_entity();
+        let changed = hub::subscribe(w::DOCKER_CHANGED, cx, move |_, cx| {
+            weak.update(cx, Self::feed_again).ok();
+        });
+        let weak = cx.weak_entity();
+        let engine = hub::subscribe(w::DOCKER_STATUS, cx, move |_, cx| {
+            weak.update(cx, Self::feed_again).ok();
         });
         let mode_watch = cx.observe(mode, |this, mode, cx| {
             let on = mode.read(cx).active() == "docker";
@@ -187,17 +263,23 @@ impl Docker {
             networks: None,
             detail: None,
             inspect: None,
-            stats: HashMap::new(),
-            history: HashMap::new(),
+            samples: cx.new(|_| Samples::default()),
             subscribed: Vec::new(),
+            resubscribe: false,
+            switched: false,
+            retrying: false,
+            jumps: 0,
             stats_delay: Debounce::new(STATS_DELAY),
             sizes: HashMap::new(),
             disk: Measured::default(),
+            edits: Edits::default(),
+            edit_spec: None,
             disk_scope: String::new(),
             busy: HashSet::new(),
             errors: HashMap::new(),
+            failed_in: HashMap::new(),
             poll: None,
-            _subscriptions: vec![stats, mode_watch, own],
+            _subscriptions: vec![stats, changed, engine, mode_watch, own],
         };
         let on = mode.read(cx).active() == "docker";
         this.set_active(on, cx);
@@ -238,6 +320,7 @@ impl Docker {
         self.networks = None;
         self.detail = None;
         self.inspect = None;
+        self.edit_spec = None;
     }
 
     pub(super) fn status<'a>(&'a self, cx: &'a App) -> Option<&'a Status> {
@@ -262,6 +345,7 @@ impl Docker {
         }
         self.poll_while_down(cx);
         if !self.ready(cx) {
+            self.resubscribe = true;
             if self.containers.is_some() {
                 self.drop_reads();
                 cx.notify();
@@ -278,8 +362,17 @@ impl Docker {
             self.networks = read(b::DOCKER_SERVICE_NETWORKS, &[(); 0], cx);
             changed = true;
         }
+        let refreshing = self
+            .containers
+            .as_ref()
+            .is_some_and(|r| r.query.state(cx).refreshing);
+        if self.switched && !refreshing {
+            self.switched = false;
+            changed = true;
+        }
         let scope = self.scope(cx);
         if self.disk_scope != scope {
+            self.switched = !self.disk_scope.is_empty();
             let stored: HashMap<String, DiskUsage> =
                 Persisted::read(DISK_KEY, cx).unwrap_or_default();
             self.disk = Measured {
@@ -290,6 +383,8 @@ impl Docker {
             changed = true;
         }
         changed |= self.sync_selection(cx);
+        changed |= self.sync_edit(cx);
+        changed |= self.sync_errors(cx);
         self.sync_stats(cx);
         if changed {
             cx.notify();
@@ -324,6 +419,38 @@ impl Docker {
             changed = true;
         }
         changed
+    }
+
+    /// Keeps the draft of the container on the Edit tab in step with what the engine says.
+    fn sync_edit(&mut self, cx: &mut Context<Self>) -> bool {
+        let wanted = self
+            .selection
+            .as_ref()
+            .filter(|s| s.kind == Kind::Container && self.tab == DetailTab::Edit)
+            .map(|s| s.id.clone());
+        let mut changed = false;
+        if self.edit_spec.as_ref().map(|e| &e.0) != wanted.as_ref() {
+            self.edit_spec = wanted.and_then(|id| {
+                let args = (IdArgs { id: id.clone() },);
+                read(b::DOCKER_SERVICE_CONTAINER_EDIT_SPEC, &args, cx).map(|q| (id, q))
+            });
+            changed = true;
+        }
+        let spec = self
+            .edit_spec
+            .as_ref()
+            .and_then(|(id, r)| r.query.state(cx).data.filter(|s| &s.id == id).cloned());
+        if let Some(spec) = spec {
+            changed |= self.edits.ensure(spec);
+        }
+        changed
+    }
+
+    pub(super) fn keep_edit_spec(&mut self, id: &str, spec: EditSpec, cx: &mut Context<Self>) {
+        let args = (IdArgs { id: id.to_owned() },);
+        if let Ok(key) = Key::new(b::DOCKER_SERVICE_CONTAINER_EDIT_SPEC, &args) {
+            client::set(&key, spec, cx);
+        }
     }
 
     pub(super) fn detail(&self) -> Option<&Query<ContainerDetail>> {
@@ -379,6 +506,57 @@ impl Docker {
         cx.notify();
     }
 
+    /// Drops an action's error once its container has moved on by other means.
+    fn sync_errors(&mut self, cx: &App) -> bool {
+        let moved: Vec<String> = self
+            .failed_in
+            .iter()
+            .filter(|(id, state)| {
+                self.containers(cx)
+                    .iter()
+                    .find(|c| &c.id == *id)
+                    .is_none_or(|c| c.state != **state)
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &moved {
+            self.failed_in.remove(id);
+            self.errors.remove(id);
+        }
+        !moved.is_empty()
+    }
+
+    fn state_of(&self, id: &str, cx: &App) -> String {
+        self.containers(cx)
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.state.clone())
+            .unwrap_or_default()
+    }
+
+    pub(super) fn load(&self, section: Section, cx: &App) -> Load {
+        let switched = self.switched;
+        match section {
+            Section::Containers => load(self.containers.as_ref(), switched, cx),
+            Section::Images => load(self.images.as_ref(), switched, cx),
+            Section::Volumes => load(self.volumes.as_ref(), switched, cx),
+            Section::Networks => load(self.networks.as_ref(), switched, cx),
+        }
+    }
+
+    /// Whether the containers are being read again.
+    pub(super) fn refreshing(&self, cx: &App) -> bool {
+        self.containers
+            .as_ref()
+            .is_some_and(|r| r.query.state(cx).refreshing)
+    }
+
+    /// A link to another list: the panel drops its search with it.
+    pub(super) fn jump(&mut self, section: Section, cx: &mut Context<Self>) {
+        self.jumps += 1;
+        self.set_section(section, cx);
+    }
+
     pub(super) fn open_container(&mut self, id: &str, tab: DetailTab, cx: &mut Context<Self>) {
         let selection = Selection {
             kind: Kind::Container,
@@ -426,23 +604,40 @@ impl Docker {
             (StatusArgs { refresh: true },),
             cx,
         );
-        Self::take_status(call, false, cx);
+        self.retrying = true;
+        cx.notify();
+        Self::take_status(call, false, None, cx);
     }
 
-    pub(super) fn use_context(&mut self, name: String, cx: &mut Context<Self>) {
+    pub(super) fn use_context(&mut self, name: String, window: WindowId, cx: &mut Context<Self>) {
         let call = client::call(
             b::DOCKER_SERVICE_USE_CONTEXT,
             (UseContextArgs { name },),
             cx,
         );
-        Self::take_status(call, true, cx);
+        self.resubscribe = true;
+        Self::take_status(call, true, Some(window), cx);
     }
 
     /// Caches the status `call` answers with; re-reads the rest when asked, or when it failed.
-    fn take_status(call: client::Call<Status>, reread: bool, cx: &mut Context<Self>) {
-        cx.spawn(async move |_, cx| {
+    /// A failure is said in `failed`'s window, when given one.
+    fn take_status(
+        call: client::Call<Status>,
+        reread: bool,
+        failed: Option<WindowId>,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |this, cx| {
             let result = call.wait().await;
+            this.update(cx, |this, cx| {
+                this.retrying = false;
+                cx.notify();
+            })
+            .ok();
             cx.update(|cx| {
+                if let (Some(window), Err(error)) = (failed, &result) {
+                    toast_error(window, error_text(error), cx);
+                }
                 let key = Key::new(b::DOCKER_SERVICE_STATUS, &(StatusArgs::default(),));
                 let taken = match (result, key) {
                     (Ok(status), Ok(key)) => {
@@ -466,6 +661,7 @@ impl Docker {
                 continue;
             }
             self.errors.remove(&id);
+            self.failed_in.remove(&id);
             let method = match action {
                 Action::Start => b::DOCKER_SERVICE_START,
                 Action::Stop => b::DOCKER_SERVICE_STOP,
@@ -477,6 +673,8 @@ impl Docker {
                 this.update(cx, |this, cx| {
                     this.busy.remove(&id);
                     if let Err(error) = result {
+                        let state = this.state_of(&id, cx);
+                        this.failed_in.insert(id.clone(), state);
                         this.errors.insert(id, error_text(&error));
                     }
                     Self::reread(cx);
@@ -549,6 +747,11 @@ impl Docker {
         cx.notify();
     }
 
+    fn feed_again(&mut self, cx: &mut Context<Self>) {
+        self.resubscribe = true;
+        cx.notify();
+    }
+
     fn sync_stats(&mut self, cx: &mut Context<Self>) {
         let mut ids: Vec<String> = self
             .containers(cx)
@@ -557,18 +760,15 @@ impl Docker {
             .map(|c| c.id.clone())
             .collect();
         ids.sort();
-        let known: HashSet<&str> = self.containers(cx).iter().map(|c| c.id.as_str()).collect();
-        let gone: Vec<String> = self
-            .stats
-            .keys()
-            .filter(|id| !known.contains(id.as_str()))
-            .cloned()
-            .collect();
-        for id in gone {
-            self.stats.remove(&id);
-            self.history.remove(&id);
+        // A list still loading says nothing about what runs.
+        if matches!(self.load(Section::Containers, cx), Load::Ready) {
+            self.samples.clone().update(cx, |samples, cx| {
+                if samples.keep(&ids) {
+                    cx.notify();
+                }
+            });
         }
-        if ids != self.subscribed {
+        if ids != self.subscribed || (self.resubscribe && !ids.is_empty()) {
             self.stats_delay
                 .call(cx, move |this, cx| this.feed(ids, cx));
         } else {
@@ -578,13 +778,17 @@ impl Docker {
 
     fn feed(&mut self, ids: Vec<String>, cx: &mut Context<Self>) {
         self.stats_delay.cancel();
-        if ids == self.subscribed {
+        if ids == self.subscribed && !self.resubscribe {
             return;
         }
+        self.resubscribe = false;
         self.subscribed.clone_from(&ids);
         let window_key = self.window_key.clone();
         if ids.is_empty() {
-            self.stats.clear();
+            self.samples.update(cx, |samples, cx| {
+                *samples = Samples::default();
+                cx.notify();
+            });
             let args = (WindowArgs { window_key },);
             send(b::DOCKER_SERVICE_STATS_UNSUBSCRIBE, args, cx);
         } else {
@@ -598,15 +802,29 @@ impl Docker {
         if !self.active {
             return;
         }
-        for sample in samples {
-            let history = self.history.entry(sample.id.clone()).or_default();
-            history.push_back(sample.clone());
-            if history.len() > HISTORY {
-                history.pop_front();
-            }
-            self.stats.insert(sample.id.clone(), sample);
-        }
-        cx.notify();
+        self.samples.update(cx, |held, cx| {
+            held.take(samples);
+            cx.notify();
+        });
+    }
+}
+
+fn load<T>(read: Option<&Read<Vec<T>>>, switched: bool, cx: &App) -> Load
+where
+    T: serde::de::DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    let Some(read) = read else {
+        return Load::Loading;
+    };
+    let state = read.query.state(cx);
+    if switched && state.refreshing {
+        return Load::Loading;
+    }
+    match (state.error, state.data) {
+        (Some(error), None) => Load::Failed(error_text(error)),
+        (Some(error), Some(_)) if switched => Load::Failed(error_text(error)),
+        (_, None) => Load::Loading,
+        _ => Load::Ready,
     }
 }
 

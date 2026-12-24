@@ -3,6 +3,7 @@ import {
   expectHighlighted,
   replaceCodeEditorText,
 } from '@workbench/testing/ui/codeEditor';
+import { settle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -93,6 +94,7 @@ async function openEnvironment(
 test('contract: a form edit lands in the YAML tab with its comments', async ({ relaunch }) => {
   const { window: page } = await openEnvironment(relaunch, [formCall('rename')]);
   await page.locator('[data-testid="api-environment-name"]').fill('Staging EU');
+  await settle(page, 'the form sends its edit once typing pauses', 300);
   await page.locator('[data-testid="api-tab-yaml"]').click();
   const editor = page.locator('[data-testid="api-variables-text"]');
   await expect.poll(() => codeEditorText(editor)).toBe(form('rename').text);
@@ -138,6 +140,7 @@ test('contract: bad YAML disables the form and names the line', async ({ relaunc
     page.locator('[data-testid="api-variables-text"]'),
     form('bad').text,
   );
+  await settle(page, 'the text is decoded once typing pauses', 600);
   await page.locator('[data-testid="api-tab-environment"]').click();
   await expect(page.locator('[data-testid="api-variables-problem"]')).toContainText(
     `Line ${form('bad').problem?.line}`,
@@ -149,8 +152,15 @@ test('contract: Save sends the edited text and the loaded hash', async ({ relaun
   const { window: page, control } = await openEnvironment(relaunch, [
     formCall('rename'),
     { channel: IPC.apiConfigSaveFile, response: file('saved') },
+    // The saved answer becomes the draft, whose text is decoded again.
+    {
+      channel: IPC.apiConfigForm,
+      args: { file: ENV_FILE, text: file('saved').text, edits: [] },
+      response: form('read'),
+    },
   ]);
   await page.locator('[data-testid="api-environment-name"]').fill('Staging EU');
+  await settle(page, 'the form sends its edit once typing pauses', 300);
   await page.locator('[data-testid="api-variables-save"]').click();
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.apiConfigSaveFile)?.args)
@@ -169,6 +179,7 @@ test('a save over a file changed elsewhere offers Reload and Overwrite', async (
     },
   ]);
   await page.locator('[data-testid="api-environment-name"]').fill('Staging EU');
+  await settle(page, 'the form sends its edit once typing pauses', 300);
   await page.locator('[data-testid="api-variables-save"]').click();
   await expect(page.locator(`${dlg} [data-testid="api-variables-reload"]`)).toBeVisible();
   await expect(page.locator(`${dlg} [data-testid="api-variables-overwrite"]`)).toBeVisible();
@@ -219,6 +230,9 @@ test('a collection file opens on YAML from the default column menu', async ({ re
   await expect(page.locator(dlg)).toBeVisible();
   await expect(page.locator('[data-testid="api-tab-environment"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="api-tab-variables"]')).toHaveCount(0);
-  await expect(page.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.locator('[data-testid="api-variables-text"]')).toBeVisible();
 });

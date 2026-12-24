@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/kirathecat/kira-studio/internal/sidecar"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
 type Probe struct {
@@ -32,6 +33,11 @@ func (p *Probe) Wait(ctx context.Context) error {
 	<-ctx.Done()
 	p.cancelled.Add(1)
 	return ctx.Err()
+}
+func (p *Probe) Take(v struct {
+	Name string `json:"name"`
+}) string {
+	return v.Name
 }
 func (p *Probe) ServiceShutdown() error { return nil }
 
@@ -176,6 +182,60 @@ func TestDispatch(t *testing.T) {
 	}
 	if p.cancelled.Load() != 1 {
 		t.Error("context not cancelled")
+	}
+}
+
+// A field Go does not know fails what carried it, on each JSON path of the pipe.
+func TestStrictRequests(t *testing.T) {
+	states := make(chan string, 4)
+	sh, srv := start(t, func(srv *sidecar.Server) sidecar.Handlers {
+		h := probeHandlers(t, &Probe{})(srv)
+		h.Window = func(state hostcall.WindowState, answer func(any)) {
+			states <- state.Key
+			answer(nil)
+		}
+		return h
+	})
+	refused := func(id uint64, field string) {
+		t.Helper()
+		if a := sh.answer(id); a.T != "error" || a.Error.Code != "E_BAD_REQUEST" || !strings.Contains(a.Error.Message, field) {
+			t.Fatalf("answer %d: %s %+v, want a bad request naming %s", id, a.T, a.Error, field)
+		}
+	}
+
+	sh.call(1, "Probe.Take", `[{"name":"a","secretly":"hunter2"}]`)
+	a := sh.answer(1)
+	if a.T != "error" || !strings.Contains(a.Error.Message, "secretly") || strings.Contains(a.Error.Message, "hunter2") {
+		t.Fatalf("argument: %s %+v", a.T, a.Error)
+	}
+	sh.send(sidecar.LaneControl, 2, `{"t":"call","method":"Probe.Nothing","args":[],"extra":1}`)
+	refused(2, "extra")
+	sh.send(sidecar.LaneControl, 3, `{"t":"window","event":"closing","key":"bad","extra":1}`)
+	refused(3, "extra")
+	sh.send(sidecar.LaneControl, 4, `{"t":"window","event":"closing","key":"good"}`)
+	if a := sh.answer(4); a.T != "result" {
+		t.Fatalf("closing report answered %s", a.T)
+	}
+	if key := <-states; key != "good" {
+		t.Fatalf("handler saw %q", key)
+	}
+
+	for _, answer := range []string{
+		`{"t":"result","value":{"text":"hi","extra":1}}`,
+		`{"t":"result","value":{"text":"hi"},"extra":1}`,
+		`{"t":"error","error":{"code":"E_UNAVAILABLE","message":"no","extra":1}}`,
+	} {
+		failed := make(chan error, 1)
+		go func() {
+			var out struct {
+				Text string `json:"text"`
+			}
+			failed <- srv.Call(context.Background(), "clipboard.text", struct{}{}, &out)
+		}()
+		sh.send(sidecar.LaneHost, sh.next().id, answer)
+		if err := <-failed; err == nil || !strings.Contains(err.Error(), "bad ") {
+			t.Fatalf("%s: host call returned %v", answer, err)
+		}
 	}
 }
 
