@@ -2,6 +2,7 @@
 
 use gpui::App;
 use kira_core::clock::Clock;
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format::{self, join_sentences};
@@ -192,7 +193,7 @@ pub fn auto_fetch_stopped(cx: &App, kind: &str) -> String {
 /// A sha shortened; any other target as it is.
 pub fn short_target(target: &str) -> &str {
     let sha = (20..=40).contains(&target.len()) && target.bytes().all(|b| b.is_ascii_hexdigit());
-    if sha { &target[..7] } else { target }
+    if sha { short_sha(target) } else { target }
 }
 
 /// A stash's own words, without git's `WIP on branch:` lead.

@@ -1,13 +1,18 @@
-import { expect, part, scroll, test, type UiPage } from './fixtures';
+import { expect, part, type Relaunch, scroll, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
+  BASE_RESULTS,
+  COMMIT_DETAIL,
   manyRowShas,
   manyRows,
   oneChunk,
   openPortGraph,
   openReviewListing,
   PICKER_RESULTS,
+  PORT_CONTROL,
+  PORT_REPO,
+  REVIEW_BRANCH,
   REVIEW_FILE_FULL,
   REVIEW_FILE_NONE,
   REVIEW_FILE_PARTIAL,
@@ -16,6 +21,7 @@ import {
   SHA_A,
   singleRowChunks,
 } from './support/gitUiPortFixtures';
+import { restoredRepoTabs } from './support/repoFiles';
 
 // The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox.
 
@@ -214,4 +220,120 @@ test('the Review pane shows each comment kind, state and the agent reply', async
   await expect(chips.nth(0)).toHaveText('Change · Addressed');
   await expect(chips.nth(1)).toHaveText('Question · Open');
   await expect(host.getByText('Renamed.')).toBeVisible();
+});
+
+async function openReviewBranch(page: UiPage) {
+  await page.locator('[data-testid="git-panel-tab-review"]').click();
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator(`[data-testid="review-branch-option-${REVIEW_BRANCH}"]`).click();
+  return host;
+}
+
+const portGraph = (relaunch: Relaunch, results: Record<string, unknown>) =>
+  openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
+    results: { ...REVIEW_RESULTS, ...results },
+  });
+
+test('showing the Comments pane reads again after a failed read', async ({ relaunch }) => {
+  const comment = {
+    id: '1',
+    path: 'src/a.ts',
+    range: { start: 3, end: 3 },
+    body: 'Rename it.',
+    kind: 'change',
+    state: 'open',
+    reply: '',
+    repliedAt: null,
+    anchor: 'exact',
+    anchorSha: SHA_A,
+    createdAt: 1,
+    sentAt: 1,
+    origin: 'commit',
+  };
+  const page = await openReviewListing(relaunch, {
+    results: {
+      'review.comment.list': {
+        __sequence: [
+          { __error: { code: 'git', message: 'boom' } },
+          { at: SHA_A, comments: [comment] },
+        ],
+      },
+    },
+  });
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator('[data-testid="review-pane-comments"]').click();
+  await expect(host.getByText('Rename it.')).toBeVisible();
+});
+
+test('a failed comparison offers Retry, which compares again', async ({ relaunch }) => {
+  const page = await portGraph(relaunch, {
+    'review.resolveBase': {
+      __sequence: [
+        { __error: { code: 'git', message: 'boom' } },
+        REVIEW_RESULTS['review.resolveBase'],
+      ],
+    },
+  });
+  const host = await openReviewBranch(page);
+  await host.locator('[data-testid="review-retry"]').click();
+  await expect(host.locator('[data-testid^="review-row-"]').first()).toBeVisible();
+});
+
+test('the base picker offers the suggested bases and says why the base was chosen', async ({
+  relaunch,
+}) => {
+  const page = await portGraph(relaunch, {
+    'review.resolveBase': {
+      ...REVIEW_RESULTS['review.resolveBase'],
+      candidates: [{ ref: 'release', kind: 'branch', reason: 'upstream' }],
+    },
+  });
+  const host = await openReviewBranch(page);
+  const picker = host.locator('[data-testid="base-selector"]');
+  await expect(picker).toContainText('Default branch');
+  await picker.click();
+  await page
+    .locator('[data-testid="base-selector-content"]')
+    .getByRole('option', { name: /release/ })
+    .click();
+  await expect
+    .poll(async () => (await gitStreamParams(page, 'review.resolveBase')).at(-1))
+    .toMatchObject({ base: 'release' });
+});
+
+test('a kept review comes back with its filter and diff mode', async ({ relaunch }) => {
+  const tabs = restoredRepoTabs(PORT_REPO.id, [], true);
+  const graph = (tabs.response as { state: Record<string, unknown> }[])[0];
+  graph.state.reviewSession = {
+    branch: REVIEW_BRANCH,
+    baseOverride: null,
+    pane: 'files',
+    listMode: 'tree',
+    filter: 'kept-filter',
+    diffMode: 'range',
+  };
+  const { window: page } = await relaunch({
+    control: [...PORT_CONTROL, tabs],
+    gitStream: {
+      repoId: PORT_REPO.repoId,
+      extraResults: { ...BASE_RESULTS, ...REVIEW_RESULTS },
+      graphStreamChunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
+    },
+  });
+  await page.locator(`[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`).click();
+  await page.locator('[data-testid="git-panel-tab-review"]').click();
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator('[data-testid="review-filter-toggle"]').click();
+  const filter = host.locator('[data-testid="review-file-filter"]');
+  await expect(filter).toHaveValue('kept-filter');
+  await filter.fill('');
+  await host
+    .locator('[data-testid="review-files-tree"] [data-testid="file-tree-row"]', {
+      hasText: base(REVIEW_FILE_PARTIAL),
+    })
+    .click();
+  await expect
+    .poll(async () => (await gitStreamParams(page, 'review.fileDiff')).at(-1))
+    .toMatchObject({ mode: 'range' });
 });

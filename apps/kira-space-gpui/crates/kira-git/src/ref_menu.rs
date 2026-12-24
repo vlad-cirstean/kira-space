@@ -1,6 +1,7 @@
 //! The menus of a branch, tag or stash, and what their items ask for.
 
 use crate::review::ReviewRequests;
+use crate::toolbar::remote_names;
 use gpui::{App, Entity, EventEmitter, Window};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -253,14 +254,10 @@ impl RefMenu {
 
     fn remotes(&self, cx: &App) -> Vec<String> {
         let listed = self.session.read(cx).refs.read(cx).listed();
-        let mut names: Vec<String> = listed
-            .remote_branches
-            .iter()
-            .filter_map(|row| Some(row.short_name.split_once('/')?.0.to_owned()))
-            .collect();
-        names.sort();
-        names.dedup();
-        names
+        remote_names(listed)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
     }
 
     fn stash_items(&self, entry: StashEntry, cx: &App) -> Vec<MenuItem> {

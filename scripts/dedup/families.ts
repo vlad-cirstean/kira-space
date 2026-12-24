@@ -278,6 +278,15 @@ export const FAMILIES: readonly Family[] = [
     rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
   },
   {
+    id: 'short-sha',
+    rs: {
+      body: /chars\(\)\.take\(7\)|\.get\(\.\.7\)|sha\w*(?:\(\))?\[\.\.7\]|truncate\(7\)/,
+      // Owns the cut.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/text\.rs$/,
+    },
+    lib: { rs: /\btext::short_sha\b/ },
+  },
+  {
     id: 'markdown-view',
     // Documents draw through `kira-markdown`, which lets nothing in them load or leave.
     rs: {

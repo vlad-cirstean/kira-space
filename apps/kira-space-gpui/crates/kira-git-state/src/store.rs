@@ -1,5 +1,6 @@
 //! The loaded commits of one graph: fixed-width shas, interned identities, flat parent columns.
 
+use kira_core::text::short_sha;
 use std::collections::{BTreeMap, HashMap};
 
 use kira_wire::porcelain;
@@ -209,9 +210,7 @@ impl CommitStore {
     }
 
     pub fn short_sha(&self, row: u32) -> String {
-        let mut sha = self.sha(row);
-        sha.truncate(7);
-        sha
+        short_sha(&self.sha(row)).to_owned()
     }
 
     pub fn row_of_sha(&self, hex: &str) -> Option<u32> {

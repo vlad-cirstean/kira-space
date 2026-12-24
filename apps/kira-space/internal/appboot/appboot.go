@@ -119,11 +119,14 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 
 // FirstWindows drops the never-restored rows a previous run left and returns the stored windows,
 // creating the first one on an empty store. restarted keeps those rows: the shell outlived a
-// crashed backend, so their windows are still open.
+// crashed backend, so their windows are still open. Capture popups are the exception: the shell
+// closes them, so asking for one again would open a new window in its place.
 func (b *Boot) FirstWindows(restarted bool) []model.WindowRecord {
 	if !restarted {
 		b.purgeReviewWindows()
-		b.purgeKeyedWindows()
+		b.purgeWindows(ephemeralWindowKey)
+	} else {
+		b.purgeWindows(bridge.IsCaptureKey)
 	}
 	list := b.Repos.Windows.List
 	if restarted {
@@ -169,16 +172,15 @@ func (b *Boot) purgeReviewWindows() {
 	}
 }
 
-// purgeKeyedWindows drops capture, opened-file, task Files and proof window rows left by a previous
-// run.
-func (b *Boot) purgeKeyedWindows() {
+// purgeWindows drops the restorable window rows whose key drop picks.
+func (b *Boot) purgeWindows(drop func(key string) bool) {
 	records, err := b.Repos.Windows.List()
 	if err != nil {
 		slog.Warn("list windows to purge", "scope", "window", "err", err)
 		return
 	}
 	for _, r := range records {
-		if !ephemeralWindowKey(r.Key) {
+		if !drop(r.Key) {
 			continue
 		}
 		if err := b.Repos.Windows.Delete(r.Key); err != nil {

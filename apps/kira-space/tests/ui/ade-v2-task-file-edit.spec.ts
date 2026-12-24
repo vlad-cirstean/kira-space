@@ -207,6 +207,8 @@ test('a host task opens its files read only', async ({ relaunch }) => {
       }),
     ]),
   );
+  // The panes read this computer's copy, and say so.
+  await expect(page.locator(t('host-pane-notice'))).toBeVisible();
   await openTaskFile(page, FILE);
   await expect(lines(page)).toContainText('the needle is here');
   await typeAtEnd(page, 'x');

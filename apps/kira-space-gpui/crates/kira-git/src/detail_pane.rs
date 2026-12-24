@@ -1,6 +1,7 @@
 //! The selected commit beside the graph: its subject and facts, the rest behind "Show more", and
 //! the files it changed.
 
+use kira_core::text::short_sha;
 use std::ops::Range;
 
 use gpui::{
@@ -109,7 +110,7 @@ impl CommitPane {
             .enumerate()
             .map(|(at, sha)| {
                 let number = Arg::Count(at as i64 + 1);
-                let short: String = sha.chars().take(7).collect();
+                let short = short_sha(sha).to_owned();
                 let subject = store.row_of_sha(sha).map(|row| store.subject(row));
                 let label = match subject {
                     Some(subject) => t(
@@ -179,14 +180,7 @@ impl CommitPane {
         let open = host.open_all_changes(&sha, Some(parent), cx);
         let task = cx.spawn(async move |_, cx| {
             let outcome = open.await;
-            Some(cx.update(|cx| match outcome {
-                Ok(count) => t(
-                    cx,
-                    git::DETAIL_OPEN_ALL_ANNOUNCE,
-                    &[("count", Arg::Count(count as i64))],
-                ),
-                Err(error) => t(cx, git::DETAIL_OPEN_ALL_ERROR, &[("error", error.into())]),
-            }))
+            Some(cx.update(|cx| opened_all(outcome, cx)))
         });
         self.announce_after(task, cx);
     }
@@ -492,7 +486,7 @@ impl CommitPane {
         let (view, sha) = (cx.weak_entity(), commit.sha.clone());
         let copy = action_button("commit-meta-sha")
             .size(ButtonSize::Inline)
-            .label(commit.sha.chars().take(7).collect::<String>())
+            .label(short_sha(&commit.sha).to_owned())
             .name(copy_tip.clone())
             .tooltip(tooltip_card(copy_tip))
             .on_press(move |_, cx| {
@@ -615,6 +609,18 @@ pub(crate) fn opened(path: &str, error: Option<String>, cx: &App) -> String {
             git::FILE_TREE_OPEN_ERROR_ERROR,
             &[("path", path.into()), ("error", error.into())],
         ),
+    }
+}
+
+/// What "open all changes" came to.
+pub(crate) fn opened_all(outcome: Result<usize, String>, cx: &App) -> String {
+    match outcome {
+        Ok(count) => t(
+            cx,
+            git::DETAIL_OPEN_ALL_ANNOUNCE,
+            &[("count", Arg::Count(count as i64))],
+        ),
+        Err(error) => t(cx, git::DETAIL_OPEN_ALL_ERROR, &[("error", error.into())]),
     }
 }
 

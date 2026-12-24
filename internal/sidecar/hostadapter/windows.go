@@ -160,7 +160,7 @@ func (w *Windows) Report(state hostcall.WindowState, answer func(value any)) {
 	}
 	v := w.view(state.Key)
 	if state.Event == hostcall.WindowClosing {
-		w.closing(v, answer)
+		w.closing(state.Key, v, answer)
 		return
 	}
 	if v == nil {
@@ -203,10 +203,15 @@ func (w *Windows) Report(state hostcall.WindowState, answer func(value any)) {
 
 // closing runs the flush handshake off the report loop: the page's ack is a call the same
 // connection carries.
-func (w *Windows) closing(v *view, answer func(value any)) {
+func (w *Windows) closing(key string, v *view, answer func(value any)) {
 	reply := func(a hostcall.CloseAction) { answer(hostcall.CloseAnswer{Action: a}) }
 	if v == nil {
-		reply(hostcall.CloseClose)
+		// A window this backend never opened still keeps its edits: the shell reports the count first.
+		if w.lifecycle.CloseFlush.HoldClose(key, w.lifecycle.Quitter.Quitting()) {
+			reply(hostcall.CloseHeld)
+		} else {
+			reply(hostcall.CloseClose)
+		}
 		return
 	}
 	// A second request from the shell is the user again, not the close the flush ends in: it gets

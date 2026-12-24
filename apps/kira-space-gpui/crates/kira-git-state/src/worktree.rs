@@ -1,5 +1,6 @@
 //! How worktrees are named and ordered in lists.
 
+use kira_core::text::short_sha;
 use kira_i18n::collate::natural_cmp;
 use kira_wire::gitsession::WorktreeEntry;
 
@@ -26,7 +27,7 @@ pub fn worktree_label(entry: &WorktreeEntry) -> String {
     }
     match &entry.head {
         Some(head) if entry.is_detached => {
-            format!("detached @ {}", head.chars().take(7).collect::<String>())
+            format!("detached @ {}", short_sha(head))
         }
         _ if entry.is_bare => "bare".to_owned(),
         _ => "unknown".to_owned(),

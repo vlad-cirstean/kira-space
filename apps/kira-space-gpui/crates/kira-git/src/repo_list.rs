@@ -25,6 +25,7 @@ use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::toasts::toast_error;
 use kira_core::view::tree_panel::{TreePanel, tree_scope};
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::client::GitWindow;
@@ -275,11 +276,12 @@ impl RepoList {
 
     /// Open itself, or through one of its worktrees.
     fn is_open(&self, id: &str, cx: &App) -> bool {
+        let repos = self.repos.read(cx);
         self.workspace
             .read(cx)
             .open_repos()
             .iter()
-            .any(|open| open == id)
+            .any(|open| open == id || repos.parent_of(open) == Some(id))
     }
 
     fn open_repo(&mut self, id: &str, cx: &mut Context<Self>) {
@@ -932,14 +934,21 @@ impl RepoList {
                 t(cx, common::ACTION_CLOSE_LABEL, &[]),
             )
             .top(top)
-            .on_submit(move |_, cx| {
+            .on_submit(move |window, cx| {
+                let window_id = window.window_handle().window_id();
                 let name = value.read(cx).value().to_string();
                 let id = id.clone();
                 submit
                     .update(cx, |this, cx| {
                         this.naming = None;
                         if !name.trim().is_empty() {
-                            this.rename(id, name, cx).detach();
+                            let renaming = this.rename(id, name, cx);
+                            // The prompt is gone by the time a refusal answers.
+                            cx.spawn(async move |_, cx| {
+                                let Err(error) = renaming.await else { return };
+                                cx.update(|cx| toast_error(window_id, error, cx));
+                            })
+                            .detach();
                         }
                         cx.notify();
                     })

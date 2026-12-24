@@ -53,10 +53,16 @@ impl Default for Policy {
     }
 }
 
+/// What the shell says unasked, in order.
+enum Report {
+    Window(WindowState),
+    Os(OsEvent),
+}
+
 #[derive(Default)]
 struct State {
     /// Set from the moment the backend is seen gone to the swap: what the next one must still hear.
-    held: Option<Vec<WindowState>>,
+    held: Option<Vec<Report>>,
     quit: bool,
     stopping: bool,
     restarted: bool,
@@ -134,8 +140,12 @@ impl Shared {
             .ok();
     }
 
-    fn forward(&self, state: &State, report: WindowState) {
+    fn forward(&self, state: &State, report: Report) {
         let inner = self.inner.load();
+        let report = match report {
+            Report::Window(report) => report,
+            Report::Os(event) => return inner.report_os(event),
+        };
         if report.event != WindowEvent::OPENED {
             inner.report_window(report);
             return;
@@ -147,6 +157,17 @@ impl Shared {
         inner.report_window(report);
         for report in after {
             inner.report_window(report);
+        }
+    }
+
+    /// Passes `report` on, or keeps it for the next backend while there is none.
+    fn say(&self, state: &mut State, report: Report) {
+        if state.held.is_none() && self.inner.load().is_gone() {
+            state.held = Some(Vec::new());
+        }
+        match &mut state.held {
+            Some(held) => held.push(report),
+            None => self.forward(state, report),
         }
     }
 
@@ -344,17 +365,14 @@ impl Backend for Relay {
             return;
         }
         state.note(&report);
-        if state.held.is_none() && self.shared.inner.load().is_gone() {
-            state.held = Some(Vec::new());
-        }
-        match &mut state.held {
-            Some(held) => held.push(report),
-            None => self.shared.forward(&state, report),
-        }
+        self.shared.say(&mut state, Report::Window(report));
     }
 
     fn report_os(&self, event: OsEvent) {
-        self.shared.inner.load().report_os(event);
+        let mut state = self.shared.state();
+        if self.shared.failed.get().is_none() {
+            self.shared.say(&mut state, Report::Os(event));
+        }
     }
 
     fn request_close(&self, key: &str) -> Call<CloseAnswer> {

@@ -9,6 +9,7 @@ use kira_wire::gitrpc;
 use kira_wire::gitsession::CommentEntry;
 
 use crate::client::GitWindow;
+use crate::review_repaint::{Repaint, ReviewRepaint};
 use crate::scope::{follows_refs, on_refs_changed, reading, request};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,6 +31,7 @@ pub struct ReviewComments {
     loading: Option<Task<()>>,
     writing: Option<Task<()>>,
     _changed: Subscription,
+    _written: Subscription,
 }
 
 impl EventEmitter<Announced> for ReviewComments {}
@@ -42,6 +44,17 @@ follows_refs!(ReviewComments, |this| this
 impl ReviewComments {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
         let changed = on_refs_changed(cx);
+        let bus = ReviewRepaint::bus(cx);
+        let written = cx.subscribe(&bus, |this: &mut Self, _, repaint: &Repaint, cx| {
+            if let Repaint::Comments { repo_id, branch } = repaint
+                && this
+                    .target
+                    .as_ref()
+                    .is_some_and(|t| t.repo_id == *repo_id && t.branch == *branch)
+            {
+                this.reload(cx);
+            }
+        });
         Self {
             window,
             target: None,
@@ -52,6 +65,7 @@ impl ReviewComments {
             loading: None,
             writing: None,
             _changed: changed,
+            _written: written,
         }
     }
 
@@ -115,7 +129,10 @@ impl ReviewComments {
         self.loading = Some(reading(call, cx, |this: &mut Self, read, _| {
             this.loading = None;
             match read {
-                Ok(read) => this.comments = read.comments,
+                Ok(read) => {
+                    this.comments = read.comments;
+                    this.load_error = None;
+                }
                 Err(error) => this.load_error = Some(error),
             }
         }));

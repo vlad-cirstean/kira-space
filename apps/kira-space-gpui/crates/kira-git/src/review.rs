@@ -17,10 +17,11 @@ use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::host::Host;
 use kira_git_state::review::{Pane, Phase, Review};
 use kira_git_state::review_comments::{self, ReviewComments};
-use kira_git_state::review_files::{self, ReviewFiles};
+use kira_git_state::review_files::{self, DiffMode, ReviewFiles};
 use kira_git_state::session::{GitSession, GitSessions, Opening};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::list_mode_toggle;
 use kira_ui::controls::{
@@ -29,7 +30,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{PickerOption, picker_popover};
+use kira_ui::picker::{PickerGroup, PickerOption, picker_popover};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
@@ -93,6 +94,8 @@ pub(crate) struct ReviewView {
     pub(crate) list_mode: FileListMode,
     pub(crate) filter: Entity<InputState>,
     filter_shown: bool,
+    /// A resumed filter still to be put in the field.
+    kept_filter: Option<String>,
     pub(crate) commits: Commits,
     pub(crate) files_pane: FilesPane,
     /// The last branch asked for before the repository was open.
@@ -161,6 +164,7 @@ impl ReviewView {
             list_mode: FileListMode::Tree,
             filter,
             filter_shown: false,
+            kept_filter: None,
             commits: Commits::new(cx),
             files_pane: FilesPane::new(window, cx),
             waiting: None,
@@ -268,6 +272,12 @@ impl ReviewView {
         if field("listMode").as_deref() == Some("flat") {
             self.list_mode = FileListMode::Flat;
         }
+        if field("diffMode").as_deref() == Some("range") {
+            self.files
+                .update(cx, |files, cx| files.set_mode(DiffMode::Full, cx));
+        }
+        // Setting the field needs a window; the next draw has one.
+        self.kept_filter = field("filter").filter(|f| !f.is_empty());
         self.target(branch, field("baseOverride"), pane, cx);
     }
 
@@ -332,7 +342,7 @@ impl ReviewView {
         cx.notify();
     }
 
-    fn save(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn save(&mut self, cx: &mut Context<Self>) {
         let review = self.review.read(cx);
         if self.locked {
             return;
@@ -360,8 +370,12 @@ impl ReviewView {
                 "baseOverride": base,
                 "pane": pane,
                 "listMode": mode,
-                "filter": self.filter.read(cx).value().to_string(),
-                "diffMode": "sinceReview",
+                "filter": self.kept_filter.clone()
+                    .unwrap_or_else(|| self.filter.read(cx).value().to_string()),
+                "diffMode": match self.files.read(cx).mode() {
+                    DiffMode::SinceReview => "sinceReview",
+                    DiffMode::Full => "range",
+                },
             })
         });
         if kept != self.saved
@@ -401,6 +415,59 @@ impl ReviewView {
                 .on_select(move |value, _, cx| {
                     let value = value.to_owned();
                     this.update(cx, |this, cx| on_pick(this, value, cx)).ok();
+                })
+                .into_any_element()
+        }
+    }
+
+    /// The base's choices: the ones the host suggests, then every branch.
+    fn base_picker(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&mut Window, &mut App) -> AnyElement + 'static {
+        let resolution = self.review.read(cx).resolution();
+        let current = resolution.and_then(|r| r.base.clone());
+        let mut options: Vec<PickerOption> = resolution
+            .map(|r| r.candidates.as_slice())
+            .unwrap_or_default()
+            .iter()
+            .filter(|c| current.as_ref() != Some(&c.r#ref))
+            .map(|c| {
+                let value = format!("{SUGGESTED_PREFIX}{}", c.r#ref);
+                let option = PickerOption::new(value, c.r#ref.clone()).group("suggested");
+                match reason_label(&c.reason) {
+                    Some(message) => option.detail(t(cx, message, &[])),
+                    None => option,
+                }
+            })
+            .collect();
+        options.extend(self.branch_options(cx));
+        let groups: Vec<PickerGroup> = [
+            ("suggested", git::REVIEW_BASE_SUGGESTED_LABEL),
+            ("local", common::MODULE_BRANCHES_LABEL),
+            ("remote", git::PICKER_REMOTE_BRANCHES_LABEL),
+        ]
+        .into_iter()
+        .map(|(id, label)| PickerGroup {
+            id: id.into(),
+            label: t(cx, label, &[]).into(),
+        })
+        .collect();
+        let picker = branch_choices(std::rc::Rc::new(options), cx);
+        let this = cx.weak_entity();
+        move |_, _| {
+            let this = this.clone();
+            picker("base-selector")
+                .groups(groups.clone())
+                .on_select(move |value, _, cx| {
+                    let base = value.strip_prefix(SUGGESTED_PREFIX).unwrap_or(value);
+                    let base = base.to_owned();
+                    this.update(cx, |this, cx| {
+                        this.commits.forget();
+                        this.review
+                            .update(cx, |review, cx| review.set_base(base, cx));
+                    })
+                    .ok();
                 })
                 .into_any_element()
         }
@@ -471,15 +538,20 @@ impl ReviewView {
             this.review.update(cx, Review::swap_base_and_branch);
         });
         let label = base.unwrap_or_else(|| t(cx, git::REVIEW_BASE_CHOOSE_LABEL, &[]));
-        let body = self.picker(
-            "base-selector",
-            |this, base, cx| {
-                this.commits.forget();
-                this.review
-                    .update(cx, |review, cx| review.set_base(base, cx));
-            },
-            cx,
-        );
+        let body = self.base_picker(cx);
+        let reason = self
+            .review
+            .read(cx)
+            .resolution()
+            .filter(|r| r.base.is_some())
+            .and_then(|r| reason_label(&r.reason))
+            .map(|message| t(cx, message, &[]));
+        let mut trigger = picker_popover("base-selector", label, move |_, window, cx| {
+            body(window, cx)
+        });
+        if let Some(reason) = reason {
+            trigger = trigger.detail(reason);
+        }
         bar()
             .child(
                 action_button("review-back-button")
@@ -489,11 +561,7 @@ impl ReviewView {
                     .on_press(move |window, cx| back(&(), window, cx)),
             )
             .child(branch_name(branch))
-            .child(picker_popover(
-                "base-selector",
-                label,
-                move |_, window, cx| body(window, cx),
-            ))
+            .child(trigger)
             .child(
                 action_button("review-swap-button")
                     .size(ButtonSize::IconSm)
@@ -554,6 +622,9 @@ impl ReviewView {
             let press = cx.listener(move |this, (): &(), _, cx| {
                 this.review
                     .update(cx, |review, cx| review.set_pane(pane, cx));
+                if pane == Pane::Comments {
+                    this.comments.update(cx, ReviewComments::reload);
+                }
             });
             row = row.child(
                 action_button(testid)
@@ -584,6 +655,7 @@ impl ReviewView {
             move |mode, cx| {
                 weak.update(cx, |this, cx| {
                     this.list_mode = mode;
+                    this.listed(cx);
                     this.save(cx);
                     cx.notify();
                 })
@@ -673,11 +745,46 @@ impl ReviewView {
             ),
             Phase::Idle | Phase::Listing | Phase::Empty => return None,
         };
+        let phase = review.phase().clone();
         let state = inline_state(kind).child(text(message));
-        Some(match review.phase() {
+        Some(match phase {
             Phase::Empty => mark("review-empty", div().child(state)).into_any_element(),
+            Phase::Error(_) => {
+                let retry = cx.listener(|this, (): &(), _, cx| {
+                    this.commits.forget();
+                    this.review.update(cx, Review::retry);
+                });
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(lengths::S_2))
+                    .child(state)
+                    .child(
+                        action_button("review-retry")
+                            .variant(ButtonVariant::Toolbar)
+                            .size(ButtonSize::Kira)
+                            .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+                            .on_press(move |window, cx| retry(&(), window, cx)),
+                    )
+                    .into_any_element()
+            }
             _ => state.into_any_element(),
         })
+    }
+}
+
+/// Keeps a suggested base's value apart from the same ref in the branch list.
+const SUGGESTED_PREFIX: &str = "s:";
+
+/// Why the host picked a base; nothing for one the user picked.
+fn reason_label(reason: &Reason) -> Option<Message> {
+    if *reason == Reason::UPSTREAM {
+        Some(git::REVIEW_BASE_REASON_UPSTREAM_LABEL)
+    } else if *reason == Reason::DEFAULT_BRANCH {
+        Some(git::REVIEW_BASE_REASON_DEFAULT_BRANCH_LABEL)
+    } else {
+        None
     }
 }
 
@@ -714,6 +821,11 @@ impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
         sync_placeholder(&self.filter, placeholder.into(), window, cx);
+        if let Some(kept) = self.kept_filter.take() {
+            self.filter
+                .update(cx, |input, cx| input.set_value(kept, window, cx));
+            self.listed(cx);
+        }
         let root = div()
             .id("repo-review-host")
             .role(Role::Group)

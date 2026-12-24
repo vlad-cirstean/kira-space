@@ -7,6 +7,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
+use kira_core::text::short_sha;
 use kira_core::text::{t, toggle_items};
 use kira_git_state::search::{SearchField, SearchQuery, SearchScope};
 use kira_git_state::search_state::{CommitHit, MIN_TAIL_QUERY_LENGTH, RefHit, Search};
@@ -433,7 +434,7 @@ impl SearchBox {
                 (body, &found.fields, name)
             }
             Hit::Commit(found) => {
-                let short: String = found.sha.chars().take(7).collect();
+                let short = short_sha(&found.sha).to_owned();
                 let age = format::age_compact(
                     &self.translator,
                     found.author_time,
