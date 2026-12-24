@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
@@ -28,7 +27,7 @@ const pending = (key: string) => [{ channel: IPC.dbMcpPendingResponse, response:
 test('exec run offers the review option', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
   await showExec(page, 'reviewOffered', 'exec-approval-review-result');
-  await expect(dialog(page)).toHaveScreenshot('approvals-exec-run-review-option.png', {
+  await look(dialog(page), 'approvals-exec-run-review-option.png', {
     mask: mask(page),
   });
 });
@@ -36,7 +35,7 @@ test('exec run offers the review option', async ({ relaunch }) => {
 test('exec curl result review', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: pending('curl') });
   await showExec(page, 'curl', 'exec-review-result');
-  await expect(dialog(page)).toHaveScreenshot('approvals-exec-review-curl.png', {
+  await look(dialog(page), 'approvals-exec-review-curl.png', {
     mask: mask(page),
   });
 });
@@ -44,7 +43,7 @@ test('exec curl result review', async ({ relaunch }) => {
 test('exec kubectl result review', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: pending('kubectl') });
   await showExec(page, 'kubectl', 'exec-review-result');
-  await expect(dialog(page)).toHaveScreenshot('approvals-exec-review-kubectl.png', {
+  await look(dialog(page), 'approvals-exec-review-kubectl.png', {
     mask: mask(page),
   });
 });

@@ -1,6 +1,5 @@
-import { expect } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { httpResponse, openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
 import { IPC } from '../../ui/support/ipcChannels';
 
@@ -26,7 +25,5 @@ test('HTTP request view at rest, with a sent response (P117)', async ({ relaunch
   await page.click('[data-testid="http-send"]');
 
   await expect(page.locator('[data-testid="http-status"]')).toHaveText('200 OK');
-  await expect(page.locator('[data-testid="http-request-view"]')).toHaveScreenshot(
-    'http-request-view-at-rest.png',
-  );
+  await look(page.locator('[data-testid="http-request-view"]'), 'http-request-view-at-rest.png');
 });

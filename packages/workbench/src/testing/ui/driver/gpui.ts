@@ -59,6 +59,8 @@ export interface OpenOptions {
   windowKey: string;
   timezone?: string;
   locale?: string;
+  /** Lets `screenshot` draw the window. */
+  pixels?: boolean;
 }
 
 interface Delivery {
@@ -541,7 +543,12 @@ export class GpuiSession {
         longestMs: () => this.longest,
       },
       pseudoLocale: async () => void (await this.input('pseudolocale', {})),
-      markTree: async (target) => (await locator(target).one()).mark,
+      markTree: async (target) => {
+        if (target) return (await locator(target).one()).mark;
+        await this.pump();
+        return this.document().mark(this.document().root);
+      },
+      screenshot: async (path) => void (await this.input('screenshot', { path })),
       clipboardRead: async () => {
         const reply = await this.input('clipboard', {});
         return (reply.result as { text: string | null }).text ?? '';

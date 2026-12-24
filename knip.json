@@ -31,8 +31,8 @@
         "packages/db-fixtures/fixtures/*.ts",
         "packages/db-fixtures/support/*.ts",
         "apps/kira-space-gpui/specs/**/*.{spec,config}.ts",
-        // Run by hand (the workspace README and `specs/compare.ts`).
-        "apps/kira-space-gpui/specs/compare.ts",
+        // Run by hand (the workspace README and `specs/look/compare.ts`).
+        "apps/kira-space-gpui/specs/look/compare.ts",
         "apps/kira-space-gpui/examples/*/scripts/*.ts",
         // Its imports are read only as an entry; without them a re-export below looks unused.
         "apps/kira-space/tests/ui/support/mockRuntime.ts"

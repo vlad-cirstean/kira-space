@@ -313,13 +313,15 @@ reviewTest(
       sha: 'e'.repeat(40),
       authorTimeSeconds: 1_700_000_000,
     };
-    const page = await openPendingDiff(relaunch, { 'blame.line': blame });
+    const page = await openPendingDiff(relaunch, {
+      'blame.line': blame,
+      'file.read': { kind: 'found', content: 'export const a = 1;\nexport const b = 2;\n' },
+    });
     const modified = page.locator(
       `${t('repo-diff-editor')} ${part('diff-modified')} ${part('editor-lines')}`,
     );
-    await expect(modified).toContainText('export const a = 1;');
-    await modified.click();
-    await page.keyboard.press('ArrowUp');
+    await expect(modified).toContainText('export const b = 2;');
+    await modified.locator(part('editor-line')).filter({ hasText: 'export const a = 1;' }).click();
     await page.keyboard.press('ArrowDown');
 
     await expect(page.locator(part('editor-blame'))).toContainText(blame.author);

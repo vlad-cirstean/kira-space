@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 import { openPlan } from '../ui/support/adeV2';
 
 // The Sessions dropdown of a task, a stopped row highlighted.
@@ -15,7 +14,5 @@ test('sessions dropdown with a stopped row highlighted', async ({ relaunch }) =>
   const row = window.locator('[data-testid="ade-sessions-row"][data-session-id="sp11"]');
   await row.hover();
   await expect(row).toHaveAttribute('data-highlighted', '');
-  await expect(window.locator('[data-testid="ade-sessions-menu-popover"]')).toHaveScreenshot(
-    'ade-sessions-menu.png',
-  );
+  await look(window.locator('[data-testid="ade-sessions-menu-popover"]'), 'ade-sessions-menu.png');
 });

@@ -91,6 +91,18 @@ pub struct TextNode {
     pub runs: Vec<(std::ops::Range<usize>, Hsla)>,
     /// Repeats part of a sibling's text, so that a mark over a range reads it; only that mark does.
     pub echo: bool,
+    pub font: Option<Font>,
+    /// Left edge and width of the glyphs, which may be narrower than `bounds`; `None` for a text
+    /// of several lines.
+    pub ink: Option<(Pixels, Pixels)>,
+}
+
+/// What a text is set in, before any highlight changes a part of it.
+#[derive(Clone, Debug)]
+pub struct Font {
+    pub size: Pixels,
+    pub weight: f32,
+    pub family: SharedString,
 }
 
 #[derive(Clone, Debug)]

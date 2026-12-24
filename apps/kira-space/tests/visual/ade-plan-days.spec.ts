@@ -1,4 +1,4 @@
-import { expect, test } from '../ui/fixtures';
+import { look, test } from '../ui/fixtures';
 import { bandOf, openPlan } from '../ui/support/adeV2';
 
 // Today fill, today bar, a normal day's bar and the gap between them; a hatched weekend band.
@@ -15,7 +15,7 @@ test('plan day bars', async ({ relaunch }) => {
     width: a.width + 16,
     height: b.y + b.height - a.y,
   };
-  await expect(window).toHaveScreenshot('plan-day-bars.png', { clip });
+  await look(window, 'plan-day-bars.png', { clip });
 });
 
 test('plan weekend band', async ({ relaunch }) => {
@@ -27,5 +27,5 @@ test('plan weekend band', async ({ relaunch }) => {
     .boundingBox();
   if (!box) throw new Error('weekend band missing');
   const clip = { x: box.x - 16, y: box.y, width: box.width + 16, height: box.height };
-  await expect(window).toHaveScreenshot('plan-weekend-band.png', { clip });
+  await look(window, 'plan-weekend-band.png', { clip });
 });

@@ -215,3 +215,24 @@ export function codicon(name?: string): string {
   if (!marked) return name ? `.codicon-${name}` : '.codicon';
   return name ? `[data-testid="icon"][data-icon="${name}"]` : '[data-testid="icon"]';
 }
+
+/** The class-only parts whose web selector names them well enough to find by itself: the look
+ * compare marks a DOM element by these. */
+export const lookParts = (): { web: string; mark: string }[] =>
+  Object.values(PARTS).flatMap((entry: UiPart) =>
+    entry.mark && !isGeneric(entry.web) ? [{ web: entry.web, mark: entry.mark }] : [],
+  );
+
+// Tags, layout utilities and paths match elements all over a window, not only the part meant.
+const isGeneric = (web: string): boolean =>
+  !/[.#[]/.test(web) || web.startsWith('path') || web === '.flex-1' || web === 'span.truncate';
+
+/** Test ids GPUI marks where web has no selector of its own: the compare looks through them. */
+export const genericMarks = (): ReadonlySet<string> => {
+  const found = new Set<string>(lookParts().map((entry) => entry.mark));
+  return new Set(
+    Object.values(PARTS).flatMap((entry: UiPart) =>
+      entry.mark && isGeneric(entry.web) && !found.has(entry.mark) ? [entry.mark] : [],
+    ),
+  );
+};

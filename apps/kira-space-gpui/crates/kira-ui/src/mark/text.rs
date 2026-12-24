@@ -3,12 +3,12 @@ use std::panic::Location;
 
 use gpui::{
     App, Bounds, Element, ElementId, GlobalElementId, HighlightStyle, Hitbox, HitboxBehavior, Hsla,
-    InspectorElementId, IntoElement, LayoutId, Pixels, SharedString, StyledText, TextLayout,
-    Window, size,
+    InspectorElementId, IntoElement, LayoutId, Pixels, SharedString, StyledText, TextAlign,
+    TextLayout, Window, size,
 };
 
 use super::Text;
-use super::record::{self, TextNode};
+use super::record::{self, Font, TextNode};
 
 impl IntoElement for Text {
     type Element = MarkedText;
@@ -79,9 +79,32 @@ fn runs(
     out
 }
 
+/// The style in force when the text was shaped.
+pub struct Shaped {
+    color: Hsla,
+    font: Font,
+    align: TextAlign,
+}
+
+/// Where the glyphs of a one-line text are.
+fn ink(layout: &TextLayout, bounds: Bounds<Pixels>, align: TextAlign) -> Option<(Pixels, Pixels)> {
+    let from = layout.position_for_index(0)?;
+    let to = layout.position_for_index(layout.text().len())?;
+    if to.y != from.y {
+        return None;
+    }
+    let width = to.x - from.x;
+    // Alignment is applied as the line is painted, after the positions read here.
+    let shift = match align {
+        TextAlign::Left => Pixels::ZERO,
+        TextAlign::Center => (bounds.size.width - width) / 2.,
+        TextAlign::Right => bounds.size.width - width,
+    };
+    Some((from.x + shift, width))
+}
+
 impl Element for MarkedText {
-    /// The text colour in force when the text was shaped.
-    type RequestLayoutState = Hsla;
+    type RequestLayoutState = Shaped;
     type PrepaintState = Vec<(Range<usize>, Bounds<Pixels>, Hitbox)>;
 
     fn id(&self) -> Option<ElementId> {
@@ -99,9 +122,18 @@ impl Element for MarkedText {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
-        let color = window.text_style().color;
+        let style = window.text_style();
+        let shaped = Shaped {
+            color: style.color,
+            font: Font {
+                size: style.font_size.to_pixels(window.rem_size()),
+                weight: style.font_weight.0,
+                family: style.font_family,
+            },
+            align: style.text_align,
+        };
         let (layout, ()) = self.inner.request_layout(id, inspector_id, window, cx);
-        (layout, color)
+        (layout, shaped)
     }
 
     fn prepaint(
@@ -128,7 +160,7 @@ impl Element for MarkedText {
         id: Option<&GlobalElementId>,
         inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        color: &mut Self::RequestLayoutState,
+        style: &mut Self::RequestLayoutState,
         ranges: &mut Self::PrepaintState,
         window: &mut Window,
         cx: &mut App,
@@ -141,7 +173,7 @@ impl Element for MarkedText {
         record::note(&shown);
         let clip = window.content_mask().bounds.intersect(&bounds);
         let opacity = record::opacity();
-        let mut runs = runs(self.content.len(), *color, &self.highlights);
+        let mut runs = runs(self.content.len(), style.color, &self.highlights);
         for (_, colour) in &mut runs {
             colour.a *= opacity;
         }
@@ -155,6 +187,8 @@ impl Element for MarkedText {
                     truncated: false,
                     runs: Vec::new(),
                     echo: true,
+                    font: Some(style.font.clone()),
+                    ink: None,
                 });
                 record::end();
             }
@@ -165,6 +199,8 @@ impl Element for MarkedText {
             runs,
             text: self.content.to_string(),
             echo: false,
+            font: Some(style.font.clone()),
+            ink: ink(self.inner.layout(), bounds, style.align),
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
         });
