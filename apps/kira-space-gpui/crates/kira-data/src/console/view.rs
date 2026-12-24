@@ -3,6 +3,7 @@
 mod cell;
 mod documents;
 mod explain;
+mod keyvalue;
 mod plan;
 mod results;
 mod saved;
@@ -149,6 +150,8 @@ pub(crate) struct ConsoleView {
     explain_op: Option<String>,
     /// The list state of each document result, by its `seq`.
     lists: HashMap<u64, ListState>,
+    /// The row state of each key-value result, by its `seq`.
+    kvs: HashMap<u64, keyvalue::KvState>,
     plan: plan::PlanUi,
     saved: saved::Saved,
     schema: schema::Schema,
@@ -250,6 +253,7 @@ impl ConsoleView {
             warning: None,
             explain_op: None,
             lists: HashMap::new(),
+            kvs: HashMap::new(),
             plan: plan::PlanUi::default(),
             saved: saved::Saved::default(),
             schema: schema::Schema::default(),

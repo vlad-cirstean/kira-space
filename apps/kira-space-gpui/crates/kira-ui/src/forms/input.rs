@@ -533,6 +533,20 @@ pub struct SearchField {
 }
 
 /// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
+/// Keeps a placeholder set at construction in the current language.
+pub fn sync_placeholder<T>(
+    input: &Entity<InputState>,
+    placeholder: SharedString,
+    window: &mut Window,
+    cx: &mut gpui::Context<T>,
+) {
+    if *input.read(cx).presentation().placeholder() != placeholder {
+        input.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, window, cx);
+        });
+    }
+}
+
 pub fn search_field(
     testid: impl Into<SharedString>,
     state: &Entity<InputState>,

@@ -9,7 +9,7 @@ use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::search::Scan;
 
 use super::ConsoleView;
-use crate::console::run::Body;
+use crate::console::run::{Body, ResultSet};
 use crate::doc_list::{DocList as _, ListState};
 use crate::find::{self, FindHost, find_fields};
 use crate::grid::source::{Empty, Meta, PageSource, column_order};
@@ -23,18 +23,28 @@ pub(super) struct Shown {
     pub(super) filtered: Option<Rc<Vec<usize>>>,
 }
 
+fn items_hold(items: &[ResultSet<Body>], seq: u64) -> bool {
+    items.iter().any(|r| r.seq == seq)
+}
+
 impl ConsoleView {
     /// Points the grid at the result the strip shows.
     pub(super) fn show_active(&mut self, cx: &mut Context<Self>) {
-        let items = self.run.results.items();
         self.lists
-            .retain(|seq, _| items.iter().any(|r| r.seq == *seq));
+            .retain(|seq, _| items_hold(self.run.results.items(), *seq));
         if let Some(active) = self.run.results.active()
             && active.page.documents().is_some()
         {
             self.lists
                 .entry(active.seq)
                 .or_insert_with(|| ListState::new(false, cx));
+        }
+        self.kvs
+            .retain(|seq, _| items_hold(self.run.results.items(), *seq));
+        if let Some(active) = self.run.results.active()
+            && matches!(active.page, Body::KeyValue(_))
+        {
+            self.kvs.entry(active.seq).or_default();
         }
         let page = self.run.results.active().and_then(|r| r.page.table());
         self.shown.rows = page.map(|page| Rc::new(RowIndex::new(page.clone(), None)));
@@ -86,6 +96,7 @@ impl FindHost for ConsoleView {
     fn find_rows(&self) -> Option<usize> {
         match &self.run.results.active()?.page {
             Body::Documents(documents) => Some(documents.docs.len()),
+            Body::KeyValue(page) => Some(page.row_count),
             _ => self.shown.rows.as_ref().map(|rows| rows.page().row_count),
         }
     }
@@ -99,6 +110,16 @@ impl FindHost for ConsoleView {
                     Some(document::preview_line(&docs.get(row)?.body))
                 });
             }
+            Some(Body::KeyValue(page)) => {
+                scan.step(page.row_count, 2, |row, column| {
+                    let chunk = if column == 0 {
+                        &page.fields
+                    } else {
+                        &page.values
+                    };
+                    Some(chunk.text(row).into_owned())
+                });
+            }
             _ => {
                 if let Some(rows) = &self.shown.rows {
                     find::step_table(scan, rows.page(), None);
@@ -108,6 +129,10 @@ impl FindHost for ConsoleView {
     }
 
     fn find_reveal(&mut self, row: usize, column: usize, cx: &mut Context<Self>) {
+        if let Some(state) = self.kv_state() {
+            state.list.reveal(row.to_string());
+            return cx.notify();
+        }
         if self.docs().is_none() {
             return find::reveal_cell(&self.grid, row, column, cx);
         }
@@ -119,6 +144,11 @@ impl FindHost for ConsoleView {
     }
 
     fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(list) = self.kv_state().map(|s| &s.list) {
+            let row = list.active().unwrap_or_else(|| "0".into());
+            list.focus(row);
+            return cx.notify();
+        }
         match self.list_state().filter(|_| self.docs().is_some()) {
             Some(state) => state.focus.clone().focus(window, cx),
             None => self.grid.update(cx, |grid, cx| grid.focus(window, cx)),
@@ -126,7 +156,7 @@ impl FindHost for ConsoleView {
     }
 
     fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)> {
-        if self.docs().is_some() {
+        if self.docs().is_some() || self.kv_state().is_some() {
             return Some((row, column));
         }
         let row = match &self.shown.filtered {

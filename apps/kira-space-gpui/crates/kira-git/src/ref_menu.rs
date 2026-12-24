@@ -1,5 +1,6 @@
 //! The menus of a branch, tag or stash, and what their items ask for.
 
+use crate::review::ReviewRequests;
 use gpui::{App, Entity, EventEmitter, Window};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -49,6 +50,7 @@ pub(crate) enum Target {
 pub(crate) struct RefMenu {
     pub(crate) session: Entity<GitSession>,
     pub(crate) asks: Entity<Asks>,
+    pub(crate) code_repo_id: String,
 }
 
 impl RefMenu {
@@ -101,6 +103,16 @@ impl RefMenu {
         })
     }
 
+    /// Reading a branch against its base is never gated.
+    fn review(&self, branch: String, cx: &App) -> MenuItem {
+        let label = t(cx, git::REVIEW_START_TITLE, &[]);
+        let window = self.session.read(cx).window().read(cx);
+        let (key, repo) = (window.window_key().to_owned(), self.code_repo_id.clone());
+        MenuItem::item(plain("reviewBranch", label, "diff-multiple"), move |cx| {
+            ReviewRequests::ask(&key, &repo, branch.clone(), cx);
+        })
+    }
+
     fn checkout(&self, target: String, cx: &App) -> MenuItem {
         let label = t(cx, common::ACTION_CHECK_OUT_LABEL, &[]);
         let ops = self.session.read(cx).ops.clone();
@@ -121,7 +133,9 @@ impl RefMenu {
                     branch: checkout.clone(),
                     start_point: Some(name),
                 };
-                vec![self.checkout(checkout, cx), self.worktree(seed, cx)]
+                let checkout = self.checkout(checkout, cx);
+                let review = self.review(seed.start_point.clone().unwrap_or_default(), cx);
+                vec![checkout, review, self.worktree(seed, cx)]
             }
             Target::Branch { name, is_head } => vec![
                 self.checkout(name.clone(), cx),
@@ -132,6 +146,7 @@ impl RefMenu {
                     Ask::Rename(name.clone()),
                     cx,
                 ),
+                self.review(name.clone(), cx),
                 self.worktree(
                     WorktreeSeed {
                         mode: "existingBranch",

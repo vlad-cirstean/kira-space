@@ -15,6 +15,16 @@ export interface Doc {
 
 const isText = (node: MarkNode | TextNode): node is TextNode => 'text' in node;
 
+/** What the element has no accessor for, a view records as `data-<name without aria->`. */
+const DATA_ATTRIBUTES = [
+  'tabindex',
+  'aria-posinset',
+  'aria-setsize',
+  'aria-valuenow',
+  'aria-valuemin',
+  'aria-valuemax',
+];
+
 const attribsOf = (node: MarkNode): Record<string, string> => {
   const attribs: Record<string, string> = { ...node.attrs };
   if (node.testid !== undefined) attribs['data-testid'] = node.testid;
@@ -34,8 +44,10 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
   if (active) attribs['aria-activedescendant'] = active;
-  const tabindex = node.attrs?.['data-tabindex'];
-  if (tabindex) attribs.tabindex = tabindex;
+  for (const name of DATA_ATTRIBUTES) {
+    const value = node.attrs?.[`data-${name.replace('aria-', '')}`];
+    if (value) attribs[name] = value;
+  }
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
@@ -69,7 +81,7 @@ const ATTRIBUTES = new Set([
   'aria-pressed',
   'aria-disabled',
   'aria-activedescendant',
-  'tabindex',
+  ...DATA_ATTRIBUTES,
 ]);
 
 /** True for an attribute a mark can carry: a `data-*` value, or one read from the drawn element.

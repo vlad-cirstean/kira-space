@@ -158,6 +158,24 @@ pub fn rename_display(change: &FileChange) -> Option<(String, String)> {
     Some((from[shared..].join("/"), to[shared..].join("/")))
 }
 
+/// How far a file of a reviewed branch has been read.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Attention {
+    #[default]
+    Unreviewed,
+    Partial,
+    Reviewed,
+    /// Reviewed, then changed.
+    Changed,
+}
+
+impl Attention {
+    /// Whether ticking the box marks the file reviewed, and not unreviewed.
+    pub fn marks_on_toggle(self) -> bool {
+        matches!(self, Self::Unreviewed | Self::Changed)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

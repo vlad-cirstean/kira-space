@@ -29,6 +29,36 @@
       "old": "b0ce1d4f6c80f0f1dc6ed037434298d6c908409b",
       "new": "d3c097c59177e7c303b246d87b7a2d1971b8d4cf",
       "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "626215e8d4ddcd293426703d8304716570845f4e",
+      "new": "5a290b4d1fcf9319fdccd702f8fd01ea9d9bb1c2",
+      "reason": "driver reads data-posinset, data-setsize and data-valuenow as their aria attributes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "5a290b4d1fcf9319fdccd702f8fd01ea9d9bb1c2",
+      "new": "8c2f8f1802838c69b54239b5f22cdad5cc09a6ae",
+      "reason": "driver reads separator value bounds recorded as data"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "07443265cbfae38a5ee75cbc0633157bada1b1c2",
+      "new": "32500db49a388cc93623db6bbe5131841120189c",
+      "reason": "specs answer the git calls their app makes through the git stream mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "51cf46a3b46a73f59b497246bd60a34862718042",
+      "new": "491305ca492b52f7b803dda251fe964231c345a1",
+      "reason": "specs answer the git calls their app makes through the git stream mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage-git.spec.ts",
+      "old": "a1c7a58d3424114fe29990fcaa8012eec67b0657",
+      "new": "7c9bf7b073097a54e84631dac8454d0d6902c570",
+      "reason": "copy coverage answers the host providers call"
     }
   ]
 }

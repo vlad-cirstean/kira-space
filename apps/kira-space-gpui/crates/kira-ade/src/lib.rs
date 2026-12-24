@@ -2,12 +2,12 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_editor as _;
-use kira_markdown as _;
 
 mod approvals;
 mod confirm;
 mod ops;
 mod plan;
+mod repos;
 mod status;
 mod text;
 
@@ -56,8 +56,8 @@ impl Slice for AdeSlice {
         module.tab_strip = false;
         module.main = Some(Rc::new(|slice, window, cx| {
             let key = slice.key.clone();
-            let mode = slice.stores.mode.clone();
-            cx.new(|cx| plan::PlanView::new(key, mode, window, cx))
+            let stores = slice.stores.clone();
+            cx.new(|cx| plan::PlanView::new(key, stores, window, cx))
                 .into()
         }));
         vec![module]

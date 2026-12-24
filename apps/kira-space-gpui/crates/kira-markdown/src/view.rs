@@ -14,7 +14,7 @@ use gpui_component::tooltip::Tooltip;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
-use kira_ui::mark::mark;
+use kira_ui::mark::{RECORDING, mark, unseen};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::diagram::{Diagram, DiagramReady};
@@ -33,6 +33,7 @@ enum Shown {
     Prose(SharedString),
     Document {
         state: Entity<TextViewState>,
+        plain: SharedString,
         headings: Vec<(String, Range<usize>)>,
     },
     Diagram(Entity<Diagram>),
@@ -98,6 +99,7 @@ impl Markdown {
                 Block::Prose(text) => Shown::Prose(text.into()),
                 Block::Document { text, headings } => Shown::Document {
                     state: cx.new(|cx| TextViewState::markdown(&text, cx)),
+                    plain: text.into(),
                     headings,
                 },
                 Block::Mermaid(source) => {
@@ -126,7 +128,9 @@ impl Markdown {
     /// Brings the heading of `anchor` to the top of the pane.
     fn reveal(&mut self, anchor: &str, cx: &mut Context<Self>) {
         let found = self.blocks.iter().find_map(|block| match block {
-            Shown::Document { state, headings } => headings
+            Shown::Document {
+                state, headings, ..
+            } => headings
                 .iter()
                 .find(|(slug, _)| slug == anchor)
                 .map(|(_, at)| (state.clone(), at.clone())),
@@ -174,6 +178,23 @@ impl Markdown {
     }
 }
 
+/// A text view records no text, so a recording build also states it, unseen.
+fn block_box(view: AnyElement, text: &str) -> AnyElement {
+    let block = div().relative().w_full().flex_none().child(view);
+    if !RECORDING {
+        return block.into_any_element();
+    }
+    let said = div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .overflow_hidden()
+        .text_color(unseen())
+        .child(kira_ui::mark::text(source::plain(text)));
+    block.child(said).into_any_element()
+}
+
 impl Render for Markdown {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let blocks: Vec<AnyElement> = self
@@ -184,15 +205,15 @@ impl Render for Markdown {
                 Shown::Prose(text) => {
                     let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
                     let view = self.view(TextView::markdown(id, text.clone()), cx);
-                    div().w_full().flex_none().child(view).into_any_element()
+                    block_box(view, text)
                 }
-                Shown::Document { state, .. } => {
+                Shown::Document { state, plain, .. } => {
                     let this = cx.entity().downgrade();
                     let view = TextView::new(state).on_reveal(move |line, _, cx| {
                         this.update(cx, |this, cx| this.scroll_to(line, cx)).ok();
                     });
                     let view = self.view(view, cx);
-                    div().w_full().flex_none().child(view).into_any_element()
+                    block_box(view, plain)
                 }
                 Shown::Diagram(diagram) => div()
                     .w_full()

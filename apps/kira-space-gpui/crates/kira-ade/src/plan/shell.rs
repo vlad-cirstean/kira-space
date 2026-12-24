@@ -32,6 +32,7 @@ const NOTE: Duration = Duration::from_millis(1500);
 pub(super) enum Tab {
     Later,
     Plan,
+    Repos,
 }
 
 pub(super) struct Capture {
@@ -115,10 +116,13 @@ impl PlanView {
         let (testid, label) = match tab {
             Tab::Later => ("ade-tab-later", t(cx, common::LATER_LABEL, &[])),
             Tab::Plan => ("ade-tab-plan", t(cx, space::COMMON_PLAN_LABEL, &[])),
+            Tab::Repos => (
+                "ade-tab-repos",
+                t(cx, common::MODULE_REPOSITORIES_LABEL, &[]),
+            ),
         };
         tab_button(testid, label, self.tab == tab, cx, move |this, cx| {
-            this.tab = tab;
-            cx.notify();
+            this.switch_tab(tab, cx);
         })
     }
 
@@ -182,7 +186,14 @@ impl PlanView {
                     .children(capture)
                     .child(self.add_button(cx)),
             )
-            .child(div().flex_1());
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_1()
+                    .justify_end()
+                    .child(self.view_tab(Tab::Repos, cx)),
+            );
         mark("ade-shell-bar", bar)
     }
 

@@ -158,6 +158,36 @@ pub(crate) fn press(
     move |window, cx| handler(&(), window, cx)
 }
 
+/// What the button that reads more of a walk says.
+pub(crate) fn load_more_label(busy: bool, remaining: i64, page: i64, cx: &App) -> String {
+    let locale = Clock::locale(cx);
+    let count = |n: i64| format::count(locale, n);
+    let left = count(remaining);
+    if busy {
+        t(
+            cx,
+            git::LOAD_MORE_BUSY_LABEL,
+            &[("remaining", Arg::from(left.as_str()))],
+        )
+    } else if remaining < page {
+        t(
+            cx,
+            git::LOAD_MORE_LAST_LABEL,
+            &[("count", Arg::Count(remaining))],
+        )
+    } else {
+        let step = count(page);
+        t(
+            cx,
+            git::LOAD_MORE_PAGE_LABEL,
+            &[
+                ("pageSize", Arg::from(step.as_str())),
+                ("remaining", Arg::from(left.as_str())),
+            ],
+        )
+    }
+}
+
 impl RepoGraphView {
     /// `None` until the workspace's repository is listed.
     pub(crate) fn new(
@@ -228,6 +258,7 @@ impl RepoGraphView {
             let ref_menu = RefMenu {
                 session: session.clone(),
                 asks: asks.clone(),
+                code_repo_id: code_repo_id.clone(),
             };
             let menu = ref_menu.clone();
             let refs_popover = cx.new(|cx| RefsPopover::new(menu, window, cx));
@@ -1355,31 +1386,7 @@ impl RepoGraphView {
         }
         let page = session.settings.read(cx).get().kira_space_graph_page_size;
         let remaining = walk.remaining;
-        let locale = Clock::locale(cx);
-        let count = |n: i64| format::count(locale, n);
-        let (left, step) = (count(remaining), count(page));
-        let label = if busy {
-            t(
-                cx,
-                git::LOAD_MORE_BUSY_LABEL,
-                &[("remaining", Arg::from(left.as_str()))],
-            )
-        } else if remaining < page {
-            t(
-                cx,
-                git::LOAD_MORE_LAST_LABEL,
-                &[("count", Arg::Count(remaining))],
-            )
-        } else {
-            t(
-                cx,
-                git::LOAD_MORE_PAGE_LABEL,
-                &[
-                    ("pageSize", Arg::from(step.as_str())),
-                    ("remaining", Arg::from(left.as_str())),
-                ],
-            )
-        };
+        let label = load_more_label(busy, remaining, page, cx);
         let mut row = div()
             .flex()
             .justify_center()

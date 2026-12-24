@@ -1,0 +1,493 @@
+//! The reviewed commits, newest first; an open one lists its files under it.
+
+use std::collections::HashMap;
+use std::ops::Range;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, AppContext as _, Context, ElementId, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, Overflow, ParentElement as _, Pixels, Role, Size,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px, size,
+};
+use gpui_component::{VirtualListScrollHandle, v_virtual_list};
+use kira_core::clock::Clock;
+use kira_core::settings::SettingsStore;
+use kira_core::text::t;
+use kira_git_state::commit_detail::Detail;
+use kira_git_state::host::CommitFile;
+use kira_git_state::review::Review;
+use kira_git_state::{review_comments, review_files};
+use kira_i18n::Translator;
+use kira_i18n::format;
+use kira_i18n::messages::catalog::{common, git};
+use kira_review::changed::{ChangedFiles, FilesEvent};
+use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
+use kira_ui::icon::icon;
+use kira_ui::list::{ListHandle, NavAction, NavRow, navigate};
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
+
+use crate::review::ReviewView;
+use crate::view::load_more_label;
+
+const HEAD: f32 = 44.0;
+/// Rows of an open commit's files before the tree scrolls inside.
+const CAP: usize = 12;
+const NOTE: f32 = 28.0;
+
+/// The files of an open commit.
+struct Open {
+    files: Entity<ChangedFiles>,
+    _subscriptions: [Subscription; 2],
+}
+
+pub(crate) struct Commits {
+    scroll: VirtualListScrollHandle,
+    handle: ListHandle,
+    focus: FocusHandle,
+    /// The row that holds the tab stop.
+    active: Option<String>,
+    open: HashMap<String, Open>,
+    translator: Option<Translator>,
+    /// The targets the files and comments stores were last given.
+    pub(crate) compared: Option<review_files::Target>,
+    pub(crate) commented: Option<review_comments::Target>,
+}
+
+impl Commits {
+    pub(crate) fn new(cx: &mut Context<ReviewView>) -> Self {
+        Self {
+            scroll: VirtualListScrollHandle::new(),
+            handle: ListHandle::new(),
+            focus: cx.focus_handle(),
+            active: None,
+            open: HashMap::new(),
+            translator: None,
+            compared: None,
+            commented: None,
+        }
+    }
+
+    /// Another range: its rows start over.
+    pub(crate) fn forget(&mut self) {
+        self.open.clear();
+        self.active = None;
+        self.scroll = VirtualListScrollHandle::new();
+    }
+}
+
+impl ReviewView {
+    /// The file tree of an open commit, made on the first draw of its row.
+    fn expansion(
+        &mut self,
+        sha: &str,
+        detail: &Entity<Detail>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<ChangedFiles> {
+        if let Some(open) = self.commits.open.get(sha) {
+            return open.files.clone();
+        }
+        let mode = self.list_mode;
+        let files = cx.new(|cx| ChangedFiles::new(mode, window, cx));
+        let subscriptions = [
+            cx.observe(detail, |_, _, cx| cx.notify()),
+            cx.subscribe(&files, {
+                let (sha, detail) = (sha.to_owned(), detail.clone());
+                move |this, files, event: &FilesEvent, cx| {
+                    let FilesEvent::Open { file, pinned } = *event else {
+                        return;
+                    };
+                    let Some(path) = files.read(cx).file(file).map(|f| f.path.clone()) else {
+                        return;
+                    };
+                    let parent_index = Some(detail.read(cx).parent());
+                    if let Some(host) = this.host(cx) {
+                        let open = CommitFile {
+                            sha: sha.clone(),
+                            path,
+                            parent_index,
+                            pinned,
+                            fallback_sha: None,
+                        };
+                        host.open_in_editor(open, cx).detach();
+                    }
+                }
+            }),
+        ];
+        let open = Open {
+            files: files.clone(),
+            _subscriptions: subscriptions,
+        };
+        self.commits.open.insert(sha.to_owned(), open);
+        files
+    }
+
+    /// Brings every open tree in line and returns the height of its row's body.
+    fn bodies(&mut self, window: &mut Window, cx: &mut Context<Self>) -> HashMap<u32, f32> {
+        let open: Vec<(u32, String, Entity<Detail>)> = {
+            let review = self.review.read(cx);
+            let store = review.store();
+            (0..store.len())
+                .filter_map(|row| {
+                    let sha = store.sha(row);
+                    let detail = review.expanded(&sha)?.clone();
+                    Some((row, sha, detail))
+                })
+                .collect()
+        };
+        let filter = self.filter.read(cx).value().to_string();
+        let mode = self.list_mode;
+        let mut heights = HashMap::new();
+        for (row, sha, detail) in open {
+            let files = self.expansion(&sha, &detail, window, cx);
+            let read = detail.read(cx).detail().map(|d| d.files.clone());
+            let height = match read {
+                Some(changed) => {
+                    files.update(cx, |files, cx| {
+                        files.set_files(&changed, cx);
+                        files.embed(&filter, mode, cx);
+                    });
+                    let rows = files.read(cx).row_count().clamp(1, CAP);
+                    rows as f32 * lengths::ROW_HEIGHT + lengths::S_2
+                }
+                None => NOTE,
+            };
+            heights.insert(row, height);
+        }
+        heights
+    }
+
+    pub(crate) fn commit_list(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        if self.commits.translator.is_none() {
+            self.commits.translator = Some(Translator::new(Clock::locale(cx).clone()));
+        }
+        let heights = Rc::new(self.bodies(window, cx));
+        let review = self.review.read(cx);
+        let count = review.store().len();
+        let stale = review.stale();
+        let walk = review.walk();
+        let remaining = walk.remaining;
+        let more = !walk.exhausted && (review.loading_more() || remaining > 0);
+        let loading_more = review.loading_more();
+        let page = self
+            .session
+            .read(cx)
+            .settings
+            .read(cx)
+            .get()
+            .kira_space_graph_page_size;
+        let label = if loading_more {
+            t(cx, common::STATE_LOADING_LOADING, &[])
+        } else {
+            load_more_label(false, remaining, page, cx)
+        };
+        let sizes: Rc<Vec<Size<Pixels>>> = Rc::new(
+            (0..count)
+                .map(|row| {
+                    size(
+                        px(0.0),
+                        px(HEAD + heights.get(&row).copied().unwrap_or(0.0)),
+                    )
+                })
+                .collect(),
+        );
+        let drawn = heights.clone();
+        let mut list = v_virtual_list(
+            cx.entity(),
+            "review-commit-list",
+            sizes,
+            move |view: &mut Self, range: Range<usize>, window, cx| {
+                range
+                    .map(|row| view.commit_row(row as u32, count, &drawn, window, cx))
+                    .collect()
+            },
+        )
+        .with_scroll_handle(&self.commits.scroll)
+        .track_scroll(&self.commits.scroll);
+        list.style().overflow.y = Some(Overflow::Scroll);
+        let viewport = div()
+            .id("review-commit-rows")
+            .role(Role::Tree)
+            .aria_label(t(cx, common::MODULE_COMMITS_LABEL, &[]))
+            .track_focus(&self.commits.focus)
+            .on_key_down(cx.listener(Self::commit_key))
+            .flex_1()
+            .min_h_0()
+            .child(list);
+        let viewport =
+            mark("review-commit-rows", viewport).scroll(self.commits.scroll.base_handle());
+        let banner = stale.then(|| {
+            let refresh = cx.listener(|this, (): &(), _, cx| {
+                this.commits.forget();
+                this.review.update(cx, Review::acknowledge_stale);
+            });
+            let line = div()
+                .id("review-stale-banner")
+                .role(Role::Status)
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_between()
+                .px(px(lengths::S_2))
+                .child(text(t(cx, git::REVIEW_STALE_STATUS, &[])))
+                .child(
+                    action_button("review-stale-refresh")
+                        .size(ButtonSize::IconSm)
+                        .icon("refresh")
+                        .name(t(cx, common::ACTION_REFRESH_LABEL, &[]))
+                        .on_press(move |window, cx| refresh(&(), window, cx)),
+                );
+            mark("review-stale-banner", line)
+        });
+        let load = more.then(|| {
+            let load = cx.listener(|this, (): &(), _, cx| {
+                this.review.update(cx, |review, cx| review.load_more(1, cx));
+            });
+            div()
+                .flex()
+                .flex_none()
+                .justify_center()
+                .p(px(lengths::S_2))
+                .child(
+                    action_button("review-load-more-button")
+                        .variant(ButtonVariant::Toolbar)
+                        .size(ButtonSize::Kira)
+                        .icon("fold-down")
+                        .label(label)
+                        .pending(loading_more)
+                        .on_press(move |window, cx| load(&(), window, cx)),
+                )
+        });
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .children(banner)
+            .child(viewport)
+            .children(load)
+            .into_any_element()
+    }
+
+    fn date(&self, seconds: i64, cx: &Context<Self>) -> String {
+        match &self.commits.translator {
+            Some(translator) if SettingsStore::get(cx).appearance.date_format != "absolute" => {
+                format::age_compact(translator, seconds, Clock::now(cx).as_millisecond())
+            }
+            _ => format::absolute_utc(seconds),
+        }
+    }
+
+    fn commit_row(
+        &mut self,
+        row: u32,
+        count: u32,
+        heights: &HashMap<u32, f32>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let store = self.review.read(cx).store();
+        if row >= store.len() {
+            return div().into_any_element();
+        }
+        let sha = store.sha(row);
+        let short = store.short_sha(row);
+        let subject = store.subject(row).to_owned();
+        let author = store.author(row);
+        let (name, stamp) = (author.name.to_owned(), i64::from(author.timestamp));
+        let body = heights.get(&row).copied();
+        let open = body.is_some();
+        let stop = match &self.commits.active {
+            Some(active) => *active == sha,
+            None => row == 0,
+        };
+        let focus = self.commits.handle.row_focus(&sha, stop, cx);
+        let testid = format!("review-row-{sha}");
+        let toggled = sha.clone();
+        let toggle = move |this: &mut Self, cx: &mut Context<Self>| {
+            this.commits.active = Some(toggled.clone());
+            this.review
+                .update(cx, |review, cx| review.toggle(&toggled, cx));
+            cx.notify();
+        };
+        let press = cx.listener({
+            let toggle = toggle.clone();
+            let focus = focus.clone();
+            move |this, _: &gpui::ClickEvent, window, cx| {
+                focus.focus(window, cx);
+                toggle(this, cx);
+            }
+        });
+        let all = {
+            let sha = sha.clone();
+            cx.listener(move |this, (): &(), _, cx| {
+                if let Some(host) = this.host(cx) {
+                    host.open_all_changes(&sha, None, cx).detach();
+                }
+            })
+        };
+        let graph = {
+            let sha = sha.clone();
+            cx.listener(move |this, (): &(), _, cx| {
+                if let Some(host) = this.host(cx) {
+                    host.reveal_in_graph(&this.session, &sha, cx);
+                }
+            })
+        };
+        let lines = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .child(div().truncate().child(text(subject.clone())))
+            .child(
+                div()
+                    .flex()
+                    .gap(px(lengths::S_2))
+                    .truncate()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(name))
+                    .child(text("·"))
+                    .child(text(self.date(stamp, cx)))
+                    .child(text("·"))
+                    .child(text(short)),
+            );
+        let actions = div()
+            .id(ElementId::Name(format!("{testid}-actions").into()))
+            .flex()
+            .flex_none()
+            // A button's press is not the row's.
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(
+                action_button(format!("{testid}-open-all"))
+                    .size(ButtonSize::IconSm)
+                    .icon("diff-multiple")
+                    .name(t(cx, git::COMMIT_OPEN_ALL_CHANGES_TOOLTIP, &[]))
+                    .on_press(move |window, cx| all(&(), window, cx)),
+            )
+            .child(
+                action_button(format!("{testid}-open-graph"))
+                    .size(ButtonSize::IconSm)
+                    .icon("git-commit")
+                    .name(t(cx, git::REVIEW_COMMIT_OPEN_IN_GRAPH_TOOLTIP, &[]))
+                    .on_press(move |window, cx| graph(&(), window, cx)),
+            );
+        let header = div()
+            .id(ElementId::Name(format!("{testid}-header").into()))
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .h(px(HEAD))
+            .px(px(lengths::S_2))
+            .cursor_pointer()
+            .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+            .on_click(press)
+            .child(icon(if open {
+                "chevron-down"
+            } else {
+                "chevron-right"
+            }))
+            .child(lines)
+            .child(mark("review-row-actions", actions));
+        let expanded = body.map(|height| {
+            let detail = self.review.read(cx).expanded(&sha).cloned();
+            let (read, error) = detail.map_or((false, None), |detail| {
+                let detail = detail.read(cx);
+                (detail.detail().is_some(), detail.error().map(str::to_owned))
+            });
+            let content = match (read, error) {
+                (true, _) => self
+                    .commits
+                    .open
+                    .get(&sha)
+                    .map(|open| open.files.clone().into_any_element()),
+                (false, Some(error)) => Some(
+                    inline_state(InlineKind::Error)
+                        .child(text(t(
+                            cx,
+                            git::DETAIL_LOAD_ERROR_ERROR,
+                            &[("error", error.into())],
+                        )))
+                        .into_any_element(),
+                ),
+                (false, None) => Some(
+                    inline_state(InlineKind::Loading)
+                        .child(text(t(cx, common::STATE_LOADING_LOADING, &[])))
+                        .into_any_element(),
+                ),
+            };
+            div().h(px(height)).pl(px(lengths::S_4)).children(content)
+        });
+        let item = div()
+            .id(ElementId::Name(testid.clone().into()))
+            .role(Role::TreeItem)
+            .aria_label(subject)
+            .aria_expanded(open)
+            .aria_position_in_set(row as usize + 1)
+            .aria_size_of_set(count as usize)
+            .track_focus(&focus)
+            .flex()
+            .flex_col()
+            .w_full()
+            .h(px(HEAD + body.unwrap_or(0.0)))
+            .when(focus.is_focused(window), |el| {
+                el.bg(colours::BG_ELEVATED.hsla())
+            })
+            .child(mark("review-row-header", header))
+            .children(expanded);
+        mark(testid, item)
+            .focus(&focus)
+            .flag("expanded", open)
+            .data("tabindex", if stop { "0" } else { "-1" })
+            .data("posinset", (row + 1).to_string())
+            .data("setsize", count.to_string())
+            .into_any_element()
+    }
+
+    fn commit_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let review = self.review.read(cx);
+        let store = review.store();
+        let focused = (0..store.len()).find_map(|row| {
+            let sha = store.sha(row);
+            let focus = self.commits.handle.row_focus(&sha, false, cx);
+            focus.is_focused(window).then_some(row as usize)
+        });
+        // A key inside an open tree is the tree's.
+        let Some(at) = focused else { return };
+        let rows: Vec<NavRow> = (0..store.len())
+            .map(|row| NavRow {
+                has_children: true,
+                expanded: review.expanded(&store.sha(row)).is_some(),
+                ..NavRow::default()
+            })
+            .collect();
+        let sha_at = |row: usize| store.sha(row as u32);
+        match navigate(&rows, Some(at), event.keystroke.key.as_str(), true) {
+            NavAction::Move(to) => {
+                let sha = sha_at(to);
+                self.commits
+                    .scroll
+                    .scroll_to_item(to, gpui::ScrollStrategy::Nearest);
+                self.commits
+                    .handle
+                    .row_focus(&sha, true, cx)
+                    .focus(window, cx);
+                self.commits.active = Some(sha);
+            }
+            NavAction::Expand(row) | NavAction::Collapse(row) => {
+                let sha = sha_at(row);
+                self.review.update(cx, |review, cx| review.toggle(&sha, cx));
+            }
+            _ => return,
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+}
