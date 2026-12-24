@@ -150,8 +150,11 @@ impl RenderOnce for PickerPopover {
                 .open(open)
                 .on_open_change(move |open, window, cx| set(*open, window, cx))
                 .content(move |_, window, cx| {
+                    // Never wider than the window: the popover keeps 8px off each edge and pads
+                    // its surface by 12px.
+                    let room = window.viewport_size().width - px((8.0 + 12.0) * 2.0);
                     let popup = div()
-                        .w(px(width))
+                        .w(px(width).min(room))
                         .h(px(lengths::ROW_HEIGHT * 10.0))
                         .child(body(&close, window, cx));
                     mark(content.clone(), popup)

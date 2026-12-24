@@ -1107,16 +1107,14 @@ impl RenderOnce for ContextMenu {
                     }
                 })
                 .child(
-                    anchored()
-                        .position(self.at)
-                        .snap_to_window_with_margin(px(lengths::S_1))
-                        .child(
-                            // A press on the menu is not a press on the backdrop.
-                            div()
-                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
-                                .child(self.menu),
-                        ),
+                    // Flips about the point where it does not fit, as the web's menu does.
+                    anchored().position(self.at).child(
+                        // A press on the menu is not a press on the backdrop.
+                        div()
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+                            .child(self.menu),
+                    ),
                 ),
         )
         .priority(numbers::Z_MENU as usize)
