@@ -167,8 +167,8 @@ resume from disk alone.
 Each check runs once per content, as late as safe. Where each runs, stamp rule and digest:
 `docs/architecture/check-pipeline.md`. Hook and stamp usage: `docs/DEV_ENVIRONMENT.md`.
 
-- Hooks are light: commit formats and lints staged files, push builds, typechecks and runs a few
-  cheap checks. A check with a green stamp for the same content never reruns.
+- Hooks are light: commit checks format and lints staged files, push checks format, builds and
+  typechecks. A check with a green stamp for the same content never reruns.
 - Lint, dead code, tests and the other checks the hooks leave out run in one phase check command,
   at each phase end. It must be green before the phase is marked Done. CI is the net after it.
 - Opus planner: names own crates, own tests and extra wave-gate items. Never lists gates per step.

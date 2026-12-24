@@ -10,14 +10,14 @@ A check runs where its input is final, or where a late catch costs more than the
 | Point | Runs | Not here |
 |---|---|---|
 | Edit loop | `cargo.sh check -p <crate>`, touched typecheck project | clippy |
-| Commit (fast gate) | rustfmt of touched crates, `biome check --staged` | every rule check, clippy, cargo-shear, typecheck |
+| Commit (fast gate) | rustfmt of touched crates, gofmt of staged files, `biome check --staged` | every rule check, clippy, cargo-shear, typecheck |
 | Stream end, once | `cargo.sh lint` for own crates, own tests and specs, touched typecheck project, `lint:rules` when TS, Vue or CSS changed | dependents, whole workspace, `lint:all`, `rust-check` |
 | Join, once per wave | `cargo.sh check --workspace --all-targets --all-features --locked`, `lint:rules`, typecheck when two streams touched TS | clippy, tests, `lint:all` |
 | Wave gate, once, after the fixer | `rust-check`, `lint:all`, `lint:dup`, typecheck, Go lint and tests of changed packages, the wave's tier A specs, boot | a separate gate at join or landing |
-| Phase end, once | `bun run check:phase <phase start commit>`: every `lint:rules` member, golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, Go tests of changed packages, `rust-check` of touched crates | a second real run on the same content |
-| Push (light gate) | branch-name and clean-tree guards, `go build`, typecheck of changed code, rustfmt, crate rules, cargo-shear, `conventions`, `deps`, `skips`, `lint:dup` | lint, tests, dead code, clippy |
+| Phase end, once | `bun run check:phase <phase start commit>`: every `lint:rules` member, golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, `lint:dup`, Go tests of changed packages, `rust-check` of touched crates | a second real run on the same content |
+| Push (light gate) | branch-name and clean-tree guards, rustfmt, gofmt of changed files, `go build`, typecheck of changed code, `cargo check --all-targets --all-features` of touched crates and dependents; `biome check` when config changed | rule checks, duplication, crate rules, cargo-shear, clippy, tests, dead code |
 | Heavy batch, phase freeze | everything, stamps ignored, plus `test:unit` and the batch table's suites | - |
-| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS), dead code, cycles, licences | Rust, nested golangci |
+| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS), dead code, cycles, licences, `lint:dup` | Rust, nested golangci |
 
 - `scripts/phase-check.sh` holds no check of its own: it calls `lint-rules.ts`, `lint-all.ts`, `stamped.ts` and `rust-check.sh`.
 - Its `base` argument scopes Go tests, nested lint and Rust; without it the merge base with `origin/main`.
@@ -45,13 +45,13 @@ A member with a green receipt for the same digest is skipped, wherever the recei
   A red run writes `<digest>.log`, no receipt; a fixer reads the log instead of rerunning.
 - Ignored with `--full`, `KIRA_LINT_FULL=1`, `CI`. No stamp from CI, `--full` or an interrupted run.
 - Push needs `HEAD` as the pushed commit and a clean tree, since checks read the working tree.
-- `KIRA_CHECK_BASE` is the base of the spec-lock append-only and pending-list rules. Push sets it to the remote tip (merge base
-  with `origin/main` for a new branch). A join exports it as the chapter tip: a replay runs no hook, so `HEAD` would be the
-  change itself and the rule would pass. Without it: `HEAD` at commit, PR merge base in CI.
+- `KIRA_CHECK_BASE` is the base of the spec-lock append-only and pending-list rules. `check:phase` sets it to its `base`.
+  A join exports it as the chapter tip: a replay runs no hook, so `HEAD` would be the change itself and the rule would
+  pass. Without it: `HEAD`, PR merge base in CI.
 - Phase freeze and heavy batches run full mode: it catches a wrong key.
 
-Stamped: `lint:all` and `lint:rules` members; under `stamped.ts`: nested golangci and `go test` (`check:phase`), typecheck
-and `lint:dup` (pre-push), `rust-check` (both). Unstamped: `go build`.
+Stamped: `lint:all` and `lint:rules` members; under `stamped.ts`: nested golangci, `go test` and `lint:dup` (`check:phase`), typecheck
+(pre-push), `rust-check` (both). Unstamped: `go build`, gofmt.
 
 ## Not done
 

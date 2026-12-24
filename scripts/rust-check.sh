@@ -1,9 +1,9 @@
 #!/bin/sh
 # rust-check.sh — every check of apps/kira-space-gpui: format, crate rules, unused dependencies,
 # clippy, tests and the generated wire code.
-# Usage: scripts/rust-check.sh [--fmt | --light | --quick | --generated] [crate...]
+# Usage: scripts/rust-check.sh [--fmt | --check | --quick | --generated] [crate...]
 #   --fmt        format only (pre-commit)
-#   --light      format, crate rules and unused dependencies (pre-push)
+#   --check      format and `cargo check`, tests compiled too (pre-push)
 #   --quick      no tests and no generated code
 #   --generated  only the generated code, for a change of the Go types or schemas behind it
 # Named crates limit format, clippy and tests to them and the crates depending on them.
@@ -16,7 +16,7 @@ cd "$(git rev-parse --show-toplevel)"
 mode=all
 case "${1:-}" in
   --fmt) mode=fmt && shift ;;
-  --light) mode=light && shift ;;
+  --check) mode=check && shift ;;
   --quick) mode=quick && shift ;;
   --generated) mode=generated && shift ;;
   --*)
@@ -69,10 +69,14 @@ fi
 # shellcheck disable=SC2086
 sh scripts/cargo.sh fmt --check $fmt_select
 [ "$mode" = fmt ] && exit 0
+# The gate's flags: others would make cargo build a second variant of every artefact.
+if [ "$mode" = check ]; then
+  # shellcheck disable=SC2086
+  exec sh scripts/cargo.sh check --locked --all-targets --all-features $select
+fi
 bun scripts/checks/crates.ts
 shear="$(sh scripts/install-cargo-shear.sh)"
 (cd apps/kira-space-gpui && "$shear" --offline --locked)
-[ "$mode" = light ] && exit 0
 # Every feature, so that no gated code or test is left out.
 # shellcheck disable=SC2086
 sh scripts/cargo.sh lint --locked --all-targets --all-features $select

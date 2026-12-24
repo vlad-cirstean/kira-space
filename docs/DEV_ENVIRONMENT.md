@@ -655,13 +655,14 @@ fixed members through `lint-all.ts` and `lint-rules.ts`, scoped commands (nested
 `lint:dup`, `rust-check`) through `scripts/stamped.ts`, whose command string is part of the digest, so a scoped run
 never stands for a wider one.
 
-Hooks are light. Pre-commit: rustfmt of touched crates and `biome check --staged` (all files when config changed).
-Pre-push, over the pushed range: `go build`, typecheck of each touched project, rustfmt, crate rules and cargo-shear
-(`rust-check.sh --light`), the `conventions`, `deps` and `skips` rules, and `lint:dup`. Pre-push refuses a dirty tree or a
-pushed commit that is not HEAD.
+Hooks are light. Pre-commit: rustfmt of touched crates, gofmt of staged files and `biome check --staged` (all files
+when config changed). Pre-push, over the pushed range: rustfmt, gofmt of changed files, `go build`, typecheck of each
+touched project and `cargo check --all-targets --all-features` of touched crates and dependents
+(`rust-check.sh --check`), plus `biome check` when config changed. Pre-push refuses a dirty tree or a pushed commit that
+is not HEAD.
 
 `bun run check:phase [base]` (`scripts/phase-check.sh`) runs what the hooks leave out, at each phase end: every
-`lint:rules` member, `lint:go`, `lint:dead`, `lint:dead:go`, `lint:cycles`, `lint:licenses`, golangci-lint of changed
+`lint:rules` member, `lint:go`, `lint:dead`, `lint:dead:go`, `lint:cycles`, `lint:licenses`, `lint:dup`, golangci-lint of changed
 nested modules, `go test` of changed packages (not the container ones) and `rust-check` of touched crates
 (`--generated` when only Go or `.fbs` files changed). `base` is the phase's start commit; default is the merge base with
 `origin/main`. It needs what the hooks need (`scripts/prepare-worktree.sh`) and compiles, so run it through
@@ -669,7 +670,7 @@ nested modules, `go test` of changed packages (not the container ones) and `rust
 
 `bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared `scripts/lintStamp.ts`); a stamp also
 hashes the index blob of each file, so a staged edit always reruns its members, and the spec lock and pending list at HEAD
-for the history rules. Pre-push and `check:phase` set `KIRA_CHECK_BASE` (the remote tip, or `base`): the spec-lock
+for the history rules. `check:phase` sets `KIRA_CHECK_BASE` to `base`: the spec-lock
 append-only and pending-list rules compare with it, not with HEAD. A join passes the chapter tip the same way; without it
 the base is HEAD or the PR merge base (CI). `KIRA_LINT_FULL=1` or `--full` skips every stamp.
 
@@ -682,12 +683,12 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
 
 - `lint:skips`: hard-fail forms (`.only`, `.fixme`, `.todo`, `xit`/`fit`, `test.skip('title', fn)`);
   ratchets runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK per file. In
-  `lint:rules` (pre-push, `check:phase`, PR CI). 0.4s.
+  `lint:rules` (`check:phase`, PR CI). 0.4s.
 - `lint:deps`: dependency-cruiser 18.9.0, rules in `.dependency-cruiser.json` (replaced Biome's 12
   `noRestrictedImports` overrides: path-resolved, so aliases and `.vue` count). One `cruise()` per
   tsconfig (web, mobile, site), key `<rule>:<from>-><to>`. Also bans DB drivers and Node core in
   the renderer and runtime binding imports outside `bridge/` seams; an unresolvable import fails.
-  In `lint:rules` (pre-push, `check:phase`, PR CI). About 4.5s.
+  In `lint:rules` (`check:phase`, PR CI). About 4.5s.
 - `lint:cycles`: same wrapper, rule `no-circular` ignoring type-only edges, plus the tests and
   scripts tsconfig. Key is the cycle, rotated to its smallest module. The generated shadcn-vue
   `components/ui/*` barrel cycles are exempt by rule. Pre-push when TS or Vue changed; PR CI;
@@ -1173,7 +1174,7 @@ and then start a long-lived binary directly, never `cargo run`. Without `flock` 
 `bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
 the generated wire code. Named crates limit format, clippy and tests to them and their dependents. `bun run lint:rust`
 skips tests and generated code. Pre-commit runs only `rust-check.sh --fmt` for touched crates, pre-push
-`rust-check.sh --light` (format, crate rules, cargo-shear), `check:phase` the whole `rust-check`.
+`rust-check.sh --check` (format, `cargo check`), `check:phase` the whole `rust-check`.
 
 Unused dependencies need `cargo-shear` as well as the `unused_dependencies` lint: the lint stays silent about an
 unused dependency that another dependency also pulls in. `scripts/install-cargo-shear.sh` builds the pinned version

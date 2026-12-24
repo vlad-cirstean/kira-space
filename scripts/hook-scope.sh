@@ -13,6 +13,18 @@ stamped() { bun scripts/stamped.ts "$@"; }
 # shellcheck disable=SC2086
 rust_stamped() { stamped rust --skips "$NO_DOCS" --rust --go --installed $GO_BUNDLES -- "sh scripts/rust-check.sh $*"; }
 
+# go_format <file list>: fails on a listed Go file that gofmt, the formatter .golangci.yml declares,
+# would change. Reads the working tree.
+go_format() {
+  _go="$(printf '%s\n' "$1" | grep -E '\.go$' |
+    while IFS= read -r _f; do if [ -f "$_f" ]; then echo "$_f"; fi; done)"
+  [ -n "$_go" ] || return 0
+  _bad="$(printf '%s\n' "$_go" | tr '\n' '\0' | xargs -0 "$(go env GOROOT)/bin/gofmt" -l)" || return 1
+  [ -z "$_bad" ] && return 0
+  printf 'gofmt: not formatted, run gofmt -w:\n%s\n' "$_bad" >&2
+  return 1
+}
+
 is_full() {
   printf '%s\n' "$1" | grep -Eq "$FULL_RE"
 }

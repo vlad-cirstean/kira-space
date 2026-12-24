@@ -1,7 +1,7 @@
 #!/bin/sh
-# Light gate over the pushed range: go build, typecheck of changed code, Rust format, crate rules
-# and cargo-shear, the conventions, deps and skips rules, and duplication. All but go build run
-# under a stamp (scripts/lintStamp.ts). Lint, tests and dead code run in `bun run check:phase`.
+# Light gate over the pushed range: format checks, go build, typecheck of changed code and a
+# compile check of the touched crates and their dependents. Typecheck and the crate check run under
+# a stamp (scripts/lintStamp.ts). Every other check runs in `bun run check:phase`.
 set -e
 
 # A linked worktree push exports GIT_DIR/GIT_INDEX_FILE; tests that run git in temp repos then fail.
@@ -37,8 +37,6 @@ while read -r _lref lsha _rref rsha; do
   if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
     FULL=1
   else
-    # The history rules (spec lock, pending list) compare with the remote tip, not with HEAD.
-    export KIRA_CHECK_BASE="$base"
     FILES="$FILES
 $(git diff --name-only --diff-filter=ACMRD "$base" "$lsha")"
   fi
@@ -50,23 +48,27 @@ if [ "$PUSHED" = 1 ] && [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 FILES="$(printf '%s\n' "$FILES" | sed '/^$/d' | sort -u)"
-if [ "$FULL" = 1 ] || { [ -n "$FILES" ] && is_full "$FILES"; }; then
-  echo "pre-push: config or unknown range, full run"
-  go build ./...
-  bun scripts/lint-all.ts biome
-  bun scripts/lint-rules.ts conventions deps skips
-  stamped typecheck --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- 'bun run typecheck'
-  stamped dup --skips "$NO_DOCS" --installed --go -- 'bun run lint:dup'
-  rust_stamped --light
-  exit 0
-fi
 [ "$PUSHED" = 1 ] || exit 0
 
-go build ./...
-if any "$FILES" '\.(ts|mts|vue|css|astro|js|go|rs|md|mdx)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
-  bun scripts/lint-rules.ts conventions deps skips
+GOFILES="$FILES"
+RUST="$(rust_targets "$FILES")"
+# Unknown range: every Go file and crate.
+if [ "$FULL" = 1 ]; then
+  GOFILES="$(git ls-files '*.go')"
+  RUST=all
+elif is_full "$FILES"; then
+  FULL=1
 fi
-TARGETS="$(typecheck_targets "$FILES")"
+[ "$FULL" = 0 ] || echo "pre-push: config or unknown range, full run"
+
+go_format "$GOFILES"
+go build ./...
+if [ "$FULL" = 1 ]; then
+  bun scripts/lint-all.ts biome
+  TARGETS=full
+else
+  TARGETS="$(typecheck_targets "$FILES")"
+fi
 if printf '%s\n' "$TARGETS" | grep -qx full; then
   stamped typecheck --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- 'bun run typecheck'
 else
@@ -81,14 +83,9 @@ else
   done
   [ "$fail" = 0 ] || exit 1
 fi
-# Duplication ratchet (jscpd, dupl, family counts): lower-only baseline.
-if any "$FILES" '\.(go|rs|ts|mts|vue)$'; then
-  stamped dup --skips "$NO_DOCS" --installed --go -- 'bun run lint:dup'
-fi
-# GPUI app: the touched crates and their dependents.
-RUST="$(rust_targets "$FILES")"
+# GPUI app: format and `cargo check` of the touched crates and their dependents.
 if [ -n "$RUST" ]; then
   [ "$RUST" = all ] && RUST=""
   # shellcheck disable=SC2086
-  rust_stamped --light $RUST
+  rust_stamped --check $RUST
 fi

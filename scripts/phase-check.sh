@@ -1,7 +1,8 @@
 #!/bin/sh
 # phase-check.sh — every check the git hooks leave out, run at each phase end: all rule checks,
-# golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, Go tests,
-# clippy, Rust tests and the generated wire code. Stamped: an unchanged member is skipped.
+# golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences,
+# duplication, Go tests, crate rules, cargo-shear, clippy, Rust tests and the generated wire code.
+# Stamped: an unchanged member is skipped.
 # Usage: bun run check:phase [base]
 # `base` is the phase's start commit and scopes the Go tests, nested lint and Rust; without it the
 # merge base with origin/main.
@@ -23,6 +24,8 @@ FILES="$({
 
 bun scripts/lint-rules.ts
 bun scripts/lint-all.ts go dead cycles dead-go licenses
+# Duplication ratchet (jscpd, dupl, family counts): lower-only baseline.
+stamped dup --skips "$NO_DOCS" --installed --go -- 'bun run lint:dup'
 
 # Nested modules (apps/*/tests/claude) lint on their own; their tests are opt-in and cost tokens.
 NESTED="$(nested_go_mods "$FILES" | while read -r m; do if [ -d "$m" ]; then echo "$m"; fi; done)"

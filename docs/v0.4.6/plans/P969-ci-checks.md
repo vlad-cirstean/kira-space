@@ -15,11 +15,15 @@ All of these must run in CI after P969. Coverage read in `.github/workflows/pr.y
 | TS dead code (knip) | checks (Linux): `bun run lint:dead` |
 | Circular imports | checks (Linux): `bun run lint:cycles` |
 | Licences | checks (Linux): `bun run lint:licenses` |
+| Rule checks `conventions`, `deps`, `skips` (pre-push) | checks (Linux): `bun run lint` |
+| Duplication (pre-push) | checks (Linux): `bun run lint:dup` |
 
 ## Missing, to add
 
 | Removed from hooks | Note |
 |---|---|
+| Crate rules (`lint:crates`, pre-push) | no workflow and no `bun run lint` member runs it |
+| cargo-shear (pre-push) | no workflow runs cargo |
 | clippy | no workflow runs cargo |
 | Rust tests | no workflow runs cargo |
 | Generated wire code (flatc, `genwire -check`) | `cmd/genwire` Go tests do not compare the committed output |
@@ -32,6 +36,9 @@ All of these must run in CI after P969. Coverage read in `.github/workflows/pr.y
   `scripts/checks/specLock.ts`). A CI checkout stages nothing, and no hook runs it at commit now.
   P969 decides: compare over the PR's commits, or drop the rule.
 
-## Kept on push, still not in CI
+## Kept in the hooks, CI coverage
 
-Rust format, crate rules and cargo-shear: no workflow runs them. P969 adds them too.
+- Rust format and `cargo check`: not in CI, no workflow runs cargo. P969 adds them (clippy covers the compile).
+- gofmt: `lint:go` in checks (macOS) runs the `gofmt` formatter on the root module. The nested module and
+  `linux`-tagged files are not covered.
+- `go build` (checks (macOS)) and typecheck (checks (Linux)): in CI.

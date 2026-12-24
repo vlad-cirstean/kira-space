@@ -1,6 +1,5 @@
 #!/bin/sh
-# Fast gate: rustfmt and biome on the staged files. Pre-push runs the light checks, `bun run
-# check:phase` the rest.
+# Fast gate: rustfmt, gofmt and biome on the staged files. No linter, test or compile.
 set -e
 
 if [ ! -d node_modules ]; then
@@ -16,6 +15,7 @@ RUST="$(rust_targets "$FILES")"
 if [ -n "$RUST" ]; then
   rust_check "$RUST" --fmt
 fi
+go_format "$FILES"
 
 if is_full "$FILES"; then
   echo "pre-commit: config or shared files changed, full biome run"

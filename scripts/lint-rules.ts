@@ -5,7 +5,7 @@
  *
  * bun scripts/lint-rules.ts [--full] [member...]
  *
- * The pre-push hook runs `conventions deps skips`; `bun run check:phase` and CI run every member.
+ * `bun run check:phase` and CI run every member; no git hook runs one.
  * `reads` lists what a member can read; `scripts/` is an input of each, so a changed check always
  * reruns.
  */

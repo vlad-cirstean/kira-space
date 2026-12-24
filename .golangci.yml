@@ -107,7 +107,7 @@ linters:
         text: dupSubExpr
         linters: [gocritic]
 
-# Guard: gofmt drift otherwise lands silently until pre-push runs it.
+# Guard: gofmt drift otherwise lands silently. The git hooks check it too.
 formatters:
   enable:
     - gofmt

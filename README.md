@@ -267,8 +267,9 @@ Other scripts you'll use most:
 - `bun run test:claude` and `bun run test:claude:db` — opt-in tests against the real `claude` CLI.
   They need an authenticated `claude` and spend a few cents of tokens.
 
-`package.json` lists every script. `bun install` also installs git hooks: `pre-commit` runs lint and
-typecheck, `pre-push` runs the Go build and linters.
+`package.json` lists every script. `bun install` also installs git hooks: `pre-commit` checks
+formatting and lints staged files, `pre-push` builds and typechecks. `bun run check:phase` runs the
+other checks.
 
 **App data:** Kira Space keeps `kira.db`, `config/`, `logs/` and `review.db`
 under `~/.kira-space/` (override with `KIRA_SPACE_HOME`).
