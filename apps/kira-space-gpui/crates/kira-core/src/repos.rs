@@ -2,26 +2,61 @@
 
 use std::collections::HashMap;
 
-use gpui::{Context, EventEmitter};
-use kira_query::client;
+use gpui::{App, Context, EventEmitter};
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::{self, Call};
 use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::tree::move_key;
 use kira_wire::bridge::{
-    CODE_WORKSPACE_SERVICE_LIST_REPOS, CODE_WORKSPACE_SERVICE_REORDER_REPOS,
+    self as b, CODE_WORKSPACE_SERVICE_LIST_REPOS, CODE_WORKSPACE_SERVICE_REORDER_REPOS,
     CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, CodeWorkspaceReorderArgs,
+    CodeWorkspaceSetColorArgs,
 };
 use kira_wire::channels::ADETASK_REPOS;
 use kira_wire::model::CodeRepo;
 
+use crate::dialogs::confirm::Question;
 use crate::log;
 use crate::terminals::canonical_path;
+use crate::text::t;
 
 /// The ids of an accepted list: the live repositories, not a difference, so that a removal from
 /// before the first list is seen too.
 pub struct ReposListed(pub Vec<String>);
 
 impl EventEmitter<ReposListed> for CodeRepos {}
+
+/// Saves a repository's colour.
+pub fn set_repo_color(id: String, color: &str, cx: &App) -> Call<CodeRepo> {
+    let args = CodeWorkspaceSetColorArgs {
+        id,
+        color: color.to_owned(),
+    };
+    client::call(b::CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, (args,), cx)
+}
+
+/// Asks before a repository leaves the list; `folder` is the one that imported it, as a rescan
+/// brings it back.
+pub fn remove_repo_question(name: String, folder: Option<String>, cx: &App) -> Question {
+    let message = match folder {
+        Some(folder) => t(
+            cx,
+            space::REPO_REMOVE_CONFIRM_FOLDER_BODY_BODY,
+            &[("name", name.into()), ("folder", folder.into())],
+        ),
+        None => t(
+            cx,
+            space::REPO_REMOVE_CONFIRM_BODY,
+            &[("name", name.into())],
+        ),
+    };
+    Question::danger(
+        t(cx, space::REPO_REMOVE_CONFIRM_TITLE, &[]),
+        message,
+        t(cx, common::ACTION_REMOVE_LABEL, &[]),
+    )
+}
 
 #[derive(Default)]
 pub struct CodeRepos {

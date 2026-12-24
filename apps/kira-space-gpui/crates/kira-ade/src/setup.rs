@@ -10,15 +10,16 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::log_tail::{LogTail, TailChunk};
 use kira_core::clock::Clock;
 use kira_core::text::t;
-use kira_i18n::messages::catalog::{common, docker, space};
-use kira_i18n::{Arg, Translator, format};
+use kira_i18n::{
+    Arg, Translator, format,
+    messages::catalog::{common, space},
+};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, ScriptState, action_button, alert, script_progress,
 };
-use kira_ui::log::log_lines;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{BranchArgs, LogChunk, ReadLogArgs};
@@ -43,7 +44,6 @@ pub(crate) struct Setup {
     branch_id: String,
     facts: SetupFacts,
     log: LogTail,
-    follow: bool,
     retry: AsyncAction,
     _push: Subscription,
     _tick: Task<()>,
@@ -93,18 +93,14 @@ impl Setup {
             after_seq: 0,
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_READ_LOG, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let read = call.wait().await;
-            this.update(cx, |this: &mut Self, cx| {
-                this.log.loaded(match read {
-                    Ok(page) => Ok((tail(page.chunks), page.truncated)),
-                    Err(error) => Err(error_text(&error)),
-                });
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        LogTail::load(
+            async move {
+                let page = call.wait().await.map_err(|error| error_text(&error))?;
+                Ok((tail(page.chunks), page.truncated))
+            },
+            |this: &mut Self| &mut this.log,
+            cx,
+        );
         // The elapsed time counts up while the script runs.
         let tick = cx.spawn(async move |this, cx| {
             loop {
@@ -125,7 +121,6 @@ impl Setup {
             branch_id,
             facts,
             log: LogTail::default(),
-            follow: true,
             retry: AsyncAction::default(),
             _push: push,
             _tick: tick,
@@ -185,28 +180,9 @@ impl Render for Setup {
             ],
         );
         let running = t(cx, common::STATE_RUNNING_STATUS, &[]);
-        let weak = cx.weak_entity();
-        let mut log = log_lines(
-            "ade-run-log",
-            self.log.lines(),
-            t(cx, common::NO_OUTPUT_EMPTY_HINT, &[]),
-            t(cx, docker::LOGS_JUMP_TO_LATEST_LABEL, &[]),
-        )
-        .wrap(true)
-        .follow(self.follow)
-        .on_follow_change(move |follow, _, cx| {
-            weak.update(cx, |this: &mut Self, cx| {
-                this.follow = follow;
-                cx.notify();
-            })
-            .ok();
-        });
-        if let Some(error) = self.log.error() {
-            log = log.error(error.to_string());
-        }
-        if self.log.truncated() {
-            log = log.truncated(t(cx, common::COPY_LOG_TRUNCATED_NOTICE, &[]));
-        }
+        let log = self
+            .log
+            .view("ade-run-log", |this: &mut Self| &mut this.log, cx);
         let mut block = script_progress(state, title, running)
             .elapsed(self.elapsed(cx))
             .note(self.facts.note.clone());
