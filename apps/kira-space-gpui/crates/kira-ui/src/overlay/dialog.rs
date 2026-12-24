@@ -309,6 +309,7 @@ impl RenderOnce for Dialog {
                             .truncated(crate::Truncate::End)
                             .child(text(self.title.clone())),
                     )
+                    .data("slot", "dialog-title")
                     .heading(2),
                 ),
             )
@@ -419,6 +420,7 @@ impl RenderOnce for Dialog {
             .variant(self.size.name())
             .flag("dirty", dirty)
             .flag("destructive", self.destructive)
+            .data("slot", "dialog-content")
             .data("haspopup", "dialog")
             .widget(Widget {
                 role: Some(Role::Dialog),
@@ -436,41 +438,45 @@ impl RenderOnce for Dialog {
         let viewport = window.viewport_size();
         deferred(
             anchored().position(gpui::Point::default()).child(
-                div()
-                    .id(SharedString::from("dialog-scrim"))
-                    .w(viewport.width)
-                    .h(viewport.height)
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .scrim()
-                    .occlude()
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        move |_: &gpui::MouseDownEvent, window, cx| {
-                            if !dirty && !keep_outside {
-                                on_scrim(window, cx);
-                            }
-                        },
-                    )
-                    .when_some(dragged, |el, state| {
-                        el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
-                            let edge = *event.drag(cx);
-                            let viewport = window.viewport_size();
-                            let at = event.event.position;
-                            // Centred, so an edge moves by half the size change.
-                            let size = 2.0
-                                * f32::from(match edge {
-                                    Edge::Right => at.x - viewport.width / 2.0,
-                                    Edge::Bottom => at.y - viewport.height / 2.0,
+                mark(
+                    "dialog-scrim",
+                    div()
+                        .id(SharedString::from("dialog-scrim"))
+                        .w(viewport.width)
+                        .h(viewport.height)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .scrim()
+                        .occlude()
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            move |_: &gpui::MouseDownEvent, window, cx| {
+                                if !dirty && !keep_outside {
+                                    on_scrim(window, cx);
+                                }
+                            },
+                        )
+                        .when_some(dragged, |el, state| {
+                            el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
+                                let edge = *event.drag(cx);
+                                let viewport = window.viewport_size();
+                                let at = event.event.position;
+                                // Centred, so an edge moves by half the size change.
+                                let size = 2.0
+                                    * f32::from(match edge {
+                                        Edge::Right => at.x - viewport.width / 2.0,
+                                        Edge::Bottom => at.y - viewport.height / 2.0,
+                                    });
+                                state.update(cx, |state, cx| {
+                                    state.set(edge, size, window);
+                                    cx.notify();
                                 });
-                            state.update(cx, |state, cx| {
-                                state.set(edge, size, window);
-                                cx.notify();
-                            });
+                            })
                         })
-                    })
-                    .child(marked),
+                        .child(marked),
+                )
+                .data("slot", "dialog-overlay"),
             ),
         )
         .priority(numbers::Z_DIALOG as usize)
