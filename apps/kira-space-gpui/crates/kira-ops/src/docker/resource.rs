@@ -186,6 +186,8 @@ pub(super) fn resource_detail(
         .child(mark(
             "docker-resource-title",
             div()
+                .flex_none()
+                .max_w(px(480.0))
                 .truncated(Truncate::End)
                 .text_scale(TextSize::Lg)
                 .child(text(found.title)),

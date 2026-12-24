@@ -417,19 +417,24 @@ impl OverviewView {
                 )
             }
         };
-        let open = |tab: DetailTab| {
-            let (rows, store) = (rows.clone(), store.clone());
+        let open = {
+            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
             move |index: usize, _: &mut Window, cx: &mut App| {
-                if let Some(container) = rows.get(index) {
-                    store.update(cx, |s, cx| s.open_container(&container.id, tab, cx));
+                if let Some(container) = rows.get(index)
+                    && !focus.moved()
+                {
+                    store.update(cx, |s, cx| {
+                        s.open_container(&container.id, DetailTab::Overview, cx)
+                    });
                 }
             }
         };
         let list = virtual_list("docker-table", list_rows, height, render)
             .handle(&handle)
             .on_active_change(focus.follow())
-            .on_select(open(DetailTab::Overview))
-            .on_open(open(DetailTab::Logs));
+            .on_select(open)
+            .into_any_element();
+        let list = focus.watch(list);
         let head = |label: String, width: Option<f32>| {
             let cell = muted(label);
             match width {
@@ -458,6 +463,8 @@ impl OverviewView {
     }
 }
 
+// A name sizes to its text up to here: a shrinking one is measured at passing widths.
+const NAME_MAX_W: f32 = 260.0;
 const PORTS_W: f32 = 96.0;
 const CPU_W: f32 = 96.0;
 const MEM_W: f32 = 112.0;
@@ -543,6 +550,8 @@ fn table_row(
         .gap(px(lengths::S_2))
         .child(
             div()
+                .flex_none()
+                .max_w(px(NAME_MAX_W))
                 .truncated(Truncate::End)
                 .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
                 .child(text(container.name.clone())),

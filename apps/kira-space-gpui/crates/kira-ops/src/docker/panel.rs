@@ -319,25 +319,34 @@ impl DockerPanel {
             }
         };
         let select = {
-            let (rows, store) = (rows.clone(), store.clone());
-            move |index: usize, _: &mut Window, cx: &mut App| {
-                if let Some(Row::Container { container, .. }) = rows.get(index) {
-                    store.update(cx, |s, cx| {
-                        s.open_container(&container.id, DetailTab::Overview, cx)
-                    });
-                }
-            }
-        };
-        let open = {
-            let (rows, store) = (rows.clone(), store.clone());
+            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
             move |index: usize, _: &mut Window, cx: &mut App| match rows.get(index) {
+                _ if focus.moved() => {}
                 Some(Row::Container { container, .. }) => store.update(cx, |s, cx| {
-                    s.open_container(&container.id, DetailTab::Logs, cx)
+                    s.open_container(&container.id, DetailTab::Overview, cx)
                 }),
                 Some(Row::Group { project, .. }) => {
                     store.update(cx, |s, cx| s.toggle_group(project, cx))
                 }
                 None => {}
+            }
+        };
+        // Enter chooses as a click does; a double click opens the logs.
+        let open = {
+            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
+            move |index: usize, _: &mut Window, cx: &mut App| match rows.get(index) {
+                Some(Row::Container { container, .. }) => {
+                    let tab = if focus.entered() {
+                        DetailTab::Overview
+                    } else {
+                        DetailTab::Logs
+                    };
+                    store.update(cx, |s, cx| s.open_container(&container.id, tab, cx));
+                }
+                Some(Row::Group { project, .. }) if focus.entered() => {
+                    store.update(cx, |s, cx| s.toggle_group(project, cx));
+                }
+                _ => {}
             }
         };
         let toggle = {
@@ -359,14 +368,15 @@ impl DockerPanel {
                 }
             }
         };
-        virtual_list("docker-container-list", list_rows, row_height(cx), render)
+        let list = virtual_list("docker-container-list", list_rows, row_height(cx), render)
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(select)
             .on_open(open)
             .on_toggle(toggle)
             .on_menu(menu)
-            .into_any_element()
+            .into_any_element();
+        focus.watch(list)
     }
 
     /// One of the image, volume and network lists: an icon, then the cells of each row.
@@ -456,7 +466,7 @@ impl DockerPanel {
         let store = self.store.clone();
         let select = {
             let rows = rows.clone();
-            Rc::new(move |index: usize, cx: &mut App| {
+            move |index: usize, cx: &mut App| {
                 if let Some(row) = rows.get(index) {
                     let selection = Selection {
                         kind,
@@ -466,15 +476,19 @@ impl DockerPanel {
                         s.select(Some(selection), DetailTab::Overview, cx)
                     });
                 }
-            })
+            }
         };
-        let open = select.clone();
-        virtual_list(testid, list_rows, row_height(cx), render)
+        let moved = focus.clone();
+        let list = virtual_list(testid, list_rows, row_height(cx), render)
             .handle(&handle)
             .on_active_change(focus.follow())
-            .on_select(move |i, _, cx| select(i, cx))
-            .on_open(move |i, _, cx| open(i, cx))
-            .into_any_element()
+            .on_select(move |i, _, cx| {
+                if !moved.moved() {
+                    select(i, cx);
+                }
+            })
+            .into_any_element();
+        focus.watch(list)
     }
 
     fn list(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -648,7 +662,6 @@ fn group_row(
         let store = store.clone();
         icon_button(testid, glyph, label)
             .data("tone", tone)
-            .disabled(targets.is_empty())
             .on_press(move |_, cx| {
                 cx.stop_propagation();
                 let action = match group {
@@ -766,6 +779,7 @@ fn container_row(
         .child(mark(
             "docker-row-name",
             div()
+                .flex_1()
                 .truncated(Truncate::End)
                 .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
                 .child(text(container.name.clone())),
@@ -773,7 +787,6 @@ fn container_row(
         .when(shows_origin(container, grouped), |el| {
             el.child(origin_icon("docker-origin-icon", container, cx))
         })
-        .child(div().flex_1())
         .when(!running, |el| {
             el.child(mark(
                 "docker-row-state",
@@ -792,6 +805,7 @@ fn container_row(
         .child(mark(
             "docker-row-image",
             div()
+                .flex_1()
                 .truncated(Truncate::End)
                 .child(text(container.image.clone())),
         ))

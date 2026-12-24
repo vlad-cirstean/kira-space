@@ -12,9 +12,9 @@ use kira_wire::docker::Status;
 use super::common::endpoint_chip;
 use super::store::Docker;
 
-fn retry(store: &Entity<Docker>, cx: &App) -> AnyElement {
+fn retry(testid: &'static str, store: &Entity<Docker>, cx: &App) -> AnyElement {
     let store = store.clone();
-    action_button("docker-retry")
+    action_button(testid)
         .icon("refresh")
         .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
         .variant(ButtonVariant::Toolbar)
@@ -34,7 +34,7 @@ pub(super) fn connection_state(store: &Entity<Docker>, cx: &App) -> AnyElement {
             .icon("debug-disconnect")
             .description(t(cx, docker::PANEL_UNAVAILABLE_DESCRIPTION, &[]))
             .fill(true)
-            .child(retry(store, cx))
+            .child(retry("docker-panel-retry", store, cx))
             .into_any_element()
     };
     mark("docker-panel-unavailable", div().size_full().child(state)).into_any_element()
@@ -102,7 +102,7 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
         .flex()
         .items_center()
         .gap(px(lengths::S_3))
-        .child(retry(store, cx))
+        .child(retry("docker-retry", store, cx))
         .child(endpoint_chip(store, cx));
     let state = state
         .child(actions)

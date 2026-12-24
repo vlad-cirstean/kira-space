@@ -1,7 +1,7 @@
 //! Parts several Docker views draw: origin glyph, meters, the engine chip, on-demand
 //! measurements and the focus of list rows.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -402,11 +402,23 @@ pub(super) fn measured_section(
 
 /// One focus handle per row of a list, so a row itself holds the keyboard.
 #[derive(Clone, Default)]
-pub(super) struct RowFocus(Rc<RefCell<HashMap<SharedString, FocusHandle>>>);
+pub(super) struct RowFocus {
+    rows: Rc<RefCell<HashMap<SharedString, FocusHandle>>>,
+    last: Rc<Cell<Input>>,
+}
+
+/// The list's last input: it reports a row the arrows reached as it reports a chosen one.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Input {
+    #[default]
+    Other,
+    Move,
+    Enter,
+}
 
 impl RowFocus {
     pub(super) fn handle(&self, key: &str, cx: &mut App) -> FocusHandle {
-        self.0
+        self.rows
             .borrow_mut()
             .entry(SharedString::from(key.to_owned()))
             .or_insert_with(|| cx.focus_handle())
@@ -417,6 +429,34 @@ impl RowFocus {
     pub(super) fn follow(&self) -> impl Fn(&str, &mut Window, &mut App) + 'static {
         let rows = self.clone();
         move |key, window, cx| rows.handle(key, cx).focus(window, cx)
+    }
+
+    /// Holds the list, noting what reaches it.
+    pub(super) fn watch(&self, list: AnyElement) -> AnyElement {
+        let (key, pointer) = (self.last.clone(), self.last.clone());
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .capture_key_down(move |event, _, _| {
+                key.set(match event.keystroke.key.as_str() {
+                    "up" | "down" | "home" | "end" => Input::Move,
+                    "enter" => Input::Enter,
+                    _ => Input::Other,
+                });
+            })
+            .capture_any_mouse_down(move |_, _, _| pointer.set(Input::Other))
+            .child(list)
+            .into_any_element()
+    }
+
+    /// Whether the arrows just moved the active row.
+    pub(super) fn moved(&self) -> bool {
+        self.last.get() == Input::Move
+    }
+
+    pub(super) fn entered(&self) -> bool {
+        self.last.get() == Input::Enter
     }
 }
 

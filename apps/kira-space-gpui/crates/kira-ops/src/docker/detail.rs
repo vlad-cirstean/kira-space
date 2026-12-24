@@ -140,6 +140,8 @@ impl ContainerView {
             .child(mark(
                 "docker-detail-name",
                 div()
+                    .flex_none()
+                    .max_w(px(480.0))
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Lg)
                     .child(text(c.name.clone())),
@@ -170,7 +172,11 @@ impl ContainerView {
             .text_color(colours::FG_MUTED.hsla())
             .child(mark(
                 "docker-detail-image",
-                div().truncated(Truncate::End).child(text(c.image.clone())),
+                div()
+                    .flex_none()
+                    .max_w(px(480.0))
+                    .truncated(Truncate::End)
+                    .child(text(c.image.clone())),
             ))
             .child(
                 div()
