@@ -109,3 +109,37 @@ commit detail (`detail-region`). Harness: `webPage`, `toHaveClass`, `data-state`
 | 1 | C | `Error: locator([role="separator"][aria-label="Resize operations panel"]): workbench-shell-split-bottom interce` | resize-handle-color 1 |
 | 1 | C | `Error: no mark has the attribute "type"` | git-credential-relay 1 |
 | 1 | C | `Error: selector ".workbench-shell [data-slot=\"resizable-handle\"]": a class or id has no meaning on GPUI mark` | studio/panel-size-per-module 1 |
+
+## Streams A, B, D, E, F: reason and owner
+
+Supersedes the A, B, D, E, F counts and rows above. Each key ran with `KIRA_UI_PENDING=include`; reason is its first failing
+step, read against the P961 and P962 slice lists. 166 keys ran (E had 109, F 15). Two were P961 gaps and pass now: window reset at
+window start (`git-graph-plane`), capture box centring (`ade-v2-shell`). 164 stay:
+
+| Keys | Owner and cause | Files |
+|---|---|---|
+| 4 | P962 A1 cell editor | console 1, grid-commit-in-flight 1, grid-connection-drop 1, interaction 1 |
+| 6 | P962 A2/A3 document views and console document results | autocomplete 4, console 1, console-copy-all 1 |
+| 3 | P962 A4-A6 browse, stream, definition | tab-filter-state 3 |
+| 8 | P962 B1 commit detail | git-host-provider 1, repo-graph-badges 1, repo-graph-columns 4, repo-graph-keep-state 1, repo-graph-rewalk 1 |
+| 5 | P962 B2 repository file tab | repo-graph-keep-state 4, repo-graph-lifecycle 1 |
+| 5 | P962 C1 connection edit dialog, filters, credentials | connection-lifecycle 3, tree 2 |
+| 1 | P962 D requests | tab-filter-state 1 |
+| 1 | P962 E1 task panel | git-host-provider 1 |
+| 42 | P962 E1 task panel: header, tabs, rows, links | ade-ids 1, ade-v2-card-icons 1, ade-v2-found-links 4, ade-v2-last-said 7, ade-v2-last-said-layout 1, ade-v2-link-categories 5, ade-v2-links-strip 13, ade-v2-main-branches 5, ade-v2-pr-glyph 2, ade-v2-row-actions 1, ade-v2-task-row 2 |
+| 3 | P962 E2 sessions | agent-claim 3 |
+| 35 | P962 E2 sessions, terminals, launch, setup | ade-terminal-lazy 1, ade-tui-takeover 2, ade-v2-op-kinds 1, ade-v2-required-services 1, ade-v2-session-status 3, ade-v2-sessions 14, ade-v2-sessions-menu 12, ade-v2-setup-reattach 1 |
+| 17 | P962 E3 branches, worktrees | ade-v2-agent-multi-worktree 2, ade-v2-many-branches 2, ade-v2-merged 6, ade-v2-multi-worktree 1, ade-v2-worktree-ops 1, ade-v2-worktree-remove 5 |
+| 3 | P962 E4 board rows that open the panel | ade-v2-board-coalesce 1, ade-v2-plan 2 |
+| 1 | P962 E4 repositories, agents, workflows tabs | ade-v2-shell-bar 1 |
+| 4 | P962 E4 task.create approval | approvals-payload 2, prompts-typing 2 |
+| 1 | P962 F3/O1 automations module | settings-agent-notify 1 |
+| 6 | P962 G3 base, rebase, force push | ade-v2-base-rebase 3, ade-v2-force-push 1, ade-v2-passive-base 2 |
+| 16 | harness: page code | approvals-first-frame 2, console-large-result 9, graph-blank-rows 4, stop-work 1 |
+| 3 | harness: scroll overflow | ade-v2-task-row 3 |
+
+Notes on rows that also differ from the web, to check with the owning slice:
+
+- `ade-v2-card-icons` (E1): the plan row's `ade-task-branch-menu` is not built. The card head's add button is faded, not removed as
+  on the web, and keyboard focus does not reveal it. Same reveal rule as the row cluster.
+- `ade-v2-task-row` line 2 (E1): the plan takes the whole width because no task panel sits beside it.
