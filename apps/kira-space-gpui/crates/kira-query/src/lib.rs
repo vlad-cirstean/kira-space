@@ -4,6 +4,7 @@
 pub mod channels;
 pub mod client;
 pub mod error;
+mod gate;
 pub mod hub;
 pub mod hydrate;
 pub mod key;

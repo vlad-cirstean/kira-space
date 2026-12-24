@@ -6,6 +6,7 @@ use kira_wire::Json;
 use kira_wire::channels as w;
 
 use crate::client::Client;
+use crate::gate;
 use crate::key::Prefix;
 
 /// A channel and the key prefixes its event marks stale. A prefix is a service (`"TabsService"`) or
@@ -194,7 +195,10 @@ pub(crate) fn renew(event: &Event, cx: &App) {
         return;
     };
     for prefix in prefixes {
-        client.swr.invalidate(prefix.segments());
+        match gate::gated(&prefix.name()) {
+            Some(name) => gate::signal(name, cx),
+            None => client.swr.invalidate(prefix.segments()),
+        }
     }
 }
 

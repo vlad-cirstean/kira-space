@@ -1,11 +1,14 @@
 //! One cached answer as a view reads it.
 
+use std::rc::Rc;
+
 use gpui::{App, Context, Subscription};
 use kira_backend::CallError;
 use kira_wire::{Json, Method};
 use serde::de::DeserializeOwned;
 
 use crate::client::{Client, Keep};
+use crate::gate;
 use crate::key::Key;
 
 /// What a view renders.
@@ -20,7 +23,11 @@ pub struct State<'a, R> {
 }
 
 /// A view's hold on one key. Dropping it ends the subscription.
-pub struct Query<R: 'static>(swr_gpui::Query<R, CallError>);
+pub struct Query<R: 'static> {
+    inner: swr_gpui::Query<R, CallError>,
+    /// Watches a gated read end.
+    _gate: Option<Subscription>,
+}
 
 impl<R> Query<R>
 where
@@ -36,11 +43,23 @@ where
             move |_| backend.call(method, args.clone()).wait(),
             keep.options(),
         );
-        Self(swr_gpui::Query::from_handle(handle, cx))
+        let inner = swr_gpui::Query::from_handle(handle, cx);
+        let _gate = gate::gated(key.method().name()).map(|name| {
+            let state = inner.state().downgrade();
+            gate::join(
+                name,
+                Rc::new(move |cx: &App| Some(state.upgrade()?.read(cx).is_validating)),
+                cx,
+            );
+            // A read owed since the last reader left is paid now.
+            gate::settle(name, cx);
+            cx.observe(inner.state(), move |_, cx| gate::settle(name, cx))
+        });
+        Self { inner, _gate }
     }
 
     pub fn state<'a>(&'a self, cx: &'a App) -> State<'a, R> {
-        let state = self.0.read(cx);
+        let state = self.inner.read(cx);
         State {
             data: state.data.as_deref(),
             error: state.error.as_deref(),
@@ -51,6 +70,6 @@ where
 
     /// Renders `V` again on every change.
     pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
-        cx.observe(self.0.state(), |_, _, cx| cx.notify())
+        cx.observe(self.inner.state(), |_, _, cx| cx.notify())
     }
 }

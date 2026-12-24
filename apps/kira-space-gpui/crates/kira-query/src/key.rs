@@ -71,6 +71,11 @@ impl Prefix {
             .collect()
     }
 
+    /// The wire name `named` reads.
+    pub(crate) fn name(&self) -> String {
+        self.0.join(".")
+    }
+
     /// A service (`"TabsService"`) or one method (`"TabsService.List"`) by its wire name.
     pub fn named(name: &str) -> Self {
         Self(name.split('.').map(str::to_owned).collect())
