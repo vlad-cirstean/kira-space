@@ -10,6 +10,7 @@ mod chrome;
 mod columns;
 mod list;
 mod repo_list;
+mod search_box;
 mod view;
 
 use std::rc::Rc;

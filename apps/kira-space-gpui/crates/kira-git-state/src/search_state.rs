@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use gpui::{Context, Entity, Subscription, Task};
 use kira_core::timer::Debounce;
+use kira_i18n::messages::catalog::common;
 use kira_wire::gitrpc::{self, SearchRunResult};
 use kira_wire::porcelain::RefRow;
 
@@ -14,7 +15,7 @@ use crate::graph_view::{GraphView, Published};
 use crate::refs::Refs;
 use crate::scope::{on_repo_changed, request};
 use crate::search::{
-    CompiledQuery, SearchField, SearchQuery, SearchScope, compile_query, match_ref,
+    CompiledQuery, Pattern, SearchField, SearchQuery, SearchScope, compile_query, match_ref,
     search_loaded_commits,
 };
 use crate::store::CommitStore;
@@ -118,6 +119,7 @@ struct Loaded {
     hits: Vec<(u32, Vec<SearchField>)>,
     truncated: bool,
     complete: bool,
+    scanned_rows: u32,
 }
 
 pub struct Search {
@@ -204,6 +206,14 @@ impl Search {
         }
     }
 
+    /// What the repository's host calls a change request.
+    pub fn change_request_short(&self, cx: &gpui::App) -> String {
+        match self.change_requests.read(cx).host() {
+            Some(host) => host.change_request_short.clone(),
+            None => kira_core::text::t(cx, common::GIT_HOST_CHANGE_REQUEST_SHORT_LABEL, &[]),
+        }
+    }
+
     pub fn hits(&self) -> &[CommitHit] {
         &self.hits
     }
@@ -218,6 +228,30 @@ impl Search {
 
     pub fn searching(&self) -> bool {
         self.searching.is_some()
+    }
+
+    /// What matches the loaded subjects, for highlighting them.
+    pub fn pattern(&self) -> Option<&Pattern> {
+        match &self.compiled {
+            CompiledQuery::Ok(compiled) => Some(&compiled.pattern),
+            _ => None,
+        }
+    }
+
+    /// The rows read and the rows loaded, when the time box cut the scan.
+    pub fn loaded_partial(&self, cx: &gpui::App) -> Option<(u32, u32)> {
+        let loaded = self.loaded.as_ref().filter(|l| !l.complete)?;
+        Some((loaded.scanned_rows, self.graph.read(cx).store().len()))
+    }
+
+    pub fn tail(&self) -> Option<&SearchRunResult> {
+        self.tail.as_ref()
+    }
+
+    /// The history is fully loaded and small, so git was not asked.
+    pub fn tail_skipped(&self, cx: &gpui::App) -> bool {
+        let graph = self.graph.read(cx);
+        graph.walk().exhausted && graph.store().len() <= SKIP_TAIL_MAX_ROWS
     }
 
     pub fn tail_stale(&self) -> bool {
@@ -360,6 +394,7 @@ impl Search {
                     hits: scan.hits.into_iter().map(|h| (h.row, h.fields)).collect(),
                     truncated: scan.truncated,
                     complete: scan.complete,
+                    scanned_rows: scan.scanned_rows,
                 })
             }
             _ => None,
@@ -376,8 +411,7 @@ impl Search {
 
     fn schedule_tail(&mut self, cx: &mut Context<Self>) {
         self.tail_timer.cancel();
-        let graph = self.graph.read(cx);
-        let all_loaded = graph.walk().exhausted && graph.store().len() <= SKIP_TAIL_MAX_ROWS;
+        let all_loaded = self.tail_skipped(cx);
         let wanted = matches!(self.compiled, CompiledQuery::Ok(_))
             && self.query.scope != SearchScope::Refs
             && self.query.text.encode_utf16().count() >= MIN_TAIL_QUERY_LENGTH

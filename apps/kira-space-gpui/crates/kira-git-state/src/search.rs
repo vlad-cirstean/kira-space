@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
+use fancy_regex::{Regex, RegexBuilder};
 use kira_wire::porcelain::TagAnnotation;
-use regex::{Regex, RegexBuilder};
 
 use crate::store::CommitStore;
 
@@ -29,42 +29,25 @@ pub struct SearchQuery {
 pub const MIN_SHA_PREFIX: usize = 4;
 const MAX_SHA_PREFIX: usize = 40;
 
-/// A compiled query. A whole-word bound that `\b` cannot state is matched around group `w`.
+/// A compiled query.
 #[derive(Clone, Debug)]
 pub struct Pattern {
     regex: Regex,
-    grouped: bool,
 }
 
 impl Pattern {
     pub fn is_match(&self, text: &str) -> bool {
-        self.regex.is_match(text)
+        self.regex.is_match(text).unwrap_or(false)
     }
 
     /// The matched ranges, left to right, empty matches left out.
     pub fn ranges(&self, text: &str) -> Vec<Range<usize>> {
-        if !self.grouped {
-            return self
-                .regex
-                .find_iter(text)
-                .filter(|m| !m.is_empty())
-                .map(|m| m.range())
-                .collect();
-        }
-        let mut ranges = Vec::new();
-        let mut at = 0;
-        while at <= text.len() {
-            let Some(found) = self.regex.captures_at(text, at).and_then(|c| c.name("w")) else {
-                break;
-            };
-            if found.is_empty() {
-                at = found.end() + text[found.end()..].chars().next().map_or(1, char::len_utf8);
-                continue;
-            }
-            at = found.end();
-            ranges.push(found.range());
-        }
-        ranges
+        self.regex
+            .find_iter(text)
+            .map_while(Result::ok)
+            .map(|m| m.range())
+            .filter(|range| !range.is_empty())
+            .collect()
     }
 }
 
@@ -98,10 +81,6 @@ pub enum CompiledQuery {
     Ok(Compiled),
 }
 
-fn is_word(c: char) -> bool {
-    c.is_ascii_alphanumeric() || c == '_'
-}
-
 pub fn compile_query(query: &SearchQuery) -> CompiledQuery {
     let text = &query.text;
     if text.is_empty() {
@@ -112,28 +91,8 @@ pub fn compile_query(query: &SearchQuery) -> CompiledQuery {
     } else {
         regex::escape(text)
     };
-    let mut grouped = false;
     if query.whole_word {
-        // A literal with word edges takes a real boundary; anything else is bounded by what is
-        // around the match.
-        let edge = |c: Option<char>| !query.regex && c.is_some_and(is_word);
-        let (lead, trail) = (edge(text.chars().next()), edge(text.chars().next_back()));
-        grouped = !(lead && trail);
-        source = if grouped {
-            let lead = if lead {
-                r"(?-u:\b)"
-            } else {
-                r"(?:\A|[^0-9A-Za-z_])"
-            };
-            let trail = if trail {
-                r"(?-u:\b)"
-            } else {
-                r"(?:[^0-9A-Za-z_]|\z)"
-            };
-            format!("{lead}(?P<w>{source}){trail}")
-        } else {
-            format!(r"(?-u:\b)(?:{source})(?-u:\b)")
-        };
+        source = format!("(?<![0-9A-Za-z_])(?:{source})(?![0-9A-Za-z_])");
     }
     match RegexBuilder::new(&source)
         .case_insensitive(!query.case_sensitive)
@@ -143,7 +102,7 @@ pub fn compile_query(query: &SearchQuery) -> CompiledQuery {
             let hex = (MIN_SHA_PREFIX..=MAX_SHA_PREFIX).contains(&text.len())
                 && text.bytes().all(|b| b.is_ascii_hexdigit());
             CompiledQuery::Ok(Compiled {
-                pattern: Pattern { regex, grouped },
+                pattern: Pattern { regex },
                 sha_prefix: hex.then(|| text.to_ascii_lowercase()),
             })
         }

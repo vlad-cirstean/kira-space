@@ -10,10 +10,12 @@ use gpui::{
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
+use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::layout::LayoutStore;
 use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
 use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::tabs::store::TabsStore;
@@ -22,6 +24,7 @@ use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph::{RowKind, TipRef};
 use kira_git_state::graph_view::{Loading, RevealStart, Revealed};
 use kira_git_state::notice::{self, FailureNotice};
+use kira_git_state::search::SearchQuery;
 use kira_git_state::selection::Selection;
 use kira_git_state::session::{GitSession, GitSessions, Opening};
 use kira_git_state::view_state::ViewState;
@@ -40,6 +43,7 @@ use serde_json::json;
 
 use crate::columns;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
+use crate::search_box::{SearchBox, SearchEvent};
 
 /// The plan the row heights were built for, and the heights.
 type Sizes = ((u64, u64, u32, u32, u32), Rc<Vec<Size<Pixels>>>);
@@ -79,6 +83,8 @@ pub(crate) struct RepoGraphView {
     window_id: Option<WindowId>,
     dismissed: Option<FailureNotice>,
     reveal: Option<gpui::Task<()>>,
+    pub(crate) search_box: Entity<SearchBox>,
+    find_key: Option<Registration>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -137,6 +143,20 @@ impl RepoGraphView {
                 cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
             ];
+            let search = session.read(cx).search.clone();
+            let query = SearchQuery {
+                text: search.read(cx).query().text.clone(),
+                case_sensitive: view.search_case_sensitive,
+                whole_word: view.search_whole_word,
+                regex: view.search_regex,
+                scope: view.search_scope,
+            };
+            search.update(cx, |search, cx| search.set_query(query, cx));
+            let search_box = cx.new(|cx| SearchBox::new(&session, window, cx));
+            let subscriptions = subscriptions
+                .into_iter()
+                .chain([cx.subscribe_in(&search_box, window, Self::on_search)])
+                .collect();
             let ready = session
                 .read(cx)
                 .window()
@@ -205,6 +225,8 @@ impl RepoGraphView {
                 window_id: None,
                 dismissed: None,
                 reveal: None,
+                search_box,
+                find_key: None,
                 _subscriptions: subscriptions,
             };
             this.order_tips(cx);
@@ -400,13 +422,11 @@ impl RepoGraphView {
     fn revealed(&mut self, sha: &str, revealed: Revealed, cx: &mut Context<Self>) {
         match revealed {
             Revealed::Found => {
-                let graph = self.session.read(cx).graph.read(cx);
-                if self.selection.select_sha(graph.store(), sha)
+                let graph = self.session.read(cx).graph.clone();
+                if self.selection.select_sha(graph.read(cx).store(), sha)
                     && let Some(row) = self.selection.row()
                 {
-                    let display = graph.order().plan().containing_display_row(row);
-                    self.scroll
-                        .scroll_to_item(display as usize, ScrollStrategy::Center);
+                    self.scroll_to_commit(row, cx);
                 }
                 self.persist(cx);
                 cx.notify();
@@ -420,6 +440,19 @@ impl RepoGraphView {
                 self.say(message, cx);
             }
         }
+    }
+
+    /// Centres the commit, expanding the collapsed group that hides it.
+    fn scroll_to_commit(&mut self, row: u32, cx: &mut Context<Self>) {
+        let graph = self.session.read(cx).graph.clone();
+        let plan = graph.read(cx).order().plan();
+        if plan.display_row_of(row).is_none() {
+            let key = plan.group_key(plan.containing_display_row(row)).to_owned();
+            graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&key), cx));
+        }
+        let display = graph.read(cx).order().plan().containing_display_row(row);
+        self.scroll
+            .scroll_to_item(display as usize, ScrollStrategy::Center);
     }
 
     pub(crate) fn persist(&mut self, cx: &mut Context<Self>) {
@@ -557,6 +590,58 @@ impl RepoGraphView {
         cx.notify();
     }
 
+    fn on_search(
+        &mut self,
+        _: &Entity<SearchBox>,
+        event: &SearchEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            SearchEvent::Select(sha) => {
+                let sha = sha.clone();
+                self.session
+                    .update(cx, |session, cx| session.request_reveal(&sha, cx));
+            }
+            SearchEvent::Options => {
+                let search = self.session.read(cx).search.read(cx);
+                let query = search.query();
+                self.view.search_case_sensitive = query.case_sensitive;
+                self.view.search_whole_word = query.whole_word;
+                self.view.search_regex = query.regex;
+                self.view.search_scope = query.scope;
+                self.persist(cx);
+            }
+            SearchEvent::Close => self.set_search_open(false, window, cx),
+        }
+    }
+
+    /// Opening focuses the input; closing drops the query and gives the grid the keys.
+    pub(crate) fn set_search_open(
+        &mut self,
+        open: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.view.search_open = open;
+        if open {
+            self.search_box
+                .update(cx, |search, cx| search.focus(window, cx));
+        } else {
+            self.search_box
+                .update(cx, |search, cx| search.reset(window, cx));
+            window.focus(&self.focus, cx);
+        }
+        self.persist(cx);
+        cx.notify();
+    }
+
+    /// The find shortcut: opens, or closes when the keys are already in the row.
+    fn find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let inside = self.view.search_open && self.search_box.read(cx).has_focus(window, cx);
+        self.set_search_open(!inside, window, cx);
+    }
+
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let at = self.cursor.or_else(|| self.selected_display(cx));
         let page = (f32::from(self.scroll.base_handle().bounds().size.height)
@@ -573,6 +658,11 @@ impl RepoGraphView {
                 if let Some(row) = at {
                     self.row_clicked(row, window, cx);
                 }
+                cx.stop_propagation();
+                return;
+            }
+            "/" => {
+                self.set_search_open(true, window, cx);
                 cx.stop_propagation();
                 return;
             }
@@ -829,7 +919,17 @@ impl RepoGraphView {
 }
 
 impl Render for RepoGraphView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Only the drawn tab renders, so it is the one that holds the key.
+        let find = cx.entity().downgrade();
+        self.find_key = Some(Commands::register(
+            window,
+            ShortcutId::ViewFind,
+            move |window, cx| {
+                find.update(cx, |view, cx| view.find(window, cx)).ok();
+            },
+            cx,
+        ));
         let session = self.session.read(cx);
         let (state, blocked, boot_error) = match session.opening() {
             Opening::Running if self.connected => ("connected", None, None),
@@ -850,6 +950,8 @@ impl Render for RepoGraphView {
         let ready = matches!(session.opening(), Opening::Answered(_)) && blocked.is_none();
 
         let mut root = div()
+            .id("repo-graph-view")
+            .key_context(KeyScope::View.key_context().unwrap_or_default())
             .flex()
             .flex_col()
             .size_full()
@@ -896,6 +998,9 @@ impl Render for RepoGraphView {
                 root = root.child(head);
             }
             root = root.child(self.toolbar(cx));
+            if self.view.search_open {
+                root = root.child(self.search_box.clone());
+            }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
                 None => root.child(self.graph_region(cx)),

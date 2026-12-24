@@ -160,6 +160,7 @@ impl RepoGraphView {
         let ops = session.ops.read(cx);
         let (busy, remote_op) = (ops.busy(), ops.active_remote_op());
         let collapsed = self.view.collapse_branches;
+        let search_open = self.view.search_open;
         let stopped = ops.auto_fetch().is_some();
         let auto_remote = remote.clone();
 
@@ -218,6 +219,17 @@ impl RepoGraphView {
                 .name(t(cx, git::TOOLBAR_COLLAPSE_BRANCHES_TOOLTIP, &[]))
                 .pressed(collapsed)
                 .on_press(press(cx, |this, _, cx| this.toggle_collapse(cx))),
+        );
+        bar = bar.child(
+            action_button("search-toggle-button")
+                .size(ButtonSize::IconSm)
+                .icon("search")
+                .name(t(cx, common::ACTION_SEARCH_LABEL, &[]))
+                .pressed(search_open)
+                .on_press(press(cx, |this, window, cx| {
+                    let open = !this.view.search_open;
+                    this.set_search_open(open, window, cx);
+                })),
         );
         if remote_op.is_some() {
             bar = bar.child(mark(
