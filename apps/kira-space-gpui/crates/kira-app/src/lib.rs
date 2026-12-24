@@ -4,6 +4,7 @@
 mod geometry;
 #[cfg(target_os = "macos")]
 mod macos;
+mod restart;
 mod slices;
 mod unsaved;
 pub mod window;
@@ -72,6 +73,7 @@ pub fn start(backend: Arc<dyn Backend>, cx: &mut App) {
     shortcuts::bind(cx);
     Commands::install(cx);
     carry_agent_tasks(cx);
+    restart::watch(cx);
     let slices = Slices::new(slices::all());
     let boot = cx.new(|cx| Boot::new(slices.boot_steps(), cx));
     window::install(backend, boot, slices, cx);

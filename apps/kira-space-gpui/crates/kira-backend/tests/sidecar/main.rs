@@ -8,6 +8,7 @@
 
 mod common;
 mod latency;
+mod relay;
 mod services;
 
 use std::fs;

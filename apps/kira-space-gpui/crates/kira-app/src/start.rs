@@ -4,7 +4,9 @@ use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
+use kira_backend::relay::{Policy, Relay};
 use kira_backend::{Backend, HostCalls, StartError, StartOptions, start};
 
 const BACKEND_NAME: &str = "kira-backend";
@@ -65,21 +67,36 @@ pub(crate) fn settings_path(data_dir: &Path) -> PathBuf {
     data_dir.join(SETTINGS_FILE)
 }
 
-/// Starts the backend with `host` answering from its first call.
+/// Starts the backend with `host` answering from its first call, behind a relay that replaces it
+/// when it dies. `exiting` is set once the backend asked to exit.
 pub(crate) fn backend(
-    version: &str,
+    version: &'static str,
     data_dir: &Path,
     host: Arc<dyn HostCalls>,
+    exiting: Arc<AtomicBool>,
 ) -> Result<Arc<dyn Backend>, LaunchError> {
     let app = std::env::current_exe().map_err(LaunchError::OwnPath)?;
     let program = app.with_file_name(format!("{BACKEND_NAME}{}", std::env::consts::EXE_SUFFIX));
     if !program.is_file() {
         return Err(LaunchError::BackendMissing(program));
     }
-    let mut options = StartOptions::new(program, version);
-    options
-        .envs
-        .push(("KIRA_SPACE_HOME".into(), data_dir.into()));
-    options.host = Some(host);
-    start(options).map_err(LaunchError::Backend)
+    let data_dir = data_dir.to_owned();
+    let options = move || {
+        let mut options = StartOptions::new(&program, version);
+        options
+            .envs
+            .push(("KIRA_SPACE_HOME".into(), data_dir.as_os_str().into()));
+        options.host = Some(host.clone());
+        options
+    };
+    let first = start(options()).map_err(LaunchError::Backend)?;
+    let again = move || {
+        let mut options = options();
+        // Keeps the rows of windows that are still open here.
+        options.args.push("--restarted".into());
+        start(options)
+    };
+    let relay =
+        Relay::new(first, exiting, Policy::default(), again).map_err(LaunchError::Backend)?;
+    Ok(Arc::new(relay))
 }

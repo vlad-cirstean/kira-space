@@ -9600,6 +9600,17 @@
         }
       }
     },
+    "backendRestart": {
+      "restarted": {
+        "title": "The backend restarted"
+      },
+      "terminal": {
+        "error": "The backend restarted, so this terminal ended."
+      },
+      "windowsClosed": {
+        "body": "The backend restarted. Windows it couldn’t restore were closed."
+      }
+    },
     "capture": {
       "empty": {
         "body": "The clipboard has no text."

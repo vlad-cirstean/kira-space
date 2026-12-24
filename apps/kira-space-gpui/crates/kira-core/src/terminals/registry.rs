@@ -393,6 +393,23 @@ impl Terminals {
         self.fail(tab_id, error);
     }
 
+    /// The backend died and every process with it: ends what runs or starts, with `message`, and
+    /// drops the adoptions still waiting. Returns the ids it ended.
+    pub fn end_all(&mut self, message: &str) -> Vec<String> {
+        self.adopting.clear();
+        self.claims.clear();
+        let ended: Vec<String> = self
+            .sessions
+            .values()
+            .filter(|s| s.status.live())
+            .map(|s| s.tab_id.clone())
+            .collect();
+        for id in &ended {
+            self.apply_status(id, true, None, message);
+        }
+        ended
+    }
+
     /// Status a moving terminal reports: one the backend says is not live is never sent as
     /// running, even if no exit event arrived.
     pub fn move_status(&self, tab_id: &str, live: bool) -> Option<Status> {
@@ -539,6 +556,42 @@ mod tests {
         });
         t.fail_adopt("b", adoption, "no".into());
         assert!(t.session("b").is_none());
+    }
+
+    #[test]
+    fn end_all_ends_what_lives_and_drops_queued_adoptions() {
+        let mut t = Terminals::default();
+        t.register("starting", "r", "/x", "");
+        t.register("running", "r", "/x", "");
+        t.receive(out("running", b"", None));
+        t.register("done", "r", "/x", "");
+        t.receive(Output {
+            terminal_id: "done".into(),
+            exited: true,
+            exit_code: Some(0),
+            ..Output::default()
+        });
+        let entry = TerminalSession {
+            tab_id: "moving".into(),
+            status: Status::Running,
+            ..t.session("running").unwrap().clone()
+        };
+        let adoption = t.begin_adopt(entry, (80, 24), "", true).unwrap();
+        t.receive(out("moving", b"held", Some(4)));
+
+        assert_eq!(t.end_all("gone"), ["moving", "running", "starting"]);
+        for id in ["starting", "running", "moving"] {
+            let session = t.session(id).unwrap();
+            assert_eq!(session.status, Status::Failed);
+            assert_eq!(session.error.as_deref(), Some("gone"));
+        }
+        assert_eq!(t.session("done").unwrap().status, Status::Exited);
+        // A refusal that comes late neither forgets the session nor keeps the queued output.
+        t.fail_adopt("moving", adoption, "no".into());
+        assert!(t.session("moving").is_some());
+        let (got, sink) = collector();
+        t.attach_sink("moving", sink);
+        assert!(got.borrow().is_empty());
     }
 
     #[test]

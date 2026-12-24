@@ -34,6 +34,7 @@ kira-studio = { path = "crates/kira-studio" }
 kira-terminal = { path = "crates/kira-terminal" }
 kira-ui = { path = "crates/kira-ui" }
 kira-wire = { path = "crates/kira-wire" }
+arc-swap = "1"
 async-channel = "2.5.0"
 flatbuffers = "=25.9.23"
 serde = { version = "1.0.230", features = ["derive"] }

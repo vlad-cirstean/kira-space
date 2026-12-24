@@ -375,6 +375,20 @@ impl TerminalStore {
         cx.notify();
     }
 
+    /// The backend restarted, so no process is left: see [`Terminals::end_all`]. Queued writes are
+    /// dropped and waiting moves go on.
+    pub fn end_all(&mut self, message: &str, cx: &mut Context<Self>) {
+        for id in self.terminals.end_all(message) {
+            self.writes.drop_lane(&id);
+        }
+        // Their senders drop, which ends the waits.
+        self.routed.clear();
+        for done in self.exited.drain().flat_map(|(_, waiters)| waiters) {
+            done.try_send(()).ok();
+        }
+        cx.notify();
+    }
+
     /// Source side of a move: holds a live session's output and waits for every event already
     /// sent. `true` when the process is live, so the target takes its output over.
     pub fn prepare_move(

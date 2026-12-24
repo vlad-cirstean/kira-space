@@ -1,0 +1,146 @@
+use std::sync::mpsc;
+
+use super::*;
+use crate::fake::Fake;
+
+const NAMES: Channel<String> = Channel::new("test:names");
+
+fn policy() -> Policy {
+    Policy {
+        delays: [Duration::from_millis(1); 3],
+        ..Policy::default()
+    }
+}
+
+/// A relay over `first` whose replacements come from `next`, one per start.
+fn relay(
+    first: &Arc<Fake>,
+    exiting: Arc<AtomicBool>,
+    mut next: impl FnMut() -> Result<Arc<Fake>, StartError> + Send + 'static,
+) -> Relay {
+    let first: Arc<dyn Backend> = first.clone();
+    Relay::new(first, exiting, policy(), move || {
+        next().map(|fake| fake as Arc<dyn Backend>)
+    })
+    .unwrap()
+}
+
+fn refused(reason: &str) -> StartError {
+    StartError::Failed(BackendGone {
+        reason: reason.into(),
+        stderr: String::new(),
+    })
+}
+
+fn channel(events: &Events) -> Option<String> {
+    events.recv_blocking().ok().map(|event| event.channel)
+}
+
+fn gone(relay: &Relay) -> String {
+    match relay.call_raw("A.call", Json::Null).wait_blocking() {
+        Err(CallError::BackendGone(gone)) => gone.reason,
+        other => format!("{other:?}"),
+    }
+}
+
+/// A crash with a call open, the order of events across the swap, and what is said while no
+/// backend is there.
+#[test]
+fn a_crash_brings_a_new_backend_and_keeps_the_order() {
+    let (first, second) = (Fake::new(), Fake::new());
+    let (starting, started) = mpsc::channel();
+    let (go, may_go) = mpsc::channel();
+    let next = second.clone();
+    let relay = relay(&first, Arc::default(), move || {
+        starting.send(()).unwrap();
+        may_go.recv().unwrap();
+        Ok(next.clone())
+    });
+    let report = |event| {
+        relay.report_window(WindowState {
+            event,
+            key: "w".into(),
+            ..WindowState::default()
+        });
+    };
+    report(WindowEvent::OPENED);
+    report(WindowEvent::FOCUSED);
+    first.answer_later();
+    let open = relay.call_raw("A.write", Json::Null);
+    first.publish(NAMES, &"old".to_owned()).unwrap();
+    first.exit("killed");
+    assert!(matches!(
+        open.wait_blocking(),
+        Err(CallError::BackendGone(_))
+    ));
+
+    started.recv().unwrap();
+    let call = relay.call_raw("A.call", Json::Null).wait_blocking();
+    assert!(matches!(call, Err(CallError::BackendGone(_))), "{call:?}");
+    report(WindowEvent::OPENED);
+    relay.quit();
+    second.publish(NAMES, &"new".to_owned()).unwrap();
+    assert_eq!(second.quits(), 0);
+    go.send(()).unwrap();
+
+    let events = relay.events();
+    assert_eq!(channel(&events).as_deref(), Some(NAMES.name()));
+    assert_eq!(channel(&events).as_deref(), Some(RESTARTED.name()));
+    let said: Vec<_> = [channel(&events), channel(&events)].into();
+    assert!(said.contains(&Some(REOPENED.name().into())), "{said:?}");
+    assert!(said.contains(&Some(NAMES.name().into())), "{said:?}");
+    let heard: Vec<_> = second.windows().into_iter().map(|w| w.event).collect();
+    assert_eq!(heard, [WindowEvent::OPENED, WindowEvent::FOCUSED]);
+    assert_eq!(second.quits(), 1);
+    assert!(second.calls().is_empty(), "nothing is sent twice");
+}
+
+#[test]
+fn an_end_the_backend_asked_for_is_no_crash() {
+    let first = Fake::new();
+    let exiting = Arc::new(AtomicBool::new(false));
+    let relay = relay(&first, exiting.clone(), || panic!("no restart"));
+    exiting.store(true, Ordering::SeqCst);
+    first.exit("done");
+    assert_eq!(channel(&relay.events()), None);
+}
+
+#[test]
+fn the_third_crash_ends_the_relay() {
+    let first = Fake::new();
+    // Each replacement is dead on arrival, as one that crashes while starting.
+    let relay = relay(&first, Arc::default(), || {
+        let next = Fake::new();
+        next.exit("crashed again");
+        Ok(next)
+    });
+    first.exit("crashed");
+    let events = relay.events();
+    let restarts = std::iter::from_fn(|| channel(&events)).count();
+    assert_eq!(restarts, 2);
+    assert_eq!(gone(&relay), "crashed again");
+}
+
+#[test]
+fn three_failed_starts_end_the_relay_and_a_mismatch_at_once() {
+    for (mismatch, starts) in [(false, 3), (true, 1)] {
+        let first = Fake::new();
+        let (tried, tries) = mpsc::channel();
+        let relay = relay(&first, Arc::default(), move || {
+            tried.send(()).unwrap();
+            Err(if mismatch {
+                StartError::Mismatch {
+                    protocol: 0,
+                    schema: String::new(),
+                    stderr: String::new(),
+                }
+            } else {
+                refused("no start")
+            })
+        });
+        first.exit("crashed");
+        assert_eq!(channel(&relay.events()), None);
+        assert_eq!(tries.try_iter().count(), starts);
+        assert!(gone(&relay).contains(if mismatch { "protocol" } else { "no start" }));
+    }
+}
