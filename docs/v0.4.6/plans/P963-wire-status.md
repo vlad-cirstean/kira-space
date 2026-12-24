@@ -126,13 +126,10 @@ Left for the owner (held areas), by failure:
 
 Pass now with no change: `list-keyboard`, `studio/data-view`, `studio/panel-size-per-module`.
 
-## Textarea cell wraps (traced, open)
+## Textarea cell wraps (fixed)
 
-Backtrace of an unmarked substring: taffy `compute_leaf_layout` calls the measure callback of `gpui-base` 1.1.0
-`input/base/element.rs` `request_layout`, which calls `on_layout_changed`, then `measured_wrap` shapes substrings.
-It is a measure-pass wrap, not paint. A block (not flex) `form_textarea` box changes nothing. Untried: patch
-`gpui-base` (vendor it) to skip wrapping below `RIGHT_MARGIN` or unless the width is known and positive; also check
-whether `prepaint` keeps a narrow wrap, since it rewraps only when `last_layout.wrap_width` changes.
+`gpui-base` is vendored (`vendor/gpui-base/KIRA-PATCH.md`): the measure pass does not wrap at near-zero width.
+`studio/http-raw` "the editor" passes. Left: `studio/api-agent-access` matrix, unmarked truncated secret dots.
 
 ## Full run on 57e4109c70 (pending included)
 
