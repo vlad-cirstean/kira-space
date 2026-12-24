@@ -163,3 +163,12 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   rebuilt on a mode switch now); Go, TypeScript and the other web languages in `EditorLanguage`.
 - To O: the opened-files window content blocks the `opened-*` specs and most `repo-file-*` ones. `primitives.md` row "File view
   (GPUI)", owner `kira-review` (`FileView`, `FileIo`, `LineBlame`).
+
+- C1 `expectHighlighted`: done. The editor's line probe carries the highlighter's colours per line,
+  and the helper reads them without a browser. It checks the language and theme, not painted pixels
+  (the library exposes none). No spec calling it reaches its screen yet, so it has not run in one.
+
+## Lane A rows, served by O
+
+`primitives.md` has rows for `kira_studio::celleditor`, `kira-data` `CellPanel`/`dock`,
+`console_defaults` and `tab_requests`.
