@@ -441,6 +441,7 @@ impl OverviewView {
             }
         };
         let list = virtual_list("docker-table", list_rows, height, render)
+            .focusable_rows()
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(show(DetailTab::Overview))

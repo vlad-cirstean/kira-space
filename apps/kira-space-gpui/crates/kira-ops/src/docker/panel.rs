@@ -362,6 +362,7 @@ impl DockerPanel {
             }
         };
         let list = virtual_list("docker-container-list", list_rows, row_height(cx), render)
+            .focusable_rows()
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(select)
@@ -468,6 +469,7 @@ impl DockerPanel {
             }
         };
         let list = virtual_list(testid, list_rows, row_height(cx), render)
+            .focusable_rows()
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(move |i, _, cx| select(i, cx))
