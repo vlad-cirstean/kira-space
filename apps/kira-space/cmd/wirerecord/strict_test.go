@@ -1,5 +1,3 @@
-//go:build server
-
 package wirerecord
 
 import (
@@ -17,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/graphplane"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -25,7 +24,7 @@ import (
 // decoder. kira-wire checks that Rust encodes each back to the same JSON, so together the two prove
 // that Go accepts what Rust sends.
 func TestRecordedRequestsDecodeStrictly(t *testing.T) {
-	root := repoRoot(t)
+	root := reporoot.Dir(t)
 	read := func(name string) map[string]map[string]json.RawMessage {
 		f := map[string]map[string]json.RawMessage{}
 		for message, directions := range readFile(t, filepath.Join(root, recordedDir, name)) {
