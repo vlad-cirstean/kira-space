@@ -33,7 +33,7 @@ test('a pending restore shows the banner; Review lists projects, running and del
   await expect(project.locator('[data-testid="restore-member"]')).toHaveCount(2);
   await expect(
     page.locator('[data-testid="restore-row"][data-id="id-solo"] [data-slot="checkbox"]'),
-  ).toHaveAttribute('data-state', 'checked');
+  ).toBeChecked();
   await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('2 of 2 selected');
 
   await page.locator('[data-testid="restore-unavailable-toggle"]').click();
