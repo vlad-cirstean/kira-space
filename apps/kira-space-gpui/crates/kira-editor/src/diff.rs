@@ -7,7 +7,8 @@ use gpui::{
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::diff::{
-    Diff, DiffFile, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight, DiffState,
+    Diff, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight,
+    DiffState,
 };
 use kira_ui::mark::mark;
 use kira_ui::search_match;
@@ -33,11 +34,20 @@ fn files(original: &str, modified: &str, language: EditorLanguage) -> Option<Vec
     let patch = TextDiff::from_lines(original, modified)
         .unified_diff()
         .context_radius(WHOLE_FILE)
+        .missing_newline_hint(false)
         .header("a/document", "b/document")
         .to_string();
     let files = DiffFile::parse(&patch).ok()?;
     let name = language.highlighter().name();
     Some(files.into_iter().map(|f| f.with_language(name)).collect())
+}
+
+fn drawn(original: &str, modified: &str) -> Vec<String> {
+    let lines = original.lines().count().max(modified.lines().count());
+    let numbers = (1..=lines).map(|n| n.to_string());
+    let both = original.lines().chain(modified.lines()).map(str::to_owned);
+    let signs = ["+", "−"].map(str::to_owned);
+    signs.into_iter().chain(numbers).chain(both).collect()
 }
 
 /// A match on one line of one side.
@@ -74,6 +84,8 @@ fn hits(original: &str, modified: &str, query: &FindQuery) -> Vec<Hit> {
 pub struct DiffView {
     original: SharedString,
     modified: SharedString,
+    /// What the library draws as text no mark reads: signs, line numbers and lines.
+    drawn: Vec<String>,
     /// `None` while both sides are equal.
     state: Option<Entity<DiffState>>,
     hits: Vec<Hit>,
@@ -111,9 +123,11 @@ impl DiffView {
                     .with_context_lines(Some(CONTEXT_LINES))
             })
         });
+        let drawn = drawn(&original, &modified);
         Self {
             original,
             modified,
+            drawn,
             state,
             hits: Vec::new(),
             walk: Walk::default(),
@@ -185,10 +199,16 @@ impl DiffView {
 
 impl Render for DiffView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        for run in &self.drawn {
+            kira_ui::mark::painted(run);
+        }
         let body = div().id("diff-editor").size_full();
         let body = match &self.state {
             Some(state) => body.child(
                 Diff::new(state)
+                    // As the web's editor, which has no file or hunk header.
+                    .header_visible(false)
+                    .hunk_separator(DiffHunkSeparator::Simple)
                     .span_highlights(self.highlights(cx))
                     .size_full(),
             ),
