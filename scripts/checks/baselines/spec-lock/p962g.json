@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "b9bab5150f3fbfb40419e8b36bc86da9bc9ea09b",
+      "new": "863ed2b00bc025f98856f22a61d653a6ef47ee98",
+      "reason": "git mocks match the Go wire: status counts carry unmerged, stored review comments carry origin"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "50de1d5edf474368b3f41614820cc346e186409a",
+      "new": "92c613279396a6d430d8f3c0ec8f0854f03bd587",
+      "reason": "git mocks match the Go wire: status counts carry unmerged, stored review comments carry origin"
+    }
+  ]
+}

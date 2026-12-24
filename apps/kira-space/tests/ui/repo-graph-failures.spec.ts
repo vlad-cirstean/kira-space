@@ -67,7 +67,7 @@ function status(autoFetch: unknown): unknown {
     dirtyPaths: [],
     dirtyTruncated: false,
     inProgress: null,
-    counts: { staged: 0, unstaged: 0, untracked: 0, conflicted: 0 },
+    counts: { staged: 0, unstaged: 0, untracked: 0, unmerged: 0 },
     autoFetch,
   };
 }
