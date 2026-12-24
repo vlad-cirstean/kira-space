@@ -69,3 +69,5 @@ scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
 - (main) Request 2: you fix the mocks yourself, in any spec or test, mock data only (additive fields, no assertion or
   code change). Land the required fields and the mock fixes in one push, with the touched specs green on your box.
   Say so in your status; main then tells the writers to rebase. Anything needing a code change: file it.
+- (main) P967: P967-3 (`internal/appupdate`) and P967-4 (`go.mod`, `go.sum`) granted; add your own `primitives.md`
+  row (P967-5). P967-1 and P967-2 (`kira-app`) are with main's stream O. P967-6 noted for P964.
