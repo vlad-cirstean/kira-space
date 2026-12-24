@@ -1,9 +1,50 @@
 //! The app without its process: what a window shows over a backend. `main.rs` starts the
 //! sidecar; the UI specs' host passes a fake.
 
+mod geometry;
+#[cfg(target_os = "macos")]
+mod macos;
 mod slices;
 mod unsaved;
 pub mod window;
+
+#[cfg(target_os = "macos")]
+use macos as platform;
+
+/// The twin of `macos.rs`: GPUI's own calls do here.
+#[cfg(not(target_os = "macos"))]
+mod platform {
+    use gpui::{App, Bounds, Pixels, Point, Window};
+
+    use crate::geometry::Screen;
+
+    /// GPUI has no hide for one window.
+    pub(crate) fn hide(window: &mut Window, _: &mut App) {
+        // GPUI's test platform cannot minimise.
+        if !cfg!(test) {
+            window.minimize_window();
+        }
+    }
+
+    /// Window positions are global here, so no screen has an origin of its own.
+    pub(crate) fn screens(cx: &App) -> Vec<Screen> {
+        let primary = cx.primary_display().map(|display| display.id());
+        let mut displays = cx.displays();
+        displays.sort_by_key(|display| Some(display.id()) != primary);
+        displays
+            .iter()
+            .map(|display| Screen {
+                id: display.id(),
+                origin: Point::default(),
+                visible: display.visible_bounds(),
+            })
+            .collect()
+    }
+
+    pub(crate) fn bounds(window: &Window) -> Bounds<Pixels> {
+        window.bounds()
+    }
+}
 
 use std::sync::Arc;
 
@@ -46,4 +87,14 @@ fn carry_agent_tasks(cx: &mut App) {
     .detach();
     cx.observe_global::<BoardTasks>(|cx| AgentTasks::set_shown(BoardTasks::shown(cx), cx))
         .detach();
+}
+
+/// Asks `may` before macOS ends the app on its own, from the Dock or at logout; `false` holds it,
+/// and `may` has then asked the backend to quit. Call before the app runs. Elsewhere nothing
+/// ends the app behind the backend's back.
+pub fn hold_terminate(may: impl Fn() -> bool + Send + Sync + 'static) {
+    #[cfg(target_os = "macos")]
+    macos::hold_terminate(Box::new(may));
+    #[cfg(not(target_os = "macos"))]
+    drop(may);
 }

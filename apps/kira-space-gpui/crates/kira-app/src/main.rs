@@ -9,14 +9,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use gpui::App;
+use gpui::{App, QuitMode};
 use kira_backend::Backend;
 use kira_core::clock::Clock;
 use kira_core::log;
 use kira_core::persisted::{FileStorage, Persisted};
 use kira_query::hub;
 
-use crate::lifecycle::Lifecycle;
+use crate::lifecycle::{Lifecycle, exit_inside_loop};
 
 /// The shell's version, which the backend must share. The packaging script sets it.
 const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
@@ -34,17 +34,16 @@ fn main() -> ExitCode {
         Err(error) => {
             let title = kira_i18n::messages::boot_failure_title("Kira Space");
             eprintln!("{title}: {error}");
-            show_failure(error.to_string());
+            show_failure(error.to_string(), error.exit_code());
             return ExitCode::from(error.exit_code());
         }
     };
     run(
-        backend.clone(),
+        backend,
         start::settings_path(&data_dir),
         ui_jobs,
         &lifecycle,
     );
-    backend.shutdown();
     ExitCode::from(lifecycle.code.load(Ordering::SeqCst))
 }
 
@@ -59,16 +58,23 @@ fn setup(cx: &mut App) {
 }
 
 /// A window with the launch error, shown until the user quits: from a launcher, stderr is unseen.
-fn show_failure(message: String) {
+fn show_failure(message: String, code: u8) {
     gpui_platform::application()
         .with_assets(gpui_kit_assets::AllAssets)
+        .with_quit_mode(QuitMode::Explicit)
         .run(move |cx: &mut App| {
             setup(cx);
+            cx.on_app_quit(move |_| {
+                exit_inside_loop(code);
+                async {}
+            })
+            .detach();
             kira_app::window::open_launch_failure(message, cx);
         });
 }
 
-/// Runs the app until it quits, then writes what waits. The windows come from the backend.
+/// Runs the app until it quits, then writes what waits and ends the backend. The windows come from
+/// the backend, which alone decides when the app ends.
 fn run(
     backend: Arc<dyn Backend>,
     settings: std::path::PathBuf,
@@ -76,8 +82,19 @@ fn run(
     lifecycle: &Lifecycle,
 ) {
     let lifecycle = lifecycle.clone();
+    kira_app::hold_terminate({
+        let (backend, lifecycle) = (backend.clone(), lifecycle.clone());
+        move || {
+            let may = lifecycle.may_end();
+            if !may {
+                backend.quit();
+            }
+            may
+        }
+    });
     gpui_platform::application()
         .with_assets(gpui_kit_assets::AllAssets)
+        .with_quit_mode(QuitMode::Explicit)
         .run(move |cx: &mut App| {
             setup(cx);
             // Held for the app's life: after sleep the clock goes back to wall time.
@@ -94,11 +111,15 @@ fn run(
                 }
             })
             .detach();
-            watch_backend(lifecycle, cx);
+            watch_backend(lifecycle.clone(), cx);
             // The save is written before the process ends: the backend's flush handshake of each
             // window has finished by the time `app.exit` arrives.
-            cx.on_app_quit(|cx| {
+            // On macOS nothing after `run` happens, so the backend ends here.
+            cx.on_app_quit(move |cx| {
                 Persisted::flush(cx);
+                // Blocks before it returns: GPUI's time cap covers the future only.
+                backend.shutdown();
+                exit_inside_loop(lifecycle.code.load(Ordering::SeqCst));
                 async {}
             })
             .detach();

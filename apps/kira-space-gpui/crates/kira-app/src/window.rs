@@ -5,11 +5,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::unsaved;
+use crate::{geometry, platform, unsaved};
 use gpui::{
-    AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, TitlebarOptions, Window,
-    WindowBounds, WindowOptions, div, point, px, size,
+    AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global,
+    IntoElement, KeyBinding, ParentElement as _, Pixels, Render, SharedString, Styled as _,
+    Subscription, TitlebarOptions, Window, WindowBounds, WindowKind as NativeKind, WindowOptions,
+    actions, div, point, px, size,
 };
 use gpui_component::Root;
 use kira_backend::Backend;
@@ -66,11 +67,20 @@ pub(crate) fn decide(action: &CloseAction) -> Closing {
     }
 }
 
+actions!(
+    kira_app,
+    [
+        /// Asks the backend to quit; it holds the app for what is not saved.
+        Quit
+    ]
+);
+
 /// Close state of a window; its handle lives in the one registry of `kira_core::windows`. An
 /// entry exists from the open call on, so a second open of the key does not make a second window.
 #[derive(Default)]
 struct Entry {
-    hidden: bool,
+    /// Set while hidden; higher was hidden later.
+    hidden: Option<u64>,
     /// A close request is waiting for the backend's answer.
     asking: bool,
 }
@@ -80,6 +90,7 @@ struct Windows {
     slices: Slices,
     boot: Entity<Boot>,
     open: HashMap<String, Entry>,
+    hides: u64,
 }
 
 impl Global for Windows {}
@@ -95,7 +106,14 @@ pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, slices: Sli
         slices,
         boot,
         open: HashMap::new(),
+        hides: 0,
     });
+    // The Ctrl chord is Linux's: on macOS it belongs to the terminal and the editor.
+    cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+    if !cfg!(target_os = "macos") {
+        cx.bind_keys([KeyBinding::new("ctrl-q", Quit, None)]);
+    }
+    cx.on_action(|_: &Quit, cx| cx.global::<Windows>().backend.quit());
 }
 
 fn report(key: &str, event: WindowEvent, bounds: Option<ReportedBounds>, cx: &App) {
@@ -116,51 +134,84 @@ fn reported(bounds: Bounds<gpui::Pixels>) -> ReportedBounds {
     }
 }
 
-/// Opens the window of `args.record.key`, or raises it when it exists. The window shows later; the
-/// backend hears `opened` then.
-pub fn open(args: &WindowOpenArgs, cx: &mut App) {
-    let key = args.record.key.clone();
-    if raise(&key, cx) {
-        return;
+/// Reports the window as open with where it is. A window still opening has nothing to say yet.
+fn report_opened(key: &str, cx: &mut App) {
+    let bounds = Registry::handle(key, cx).and_then(|handle| {
+        handle
+            .update(cx, |_, window, _| reported(platform::bounds(window)))
+            .ok()
+    });
+    if let Some(bounds) = bounds {
+        report(key, WindowEvent::OPENED, Some(bounds), cx);
     }
-    cx.global_mut::<Windows>()
-        .open
-        .insert(key.clone(), Entry::default());
-    let bounds = args.record.bounds.as_ref().map(|b| {
+}
+
+/// Where and how the window of `args` opens. A popup is a panel over other apps, with no title bar
+/// and one size; every other kind draws its own title bar and has a smallest size.
+fn options(args: &WindowOpenArgs, cx: &mut App) -> WindowOptions {
+    let stored = args.record.bounds.as_ref().map(|b| {
         Bounds::new(
             point(px(b.x as f32), px(b.y as f32)),
             size(px(b.width as f32), px(b.height as f32)),
         )
     });
-    let bounds = match bounds {
-        // A popup's bounds give its size only.
-        Some(bounds) if args.kind == WindowKind::POPUP => {
-            Some(Bounds::centered(None, bounds.size, cx))
-        }
-        bounds => bounds,
+    let focused = cx.active_window().and_then(|handle| {
+        handle
+            .update(cx, |_, window, _| platform::bounds(window))
+            .ok()
+    });
+    let (screen, bounds): (Option<DisplayId>, Bounds<Pixels>) =
+        geometry::place(&args.kind, stored, focused, &platform::screens(cx));
+    let placed = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        display_id: screen,
+        ..WindowOptions::default()
     };
+    if args.kind == WindowKind::POPUP {
+        return WindowOptions {
+            titlebar: None,
+            kind: NativeKind::PopUp,
+            is_resizable: false,
+            is_minimizable: false,
+            ..placed
+        };
+    }
+    WindowOptions {
+        // The app draws the title bar; the system keeps its window controls over it, where it
+        // puts them by default.
+        titlebar: Some(TitlebarOptions {
+            title: Some(PRODUCT.into()),
+            appears_transparent: true,
+            traffic_light_position: None,
+        }),
+        window_min_size: Some(geometry::MINIMUM),
+        ..placed
+    }
+}
+
+/// Opens the window of `args.record.key`. A backend that restarted asks for windows that exist:
+/// those stay where and as they are and are reported open again. The window shows later; the
+/// backend hears `opened` then.
+pub fn open(args: &WindowOpenArgs, cx: &mut App) {
+    let key = args.record.key.clone();
+    if cx.global::<Windows>().open.contains_key(&key) {
+        report_opened(&key, cx);
+        return;
+    }
+    let options = options(args, cx);
+    cx.global_mut::<Windows>()
+        .open
+        .insert(key.clone(), Entry::default());
     let boot = cx.global::<Windows>().boot.clone();
     let shell_key = key.clone();
-    let opened = cx.open_window(
-        WindowOptions {
-            window_bounds: bounds.map(WindowBounds::Windowed),
-            // The app draws the title bar; the system keeps its window controls over it.
-            titlebar: Some(TitlebarOptions {
-                title: Some(PRODUCT.into()),
-                appears_transparent: true,
-                traffic_light_position: None,
-            }),
-            ..WindowOptions::default()
-        },
-        move |window, cx| {
-            let view = shell(shell_key, boot, window, cx);
-            cx.new(|cx| Root::new(view, window, cx))
-        },
-    );
+    let opened = cx.open_window(options, move |window, cx| {
+        let view = shell(shell_key, boot, window, cx);
+        cx.new(|cx| Root::new(view, window, cx))
+    });
     cx.spawn(async move |cx| match opened.await {
         Ok(handle) => cx.update(|cx| {
             Registry::register(&key, handle.into(), cx);
-            report(&key, WindowEvent::OPENED, None, cx);
+            report_opened(&key, cx);
         }),
         Err(error) => {
             log::error("window", "cannot open the window", Some(&error));
@@ -224,7 +275,9 @@ pub fn mount(key: &str, window: &mut Window, cx: &mut App) -> AnyView {
     let boot = cx.global::<Windows>().boot.clone();
     let view = shell(key.to_owned(), boot, window, cx);
     Registry::register(key, window.window_handle(), cx);
-    report(key, WindowEvent::OPENED, None, cx);
+    // Not through `report_opened`: the window cannot be updated from inside its own update.
+    let bounds = reported(platform::bounds(window));
+    report(key, WindowEvent::OPENED, Some(bounds), cx);
     view.into()
 }
 
@@ -233,8 +286,10 @@ pub fn raise(key: &str, cx: &mut App) -> bool {
     let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) else {
         return false;
     };
-    let was_hidden = std::mem::take(&mut entry.hidden);
+    let was_hidden = entry.hidden.take().is_some();
     if let Some(handle) = Registry::handle(key, cx) {
+        // The app may be hidden as a whole.
+        cx.activate(true);
         handle
             .update(cx, |_, window, _| window.activate_window())
             .ok();
@@ -242,7 +297,20 @@ pub fn raise(key: &str, cx: &mut App) -> bool {
     if was_hidden {
         report(key, WindowEvent::SHOWN, None, cx);
     }
+    report_opened(key, cx);
     true
+}
+
+/// The Dock icon was clicked with no window on screen: raises the window hidden last. False when
+/// there is no window at all, which leaves opening one to the backend.
+pub fn reopen(cx: &mut App) -> bool {
+    let latest = cx
+        .global::<Windows>()
+        .open
+        .iter()
+        .max_by_key(|(_, entry)| entry.hidden)
+        .map(|(key, _)| key.clone());
+    latest.is_some_and(|key| raise(&key, cx))
 }
 
 pub fn set_title(key: &str, title: &str, cx: &mut App) -> bool {
@@ -301,11 +369,13 @@ fn apply(key: &str, closing: Closing, cx: &mut App) {
                 .ok();
         }
         Closing::Hide => {
-            if let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) {
-                entry.hidden = true;
+            let windows = cx.global_mut::<Windows>();
+            if let Some(entry) = windows.open.get_mut(key) {
+                windows.hides += 1;
+                entry.hidden = Some(windows.hides);
             }
             handle
-                .update(cx, |_, window, _| window.minimize_window())
+                .update(cx, |_, window, cx| platform::hide(window, cx))
                 .ok();
             report(key, WindowEvent::HIDDEN, None, cx);
         }
@@ -355,7 +425,7 @@ impl Shell {
                 report(
                     &key,
                     WindowEvent::BOUNDS,
-                    Some(reported(window.bounds())),
+                    Some(reported(platform::bounds(window))),
                     cx,
                 );
             })
@@ -682,6 +752,13 @@ type Retry = Box<dyn Fn(&mut App)>;
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use gpui::TestAppContext;
+    use kira_backend::fake::Fake;
+    use kira_core::persisted::{MemoryStorage, Persisted};
+    use kira_wire::appstorage::WindowRecord;
+
     use super::*;
 
     #[test]
@@ -690,5 +767,71 @@ mod tests {
         assert_eq!(decide(&CloseAction::HIDE), Closing::Hide);
         assert_eq!(decide(&CloseAction::HELD), Closing::Hold);
         assert_eq!(decide(&CloseAction("later".into())), Closing::Hold);
+    }
+
+    const KEY: &str = "main";
+
+    fn start(cx: &mut TestAppContext) -> Arc<Fake> {
+        let fake = Fake::new();
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            Clock::install_system(cx);
+            cx.set_global(Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
+            crate::start(fake.clone(), cx);
+        });
+        fake
+    }
+
+    fn open_main(cx: &mut TestAppContext) {
+        let args = WindowOpenArgs {
+            kind: WindowKind::NORMAL,
+            record: WindowRecord {
+                key: KEY.into(),
+                ..WindowRecord::default()
+            },
+        };
+        cx.update(|cx| open(&args, cx));
+        cx.run_until_parked();
+    }
+
+    fn reports(fake: &Fake, event: WindowEvent) -> Vec<WindowState> {
+        let mut states = fake.windows();
+        states.retain(|state| state.event == event);
+        states
+    }
+
+    #[gpui::test]
+    fn a_hidden_window_comes_back_under_its_key(cx: &mut TestAppContext) {
+        let fake = start(cx);
+        open_main(cx);
+        assert!(reports(&fake, WindowEvent::OPENED)[0].bounds.is_some());
+
+        fake.set_close_action(CloseAction::HIDE);
+        assert!(cx.update(|cx| request_close(KEY, cx)));
+        cx.run_until_parked();
+        assert_eq!(reports(&fake, WindowEvent::HIDDEN).len(), 1);
+
+        assert!(cx.update(reopen));
+        cx.run_until_parked();
+        assert_eq!(reports(&fake, WindowEvent::SHOWN).len(), 1);
+        let opened = reports(&fake, WindowEvent::OPENED);
+        assert_eq!(opened.len(), 2);
+        assert!(opened.iter().all(|s| s.key == KEY && s.bounds.is_some()));
+
+        // A second open of the key makes no second window.
+        open_main(cx);
+        assert_eq!(cx.update(|cx| Registry::keys(cx)), [KEY]);
+        assert_eq!(reports(&fake, WindowEvent::OPENED).len(), 3);
+    }
+
+    #[gpui::test]
+    fn the_quit_chord_asks_the_backend(cx: &mut TestAppContext) {
+        let fake = start(cx);
+        open_main(cx);
+        let window = cx
+            .update(|cx| Registry::handle(KEY, cx))
+            .expect("the window is open");
+        cx.simulate_keystrokes(window, "cmd-q");
+        assert_eq!(fake.quits(), 1);
     }
 }
