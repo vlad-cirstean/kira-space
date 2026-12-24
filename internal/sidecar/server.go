@@ -30,20 +30,24 @@ type Options struct {
 	Version string
 }
 
-// Handlers answer what the shell sends. Calls, streams and window reports wait for Serve.
+// Handlers answer what the shell sends. Calls, streams, window reports and OS events wait for Serve.
 type Handlers struct {
 	Bindings *Bindings
 	// Streams serves one open stream per call; returning closes it.
 	Streams map[string]func(Stream)
 	// Window takes window reports in order. answer is only for a closing report.
 	Window func(state hostcall.WindowState, answer func(value any))
+	// Os takes OS events, in order with the window reports.
+	Os func(event hostcall.OsEvent)
 	// Quit is the shell's quit request.
 	Quit func()
 }
 
+// windowReport is a window report, or an OS event when os is set.
 type windowReport struct {
 	id    uint64
 	state hostcall.WindowState
+	os    *hostcall.OsEvent
 }
 
 type hostReply struct {
@@ -254,8 +258,15 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 		return nil
 	}
 	var report windowMessage
-	if m.T == tWindow {
+	var event osMessage
+	switch m.T {
+	case tWindow:
 		cause = jsonx.Strict(body, &report)
+	case tOs:
+		cause = jsonx.Strict(body, &event)
+		if cause == nil && !event.Event.Valid() {
+			cause = fmt.Errorf("unknown OS event %q", event.Event)
+		}
 	}
 	if cause != nil {
 		s.refuse(id, m, body, cause)
@@ -282,13 +293,9 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 			st.shut()
 		}
 	case tWindow:
-		s.mu.Lock()
-		s.reports = append(s.reports, windowReport{id, report.WindowState})
-		s.mu.Unlock()
-		select {
-		case s.wake <- struct{}{}:
-		default:
-		}
+		s.queueReport(windowReport{id: id, state: report.WindowState})
+	case tOs:
+		s.queueReport(windowReport{id: id, os: &event.OsEvent})
 	case tQuit:
 		go func() {
 			if s.awaitReady() && s.handlers.Quit != nil {
@@ -299,6 +306,16 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 		slog.Error("sidecar: unknown control message", "scope", "sidecar", "t", m.T)
 	}
 	return nil
+}
+
+func (s *Server) queueReport(r windowReport) {
+	s.mu.Lock()
+	s.reports = append(s.reports, r)
+	s.mu.Unlock()
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
 }
 
 // refuse drops a control message Go cannot read in full, and answers one the shell waits on.
@@ -413,7 +430,7 @@ func (s *Server) sendStreamClose(st *stream) error {
 	return s.out.sendBulk(bulkKey{st.lane, st.id}, LaneControl, st.id, b, false, nil)
 }
 
-// reportLoop hands window reports to the handler one at a time, in arrival order.
+// reportLoop hands window reports and OS events to their handlers one at a time, in arrival order.
 func (s *Server) reportLoop() {
 	if !s.awaitReady() {
 		return
@@ -424,6 +441,12 @@ func (s *Server) reportLoop() {
 		s.reports = nil
 		s.mu.Unlock()
 		for _, r := range batch {
+			if r.os != nil {
+				if s.handlers.Os != nil {
+					s.handlers.Os(*r.os)
+				}
+				continue
+			}
 			if s.handlers.Window != nil {
 				s.handlers.Window(r.state, func(value any) { s.sendResult(r.id, value) })
 			}

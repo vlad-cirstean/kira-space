@@ -184,6 +184,31 @@ pub struct CloseAnswer {
     pub action: CloseAction,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct OsEventKind(pub Cow<'static, str>);
+
+impl OsEventKind {
+    pub const NOTIFICATION_CLICK: Self = Self(Cow::Borrowed("notificationClick"));
+    pub const FILES_OPENED: Self = Self(Cow::Borrowed("filesOpened"));
+    pub const WAKE: Self = Self(Cow::Borrowed("wake"));
+    pub const REOPEN: Self = Self(Cow::Borrowed("reopen"));
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
+pub struct OsEvent {
+    pub event: OsEventKind,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    #[serde(
+        deserialize_with = "crate::null_default",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub paths: Vec<String>,
+}
+
 pub const DIALOG_SAVE_FILE: Method<SaveFileArgs, PathResult> = Method::new("dialog.saveFile");
 pub const DIALOG_OPEN_FILE: Method<OpenFileArgs, PathResult> = Method::new("dialog.openFile");
 pub const DIALOG_OPEN_FILES: Method<OpenFileArgs, PathsResult> = Method::new("dialog.openFiles");

@@ -70,7 +70,7 @@ func appInput(root string) (input, error) {
 		services:    (&appwire.Wired{}).Bound(),
 		channels:    channeltypes.Rows,
 		hostCalls:   hostcall.Methods,
-		hostReports: []any{hostcall.WindowState{}, hostcall.CloseAnswer{}},
+		hostReports: []any{hostcall.WindowState{}, hostcall.CloseAnswer{}, hostcall.OsEvent{}},
 		streams:     streamTypes,
 		exprs:       exprs,
 		patterns:    loadPatterns,
