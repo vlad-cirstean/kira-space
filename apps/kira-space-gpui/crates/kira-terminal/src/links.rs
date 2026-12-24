@@ -122,22 +122,20 @@ pub(crate) fn web_at(term: &Term<Proxy>, at: Point) -> Option<(String, Span)> {
     })
 }
 
-/// The file candidates of the logical line under `at`; empty when none covers it.
-pub(crate) fn files_at(term: &Term<Proxy>, point: Point) -> Vec<Candidate> {
-    if term.grid()[point].c == ' ' {
-        return Vec::new();
-    }
-    let line = Line::read(term, point);
-    let found: Vec<Candidate> = paths::find_file_paths(&line.text)
+/// Where the logical line under `at` starts and what it says: links resolved for it hold only
+/// while both stay.
+pub(crate) fn line_key(term: &Term<Proxy>, at: Point) -> (Point, String) {
+    (term.line_search_left(at), Line::read(term, at).text)
+}
+
+/// The file candidates of the logical line under `at`.
+pub(crate) fn files_at(term: &Term<Proxy>, at: Point) -> Vec<Candidate> {
+    let line = Line::read(term, at);
+    paths::find_file_paths(&line.text)
         .into_iter()
         .filter_map(|found| {
             let span = line.span(found.start, found.end)?;
             Some(Candidate { found, span })
         })
-        .collect();
-    if found.iter().any(|c| c.span.contains(point)) {
-        found
-    } else {
-        Vec::new()
-    }
+        .collect()
 }

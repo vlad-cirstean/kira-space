@@ -36,6 +36,7 @@ use kira_wire::bridge::{
     OpenedFilesTerminalOpenArgs, OpenedFilesTerminalResolveArgs,
 };
 
+use crate::input::TerminalInput;
 use crate::keys;
 use crate::links::{self, Candidate, Span};
 use crate::palette::{self, Theme};
@@ -74,7 +75,9 @@ struct Style {
 }
 
 struct Cell {
-    text: String,
+    c: char,
+    /// Combining characters after `c`.
+    marks: Option<Box<str>>,
     style: Style,
     background: Option<Rgba>,
     wide: bool,
@@ -112,7 +115,12 @@ struct Hover {
     cell: GridPoint,
     /// Relative to the first cell's corner.
     at: Point<Pixels>,
-    link: Option<(Link, Span)>,
+}
+
+/// The file links of one logical line, asked once.
+struct Files {
+    line: (GridPoint, String),
+    links: Vec<(Link, Span)>,
 }
 
 #[derive(Clone, Copy)]
@@ -138,6 +146,14 @@ pub struct TerminalView {
     selecting: bool,
     scrolled: f32,
     hover: Option<Hover>,
+    files: Option<Files>,
+    /// Text an input method is still composing, shown at the cursor.
+    marked: Option<String>,
+    /// The buttons held down and the last cell reported, for motion reports.
+    pressed: Option<u8>,
+    moved: Option<(usize, usize)>,
+    /// The focus last seen, to report only changes of it.
+    focused: bool,
     menu: Option<(Point<Pixels>, Link)>,
     watching: Vec<Subscription>,
 }
@@ -164,6 +180,11 @@ impl TerminalView {
                 selecting: false,
                 scrolled: 0.0,
                 hover: None,
+                files: None,
+                marked: None,
+                pressed: None,
+                moved: None,
+                focused: false,
                 menu: None,
                 watching,
             }
@@ -284,7 +305,10 @@ impl TerminalView {
         let (columns, lines) = (term.columns(), term.screen_lines());
         let content = term.renderable_content();
         let offset = content.display_offset;
-        let linked = self.hover.as_ref().and_then(|h| h.link.as_ref());
+        let linked = self
+            .hover
+            .as_ref()
+            .and_then(|h| self.link_in(&term, h.cell));
         let mut rows: Vec<Vec<Cell>> = (0..lines).map(|_| Vec::with_capacity(columns)).collect();
         for indexed in content.display_iter {
             let Some(at) = point_to_viewport(offset, indexed.point) else {
@@ -295,13 +319,15 @@ impl TerminalView {
             };
             let c = indexed.cell;
             let (color, background) = palette::cell(c.fg, c.bg, c.flags, content.colors, theme);
-            let mut text = String::from(if c.c == '\t' { ' ' } else { c.c });
-            text.extend(c.zerowidth().into_iter().flatten());
+            let marks = c.zerowidth().map(|m| m.iter().collect());
             let underline = c.flags.intersects(Flags::ALL_UNDERLINES)
                 || c.hyperlink().is_some()
-                || linked.is_some_and(|(_, span)| span.contains(indexed.point));
+                || linked
+                    .as_ref()
+                    .is_some_and(|(_, span)| span.contains(indexed.point));
             row.push(Cell {
-                text,
+                c: if c.c == '\t' { ' ' } else { c.c },
+                marks,
                 style: Style {
                     color,
                     bold: c.flags.contains(Flags::BOLD),
@@ -420,7 +446,8 @@ impl TerminalView {
             "pageup" if m.shift => self.scroll(Scroll::PageUp, cx),
             "pagedown" if m.shift => self.scroll(Scroll::PageDown, cx),
             _ => {
-                let Some(bytes) = keys::encode(key, self.mode(cx)) else {
+                let mac = kira_core::shortcuts::is_mac(cx);
+                let Some(bytes) = keys::encode(key, self.mode(cx), mac) else {
                     return;
                 };
                 self.send_input(bytes, cx);
@@ -429,6 +456,47 @@ impl TerminalView {
         window.prevent_default();
         cx.stop_propagation();
         cx.notify();
+    }
+
+    pub(crate) fn marked(&self) -> Option<&str> {
+        self.marked.as_deref()
+    }
+
+    /// Text the platform composed.
+    pub(crate) fn commit(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.marked = None;
+        if !text.is_empty() {
+            self.send_input(text.as_bytes().to_vec(), cx);
+        }
+        cx.notify();
+    }
+
+    pub(crate) fn mark_text(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.marked = (!text.is_empty()).then(|| text.to_owned());
+        cx.notify();
+    }
+
+    /// Tells a program that asked (mode 1004) that the terminal gained or lost the keyboard.
+    fn set_focused(&mut self, focused: bool, cx: &mut Context<Self>) {
+        if std::mem::replace(&mut self.focused, focused) == focused
+            || !self.mode(cx).contains(TermMode::FOCUS_IN_OUT)
+        {
+            return;
+        }
+        let report: &[u8] = if focused { b"\x1b[I" } else { b"\x1b[O" };
+        self.send(report.to_vec(), cx);
+    }
+
+    fn watch_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let focus = self.focus.clone();
+        self.watching.extend([
+            cx.on_focus(&focus, window, |this, _, cx| this.set_focused(true, cx)),
+            cx.on_blur(&focus, window, |this, _, cx| this.set_focused(false, cx)),
+            cx.observe_window_activation(window, |this, window, cx| {
+                let focused = window.is_window_active() && this.focus.is_focused(window);
+                this.set_focused(focused, cx);
+            }),
+        ]);
     }
 
     /// Reports a mouse event in SGR form, when the program asked for the mouse.
@@ -455,16 +523,30 @@ impl TerminalView {
         true
     }
 
-    /// The link at a cell: a web link of the model, else the file the hover resolved there.
-    fn link_under(&self, at: GridPoint, cx: &App) -> Option<(Link, Span)> {
-        let screen = self.screen.as_ref()?.read(cx);
-        if let Some((uri, span)) = links::web_at(&screen::term(&screen.model), at) {
+    /// The link at a cell: a web link of the model, else a file link resolved for its line.
+    fn link_in(
+        &self,
+        term: &alacritty_terminal::Term<screen::Proxy>,
+        at: GridPoint,
+    ) -> Option<(Link, Span)> {
+        if let Some((uri, span)) = links::web_at(term, at) {
             return Some((Link::Web(uri), span));
         }
-        self.hover
-            .as_ref()
-            .and_then(|h| h.link.clone())
-            .filter(|(_, span)| span.contains(at))
+        let files = self.files.as_ref()?;
+        // Output may have moved another line under the pointer.
+        if files.line != links::line_key(term, at) {
+            return None;
+        }
+        files
+            .links
+            .iter()
+            .find(|(_, span)| span.contains(at))
+            .cloned()
+    }
+
+    fn link_under(&self, at: GridPoint, cx: &App) -> Option<(Link, Span)> {
+        let screen = self.screen.as_ref()?.read(cx);
+        self.link_in(&screen::term(&screen.model), at)
     }
 
     fn hover_at(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
@@ -472,27 +554,31 @@ impl TerminalView {
             return;
         };
         let at = position - self.origin;
-        if let Some(hover) = &mut self.hover
-            && hover.cell == cell
-        {
-            hover.at = at;
-            return;
+        let same = self.hover.as_ref().is_some_and(|h| h.cell == cell);
+        self.hover = Some(Hover { cell, at });
+        self.resolve_files(cell, cx);
+        if !same {
+            cx.notify();
         }
-        let link = self.link_under(cell, cx);
-        let found = link.is_some();
-        self.hover = Some(Hover { cell, at, link });
-        if !found {
-            self.resolve_files(cell, cx);
-        }
-        cx.notify();
     }
 
-    /// Asks the backend which candidates of the line are openable; only those link.
+    /// Asks the backend which candidates of the line are openable, once per line; only those link.
     fn resolve_files(&mut self, cell: GridPoint, cx: &mut Context<Self>) {
         let Some(screen) = &self.screen else {
             return;
         };
-        let candidates = links::files_at(&screen::term(&screen.read(cx).model), cell);
+        let (line, candidates) = {
+            let term = screen::term(&screen.read(cx).model);
+            let line = links::line_key(&term, cell);
+            if self.files.as_ref().is_some_and(|f| f.line == line) {
+                return;
+            }
+            (line, links::files_at(&term, cell))
+        };
+        self.files = Some(Files {
+            line: line.clone(),
+            links: Vec::new(),
+        });
         if candidates.is_empty() {
             return;
         }
@@ -505,7 +591,7 @@ impl TerminalView {
         cx.spawn(async move |this, cx| match call.wait().await {
             Ok(resolved) => {
                 this.update(cx, |this, cx| {
-                    this.resolved(cell, candidates, resolved.paths, cx)
+                    this.resolved(line, candidates, resolved.paths, cx)
                 })
                 .ok();
             }
@@ -516,18 +602,18 @@ impl TerminalView {
 
     fn resolved(
         &mut self,
-        cell: GridPoint,
+        line: (GridPoint, String),
         candidates: Vec<Candidate>,
         paths: Vec<String>,
         cx: &mut Context<Self>,
     ) {
-        let Some(hover) = self.hover.as_mut().filter(|h| h.cell == cell) else {
+        let Some(files) = self.files.as_mut().filter(|f| f.line == line) else {
             return;
         };
-        hover.link = candidates
+        files.links = candidates
             .into_iter()
             .zip(paths)
-            .find(|(c, abs)| !abs.is_empty() && c.span.contains(cell))
+            .filter(|(_, abs)| !abs.is_empty())
             .map(|(c, abs)| {
                 let link = Link::File {
                     path: c.found.path,
@@ -536,7 +622,8 @@ impl TerminalView {
                     abs,
                 };
                 (link, c.span)
-            });
+            })
+            .collect();
         cx.notify();
     }
 
@@ -584,7 +671,7 @@ impl TerminalView {
             self.open_link(&link, cx);
             return;
         }
-        if self.report(0, event.position, event.modifiers, false, cx) {
+        if self.press(0, event.position, event.modifiers, cx) {
             return;
         }
         if let Some(screen) = &self.screen {
@@ -599,6 +686,19 @@ impl TerminalView {
         cx.notify();
     }
 
+    fn press(&mut self, button: u8, at: Point<Pixels>, m: Modifiers, cx: &mut App) -> bool {
+        let reported = self.report(button, at, m, false, cx);
+        if reported {
+            self.pressed = Some(button);
+        }
+        reported
+    }
+
+    fn middle_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        self.press(1, event.position, event.modifiers, cx);
+    }
+
     fn right_down(&mut self, event: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let Some((at, _)) = self.grid_at(event.position, cx) else {
             return;
@@ -607,10 +707,33 @@ impl TerminalView {
             self.menu = Some((event.position, link));
             self.hover = None;
             cx.notify();
+            return;
         }
+        self.press(2, event.position, event.modifiers, cx);
+    }
+
+    /// Motion, for a program that tracks drags (1002) or every move (1003).
+    fn report_motion(&mut self, event: &MouseMoveEvent, cx: &mut App) -> bool {
+        let mode = self.mode(cx);
+        let wanted = match self.pressed {
+            Some(_) => mode.intersects(TermMode::MOUSE_DRAG | TermMode::MOUSE_MOTION),
+            None => mode.contains(TermMode::MOUSE_MOTION),
+        };
+        if !wanted || self.selecting {
+            return false;
+        }
+        let (column, row, _) = self.cell_at(event.position);
+        if self.moved.replace((column, row)) == Some((column, row)) {
+            return true;
+        }
+        let button = 32 + self.pressed.unwrap_or(3);
+        self.report(button, event.position, event.modifiers, false, cx)
     }
 
     fn mouse_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.report_motion(event, cx) && self.pressed.is_some() {
+            return;
+        }
         if !self.selecting || event.pressed_button != Some(MouseButton::Left) {
             if event.pressed_button.is_none() && self.menu.is_none() {
                 self.hover_at(event.position, cx);
@@ -629,10 +752,18 @@ impl TerminalView {
     }
 
     fn mouse_up(&mut self, event: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if !self.selecting {
-            self.report(0, event.position, event.modifiers, true, cx);
+        let button = match event.button {
+            MouseButton::Left => 0,
+            MouseButton::Middle => 1,
+            _ => 2,
+        };
+        if self.pressed == Some(button) {
+            self.pressed = None;
+            self.report(button, event.position, event.modifiers, true, cx);
         }
-        self.selecting = false;
+        if button == 0 {
+            self.selecting = false;
+        }
     }
 
     fn wheel(&mut self, event: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {
@@ -677,7 +808,11 @@ impl TerminalView {
             .iter()
             .enumerate()
             .map(|(i, row)| {
-                let line: String = row.iter().filter(|c| !c.spacer).map(|c| &*c.text).collect();
+                let mut line = String::new();
+                for c in row.iter().filter(|c| !c.spacer) {
+                    line.push(c.c);
+                    line.push_str(c.marks.as_deref().unwrap_or_default());
+                }
                 let cells = div()
                     .absolute()
                     .left(px(PAD))
@@ -696,7 +831,7 @@ impl TerminalView {
 
     fn hint(&self, cx: &App) -> Option<gpui::AnyElement> {
         let hover = self.hover.as_ref()?;
-        let (link, _) = hover.link.as_ref()?;
+        let (link, _) = self.link_under(hover.cell, cx)?;
         let modifier = if kira_core::shortcuts::is_mac(cx) {
             "Cmd"
         } else {
@@ -717,9 +852,7 @@ impl TerminalView {
             below
         };
         let panel = div()
-            .absolute()
-            .top(top)
-            .left((hover.at.x + px(PAD)).max(px(0.)))
+            .flex_none()
             .flex()
             .flex_col()
             .px_2()
@@ -732,7 +865,16 @@ impl TerminalView {
             .whitespace_nowrap()
             .child(text(link.label().to_owned()))
             .child(text(line));
-        Some(mark("terminal-link-hint", panel).into_any_element())
+        // The spacer gives way first, so the panel stays inside the right edge.
+        let row = div()
+            .absolute()
+            .top(top)
+            .left_0()
+            .right_0()
+            .flex()
+            .child(div().w((hover.at.x + px(PAD)).max(px(0.))).min_w_0())
+            .child(mark("terminal-link-hint", panel));
+        Some(row.into_any_element())
     }
 
     fn menu_items(&self, link: &Link, cx: &mut Context<Self>) -> Vec<MenuEntry> {
@@ -841,6 +983,22 @@ impl Pen<'_> {
         }
     }
 
+    /// Text still being composed, over the cells at the cursor, underlined.
+    fn marked(&mut self, text: String, at: Point<Pixels>, theme: &Theme) {
+        let (cw, ch) = self.metrics.cell;
+        let width = cw * text.chars().count() as f32;
+        self.window
+            .paint_quad(fill(Bounds::new(at, size(width, ch)), theme.background));
+        let style = Style {
+            color: theme.foreground,
+            bold: false,
+            italic: false,
+            underline: true,
+            strike: false,
+        };
+        self.text(text, style, at, None);
+    }
+
     fn frame(&mut self, frame: &Frame, origin: Point<Pixels>, theme: &Theme) {
         let (cw, ch) = self.metrics.cell;
         let at = |column: usize, row: usize| origin + point(cw * column as f32, ch * row as f32);
@@ -884,7 +1042,7 @@ impl Pen<'_> {
                 }
                 style
             };
-            let plain = |c: &Cell| !c.wide && !c.spacer && c.text.len() == 1 && c.text.is_ascii();
+            let plain = |c: &Cell| !c.wide && !c.spacer && c.marks.is_none() && c.c.is_ascii();
             let mut x = 0;
             while x < row.len() {
                 let style = style_of(x, &row[x]);
@@ -892,7 +1050,7 @@ impl Pen<'_> {
                     let mut text = String::new();
                     let from = x;
                     while x < row.len() && plain(&row[x]) && style_of(x, &row[x]) == style {
-                        text.push_str(&row[x].text);
+                        text.push(row[x].c);
                         x += 1;
                     }
                     if !text.trim().is_empty() || style.underline || style.strike {
@@ -900,7 +1058,9 @@ impl Pen<'_> {
                     }
                 } else {
                     if !row[x].spacer {
-                        self.text(row[x].text.clone(), style, at(x, y), None);
+                        let mut glyph = String::from(row[x].c);
+                        glyph.push_str(row[x].marks.as_deref().unwrap_or_default());
+                        self.text(glyph, style, at(x, y), None);
                     }
                     x += 1;
                 }
@@ -913,6 +1073,7 @@ impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !self.focused_once {
             self.focused_once = true;
+            self.watch_focus(window, cx);
             self.focus.focus(window, cx);
         }
         let metrics = self.measure(window, cx);
@@ -924,6 +1085,8 @@ impl Render for TerminalView {
         let frame = self.snapshot(&theme, cx);
         let rows = frame.as_ref().map(|f| self.rows(f)).unwrap_or_default();
         let view = cx.entity();
+        let (input, focus) = (cx.entity(), self.focus.clone());
+        let marked = self.marked.clone();
         let area = canvas(
             move |bounds, _, cx| view.update(cx, |this, cx| this.layout(bounds, cx)),
             move |bounds, (), window, cx| {
@@ -931,12 +1094,25 @@ impl Render for TerminalView {
                     return;
                 };
                 let origin = bounds.origin + point(px(PAD), px(PAD));
-                Pen {
+                let (cw, ch) = metrics.cell;
+                let cursor = frame.cursor.map(|(column, row)| {
+                    let corner = origin + point(cw * column as f32, ch * row as f32);
+                    Bounds::new(corner, size(cw, ch))
+                });
+                let handler = TerminalInput {
+                    view: input,
+                    cursor,
+                };
+                window.handle_input(&focus, handler, cx);
+                let mut pen = Pen {
                     metrics,
                     window,
                     cx,
+                };
+                pen.frame(&frame, origin, &theme);
+                if let (Some(marked), Some(cursor)) = (marked, cursor) {
+                    pen.marked(marked, cursor.origin, &theme);
                 }
-                .frame(&frame, origin, &theme);
             },
         )
         .size_full();
@@ -961,8 +1137,11 @@ impl Render for TerminalView {
             }))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
             .on_mouse_down(MouseButton::Right, cx.listener(Self::right_down))
+            .on_mouse_down(MouseButton::Middle, cx.listener(Self::middle_down))
             .on_mouse_move(cx.listener(Self::mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
+            .on_mouse_up(MouseButton::Right, cx.listener(Self::mouse_up))
+            .on_mouse_up(MouseButton::Middle, cx.listener(Self::mouse_up))
             .on_scroll(cx.listener(Self::wheel))
             .child(mark("terminal-screen", screen));
         let footer = self.footer(cx);

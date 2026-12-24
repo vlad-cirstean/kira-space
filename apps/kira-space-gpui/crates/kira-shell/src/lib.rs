@@ -88,6 +88,7 @@ impl Slice for ShellSlice {
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+        kira_terminal::watch_sessions(cx);
         let settings = cx.new(|cx| settings::SettingsHost::new(&win.key, window, cx));
         let prompts = cx.new(|cx| prompts::PromptHost::new(win, window, cx));
         let notify = cx.new(|cx| notify::AgentNotifyHost::new(win, window, cx));

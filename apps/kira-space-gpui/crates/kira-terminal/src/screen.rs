@@ -11,6 +11,7 @@ use alacritty_terminal::term::test::TermSize;
 use alacritty_terminal::term::{self, Config};
 use alacritty_terminal::vte::ansi::{Processor, Rgb, StdSyncHandler};
 use gpui::{App, AppContext as _, Context, Entity, FutureExt as _, Global, Subscription, Task};
+use kira_core::tabs::Tabs;
 use kira_core::terminals::TerminalStore;
 
 use crate::serialize::serialize;
@@ -66,12 +67,20 @@ impl Screen {
     fn new(tab_id: &str, scrollback: usize, cx: &mut Context<Self>) -> Self {
         let (replies, answered) = async_channel::unbounded::<Vec<u8>>();
         let (wake, woken) = async_channel::bounded::<()>(1);
-        let size = Rc::new(Cell::new(START));
+        let store = TerminalStore::shared(cx);
+        // What the session runs at: a screen handed over from another window is written for it.
+        let held = store.read(cx).terminals.last_size(tab_id);
+        let start = held.map_or(START, |(cols, rows)| WindowSize {
+            num_cols: cols.clamp(2, i64::from(u16::MAX)) as u16,
+            num_lines: rows.clamp(1, i64::from(u16::MAX)) as u16,
+            ..START
+        });
+        let size = Rc::new(Cell::new(start));
         let config = Config {
             scrolling_history: scrollback,
             ..Default::default()
         };
-        let dimensions = TermSize::new(START.num_cols.into(), START.num_lines.into());
+        let dimensions = TermSize::new(start.num_cols.into(), start.num_lines.into());
         let proxy = Proxy {
             replies,
             size: size.clone(),
@@ -80,7 +89,6 @@ impl Screen {
             term: Term::new(config, &dimensions, proxy),
             parser: Processor::new(),
         }));
-        let store = TerminalStore::shared(cx);
         store.update(cx, |store, _| {
             let written = model.clone();
             let model = model.clone();
@@ -93,7 +101,7 @@ impl Screen {
                 wake.try_send(()).ok();
             });
             store.terminals.attach_serializer(tab_id, move |max_bytes| {
-                serialize(&written.borrow().term, max_bytes)
+                serialize(&mut written.borrow_mut().term, max_bytes)
             });
         });
         let (id, parsed) = (tab_id.to_owned(), model.clone());
@@ -156,29 +164,57 @@ struct Screens {
 
 impl Global for Screens {}
 
+/// Gives every session a screen from the moment it is registered, so its output is parsed, its
+/// queries are answered and its modes are kept before any view shows the tab.
+pub fn watch_sessions(cx: &mut App) {
+    if cx.has_global::<Screens>() {
+        return;
+    }
+    let store = TerminalStore::shared(cx);
+    let watch = cx.observe(&store, |store, cx| {
+        let store = store.read(cx);
+        let screens = &cx.global::<Screens>().by_tab;
+        let gone: Vec<String> = screens
+            .keys()
+            .filter(|id| store.session(id).is_none())
+            .cloned()
+            .collect();
+        // A session without a sink is new, or was registered again since its screen was made.
+        let new: Vec<String> = store
+            .terminals
+            .sessions()
+            .filter(|s| !store.terminals.has_sink(&s.tab_id))
+            .map(|s| s.tab_id.clone())
+            .collect();
+        for id in gone.iter().chain(&new) {
+            cx.global_mut::<Screens>().by_tab.remove(id);
+        }
+        for id in new {
+            let kind = launch_kind(&id, cx);
+            screen(&id, &kind, cx);
+        }
+    });
+    cx.set_global(Screens {
+        by_tab: HashMap::new(),
+        _watch: watch,
+    });
+}
+
+/// What the tab runs. Only an agent the Agents module launched has no tab record.
+fn launch_kind(tab_id: &str, cx: &App) -> String {
+    let record = cx
+        .try_global::<Tabs>()
+        .and_then(|tabs| tabs.0.find(tab_id, cx));
+    let Some(record) = record else {
+        return "agent".to_owned();
+    };
+    let kind = record.state.get("launchKind").and_then(|v| v.as_str());
+    kind.unwrap_or("shell").to_owned()
+}
+
 /// The screen of `tab_id`, made on first use. The session must be registered already.
 pub(crate) fn screen(tab_id: &str, launch_kind: &str, cx: &mut App) -> Entity<Screen> {
-    if !cx.has_global::<Screens>() {
-        let store = TerminalStore::shared(cx);
-        // A closed or moved session takes its screen with it.
-        let watch = cx.observe(&store, |store, cx| {
-            let store = store.read(cx);
-            let gone: Vec<String> = cx
-                .global::<Screens>()
-                .by_tab
-                .keys()
-                .filter(|id| store.session(id).is_none())
-                .cloned()
-                .collect();
-            for id in gone {
-                cx.global_mut::<Screens>().by_tab.remove(&id);
-            }
-        });
-        cx.set_global(Screens {
-            by_tab: HashMap::new(),
-            _watch: watch,
-        });
-    }
+    watch_sessions(cx);
     if let Some(screen) = cx.global::<Screens>().by_tab.get(tab_id) {
         return screen.clone();
     }

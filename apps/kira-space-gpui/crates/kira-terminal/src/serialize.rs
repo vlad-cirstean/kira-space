@@ -4,10 +4,12 @@
 use std::fmt::Write as _;
 
 use alacritty_terminal::Term;
+use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions as _;
 use alacritty_terminal::index::{Column, Line};
+use alacritty_terminal::term::TermMode;
 use alacritty_terminal::term::cell::{Cell, Flags};
-use alacritty_terminal::vte::ansi::Color;
+use alacritty_terminal::vte::ansi::{Color, Processor, StdSyncHandler};
 
 const ATTRIBUTES: [(Flags, u8); 7] = [
     (Flags::BOLD, 1),
@@ -89,13 +91,45 @@ fn row<T>(term: &Term<T>, line: Line) -> (String, bool) {
     (out, wraps)
 }
 
-/// The newest rows that fit `max_bytes`, ending with the cursor put back.
-pub(crate) fn serialize<T>(term: &Term<T>, max_bytes: usize) -> String {
+/// Modes a running program set, with the sequence that sets each on a fresh terminal. The order is
+/// the web serializer's; the mouse encodings are added, which it leaves out.
+const MODES: [(TermMode, &str); 11] = [
+    (TermMode::APP_CURSOR, "\x1b[?1h"),
+    (TermMode::APP_KEYPAD, "\x1b="),
+    (TermMode::BRACKETED_PASTE, "\x1b[?2004h"),
+    (TermMode::INSERT, "\x1b[4h"),
+    (TermMode::ORIGIN, "\x1b[?6h"),
+    (TermMode::FOCUS_IN_OUT, "\x1b[?1004h"),
+    (TermMode::MOUSE_REPORT_CLICK, "\x1b[?1000h"),
+    (TermMode::MOUSE_DRAG, "\x1b[?1002h"),
+    (TermMode::MOUSE_MOTION, "\x1b[?1003h"),
+    (TermMode::SGR_MOUSE, "\x1b[?1006h"),
+    (TermMode::UTF8_MOUSE, "\x1b[?1005h"),
+];
+
+/// Modes on by default, with the sequence that clears each.
+const CLEARED: [(TermMode, &str); 3] = [
+    (TermMode::LINE_WRAP, "\x1b[?7l"),
+    (TermMode::ALTERNATE_SCROLL, "\x1b[?1007l"),
+    (TermMode::SHOW_CURSOR, "\x1b[?25l"),
+];
+
+fn modes(mode: TermMode) -> String {
+    let set = MODES.iter().filter(|(flag, _)| mode.contains(*flag));
+    let cleared = CLEARED.iter().filter(|(flag, _)| !mode.contains(*flag));
+    set.chain(cleared).map(|(_, sequence)| *sequence).collect()
+}
+
+fn place<T>(term: &Term<T>) -> String {
+    let cursor = term.grid().cursor.point;
+    format!("\x1b[{};{}H", cursor.line.0 + 1, cursor.column.0 + 1)
+}
+
+/// The newest rows of the active screen and its history that fit `left`.
+fn rows<T>(term: &Term<T>, left: usize) -> String {
     let top = -i32::try_from(term.history_size()).unwrap_or(i32::MAX);
     let bottom = i32::try_from(term.screen_lines()).unwrap_or(i32::MAX) - 1;
-    let cursor = term.grid().cursor.point;
-    let place = format!("\x1b[{};{}H", cursor.line.0 + 1, cursor.column.0 + 1);
-    let mut left = max_bytes.saturating_sub(place.len());
+    let mut left = left;
     let mut rows = Vec::new();
     for line in (top..=bottom).rev() {
         let (mut text, wraps) = row(term, Line(line));
@@ -109,9 +143,48 @@ pub(crate) fn serialize<T>(term: &Term<T>, max_bytes: usize) -> String {
         rows.push(text);
     }
     rows.reverse();
-    let mut out = rows.concat();
-    out.push_str(&place);
+    rows.concat()
+}
+
+/// The alternate screen, row by row at its place: a full screen program's scroll region must not
+/// move what is written.
+fn alternate<T>(term: &Term<T>) -> String {
+    let mut out = String::new();
+    for line in 0..i32::try_from(term.screen_lines()).unwrap_or(i32::MAX) {
+        let (text, _) = row(term, Line(line));
+        if !text.is_empty() {
+            write!(out, "\x1b[{};1H{text}", line + 1).ok();
+        }
+    }
     out
+}
+
+/// The newest rows that fit `max_bytes`, then the modes and the cursor's place. With the alternate
+/// screen up both screens go, so leaving it in the other window shows the shell again.
+pub(crate) fn serialize<T: EventListener>(term: &mut Term<T>, max_bytes: usize) -> String {
+    let mode = *term.mode();
+    let tail = modes(mode) + &place(term);
+    if !mode.contains(TermMode::ALT_SCREEN) {
+        return rows(term, max_bytes.saturating_sub(tail.len())) + &tail;
+    }
+    let upper = alternate(term);
+    let cursor = place(term);
+    // Only the active screen can be read. Swapping back empties the alternate one, so it is
+    // written there again.
+    term.swap_alt();
+    let enter = format!("{}\x1b[?1049h\x1b[H", place(term));
+    let left = max_bytes.saturating_sub(tail.len() + enter.len() + upper.len());
+    let lower = rows(term, left);
+    term.swap_alt();
+    // Rows are placed from the screen's top, not the scroll region's.
+    let (off, on) = if mode.contains(TermMode::ORIGIN) {
+        ("\x1b[?6l", "\x1b[?6h")
+    } else {
+        ("", "")
+    };
+    let restore = format!("{off}{upper}{on}{cursor}");
+    Processor::<StdSyncHandler>::new().advance(term, restore.as_bytes());
+    lower + &enter + &upper + &tail
 }
 
 #[cfg(test)]
@@ -119,7 +192,6 @@ mod tests {
     use alacritty_terminal::event::VoidListener;
     use alacritty_terminal::term::Config;
     use alacritty_terminal::term::test::TermSize;
-    use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
 
     use super::*;
 
@@ -142,15 +214,39 @@ mod tests {
 
     #[test]
     fn a_screen_replays_as_it_was_and_the_oldest_rows_go_first() {
-        let source = fed("one\r\n\x1b[1;31mred\x1b[0m \x1b[48;5;100midx\x1b[0m\r\n\
+        let mut source = fed("one\r\n\x1b[1;31mred\x1b[0m \x1b[48;5;100midx\x1b[0m\r\n\
              abcdefghijklm\r\n\x1b[38;2;1;2;3m漢字\x1b[0m\r\nlast\x1b[1;3H"
             .as_bytes());
-        let text = serialize(&source, usize::MAX);
+        let text = serialize(&mut source, usize::MAX);
         let replayed = fed(text.as_bytes());
         assert_eq!(cells(&replayed), cells(&source));
         assert_eq!(replayed.grid().cursor.point, source.grid().cursor.point);
 
-        let cut = serialize(&source, 40);
+        let cut = serialize(&mut source, 40);
         assert!(cut.len() <= 40 && cut.contains("last") && !cut.contains("one"));
+    }
+
+    #[test]
+    fn a_full_screen_program_keeps_its_modes_and_the_shell_under_it() {
+        let mut source = fed(
+            b"$ vim\r\n\x1b[?2004h\x1b[?1h\x1b=\x1b[?1049h\x1b[1;1Hbuffer\x1b[?1002h\x1b[?1006h\
+              \x1b[?1004h\x1b[?25l\x1b[3;4H",
+        );
+        let shown = (cells(&source), *source.mode(), source.grid().cursor.point);
+        let text = serialize(&mut source, usize::MAX);
+        assert_eq!(
+            (cells(&source), *source.mode(), source.grid().cursor.point),
+            shown
+        );
+        let mut replayed = fed(text.as_bytes());
+        assert_eq!(cells(&replayed), shown.0);
+        assert_eq!(
+            (*replayed.mode(), replayed.grid().cursor.point),
+            (shown.1, shown.2)
+        );
+        Processor::<StdSyncHandler>::new().advance(&mut replayed, b"\x1b[?1049l");
+        Processor::<StdSyncHandler>::new().advance(&mut source, b"\x1b[?1049l");
+        assert_eq!(cells(&replayed), cells(&source));
+        assert_eq!(replayed.grid().cursor.point, source.grid().cursor.point);
     }
 }

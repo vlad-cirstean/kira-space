@@ -1,6 +1,7 @@
 //! The terminal widget: `alacritty_terminal` for the model, one canvas for the drawing, the
 //! app's terminal store for the process.
 
+mod input;
 mod keys;
 mod links;
 mod palette;
@@ -9,4 +10,5 @@ mod screen;
 mod serialize;
 mod view;
 
+pub use screen::watch_sessions;
 pub use view::TerminalView;
