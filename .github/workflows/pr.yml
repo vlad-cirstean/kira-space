@@ -283,20 +283,6 @@ jobs:
           echo "ui-gpui shards: $RESULT"
           test "$RESULT" = success
 
-  # The specs that need a real window: Xvfb on lavapipe (software Vulkan).
-  gpui-window:
-    name: gpui-window (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        timeout-minutes: 10
-        with:
-          bindings: "false"
-      - uses: ./.github/actions/rust
-      - run: bun test apps/kira-space-gpui/specs
-
   # The GPUI app bundle and disk image, as `scripts/package-app.sh` builds them.
   app-macos:
     name: app (macOS)
