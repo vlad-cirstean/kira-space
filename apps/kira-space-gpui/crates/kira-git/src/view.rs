@@ -178,6 +178,12 @@ impl RepoGraphView {
                 cx.observe(&settings, |_, _, cx| cx.notify()),
                 cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
+                // Behind another tab the graph holds its refreshes until it shows again.
+                cx.observe(&tabs, |this: &mut Self, tabs, cx| {
+                    let shown = tabs.read(cx).active_id(&this.code_repo_id) == Some(&this.tab_id);
+                    let graph = this.session.read(cx).graph.clone();
+                    graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
+                }),
             ];
             let search = session.read(cx).search.clone();
             let query = SearchQuery {
