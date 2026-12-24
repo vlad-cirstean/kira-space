@@ -131,3 +131,13 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   that. Owner C: `panel.rs` `tree()`, search field, header buttons and `menu.rs` `entry`/`item`
   still are its own; move them onto the seam.
 - Sticky band: built, see "Stream B, B1" answers.
+
+## Stream A: answers to slice C1 requests
+
+- `Tree::set_visibility(connection_id, TreeVisibility, cx)`: done; the filters push goes through it too.
+- `is_leaf(node, key_browser)`: `kira_studio::tree::is_leaf`.
+- `is_space`: `kira_studio::sql::is_space`, the web's `\s`. `beautify/xml.rs` keeps its own byte set: it matches the web's XML rule, which is narrower.
+- Set as default: `kira_studio::console_defaults::{set, get}`; open a console at `console_path(connection_id, path, cx)`.
+- `count-rows`, `count-documents`: open the tab, then `kira_studio::tab_requests::request(tab_id, TabRequest::Count, cx)`. The data view takes it; the documents view does with A3.
+- `saved-filters`: `Tree::load_saved_queries(connection_id, path, cx)` before the menu opens, `Tree::saved_queries(connection_id, path)` for its rows; a pick opens the data tab and requests `TabRequest::Apply { filter, sort }` from the entry's `FilterBody`. Touching the entry's use time (`QUERIES_SERVICE_TOUCH`) stays with the caller.
+- S3 bucket upload menu item: open, comes with A4, which builds the upload dialog.
