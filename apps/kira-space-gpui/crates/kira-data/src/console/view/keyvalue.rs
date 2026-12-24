@@ -5,21 +5,20 @@ use std::rc::Rc;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Role, div};
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::beautify;
+use kira_i18n::messages::catalog::studio;
 use kira_studio::page::KeyValuePage;
 use kira_ui::controls::empty_state;
 use kira_ui::list::ListHandle;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
-use serde_json::{Value, json};
 
 use super::ConsoleView;
 use crate::celleditor::Selected;
 use crate::console::run::Body;
 use crate::keyvalue::{cell, shown_text, value_column};
 use crate::paged::{RowActs, RowStop, found, row_list};
-use crate::view::{copy_item, say};
+use crate::result_grid;
+use crate::view::say;
 
 const FIELD: f32 = 208.0;
 
@@ -28,15 +27,6 @@ pub(super) struct KvState {
     pub(super) list: ListHandle,
     /// A page row.
     pub(super) selected: Option<usize>,
-}
-
-fn entry_json(page: &KeyValuePage, row: usize) -> String {
-    let mut entry = serde_json::Map::new();
-    entry.insert(
-        page.fields.text(row).into_owned(),
-        Value::from(page.values.text(row).into_owned()),
-    );
-    beautify::pretty_json(&json!(entry).to_string())
 }
 
 impl ConsoleView {
@@ -112,28 +102,13 @@ impl ConsoleView {
         let Some(page) = self.keyvalue().cloned() else {
             return Vec::new();
         };
-        let rows = self.kv_rows();
-        let one = {
-            let page = page.clone();
-            copy_item(
-                "copy-as-json",
-                common::ACTION_COPY_AS_JSON_LABEL,
-                common::COPY_COPIED_JSON_ANNOUNCE,
-                move || entry_json(&page, row),
-                cx,
+        let pair = move |row| {
+            (
+                page.fields.text(row).into_owned(),
+                page.values.text(row).into_owned(),
             )
         };
-        let all = copy_item(
-            "copy-all-as-json",
-            studio::COPY_ALL_AS_JSON_LABEL,
-            studio::COPY_ALL_AS_JSON_ANNOUNCE,
-            move || {
-                let entries: Vec<String> = rows.iter().map(|&row| entry_json(&page, row)).collect();
-                format!("[{}]", entries.join(",\n"))
-            },
-            cx,
-        );
-        vec![one, all]
+        result_grid::entry_items(Rc::new(pair), self.kv_rows(), row, cx)
     }
 
     pub(super) fn keyvalue_result(&mut self, cx: &mut Context<Self>) -> AnyElement {

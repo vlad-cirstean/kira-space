@@ -692,6 +692,8 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.proofViewState]: '[]',
   [IPC.proofSetViewState]: 'null',
   [IPC.proofDelete]: 'null',
+  [IPC.proofOpenFolder]: 'null',
+  [IPC.proofRevealFolder]: 'null',
   [IPC.proofOpenWindow]: '{"key":"proof-1","opened":true}',
   [IPC.proofWindowTarget]: '{"sessionId":null}',
   [IPC.proofShotLocation]: JSON.stringify(contract('proof', 'ProofService.ShotLocation')),
