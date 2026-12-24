@@ -2,8 +2,6 @@
 
 mod cell;
 mod columns;
-mod committed;
-mod dirty;
 mod edit;
 mod fk;
 mod history;
@@ -22,7 +20,7 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::layout::LayoutStore;
@@ -53,16 +51,16 @@ use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
 use crate::find::{self, Find};
+use crate::pager::{self, PAGE_SIZES, Paged, sync_jump};
 use crate::view::say;
 use crate::view::{self, patch_tab};
+use crate::{committed, dirty};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use source::{Empty, Meta, PageSource, column_order};
 
 pub(crate) const KIND: &str = "data";
-
-const PAGE_SIZES: [i64; 4] = [10, 100, 1000, 10_000];
 
 pub(crate) struct DataKind;
 
@@ -254,18 +252,7 @@ impl DataView {
             cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
                 view.on_grid(*event, window, cx);
             }),
-            cx.subscribe_in(&jump, window, |view, input, event, window, cx| {
-                let typed = input.read(cx).value().trim().parse::<i64>().ok();
-                let apply = match event {
-                    InputEvent::PressEnter { .. } => true,
-                    // Leaving a changed field applies it; a tab switch does not.
-                    InputEvent::Blur => typed != Some(view.page_index + 1) && view.on_screen(cx),
-                    _ => false,
-                };
-                if apply {
-                    view.jump_to(typed, window, cx);
-                }
-            }),
+            pager::watch_jump(&jump, window, cx),
         ];
         let rules = cx.entity().downgrade();
         subscriptions.push(hub::subscribe(MASK_RULES_CHANGED, cx, move |push, cx| {
@@ -281,7 +268,16 @@ impl DataView {
             }),
         );
         cx.defer_in(window, |view, window, cx| view.take_requests(window, cx));
-        subscriptions.push(committed::observe(cx));
+        subscriptions.push(committed::observe(
+            cx,
+            |view: &Self| (&view.connection_id, &view.path),
+            |view, cx| {
+                // A tab that never loaded, or lost its connection, reads when it next can.
+                if view.rows.is_some() && view.connected(cx) {
+                    view.load(Move::to(view.page_index, view.page_size), cx);
+                }
+            },
+        ));
         subscriptions.extend(filters.subscribe(window, cx));
         subscriptions.push(SettingsStore::observe(cx));
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
@@ -328,7 +324,7 @@ impl DataView {
             counting: None,
             _subscriptions: subscriptions,
         };
-        view.sync_jump(window, cx);
+        sync_jump(&view, window, cx);
         view.load_if_due(cx);
         view.load_rules(cx, |_, _| {});
         view
@@ -624,7 +620,7 @@ impl DataView {
     fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.reset_tokens();
         self.load(Move::to(0, self.page_size), cx);
-        self.sync_jump(window, cx);
+        sync_jump(self, window, cx);
     }
 
     fn set_query(
@@ -652,37 +648,6 @@ impl DataView {
         self.projection = projection;
         self.save(json!({ "projection": self.projection }), cx);
         self.restart(window, cx);
-    }
-
-    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
-        self.page_size = size;
-        // Saved on the choice: a window closing before the page arrives keeps it.
-        self.save(json!({ "pageSize": size, "pageIndex": 0 }), cx);
-        self.restart(window, cx);
-    }
-
-    fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(to) = to {
-            self.load(to, cx);
-            self.sync_jump(window, cx);
-        }
-    }
-
-    /// A rejected entry restores the current page number; a jump stops at the last known page.
-    fn jump_to(&mut self, typed: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(typed) = typed.filter(|page| *page >= 1) else {
-            self.sync_jump(window, cx);
-            return;
-        };
-        let last = self.state.last(self.page_size).map(|m| m.page_index);
-        let index = last.map_or(typed - 1, |last| last.min(typed - 1));
-        self.go(Some(Move::to(index, self.page_size)), window, cx);
-    }
-
-    fn sync_jump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let page = (self.page_index + 1).to_string();
-        self.jump
-            .update(cx, |input, cx| input.set_value(page, window, cx));
     }
 
     /// Drops the cached results of this object, then reads the page again.
@@ -765,6 +730,41 @@ impl DataView {
         let panel =
             view::disconnected_panel("reconnect-load", self.reconnecting, Self::reconnect, cx);
         mark("reconnect-panel", div().size_full().child(panel))
+    }
+}
+
+impl Paged for DataView {
+    fn paged(&self) -> &PagedState {
+        &self.state
+    }
+
+    fn position(&self) -> (i64, i64) {
+        (self.page_index, self.page_size)
+    }
+
+    fn jump_input(&self) -> &Entity<InputState> {
+        &self.jump
+    }
+
+    fn on_screen(&self, cx: &App) -> bool {
+        self.tabs
+            .read(cx)
+            .tab(&self.tab_id)
+            .is_some_and(|t| t.active)
+    }
+
+    fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(to) = to {
+            self.load(to, cx);
+            sync_jump(self, window, cx);
+        }
+    }
+
+    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
+        self.page_size = size;
+        // Saved on the choice: a window closing before the page arrives keeps it.
+        self.save(json!({ "pageSize": size, "pageIndex": 0 }), cx);
+        self.restart(window, cx);
     }
 }
 

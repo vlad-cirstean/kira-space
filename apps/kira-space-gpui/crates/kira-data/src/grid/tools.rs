@@ -6,24 +6,24 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
     Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::page::Strategy;
 use kira_studio::path;
-use kira_studio::view_op::{Move, Status};
+use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
-use kira_ui::forms::{SuggestField, ToggleItem, toggle_group};
+use kira_ui::forms::SuggestField;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
-use super::{DataView, PAGE_SIZES, shown_sort};
+use super::{DataView, shown_sort};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
+use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
 use crate::view::{counted, say, say_with, view_head};
 
@@ -122,13 +122,6 @@ pub(crate) fn sort_by(terms: Vec<SortTerm>) -> Option<SortSpec> {
 }
 
 impl DataView {
-    pub(super) fn on_screen(&self, cx: &gpui::App) -> bool {
-        self.tabs
-            .read(cx)
-            .tab(&self.tab_id)
-            .is_some_and(|t| t.active)
-    }
-
     fn apply_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = |input: &Entity<InputState>, cx: &gpui::App| {
             let value = input.read(cx).value().trim().to_owned();
@@ -302,9 +295,6 @@ impl DataView {
         };
         let loading = self.state.status == Status::Loading;
         let has_page = self.rows.is_some();
-        let page = self.page_index;
-        let size = self.page_size;
-        let last = self.state.last(size);
         let columns_tip = match &self.meta {
             Some(meta) => {
                 let total = meta.columns.len();
@@ -317,75 +307,9 @@ impl DataView {
             }
             None => say(studio::COMMON_COLUMNS_LABEL, cx),
         };
-        let strategy =
-            self.rows
-                .as_ref()
-                .map_or("offset", |rows| match rows.page().position.strategy {
-                    Strategy::Keyset => "keyset",
-                    Strategy::Offset => "offset",
-                    Strategy::Cursor => "cursor",
-                    Strategy::OffsetWindow => "offsetWindow",
-                    Strategy::Batch => "batch",
-                });
-        let pager = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .child(
-                button(
-                    "pager-first",
-                    "chevron-left",
-                    say(studio::PAGER_FIRST_PAGE_LABEL, cx),
-                )
-                .disabled(!has_page || page == 0)
-                .on_press(press(|view, window, cx| {
-                    view.go(Some(Move::to(0, view.page_size)), window, cx);
-                })),
-            )
-            .child(
-                button(
-                    "pager-prev",
-                    "arrow-left",
-                    say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
-                )
-                .disabled(!has_page || page == 0)
-                .on_press(press(|view, window, cx| {
-                    let to = view.state.previous(view.page_index, view.page_size);
-                    view.go(to, window, cx);
-                })),
-            )
-            .child(
-                mark(
-                    "pager-page-input",
-                    div().w(px(56.0)).child(Input::new(&self.jump)),
-                )
-                .text_input(self.jump.read(cx).value()),
-            )
-            .child(text(self.of_total(cx)))
-            .child(
-                button(
-                    "pager-next",
-                    "arrow-right",
-                    say(common::ACTION_NEXT_PAGE_LABEL, cx),
-                )
-                .disabled(!self.state.has_more)
-                .on_press(press(|view, window, cx| {
-                    let to = view.state.next(view.page_index, view.page_size);
-                    view.go(to, window, cx);
-                })),
-            )
-            .child(
-                button(
-                    "pager-last",
-                    "chevron-right",
-                    say(studio::PAGER_LAST_PAGE_LABEL, cx),
-                )
-                .disabled(last.is_none())
-                .on_press(press(|view, window, cx| {
-                    let to = view.state.last(view.page_size);
-                    view.go(to, window, cx);
-                })),
-            );
+        let strategy = self.rows.as_ref().map_or("offset", |rows| {
+            pager::strategy_name(rows.page().position.strategy)
+        });
         let mut bar = div()
             .flex()
             .flex_wrap()
@@ -417,8 +341,8 @@ impl DataView {
                 .on_press(press(|view, _, cx| view.stop(cx))),
             )
             .child(separator())
-            .child(mark("pager", pager).data("pagination", strategy))
-            .child(self.page_sizes(size, cx))
+            .child(pager::pager("", self, has_page, strategy, cx))
+            .child(pager::page_sizes("", self, cx))
             .child(
                 button("toolbar-count", "symbol-number", self.count_tooltip(cx))
                     .pending(self.counting.is_some())
@@ -558,17 +482,6 @@ impl DataView {
         wrap.into_any_element()
     }
 
-    /// The pages the last count gives, after the page number.
-    fn of_total(&self, cx: &mut Context<Self>) -> gpui::SharedString {
-        let total = self.state.last(self.page_size).map(|to| to.page_index + 1);
-        let total = total.map_or_else(|| Arg::from("?"), Arg::from);
-        let args = [("value", Arg::from("")), ("total", total)];
-        say_with(common::OF_TOTAL_LABEL, &args, cx)
-            .trim()
-            .to_owned()
-            .into()
-    }
-
     /// A failed refresh keeps the old count; a failed first count has none to keep.
     fn count_tooltip(&self, cx: &mut Context<Self>) -> gpui::SharedString {
         let error = self.state.count_error.as_deref();
@@ -624,31 +537,6 @@ impl DataView {
         let count = grid.source().row_count();
         let rows = grid.selection().rows(count).into_iter();
         rows.map(|r| self.data_row(r)).collect()
-    }
-
-    fn page_sizes(&self, size: i64, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let view = cx.entity();
-        let items = PAGE_SIZES
-            .iter()
-            .map(|&size| ToggleItem {
-                value: size.to_string().into(),
-                label: match size / 1000 {
-                    0 => size.to_string(),
-                    thousands => format!("{thousands}k"),
-                }
-                .into(),
-                icon: None,
-            })
-            .collect();
-        let group = toggle_group("page-size", items, vec![size.to_string().into()]).on_change(
-            move |chosen, window, cx| {
-                // Pressing the current size clears a toggle group; a page always has a size.
-                if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
-                    view.update(cx, |view, cx| view.set_page_size(size, window, cx));
-                }
-            },
-        );
-        mark("page-size-picker", div().child(group))
     }
 
     pub(super) fn filter_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {

@@ -1,0 +1,211 @@
+//! The page controls of a paged view: first, previous, the page number, next, last and the page
+//! size.
+
+use gpui::{
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Subscription, Window, div, px,
+};
+use gpui_component::input::{Input, InputEvent, InputState};
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::page::Strategy;
+use kira_studio::view_op::{Move, PagedState};
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::overlay::tooltip_card;
+use kira_ui::{mark, text};
+
+use crate::view::{say, say_with};
+
+pub(crate) const PAGE_SIZES: [i64; 4] = [10, 100, 1000, 10_000];
+
+/// A view that shows one page of a longer result.
+pub(crate) trait Paged: Sized + 'static {
+    fn paged(&self) -> &PagedState;
+    /// Page index and size.
+    fn position(&self) -> (i64, i64);
+    /// The page number field.
+    fn jump_input(&self) -> &Entity<InputState>;
+    fn on_screen(&self, cx: &App) -> bool;
+    /// Loads `to`, when there is such a page.
+    fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>);
+    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>);
+}
+
+pub(crate) fn strategy_name(strategy: Strategy) -> &'static str {
+    match strategy {
+        Strategy::Keyset => "keyset",
+        Strategy::Offset => "offset",
+        Strategy::Cursor => "cursor",
+        Strategy::OffsetWindow => "offsetWindow",
+        Strategy::Batch => "batch",
+    }
+}
+
+/// Applies the typed page number. Leaving a changed field applies it; a tab switch does not.
+pub(crate) fn watch_jump<V: Paged>(
+    input: &Entity<InputState>,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> Subscription {
+    cx.subscribe_in(input, window, |view, input, event, window, cx| {
+        let typed = input.read(cx).value().trim().parse::<i64>().ok();
+        let apply = match event {
+            InputEvent::PressEnter { .. } => true,
+            InputEvent::Blur => typed != Some(view.position().0 + 1) && view.on_screen(cx),
+            _ => false,
+        };
+        if apply {
+            jump_to(view, typed, window, cx);
+        }
+    })
+}
+
+/// A rejected entry restores the current page number; a jump stops at the last known page.
+fn jump_to<V: Paged>(view: &mut V, typed: Option<i64>, window: &mut Window, cx: &mut Context<V>) {
+    let Some(typed) = typed.filter(|page| *page >= 1) else {
+        sync_jump(view, window, cx);
+        return;
+    };
+    let size = view.position().1;
+    let last = view.paged().last(size).map(|m| m.page_index);
+    let index = last.map_or(typed - 1, |last| last.min(typed - 1));
+    view.go(Some(Move::to(index, size)), window, cx);
+}
+
+/// Puts the current page number in the field.
+pub(crate) fn sync_jump<V: Paged>(view: &V, window: &mut Window, cx: &mut Context<V>) {
+    let page = (view.position().0 + 1).to_string();
+    view.jump_input()
+        .update(cx, |input, cx| input.set_value(page, window, cx));
+}
+
+/// The pages the last count gives, after the page number.
+fn of_total<V: Paged>(view: &V, cx: &mut Context<V>) -> SharedString {
+    let total = view.paged().last(view.position().1);
+    let total = total.map(|to| to.page_index + 1);
+    let total = total.map_or_else(|| Arg::from("?"), Arg::from);
+    let args = [("value", Arg::from("")), ("total", total)];
+    say_with(common::OF_TOTAL_LABEL, &args, cx)
+        .trim()
+        .to_owned()
+        .into()
+}
+
+/// The controls, their marks prefixed with `prefix`. `has_page` is off until a page shows.
+pub(crate) fn pager<V: Paged>(
+    prefix: &str,
+    view: &V,
+    has_page: bool,
+    strategy: &'static str,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let id = |name: &str| format!("{prefix}{name}");
+    let button = |name: &str, icon: &'static str, label: SharedString| {
+        action_button(id(name))
+            .icon(icon)
+            .variant(ButtonVariant::Toolbar)
+            .tooltip(tooltip_card(label))
+    };
+    let host = cx.entity();
+    let press = |to: fn(&V) -> Option<Move>| {
+        let host = host.clone();
+        move |window: &mut Window, cx: &mut App| {
+            host.update(cx, |view, cx| {
+                let next = to(view);
+                view.go(next, window, cx);
+            });
+        }
+    };
+    let page = view.position().0;
+    let state = view.paged();
+    let last = state.last(view.position().1);
+    let input = view.jump_input();
+    let value = input.read(cx).value();
+    let bar = div()
+        .flex()
+        .items_center()
+        .gap_1()
+        .child(
+            button(
+                "pager-first",
+                "chevron-left",
+                say(studio::PAGER_FIRST_PAGE_LABEL, cx),
+            )
+            .disabled(!has_page || page == 0)
+            .on_press(press(|view| Some(Move::to(0, view.position().1)))),
+        )
+        .child(
+            button(
+                "pager-prev",
+                "arrow-left",
+                say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
+            )
+            .disabled(!has_page || page == 0)
+            .on_press(press(|view| {
+                let (index, size) = view.position();
+                view.paged().previous(index, size)
+            })),
+        )
+        .child(
+            mark(
+                id("pager-page-input"),
+                div().w(px(56.0)).child(Input::new(input)),
+            )
+            .text_input(value),
+        )
+        .child(text(of_total(view, cx)))
+        .child(
+            button(
+                "pager-next",
+                "arrow-right",
+                say(common::ACTION_NEXT_PAGE_LABEL, cx),
+            )
+            .disabled(!state.has_more)
+            .on_press(press(|view| {
+                let (index, size) = view.position();
+                view.paged().next(index, size)
+            })),
+        )
+        .child(
+            button(
+                "pager-last",
+                "chevron-right",
+                say(studio::PAGER_LAST_PAGE_LABEL, cx),
+            )
+            .disabled(last.is_none())
+            .on_press(press(|view| view.paged().last(view.position().1))),
+        );
+    mark(id("pager"), bar)
+        .data("pagination", strategy)
+        .into_any_element()
+}
+
+pub(crate) fn page_sizes<V: Paged>(prefix: &str, view: &V, cx: &mut Context<V>) -> AnyElement {
+    let host = cx.entity();
+    let size = view.position().1;
+    let items = PAGE_SIZES
+        .iter()
+        .map(|&size| ToggleItem {
+            value: size.to_string().into(),
+            label: match size / 1000 {
+                0 => size.to_string(),
+                thousands => format!("{thousands}k"),
+            }
+            .into(),
+            icon: None,
+        })
+        .collect();
+    let group = toggle_group(
+        format!("{prefix}page-size"),
+        items,
+        vec![size.to_string().into()],
+    )
+    .on_change(move |chosen, window, cx| {
+        // Pressing the current size clears a toggle group; a page always has a size.
+        if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
+            host.update(cx, |view, cx| view.set_page_size(size, window, cx));
+        }
+    });
+    mark(format!("{prefix}page-size-picker"), div().child(group)).into_any_element()
+}

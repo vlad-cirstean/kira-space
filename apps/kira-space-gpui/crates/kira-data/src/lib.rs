@@ -6,10 +6,13 @@ use kira_query as _;
 use serde as _;
 
 mod celleditor;
+mod committed;
 pub mod console;
 mod definition;
+mod dirty;
 mod find;
 mod grid;
+mod pager;
 mod run_state;
 mod saved_row;
 mod text_find;

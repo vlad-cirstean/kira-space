@@ -25,6 +25,7 @@ use super::DataView;
 use super::menu::on_view;
 use super::preview::Preview;
 use super::source::column_order;
+use crate::committed;
 use crate::view::{say, say_with};
 
 #[derive(Clone, Copy)]
@@ -604,7 +605,7 @@ impl DataView {
         self.reload_after_mutation(window, cx, |view, landed, _, cx| {
             view.edit.committing = false;
             if landed {
-                view.announce_commit(cx);
+                committed::announce(&view.connection_id, &view.path, cx);
             }
             cx.notify();
         });
