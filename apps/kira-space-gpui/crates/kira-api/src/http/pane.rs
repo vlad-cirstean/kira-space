@@ -377,7 +377,7 @@ pub(crate) fn segmented(
                     glyph: None,
                     pressed: value == selected,
                     variant: ToggleVariant::default(),
-                    size: ToggleSize::default(),
+                    size: ToggleSize::Kira,
                     on_press: Some(Rc::new(move |window: &mut Window, cx: &mut App| {
                         pick(value, window, cx);
                     })),

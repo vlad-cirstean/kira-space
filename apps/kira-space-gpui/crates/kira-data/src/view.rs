@@ -34,6 +34,7 @@ use kira_wire::Json;
 use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
 
+use kira_ui::tokens::lengths;
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
@@ -363,7 +364,12 @@ pub(crate) fn view_head(
     rest: Vec<AnyElement>,
     cx: &App,
 ) -> AnyElement {
-    let mut head = div().flex().items_center().gap_2().px_2().h(px(28.0));
+    let mut head = div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .px_2()
+        .h(px(lengths::BAR_H));
     let all = Shared::<Connections>::try_get(cx);
     let record = all
         .as_ref()
