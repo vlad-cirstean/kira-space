@@ -93,19 +93,28 @@ function collect(
     else if (child.clip !== null && !child.echo) inner.texts.push(textOf(child, behind, origin));
   }
   if (!seen) return;
-  if (mark.testid === 'editor-line') flatten(inner);
+  if (mark.testid === 'editor-line') mergeLine(inner);
   into.nodes.push(nodeOf(mark, own === under ? null : own, behind, origin, inner));
 }
 
-const allTexts = (from: { texts: LookText[]; nodes: LookNode[] }): LookText[] => [
-  ...from.texts,
-  ...from.nodes.flatMap((node) => allTexts({ texts: node.texts, nodes: node.children })),
-];
+/** Visits `from` depth first, in order; `visit` names the nodes to go into. */
+export function walkNodes(
+  from: readonly LookNode[],
+  visit: (node: LookNode) => readonly LookNode[],
+): void {
+  const queue = [...from];
+  for (let next = queue.shift(); next; next = queue.shift()) queue.unshift(...visit(next));
+}
 
 /** An editor line compares as one string and its set of colours: how a side cuts it into tokens
  * is its own. */
-function flatten(line: { texts: LookText[]; nodes: LookNode[] }): void {
-  const parts = allTexts(line).sort((a, b) => a.x - b.x);
+function mergeLine(line: { texts: LookText[]; nodes: LookNode[] }): void {
+  const parts = [...line.texts];
+  walkNodes(line.nodes, (node) => {
+    parts.push(...node.texts);
+    return node.children;
+  });
+  parts.sort((a, b) => a.x - b.x);
   line.nodes = [];
   const [first] = parts;
   if (!first) return;

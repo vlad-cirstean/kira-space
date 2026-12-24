@@ -1,7 +1,7 @@
 // Judges findings against the accepted list and writes them grouped, one cause a line.
 
 import { ACCEPTED, type Accepted } from './accepted';
-import type { Finding } from './diff';
+import type { Finding } from './pairs';
 
 const matches = (row: Accepted, finding: Finding): boolean =>
   (row.state?.test(finding.state) ?? true) &&
@@ -35,7 +35,7 @@ export function judge(findings: Finding[], states: string[], rows = ACCEPTED): J
   return { failed, accepted, dead };
 }
 
-const difference = (finding: Finding): string =>
+const change = (finding: Finding): string =>
   typeof finding.web === 'number' && typeof finding.gpui === 'number'
     ? `${finding.gpui - finding.web > 0 ? '+' : ''}${Math.round((finding.gpui - finding.web) * 100) / 100}`
     : `web ${finding.web}, GPUI ${finding.gpui}`;
@@ -43,13 +43,13 @@ const difference = (finding: Finding): string =>
 function group(findings: Finding[]) {
   const groups = new Map<string, { head: string; count: number; states: Set<string> }>();
   for (const finding of findings) {
-    const head = `${finding.testid} | ${finding.prop} | ${difference(finding)}`;
+    const head = `${finding.testid} | ${finding.prop} | ${change(finding)}`;
     const found = groups.get(head) ?? { head, count: 0, states: new Set<string>() };
     found.count += 1;
     found.states.add(finding.state);
     groups.set(head, found);
   }
-  return [...groups.values()].sort((a, b) => b.count - a.count || a.head.localeCompare(b.head));
+  return [...groups.values()].sort((a, b) => b.count - a.count || (a.head < b.head ? -1 : 1));
 }
 
 export function markdown(judged: Judged, states: string[]): string {

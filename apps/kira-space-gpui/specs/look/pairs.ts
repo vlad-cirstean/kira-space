@@ -1,6 +1,6 @@
 // Pairs the nodes of two reduced trees and lists every value that differs.
 
-import { type LookNode, type LookText, SIDES } from './tree';
+import { type LookNode, type LookText, SIDES, walkNodes } from './tree';
 
 const TOLERANCE = 1;
 
@@ -39,20 +39,19 @@ interface Lone {
 /** A node whose test id the other side lacks gives its children and texts to its parent, so a
  * wrapper only one side has is one finding and not its whole subtree. */
 function open(side: Lone['side'], parent: LookNode, other: Set<string>, lone: Lone[]): LookNode {
-  const children: LookNode[] = [];
+  const kept: LookNode[] = [];
   const texts = [...parent.texts];
-  for (const child of parent.children) {
+  walkNodes(parent.children, (node) => {
     // A lone leaf stays: a wrapper on the other side may still give its pair.
-    if (other.has(child.testid) || child.children.length + child.texts.length === 0) {
-      children.push(child);
-      continue;
+    if (other.has(node.testid) || node.children.length + node.texts.length === 0) {
+      kept.push(node);
+      return [];
     }
-    lone.push({ side, node: child });
-    const opened = open(side, child, other, lone);
-    children.push(...opened.children);
-    texts.push(...opened.texts);
-  }
-  return { ...parent, children, texts };
+    lone.push({ side, node });
+    texts.push(...node.texts);
+    return node.children;
+  });
+  return { ...parent, children: kept, texts };
 }
 
 function pool(web: LookNode, gpui: LookNode): { web: LookNode; gpui: LookNode; lone: Lone[] } {
@@ -153,7 +152,7 @@ function children(out: Finding[], state: string, web: LookNode, gpui: LookNode):
   for (const extra of rest) putter(out, state, extra)('present', 'no', 'yes');
 }
 
-export function diff(state: string, web: LookNode, gpui: LookNode): Finding[] {
+export function compareTrees(state: string, web: LookNode, gpui: LookNode): Finding[] {
   const out: Finding[] = [];
   node(out, state, web, gpui, [web, gpui]);
   return out;

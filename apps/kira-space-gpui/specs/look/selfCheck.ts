@@ -2,7 +2,7 @@
 // found, and nothing else.
 
 import type { MarkNode } from '@workbench/testing/ui/driver/host.ts';
-import { diff } from './diff';
+import { compareTrees } from './pairs';
 import { type Dump, reduce } from './tree';
 
 const box = (x: number, y: number) => ({ x, y, w: 80, h: 20 });
@@ -56,7 +56,7 @@ const SEEDS: Record<string, { prop: string; seed: (tree: MarkNode) => void }> = 
 const found = (seed?: (tree: MarkNode) => void) => {
   const other = sample();
   seed?.(other.tree);
-  return diff('self', reduce(sample(), '#000000'), reduce(other, '#000000'));
+  return compareTrees('self', reduce(sample(), '#000000'), reduce(other, '#000000'));
 };
 
 export function selfCheck(): string[] {

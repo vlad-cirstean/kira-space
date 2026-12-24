@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { diff, type Finding } from './diff';
+import { compareTrees, type Finding } from './pairs';
 import { judge, markdown } from './report';
 import { selfCheck } from './selfCheck';
 import { type Dump, reduce } from './tree';
@@ -68,7 +68,7 @@ for (const state of states) {
     continue;
   }
   const base = web.base ?? '#000000';
-  findings.push(...diff(state, reduce(web, base), reduce(gpui, base)));
+  findings.push(...compareTrees(state, reduce(web, base), reduce(gpui, base)));
   compared.push(state);
 }
 
