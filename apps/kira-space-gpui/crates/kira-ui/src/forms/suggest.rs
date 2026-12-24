@@ -174,6 +174,10 @@ impl SuggestField {
         self
     }
 
+    pub fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
     pub fn input(&self) -> &Entity<InputState> {
         &self.input
     }

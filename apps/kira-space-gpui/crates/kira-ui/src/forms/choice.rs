@@ -77,6 +77,7 @@ pub struct FormCheckbox {
     indeterminate: bool,
     disabled: bool,
     invalid: bool,
+    bare: bool,
     on_change: Option<Change>,
 }
 
@@ -91,11 +92,19 @@ pub fn form_checkbox(
         indeterminate: false,
         disabled: false,
         invalid: false,
+        bare: false,
         on_change: None,
     }
 }
 
 impl FormCheckbox {
+    /// Draws the box alone; the label stays its accessible name.
+    #[must_use]
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
+        self
+    }
+
     toggle_methods!();
 
     /// The mixed state (`checked="mixed"`).
@@ -123,7 +132,7 @@ impl gpui::RenderOnce for FormCheckbox {
         });
         let checkbox = Checkbox::new(format!("{}-box", self.testid))
             .accessibility_label(self.label.clone())
-            .child(text(self.label.clone()))
+            .when(!self.bare, |el| el.child(text(self.label.clone())))
             .checked(self.checked)
             .indeterminate(self.indeterminate)
             .disabled(self.disabled)

@@ -4,6 +4,7 @@ mod badge;
 mod button;
 mod kbd;
 mod press;
+mod save_error;
 mod spinner;
 mod status;
 mod surface;
@@ -16,6 +17,7 @@ pub use badge::{
 pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
+pub use save_error::{SaveError, save_error};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
 pub use status::{progress, skeleton, status_dot};
 pub use surface::{

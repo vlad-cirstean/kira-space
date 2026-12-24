@@ -2,6 +2,7 @@
 
 mod choice;
 mod field;
+mod field_table;
 mod inline_edit;
 mod input;
 mod save_bar;
@@ -13,6 +14,7 @@ pub use choice::{
     form_select, form_switch, tags_input, toggle_button, toggle_group,
 };
 pub use field::{Field, Orientation, field};
+pub use field_table::{FieldRow, FieldTable, FieldTableSpec, FieldsChanged};
 pub use inline_edit::{EditLogic, InlineEdit, Step};
 pub use input::{
     Align, BoxLook, FormInput, FormTextarea, InputAppearance, InputGroup, InputSize, NumberStepper,
