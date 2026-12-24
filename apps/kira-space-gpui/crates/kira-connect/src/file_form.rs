@@ -29,10 +29,9 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
-use kira_wire::bridge::{CONNECTION_CONFIG_SERVICE_FILE, FILES_SERVICE_CHOOSE_OPEN};
+use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_FILE;
 
-use crate::engines::sqlite_picker;
-use crate::engines::{Pick, by_kind, engine_grid, is_aws, is_file};
+use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
 
@@ -726,28 +725,18 @@ impl FileDialog {
             &[],
         );
         let browse = cx.listener(|this, _: &(), window, cx| this.browse(window, cx));
-        let mut view = field(label.clone()).child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_1))
-                .child(
-                    div().flex_1().min_w_0().child(
-                        form_input("connection-database", &self.inputs.database)
-                            .label(label)
-                            .disabled(self.form.undecodable)
-                            .invalid(self.pointer_error("/database").is_some()),
-                    ),
-                )
-                .child(
-                    action_button("connection-browse")
-                        .label(t(cx, studio::COMMON_BROWSE_LABEL, &[]))
-                        .variant(ButtonVariant::Dialog)
-                        .size(ButtonSize::KiraLg)
-                        .disabled(self.form.undecodable)
-                        .on_press(move |window, cx| browse(&(), window, cx)),
-                ),
-        );
+        let mut view = field(label.clone()).child(database_row(
+            form_input("connection-database", &self.inputs.database)
+                .label(label)
+                .disabled(self.form.undecodable)
+                .invalid(self.pointer_error("/database").is_some()),
+            action_button("connection-browse")
+                .label(t(cx, studio::COMMON_BROWSE_LABEL, &[]))
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg)
+                .disabled(self.form.undecodable)
+                .on_press(move |window, cx| browse(&(), window, cx)),
+        ));
         if let Some(error) = self.pointer_error("/database") {
             view = view.error(error.to_owned());
         }
@@ -755,25 +744,16 @@ impl FileDialog {
     }
 
     fn browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let args = sqlite_picker(cx);
-        let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| match result {
-                Ok(chosen) => {
-                    if let Some(file) = chosen.file.filter(|_| !chosen.canceled) {
-                        this.set_leaf(&["database"], Some(file.path.into()), cx);
-                        this.form.stale = true;
-                    }
-                }
-                Err(error) => {
-                    this.lifecycle.fail(error);
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
+        choose_sqlite(window, cx, |this, chosen, _, cx| match chosen {
+            Ok(path) => {
+                this.set_leaf(&["database"], Some(path.into()), cx);
+                this.form.stale = true;
+            }
+            Err(error) => {
+                this.lifecycle.fail(error);
+                cx.notify();
+            }
+        });
     }
 
     fn advanced(&mut self, cx: &mut Context<Self>) -> AnyElement {

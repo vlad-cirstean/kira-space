@@ -19,13 +19,12 @@ use kira_ui::forms::{field, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::lengths;
-use kira_wire::bridge::{CONNECTIONS_SERVICE_CREATE, FILES_SERVICE_CHOOSE_OPEN};
+use kira_wire::bridge::CONNECTIONS_SERVICE_CREATE;
 use kira_wire::connections::Input;
 use kira_wire::model::McpReview;
 
 use crate::dialogs::Dialogs;
-use crate::engines::sqlite_picker;
-use crate::engines::{Pick, by_kind, engine_grid, is_aws, is_file};
+use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 
 pub(crate) struct NewDialog {
     dialogs: Entity<Dialogs>,
@@ -129,25 +128,15 @@ impl NewDialog {
     }
 
     fn browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let args = sqlite_picker(cx);
-        let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update_in(cx, |this, window, cx| match result {
-                Ok(chosen) => {
-                    if let Some(file) = chosen.file.filter(|_| !chosen.canceled) {
-                        this.database
-                            .update(cx, |i, cx| i.set_value(file.path, window, cx));
-                    }
-                }
-                Err(error) => {
-                    this.create.fail(error);
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
+        choose_sqlite(window, cx, |this, chosen, window, cx| match chosen {
+            Ok(path) => this
+                .database
+                .update(cx, |i, cx| i.set_value(path, window, cx)),
+            Err(error) => {
+                this.create.fail(error);
+                cx.notify();
+            }
+        });
     }
 
     fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -177,22 +166,14 @@ impl NewDialog {
             );
             let browse = cx.listener(|this, _: &(), window, cx| this.browse(window, cx));
             view = view.child(
-                field(label.clone()).child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_1))
-                        .child(div().flex_1().min_w_0().child(
-                            form_input("new-connection-database", &self.database).label(label),
-                        ))
-                        .child(
-                            action_button("new-connection-browse")
-                                .label(t(cx, studio::COMMON_BROWSE_LABEL, &[]))
-                                .variant(ButtonVariant::Dialog)
-                                .size(ButtonSize::KiraLg)
-                                .on_press(move |window, cx| browse(&(), window, cx)),
-                        ),
-                ),
+                field(label.clone()).child(database_row(
+                    form_input("new-connection-database", &self.database).label(label),
+                    action_button("new-connection-browse")
+                        .label(t(cx, studio::COMMON_BROWSE_LABEL, &[]))
+                        .variant(ButtonVariant::Dialog)
+                        .size(ButtonSize::KiraLg)
+                        .on_press(move |window, cx| browse(&(), window, cx)),
+                )),
             );
         }
         if let Some(error) = self.create.error() {

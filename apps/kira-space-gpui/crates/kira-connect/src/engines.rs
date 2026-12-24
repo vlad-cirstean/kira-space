@@ -4,19 +4,20 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
+    App, Context, Div, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::{self, CallError};
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
 use kira_ui::forms::search_field;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{Colour, colours, lengths};
-use kira_wire::bridge::{FileFilter, FilesChooseOpenArgs};
+use kira_wire::bridge::{FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
 
 pub(crate) struct Engine {
     pub(crate) kind: &'static str,
@@ -141,7 +142,7 @@ pub(crate) fn engine_grid(
 }
 
 /// The open-file dialog's question for a SQLite database.
-pub(crate) fn sqlite_picker(cx: &App) -> FilesChooseOpenArgs {
+fn sqlite_picker(cx: &App) -> FilesChooseOpenArgs {
     let filter = |name: String, extensions: &[&str]| FileFilter {
         name,
         extensions: extensions.iter().map(|&e| e.to_owned()).collect(),
@@ -164,4 +165,35 @@ pub(crate) fn sqlite_picker(cx: &App) -> FilesChooseOpenArgs {
             &[],
         ),
     }
+}
+
+/// A SQLite file path with its Browse button.
+pub(crate) fn database_row(path: impl IntoElement, browse: impl IntoElement) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_1))
+        .child(div().flex_1().min_w_0().child(path))
+        .child(browse)
+}
+
+/// Asks for a SQLite file; `done` gets its path, or why the question failed. A cancel says nothing.
+pub(crate) fn choose_sqlite<V: 'static>(
+    window: &mut Window,
+    cx: &mut Context<V>,
+    done: impl FnOnce(&mut V, Result<String, CallError>, &mut Window, &mut Context<V>) + 'static,
+) {
+    let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (sqlite_picker(cx),), cx);
+    cx.spawn_in(window, async move |this, cx| {
+        let chosen = match call.wait().await {
+            Ok(chosen) => match chosen.file.filter(|_| !chosen.canceled) {
+                Some(file) => Ok(file.path),
+                None => return,
+            },
+            Err(error) => Err(error),
+        };
+        this.update_in(cx, |this, window, cx| done(this, chosen, window, cx))
+            .ok();
+    })
+    .detach();
 }
