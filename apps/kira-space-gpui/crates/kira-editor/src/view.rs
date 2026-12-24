@@ -125,6 +125,8 @@ pub(crate) fn init(cx: &mut App) {
         KeyBinding::new(find, Find, context),
         KeyBinding::new(find, Find, Some(find_panel::CONTEXT)),
         KeyBinding::new(find, Find, Some(crate::diff::CONTEXT)),
+        KeyBinding::new("up", crate::diff::CaretUp, Some(crate::diff::CONTEXT)),
+        KeyBinding::new("down", crate::diff::CaretDown, Some(crate::diff::CONTEXT)),
         KeyBinding::new(comment, ToggleComment, context),
         KeyBinding::new("alt-up", MoveLineUp, context),
         KeyBinding::new("alt-down", MoveLineDown, context),

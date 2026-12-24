@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use tree_sitter::{InputEdit, Point};
 
-pub use diff::DiffView;
+pub use diff::{DiffCaret, DiffView};
 pub use find::FindQuery;
 pub use fitted::FittedCode;
 pub use service::{

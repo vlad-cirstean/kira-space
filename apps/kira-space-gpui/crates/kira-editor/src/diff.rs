@@ -3,9 +3,11 @@
 use std::ops::Range;
 
 use gpui::{
-    AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    AnyElement, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
+    Subscription, Window, actions, div, relative,
 };
+use gpui_component::ActiveTheme as _;
 use gpui_component::diff::{
     Diff, DiffFile, DiffHunkSeparator, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight,
     DiffState,
@@ -21,22 +23,55 @@ use crate::{EditorLanguage, Find, FindQuery};
 
 pub(crate) const CONTEXT: &str = "KiraDiff";
 
+actions!(kira_editor, [CaretUp, CaretDown]);
+
+/// The line the user last put the caret on, counted from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DiffCaret {
+    Original(usize),
+    Modified(usize),
+}
+
+impl DiffCaret {
+    fn position(self) -> (DiffSide, usize) {
+        match self {
+            Self::Original(line) => (DiffSide::Original, line),
+            Self::Modified(line) => (DiffSide::Modified, line),
+        }
+    }
+}
+
 /// Lines kept around each change; the rest folds.
 const CONTEXT_LINES: usize = 3;
 /// The patch holds every line, so a fold can open.
 const WHOLE_FILE: usize = usize::MAX / 4;
 
-/// The two texts as one unified patch, the only form the library reads. `None` when equal.
-fn files(original: &str, modified: &str, language: EditorLanguage) -> Option<Vec<DiffFile>> {
-    if original == modified {
-        return None;
+/// A hunk of context lines alone, which `similar` does not write for equal texts.
+fn context_patch(text: &str) -> String {
+    let count = text.lines().count();
+    let mut patch = format!("--- a/document\n+++ b/document\n@@ -1,{count} +1,{count} @@\n");
+    for line in text.lines() {
+        patch.push(' ');
+        patch.push_str(line);
+        patch.push('\n');
     }
-    let patch = TextDiff::from_lines(original, modified)
-        .unified_diff()
-        .context_radius(WHOLE_FILE)
-        .missing_newline_hint(false)
-        .header("a/document", "b/document")
-        .to_string();
+    patch
+}
+
+/// The two texts as one unified patch, the only form the library reads. `None` when both are empty.
+fn files(original: &str, modified: &str, language: EditorLanguage) -> Option<Vec<DiffFile>> {
+    let patch = if original != modified {
+        TextDiff::from_lines(original, modified)
+            .unified_diff()
+            .context_radius(WHOLE_FILE)
+            .missing_newline_hint(false)
+            .header("a/document", "b/document")
+            .to_string()
+    } else if !original.is_empty() {
+        context_patch(original)
+    } else {
+        return None;
+    };
     let files = DiffFile::parse(&patch).ok()?;
     let name = language.highlighter().name();
     Some(files.into_iter().map(|f| f.with_language(name)).collect())
@@ -100,8 +135,38 @@ pub struct DiffView {
     hits: Vec<Hit>,
     walk: Walk,
     focus: FocusHandle,
+    caret: Option<DiffCaret>,
+    /// Shown muted after the modified caret line, such as who last changed it.
+    blame: Option<SharedString>,
     /// The find bar, while open.
     panel: Option<(Entity<FindPanel>, Subscription)>,
+}
+
+impl EventEmitter<DiffCaret> for DiffView {}
+
+/// The library draws rows of two cells, so no element holds one side: a spec reads and clicks
+/// these unseen boxes over each half, whose clicks fall through to the rows.
+fn side_probe(testid: &'static str, left: f32, text: &str, row_height: gpui::Pixels) -> AnyElement {
+    let lines = text.lines().map(|line| {
+        let line = kira_ui::mark::text(line.to_owned());
+        mark("editor-line", div().h(row_height).child(line))
+    });
+    let lines = mark(
+        "editor-lines",
+        div()
+            .size_full()
+            .overflow_hidden()
+            .text_color(kira_ui::mark::unseen())
+            .children(lines),
+    );
+    let side = div()
+        .absolute()
+        .top_0()
+        .left(relative(left))
+        .w(relative(0.5))
+        .h(row_height * text.lines().count() as f32)
+        .child(lines);
+    mark(testid, side).into_any_element()
 }
 
 find_host!(
@@ -129,7 +194,8 @@ impl DiffView {
             cx.new(|cx| {
                 DiffState::new(files, cx)
                     .with_mode(DiffMode::Split)
-                    .with_context_lines(Some(CONTEXT_LINES))
+                    // Equal sides have nothing to fold around.
+                    .with_context_lines((original != modified).then_some(CONTEXT_LINES))
             })
         });
         let drawn = drawn(&original, &modified);
@@ -141,8 +207,44 @@ impl DiffView {
             hits: Vec::new(),
             walk: Walk::default(),
             focus: cx.focus_handle(),
+            caret: None,
+            blame: None,
             panel: None,
         }
+    }
+
+    pub fn set_blame(&mut self, blame: Option<SharedString>, cx: &mut Context<Self>) {
+        self.blame = blame;
+        cx.notify();
+    }
+
+    fn set_caret(&mut self, caret: DiffCaret, cx: &mut Context<Self>) {
+        if self.caret != Some(caret) {
+            self.caret = Some(caret);
+            cx.emit(caret);
+            cx.notify();
+        }
+    }
+
+    fn move_caret(&mut self, down: bool, cx: &mut Context<Self>) {
+        let Some(caret) = self.caret else { return };
+        let (side, line) = caret.position();
+        let text = match side {
+            DiffSide::Original => &self.original,
+            DiffSide::Modified => &self.modified,
+        };
+        let line = if down {
+            (line + 1).min(text.lines().count().max(1))
+        } else {
+            line.saturating_sub(1).max(1)
+        };
+        self.set_caret(
+            match side {
+                DiffSide::Original => DiffCaret::Original(line),
+                DiffSide::Modified => DiffCaret::Modified(line),
+            },
+            cx,
+        );
     }
 
     /// Marks every match of `query` on the shown lines and scrolls to the first.
@@ -189,6 +291,26 @@ impl DiffView {
         cx.notify();
     }
 
+    fn suffixed(&self, diff: Diff, cx: &Context<Self>) -> Diff {
+        let (Some(DiffCaret::Modified(line)), Some(blame), Some(state)) =
+            (self.caret, self.blame.clone(), &self.state)
+        else {
+            return diff;
+        };
+        let Some(file) = state.read(cx).files().first() else {
+            return diff;
+        };
+        let at = DiffLinePosition::new(file.path().clone(), DiffSide::Modified, line);
+        diff.line_suffix(at, move |_, _| {
+            let text = div()
+                .flex_shrink_0()
+                .pl_8()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(kira_ui::mark::text(blame.clone()));
+            mark("editor-blame", text)
+        })
+    }
+
     fn highlights(&self, cx: &Context<Self>) -> Vec<DiffSpanHighlight> {
         self.hits
             .iter()
@@ -211,19 +333,39 @@ impl Render for DiffView {
         for run in &self.drawn {
             kira_ui::mark::painted(run);
         }
-        let body = div().id("diff-editor").size_full();
+        let body = div().id("diff-editor").size_full().relative();
+        let probes = (kira_ui::mark::RECORDING && self.state.is_some()).then(|| {
+            let row_height = cx.theme().mono_font_size * 1.6;
+            [
+                side_probe("diff-original", 0., &self.original, row_height),
+                side_probe("diff-modified", 0.5, &self.modified, row_height),
+            ]
+        });
+        let view = cx.entity();
         let body = match &self.state {
             Some(state) => body.child(
-                Diff::new(state)
+                self.suffixed(Diff::new(state), cx)
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
                     .hunk_separator(DiffHunkSeparator::Simple)
                     .span_highlights(self.highlights(cx))
+                    .on_line_click(move |at, _, window, cx| {
+                        view.update(cx, |this, cx| {
+                            window.focus(&this.focus, cx);
+                            let line = at.line();
+                            let caret = match at.side() {
+                                DiffSide::Original => DiffCaret::Original(line),
+                                DiffSide::Modified => DiffCaret::Modified(line),
+                            };
+                            this.set_caret(caret, cx);
+                        });
+                    })
                     .size_full(),
             ),
-            // Equal sides show the one text.
+            // Two empty sides.
             None => body.child(div().child(self.modified.clone())),
         };
+        let body = body.children(probes.into_iter().flatten());
         let host = div()
             .size_full()
             .flex()
@@ -231,6 +373,8 @@ impl Render for DiffView {
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::open_find))
+            .on_action(cx.listener(|this, _: &CaretUp, _, cx| this.move_caret(false, cx)))
+            .on_action(cx.listener(|this, _: &CaretDown, _, cx| this.move_caret(true, cx)))
             .children(self.panel.as_ref().map(|(panel, _)| panel.clone()))
             .child(div().flex_1().min_h_0().child(body));
         mark("diff-editor", host)

@@ -6,8 +6,11 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Window, div,
 };
+use kira_core::clock::Clock;
+use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_editor::{DiffView, Editor, EditorOptions};
+use kira_editor::{DiffCaret, DiffView, Editor, EditorOptions};
+use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
@@ -15,6 +18,7 @@ use kira_ui::mark::mark;
 
 use kira_wire::codeworkspace::DiffContent;
 
+use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::diff_io::DiffIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
@@ -27,6 +31,8 @@ pub struct DiffSpec {
     pub prefix: &'static str,
     /// The right side is a task branch's uncommitted file.
     pub uncommitted: bool,
+    /// Blames the right side's caret line.
+    pub blame: Option<Rc<dyn BlameSource>>,
 }
 
 enum State {
@@ -47,6 +53,9 @@ pub struct DiffPane {
     go_to_file: Option<GoToFile>,
     state: State,
     shown: Option<DiffContent>,
+    translator: Translator,
+    blame: Option<(Entity<LineBlame>, Subscription)>,
+    _caret: Option<Subscription>,
     _activation: Option<Subscription>,
 }
 
@@ -72,6 +81,9 @@ impl DiffPane {
             go_to_file,
             state: State::Loading,
             shown: None,
+            translator: Translator::new(Clock::locale(cx).clone()),
+            blame: None,
+            _caret: None,
             _activation: activation,
         };
         pane.load(window, cx);
@@ -117,10 +129,46 @@ impl DiffPane {
             _ => {
                 let (old, new) = (diff.head.text.clone(), diff.worktree.text.clone());
                 let language = language(&self.spec.path);
-                State::Found(cx.new(|cx| DiffView::new(old, new, language, cx)))
+                let view = cx.new(|cx| DiffView::new(old, new, language, cx));
+                // The old view's blame goes with it.
+                self.blame = None;
+                self._caret = Some(cx.subscribe(&view, Self::caret_moved));
+                State::Found(view)
             }
         };
         self.shown = Some(diff);
+    }
+
+    fn caret_moved(&mut self, view: Entity<DiffView>, at: &DiffCaret, cx: &mut Context<Self>) {
+        let DiffCaret::Modified(line) = *at else {
+            view.update(cx, |view, cx| view.set_blame(None, cx));
+            return;
+        };
+        let Some(source) = self.spec.blame.clone() else {
+            return;
+        };
+        if !SettingsStore::get(cx).appearance.inline_blame {
+            self.blame = None;
+            view.update(cx, |view, cx| view.set_blame(None, cx));
+            return;
+        }
+        let line = line as u32;
+        if let Some((blame, _)) = &self.blame {
+            blame.update(cx, |blame, cx| blame.at(line, cx));
+        } else {
+            let blame = cx.new(|cx| LineBlame::new(source, line, cx));
+            let shown = cx.observe(&blame, |this, _, cx| this.paint_blame(cx));
+            self.blame = Some((blame, shown));
+        }
+        self.paint_blame(cx);
+    }
+
+    fn paint_blame(&mut self, cx: &mut Context<Self>) {
+        let (State::Found(view), Some((blame, _))) = (&self.state, &self.blame) else {
+            return;
+        };
+        let text = annotation(&self.translator, blame.read(cx).shown(), cx).map(Into::into);
+        view.update(cx, |view, cx| view.set_blame(text, cx));
     }
 
     fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

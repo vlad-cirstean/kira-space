@@ -196,6 +196,7 @@ type FileRenderer = Rc<dyn Fn(&DiffFile, &mut Window, &mut App) -> AnyElement>;
 type AnnotationRenderer = Rc<dyn Fn(&DiffAnnotation, &mut Window, &mut App) -> AnyElement>;
 type MarkerRenderer = Rc<dyn Fn(&DiffGutterMarker, &mut Window, &mut App) -> AnyElement>;
 type RangeHandler = Rc<dyn Fn(&DiffLineRange, &mut Window, &mut App)>;
+type LineSuffix = (DiffLinePosition, Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>);
 type ClickHandler = Rc<dyn Fn(&DiffLinePosition, &ClickEvent, &mut Window, &mut App)>;
 type HoverHandler = Rc<dyn Fn(Option<&DiffLinePosition>, &mut Window, &mut App)>;
 type TextHoverHandler =
@@ -248,6 +249,7 @@ pub struct Diff {
     span_highlights: Rc<SpanHighlights>,
     gutter_markers: Rc<GutterMarkers>,
     gutter_marker_content: Option<MarkerRenderer>,
+    line_suffix: Option<LineSuffix>,
     on_add_annotation: Option<RangeHandler>,
     on_line_click: Option<ClickHandler>,
     on_line_hover: Option<HoverHandler>,
@@ -288,6 +290,7 @@ impl Diff {
             span_highlights: Rc::default(),
             gutter_markers: Rc::default(),
             gutter_marker_content: None,
+            line_suffix: None,
             on_add_annotation: None,
             on_line_click: None,
             on_line_hover: None,
@@ -538,6 +541,18 @@ impl Diff {
         self.on_add_annotation = Some(Rc::new(handler));
         self
     }
+    /// Draws content after the text of one line.
+    pub fn line_suffix<F, E>(mut self, position: DiffLinePosition, render: F) -> Self
+    where
+        F: Fn(&mut Window, &mut App) -> E + 'static,
+        E: IntoElement,
+    {
+        self.line_suffix = Some((
+            position,
+            Rc::new(move |window, cx| render(window, cx).into_any_element()),
+        ));
+        self
+    }
     /// Handles a click on a line's code, outside a text-selection drag.
     /// A click that [`Self::on_text_click`] claims does not reach this
     /// handler.
@@ -714,6 +729,7 @@ fn render_diff(
         span_highlights: props.span_highlights,
         gutter_markers: props.gutter_markers,
         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
+        line_suffix: props.line_suffix,
         lane_width,
         on_add_annotation: props.on_add_annotation,
         on_line_click: props.on_line_click,
@@ -1039,6 +1055,7 @@ struct CodePresentation {
     gutter_markers: Rc<GutterMarkers>,
     /// Set only while the marker lane is shown.
     gutter_marker_content: Option<MarkerRenderer>,
+    line_suffix: Option<LineSuffix>,
     lane_width: Pixels,
     on_add_annotation: Option<RangeHandler>,
     on_line_click: Option<ClickHandler>,
@@ -2190,6 +2207,9 @@ fn code_line(
             }
         })
         .when_some(split_offset, |this, offset| this.relative().left(-offset))
+        // A click anywhere on the line is a click on the line.
+        .when(code.on_line_click.is_some(), |this| this.flex_grow(1.))
+        .when(code.line_suffix.is_some() && !code.soft_wrap, |this| this.flex())
         // A `Label` node is named by its value, not its label.
         .role(gpui::accesskit::Role::Label)
         .aria_value(source_line.text().clone())
@@ -2239,7 +2259,13 @@ fn code_line(
                 })
             },
         )
-        .child(text);
+        .child(text)
+        .children(
+            code.line_suffix
+                .as_ref()
+                .filter(|(at, _)| positions.contains(at))
+                .map(|(_, render)| render(window, cx)),
+        );
     h_flex()
         .id("line-row")
         .group("diff-line")

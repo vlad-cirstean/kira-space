@@ -19,11 +19,11 @@ use kira_core::tabs::buffers::{FileBuffers, FileDropped};
 use kira_core::text::{t, toggle_items};
 use kira_core::view::confirm::ask_discard;
 use kira_core::view::overlays;
-use kira_core::work::blame::{BlameLine, clamp_subject};
+use kira_core::work::blame::BlameLine;
 use kira_core::work::file_edit::{EditConflict, FileEdit};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, space};
-use kira_i18n::{Translator, format};
 use kira_markdown::{Fit, Flavour, Markdown};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
@@ -36,7 +36,7 @@ use kira_ui::style::sr_only;
 use kira_ui::tokens::colours;
 use kira_wire::codeworkspace::{EditContent, FileContent};
 
-use crate::blame::{BlameSource, LineBlame};
+use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::file_io::FileIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
@@ -218,7 +218,7 @@ impl FileView {
         self.annotation = self
             .blame
             .as_ref()
-            .and_then(|(blame, _)| self.annotate(blame.read(cx).shown(), cx))
+            .and_then(|(blame, _)| annotation(&self.translator, blame.read(cx).shown(), cx))
             .map(Into::into);
         if let Some(editor) = &self.editor {
             let text = self.annotation.clone();
@@ -244,41 +244,6 @@ impl FileView {
         };
         let items = vec![MenuItem::item(entry, move |cx| reveal(&sha, cx))];
         overlays::open_menu(window, at, items, cx);
-    }
-
-    /// `<author>, <age> · <subject>`.
-    fn annotate(&self, shown: &BlameLine, cx: &gpui::App) -> Option<String> {
-        match shown {
-            BlameLine::None => None,
-            BlameLine::Uncommitted { .. } => Some(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[])),
-            BlameLine::Resolved {
-                author,
-                author_time_seconds,
-                summary,
-                ..
-            } => {
-                let now = Clock::now(cx).as_millisecond();
-                let age = format::age_compact(&self.translator, *author_time_seconds, now);
-                let subject = clamp_subject(summary);
-                Some(if subject.is_empty() {
-                    t(
-                        cx,
-                        common::COMMA_PAIR_LABEL,
-                        &[("first", author.as_str().into()), ("second", age.into())],
-                    )
-                } else {
-                    t(
-                        cx,
-                        space::REPO_BLAME_LINE_LABEL,
-                        &[
-                            ("author", author.as_str().into()),
-                            ("when", age.into()),
-                            ("subject", subject.into()),
-                        ],
-                    )
-                })
-            }
-        }
     }
 
     pub fn editor(&self) -> Option<&Entity<Editor>> {

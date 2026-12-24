@@ -5,10 +5,14 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, Subscription, Task};
+use kira_core::clock::Clock;
+use kira_core::text::t;
 use kira_core::timer::Debounce;
-use kira_core::work::blame::{BlameLine, UNCOMMITTED_SHA};
+use kira_core::work::blame::{BlameLine, UNCOMMITTED_SHA, clamp_subject};
 use kira_git_state::client::{GitWindow, RepoHold};
 use kira_git_state::on_repo_changed;
+use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::{Translator, format};
 use kira_query::client::CallError;
 use kira_wire::bridge::{self, GitBlameLineArgs};
 use kira_wire::gitrpc::BlameLineParams;
@@ -64,6 +68,41 @@ impl BlameSource for GitBlame {
 
     fn repo_id(&self) -> &str {
         &self.repo_id
+    }
+}
+
+/// `<author>, <age> · <subject>`.
+pub(crate) fn annotation(translator: &Translator, shown: &BlameLine, cx: &App) -> Option<String> {
+    match shown {
+        BlameLine::None => None,
+        BlameLine::Uncommitted { .. } => Some(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[])),
+        BlameLine::Resolved {
+            author,
+            author_time_seconds,
+            summary,
+            ..
+        } => {
+            let now = Clock::now(cx).as_millisecond();
+            let age = format::age_compact(translator, *author_time_seconds, now);
+            let subject = clamp_subject(summary);
+            Some(if subject.is_empty() {
+                t(
+                    cx,
+                    common::COMMA_PAIR_LABEL,
+                    &[("first", author.as_str().into()), ("second", age.into())],
+                )
+            } else {
+                t(
+                    cx,
+                    space::REPO_BLAME_LINE_LABEL,
+                    &[
+                        ("author", author.as_str().into()),
+                        ("when", age.into()),
+                        ("subject", subject.into()),
+                    ],
+                )
+            })
+        }
     }
 }
 
