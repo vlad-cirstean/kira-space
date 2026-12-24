@@ -431,13 +431,13 @@ impl Editor {
                 kira_ui::mark::painted(&pitch);
                 for row in 0..text.lines_len() {
                     let start = text.line_start_offset(row);
-                    let Some(at) = state.read(cx).range_to_bounds(&(start..start)) else {
-                        if shown.is_empty() {
-                            continue;
-                        }
-                        break;
-                    };
                     let line = text.slice_line(row).to_string();
+                    let Some(at) = state.read(cx).range_to_bounds(&(start..start)) else {
+                        // The library shapes lines past the view too, a restored scroll's
+                        // among them.
+                        kira_ui::mark::painted(&line);
+                        continue;
+                    };
                     let colours = language.highlights(&line, cx);
                     let line = unpainted(div())
                         .font_family(font.clone())
