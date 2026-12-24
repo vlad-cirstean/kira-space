@@ -139,7 +139,7 @@ impl ChangedFiles {
             rows: Rc::from([]),
             list_rows: Rc::default(),
             selected_at: None,
-            list: ListHandle::new(),
+            list: ListHandle::keeping_scroll(),
             parents: Vec::new(),
             parent,
             embedded: None,
@@ -246,6 +246,7 @@ impl ChangedFiles {
     pub fn reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.selected = None;
         self.collapsed.clear();
+        self.list = ListHandle::keeping_scroll();
         self.filter
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.set_files(&[], cx);

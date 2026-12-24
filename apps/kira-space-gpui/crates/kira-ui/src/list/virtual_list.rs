@@ -79,6 +79,8 @@ struct Requests {
     wanted: Option<Wanted>,
     /// Handles of rows that take the focus themselves.
     rows: HashMap<SharedString, FocusHandle>,
+    /// Set when the offset outlasts the list's undrawn frames.
+    scroll: Option<UniformListScrollHandle>,
 }
 
 #[derive(Clone)]
@@ -97,6 +99,13 @@ pub struct ListHandle(Rc<RefCell<Requests>>);
 impl ListHandle {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// A list that comes back where the reader left it after its view was not drawn.
+    pub fn keeping_scroll() -> Self {
+        let handle = Self::default();
+        handle.0.borrow_mut().scroll = Some(UniformListScrollHandle::new());
+        handle
     }
 
     /// The key of the row that holds the roving stop, once a key, a click or the host set one.
@@ -341,10 +350,14 @@ impl VirtualList {
 impl RenderOnce for VirtualList {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id: ElementId = self.testid.clone().into();
+        let kept = self
+            .handle
+            .as_ref()
+            .and_then(|h| h.0.borrow().scroll.clone());
         let state = window.use_keyed_state(id.clone(), cx, |_, cx| ListState {
             active: None,
             focus: cx.focus_handle().tab_stop(true),
-            scroll: UniformListScrollHandle::new(),
+            scroll: kept.unwrap_or_default(),
             ahead: Typeahead::default(),
             ahead_gen: 0,
             visible: 0..0,
