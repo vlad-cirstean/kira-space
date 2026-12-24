@@ -253,3 +253,4 @@ H2: GPUI suite 783 passed, 1,733 pending (2,516). Look compare grid and console:
 app: a module change was written by the close press alone. Grid draw p50 at 1,000,000 rows 8 to 13 ms (P953: 10 to 16 ms).
 Fixed in H2: most icons drew blank (default asset bundle, unmapped codicon names); square icon buttons drew their labels.
 Not run: Mac-only checks, 22 WebKit failures (P964).
+P964 ran them: 21 pass; the rest is web only and listed in `plans/P964.md` (packet E).
