@@ -15,17 +15,39 @@ mod repo_settings;
 mod search_box;
 mod view;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, AppContext as _, Window};
+use gpui::{AnyView, App, AppContext as _, Global, Window, WindowId};
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::workspace::RepoRelease;
-use kira_git_state::session::SessionRelease;
+use kira_git_state::session::{SessionRelease, forget_window};
 use kira_i18n::messages::catalog::common;
 use kira_wire::model::TabRecord;
 
 pub struct GitSlice;
+
+/// The windows that hold git state, by the key it is kept under.
+#[derive(Default)]
+struct Held(HashMap<WindowId, String>);
+
+impl Global for Held {}
+
+/// Drops the window's git state when it closes.
+fn hold_window(key: &str, window: &Window, cx: &mut App) {
+    if !cx.has_global::<Held>() {
+        cx.set_global(Held::default());
+        cx.on_window_closed(|cx, id| {
+            if let Some(key) = cx.global_mut::<Held>().0.remove(&id) {
+                forget_window(&key, cx);
+            }
+        })
+        .detach();
+    }
+    let id = window.window_handle().window_id();
+    cx.global_mut::<Held>().0.insert(id, key.to_owned());
+}
 
 impl Slice for GitSlice {
     fn name(&self) -> &'static str {
@@ -42,6 +64,7 @@ impl Slice for GitSlice {
         if tab.kind != REPO_GRAPH {
             return None;
         }
+        hold_window(&win.key, window, cx);
         let tabs = win.stores.tabs.clone();
         let layout = win.stores.layout.clone();
         view::RepoGraphView::new(tab, &win.key, tabs, layout, window, cx).map(Into::into)
@@ -49,8 +72,10 @@ impl Slice for GitSlice {
 
     fn modules(&self) -> Vec<ModuleDef> {
         let mut module = ModuleDef::new("git", common::MODULE_GIT_LABEL, "source-control");
-        module.panel = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
-            cx.new(|cx| repo_list::RepoList::new(win, cx)).into()
+        module.panel = Some(Rc::new(|win: &SliceWindow, window, cx: &mut App| {
+            hold_window(&win.key, window, cx);
+            cx.new(|cx| repo_list::RepoList::new(win, window, cx))
+                .into()
         }));
         vec![module]
     }

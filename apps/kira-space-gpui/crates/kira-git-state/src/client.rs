@@ -163,6 +163,11 @@ impl GitWindow {
         }
     }
 
+    /// Drops the state of a closed window: a later window with its key starts with a new reset.
+    pub fn forget(window_key: &str, cx: &mut App) {
+        cx.default_global::<Windows>().0.remove(window_key);
+    }
+
     pub fn window_key(&self) -> &str {
         &self.window_key
     }

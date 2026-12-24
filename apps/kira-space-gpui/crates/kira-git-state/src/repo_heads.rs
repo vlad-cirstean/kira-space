@@ -1,6 +1,6 @@
 //! The head of every listed code repository, read again when an open one's refs move.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use gpui::{App, Context, Entity, Subscription, Task};
 use kira_core::log;
@@ -25,6 +25,8 @@ pub struct RepoHeads {
     /// By code repository id: the open workspaces.
     open: HashMap<String, Open>,
     listed: Vec<String>,
+    /// Records that are a linked worktree of another listed repository.
+    nested: HashSet<String>,
     warned: bool,
     _changed: Subscription,
 }
@@ -57,6 +59,7 @@ impl RepoHeads {
             heads: HashMap::new(),
             open: HashMap::new(),
             listed: Vec::new(),
+            nested: HashSet::new(),
             warned: false,
             _changed: changed,
         }
@@ -77,11 +80,38 @@ impl RepoHeads {
         }
     }
 
+    /// Shown under its parent, not as a row of its own.
+    pub fn is_nested(&self, code_repo_id: &str) -> bool {
+        self.nested.contains(code_repo_id)
+    }
+
+    fn read_links(&mut self, cx: &mut Context<Self>) {
+        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, [], cx);
+        cx.spawn(async move |this, cx| {
+            let read = call.wait().await;
+            this.update(cx, |this, cx| match read {
+                Ok(links) => {
+                    this.nested = links
+                        .into_iter()
+                        .filter(|link| !link.parent_id.is_empty())
+                        .map(|link| link.id)
+                        .collect();
+                    cx.notify();
+                }
+                // Every record stays a row, the safe side.
+                Err(error) => log::warn("repoHeads", "worktree links failed", Some(&error)),
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// The repositories on show; `known` also keeps the hidden ones' last heads.
     pub fn set_repos(&mut self, known: &[String], listed: Vec<String>, cx: &mut Context<Self>) {
         self.heads.retain(|id, _| known.contains(id));
         self.listed = listed;
         self.refresh(self.listed.clone(), cx);
+        self.read_links(cx);
     }
 
     /// Holds every open workspace's repository, so its refs are watched.

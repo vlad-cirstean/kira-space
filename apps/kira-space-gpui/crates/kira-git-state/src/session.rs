@@ -200,6 +200,16 @@ impl GitSessions {
     }
 }
 
+/// Drops a window's git state when it closes.
+pub fn forget_window(window_key: &str, cx: &mut App) {
+    if cx.has_global::<GitSessions>() {
+        cx.update_global(|all: &mut GitSessions, _| {
+            all.0.retain(|(window, _), _| window != window_key);
+        });
+    }
+    GitWindow::forget(window_key, cx);
+}
+
 /// Drops a closed workspace's sessions, which releases their holds.
 pub struct SessionRelease;
 
