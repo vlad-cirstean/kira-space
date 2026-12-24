@@ -6,6 +6,7 @@ mod tests;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use kira_core::text::base_name as path_base_name;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::workbench as text;
@@ -543,9 +544,9 @@ impl Walk {
     }
 }
 
+/// The file's name, or the whole path after a trailing `/`.
 fn file_name(path: &str) -> &str {
-    path.rsplit('/')
-        .next()
+    Some(path_base_name(path))
         .filter(|name| !name.is_empty())
         .unwrap_or(path)
 }

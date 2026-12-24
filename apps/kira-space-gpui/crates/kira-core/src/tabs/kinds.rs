@@ -15,6 +15,7 @@ use super::state::{
 use super::{Redraw, TabBadge, TabIcon, TabKind};
 use crate::runs::state_label;
 use crate::terminals::Status;
+use crate::text::base_name;
 use crate::text::t as translate;
 
 pub const REPO_GRAPH: &str = "repo-graph";
@@ -130,10 +131,6 @@ fn text<'a>(state: &'a Json, key: &str) -> Option<&'a str> {
     state.get(key).and_then(Json::as_str)
 }
 
-fn basename(path: &str) -> &str {
-    path.rsplit_once('/').map_or(path, |(_, name)| name)
-}
-
 fn short_sha(sha: &str) -> String {
     sha.chars().take(7).collect()
 }
@@ -141,7 +138,7 @@ fn short_sha(sha: &str) -> String {
 /// A repo-file `path` is repo-relative, so the title is its last segment, with the revision of a
 /// file shown at one.
 fn file_title(tab: &TabRecord) -> String {
-    let base = basename(&tab.path);
+    let base = base_name(&tab.path);
     match text(&tab.state, "rev").filter(|_| tab.kind == REPO_FILE) {
         Some(rev) => format!("{base} ({})", short_sha(rev)),
         None => base.to_owned(),
@@ -237,7 +234,7 @@ impl TabKind for SpaceKind {
             REPO_DIFF => diff_title(tab).into(),
             REPO_MULTI_DIFF => multi_diff_title(tab).into(),
             TERMINAL => own_label(tab).unwrap_or_else(|| {
-                match basename(text(&tab.state, "cwd").unwrap_or_default()) {
+                match base_name(text(&tab.state, "cwd").unwrap_or_default()) {
                     "" => say(common::MODULE_TERMINAL_LABEL, cx),
                     name => name.to_owned().into(),
                 }

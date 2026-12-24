@@ -47,9 +47,7 @@ pub fn filtered(files: &[FileChange], filter: &str) -> Vec<usize> {
         .collect()
 }
 
-pub fn base_name(path: &str) -> &str {
-    path.rsplit_once('/').map_or(path, |(_, name)| name)
-}
+pub use kira_core::text::base_name;
 
 pub fn dir_name(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
