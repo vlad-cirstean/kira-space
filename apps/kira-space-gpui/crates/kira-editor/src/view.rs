@@ -312,6 +312,27 @@ impl Editor {
         cx.notify();
     }
 
+    pub fn set_language(&mut self, language: EditorLanguage, cx: &mut Context<Self>) {
+        if language == self.options.language {
+            return;
+        }
+        self.options.language = language;
+        self.state.update(cx, |state, cx| {
+            state.set_highlighter(language.highlighter().name(), cx);
+            if language == EditorLanguage::Redis {
+                state.set_highlighter_factory(highlight::redis_factory(), cx);
+            }
+        });
+        cx.notify();
+    }
+
+    pub fn set_readonly(&mut self, readonly: bool, cx: &mut Context<Self>) {
+        if readonly != self.options.readonly {
+            self.options.readonly = readonly;
+            cx.notify();
+        }
+    }
+
     /// Muted text an empty document shows.
     pub fn set_placeholder(
         &mut self,
@@ -726,10 +747,19 @@ impl Render for Editor {
             "editor-lines",
             div().size_full().relative().child(input).children(probe),
         );
+        // The web's read-only input element, for a spec.
+        let native = (self.options.readonly && kira_ui::mark::RECORDING).then(|| {
+            mark("editor-native-input", div().absolute().size_full()).data("readonly", "true")
+        });
         let blame = self.blame.clone().map(|blame| self.blame_layer(blame));
         let editor = mark(
             "editor",
-            div().size_full().relative().child(lines).children(blame),
+            div()
+                .size_full()
+                .relative()
+                .child(lines)
+                .children(blame)
+                .children(native),
         )
         .focus(&self.state.focus_handle(cx))
         .role(Role::MultilineTextInput, "");

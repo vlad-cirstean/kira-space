@@ -1,6 +1,7 @@
 //! The cell value editor's rules: what a value is, whether it parses, and how it re-encodes.
 
 mod binary;
+mod calendar;
 mod detect;
 mod format;
 mod generate;
@@ -8,6 +9,7 @@ mod timestamp;
 mod validate;
 
 pub use binary::{decode_to_text, encode_from_text};
+pub use calendar::{DateParts, DayCell, date_parts, day_cells, instant_of};
 pub use detect::{DetectInput, Guess, describe_value, detect};
 pub use format::{CellFormat, FORMAT_GROUPS, beautify_for};
 pub use generate::Generator;

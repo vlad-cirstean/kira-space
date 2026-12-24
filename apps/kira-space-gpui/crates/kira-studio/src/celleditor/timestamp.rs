@@ -99,7 +99,7 @@ fn civil_ms(year: i64, month: i64, day: i64, time: [i64; 3], ms: i64) -> Option<
     Some(days + (day - 1) * MS_PER_DAY + ((hour * 60 + minute) * 60 + second) * 1000 + ms)
 }
 
-fn datetime(ms: i64, zone: &TimeZone) -> Option<civil::DateTime> {
+pub(super) fn datetime(ms: i64, zone: &TimeZone) -> Option<civil::DateTime> {
     Some(zone.to_datetime(Timestamp::from_millisecond(ms).ok()?))
 }
 
@@ -275,7 +275,7 @@ pub fn local_text(ms: i64, zone: &TimeZone) -> Option<String> {
     Some(reading(zone.to_datetime(at), info.abbreviation()))
 }
 
-fn zone_of(zone: Zone, local: &TimeZone) -> TimeZone {
+pub(super) fn zone_of(zone: Zone, local: &TimeZone) -> TimeZone {
     match zone {
         Zone::Local => local.clone(),
         Zone::Utc => TimeZone::UTC,
@@ -326,7 +326,18 @@ pub fn from_editable(text: &str, zone: Zone, local: &TimeZone) -> Option<i64> {
         return None;
     }
     let ms = parts.get(7).map_or(0, |m| fraction_ms(m.as_str()));
-    let wall = civil_ms(year, month, day, time, ms)?;
+    from_fields(
+        [year, month, day, time[0], time[1], time[2]],
+        ms,
+        zone,
+        local,
+    )
+}
+
+/// The instant of wall-clock fields `[year, month, day, hour, minute, second]` in `zone`.
+pub(super) fn from_fields(fields: [i64; 6], ms: i64, zone: Zone, local: &TimeZone) -> Option<i64> {
+    let [year, month, day, hour, minute, second] = fields;
+    let wall = civil_ms(year, month, day, [hour, minute, second], ms)?;
     let at = datetime(wall, &TimeZone::UTC)?;
     Some(zone_of(zone, local).to_timestamp(at).ok()?.as_millisecond())
 }
