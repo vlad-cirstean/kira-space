@@ -12,6 +12,7 @@ use gpui::{
 };
 use kira_core::log;
 use kira_core::slices::SliceWindow;
+use kira_core::tabs::repo::Reveal;
 use kira_core::text::t;
 use kira_core::view::task_bar::task_bar;
 use kira_i18n::messages::catalog::{common, space};
@@ -131,8 +132,8 @@ impl FilesWindow {
             // Opening updates the tree, which this draw is still reading.
             let files = files.clone();
             window.defer(cx, move |window, cx| {
-                let line = (open.line > 0).then_some(open.line);
-                files.update(cx, |files, cx| files.open(&open.path, line, window, cx));
+                let at = (open.line > 0).then(|| Reveal::line(open.line));
+                files.update(cx, |files, cx| files.open(&open.path, at, window, cx));
             });
         }
         Some(files.into_any_element())

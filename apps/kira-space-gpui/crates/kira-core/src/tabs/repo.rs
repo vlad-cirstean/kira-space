@@ -27,6 +27,17 @@ pub struct Reveal {
     pub end_column: Option<i64>,
 }
 
+impl Reveal {
+    /// The start of a line, counted from 1.
+    pub fn line(line: i64) -> Self {
+        Self {
+            line,
+            column: None,
+            end_column: None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct OpenRepoFile {
     pub preview: bool,

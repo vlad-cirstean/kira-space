@@ -1,6 +1,7 @@
 //! The read-only and editable view of one text file: repository, local and task files differ only
 //! in their [`FileIo`], their edit mode and their testid prefix.
 
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
@@ -16,6 +17,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::tabs::buffers::{FileBuffers, FileDropped};
+use kira_core::tabs::repo::Reveal as Caret;
 use kira_core::text::{t, toggle_items};
 use kira_core::view::confirm::ask_discard;
 use kira_core::view::overlays;
@@ -58,7 +60,8 @@ pub struct FileSpec {
     pub prefix: &'static str,
     pub mode: Mode,
     pub reading: bool,
-    pub reveal_line: Option<i64>,
+    /// Where the caret goes once the text arrives.
+    pub at: Option<Caret>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -101,7 +104,7 @@ pub struct FileView {
     saving: bool,
     busy: bool,
     error: Option<SharedString>,
-    reveal_line: Option<i64>,
+    pending: Option<Caret>,
     line: u32,
     /// What blames the saved text; dropped while the buffer differs from it.
     blame_source: Option<Rc<dyn BlameSource>>,
@@ -132,6 +135,27 @@ pub fn file_edit(cx: &mut gpui::App) -> Entity<FileEdit> {
     store
 }
 
+/// The byte offset `units` UTF-16 code units into `s`, where the backend counts.
+pub fn byte_at(s: &str, units: i64) -> usize {
+    let mut left = usize::try_from(units).unwrap_or(0);
+    for (at, ch) in s.char_indices() {
+        if left < ch.len_utf16() {
+            return at;
+        }
+        left -= ch.len_utf16();
+    }
+    s.len()
+}
+
+/// What `at` covers in `text`: its columns, or the start of its line.
+fn selected(text: &str, at: Caret) -> Range<usize> {
+    let start = line_start(text, at.line);
+    let line = text[start..].split('\n').next().unwrap_or_default();
+    let offset = |column: i64| start + byte_at(line, column - 1);
+    let from = at.column.map_or(start, offset);
+    from..at.end_column.map_or(from, offset).max(from)
+}
+
 /// The byte offset where line `line`, counted from 1, starts.
 fn line_start(text: &str, line: i64) -> usize {
     let skip = usize::try_from(line.saturating_sub(1)).unwrap_or(0);
@@ -158,7 +182,7 @@ impl FileView {
         });
         let mut view = Self {
             reading: spec.reading,
-            reveal_line: spec.reveal_line,
+            pending: spec.at,
             seen_discard: edit.read(cx).discard_gen,
             spec,
             io,
@@ -273,17 +297,17 @@ impl FileView {
         self.edit.read(cx).is_dirty(&self.spec.tab_id)
     }
 
-    /// Puts the caret on `line`, now or when the text arrives.
-    pub fn reveal(&mut self, line: i64, window: &mut Window, cx: &mut Context<Self>) {
+    /// Puts the caret on `at`, selecting its columns, now or when the text arrives.
+    pub fn reveal(&mut self, at: Caret, window: &mut Window, cx: &mut Context<Self>) {
         match &self.editor {
             Some(editor) => {
                 editor.update(cx, |editor, cx| {
-                    let at = line_start(&editor.text(cx), line);
-                    editor.set_selection(at..at, cx);
+                    let range = selected(&editor.text(cx), at);
+                    editor.set_selection(range, cx);
                     editor.focus(window, cx);
                 });
             }
-            None => self.reveal_line = Some(line),
+            None => self.pending = Some(at),
         }
     }
 
@@ -329,8 +353,8 @@ impl FileView {
                 cx.notify();
             });
         }
-        if let Some(line) = self.reveal_line.take() {
-            self.reveal(line, window, cx);
+        if let Some(at) = self.pending.take() {
+            self.reveal(at, window, cx);
         }
         self.sync_blame(cx);
         self.show_markdown(window, cx);

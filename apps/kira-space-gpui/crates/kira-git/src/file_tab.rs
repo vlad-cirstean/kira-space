@@ -9,6 +9,7 @@ use gpui::{
 use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
 use kira_core::tabs::kinds::{LOCAL_FILE, REPO_FILE, REPO_GRAPH};
+use kira_core::tabs::repo::Reveal as Caret;
 use kira_core::tabs::state::{LocalFileState, RepoFileState};
 use kira_core::tabs::store::{TabsEvent, TabsStore};
 use kira_git_state::client::GitWindow;
@@ -46,7 +47,7 @@ impl FileTab {
                 prefix: "local-file",
                 mode: Mode::Always,
                 reading: state.markdown_reading,
-                reveal_line: state.reveal_line,
+                at: state.reveal_line.map(Caret::line),
             };
             let io: Rc<dyn FileIo> = Rc::new(LocalFileIo {
                 path: tab.path.clone(),
@@ -66,7 +67,7 @@ impl FileTab {
                     Mode::Toggle
                 },
                 reading: state.markdown_reading,
-                reveal_line: state.reveal_line,
+                at: state.reveal_line.map(Caret::line),
             };
             let path = tab.path.clone();
             // The worktree view works without a repository record; a revision and blame need one.
@@ -149,9 +150,8 @@ impl FileTab {
         if let TabsEvent::Reveal { id, reveal } = event
             && *id == self.id
         {
-            let line = reveal.line;
-            self.view
-                .update(cx, |view, cx| view.reveal(line, window, cx));
+            let at = *reveal;
+            self.view.update(cx, |view, cx| view.reveal(at, window, cx));
         }
     }
 }

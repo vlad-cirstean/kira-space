@@ -7,6 +7,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::tabs::buffers::FileBuffers;
+use kira_core::tabs::repo::Reveal;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard_saying;
 use kira_i18n::Arg;
@@ -48,19 +49,18 @@ impl Viewer {
         self.open.as_ref()?.view.read(cx).blame_byline(cx)
     }
 
-    /// Shows `path`, at `line` when given. Unsaved edits of another file are asked about first.
+    /// Shows `path`, at `at` when given. Unsaved edits of another file are asked about first.
     pub(super) fn open(
         &mut self,
         path: String,
-        line: Option<i64>,
+        at: Option<Reveal>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if let Some(open) = &self.open {
             if open.path == path {
-                if let Some(line) = line {
-                    open.view
-                        .update(cx, |view, cx| view.reveal(line, window, cx));
+                if let Some(at) = at {
+                    open.view.update(cx, |view, cx| view.reveal(at, window, cx));
                 }
                 return;
             }
@@ -72,7 +72,7 @@ impl Viewer {
                 ask_discard_saying(title, message, window, cx, move |cx| {
                     handle
                         .update(cx, |_, window, cx| {
-                            me.update(cx, |this, cx| this.show(path, line, window, cx))
+                            me.update(cx, |this, cx| this.show(path, at, window, cx))
                                 .ok();
                         })
                         .ok();
@@ -80,7 +80,7 @@ impl Viewer {
                 return;
             }
         }
-        self.show(path, line, window, cx);
+        self.show(path, at, window, cx);
     }
 
     /// Ends the open file's edit session, dropping its draft.
@@ -94,7 +94,7 @@ impl Viewer {
     fn show(
         &mut self,
         path: String,
-        line: Option<i64>,
+        at: Option<Reveal>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -114,7 +114,7 @@ impl Viewer {
                 Mode::Always
             },
             reading: false,
-            reveal_line: line,
+            at,
         };
         let view = cx.new(|cx| {
             let mut view = FileView::new(spec, Rc::new(io.clone()), window, cx);

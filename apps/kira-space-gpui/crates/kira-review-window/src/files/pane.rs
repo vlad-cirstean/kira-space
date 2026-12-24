@@ -13,6 +13,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::log;
 use kira_core::persisted::Persisted;
+use kira_core::tabs::repo::Reveal;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
 use kira_core::view::overlays::open_menu;
@@ -121,7 +122,7 @@ impl TaskFiles {
             cx.observe(&viewer, |_, _, cx| cx.notify()),
             cx.observe(&search, |_, _, cx| cx.notify()),
             cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {
-                SearchEvent::Open { path, line } => this.open(path, Some(*line), window, cx),
+                SearchEvent::Open { path, at } => this.open(path, Some(*at), window, cx),
                 SearchEvent::Menu { path, at } => this.menu(path, *at, window, cx),
             }),
             cx.subscribe(&filter, |this: &mut Self, _, event: &InputEvent, cx| {
@@ -287,17 +288,17 @@ impl TaskFiles {
         cx.notify();
     }
 
-    /// Shows `path` in the viewer, at `line` when given.
+    /// Shows `path` in the viewer, at `at` when given.
     pub(super) fn open(
         &mut self,
         path: &str,
-        line: Option<i64>,
+        at: Option<Reveal>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let path = path.to_owned();
         self.viewer
-            .update(cx, |viewer, cx| viewer.open(path, line, window, cx));
+            .update(cx, |viewer, cx| viewer.open(path, at, window, cx));
         cx.notify();
     }
 

@@ -11,11 +11,13 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::tabs::repo::Reveal;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, workbench};
 use kira_query::client;
 use kira_query::hub;
+use kira_review::file_view::byte_at;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::search_field;
 use kira_ui::icon::{file_icon, icon};
@@ -34,10 +36,10 @@ use kira_wire::filesearch::{FileMatches, Match, Stats};
 const PREFIX: &str = "ade-files-search";
 
 pub(super) enum SearchEvent {
-    /// Show this file at this line.
+    /// Show this file with these columns selected.
     Open {
         path: String,
-        line: i64,
+        at: Reveal,
     },
     Menu {
         path: String,
@@ -88,18 +90,6 @@ fn insert_by_path(files: &mut Vec<FileMatches>, group: FileMatches) {
         Ok(at) => files[at] = group,
         Err(at) => files.insert(at, group),
     }
-}
-
-/// The byte offset `units` UTF-16 code units into `s`, where the backend counts.
-fn byte_at(s: &str, units: i64) -> usize {
-    let mut left = usize::try_from(units).unwrap_or(0);
-    for (at, ch) in s.char_indices() {
-        if left < ch.len_utf16() {
-            return at;
-        }
-        left -= ch.len_utf16();
-    }
-    s.len()
 }
 
 fn match_range(found: &Match) -> Range<usize> {
@@ -264,8 +254,14 @@ impl Search {
             }
             Row::Match(at, n) => {
                 let group = &self.files[at];
-                let (path, line) = (group.path.clone(), group.matches[n].line);
-                cx.emit(SearchEvent::Open { path, line });
+                let found = &group.matches[n];
+                let at = Reveal {
+                    line: found.line,
+                    column: Some(found.column),
+                    end_column: Some(found.end_column),
+                };
+                let path = group.path.clone();
+                cx.emit(SearchEvent::Open { path, at });
             }
         }
         cx.notify();
