@@ -16,7 +16,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
+use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::connections::Connections;
 use kira_studio::sql::{SqlDialect, parse_ddl};
@@ -145,6 +145,10 @@ impl SchemaDialog {
                 }
             }),
         ];
+        // A cached answer sends no notify, so it is read here.
+        cx.defer_in(window, |view, window, cx| {
+            view.read(cx.entity(), window, cx);
+        });
         let args = SchemaGetArgs {
             connection_id: connection_id.clone(),
         };
@@ -247,8 +251,14 @@ impl SchemaDialog {
             this.update_in(cx, |view, window, cx| {
                 view.saving = false;
                 match reply {
-                    Ok(_) => {
-                        client::invalidate(&Prefix::method(SCHEMA_SERVICE_GET), cx);
+                    Ok(saved) => {
+                        // The answer is the new document: every reader takes it at once.
+                        let args = SchemaGetArgs {
+                            connection_id: view.connection_id.clone(),
+                        };
+                        if let Ok(key) = Key::new(SCHEMA_SERVICE_GET, &(args,)) {
+                            client::set(&key, saved, cx);
+                        }
                         view.close(window, cx);
                     }
                     Err(error) => view.save_error = Some(error_text(&error)),
