@@ -18,7 +18,7 @@ use kira_studio::beautify::Mode;
 use kira_studio::celleditor::{
     self as cells, CellFormat, DetectInput, Generator, Guess, decode_to_text, encode_from_text,
 };
-use kira_studio::page::TypeClass;
+use kira_studio::page::{ColumnDescriptor, TypeClass};
 use kira_ui::mark;
 use kira_ui::panel::{SplitPane, split_panes};
 
@@ -59,6 +59,35 @@ pub(crate) struct Selected {
 }
 
 impl Selected {
+    /// The cell as a read-only view publishes it: no edit facts.
+    pub(crate) fn of(
+        connection_id: &str,
+        path: &str,
+        (row, column): (usize, usize),
+        described: &ColumnDescriptor,
+        value: Option<String>,
+    ) -> Self {
+        Self {
+            connection_id: connection_id.to_owned(),
+            path: path.to_owned(),
+            row,
+            column,
+            name: described.name.clone(),
+            data_type: described.data_type.clone(),
+            type_class: described.type_class,
+            value,
+            original: None,
+            truncated: false,
+            masked: false,
+            has_primary_key: false,
+            generated: false,
+            pending_delete: false,
+            stale: false,
+            connection_read_only: false,
+            writable: false,
+        }
+    }
+
     fn key(&self) -> (usize, usize) {
         (self.row, self.column)
     }

@@ -11,7 +11,6 @@ use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::beautify::{self, Mode};
 use kira_studio::celleditor::{self as cells, CellFormat, FORMAT_GROUPS, Generator, Note};
-use kira_studio::glossary::{Described, describe};
 use kira_ui::controls::{
     ActionButton, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
@@ -21,7 +20,7 @@ use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 
 use super::{CellPanel, PanelEvent, ReadOnly};
-use crate::view::{say, say_with};
+use crate::view::{say, say_with, type_text};
 
 /// The largest value a page carries whole.
 const CELL_CAP: f64 = 64.0 * 1024.0;
@@ -65,27 +64,6 @@ fn read_only_texts(reason: ReadOnly, cx: &App) -> (SharedString, Option<SharedSt
     };
     let title = title.map(|m| say_with(m, &size, cx).into());
     (say(label, cx), title)
-}
-
-fn type_text(data_type: &str, cx: &App) -> Option<String> {
-    Some(match describe(data_type)? {
-        Described::Type(message) => say(message, cx).to_string(),
-        Described::Array {
-            element,
-            of: Some(of),
-        } => {
-            let description = say(of, cx);
-            let args = [
-                ("element", Arg::from(element.as_str())),
-                ("description", Arg::from(description.trim_end_matches('.'))),
-            ];
-            say_with(studio::TYPE_GLOSSARY_ARRAY_OF_WITH_DESCRIPTION, &args, cx)
-        }
-        Described::Array { element, of: None } => {
-            let args = [("element", Arg::from(element.as_str()))];
-            say_with(studio::TYPE_GLOSSARY_ARRAY_OF_DESCRIPTION, &args, cx)
-        }
-    })
 }
 
 fn tipped(id: &'static str, tip: SharedString, content: impl IntoElement) -> AnyElement {

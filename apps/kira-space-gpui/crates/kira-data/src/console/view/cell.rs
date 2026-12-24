@@ -32,25 +32,14 @@ impl ConsoleView {
         if row >= page.row_count {
             return None;
         }
-        Some(Selected {
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-            row,
-            column,
-            name: described.name.clone(),
-            data_type: described.data_type.clone(),
-            type_class: described.type_class,
-            value: (!chunk.is_null(row)).then(|| chunk.text(row).into_owned()),
-            original: None,
-            truncated: false,
-            masked: false,
-            has_primary_key: false,
-            generated: false,
-            pending_delete: false,
-            stale: false,
-            connection_read_only: false,
-            writable: false,
-        })
+        let value = (!chunk.is_null(row)).then(|| chunk.text(row).into_owned());
+        Some(Selected::of(
+            &self.connection_id,
+            &self.path,
+            (row, column),
+            described,
+            value,
+        ))
     }
 
     pub(super) fn on_panel(&mut self, event: &PanelEvent, _: &mut Window, cx: &mut Context<Self>) {

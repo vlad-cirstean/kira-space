@@ -43,14 +43,14 @@ impl DataView {
             .read(cx)
             .record(&self.connection_id)
             .is_some_and(|r| r.read_only);
+        let base = Selected::of(
+            &self.connection_id,
+            &self.path,
+            (row, column),
+            described,
+            None,
+        );
         Some(Selected {
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-            row,
-            column,
-            name: described.name.clone(),
-            data_type: described.data_type.clone(),
-            type_class: described.type_class,
             masked: masked.is_some(),
             value: masked.or(value),
             original,
@@ -61,6 +61,7 @@ impl DataView {
             stale,
             connection_read_only,
             writable,
+            ..base
         })
     }
 
