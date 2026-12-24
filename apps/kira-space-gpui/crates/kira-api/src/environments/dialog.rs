@@ -9,7 +9,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    Subscription, Toggled, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
@@ -103,6 +103,16 @@ impl Render for DialogHost {
     }
 }
 
+/// Puts an answer in the file read's cache, so that the form never follows an older text.
+fn cache_file(detail: &bridge::ApiFileDetail, cx: &App) {
+    let args = ApiFileArgs {
+        file: detail.file.clone(),
+    };
+    if let Ok(key) = Key::new(bridge::API_CONFIG_SERVICE_FILE, &(args,)) {
+        client::set(&key, detail.clone(), cx);
+    }
+}
+
 struct FileDialog {
     file: String,
     /// The section asked for; only a readable environment file has the first two.
@@ -123,6 +133,9 @@ struct FileDialog {
     editor: Entity<Editor>,
     name: Entity<InputState>,
     description: Entity<InputState>,
+    /// What each form input last showed or sent. A draw can run before the typed change is heard,
+    /// so an input is only rewritten when the model moved away from this.
+    shown: HashMap<String, String>,
     hosts: HashMap<String, (Entity<InputState>, Subscription)>,
     decode: Debounce<Self>,
     apply: Debounce<Self>,
@@ -209,6 +222,7 @@ impl FileDialog {
             editor,
             name,
             description,
+            shown: HashMap::new(),
             hosts: HashMap::new(),
             decode: Debounce::new(DECODE_DELAY),
             apply: Debounce::new(APPLY_DELAY),
@@ -308,6 +322,7 @@ impl FileDialog {
     }
 
     fn set_model(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
+        self.shown.insert(key.to_owned(), text_of(&value));
         let Some(map) = self.model.as_object_mut() else {
             return;
         };
@@ -370,8 +385,12 @@ impl FileDialog {
                 }
                 Err(error) => {
                     this.problem = Some(problem_of(error_text(&error)));
-                    this.apply_again = false;
-                    this.save_after = false;
+                    // Text typed during the failed call still has to be sent.
+                    if std::mem::take(&mut this.apply_again) {
+                        this.apply_model(cx);
+                    } else {
+                        this.save_after = false;
+                    }
                     cx.notify();
                     return;
                 }
@@ -425,7 +444,9 @@ impl FileDialog {
                 };
                 let call = app
                     .update(|cx| client::call(bridge::API_CONFIG_SERVICE_SAVE_FILE, (args,), cx));
-                Ok(call.wait().await?.hash)
+                let saved = call.wait().await?;
+                app.update(|cx| cache_file(&saved, cx));
+                Ok(saved.hash)
             },
             |_, cx| refresh(cx),
         );
@@ -443,6 +464,7 @@ impl FileDialog {
             this.update_in(cx, |this, window, cx| {
                 match result {
                     Ok(fresh) => {
+                        cache_file(&fresh, cx);
                         let source = Source {
                             value: fresh.text,
                             hash: fresh.hash,
@@ -507,9 +529,9 @@ impl FileDialog {
             let errors = self.errors_of(id);
             let mut tab = div()
                 .id(SharedString::from(format!("api-tab-{id}")))
-                .role(Role::Tab)
+                .role(Role::Button)
                 .aria_label(label.clone())
-                .aria_selected(on)
+                .aria_toggled(if on { Toggled::True } else { Toggled::False })
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_1))
@@ -528,7 +550,7 @@ impl FileDialog {
                         .child(text(errors.to_string())),
                 ));
             }
-            row = row.child(mark(format!("api-tab-{id}"), tab).selected(on));
+            row = row.child(mark(format!("api-tab-{id}"), tab));
         }
         row.into_any_element()
     }
@@ -589,7 +611,8 @@ impl FileDialog {
             (self.description.clone(), "description"),
         ] {
             let value = text_of(&self.model[key]);
-            if input.read(cx).value().as_ref() != value {
+            if self.shown.get(key) != Some(&value) {
+                self.shown.insert(key.to_owned(), value.clone());
                 input.update(cx, |input, cx| input.set_value(value, window, cx));
             }
         }

@@ -1,7 +1,9 @@
 //! The reads behind the Variables views and their refresh. A push names what changed; every
 //! variable read is re-asked, so no row can stay stale.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use gpui::{App, Context, Subscription};
 use kira_query::client::{self, Keep};
@@ -45,6 +47,18 @@ pub(crate) struct EnvData {
     access: Option<Query<Vec<EnvView>>>,
     variables: HashMap<String, Query<Vec<Variable>>>,
     subscriptions: Vec<Subscription>,
+    built: RefCell<Option<(Inputs, Rc<Matrix>)>>,
+}
+
+/// What a matrix is built from: it stands while these compare equal.
+#[derive(PartialEq)]
+struct Inputs {
+    picked: String,
+    environments: Vec<Environment>,
+    collection: Option<CollectionSummary>,
+    config: Option<ApiConfigView>,
+    access: Option<Vec<EnvView>>,
+    variables: HashMap<String, Vec<Variable>>,
 }
 
 impl EnvData {
@@ -73,6 +87,7 @@ impl EnvData {
             access,
             variables: HashMap::new(),
             subscriptions,
+            built: RefCell::new(None),
         }
     }
 
@@ -140,7 +155,49 @@ impl EnvData {
             .map_or(&[], Vec::as_slice)
     }
 
-    pub(crate) fn matrix(&self, picked: &str, cx: &App) -> Matrix {
+    pub(crate) fn matrix(&self, picked: &str, cx: &App) -> Rc<Matrix> {
+        if let Some((inputs, matrix)) = self.built.borrow().as_ref()
+            && self.unchanged(inputs, picked, cx)
+        {
+            return matrix.clone();
+        }
+        let matrix = Rc::new(self.build(picked, cx));
+        let inputs = Inputs {
+            picked: picked.to_owned(),
+            environments: self.environments(cx).to_vec(),
+            collection: self.collection(picked, cx).cloned(),
+            config: self.config(cx).cloned(),
+            access: self.access(cx).cloned(),
+            variables: self
+                .variables
+                .keys()
+                .map(|id| (id.clone(), self.variables(id, cx).to_vec()))
+                .collect(),
+        };
+        *self.built.borrow_mut() = Some((inputs, matrix.clone()));
+        matrix
+    }
+
+    fn access<'a>(&'a self, cx: &'a App) -> Option<&'a Vec<EnvView>> {
+        self.access.as_ref().and_then(|q| q.state(cx).data)
+    }
+
+    fn unchanged(&self, inputs: &Inputs, picked: &str, cx: &App) -> bool {
+        inputs.picked == picked
+            && inputs.environments == self.environments(cx)
+            && inputs.collection.as_ref() == self.collection(picked, cx)
+            && inputs.config.as_ref() == self.config(cx)
+            && inputs.access.as_ref() == self.access(cx)
+            && inputs.variables.len() == self.variables.len()
+            && self.variables.keys().all(|id| {
+                inputs
+                    .variables
+                    .get(id)
+                    .is_some_and(|v| v == self.variables(id, cx))
+            })
+    }
+
+    fn build(&self, picked: &str, cx: &App) -> Matrix {
         let broken: HashSet<&str> = self
             .config(cx)
             .map(|v| {
@@ -170,9 +227,7 @@ impl EnvData {
             broken: broken.contains(e.file.as_str()),
         });
         let shared = self
-            .access
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .access(cx)
             .map(|envs| {
                 envs.iter()
                     .flat_map(|env| {

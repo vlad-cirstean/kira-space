@@ -37,6 +37,13 @@ enum Field {
     },
 }
 
+/// Deferred: a field that cancels calls back into the view being updated.
+fn settle(field: Entity<InlineEdit>, window: &mut Window, cx: &mut Context<EnvironmentsView>) {
+    window.defer(cx, move |window, cx| {
+        field.update(cx, |field, cx| field.commit(window, cx));
+    });
+}
+
 impl EnvironmentsView {
     pub(super) fn begin_cell(
         &mut self,
@@ -45,6 +52,10 @@ impl EnvironmentsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.cell_open(owner_id, name) {
+            return;
+        }
+        self.settle_open(window, cx);
         let matrix = self.matrix(cx);
         let Some(owner) = matrix.owner(owner_id).filter(|o| !o.broken) else {
             return;
@@ -90,12 +101,14 @@ impl EnvironmentsView {
             }
         } else {
             let start = variable.map(|v| v.value.clone()).unwrap_or_default();
+            let (owner, variable) = (owner_id.to_owned(), name.to_owned());
+            let (kept_owner, kept_name) = (owner.clone(), variable.clone());
             Field::Plain(inline_field(
                 ("matrix-cell-input", label),
                 &start,
                 true,
-                Self::commit_plain,
-                |this| this.editing = None,
+                move |this, value, cx| this.commit_plain(&owner, &variable, value, cx),
+                move |this| this.close_cell(&kept_owner, &kept_name),
                 window,
                 cx,
             ))
@@ -108,23 +121,46 @@ impl EnvironmentsView {
         cx.notify();
     }
 
-    fn commit_plain(&mut self, value: String, cx: &mut Context<Self>) {
-        let Some(edit) = self.editing.take() else {
-            return;
-        };
+    fn cell_open(&self, owner_id: &str, name: &str) -> bool {
+        self.editing
+            .as_ref()
+            .is_some_and(|e| e.owner_id == owner_id && e.name == name)
+    }
+
+    /// Leaves a field opened since on another cell alone.
+    fn close_cell(&mut self, owner_id: &str, name: &str) {
+        if self.cell_open(owner_id, name) {
+            self.editing = None;
+        }
+    }
+
+    /// Commits the open field before another takes its place.
+    pub(super) fn settle_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.editing.as_ref().map(|e| &e.field) {
+            Some(Field::Plain(inline)) => settle(inline.clone(), window, cx),
+            Some(Field::Secret { .. }) => self.commit_secret(cx),
+            None => {}
+        }
+        if let Some(field) = self.row_field() {
+            settle(field, window, cx);
+        }
+    }
+
+    fn commit_plain(&mut self, owner_id: &str, name: &str, value: String, cx: &mut Context<Self>) {
+        self.close_cell(owner_id, name);
         cx.notify();
         let matrix = self.matrix(cx);
-        let Some(owner) = matrix.owner(&edit.owner_id) else {
+        let Some(owner) = matrix.owner(owner_id) else {
             return;
         };
         if value.is_empty() {
-            if matrix.variable(&owner.id, &edit.name).is_some() {
-                let unset = actions::edit(owner, &edit.name, "unset");
+            if matrix.variable(&owner.id, name).is_some() {
+                let unset = actions::edit(owner, name, "unset");
                 self.apply(vec![unset], cx, |_, _| {});
             }
             return;
         }
-        let mut set = actions::edit(owner, &edit.name, "set");
+        let mut set = actions::edit(owner, name, "set");
         set.value = Some(value);
         self.apply(vec![set], cx, |_, _| {});
     }
