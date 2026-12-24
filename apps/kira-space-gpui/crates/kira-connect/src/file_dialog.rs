@@ -25,6 +25,7 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::connections::mcp::{TIMEOUT_DEFAULT, TIMEOUT_MAX};
+use kira_ui::forms::sync_placeholder;
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge::{
@@ -1062,7 +1063,7 @@ impl FileDialog {
     fn placeholder_threshold(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rows = SettingsStore::get(cx).advanced.expensive_query_rows;
         let placeholder: SharedString = count(&system_locale(), rows).into();
-        set_placeholder(&self.inputs.threshold, placeholder, window, cx);
+        sync_placeholder(&self.inputs.threshold, placeholder, window, cx);
     }
 
     /// An empty input says whether a value is already saved.
@@ -1077,7 +1078,7 @@ impl FileDialog {
         } else {
             SharedString::default()
         };
-        set_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
+        sync_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
     }
 
     /// The YAML tab shows the draft, which form edits change.
@@ -1128,19 +1129,6 @@ fn line_span(text: &str, line: i64) -> Range<usize> {
         end += each.len();
     }
     span
-}
-
-fn set_placeholder(
-    input: &Entity<InputState>,
-    placeholder: SharedString,
-    window: &mut Window,
-    cx: &mut Context<FileDialog>,
-) {
-    if *input.read(cx).presentation().placeholder() != placeholder {
-        input.update(cx, |input, cx| {
-            input.set_placeholder(placeholder, window, cx)
-        });
-    }
 }
 
 pub(crate) fn danger_question(title: String, message: String, confirm_label: String) -> Question {
