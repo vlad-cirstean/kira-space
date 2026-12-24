@@ -714,6 +714,7 @@ const openComment = (id: number, state: 'open' | 'addressed' = 'open') => ({
   reply: '',
   repliedAt: null,
   sentAt: null,
+  origin: 'user',
 });
 
 async function openForward(

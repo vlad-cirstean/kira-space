@@ -12,7 +12,6 @@ use kira_core::restore::Picks;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::tabs::store::TabsStore;
-use kira_core::terminals::registry::Status;
 use kira_core::terminals::store::{Launch, TerminalStore};
 use kira_query::client;
 use kira_query::client::CallError;
@@ -275,19 +274,8 @@ impl RestoreHost {
             return;
         }
         let store = TerminalStore::shared(cx);
-        let mut failed = Vec::new();
-        self.starting.retain(|(row, tab)| {
-            let Some(session) = store.read(cx).session(tab) else {
-                return false;
-            };
-            if session.status == Status::Failed {
-                failed.push((row.clone(), session.error.clone().unwrap_or_default()));
-                return false;
-            }
-            // Answered once the shell is known; output may come much later.
-            session.status == Status::Starting && session.shell.is_empty()
-        });
-        self.errors.extend(failed);
+        self.errors
+            .extend(store.read(cx).take_failed(&mut self.starting));
         if !self.starting.is_empty() {
             return;
         }

@@ -1023,9 +1023,7 @@ impl Render for FileDialog {
 }
 
 impl ConfigFormHost for FileDialog {
-    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
-        (&mut self.form, &mut self.draft)
-    }
+    kira_core::form_parts!();
 
     fn form_call(
         &self,

@@ -20,6 +20,7 @@ mod pr_tip;
 mod row;
 mod rowact;
 mod said;
+mod sandbox;
 pub(crate) mod shell;
 mod status;
 mod tip;
@@ -164,6 +165,9 @@ pub(crate) struct PlanView {
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
     estimate: AsyncAction,
+    /// The task whose sandbox popover is open, and where.
+    sandbox_popover_at: Option<(String, Point<Pixels>)>,
+    sandbox_ack: AsyncAction,
     /// The session a question chip is opening.
     opening: AsyncAction,
     /// Asked by the card menu; the next draw opens it.
@@ -341,6 +345,8 @@ impl PlanView {
             renaming: None,
             estimating: None,
             estimate: AsyncAction::default(),
+            sandbox_popover_at: None,
+            sandbox_ack: AsyncAction::default(),
             opening: AsyncAction::default(),
             pending_estimate: None,
             menu_at: Point::default(),
@@ -550,7 +556,7 @@ impl PlanView {
         ]
     }
 
-    fn repos(&self, cx: &Context<Self>) -> Vec<Repo> {
+    pub(crate) fn repos(&self, cx: &Context<Self>) -> Vec<Repo> {
         self.queries
             .as_ref()
             .and_then(|q| q.repos.state(cx).data)
@@ -1045,6 +1051,7 @@ impl Render for PlanView {
             .children(self.hosts_dialog(cx))
             .children(self.services_dialog(cx))
             .children(self.estimate_popover(cx))
+            .children(self.sandbox_popover(cx))
             .children(self.sessions_menu_popover(cx))
             .children(self.add_popover(cx))
             .children(self.card_add_menu(cx));

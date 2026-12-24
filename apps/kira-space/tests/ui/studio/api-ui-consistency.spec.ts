@@ -190,6 +190,7 @@ function httpRequestTab(
       requestPaneHeight: 0,
       ...state,
     },
+    workspaceId: null,
   };
 }
 
@@ -220,6 +221,8 @@ const P15B_ENV = {
   file: 'prod.environment.yaml',
   sortOrder: 0,
   isActive: true,
+  description: '',
+  color: 'none',
 };
 const P15B_BASE_URL_VAR = {
   id: 'var-base-url',
@@ -229,6 +232,8 @@ const P15B_BASE_URL_VAR = {
   value: 'api.example.com',
   isSecret: false,
   sortOrder: 0,
+  description: '',
+  secretSet: false,
 };
 const P15B_SECRET_VAR = {
   id: 'var-api-key',
@@ -238,6 +243,8 @@ const P15B_SECRET_VAR = {
   value: '',
   isSecret: true,
   sortOrder: 1,
+  description: '',
+  secretSet: false,
 };
 
 function p15bVariableControl(): ControlSnapshot[] {
@@ -518,8 +525,8 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
       response: [
         httpRequestTab('tab-1', 0, true, {
           headers: [
-            { name: 'Authorization', value: 'Bearer x', enabled: true },
-            { name: 'Accept', value: 'application/json', enabled: true },
+            { name: 'Authorization', value: 'Bearer x', enabled: true, description: '' },
+            { name: 'Accept', value: 'application/json', enabled: true, description: '' },
           ],
         }),
       ],
@@ -677,9 +684,9 @@ test('filtering the response headers pane, and filtering the request headers tab
         httpRequestTab('tab-1', 0, true, {
           url: 'https://api.example.com/users',
           headers: [
-            { name: 'Authorization', value: 'Bearer x', enabled: true },
-            { name: 'Accept', value: 'application/json', enabled: true },
-            { name: 'X-Debug', value: 'on', enabled: true },
+            { name: 'Authorization', value: 'Bearer x', enabled: true, description: '' },
+            { name: 'Accept', value: 'application/json', enabled: true, description: '' },
+            { name: 'X-Debug', value: 'on', enabled: true, description: '' },
           ],
         }),
       ],
@@ -798,7 +805,15 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
   const NOW = '2026-01-01T00:00:00.000Z';
   const TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [
       {
@@ -812,6 +827,7 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
         url: 'https://api.example.com/healthz',
         createdAt: NOW,
         updatedAt: NOW,
+        protocol: 'http',
       },
     ],
   };
@@ -876,6 +892,8 @@ const P17_TREE = {
       sortOrder: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
+      file: '/home/test/api/collection.json',
+      environment: '',
     },
   ],
   items: [],
@@ -910,7 +928,15 @@ test('the request variables panel lists the variables the request uses with thei
   const NOW = '2026-01-01T00:00:00.000Z';
   const TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [
       {
@@ -924,6 +950,7 @@ test('the request variables panel lists the variables the request uses with thei
         url: 'https://api.example.com/healthz',
         createdAt: NOW,
         updatedAt: NOW,
+        protocol: 'http',
       },
     ],
   };
@@ -935,6 +962,7 @@ test('the request variables panel lists the variables the request uses with thei
     sortOrder: 0,
     isActive: true,
     description: '',
+    color: 'none',
   };
   const ENV_VAR = {
     id: 'var-env',
@@ -945,6 +973,7 @@ test('the request variables panel lists the variables the request uses with thei
     isSecret: false,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const COL_SECRET = {
     id: 'var-col-secret',
@@ -955,6 +984,7 @@ test('the request variables panel lists the variables the request uses with thei
     isSecret: true,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -1007,6 +1037,8 @@ const GRPC_P18_ENV = {
   file: 'prod.environment.yaml',
   sortOrder: 0,
   isActive: true,
+  description: '',
+  color: 'none',
 };
 const GRPC_P18_BASE_URL_VAR = {
   id: 'var-target',
@@ -1016,6 +1048,8 @@ const GRPC_P18_BASE_URL_VAR = {
   value: 'demo.example.com:443',
   isSecret: false,
   sortOrder: 0,
+  description: '',
+  secretSet: false,
 };
 
 function grpcP18VariableControl(): ControlSnapshot[] {
@@ -1167,6 +1201,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
       isSecret: false,
       secretSet: false,
       sortOrder: 0,
+      description: '',
     },
     {
       id: 'var-2',
@@ -1177,6 +1212,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
       isSecret: true,
       secretSet: true,
       sortOrder: 1,
+      description: '',
     },
     {
       id: 'var-3',
@@ -1187,6 +1223,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
       isSecret: false,
       secretSet: false,
       sortOrder: 2,
+      description: '',
     },
   ];
   const VARIABLES_TAB = {
@@ -1197,6 +1234,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
     order: 0,
     active: true,
     state: {},
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [VARIABLES_TAB] },
@@ -1210,6 +1248,8 @@ test('the Variables grid: name and value cells of three consecutive rows share l
             sortOrder: 0,
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
+            file: '/home/test/api/collection.json',
+            environment: '',
           },
         ],
         items: [],

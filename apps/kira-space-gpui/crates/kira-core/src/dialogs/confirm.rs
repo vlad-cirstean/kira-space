@@ -36,16 +36,26 @@ pub struct Question {
 }
 
 impl Question {
-    /// Asks before deleting: a red confirm button that reads Delete.
-    pub fn delete(title: String, message: String, cx: &App) -> Self {
+    /// A red confirm button reading `confirm_label`, with nothing beside it.
+    pub fn danger(title: String, message: String, confirm_label: String) -> Self {
         Self {
             title,
             message,
-            confirm_label: t(cx, common::ACTION_DELETE_LABEL, &[]),
+            confirm_label,
             tone: Tone::Danger,
             secondary_label: String::new(),
             run: None,
         }
+    }
+
+    /// Asks before deleting: the button reads Delete.
+    pub fn delete(title: String, message: String, cx: &App) -> Self {
+        Self::danger(title, message, t(cx, common::ACTION_DELETE_LABEL, &[]))
+    }
+
+    /// Asks before unsaved edits are dropped: the button reads Discard.
+    pub fn discard(title: String, message: String, cx: &App) -> Self {
+        Self::danger(title, message, t(cx, common::ACTION_DISCARD_LABEL, &[]))
     }
 }
 

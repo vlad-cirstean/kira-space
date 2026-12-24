@@ -12,7 +12,6 @@ use gpui::{
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
-use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::CallError;
@@ -29,7 +28,7 @@ use crate::activity::{relative, tool_label};
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
 use crate::services::ensure_services;
-use crate::sessions::{activity_icon, by_recent};
+use crate::sessions::{activity_icon, by_recent, session_menu};
 use crate::text::keyed;
 
 /// Rows from which the list offers a filter.
@@ -99,7 +98,7 @@ impl PlanView {
         });
     }
 
-    fn close_sessions_menu(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn close_sessions_menu(&mut self, cx: &mut Context<Self>) {
         self.panel.sessions.menu.open = None;
         cx.notify();
     }
@@ -282,14 +281,7 @@ impl PlanView {
                     .ok();
             })
             .on_row_menu(move |id, at, window, cx| {
-                let items = menued.update(cx, |this, cx| {
-                    let session = this.sessions(cx).into_iter().find(|s| s.id == id)?;
-                    this.close_sessions_menu(cx);
-                    Some(this.session_items(&cx.weak_entity(), &session, window, cx))
-                });
-                if let Ok(Some(items)) = items {
-                    open_menu(window, at, items, cx);
-                }
+                session_menu(&menued, id, at, window, cx);
             })
             .on_close({
                 let close = close.clone();
@@ -509,14 +501,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .data("session-id", id.clone())
         .on_press(move |window, cx| {
             let at = window.mouse_position();
-            let items = more_view.update(cx, |this, cx| {
-                let session = this.sessions(cx).into_iter().find(|s| s.id == id)?;
-                this.close_sessions_menu(cx);
-                Some(this.session_items(&cx.weak_entity(), &session, window, cx))
-            });
-            if let Ok(Some(items)) = items {
-                open_menu(window, at, items, cx);
-            }
+            session_menu(&more_view, &id, at, window, cx);
         });
     let meta = div()
         .flex()

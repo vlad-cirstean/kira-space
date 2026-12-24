@@ -78,12 +78,12 @@ test('primary confirm opens with the confirm button focused; Enter accepts', asy
       {
         channel: IPC.connectionsReveal,
         args: { id: CONN.id, confirmed: false },
-        response: { password: null, error: null, outcome: 'confirmation-required' },
+        response: { password: null, error: null, outcome: 'confirmation-required', uri: null },
       },
       {
         channel: IPC.connectionsReveal,
         args: { id: CONN.id, confirmed: true },
-        response: { password: 'hunter2', error: null, outcome: 'revealed' },
+        response: { password: 'hunter2', error: null, outcome: 'revealed', uri: null },
       },
     ],
   });

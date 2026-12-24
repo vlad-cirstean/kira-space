@@ -305,6 +305,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
     name: `X-Header-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const RESTORED_TAB = {
     id: 'tab-scroll-1',
@@ -353,6 +354,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
     name: `X-Header-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const RESTORED_TAB = {
     id: 'tab-scroll-2',

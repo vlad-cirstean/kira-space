@@ -1,7 +1,7 @@
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
 import { expect, settle, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
-import { installGitStreamMock } from './support/gitStreamMock';
+import { installGitStreamMock, repoOpenOk } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { repoRowById } from './support/repoRows';
@@ -83,7 +83,7 @@ test('Alt+ArrowUp on a repo or worktree row moves nothing', async ({ relaunch })
     control: [LIST, { channel: IPC.codeWorkspaceReorderRepos, response: [B, A] }],
   });
   await installGitStreamMock(page, A.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(A),
     'worktree.list': WORKTREES,
   });
 

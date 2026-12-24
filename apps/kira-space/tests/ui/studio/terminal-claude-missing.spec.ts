@@ -37,6 +37,10 @@ const SMART = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  schedule: null,
+  environment: '',
+  mcp: null,
+  savedSecrets: [],
 };
 
 const PREVIEW = {
@@ -58,6 +62,9 @@ const PREVIEW = {
   hash: 'h1',
   needs: { tasks: [], branches: [] },
   ade: null,
+  secretIssue: '',
+  envSkipped: [],
+  envSecret: false,
 };
 
 const FAILED_RUN = {
@@ -89,6 +96,9 @@ const FAILED_RUN = {
   prompt: SMART.command,
   params: [],
   tools: { tools: ['Read'], allowedTools: PREVIEW.allowedTools, mcpServers: [] },
+  provider: '',
+  resumedFrom: '',
+  resumable: false,
 };
 
 test('contract: Continue in terminal without the claude CLI shows the install message', async ({

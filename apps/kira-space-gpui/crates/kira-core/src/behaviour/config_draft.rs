@@ -58,6 +58,21 @@ impl ConfigForm {
     }
 }
 
+/// [`ConfigFormHost::form_parts`] over `form` and `draft` fields.
+#[macro_export]
+macro_rules! form_parts {
+    () => {
+        fn form_parts(
+            &mut self,
+        ) -> (
+            &mut $crate::behaviour::config_draft::ConfigForm,
+            &mut $crate::behaviour::draft::GuardedDraft<String>,
+        ) {
+            (&mut self.form, &mut self.draft)
+        }
+    };
+}
+
 pub trait ConfigFormHost: Sized + 'static {
     fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>);
 

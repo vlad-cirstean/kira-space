@@ -139,6 +139,7 @@ test('Http request body — binary and code both persist and restore', async ({ 
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [RESTORED_TAB] },

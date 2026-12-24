@@ -231,6 +231,7 @@ test('the variables filter sits at --kira-control-h, and New environment never c
       sortOrder: 0,
       isActive: true,
       color: 'green',
+      description: '',
     },
   ];
   const CONTROL: ControlSnapshot[] = [

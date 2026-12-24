@@ -444,9 +444,14 @@ impl PageHost for KeyValuePane {
 impl TurnedPages for KeyValuePane {
     turned_fields!();
 
-    fn show_page(&mut self, op_id: &str, page: Page, cx: &mut Context<Self>) -> Result<(), Page> {
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
         let Page::KeyValue(page) = page else {
-            return Err(page);
+            return Err(Box::new(page));
         };
         if self.state.apply(op_id, &page.position) {
             self.selected = None;

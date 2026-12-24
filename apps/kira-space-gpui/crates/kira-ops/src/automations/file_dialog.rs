@@ -12,8 +12,7 @@ use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
-use kira_core::view::confirm::ask_discard;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Call, Keep};
@@ -21,9 +20,7 @@ use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, save_error,
-};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, save_error};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -251,21 +248,20 @@ impl FileDialog {
 
     fn write(&mut self, cx: &mut Context<Self>) {
         let file = self.file.clone();
-        let app = cx.to_async();
-        self.draft.save(
+        self.draft.save_call(
             cx,
             |this| &mut this.draft,
-            move |text, base_hash| async move {
+            move |text, base_hash, cx| {
                 let args = SaveFileArgs {
                     file,
                     text,
                     base_hash,
                 };
-                let call =
-                    app.update(|cx| client::call(b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE, (args,), cx));
-                let saved = call.wait().await?;
-                app.update(|cx| publish_file(&saved, cx));
-                Ok(saved.hash)
+                client::call(b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE, (args,), cx)
+            },
+            |saved, cx| {
+                publish_file(&saved, cx);
+                saved.hash
             },
             |this, cx| this.flush_secrets(cx),
         );
@@ -628,9 +624,7 @@ fn yaml_button(testid: &'static str, cx: &mut Context<FileDialog>) -> AnyElement
 }
 
 impl ConfigFormHost for FileDialog {
-    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
-        (&mut self.form, &mut self.draft)
-    }
+    kira_core::form_parts!();
 
     fn form_call(&self, text: String, edits: Vec<Edit>, cx: &App) -> Call<FormResult> {
         let args = FormArgs {
@@ -660,13 +654,7 @@ impl Render for FileDialog {
             .map(|s| s.name.clone());
         let title = script.unwrap_or_else(|| config_name(&self.file).to_owned());
         let body = self.body(window, cx);
-        let (close, asked, discard, save) = (
-            cx.weak_entity(),
-            cx.weak_entity(),
-            cx.weak_entity(),
-            cx.weak_entity(),
-        );
-        let mut surface = dialog(
+        let surface = dialog(
             "run-file-dialog",
             title,
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
@@ -676,43 +664,21 @@ impl Render for FileDialog {
         .fixed_height(true)
         .dirty(self.draft.dirty())
         .top(self.top)
-        .keep_on_outside_click()
-        .on_close(move |_, cx| {
-            close.update(cx, |this, cx| this.close(cx)).ok();
-        })
-        .on_discard(move |window, cx| {
-            let view = asked.clone();
-            ask_discard(window, cx, move |cx| {
-                view.update(cx, |this, cx| this.close(cx)).ok();
-            });
-        });
+        .keep_on_outside_click();
+        let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         if is_smart(&self.form.model) {
             surface = surface.body(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         for child in body {
             surface = surface.body(div().px(px(lengths::S_1)).child(child));
         }
-        surface
-            .footer(
-                action_button("run-file-discard")
-                    .label(t(cx, common::ACTION_DISCARD_LABEL, &[]))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(!self.draft.dirty())
-                    .on_press(move |window, cx| {
-                        discard.update(cx, |this, cx| this.discard(window, cx)).ok();
-                    }),
-            )
-            .footer(
-                action_button("run-file-save")
-                    .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                    .variant(ButtonVariant::DialogPrimary)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(!self.can_save())
-                    .pending(self.draft.saving())
-                    .on_press(move |_, cx| {
-                        save.update(cx, |this, cx| this.save(cx)).ok();
-                    }),
-            )
+        let footer = SaveFooter {
+            discard_testid: "run-file-discard",
+            save_testid: "run-file-save",
+            dirty: self.draft.dirty(),
+            can_save: self.can_save(),
+            saving: self.draft.saving(),
+        };
+        footer.on(surface, Self::discard, Self::save, cx)
     }
 }

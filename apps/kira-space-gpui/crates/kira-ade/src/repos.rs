@@ -11,8 +11,9 @@ use gpui::{
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use kira_core::repos::CodeRepos;
+use kira_core::repos::{remove_repo_question, set_repo_color};
 use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -34,8 +35,8 @@ use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{FolderArgs, FolderHiddenArgs, PathArgs, Repo, ReposResult};
 use kira_wire::bridge::{
-    self, CodeWorkspaceIdArgs, CodeWorkspaceImportArgs, CodeWorkspaceSetColorArgs,
-    CodeWorkspaceSetHiddenArgs, FilesChooseFolderArgs,
+    self, CodeWorkspaceIdArgs, CodeWorkspaceImportArgs, CodeWorkspaceSetHiddenArgs,
+    FilesChooseFolderArgs,
 };
 use kira_wire::model::CodeRepo;
 use kira_wire::repocfg;
@@ -165,14 +166,11 @@ impl ReposPage {
             then(self, cx);
             return;
         }
-        let question = Question {
-            title: t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
-            message: t(cx, space::ADE_REPOS_DISCARD_CONFIRM_BODY, &[]),
-            confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = Question::discard(
+            t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
+            t(cx, space::ADE_REPOS_DISCARD_CONFIRM_BODY, &[]),
+            cx,
+        );
         let page = cx.weak_entity();
         self.confirm_with(question, cx, move |choice, cx| {
             if choice == Choice::Confirm {
@@ -268,11 +266,7 @@ impl ReposPage {
     }
 
     fn set_color(&mut self, id: String, color: &str, cx: &mut Context<Self>) {
-        let args = CodeWorkspaceSetColorArgs {
-            id,
-            color: color.to_owned(),
-        };
-        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, (args,), cx);
+        let call = set_repo_color(id, color, cx);
         self.write(call.wait(), |repo, this, cx| this.upsert(repo, cx), cx);
     }
 
@@ -361,26 +355,7 @@ impl ReposPage {
             .config(&id, cx)
             .map(|c| c.source)
             .filter(|s| !s.is_empty() && s != "added");
-        let message = match folder {
-            Some(folder) => t(
-                cx,
-                space::REPO_REMOVE_CONFIRM_FOLDER_BODY_BODY,
-                &[("name", name.into()), ("folder", folder.into())],
-            ),
-            None => t(
-                cx,
-                space::REPO_REMOVE_CONFIRM_BODY,
-                &[("name", name.into())],
-            ),
-        };
-        let question = Question {
-            title: t(cx, space::REPO_REMOVE_CONFIRM_TITLE, &[]),
-            message,
-            confirm_label: t(cx, common::ACTION_REMOVE_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = remove_repo_question(name, folder, cx);
         let page = cx.weak_entity();
         self.confirm_with(question, cx, move |choice, cx| {
             if choice == Choice::Confirm {

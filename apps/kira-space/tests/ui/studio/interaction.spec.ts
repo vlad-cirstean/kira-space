@@ -118,7 +118,16 @@ const ORDERS_META: ObjectMeta = {
       onUpdate: 'NO ACTION',
     },
   ],
-  indexes: [{ name: 'orders_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' }],
+  indexes: [
+    {
+      name: 'orders_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
+  ],
   rowEstimate: null,
   comment: null,
 };
@@ -179,7 +188,14 @@ const CUSTOMERS_META: ObjectMeta = {
     },
   ],
   indexes: [
-    { name: 'customers_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+    {
+      name: 'customers_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
   ],
   rowEstimate: null,
   comment: null,
@@ -241,7 +257,14 @@ const EMPLOYEES_META: ObjectMeta = {
     },
   ],
   indexes: [
-    { name: 'employees_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+    {
+      name: 'employees_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
   ],
   rowEstimate: null,
   comment: null,

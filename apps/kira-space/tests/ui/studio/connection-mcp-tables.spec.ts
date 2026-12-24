@@ -18,9 +18,12 @@ async function open(
   const lines = ['name: Local', `kind: ${kind}`, 'mcp:', '  enabled: true'];
   if (tables) lines.push('  tables:', ...tables.map((x) => `    - ${x}`));
   const text = `${lines.join('\n')}\n`;
-  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } }, 'mcp', [
-    { channel: IPC.dbMcpTables, response: listing() },
-  ]);
+  return openConnectionTab(
+    relaunch,
+    { text, value: { name: 'Local', kind, mcp }, ...{ problem: null } },
+    'mcp',
+    [{ channel: IPC.dbMcpTables, response: listing() }],
+  );
 }
 
 const rows = '[data-testid="connection-mcp-table-row"]';

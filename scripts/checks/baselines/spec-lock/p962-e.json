@@ -23,6 +23,12 @@
       "old": "2ece2bbea94ecaf513ebc3d435a20de7e8642dbd",
       "new": "3c62ec132fed8acf6690ed2dfa636b8a9d7e69dc",
       "reason": "the phone launch is answered, so its test mocks LaunchOpened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sandbox.spec.ts",
+      "old": "c5b5cbc25b0153720b69bafe1c26b4d5c3c65a99",
+      "new": "ba1b582be96d15931f5334418cb1ab874eec42e9",
+      "reason": "answer the sandbox acknowledge call, which the GPUI driver requires"
     }
   ]
 }

@@ -12,7 +12,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::tabs::store::TabsStore;
-use kira_core::text::{t, toggle_items};
+use kira_core::text::t;
 use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::host::Host;
 use kira_git_state::review::{Pane, Phase, Review};
@@ -22,17 +22,19 @@ use kira_git_state::session::{GitSession, GitSessions, Opening};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_review::changed::list_mode_toggle;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, action_button, empty_state, inline_state,
 };
-use kira_ui::forms::{search_field, sync_placeholder, toggle_group};
+use kira_ui::forms::{search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{ComboboxLabels, PickerOption, branch_picker, picker_popover};
+use kira_ui::picker::{PickerOption, picker_popover};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
 
+use crate::dialogs::branch_choices;
 use crate::review_comments_pane;
 use crate::review_commits::Commits;
 use crate::review_files_pane::FilesPane;
@@ -386,32 +388,16 @@ impl ReviewView {
         on_pick: impl Fn(&mut Self, String, &mut Context<Self>) + Clone + 'static,
         cx: &mut Context<Self>,
     ) -> impl Fn(&mut Window, &mut App) -> AnyElement + 'static {
-        let options = std::rc::Rc::new(self.branch_options(cx));
-        let local = t(cx, common::MODULE_BRANCHES_LABEL, &[]);
-        let remote = t(cx, git::PICKER_REMOTE_BRANCHES_LABEL, &[]);
-        let search = t(cx, common::PICKER_FIND_BRANCH_PLACEHOLDER, &[]);
-        let labels = ComboboxLabels::new(
-            t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
-            t(cx, common::PICKER_CURRENT_LABEL, &[]),
-        );
-        let empty = t(cx, common::PICKER_NO_BRANCHES_EMPTY, &[]);
+        let picker = branch_choices(std::rc::Rc::new(self.branch_options(cx)), cx);
         let this = cx.weak_entity();
         move |_, _| {
             let (this, on_pick) = (this.clone(), on_pick.clone());
-            branch_picker(
-                testid,
-                options.clone(),
-                local.clone(),
-                remote.clone(),
-                labels.clone(),
-            )
-            .placeholder(search.clone())
-            .empty(empty.clone())
-            .on_select(move |value, _, cx| {
-                let value = value.to_owned();
-                this.update(cx, |this, cx| on_pick(this, value, cx)).ok();
-            })
-            .into_any_element()
+            picker(testid)
+                .on_select(move |value, _, cx| {
+                    let value = value.to_owned();
+                    this.update(cx, |this, cx| on_pick(this, value, cx)).ok();
+                })
+                .into_any_element()
         }
     }
 
@@ -586,38 +572,20 @@ impl ReviewView {
                 .pressed(self.filter_shown || typed)
                 .on_press(move |window, cx| toggle(&(), window, cx)),
         );
-        let mut items = toggle_items(
-            &[
-                ("tree", git::FILE_TREE_LIST_TREE_TOOLTIP),
-                ("flat", git::FILE_TREE_LIST_FLAT_TOOLTIP),
-            ],
-            cx,
-        );
-        for (item, name) in items.iter_mut().zip(["list-tree", "list-flat"]) {
-            item.icon = Some(name.into());
-        }
-        let selected = SharedString::from(match self.list_mode {
-            FileListMode::Tree => "tree",
-            FileListMode::Flat => "flat",
-        });
         let weak = cx.weak_entity();
-        row = row.child(
-            toggle_group("review-list-mode", items, vec![selected]).on_change(
-                move |values, _, cx| {
-                    let mode = if values.iter().any(|v| v == "flat") {
-                        FileListMode::Flat
-                    } else {
-                        FileListMode::Tree
-                    };
-                    weak.update(cx, |this, cx| {
-                        this.list_mode = mode;
-                        this.save(cx);
-                        cx.notify();
-                    })
-                    .ok();
-                },
-            ),
-        );
+        row = row.child(list_mode_toggle(
+            "review-list-mode",
+            self.list_mode,
+            move |mode, cx| {
+                weak.update(cx, |this, cx| {
+                    this.list_mode = mode;
+                    this.save(cx);
+                    cx.notify();
+                })
+                .ok();
+            },
+            cx,
+        ));
         let field = self.filter_shown.then(|| {
             div()
                 .px(px(lengths::S_2))

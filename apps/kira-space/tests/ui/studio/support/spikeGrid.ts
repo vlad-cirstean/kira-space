@@ -127,7 +127,14 @@ function spikeGridMeta() {
     foreignKeys: [],
     referencedBy: [],
     indexes: [
-      { name: 'spike_grid_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+      {
+        name: 'spike_grid_pkey',
+        columns: ['id'],
+        unique: true,
+        primary: true,
+        method: 'btree',
+        partial: false,
+      },
     ],
     rowEstimate: ROW_COUNT,
     comment: null,

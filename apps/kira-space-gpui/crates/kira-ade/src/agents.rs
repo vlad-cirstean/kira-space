@@ -11,7 +11,7 @@ use gpui::{
 };
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
@@ -79,15 +79,43 @@ impl Read {
 
 /// The settings' cache entry takes what a write answered.
 fn put_settings(view: agentcfg::View, cx: &mut App) {
-    if let Ok(key) = Key::new(bridge::AGENT_SETTINGS_SERVICE_GET, &[(); 0]) {
-        client::set(&key, view, cx);
-    }
+    client::set_answer(bridge::AGENT_SETTINGS_SERVICE_GET, [(); 0], view, cx);
 }
 
 fn put_context(view: agentctx::View, cx: &mut App) {
-    if let Ok(key) = Key::new(bridge::AGENT_CONTEXT_SERVICE_GET, &[(); 0]) {
-        client::set(&key, view, cx);
-    }
+    client::set_answer(bridge::AGENT_CONTEXT_SERVICE_GET, [(); 0], view, cx);
+}
+
+/// The two file answers share their fields but not their type.
+macro_rules! file_view {
+    ($query:expr, $cx:expr) => {
+        $query.state($cx).data.map(|v| FileView {
+            exists: v.exists,
+            editable: v.editable,
+            text: v.text.clone(),
+            hash: v.hash.clone(),
+            max_bytes: usize::try_from(v.max_bytes).unwrap_or(0),
+            broken: v.problem.is_some(),
+            last_good: v.last_good,
+        })
+    };
+}
+
+/// Reads a file again, caches the answer and returns what a draft is checked against.
+macro_rules! reread {
+    ($method:expr, $put:ident, $cx:expr) => {{
+        let call = client::call($method, [(); 0], $cx);
+        $cx.spawn(async move |_, cx| {
+            call.wait().await.map(|v| {
+                let source = Source {
+                    value: v.text.clone(),
+                    hash: v.hash.clone(),
+                };
+                cx.update(|cx| $put(v, cx));
+                source
+            })
+        })
+    }};
 }
 
 fn secret_write() -> SecretWrite {
@@ -190,26 +218,9 @@ impl FilePane {
     }
 
     fn view(&self, cx: &App) -> Option<FileView> {
-        let bytes = |n: i64| usize::try_from(n).unwrap_or(0);
         match &self.file {
-            File::Context(query) => query.state(cx).data.map(|v| FileView {
-                exists: v.exists,
-                editable: v.editable,
-                text: v.text.clone(),
-                hash: v.hash.clone(),
-                max_bytes: bytes(v.max_bytes),
-                broken: v.problem.is_some(),
-                last_good: v.last_good,
-            }),
-            File::Settings { query, .. } => query.state(cx).data.map(|v| FileView {
-                exists: v.exists,
-                editable: v.editable,
-                text: v.text.clone(),
-                hash: v.hash.clone(),
-                max_bytes: bytes(v.max_bytes),
-                broken: v.problem.is_some(),
-                last_good: v.last_good,
-            }),
+            File::Context(query) => file_view!(query, cx),
+            File::Settings { query, .. } => file_view!(query, cx),
         }
     }
 
@@ -290,31 +301,9 @@ impl FilePane {
     /// replaces it.
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
         let call = match &self.file {
-            File::Context(_) => {
-                let call = client::call(bridge::AGENT_CONTEXT_SERVICE_GET, [(); 0], cx);
-                cx.spawn(async move |_, cx| {
-                    call.wait().await.map(|v| {
-                        let source = Source {
-                            value: v.text.clone(),
-                            hash: v.hash.clone(),
-                        };
-                        cx.update(|cx| put_context(v, cx));
-                        source
-                    })
-                })
-            }
+            File::Context(_) => reread!(bridge::AGENT_CONTEXT_SERVICE_GET, put_context, cx),
             File::Settings { .. } => {
-                let call = client::call(bridge::AGENT_SETTINGS_SERVICE_GET, [(); 0], cx);
-                cx.spawn(async move |_, cx| {
-                    call.wait().await.map(|v| {
-                        let source = Source {
-                            value: v.text.clone(),
-                            hash: v.hash.clone(),
-                        };
-                        cx.update(|cx| put_settings(v, cx));
-                        source
-                    })
-                })
+                reread!(bridge::AGENT_SETTINGS_SERVICE_GET, put_settings, cx)
             }
         };
         cx.spawn(async move |this, cx| {
@@ -723,14 +712,11 @@ impl AgentsPage {
             Sub::Context => space::ADE_CONTEXT_DISCARD_CONFIRM_BODY,
             Sub::Settings => space::ADE_SETTINGS_DISCARD_CONFIRM_BODY,
         };
-        let question = Question {
-            title: t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
-            message: t(cx, body, &[]),
-            confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = Question::discard(
+            t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
+            t(cx, body, &[]),
+            cx,
+        );
         let page = cx.weak_entity();
         overlays
             .confirm

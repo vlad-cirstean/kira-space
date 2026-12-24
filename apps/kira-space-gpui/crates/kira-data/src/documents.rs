@@ -350,9 +350,14 @@ impl PageHost for DocumentView {
 impl TurnedPages for DocumentView {
     turned_fields!();
 
-    fn show_page(&mut self, op_id: &str, page: Page, cx: &mut Context<Self>) -> Result<(), Page> {
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
         let Page::Document(page) = page else {
-            return Err(page);
+            return Err(Box::new(page));
         };
         if self.state.apply(op_id, &page.position) {
             self.list.opened.clear();

@@ -425,6 +425,22 @@ function installInBrowser({
   };
 }
 
+/** A `repo.open` answer as Go sends it; it is never `null`. */
+export function repoOpenOk(repo: { repoId: string; root: string }) {
+  return {
+    kind: 'ok',
+    repo: {
+      repoId: repo.repoId,
+      root: repo.root,
+      gitDir: `${repo.root}/.git`,
+      commonDir: `${repo.root}/.git`,
+      head: { kind: 'branch', name: 'main' },
+      isBare: false,
+      isLinkedWorktree: false,
+    },
+  };
+}
+
 export async function installGitStreamMock(
   page: UiPage,
   gitRepoId: string,

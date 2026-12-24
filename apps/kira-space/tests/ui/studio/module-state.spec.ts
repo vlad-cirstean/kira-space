@@ -100,6 +100,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
         sortOrder: 0,
         createdAt: NOW,
         updatedAt: NOW,
+        environment: '',
       },
     ],
     items: Array.from({ length: 40 }, (_, i) => ({
@@ -113,6 +114,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
       url: `https://api.example.com/r/${i}`,
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     })),
   };
   const control: ControlSnapshot[] = [

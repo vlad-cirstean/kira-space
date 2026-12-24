@@ -128,6 +128,7 @@ export const ITEMS_CONTROL: ControlSnapshot[] = [
         createdAt: '2026-01-01T00:00:00.000Z',
         usedAt: null,
         body: { text: ITEMS_SQL },
+        kind: 'console',
       },
     ],
   },

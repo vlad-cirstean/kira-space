@@ -88,7 +88,10 @@ test('the push menu offers Force push…', async ({ relaunch }) => {
       'refs.list': {
         ...PICKER_RESULTS['refs.list'],
         branches: [
-          refRow('main', { upstream: 'refs/remotes/origin/main', track: { ahead: 0, behind: 0 } }),
+          refRow('main', {
+            upstream: 'refs/remotes/origin/main',
+            track: { ahead: 0, behind: 0, name: 'origin/main' },
+          }),
         ],
         remoteBranches: [
           refRow('origin/main', {
@@ -126,7 +129,7 @@ test('the graph date column shows a compact age from the format catalog', async 
       dictionary: ['Fake Author', 'fake@example.com'],
       timestamp,
     }),
-    { exhausted: true, remaining: 0 },
+    { exhausted: true, remaining: 0, ...{ loaded: 0 } },
   );
   const page = await openPortGraph(relaunch, { chunks: [chunk], results: PICKER_RESULTS });
   // The date cell drops at this width; the row label carries the compact age.

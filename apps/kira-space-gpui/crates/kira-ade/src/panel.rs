@@ -1,5 +1,6 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 
 use gpui::prelude::FluentBuilder as _;
@@ -32,6 +33,7 @@ use crate::plan::PlanView;
 use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
+use crate::setup::Setup;
 
 const MIN_WIDTH: f32 = 340.;
 const MIN_PAGE: f32 = 360.;
@@ -98,6 +100,8 @@ pub(crate) struct Panel {
     pub(crate) links: Links,
     pub(crate) forward: Forward,
     pub(crate) sessions: Sessions,
+    /// Setup blocks of the selected task, by branch.
+    pub(crate) setups: BTreeMap<String, Entity<Setup>>,
 }
 
 impl Panel {
@@ -121,6 +125,16 @@ fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), Sh
 }
 
 impl PlanView {
+    /// Selects the branch's task on its Main tab.
+    pub(crate) fn show_branch(&mut self, branch_id: &str, cx: &mut Context<Self>) {
+        let Some((task_id, ..)) = self.branch_facts(branch_id, cx) else {
+            return;
+        };
+        self.panel.tabs.insert(task_id.clone(), PanelTab::Main);
+        self.selected = Some(task_id);
+        cx.notify();
+    }
+
     /// Builds the fields of the selected task and keeps them on the stored values.
     pub(crate) fn ensure_panel(
         &mut self,
@@ -199,6 +213,7 @@ impl PlanView {
             estimate.follow(&task.est, span, window, cx);
         }
         self.ensure_links(&task, window, cx);
+        self.ensure_setups(&task.id, cx);
         if self.panel_tab(&task.id) == PanelTab::Activity {
             self.keep_activity_scroll(&task.id);
             self.ensure_activity(&task.id, window, cx);
@@ -244,7 +259,13 @@ impl PlanView {
                 .px_3()
                 .py_3()
                 .child(mark("ade-main-fields", fields))
-                .child(div().pt_3().child(self.link_strip(cx))),
+                .child(div().pt_3().child(self.link_strip(cx)))
+                .children(
+                    self.panel
+                        .setups
+                        .values()
+                        .map(|setup| div().pt_3().child(setup.clone())),
+                ),
         )
     }
 

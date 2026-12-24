@@ -81,7 +81,7 @@ const GRPC_CONTROL: ControlSnapshot[] = [
       grpcTab({
         target: SINGLE,
         requestPane: 'metadata',
-        metadata: [{ name: 'x-a', value: MULTI, enabled: true }],
+        metadata: [{ name: 'x-a', value: MULTI, enabled: true, description: '' }],
       }),
     ],
   },

@@ -1101,6 +1101,7 @@ test('gRPC request — a new metadata row scrolls into view when it appears (D16
     name: `x-meta-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ requestPane: 'metadata', metadata })] },
@@ -1129,6 +1130,7 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
     name: `x-meta-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ requestPane: 'metadata', metadata })] },
