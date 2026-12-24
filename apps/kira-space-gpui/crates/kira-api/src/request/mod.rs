@@ -219,6 +219,7 @@ pub(crate) fn settle_write<V: RequestView, R: DeserializeOwned + 'static>(
             Ok(_) => {
                 stored(view, cx);
                 view.clear_error();
+                crate::save_error(view.win_key(), None, cx);
                 client::invalidate(&Prefix::method(COLLECTIONS_SERVICE_LIST), cx);
                 cx.notify();
                 None
@@ -236,8 +237,7 @@ pub(crate) fn settle_write<V: RequestView, R: DeserializeOwned + 'static>(
             }
             Ok(Some(error)) => {
                 this.update(cx, |view, cx| {
-                    view.show_error(Some(error_text(&error)));
-                    cx.notify();
+                    crate::save_error(view.win_key(), Some(error_text(&error)), cx);
                 })
                 .ok();
             }
