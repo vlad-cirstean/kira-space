@@ -55,8 +55,9 @@ async function boxIds(c: UiLocator): Promise<string[]> {
   return Promise.all(boxes.map(async (e) => (await e.getAttribute('data-testid')) ?? ''));
 }
 
-// The inputs alone: each one's reveal button shares the prefix.
-const FIELDS = '[data-testid^="api-input-"]:not([data-testid$="-reveal"])';
+// The inputs alone: each one's reveal button and wrappers share the prefix.
+const FIELDS =
+  '[data-testid^="api-input-"]:not([data-testid$="-reveal"]):not([data-testid$="-field"]):not([data-testid$="-group"])';
 
 for (const count of [1, 2, 3, 4]) {
   test(`value rows align: ${count} row(s), mixed name lengths`, async ({ relaunch }) => {

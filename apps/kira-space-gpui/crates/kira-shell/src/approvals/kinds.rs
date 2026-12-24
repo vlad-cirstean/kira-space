@@ -1242,7 +1242,7 @@ impl Render for CommandBody {
             div()
                 .flex()
                 .flex_col()
-                .gap(px(lengths::S_2))
+                .gap(px(lengths::S_4))
                 .child(boxed(
                     if self.outside {
                         "exec-approval-box-raw"
@@ -1279,7 +1279,7 @@ impl Render for RequestBody {
             div()
                 .flex()
                 .flex_col()
-                .gap(px(lengths::S_2))
+                .gap(px(lengths::S_4))
                 .children(kept)
                 .child(boxed("exec-approval-box-request", inner))
                 .children(inputs)
@@ -1823,9 +1823,9 @@ impl KeptRow {
             }
             let shown = self.revealed.is_some();
             let (icon, label) = if shown {
-                ("eye-closed", common::ACTION_HIDE_LABEL)
+                ("eye-closed", common::HIDE_VALUE_LABEL)
             } else {
-                ("eye", common::ACTION_REVEAL_LABEL)
+                ("eye", common::SECRET_SHOW_LABEL)
             };
             let eye = self
                 .button(
@@ -1969,6 +1969,43 @@ impl Render for KeptRow {
         }
         mark(self.testid.clone(), row)
     }
+}
+
+/// The variables a review will set if sent.
+pub(super) fn staged_list(testid: &'static str, rows: &[Entity<KeptRow>], cx: &App) -> gpui::Div {
+    let list = div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_1))
+        .child(heading(t(cx, studio::KEPT_WILL_KEEP_LABEL, &[])))
+        .children(rows.to_vec());
+    div().child(mark(testid, list))
+}
+
+/// A review's Request section, closed until asked for: `content` is there while it is open.
+pub(super) fn request_box(
+    testid: &'static str,
+    content: Option<AnyElement>,
+    toggle: impl Fn(&mut Window, &mut App) + 'static,
+    cx: &App,
+) -> AnyElement {
+    let open = content.is_some();
+    let toggle = action_button(format!("{testid}-toggle"))
+        .label(t(cx, common::FIELD_REQUEST_LABEL, &[]))
+        .icon(if open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        })
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::Inline)
+        .pressed(open)
+        .on_press(toggle);
+    let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(toggle);
+    if let Some(content) = content {
+        column = column.child(mark(format!("{testid}-content"), div().child(content)));
+    }
+    boxed(testid, column).into_any_element()
 }
 
 fn failure(testid: &'static str, message: String) -> impl IntoElement {
@@ -2338,35 +2375,18 @@ impl ResponseBody {
 
     fn request(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.weak_entity();
-        let open = self.request_open;
-        let toggle = action_button("db-review-box-request-toggle")
-            .label(t(cx, common::FIELD_REQUEST_LABEL, &[]))
-            .icon(if open {
-                "chevron-down"
-            } else {
-                "chevron-right"
+        let toggle = move |_: &mut Window, cx: &mut App| {
+            me.update(cx, |this, cx| {
+                this.request_open = !this.request_open;
+                cx.notify();
             })
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::Inline)
-            .pressed(open)
-            .on_press(move |_, cx| {
-                me.update(cx, |this, cx| {
-                    this.request_open = !this.request_open;
-                    cx.notify();
-                })
-                .ok();
-            });
-        let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(toggle);
-        if open {
-            column = column.child(mark(
-                "db-review-box-request-content",
-                div().child(mark(
-                    "db-mcp-approval-body",
-                    div().child(self.statement.clone()),
-                )),
-            ));
-        }
-        boxed("db-review-box-request", column)
+            .ok();
+        };
+        let content = self.request_open.then(|| {
+            let body = mark("db-mcp-approval-body", div().child(self.statement.clone()));
+            div().child(body).into_any_element()
+        });
+        request_box("db-review-box-request", content, toggle, cx)
     }
 
     fn result_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -2405,7 +2425,7 @@ impl Render for ResponseBody {
         let mut column = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_4))
             .children(kept_box("db-approval-box-kept", &self.kept));
         let tabs = (self.filtered && matches!(&self.held, Some(Ok(held)) if held.raw.is_some()))
             .then(|| self.result_tabs(window, cx));
@@ -2436,13 +2456,7 @@ impl Render for ResponseBody {
                     .child(boxed("db-review-box-result", view))
                     .children(exec::filter("db-review", &self.filter, cx));
                 if !held.keep.is_empty() {
-                    let list = div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(lengths::S_1))
-                        .child(heading(t(cx, studio::KEPT_WILL_KEEP_LABEL, &[])))
-                        .children(held.keep.clone());
-                    let list = mark("db-review-keep", list);
+                    let list = staged_list("db-review-keep", &held.keep, cx);
                     column = column.child(boxed("db-review-box-keep", div().child(list)));
                 }
             }

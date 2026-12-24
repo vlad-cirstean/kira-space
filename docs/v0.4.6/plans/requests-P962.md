@@ -440,3 +440,8 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   `InlineEdit::sync`; two `kira-core` clippy fixes.
 - Left in E1: tabs, Main tab (links, branches, estimate, step), header actions and forward bar, Activity, row, menu,
   step, links and rules specs. E2, E3 and E4's workflows page, dialogs and board rows not started.
+- To kira-editor: `FittedCode` has no range marks, so kept names in a request body draw no `editor-kept`
+  (`dbmcp-kept-params`, `approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp`, 5 cases).
+- To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
+  `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
+- To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
