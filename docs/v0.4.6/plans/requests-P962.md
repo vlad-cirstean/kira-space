@@ -76,3 +76,4 @@ At 218515fce. `kira_ui`.
 - `SuggestField<M = InputMode>`: also takes a `TextareaState`. New `.label`, `.size`, `.prefix`, `set_prefix_active`, `set_invalid`, `set_disabled`; `SuggestSource::colours(text, cx) -> Vec<TextDecoration>` colours the text (code languages). Hover card is marked `autocomplete-hover`.
 - `form_input` and `form_textarea` gain `.prefix(text, active)`; a `form_textarea` of `InputSize::Fluid` starts one line tall.
 - `panel::find_bar(..).invalid(bool)`; `overlay::tooltip_card(..).testid(..)`.
+- Second O1 landing: `find_bar` takes a host's controls as children and `.no_matches(bool)`; `kira-data` draws it. The suggest field binds ctrl-space. `Markdown` reading flavour is one text view. No other signature change.
