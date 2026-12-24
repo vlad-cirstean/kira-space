@@ -4,21 +4,24 @@
 //   bun apps/kira-space-gpui/specs/look/compare.ts
 //     [--only <state regex>] [--pictures] [--dir <dir>]
 //
-// Writes `report.md` there and exits 1 when a value differs without a row in `accepted.ts`, or a
-// row matches nothing. `--pictures` puts each pair of PNGs side by side (web left), with
-// ImageMagick. `--self-check` proves the compare finds what it is seeded with.
+// Writes `report.md` and `findings.json` there and exits 1 when a value differs without a row in
+// `accepted.ts`, a row matches nothing, or a state of `states.ts` lacks a dump. `--pictures` puts
+// each pair of PNGs side by side (web left), with ImageMagick. `--self-check` proves the compare
+// finds what it is seeded with.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareTrees, type Finding } from './pairs';
-import { judge, markdown } from './report';
+import { judge, markdown, type StateCount, summary } from './report';
 import { selfCheck } from './selfCheck';
+import { SCREENS, STATES } from './states';
 import { type Dump, reduce } from './tree';
 
 const out = (text: string) => process.stdout.write(`${text}\n`);
 const ROOT = resolve(import.meta.dir, '../../../..');
+const SIDES = ['web', 'gpui'] as const;
 
 const { values } = parseArgs({
   options: {
@@ -30,7 +33,7 @@ const { values } = parseArgs({
 });
 
 if (values['self-check']) {
-  const failures = selfCheck();
+  const failures = await selfCheck();
   out(failures.length > 0 ? failures.join('\n') : 'self-check passed');
   process.exit(failures.length > 0 ? 1 : 0);
 }
@@ -44,13 +47,14 @@ const namesOf = (side: string) =>
     : [];
 
 const only = values.only ? new RegExp(values.only) : null;
-const states = [...new Set([...namesOf('web'), ...namesOf('gpui')])]
-  .filter((state) => only?.test(state) ?? true)
-  .sort();
-if (states.length === 0) {
+const dumped = SIDES.flatMap(namesOf);
+if (dumped.length === 0) {
   out(`no dumps under ${dir}`);
   process.exit(1);
 }
+const states = [...new Set([...STATES, ...dumped])]
+  .filter((state) => only?.test(state) ?? true)
+  .sort();
 
 const dumpOf = async (side: string, state: string): Promise<Dump | null> => {
   const file = Bun.file(join(dir, side, `${state}.json`));
@@ -58,35 +62,56 @@ const dumpOf = async (side: string, state: string): Promise<Dump | null> => {
 };
 
 const findings: Finding[] = [];
-const compared: string[] = [];
+const counts: StateCount[] = [];
+const missing: { state: string; side: string }[] = [];
+const unsettled: string[] = [];
 for (const state of states) {
-  const web = await dumpOf('web', state);
-  const gpui = await dumpOf('gpui', state);
-  if (!web || !gpui) {
-    const missing = { state, testid: '(state)', attrs: {}, prop: 'present' };
-    findings.push({ ...missing, web: web ? 'yes' : 'no', gpui: gpui ? 'yes' : 'no' });
-    continue;
-  }
-  const base = web.base ?? '#000000';
-  findings.push(...compareTrees(state, reduce(web, base), reduce(gpui, base)));
-  compared.push(state);
+  const [web, gpui] = [await dumpOf('web', state), await dumpOf('gpui', state)];
+  const whole = { state, testid: '(state)', attrs: {} };
+  if (!STATES.includes(state)) findings.push({ ...whole, prop: 'listed', web: 'no', gpui: 'no' });
+  if (!web) missing.push({ state, side: 'web' });
+  if (!gpui) missing.push({ state, side: 'GPUI' });
+  if (!web || !gpui) continue;
+  if (web.unsettled) unsettled.push(state);
+  const [left, right] = [reduce(web), reduce(gpui)];
+  const compared = compareTrees(state, left.root, right.root);
+  findings.push(...compared.findings);
+  counts.push({
+    state,
+    nodes: compared.nodes,
+    values: compared.values,
+    differ: compared.findings.length,
+    unmeasured: [...(web.unnamed ?? []), ...left.skipped.map((id) => `[data-testid=${id}]`)],
+  });
 }
 
+let unpictured = 0;
 if (values.pictures) {
   mkdirSync(join(dir, 'side'), { recursive: true });
   for (const state of states) {
-    const pair = ['web', 'gpui'].map((side) => join(dir, side, `${state}.png`));
-    if (!pair.every((file) => existsSync(file))) continue;
-    const target = join(dir, 'side', `${state}.png`);
+    const pair = SIDES.map((side) => join(dir, side, `${state}.png`));
+    if (!pair.every((file) => existsSync(file))) {
+      const screen = SCREENS.includes(state);
+      if (screen) unpictured += 1;
+      out(`no picture pair: ${state}${screen ? ' (a screen to read)' : ''}`);
+      continue;
+    }
     const [web, gpui] = pair as [string, string];
     const rule = ['(', '-size', '16x16', 'xc:#ff00ff', ')'];
-    execFileSync('convert', [web, ...rule, gpui, '+append', target]);
+    execFileSync('convert', [web, ...rule, gpui, '+append', join(dir, 'side', `${state}.png`)]);
   }
 }
 
-const judged = judge(findings, compared);
-await Bun.write(join(dir, 'report.md'), markdown(judged, compared));
-out(
-  `${compared.length} states: ${judged.failed.length} values differ, ${judged.accepted.length} accepted, ${judged.dead.length} dead rows; ${join(dir, 'report.md')}`,
+const judged = judge(
+  findings,
+  counts.map((found) => found.state),
+  !only,
 );
-process.exit(judged.failed.length > 0 || judged.dead.length > 0 ? 1 : 0);
+const report = { judged, states: counts, missing, unsettled };
+await Bun.write(join(dir, 'report.md'), markdown(report));
+await Bun.write(join(dir, 'findings.json'), JSON.stringify(judged.failed));
+for (const { state, side } of missing) out(`no ${side} dump: ${state}`);
+out(`${summary(report)}; ${join(dir, 'report.md')}`);
+const failed =
+  judged.failed.length + judged.dead.length + missing.length + unsettled.length + unpictured;
+process.exit(failed > 0 ? 1 : 0);

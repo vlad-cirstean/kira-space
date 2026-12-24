@@ -1,24 +1,25 @@
-// Differences kept on purpose, one section per area. A row names what it covers and why; one that
-// matches nothing any more fails the run.
+// Differences kept on purpose, one section per area. A row names what it covers and why, down to
+// the GPUI value or a bound, so it hides nothing that goes wrong later; one that matches nothing
+// any more fails the run.
 
-export interface Accepted {
+interface Row {
   state?: RegExp;
-  testid?: RegExp;
-  text?: RegExp;
   /** The web value. */
   web?: RegExp;
+  /** The GPUI value. */
+  gpui?: RegExp;
+  /** The most two numbers may differ. */
+  within?: number;
   prop: RegExp;
   reason: string;
 }
 
+/** A row names the node or the text it speaks of. */
+export type Accepted = Row &
+  ({ testid: RegExp; text?: RegExp } | { testid?: RegExp; text: RegExp });
+
 export const ACCEPTED: Accepted[] = [
   // Data.
-  {
-    state: /^data-view--/,
-    prop: /^text colour$/,
-    web: /#778899|#ff1bff/,
-    reason: "Monaco's vs-dark default token colours; GPUI keeps the app's own",
-  },
   // Git.
   // Agents.
   // API and variables.
