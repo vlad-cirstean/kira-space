@@ -101,6 +101,9 @@
       "gpui": {
         "reviewed": "2026-12-22"
       },
+      "gpui-base": {
+        "reviewed": "2026-12-24"
+      },
       "gpui-component": {
         "reviewed": "2026-12-22"
       },
