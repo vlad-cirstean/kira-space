@@ -7,6 +7,7 @@ pub mod diff;
 pub mod draft;
 pub mod form;
 pub mod log_filter;
+pub mod log_tail;
 pub mod optimistic;
 pub mod ordered;
 pub mod query;

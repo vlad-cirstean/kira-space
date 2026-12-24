@@ -17,6 +17,7 @@ mod repos;
 mod services;
 mod sessions;
 mod sessions_menu;
+mod setup;
 mod status;
 mod text;
 

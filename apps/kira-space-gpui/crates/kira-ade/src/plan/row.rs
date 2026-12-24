@@ -862,13 +862,18 @@ pub(super) fn draw(
     });
     let (menu_view, menu_branch) = (view.clone(), row.id.clone());
     let (key_view, key_branch) = (view.clone(), row.id.clone());
+    let (pick_view, pick_branch) = (view.clone(), row.id.clone());
     mark(
         "ade-branch-row",
         div()
             .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
             .bg(colours::BG_CHROME.hsla())
             .group(ROW_GROUP)
+            .cursor_pointer()
             .focusable()
+            .on_click(move |_, _, cx| {
+                pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
+            })
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let key = &event.keystroke;
                 if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
