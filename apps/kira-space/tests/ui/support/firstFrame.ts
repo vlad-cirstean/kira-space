@@ -1,5 +1,5 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { webPage } from '@workbench/testing/ui/driver/web';
+import { otherDriver, webPage } from '@workbench/testing/ui/driver/web';
 
 export interface FirstFrame {
   /** Frame index (from arming) at which the dialog element first existed; null if never. */
@@ -24,12 +24,35 @@ declare global {
 
 const MAX_FRAMES = 180;
 
+// A GPUI page has no frame loop to hook: the first tree that holds the dialog is its first frame.
+const armed = new WeakMap<UiPage, { dialogTestId: string; contentTestId: string }>();
+
+async function readFirstTree(page: UiPage): Promise<FirstFrame> {
+  const ids = armed.get(page);
+  if (!ids) throw new Error('firstFrame: not armed');
+  const dialog = page.locator(`[data-testid="${ids.dialogTestId}"]`);
+  await dialog.waitFor();
+  const content = dialog.locator(`[data-testid="${ids.contentTestId}"]`);
+  const there = (await content.count()) > 0;
+  const text = there ? ((await content.textContent()) ?? '').trim() : '';
+  return {
+    dialogFrame: 0,
+    contentFrame: text ? 0 : null,
+    textAtDialogFrame: text,
+    heightAtDialogFrame: there ? ((await content.boundingBox())?.height ?? 0) : 0,
+  };
+}
+
 /** Starts a per-frame probe; call before the action that opens the dialog, then `firstFrame`. */
 export async function armFirstFrame(
   page: UiPage,
   dialogTestId: string,
   contentTestId: string,
 ): Promise<void> {
+  if (otherDriver(page)) {
+    armed.set(page, { dialogTestId, contentTestId });
+    return;
+  }
   await webPage(page).evaluate(
     ([dialogId, contentId, max]) => {
       const probe: Probe = {
@@ -68,6 +91,7 @@ export async function armFirstFrame(
 
 /** Resolves once the armed probe settles. Content is instant when both frames are equal. */
 export async function firstFrame(page: UiPage): Promise<FirstFrame> {
+  if (otherDriver(page)) return readFirstTree(page);
   await webPage(page).waitForFunction(() => window.__firstFrame?.settled === true);
   return webPage(page).evaluate(() => (window.__firstFrame as Probe).result);
 }

@@ -1714,7 +1714,7 @@
     "apps/kira-space/tests/ui/support/dbOps.ts": "01a87eb686913f766260122ce45bec1947ce12d7",
     "apps/kira-space/tests/ui/support/dockGap.ts": "84032146b1e67a3ccdf1dbca40d37e5eca85cf80",
     "apps/kira-space/tests/ui/support/effectiveMock.ts": "23f70bcc57b01e8915ae44a60659fa5e26271eb8",
-    "apps/kira-space/tests/ui/support/firstFrame.ts": "9e831892caaf1758ebc54898930211f0b621ae1f",
+    "apps/kira-space/tests/ui/support/firstFrame.ts": "e164cf747271c2dc749f9b0db18aeadf1afd3a23",
     "apps/kira-space/tests/ui/support/flushMenu.ts": "90a66e74b45ea8abdd40f96d5554dbb2262e849d",
     "apps/kira-space/tests/ui/support/freezeProbe.ts": "38590dfe876230c731b7501b2f3d2e84d29aa973",
     "apps/kira-space/tests/ui/support/gitStreamMock.ts": "d96a99eb3df972fd186593b887f074380c48d3f2",
@@ -3397,6 +3397,12 @@
       "old": "2e6778ee66db9377857197af8e7b112bf97e32dd",
       "new": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
       "reason": "scrollRead reports overflow of a box that does not scroll; marks report cut text"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/firstFrame.ts",
+      "old": "9e831892caaf1758ebc54898930211f0b621ae1f",
+      "new": "e164cf747271c2dc749f9b0db18aeadf1afd3a23",
+      "reason": "first-frame probe reads the first tree on a driver without a frame loop"
     }
   ]
 }
