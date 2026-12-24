@@ -43,7 +43,7 @@ const PORTS: (i64, i64) = (1024, 65535);
 const AGE_TICK: Duration = Duration::from_secs(30);
 
 fn fire<T: serde::de::DeserializeOwned + 'static>(
-    call: kira_backend::Call<T>,
+    call: kira_query::client::Call<T>,
     what: &'static str,
     cx: &App,
 ) {
@@ -102,7 +102,7 @@ fn apply(
     key: &'static str,
     what: &'static str,
     cx: &mut App,
-    send: impl FnOnce(&mut App) -> kira_backend::Call<MobileStatus>,
+    send: impl FnOnce(&mut App) -> kira_query::client::Call<MobileStatus>,
 ) {
     let free = pane.update(cx, |pane, cx| {
         cx.notify();

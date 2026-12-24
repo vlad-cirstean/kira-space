@@ -3976,7 +3976,6 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "gpui-component",
- "kira-backend",
  "kira-core",
  "kira-i18n",
  "kira-query",
@@ -4145,7 +4144,6 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "gpui-component",
- "kira-backend",
  "kira-core",
  "kira-editor",
  "kira-i18n",

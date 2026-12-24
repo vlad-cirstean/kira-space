@@ -56,7 +56,7 @@ struct Act {
 
 /// Awaits a call, then applies its answer or records its failure.
 fn settle<V: 'static, T: serde::de::DeserializeOwned + 'static>(
-    call: kira_backend::Call<T>,
+    call: kira_query::client::Call<T>,
     act: fn(&mut V) -> &mut Act,
     apply: fn(&mut V, T),
     cx: &mut Context<V>,
@@ -80,7 +80,7 @@ fn settle<V: 'static, T: serde::de::DeserializeOwned + 'static>(
 }
 
 fn run<V: 'static>(
-    call: kira_backend::Call<()>,
+    call: kira_query::client::Call<()>,
     act: fn(&mut V) -> &mut Act,
     view: &mut V,
     cx: &mut Context<V>,
@@ -115,7 +115,7 @@ fn asks(
 /// A button's press: makes its call, if it has one, and follows it in the prompt.
 fn press<V: 'static>(
     act: fn(&mut V) -> &mut Act,
-    make: impl Fn(&mut App) -> Option<kira_backend::Call<()>> + 'static,
+    make: impl Fn(&mut App) -> Option<kira_query::client::Call<()>> + 'static,
     cx: &mut Context<V>,
 ) -> impl Fn(&mut Window, &mut App) + 'static {
     let prompt = cx.weak_entity();

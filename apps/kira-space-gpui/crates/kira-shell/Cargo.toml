@@ -12,7 +12,6 @@ gpui.workspace = true
 kira-ui.workspace = true
 kira-studio.workspace = true
 kira-query.workspace = true
-kira-backend.workspace = true
 kira-wire.workspace = true
 kira-i18n.workspace = true
 serde.workspace = true

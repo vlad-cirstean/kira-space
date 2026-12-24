@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, SharedString, Task};
-use kira_backend::CallError;
 use kira_core::actions::Actions;
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -13,6 +12,7 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
+use kira_query::client::CallError;
 use kira_studio::Connections;
 use kira_studio::sql::{OpenSchema, SqlDialect};
 use kira_studio::tree::{Tree, TreeRow, group_parent};

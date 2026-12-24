@@ -178,7 +178,10 @@ impl LlmPane {
     }
 
     /// Sends every draft as one batch; the server takes all or none.
-    pub(super) fn save(&self, cx: &mut App) -> Option<Task<Result<(), kira_backend::CallError>>> {
+    pub(super) fn save(
+        &self,
+        cx: &mut App,
+    ) -> Option<Task<Result<(), kira_query::client::CallError>>> {
         let changes = self.drafts.changes();
         if changes.is_empty() {
             return None;

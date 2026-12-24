@@ -8,13 +8,13 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use gpui::{AppContext as _, Context, Entity, Subscription, Task, Window};
-use kira_backend::CallError;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::registry::Status;
 use kira_core::terminals::store::{Launch, TerminalStore};
 use kira_query::client;
+use kira_query::client::CallError;
 use kira_ui::timer::Interval;
 use kira_wire::bridge::{
     SESSION_RESTORE_SERVICE_CLAIM, SESSION_RESTORE_SERVICE_CLOSE, SESSION_RESTORE_SERVICE_RESTORE,

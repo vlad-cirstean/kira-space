@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use gpui::{App, Global};
 use kira_backend::message::StreamName;
-use kira_backend::{Backend, Call, CallError, Stream};
+use kira_backend::{Backend, Stream};
+/// What a call hands a view: views never depend on `kira-backend` themselves.
+pub use kira_backend::{Call, CallError};
 use kira_wire::Method;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
