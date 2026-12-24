@@ -1421,7 +1421,7 @@
     "apps/kira-space/tests/ui/repo-file-tree.spec.ts": "c0c5592d7a0b45a42dea900006544f2249962b37",
     "apps/kira-space/tests/ui/repo-floating-geometry.spec.ts": "e76dc07349b1eefff2c1ea00771ccca422e12af6",
     "apps/kira-space/tests/ui/repo-graph-badges.spec.ts": "5d2d597c3e05e1ef3bc95261b23286eb615f5096",
-    "apps/kira-space/tests/ui/repo-graph-branch-order.spec.ts": "b5902d8238daf6f05721bd8ff6791c7225c22942",
+    "apps/kira-space/tests/ui/repo-graph-branch-order.spec.ts": "8e6dac8e25626cbb95aca249b7b6337f42f1b7d0",
     "apps/kira-space/tests/ui/repo-graph-change-request-badge.spec.ts": "5ac5f58c7844609d6bb23c614fd4faedcc8fa881",
     "apps/kira-space/tests/ui/repo-graph-change-request-index.spec.ts": "d6b30694bd794df1d1367dd8bd9702cd8e7d8de9",
     "apps/kira-space/tests/ui/repo-graph-columns.spec.ts": "f895b37f1044d7aacabe3eed9b425d0d4222eb12",
@@ -2973,6 +2973,12 @@
       "old": null,
       "new": "6ccf7e6d81f18e5194b5024546ba4c2d0510a49b",
       "reason": "new scenario: a grid chord never runs a hidden console"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-branch-order.spec.ts",
+      "old": "b5902d8238daf6f05721bd8ff6791c7225c22942",
+      "new": "8e6dac8e25626cbb95aca249b7b6337f42f1b7d0",
+      "reason": "the placeholder test id sits on the cell on the web and on a mark inside it on GPUI"
     }
   ]
 }

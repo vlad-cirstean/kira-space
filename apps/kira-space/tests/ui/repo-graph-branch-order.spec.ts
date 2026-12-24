@@ -63,9 +63,11 @@ test('a collapsed run shows its tip then the placeholder, never its oldest commi
   const page = await bootBranchOrder(relaunch);
 
   await expect(messageCell(page, 0)).toContainText('feature-newer tip (F0)');
-  const placeholder = messageCell(page, 1);
-  await expect(placeholder).toHaveAttribute('data-testid', 'graph-collapsed-row');
-  await expect(placeholder).toContainText('4 more commits on feature-newer');
+  // The web puts the test id on the message cell, GPUI on the mark inside it.
+  await expect(
+    page.locator(`${grid} ${part('grid-row')}[data-row="1"] [data-testid="graph-collapsed-row"]`),
+  ).toHaveCount(1);
+  await expect(messageCell(page, 1)).toContainText('4 more commits on feature-newer');
   await expect(messageCell(page, 2)).toContainText('feature-older tip (G0)');
   await expect(page.locator(grid).getByText('feature-newer oldest (F4)')).toHaveCount(0);
 });
