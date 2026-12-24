@@ -2,8 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import {
   type CaseSet,
   childSet,
+  type Overlay,
+  withOverlay,
 } from '../../../apps/kira-space-gpui/crates/kira-i18n/scripts/format-cases';
 import cases from '../../../apps/kira-space-gpui/crates/kira-i18n/testdata/format-cases.json';
+import linuxCases from '../../../apps/kira-space-gpui/crates/kira-i18n/testdata/format-cases.linux.json';
 import {
   formatAbsoluteUtc,
   formatAgeCompact,
@@ -174,11 +177,14 @@ describe('formatRelative', () => {
   });
 });
 
-// The GPUI app's kira-i18n tests read the same file, so the two sides agree on every answer.
+// The GPUI app's kira-i18n tests read the base file, so the two sides agree on every answer.
+// The base holds macOS ICU's answers; Linux ICU's differences lie over it.
+const overlay: Overlay = process.platform === 'linux' ? linuxCases : [];
+
 describe('format cases shared with kira-i18n', () => {
   for (const set of cases as CaseSet[]) {
     test(`${set.locale} in ${set.zone}`, async () => {
-      expect(await childSet(set.locale, set.zone)).toEqual(set);
+      expect(await childSet(set.locale, set.zone)).toEqual(withOverlay(set, overlay));
     });
   }
 });

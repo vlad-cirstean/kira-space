@@ -1,12 +1,16 @@
 #!/usr/bin/env bun
-// Writes testdata/format-cases.json: what the web's format functions answer, per locale and zone.
+// Writes what the web's format functions answer, per locale and zone. ICU locale data differs by
+// platform: on macOS this writes testdata/format-cases.json, on Linux only the cases that answer
+// differently, to testdata/format-cases.linux.json.
 // Bun ignores the process locale for Intl, so a child run swaps the default locale of the Intl
 // constructors before the format modules load; the zone comes from TZ.
 import { join } from 'node:path';
 
 const LOCALES = ['en-US', 'de-DE'] as const;
 const ZONES = ['UTC', 'Europe/Berlin'] as const;
-const OUT = join(import.meta.dir, '..', 'testdata', 'format-cases.json');
+const TESTDATA = join(import.meta.dir, '..', 'testdata');
+const BASE = join(TESTDATA, 'format-cases.json');
+const LINUX = join(TESTDATA, 'format-cases.linux.json');
 const NOW = Date.UTC(2026, 9, 11, 4, 29, 57, 123);
 
 interface Case {
@@ -20,6 +24,34 @@ export interface CaseSet {
   zone: string;
   now: number;
   cases: Case[];
+}
+
+export type Overlay = Pick<CaseSet, 'locale' | 'zone' | 'cases'>[];
+
+const keyOf = (c: Case): string => JSON.stringify([c.fn, c.args]);
+
+/** `set` with the overlay's answers in place of its own. */
+export function withOverlay(set: CaseSet, overlay: Overlay): CaseSet {
+  const found = overlay.find((o) => o.locale === set.locale && o.zone === set.zone);
+  const other = new Map(found?.cases.map((c) => [keyOf(c), c]));
+  const unused = new Set(other.keys());
+  const cases = set.cases.map((c) => {
+    unused.delete(keyOf(c));
+    return other.get(keyOf(c)) ?? c;
+  });
+  if (unused.size > 0) throw new Error(`format-cases: stale overlay cases ${[...unused]}`);
+  return { ...set, cases };
+}
+
+/** The cases of `here` that answer differently from `base`. Both must ask the same questions. */
+function difference(base: CaseSet | undefined, here: CaseSet): Overlay[number] {
+  const questions = (set: CaseSet): string => JSON.stringify([set.now, set.cases.map(keyOf)]);
+  if (!base || questions(base) !== questions(here))
+    throw new Error('format-cases: the case list changed; regenerate the base on macOS first');
+  const cases = here.cases.filter(
+    (c, i) => JSON.stringify(c.out) !== JSON.stringify(base.cases[i]?.out),
+  );
+  return { locale: here.locale, zone: here.zone, cases };
 }
 
 const MS = [0, 0.424, 0.999, 1, 240.4, 999, 1000, 59_949, 59_950, 125_000, 3_600_000, 3_725_000];
@@ -125,13 +157,28 @@ async function main(): Promise<void> {
     process.stdout.write(JSON.stringify(await run()));
     return;
   }
+  const { platform } = process;
+  if (platform !== 'darwin' && platform !== 'linux')
+    throw new Error(`format-cases: no answers are kept for ${platform}`);
   const sets: CaseSet[] = [];
   for (const locale of LOCALES) {
     for (const zone of ZONES) sets.push(await childSet(locale, zone));
   }
-  await Bun.write(OUT, `${JSON.stringify(sets, null, 2)}\n`);
+  let out = BASE;
+  let data: Overlay = sets;
+  if (platform === 'linux') {
+    const base = (await Bun.file(BASE).json()) as CaseSet[];
+    out = LINUX;
+    data = sets.map((set) =>
+      difference(
+        base.find((b) => b.locale === set.locale && b.zone === set.zone),
+        set,
+      ),
+    );
+  }
+  await Bun.write(out, `${JSON.stringify(data, null, 2)}\n`);
   // The repo formatter owns the layout of JSON files.
-  const format = Bun.spawn(['bunx', 'biome', 'format', '--write', OUT], { stdout: 'ignore' });
+  const format = Bun.spawn(['bunx', 'biome', 'format', '--write', out], { stdout: 'ignore' });
   if ((await format.exited) !== 0) throw new Error('format-cases: biome format failed');
 }
 
