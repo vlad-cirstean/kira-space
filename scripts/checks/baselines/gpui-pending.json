@@ -1,5 +1,5 @@
 {
-  "base": "66fb0639d9864e794c0133ea6f70f32d3ddeb08f",
+  "base": "4decb8e6377290506e8194c6bf1c20e01b249fdf",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -43,7 +43,6 @@
     "ade-v2-notes.spec.ts › the composer draft survives a switch to the Sessions tab and back": 1,
     "ade-v2-panel-tabs.spec.ts › contract: Main holds the links, Activity holds notes, proof and timeline": 1,
     "ade-v2-panel.spec.ts › a note typed in the composer is sent once, as AddNote": 1,
-    "ade-v2-panel.spec.ts › agent-made branches carry a sparkle": 1,
     "ade-v2-passive-git.spec.ts › contract: an unattached worktree waits on each candidate and Attach posts its args": 1,
     "ade-v2-plan.spec.ts › a card shows its agent sessions as one state; click opens the Sessions tab": 1,
     "ade-v2-plan.spec.ts › the task open in the panel is marked on its card and spans; a branch row opens it on the Main tab": 1,
