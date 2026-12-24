@@ -176,9 +176,11 @@ impl Approvals {
                     .rounded(px(lengths::S_1));
             }
             let mut marked = mark("approval-body", frame.child(content));
-            if sections {
-                marked = marked.data("sections", "true");
-            }
+            marked = if sections {
+                marked.data("sections", "true")
+            } else {
+                marked.data("approval-box", "")
+            };
             card = card.child(marked);
         }
 

@@ -22,7 +22,8 @@ use serde::Deserialize;
 use super::exec::{self, View};
 use super::exec_card::ExecCard;
 use super::kinds::{
-    KeptRow, Removed, Request, RequestView, result_verdict, staged_rows, unreadable, where_data,
+    KeptRow, Removed, Request, RequestView, request_box, result_verdict, staged_list, staged_rows,
+    unreadable, where_data,
 };
 
 #[derive(Default, Deserialize)]
@@ -133,7 +134,8 @@ impl ApprovalKind for ExecResponse {
             .map(|request| RequestView::new(request, window, cx));
         let card = p.view.map(|view| {
             let raw = view.raw.clone();
-            let card = ExecCard::new(false, p.effect.clone(), view, raw, Vec::new());
+            let mut card = ExecCard::new(false, p.effect.clone(), view, raw, Vec::new());
+            card.prefix = "exec-review";
             cx.new(|_| card)
         });
         let (filter, failed) = (p.filter, p.is_error);
@@ -145,6 +147,7 @@ impl ApprovalKind for ExecResponse {
                 filter,
                 failed,
                 request_id,
+                request_open: false,
                 held: None,
                 code: None,
                 keep: Vec::new(),
@@ -169,6 +172,7 @@ struct ResponseBody {
     filter: exec::Filter,
     failed: bool,
     request_id: String,
+    request_open: bool,
     held: Option<Rc<DbMcpPendingResponse>>,
     keep: Vec<Entity<KeptRow>>,
     subscriptions: Vec<Subscription>,
@@ -252,7 +256,7 @@ impl ResponseBody {
 
 impl Render for ResponseBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut body = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut body = div().flex().flex_col().gap(px(lengths::S_4));
         let Some(held) = self.held.clone() else {
             let words = self
                 .error
@@ -262,16 +266,27 @@ impl Render for ResponseBody {
             body = body.child(boxed("exec-review-box-state", state));
             return mark("exec-review-body", body);
         };
-        let request = self.request.as_ref().map(|r| r.element(cx));
-        let call = div().children(request).children(self.card.clone());
         body = body
-            .child(boxed("exec-review-box-request", call))
             .child(boxed("exec-review-box-result", self.result(&held, cx)))
             .children(exec::filter("exec-review", &self.filter, cx));
         if !self.keep.is_empty() {
-            let list = div().flex().flex_col().children(self.keep.clone());
-            body = body.child(boxed("exec-review-box-keep", div().child(list)));
+            let list = staged_list("exec-review-keep", &self.keep, cx);
+            body = body.child(boxed("exec-review-box-keep", list));
         }
+        let me = cx.weak_entity();
+        let toggle = move |_: &mut Window, cx: &mut App| {
+            me.update(cx, |this, cx| {
+                this.request_open = !this.request_open;
+                cx.notify();
+            })
+            .ok();
+        };
+        let content = self.request_open.then(|| {
+            let request = self.request.as_ref().map(|r| r.element(cx));
+            let call = div().children(request).children(self.card.clone());
+            call.into_any_element()
+        });
+        body = body.child(request_box("exec-review-box-request", content, toggle, cx));
         mark("exec-review-body", body)
     }
 }

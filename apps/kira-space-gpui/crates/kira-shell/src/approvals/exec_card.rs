@@ -36,6 +36,8 @@ const NOTE_GAP: f32 = 24.0;
 type Bounded = Rc<RefCell<HashMap<String, Bounds<Pixels>>>>;
 
 pub(super) struct ExecCard {
+    /// Start of every mark: a review shows the same card under its own.
+    pub(super) prefix: &'static str,
     outside: bool,
     effect: String,
     view: View,
@@ -130,6 +132,7 @@ impl ExecCard {
         notes: Vec<Note>,
     ) -> Self {
         Self {
+            prefix: "exec-approval",
             outside,
             effect,
             view,
@@ -163,13 +166,13 @@ impl ExecCard {
         } else {
             body.flex_none().w(px(NOTE)).ml(px(NOTE_GAP))
         };
-        let note = mark("exec-approval-field-note", body).data("tone", tone.to_owned());
+        let note = mark(format!("{}-field-note", self.prefix), body).data("tone", tone.to_owned());
         if !self.narrow {
             return note.into_any_element();
         }
         let (open, at, key) = (cx.weak_entity(), self.triggers.clone(), key.to_owned());
         let stored = key.clone();
-        let button = action_button("exec-approval-note-trigger")
+        let button = action_button(format!("{}-note-trigger", self.prefix))
             .focus_key(format!("note-{key}"))
             .icon(exec::glyph(found))
             .name(t(cx, studio::DB_MCP_APPROVAL_EXEC_NOTE_LABEL, &[]))
@@ -215,16 +218,19 @@ impl ExecCard {
         let found = self.note_text(key)?;
         let at = self.triggers.borrow().get(key).copied()?;
         let close = cx.weak_entity();
-        let popover = point_popover("exec-approval-note-popover", point(at.left(), at.bottom()))
-            .on_close(move |_, cx| {
-                close
-                    .update(cx, |card, cx| {
-                        card.note_open = None;
-                        cx.notify();
-                    })
-                    .ok();
-            })
-            .child(div().p(px(lengths::S_3)).child(text(found)));
+        let popover = point_popover(
+            format!("{}-note-popover", self.prefix),
+            point(at.left(), at.bottom()),
+        )
+        .on_close(move |_, cx| {
+            close
+                .update(cx, |card, cx| {
+                    card.note_open = None;
+                    cx.notify();
+                })
+                .ok();
+        })
+        .child(div().p(px(lengths::S_3)).child(text(found)));
         Some(popover.into_any_element())
     }
 
@@ -287,7 +293,7 @@ impl ExecCard {
                 .child(picture)
                 .child(said);
             line = line.child(
-                mark("exec-approval-field-action", said)
+                mark(format!("{}-field-action", self.prefix), said)
                     .data("field", action.field.clone())
                     .data("tone", name),
             );
@@ -306,11 +312,11 @@ impl ExecCard {
                 .values
                 .iter()
                 .map(|v| value(v, &field.shape, &field.field));
-            let testid = SharedString::from(format!("exec-approval-field-{}", field.field));
+            let testid = SharedString::from(format!("{}-field-{}", self.prefix, field.field));
             line = line
                 .child(mark(testid, subject.children(values)).data("field", field.field.clone()));
         }
-        let cell = mark("exec-approval-headline", line).into_any_element();
+        let cell = mark(format!("{}-headline", self.prefix), line).into_any_element();
         // The action's icon sits in the icon column, so the headline starts there.
         let caption = div().flex_none().w(px(CAPTION));
         let line = div()
@@ -321,8 +327,8 @@ impl ExecCard {
         Some(line.into_any_element())
     }
 
-    fn caption(words: String) -> AnyElement {
-        mark("exec-approval-caption", div().child(text(words))).into_any_element()
+    fn caption(&self, words: String) -> AnyElement {
+        mark(format!("{}-caption", self.prefix), div().child(text(words))).into_any_element()
     }
 
     fn valued(&self, field: &Field, verbs: &[String], cx: &mut Context<Self>) -> AnyElement {
@@ -350,12 +356,12 @@ impl ExecCard {
             } else {
                 line = line.children(self.note_space());
             }
-            column = column.child(mark("exec-approval-line", line));
+            column = column.child(mark(format!("{}-line", self.prefix), line));
         }
         if lines.len() > FOLD_AFTER {
             column = column.child(div().flex().child(self.fold(&field.field, open, cx)));
         }
-        let testid = SharedString::from(format!("exec-approval-field-{}", field.field));
+        let testid = SharedString::from(format!("{}-field-{}", self.prefix, field.field));
         let cell = mark(testid, column)
             .data("field", field.field.clone())
             .data("tone", worst(field).1.to_owned());
@@ -367,7 +373,7 @@ impl ExecCard {
                 div().child(icon(picture).size(13.0)),
             ));
         row(
-            Some(Self::caption(field.label.clone())),
+            Some(self.caption(field.label.clone())),
             Some(glyph.into_any_element()),
             cell.into_any_element(),
         )
@@ -381,7 +387,7 @@ impl ExecCard {
             common::ACTION_SHOW_MORE_LABEL
         };
         let (card, field) = (cx.weak_entity(), field.to_owned());
-        action_button("exec-approval-field-toggle")
+        action_button(format!("{}-field-toggle", self.prefix))
             .focus_key(format!("fold-{field}"))
             .label(t(cx, words, &[]))
             .variant(ButtonVariant::Link)
@@ -429,7 +435,7 @@ impl ExecCard {
                     Tone::Error => BadgeVariant::Error,
                     Tone::Neutral => BadgeVariant::Default,
                 };
-                badge(format!("exec-approval-field-{}", f.field))
+                badge(format!("{}-field-{}", self.prefix, f.field))
                     .variant(variant)
                     .icon(field_icon(&f.field, &f.shape, verbs, true))
                     .attr("field", f.field.clone())
@@ -451,14 +457,14 @@ impl ExecCard {
             } else {
                 row = row.children(self.note_space());
             }
-            column = column.child(mark("exec-approval-line", row));
+            column = column.child(mark(format!("{}-line", self.prefix), row));
         }
         let testid = if group == "misc" {
-            "exec-approval-options".to_owned()
+            format!("{}-options", self.prefix)
         } else {
-            format!("exec-approval-pills-{group}")
+            format!("{}-pills-{group}", self.prefix)
         };
-        let caption = Self::caption(t(cx, pill_label(group), &[]));
+        let caption = self.caption(t(cx, pill_label(group), &[]));
         row(Some(caption), None, mark(testid, column).into_any_element()).into_any_element()
     }
 
@@ -497,7 +503,7 @@ impl ExecCard {
             column = column.child(self.pills(&group, &rest[at..end], &verbs, cx));
             at = end;
         }
-        mark("exec-approval-fields", column).into_any_element()
+        mark(format!("{}-fields", self.prefix), column).into_any_element()
     }
 
     /// Each outside note on the raw line holding its flag; the rest stay apart.
@@ -537,17 +543,17 @@ impl ExecCard {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .child(mark("exec-approval-raw-line", command)),
+                    .child(mark(format!("{}-raw-line", self.prefix), command)),
             );
             if let Some(note) = on.get(&at) {
                 row = row.child(self.note(&format!("raw/{at}"), &note.text, &note.tone, cx));
             } else {
                 row = row.children(self.note_space());
             }
-            column = column.child(mark("exec-approval-line", row));
+            column = column.child(mark(format!("{}-line", self.prefix), row));
         }
         let copied = self.raw.clone();
-        let copy = action_button("exec-approval-raw-copy")
+        let copy = action_button(format!("{}-raw-copy", self.prefix))
             .icon("copy")
             .name(t(cx, common::COPY_COMMAND_LABEL, &[]))
             .variant(ButtonVariant::Toolbar)
@@ -561,14 +567,14 @@ impl ExecCard {
             .gap(px(lengths::S_3))
             .child(column)
             .child(copy);
-        mark("exec-approval-raw", row).into_any_element()
+        mark(format!("{}-raw", self.prefix), row).into_any_element()
     }
 
     fn plain(&self) -> AnyElement {
         let raw = div()
             .font_family("JetBrains Mono")
             .child(text(self.raw.clone()));
-        mark("exec-approval-raw", raw).into_any_element()
+        mark(format!("{}-raw", self.prefix), raw).into_any_element()
     }
 
     fn command(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -599,7 +605,7 @@ impl ExecCard {
             .children(fields);
         if !self.view.tokens.is_empty() {
             let card = cx.weak_entity();
-            let mut raw = disclosure("exec-approval-raw-toggle")
+            let mut raw = disclosure(format!("{}-raw-toggle", self.prefix))
                 .label(t(cx, studio::DB_MCP_APPROVAL_EXEC_RAW_LABEL, &[]))
                 .meta(true)
                 .open(self.raw_open)
