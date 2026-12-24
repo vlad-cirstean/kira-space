@@ -248,6 +248,11 @@ impl Docker {
         let engine = hub::subscribe(w::DOCKER_STATUS, cx, move |_, cx| {
             weak.update(cx, Self::feed_again).ok();
         });
+        // The watch and the feed lived in the backend that was replaced.
+        let weak = cx.weak_entity();
+        let restarted = hub::on_resync(cx, move |cx| {
+            weak.update(cx, Self::watch_again).ok();
+        });
         let mode_watch = cx.observe(mode, |this, mode, cx| {
             let on = mode.read(cx).active() == "docker";
             this.set_active(on, cx);
@@ -289,11 +294,22 @@ impl Docker {
             errors: HashMap::new(),
             failed_in: HashMap::new(),
             poll: None,
-            _subscriptions: vec![stats, changed, engine, mode_watch, own],
+            _subscriptions: vec![stats, changed, engine, restarted, mode_watch, own],
         };
         let on = mode.read(cx).active() == "docker";
         this.set_active(on, cx);
         this
+    }
+
+    fn watch_again(&mut self, cx: &mut Context<Self>) {
+        if !self.active {
+            return;
+        }
+        let args = (WindowArgs {
+            window_key: self.window_key.clone(),
+        },);
+        send(b::DOCKER_SERVICE_WATCH, args, cx);
+        self.feed_again(cx);
     }
 
     fn set_active(&mut self, on: bool, cx: &mut Context<Self>) {

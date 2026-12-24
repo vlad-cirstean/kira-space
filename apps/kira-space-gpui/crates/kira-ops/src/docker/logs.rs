@@ -87,6 +87,11 @@ impl LogsView {
                 cx.notify();
             }
         });
+        // The stream ended with its backend, and nothing says so.
+        let weak = cx.weak_entity();
+        let restarted = hub::on_resync(cx, move |cx| {
+            weak.update(cx, Self::schedule_open).ok();
+        });
         cx.on_release(Self::close).detach();
         let mut find = LogFilter::default();
         find.set(filter);
@@ -107,7 +112,7 @@ impl LogsView {
             wrap: false,
             ended: false,
             error: None,
-            _subscriptions: vec![events, typed],
+            _subscriptions: vec![events, typed, restarted],
         };
         this.schedule_open(cx);
         this

@@ -72,6 +72,21 @@ impl AgentNotifyHost {
         ];
         let handle = window.window_handle();
         let weak = cx.weak_entity();
+        // A new backend has heard of no window in view.
+        subscriptions.push({
+            let weak = weak.clone();
+            hub::on_resync(cx, move |cx| {
+                handle
+                    .update(cx, |_, window, cx| {
+                        weak.update(cx, |this: &mut Self, cx| {
+                            this.sent = None;
+                            this.changed(window, cx);
+                        })
+                        .ok();
+                    })
+                    .ok();
+            })
+        });
         subscriptions.push(hub::subscribe(AGENT_REVEAL_TASK, cx, {
             let (weak, key) = (weak.clone(), win.key.clone());
             move |push, cx| {
