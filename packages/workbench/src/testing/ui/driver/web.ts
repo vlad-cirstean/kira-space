@@ -44,8 +44,11 @@ export interface UiDriverOps {
   stalls: { reset(): void; longestMs(): number };
   /** Switches the app to the pseudo-locale. */
   pseudoLocale(): Promise<void>;
-  /** The drawn subtree of `locator`, for a driver whose app has no DOM to walk. */
-  markTree(locator: UiLocator): Promise<MarkNode>;
+  /** The drawn subtree of `locator`, or of the whole window, for a driver whose app has no DOM
+   * to walk. */
+  markTree(locator: UiLocator | null): Promise<MarkNode>;
+  /** Writes a PNG of the window; only in a look run. */
+  screenshot(path: string): Promise<void>;
   settle(page: UiPage, reason: string, ms?: number): Promise<void>;
   /** Runs `run` where the in-page mocks of this page live. `run` sees only its argument and the
    * globals there. */
