@@ -1,4 +1,5 @@
-//! Generates `tokens` from `packages/theme/src/tokens.css`. A token the app reads is a
+//! Generates the codicon table from `@vscode/codicons`, and `tokens` from
+//! `packages/theme/src/tokens.css`. A token the app reads is a
 //! constant, so a name the file lacks fails the build. A dangling `var()` fails it too.
 
 use std::collections::BTreeMap;
@@ -6,6 +7,8 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 const CSS: &str = "../../../../packages/theme/src/tokens.css";
+const ROOT_MANIFEST: &str = "../../../../package.json";
+const CODICONS: &str = "../../../../node_modules/@vscode/codicons";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed={CSS}");
@@ -56,7 +59,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     let dir = PathBuf::from(std::env::var("OUT_DIR")?);
     std::fs::write(dir.join("tokens.rs"), out)?;
+    std::fs::write(dir.join("codicons.rs"), codicons()?)?;
     Ok(())
+}
+
+/// Every codicon name of the web's font with its SVG, from the package version the repo pins.
+fn codicons() -> Result<String, Box<dyn std::error::Error>> {
+    let read = |path: &str| {
+        println!("cargo:rerun-if-changed={path}");
+        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e} (run `bun install`)"))
+    };
+    let package = read(&format!("{CODICONS}/package.json"));
+    let version = package
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("\"version\": \""))
+        .and_then(|rest| rest.split('"').next())
+        .expect("codicons package.json has a version");
+    assert!(
+        read(ROOT_MANIFEST).contains(&format!("\"@vscode/codicons\": \"{version}\"")),
+        "node_modules has @vscode/codicons {version}, not the pinned one (run `bun install`)"
+    );
+    // `.codicon-name:before { content: "\\ea77" }`: aliases share a code point, and one of them
+    // has the file.
+    let css = read(&format!("{CODICONS}/dist/codicon.css"));
+    let names: Vec<(&str, &str)> = css
+        .lines()
+        .filter_map(|line| {
+            let (name, rest) = line.strip_prefix(".codicon-")?.split_once(":before")?;
+            Some((name, rest.split('"').nth(1)?))
+        })
+        .collect();
+    let dir = std::fs::canonicalize(format!("{CODICONS}/src/icons"))?;
+    let file = |name: &str| Some(dir.join(format!("{name}.svg"))).filter(|path| path.is_file());
+    let mut drawn = BTreeMap::new();
+    for (name, code) in &names {
+        let found = file(name).or_else(|| {
+            names
+                .iter()
+                .filter(|(_, other)| other == code)
+                .find_map(|(alias, _)| file(alias))
+        });
+        if let Some(path) = found {
+            drawn.insert(*name, path);
+        }
+    }
+    let mut out = String::from("&[\n");
+    for (name, path) in drawn {
+        writeln!(out, "    ({name:?}, include_bytes!({path:?})),")?;
+    }
+    out.push_str("]\n");
+    Ok(out)
 }
 
 /// `--kira-*` declarations by name.

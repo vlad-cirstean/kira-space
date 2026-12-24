@@ -35,6 +35,14 @@ Amazon SQS and Amazon S3 are not available in Simple Icons (Amazon does not publ
 icon marks under a redistributable license there); their icons in Kira Studio are original,
 hand-drawn glyphs, not reproductions of Amazon's trademarks.
 
+## Codicons
+
+The GPUI app (`apps/kira-space-gpui/`) embeds the icon SVGs of
+[`@vscode/codicons`](https://github.com/microsoft/vscode-codicons) (npm, the version the web app
+pins), unmodified. The web app ships the same icons as that package's font. The icons are Copyright
+Microsoft Corporation, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## seti-icons / seti-ui
 
 Kira Space's file tree (`FileTree.vue`) renders per-language file icons from

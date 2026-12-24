@@ -226,7 +226,7 @@ impl RenderOnce for Toast {
             ToastKind::Error => colours::ERROR,
         };
         let glyph = if pending {
-            icon("loader").spinning(true).into_any_element()
+            icon("loading").spinning(true).into_any_element()
         } else {
             icon(match kind {
                 ToastKind::Info => "info",
