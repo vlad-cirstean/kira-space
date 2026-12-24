@@ -21,7 +21,8 @@ pub struct MoveToCollection {
     /// Whether moving there would change anything.
     pub can_move: CanMove,
     pub on_move: Move,
-    pub on_new: Rc<dyn Fn(&mut App)>,
+    /// The "new collection" row, where the tree offers one.
+    pub on_new: Option<Rc<dyn Fn(&mut App)>>,
 }
 
 pub fn move_to_collection(spec: MoveToCollection, cx: &App) -> MenuItem {
@@ -49,26 +50,28 @@ pub fn move_to_collection(spec: MoveToCollection, cx: &App) -> MenuItem {
             }))
         })
         .collect();
-    let on_new = spec.on_new;
-    let new = Entry::new(
-        "move-to-new",
-        t(cx, common::NEW_COLLECTION_LABEL, &[]),
-        "new-folder",
-    );
+    let mut items = vec![
+        MenuItem::Radio {
+            id: "move-to".into(),
+            value: spec.current.map(Into::into),
+            items: options,
+        },
+        MenuItem::Separator,
+    ];
+    if let Some(on_new) = spec.on_new {
+        let new = Entry::new(
+            "move-to-new",
+            t(cx, common::NEW_COLLECTION_LABEL, &[]),
+            "new-folder",
+        );
+        items.push(MenuItem::item(new, move |cx| on_new(cx)));
+    }
     MenuItem::Submenu {
         entry: Entry::new(
             "move-to-collection",
             t(cx, workbench::COLLECTION_MENU_MOVE_LABEL, &[]),
             "folder-library",
         ),
-        items: vec![
-            MenuItem::Radio {
-                id: "move-to".into(),
-                value: spec.current.map(Into::into),
-                items: options,
-            },
-            MenuItem::Separator,
-            MenuItem::item(new, move |cx| on_new(cx)),
-        ],
+        items,
     }
 }

@@ -19,13 +19,13 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::forms::{ToggleItem, ToggleSize, field, form_input, toggle_group};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
-use kira_ui::picker::{ComboboxLabels, PickerOption, branch_picker, picker_popover};
+use kira_ui::picker::{PickerOption, picker_popover};
 use kira_ui::tokens::lengths;
 use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
 
-use crate::dialogs::{closable, close_on_success};
+use crate::dialogs::{branch_choices, closable, close_on_success};
 use crate::ref_menu::WorktreeSeed;
 use crate::repo_settings::Closed;
 
@@ -264,15 +264,7 @@ impl WorktreeDialog {
             );
         }
         let options = Rc::new(options);
-        let say = |message| SharedString::from(t(cx, message, &[]));
-        let local = say(common::MODULE_BRANCHES_LABEL);
-        let remote = say(git::PICKER_REMOTE_BRANCHES_LABEL);
-        let search = say(common::PICKER_FIND_BRANCH_PLACEHOLDER);
-        let empty = say(common::PICKER_NO_BRANCHES_EMPTY);
-        let labels = ComboboxLabels::new(
-            say(common::ACTION_SHOW_MORE_LABEL),
-            say(common::PICKER_CURRENT_LABEL),
-        );
+        let picker = branch_choices(options, cx);
         let use_value = custom.then(|| {
             let said = t(
                 cx,
@@ -304,16 +296,8 @@ impl WorktreeDialog {
                 )
             };
             let selected = picked.clone();
-            let mut body = branch_picker(
-                testid,
-                options.clone(),
-                local.clone(),
-                remote.clone(),
-                labels.clone(),
-            )
-            .placeholder(search.clone())
-            .empty(empty.clone())
-            .on_select(move |value, window, cx| selected(value, window, cx));
+            let mut body =
+                picker(testid).on_select(move |value, window, cx| selected(value, window, cx));
             if let Some(label) = use_value.clone() {
                 body = body.custom(
                     label,

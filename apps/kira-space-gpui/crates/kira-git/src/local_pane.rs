@@ -3,13 +3,12 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays;
 use kira_git_state::host::CommitFile;
 use kira_git_state::session::GitSession;
 use kira_git_state::store::DecorationRef;
@@ -25,7 +24,7 @@ use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
 use crate::list::{lane_colors, row_metrics};
-use crate::pane::{FilePane, PaneEvent, PaneFiles, copy_path_item, pane_head};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
 use crate::view::RepoGraphView;
 
 /// The head row is nearly always on the first page; unloaded, the strip draws no node.
@@ -139,6 +138,10 @@ impl LocalPane {
 }
 
 impl FilePane for LocalPane {
+    fn files(&self) -> &PaneFiles {
+        &self.pane
+    }
+
     fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
         let Some(path) = self.pane.path(file, cx) else {
             return;
@@ -169,20 +172,6 @@ impl FilePane for LocalPane {
             .ok();
         })
         .detach();
-    }
-
-    fn file_menu(
-        &mut self,
-        file: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(path) = self.pane.path(file, cx) else {
-            return;
-        };
-        let copy = copy_path_item(path, cx);
-        overlays::open_menu(window, at, vec![copy], cx);
     }
 }
 

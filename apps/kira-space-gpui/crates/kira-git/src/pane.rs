@@ -8,6 +8,7 @@ use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::overlays;
 use kira_git_state::host::Host;
 use kira_git_state::session::GitSession;
 use kira_git_state::view_state::FileListMode;
@@ -66,7 +67,7 @@ impl PaneFiles {
 }
 
 /// The menu row that copies `path` and has the pane say so.
-pub(crate) fn copy_path_item<V: EventEmitter<PaneEvent> + 'static>(
+fn copy_path_item<V: EventEmitter<PaneEvent> + 'static>(
     path: String,
     cx: &mut Context<V>,
 ) -> MenuItem {
@@ -99,13 +100,27 @@ pub(crate) fn pane_head() -> Div {
 pub(crate) trait FilePane: EventEmitter<PaneEvent> + Sized + 'static {
     fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>);
 
+    fn files(&self) -> &PaneFiles;
+
+    /// A row offered above "Copy path".
+    fn file_row(&self, _path: &str, _cx: &mut Context<Self>) -> Option<MenuItem> {
+        None
+    }
+
     fn file_menu(
         &mut self,
         file: usize,
         at: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    );
+    ) {
+        let Some(path) = self.files().path(file, cx) else {
+            return;
+        };
+        let mut items: Vec<MenuItem> = self.file_row(&path, cx).into_iter().collect();
+        items.push(copy_path_item(path, cx));
+        overlays::open_menu(window, at, items, cx);
+    }
 
     /// Only a commit has parents to list its files against.
     fn set_parent(&mut self, _at: usize, _cx: &mut Context<Self>) {}
