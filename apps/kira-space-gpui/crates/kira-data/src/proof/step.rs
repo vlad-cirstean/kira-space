@@ -12,6 +12,7 @@ use gpui::{
     Window, div, img, point, px,
 };
 use kira_core::layout::LayoutStore;
+use kira_core::timer::Debounce;
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_grid::{GridEvent, GridMarks, GridView, Selection};
@@ -61,6 +62,7 @@ pub(super) struct StepView {
     step: Option<Result<StepDetail, String>>,
     states: Entity<ViewStates>,
     saver: Saver,
+    persist: Debounce<StepView>,
     layout: Entity<LayoutStore>,
     editor: Option<Entity<Editor>>,
     body: Option<Body>,
@@ -143,6 +145,7 @@ impl StepView {
             key,
             step: None,
             saver: Saver::new(session, rev, ordinal, states.clone()),
+            persist: Debounce::new(saved::PERSIST_AFTER),
             states,
             layout,
             editor: None,
@@ -332,8 +335,7 @@ impl StepView {
         };
         let now = self.view_state(kept, cx);
         if self.saver.take(now, cx) {
-            self.saver
-                .write_later(|this: &mut Self| &mut this.saver, cx);
+            self.persist.call(cx, |this, cx| this.saver.write(cx));
         }
     }
 

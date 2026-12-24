@@ -3,7 +3,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::time::Duration;
 
-use gpui::{AppContext as _, Context, Entity, Task};
+use gpui::{AppContext as _, Entity};
 use kira_grid::{Pos, Selection};
 use kira_query::client;
 use kira_wire::bridge::{
@@ -12,7 +12,7 @@ use kira_wire::bridge::{
 use kira_wire::proof::{self, ViewState};
 
 /// Quiet time before a changed view is written.
-const PERSIST_AFTER: Duration = Duration::from_millis(300);
+pub(super) const PERSIST_AFTER: Duration = Duration::from_millis(300);
 
 /// The saved views of one revision, kept so that a tab switched back to restores without a read.
 pub(super) struct ViewStates {
@@ -54,7 +54,7 @@ impl ViewStates {
     }
 }
 
-/// Writes one step's view to the backend once it rests, and at the latest when the step closes.
+/// One step's view: what it is now, and what the backend has.
 pub(super) struct Saver {
     session: String,
     rev: i64,
@@ -62,7 +62,6 @@ pub(super) struct Saver {
     states: Entity<ViewStates>,
     latest: Option<ViewState>,
     written: Option<ViewState>,
-    waiting: Option<Task<()>>,
 }
 
 impl Saver {
@@ -74,7 +73,6 @@ impl Saver {
             states,
             latest: None,
             written: None,
-            waiting: None,
         }
     }
 
@@ -101,17 +99,6 @@ impl Saver {
             }
         });
         true
-    }
-
-    pub(super) fn write_later<V: 'static>(
-        &mut self,
-        saver: fn(&mut V) -> &mut Saver,
-        cx: &mut Context<V>,
-    ) {
-        self.waiting = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(PERSIST_AFTER).await;
-            this.update(cx, |this, cx| saver(this).write(cx)).ok();
-        }));
     }
 
     pub(super) fn write(&mut self, cx: &mut gpui::App) {
