@@ -12,6 +12,7 @@ mod edit;
 mod finder;
 mod flow;
 mod fold;
+mod jump;
 mod later;
 mod menu;
 mod model;
@@ -35,6 +36,7 @@ use crate::ops::Ops;
 use gpui::{App, AppContext as _, Entity, Pixels, Point};
 use kira_ui::forms::InlineEdit;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
@@ -134,6 +136,7 @@ pub(crate) struct PlanView {
     scroll: ScrollHandle,
     refresh: AsyncAction,
     drag: PlanDrag,
+    jump: jump::Jump,
     /// The open agent dialog, and how many were opened before it.
     asking: Option<Box<ask::Asking>>,
     asked: u64,
@@ -197,6 +200,7 @@ impl PlanView {
             show_history: false,
             scroll: ScrollHandle::new(),
             drag: PlanDrag::default(),
+            jump: jump::Jump::default(),
             confirm: Confirm::default(),
             ops: Ops::default(),
             renaming: None,
@@ -330,6 +334,7 @@ impl PlanView {
                 .map_or(&[], |r| r.repos.as_slice()),
             show_all: self.show_all,
             show_history: self.show_history,
+            history_reach: self.jump.reach,
         };
         Some(PlanModel::build(&inputs, cx))
     }
@@ -392,8 +397,11 @@ impl PlanView {
                 .tooltip(tooltip_card(history_tip))
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| {
-                        this.show_history = !this.show_history;
-                        cx.notify();
+                        if this.show_history {
+                            this.hide_history(cx);
+                        } else {
+                            this.open_history(cx);
+                        }
                     });
                 })
         };
@@ -587,22 +595,7 @@ impl PlanView {
         slot: Option<&DropTarget>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let head = mark(
-            "ade-band-head",
-            div()
-                .flex()
-                .flex_row()
-                .gap_2()
-                .px_2()
-                .py_1()
-                .text_color(if band.today {
-                    colours::ACCENT.hsla()
-                } else {
-                    colours::FG_MUTED.hsla()
-                })
-                .child(self.band_label(band, cx))
-                .child(text(band.hours.clone())),
-        );
+        let head = self.band_head(band, cx);
         let spans: Vec<_> = band
             .spans
             .iter()
@@ -628,14 +621,17 @@ impl PlanView {
             .collect();
         let cards = self.band_cards(band, slot, cx);
         let body = div()
+            .relative()
             .flex()
             .flex_col()
             .gap_1()
             .pb_2()
+            .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
             .children(history)
-            .children(spans)
-            .child(cards);
+            .children(self.band_warnings(band, cx))
+            .child(cards)
+            .children(spans);
         let key = if band.key == LATER {
             LATER.to_string()
         } else {
@@ -656,6 +652,8 @@ impl Render for PlanView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.ensure_rename_field(window, cx);
         self.ensure_capture(window, cx);
+        self.ensure_date_field(window, cx);
+        self.auto_scroll(window, cx);
         if let Some(task_id) = self.pending_estimate.take() {
             self.open_estimate(task_id, None, window, cx);
         }
@@ -681,20 +679,23 @@ impl Render for PlanView {
             (Some(model), _) => {
                 let slot = self.drop_slot(model, cx);
                 let bands = self.bands(model, slot.as_ref(), cx);
-                content.child(self.toolbar(model, cx)).child(
-                    div()
-                        .id("ade-plan-scroll")
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .track_scroll(&self.scroll)
-                        .flex()
-                        .flex_col()
-                        .px_2()
-                        .children(self.plan_error(cx))
-                        .child(bands)
-                        .child(self.footer(model, cx)),
-                )
+                content
+                    .child(self.toolbar(model, cx))
+                    .children(self.history_bar(cx))
+                    .child(
+                        div()
+                            .id("ade-plan-scroll")
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll)
+                            .flex()
+                            .flex_col()
+                            .px_3()
+                            .children(self.plan_error(cx))
+                            .child(bands)
+                            .child(self.footer(model, cx)),
+                    )
             }
             (None, Some(error)) => content.child(mark(
                 "ade-plan-error",

@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div};
+use kira_ade_state::board::calendar::iso_to_offset;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, action_button};
@@ -70,6 +71,21 @@ impl PlanView {
         cx.notify();
     }
 
+    /// Opens history on the day the task left the Plan.
+    fn reveal_archived(&mut self, task_id: &str, cx: &mut Context<Self>) {
+        self.show_history = true;
+        let day = self
+            .archived(cx)
+            .into_iter()
+            .find(|entry| entry.task_id == task_id)
+            .map(|entry| entry.archived_at)
+            .zip(self.model(cx))
+            .map(|(at, model)| iso_to_offset(&model.today, &local_day(at, cx)));
+        if let Some(day) = day {
+            self.reveal_day(day, cx);
+        }
+    }
+
     fn close_finder(&mut self, cx: &mut Context<Self>) {
         if self.finder.take().is_some() {
             cx.notify();
@@ -107,7 +123,7 @@ impl PlanView {
             .on_select(move |task_id, _, cx| {
                 view.update(cx, |this, cx| {
                     this.selected = Some(task_id.to_string());
-                    this.show_history = true;
+                    this.reveal_archived(&task_id, cx);
                     this.close_finder(cx);
                 });
             })

@@ -1,19 +1,23 @@
-//! A day's context menu, and the question that moves its tasks when it is taken off.
+//! A day band's bar, head and warnings, its context menu, and the question that moves its tasks
+//! when it is taken off.
 
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _,
-    Pixels, Point, Window, div,
+    AnyElement, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement as _, Pixels, Point, Styled as _, Window, div, px,
 };
-use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, day_menu};
+use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, LATER, day_menu};
 use kira_ade_state::board::drop::shift_args;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::space;
+use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::SetPlanArgs;
 use kira_wire::bridge;
@@ -33,12 +37,137 @@ struct Day {
     starts: Vec<String>,
 }
 
+/// `--color-today` and `--color-day-bar` of the ADE tones.
+fn rule_colour(today: bool) -> Hsla {
+    let share = if today { 0.35 } else { 0.18 };
+    colours::BORDER
+        .hsla()
+        .blend(colours::FG.hsla().opacity(share))
+}
+
+/// The bar beside a day, wider on today.
+pub(super) fn day_bar(today: bool) -> impl IntoElement {
+    let body = div()
+        .absolute()
+        .left(px(-10.))
+        .top_1()
+        .bottom_1()
+        .w(px(if today { 3. } else { 2. }))
+        .rounded_full()
+        .bg(rule_colour(today));
+    mark("ade-day-bar", body)
+}
+
 impl PlanView {
-    pub(super) fn band_label(
+    pub(super) fn band_head(
         &self,
         band: &BandModel,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let greyed = band.weekend || band.day_off;
+        let empty = band.cards.is_empty() && band.spans.is_empty() && band.history.is_empty();
+        let label = if band.today {
+            colours::FG
+        } else if greyed {
+            colours::FG_SUBTLE
+        } else if band.overdue.is_some() {
+            colours::STATUS_AMBER
+        } else if empty || band.past {
+            colours::FG_SUBTLE
+        } else {
+            colours::FG
+        };
+        let sub = if band.day_off {
+            t(cx, common::OFF_STATUS, &[])
+        } else {
+            band.hours.clone()
+        };
+        let sub_colour = if greyed {
+            colours::FG_SUBTLE
+        } else if band.over_limit {
+            colours::STATUS_RED
+        } else {
+            colours::FG_MUTED
+        };
+        let rule = if band.today {
+            rule_colour(true)
+        } else if band.monday || band.key == LATER {
+            colours::BORDER.hsla()
+        } else {
+            colours::BORDER.hsla().opacity(0.5)
+        };
+        let body = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .px_1()
+            .py_1()
+            .child(
+                div()
+                    .whitespace_nowrap()
+                    .text_color(label.hsla())
+                    .when(band.day_off, |el| el.line_through())
+                    .child(self.band_label(band, cx)),
+            )
+            .when(!sub.is_empty(), |el| {
+                el.child(div().text_color(sub_colour.hsla()).child(text(sub.clone())))
+            })
+            .child(div().h_px().flex_1().bg(rule));
+        mark("ade-band-head", body)
+    }
+
+    /// The overdue and over-limit lines of a day, each with the move that clears it.
+    pub(super) fn band_warnings(
+        &self,
+        band: &BandModel,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let line = |colour: Hsla, note: &str| {
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .text_color(colour)
+                .child(text(note.to_string()))
+        };
+        let mut lines = Vec::new();
+        if let Some((ids, note)) = &band.overdue {
+            let (view, ids) = (cx.entity(), ids.clone());
+            let button = action_button("ade-band-rollover")
+                .label(t(cx, space::ADE_BOARD_TASK_MENU_MOVE_TODAY_LABEL, &[]))
+                .variant(ButtonVariant::Dialog)
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| this.shift_tasks(&ids, None, cx));
+                });
+            let body = line(colours::STATUS_AMBER.hsla(), note).child(button);
+            lines.push(body.into_any_element());
+        }
+        if let Some(over) = &band.overflow {
+            let (view, ids, to) = (cx.entity(), over.ids.clone(), over.to);
+            let button = action_button("ade-band-overflow-move")
+                .label(over.label.clone())
+                .variant(ButtonVariant::DialogDanger)
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| this.shift_tasks(&ids, Some(to), cx));
+                });
+            let body = line(colours::STATUS_RED.hsla(), &over.note).child(button);
+            lines.push(body.into_any_element());
+        }
+        lines
+    }
+
+    /// Moves tasks to a day, today's first working one when none is given.
+    fn shift_tasks(&mut self, ids: &[String], to: Option<i64>, cx: &mut Context<Self>) {
+        let Some(model) = self.model(cx) else { return };
+        let to = to.unwrap_or_else(|| {
+            Calendar::new(&model.today, &SettingsStore::get(cx).ade).first_work(0)
+        });
+        self.write_plan(shift_args(&model.plan, &model.today, ids, to), cx);
+    }
+
+    fn band_label(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let day = Day {
             key: band.key,
             label: band.label.clone(),

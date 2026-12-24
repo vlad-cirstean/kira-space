@@ -71,8 +71,21 @@ pub(super) struct HistoryLine {
     pub(super) meta: String,
 }
 
+/// Tasks past the day's limit, and the move that clears them.
+pub(super) struct Overflow {
+    pub(super) ids: Vec<String>,
+    pub(super) note: String,
+    pub(super) label: String,
+    pub(super) to: i64,
+}
+
 pub(super) struct BandModel {
     pub(super) key: i64,
+    pub(super) monday: bool,
+    /// Tasks planned here and not done, with the line saying how many.
+    pub(super) overdue: Option<(Vec<String>, String)>,
+    pub(super) overflow: Option<Overflow>,
+    pub(super) over_limit: bool,
     pub(super) label: String,
     pub(super) hours: String,
     pub(super) today: bool,
@@ -114,6 +127,8 @@ pub(super) struct Inputs<'a> {
     pub(super) repos: &'a [Repo],
     pub(super) show_all: bool,
     pub(super) show_history: bool,
+    /// Days of history loaded past the setting, for a jump to an older day.
+    pub(super) history_reach: Option<i64>,
     /// The `{agent}` and `{product}` of a message.
     pub(super) names: &'a [(&'static str, Arg)],
 }
@@ -370,6 +385,40 @@ impl Cards<'_> {
         meta
     }
 
+    fn overflow(&self, band: &Band, cx: &App) -> Overflow {
+        let limit = SettingsStore::get(cx).ade.workday_hours;
+        let note = t(
+            cx,
+            space::ADE_PLAN_VIEW_OVERFLOW_STATUS,
+            &[
+                ("hours", Arg::Text(band.overflow_hours.to_string())),
+                ("limit", Arg::Text(limit.to_string())),
+            ],
+        );
+        let day = (
+            "day",
+            Arg::Text(day_label(&self.timeline.calendar, band.overflow_to, cx)),
+        );
+        let label = match band.overflow.as_slice() {
+            [only] => t(
+                cx,
+                space::ADE_PLAN_VIEW_OVERFLOW_ONE_LABEL,
+                &[day, ("title", Arg::Text(self.title(only, cx)))],
+            ),
+            many => t(
+                cx,
+                space::ADE_PLAN_VIEW_OVERFLOW_MANY_LABEL,
+                &[day, ("count", count(many.len()))],
+            ),
+        };
+        Overflow {
+            ids: band.overflow.clone(),
+            note,
+            label,
+            to: band.overflow_to,
+        }
+    }
+
     fn band(&self, band: &Band, cx: &App) -> BandModel {
         let calendar = &self.timeline.calendar;
         let mut label = if band.key == LATER {
@@ -380,8 +429,19 @@ impl Cards<'_> {
         if band.month_label {
             label = format!("{label} {}", month_name(calendar.date(band.key).month, cx));
         }
+        let overdue = (!band.overdue.is_empty()).then(|| {
+            let args = [("count", count(band.overdue.len()))];
+            let note = t(cx, space::ADE_PLAN_VIEW_OVERDUE_STATUS, &args);
+            (band.overdue.clone(), note)
+        });
+        let greyed = band.weekend || band.day_off;
+        let overflow = (!band.overflow.is_empty() && !greyed).then(|| self.overflow(band, cx));
         BandModel {
             key: band.key,
+            monday: band.monday,
+            overdue,
+            overflow,
+            over_limit: band.overflow_hours > 0.0 && band.key != LATER,
             label,
             hours: hours_text(band.hours, cx),
             today: band.today,
@@ -449,7 +509,10 @@ impl PlanModel {
     }
 
     pub(super) fn build(inputs: &Inputs, cx: &App) -> Self {
-        let settings = SettingsStore::get(cx).ade;
+        let mut settings = SettingsStore::get(cx).ade;
+        if let Some(reach) = inputs.history_reach {
+            settings.history_days = reach;
+        }
         let today = local_day(Clock::now(cx).as_millisecond(), cx);
         // A date that does not parse would put every task decades out.
         debug_assert!(iso_to_days(&today) > 0);

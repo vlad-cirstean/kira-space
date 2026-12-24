@@ -22,6 +22,10 @@ use kira_wire::bridge;
 use super::PlanView;
 use super::model::{BandModel, PlanModel};
 
+/// How near an edge a drag scrolls, and by how much a frame.
+const EDGE: f32 = 56.;
+const STEP: f32 = 14.;
+
 /// The card being dragged; it draws itself under the pointer.
 #[derive(Clone)]
 pub(super) struct Dragged {
@@ -129,6 +133,38 @@ impl PlanView {
         }
     }
 
+    /// Scrolls while a dragged card rests near the top or bottom edge, frame by frame.
+    pub(super) fn auto_scroll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.drag.active(cx) {
+            return;
+        }
+        let pointer = window.mouse_position();
+        let bounds = self.scroll.bounds();
+        if !bounds.contains(&pointer) {
+            return;
+        }
+        let step = if pointer.y < bounds.top() + px(EDGE) {
+            px(STEP)
+        } else if pointer.y > bounds.bottom() - px(EDGE) {
+            px(-STEP)
+        } else {
+            return;
+        };
+        let mut offset = self.scroll.offset();
+        let next = (offset.y + step).clamp(-self.scroll.max_offset().y, px(0.));
+        if next == offset.y {
+            return;
+        }
+        offset.y = next;
+        self.scroll.set_offset(offset);
+        // The cards moved under a still pointer.
+        let slots = self.drag.geometry.borrow().slots();
+        if let Some((dragged, target)) = &mut self.drag.held {
+            *target = resolve_slot(&slots, pointer.y.into(), dragged);
+        }
+        window.request_animation_frame();
+    }
+
     pub(super) fn drop_task(&mut self, dragged: &Dragged, cx: &mut Context<Self>) {
         let Some((_, target)) = self.drag.held.take() else {
             return;
@@ -142,7 +178,7 @@ impl PlanView {
         cx.notify();
     }
 
-    fn write_plan(&mut self, args: SetPlanArgs, cx: &mut Context<Self>) {
+    pub(super) fn write_plan(&mut self, args: SetPlanArgs, cx: &mut Context<Self>) {
         let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
         self.drag.write.run(
             cx,
@@ -186,6 +222,7 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let geometry = self.drag.geometry.clone();
+        let jump = self.jump_hook();
         let keys: Vec<i64> = model.bands.iter().map(|b| b.key).collect();
         let bands: Vec<_> = model
             .bands
@@ -195,8 +232,10 @@ impl PlanView {
         div()
             .flex()
             .flex_col()
-            .on_children_prepainted(move |bounds, _, _| {
-                geometry.borrow_mut().bands = keys.iter().copied().zip(bounds).collect();
+            .on_children_prepainted(move |bounds, _, cx| {
+                let placed: Vec<_> = keys.iter().copied().zip(bounds).collect();
+                jump.apply(&placed, cx);
+                geometry.borrow_mut().bands = placed;
             })
             .children(bands)
     }
