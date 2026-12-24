@@ -20,10 +20,7 @@ impl PlanView {
         let task_id = card.task_id.clone();
         sessions_button("ade-card-sessions", &card.task_id, card.sessions, false, cx)
             .on_press(move |_, cx| {
-                view.update(cx, |this, cx| {
-                    this.selected = Some(task_id.clone());
-                    cx.notify();
-                });
+                view.update(cx, |this, cx| this.open_sessions(&task_id, cx));
             })
             .into_any_element()
     }
