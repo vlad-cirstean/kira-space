@@ -13,7 +13,7 @@ use gpui::{
 use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
 use gpui_component::input::{
-    EditorState, Enter, IndentInline, InputEvent, PopoverPart, RangeDecoration,
+    EditorState, Enter, Escape, IndentInline, InputEvent, PopoverPart, RangeDecoration,
     RangeDecorationCollection, RangeDecorationStyle, Redo, RopeExt as _, ShowCompletions,
     set_popover_decorator,
 };
@@ -636,6 +636,15 @@ impl Editor {
         }
     }
 
+    /// Enter is a newline with the list open: the list closes first, as only Tab accepts.
+    fn close_completion(&mut self, _: &Enter, window: &mut Window, cx: &mut Context<Self>) {
+        self.state.update(cx, |state, cx| {
+            if state.completion_menu_state().open {
+                state.route_overlay_action(Box::new(Escape), window, cx);
+            }
+        });
+    }
+
     /// Selects the word at the caret, then each next occurrence of the selection.
     fn add_next(&mut self, _: &AddNextOccurrence, _: &mut Window, cx: &mut Context<Self>) {
         self.state.update(cx, |state, cx| {
@@ -719,6 +728,7 @@ impl Render for Editor {
             .on_action(cx.listener(Self::move_down))
             .on_action(cx.listener(Self::add_next))
             .capture_action(cx.listener(Self::accept_completion))
+            .capture_action(cx.listener(Self::close_completion))
             .capture_key_down(cx.listener(Self::wrap_selection))
             .capture_key_down(cx.listener(Self::escape))
             .child(editor);
