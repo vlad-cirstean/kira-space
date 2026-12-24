@@ -15249,9 +15249,9 @@
         "label": "System monospace font"
       },
       "unavailable": {
-        "error": "Font not installed. Text falls back to the browser’s default.",
+        "error": "Font not installed. Text falls back to the default font.",
         "fallback": {
-          "error": "Font not installed. Text falls back to the browser’s {fallback} default."
+          "error": "Font not installed. Text falls back to the default {fallback} font."
         }
       }
     },
