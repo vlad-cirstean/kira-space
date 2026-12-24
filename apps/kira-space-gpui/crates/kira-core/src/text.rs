@@ -23,6 +23,14 @@ pub(crate) fn install(locale: Locale, cx: &mut App) {
     cx.set_global(Text(translator));
 }
 
+/// Wraps every message in `⟦ ⟧`, so a spec sees text that bypassed the catalog.
+pub fn set_pseudo(locale: Locale, cx: &mut App) {
+    let mut translator = Translator::new(locale).pseudo(true);
+    translator.set_defaults(cx.default_global::<Defaults>().0.clone());
+    cx.set_global(Text(translator));
+    cx.refresh_windows();
+}
+
 /// The items of a toggle group: each value with its translated label.
 pub fn toggle_items(values: &[(&'static str, Message)], cx: &App) -> Vec<ToggleItem> {
     values
