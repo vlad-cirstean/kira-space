@@ -412,11 +412,12 @@ impl BranchTip {
                     .label(self.status.clone()),
             )
             .when(!self.status_note.is_empty(), |el| {
-                el.child(
+                el.child(mark(
+                    "ade-branch-tip-status-note",
                     div()
                         .text_color(muted)
                         .child(text(self.status_note.clone())),
-                )
+                ))
             });
         let mut list = div().flex().flex_col().gap_0p5().child(line(
             t(cx, common::FIELD_STATUS_LABEL, &[]),

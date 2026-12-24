@@ -404,7 +404,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           class="absolute -top-1 right-0.5 box-border h-4.5 w-2 rounded-bl-kira-sm border-b-2 border-l-2 border-border"
         />
       </span>
-      <div :class="BRANCH_GRID">
+      <div :class="BRANCH_GRID" data-testid="ade-branch-grid">
         <ColourChip
           :hue="repoHue"
           class="max-w-full justify-self-start"

@@ -832,8 +832,10 @@ pub(super) fn draw(
             .flex_col()
             .pr_2()
             .pl(px(8. + 12. * row.depth as f32))
-            .child(main)
-            .children(second),
+            .child(mark(
+                "ade-branch-grid",
+                div().flex().flex_col().child(main).children(second),
+            )),
     )
     .data("branch-id", row.id.clone())
     .data("depth", row.depth.to_string())
