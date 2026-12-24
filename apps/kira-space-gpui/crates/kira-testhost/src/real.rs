@@ -56,11 +56,21 @@ pub(crate) fn run(backend: PathBuf) -> ExitCode {
     };
     let code = desktop.exit_code();
     let backend = desktop.backend();
+    let exit = code.clone();
     desktop.application().run(move |cx| {
         desktop.boot(cx);
+        // After the app's own quit handler, which wrote what waited and ended the backend: the
+        // leak detector of the test features would panic on the stores still alive.
+        cx.on_app_quit(move |_| end(exit.load(Ordering::SeqCst)))
+            .detach();
         serve(Driver::new(x, backend), cx);
     });
     ExitCode::from(code.load(Ordering::SeqCst))
+}
+
+/// A future only by its type: the process ends here.
+fn end(code: u8) -> std::future::Ready<()> {
+    std::process::exit(code.into())
 }
 
 fn serve(mut driver: Driver, cx: &mut App) {
