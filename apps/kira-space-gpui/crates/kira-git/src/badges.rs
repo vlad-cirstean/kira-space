@@ -2,16 +2,17 @@
 
 use crate::list::RowMetrics;
 use gpui::{
-    AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
+    AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
+    prelude::FluentBuilder as _, px,
 };
 use kira_core::text::t;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::controls::BadgeVariant;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::Colour;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 use kira_wire::gitrpc::ChangeRequestRecord;
 
 /// Badges past this many fold into a `+N`.
@@ -21,7 +22,7 @@ const MAX_LABEL: f32 = 190.0;
 
 struct Spec {
     icon: &'static str,
-    tone: &'static str,
+    variant: BadgeVariant,
     text: SharedString,
     current: bool,
     testid: &'static str,
@@ -29,9 +30,9 @@ struct Spec {
 }
 
 fn spec(decoration: &DecorationRef) -> Spec {
-    let plain = |icon, tone, text: String, testid| Spec {
+    let plain = |icon, variant, text: String, testid| Spec {
         icon,
-        tone,
+        variant,
         text: text.into(),
         current: false,
         testid,
@@ -41,34 +42,34 @@ fn spec(decoration: &DecorationRef) -> Spec {
         DecorationRef::Branch { name, is_head } => Spec {
             current: *is_head,
             ref_kind: "branch",
-            ..plain("git-branch", "ok", name.clone(), "badge")
+            ..plain("git-branch", BadgeVariant::Ok, name.clone(), "badge")
         },
         DecorationRef::RemoteBranch { name } => Spec {
             ref_kind: "remoteBranch",
-            ..plain("cloud", "info", name.clone(), "badge")
+            ..plain("cloud", BadgeVariant::Info, name.clone(), "badge")
         },
-        DecorationRef::Tag { name } => plain("tag", "default", name.clone(), "badge-tag"),
+        DecorationRef::Tag { name } => {
+            plain("tag", BadgeVariant::Default, name.clone(), "badge-tag")
+        }
         DecorationRef::Stash { index } => Spec {
             ref_kind: "stash",
-            ..plain("archive", "default", format!("stash@{{{index}}}"), "badge")
+            ..plain(
+                "archive",
+                BadgeVariant::Default,
+                format!("stash@{{{index}}}"),
+                "badge",
+            )
         },
         DecorationRef::Head => Spec {
             current: true,
-            ..plain("git-branch", "warn", "HEAD".to_owned(), "badge")
+            ..plain("git-branch", BadgeVariant::Warn, "HEAD".to_owned(), "badge")
         },
     }
 }
 
-fn tone_colour(tone: &str) -> Colour {
-    match tone {
-        "ok" => colours::OK,
-        "info" => colours::INFO,
-        "warn" => colours::WARN_TEXT,
-        _ => colours::FG_MUTED,
-    }
-}
-
-fn pill(colour: gpui::Hsla) -> gpui::Div {
+/// A studio badge tone at the graph's row height; only the current branch is outlined.
+fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
+    let (fill, colour) = variant.colours();
     div()
         .flex()
         .items_center()
@@ -77,13 +78,17 @@ fn pill(colour: gpui::Hsla) -> gpui::Div {
         .px(px(lengths::S_2))
         .rounded(px(lengths::RADIUS_SM))
         .border_1()
-        .border_color(colour)
+        .border_color(if outlined {
+            colour
+        } else {
+            gpui::transparent_black()
+        })
+        .when_some(fill, |el, fill| el.bg(fill))
         .text_color(colour)
 }
 
 fn badge(spec: Spec, cx: &App) -> AnyElement {
-    let colour = tone_colour(spec.tone).hsla();
-    let mut body = pill(colour)
+    let mut body = pill(spec.variant, spec.current)
         .child(mark("badge-icon", div().child(icon(spec.icon))).data("icon", spec.icon))
         .child(
             div()
@@ -115,12 +120,12 @@ fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<An
     let best = requests
         .iter()
         .min_by_key(|r| (precedence(&r.state), -r.updated_at, r.number))?;
-    let (state, tone) = match best.state.as_str() {
-        "open" => (t(cx, common::ACTION_OPEN_LABEL, &[]), "info"),
-        "draft" => (t(cx, common::DRAFT_STATUS, &[]), "default"),
-        "merged" => (t(cx, common::MERGED_STATUS, &[]), "ok"),
-        "closed" => (t(cx, common::CLOSED_STATUS, &[]), "default"),
-        other => (other.to_owned(), "default"),
+    let (state, variant) = match best.state.as_str() {
+        "open" => (t(cx, common::ACTION_OPEN_LABEL, &[]), BadgeVariant::Info),
+        "draft" => (t(cx, common::DRAFT_STATUS, &[]), BadgeVariant::Default),
+        "merged" => (t(cx, common::MERGED_STATUS, &[]), BadgeVariant::Ok),
+        "closed" => (t(cx, common::CLOSED_STATUS, &[]), BadgeVariant::Default),
+        other => (other.to_owned(), BadgeVariant::Default),
     };
     let mut tip = format!("{}\n{state}", best.title);
     if requests.len() > 1 {
@@ -132,7 +137,7 @@ fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<An
         );
         tip = format!("{tip}\n{more}");
     }
-    let body = pill(tone_colour(tone).hsla()).child(text(format!("#{}", best.number)));
+    let body = pill(variant, false).child(text(format!("#{}", best.number)));
     Some(
         mark("badge-change-request", body)
             .data("kira-tip", tip)
@@ -168,7 +173,7 @@ pub(crate) fn ref_badges(
             .map(|d| spec(d).text.to_string())
             .collect();
         let more = format!("+{}", decorations.len() - MAX_VISIBLE);
-        let overflow = pill(colours::FG_MUTED.hsla()).child(text(more));
+        let overflow = pill(BadgeVariant::Default, false).child(text(more));
         line = line.child(mark("badge", overflow).data("kira-tip", names.join(", ")));
     }
     line = line.children(change_request_badge(requests, cx));

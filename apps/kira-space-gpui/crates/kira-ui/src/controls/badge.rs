@@ -43,7 +43,9 @@ impl BadgeVariant {
         }
     }
 
-    fn colours(self) -> (Option<Hsla>, Hsla) {
+    /// The fill and text colour, for a pill that lays itself out.
+    #[must_use]
+    pub fn colours(self) -> (Option<Hsla>, Hsla) {
         let toned = |c: Colour| (Some(tint(c, TINT)), c.hsla());
         match self {
             Self::Default => (Some(colours::BG_INPUT.hsla()), colours::FG_MUTED.hsla()),
