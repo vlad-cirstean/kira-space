@@ -146,6 +146,8 @@ pub struct TerminalView {
     readonly: bool,
     metrics: Option<Metrics>,
     grid: (usize, usize),
+    /// The size a waiting resize leads to.
+    fitting: Option<(usize, usize)>,
     /// Window position of the first cell, from the last layout.
     origin: Point<Pixels>,
     height: Pixels,
@@ -183,6 +185,7 @@ impl TerminalView {
                 readonly: false,
                 metrics: None,
                 grid: (0, 0),
+                fitting: None,
                 origin: Point::default(),
                 height: px(0.),
                 resize: Debounce::new(RESIZE_DELAY),
@@ -267,8 +270,14 @@ impl TerminalView {
             let view = cx.entity();
             // Starting a process changes entities, which a paint pass must not.
             cx.defer(move |cx| view.update(cx, |this, cx| this.attach(cx)));
-        } else if grid != self.grid {
+        } else if grid == self.grid {
+            self.fitting = None;
+            self.resize.cancel();
+        } else if self.fitting != Some(grid) {
+            // Only a new size restarts the wait: output redraws more often than the delay.
+            self.fitting = Some(grid);
             self.resize.call(cx, move |this, cx| {
+                this.fitting = None;
                 this.grid = grid;
                 this.fit(cx);
             });
