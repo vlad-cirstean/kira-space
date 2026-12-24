@@ -179,14 +179,7 @@ impl CommitPane {
         let open = host.open_all_changes(&sha, Some(parent), cx);
         let task = cx.spawn(async move |_, cx| {
             let outcome = open.await;
-            Some(cx.update(|cx| match outcome {
-                Ok(count) => t(
-                    cx,
-                    git::DETAIL_OPEN_ALL_ANNOUNCE,
-                    &[("count", Arg::Count(count as i64))],
-                ),
-                Err(error) => t(cx, git::DETAIL_OPEN_ALL_ERROR, &[("error", error.into())]),
-            }))
+            Some(cx.update(|cx| opened_all(outcome, cx)))
         });
         self.announce_after(task, cx);
     }
@@ -615,6 +608,18 @@ pub(crate) fn opened(path: &str, error: Option<String>, cx: &App) -> String {
             git::FILE_TREE_OPEN_ERROR_ERROR,
             &[("path", path.into()), ("error", error.into())],
         ),
+    }
+}
+
+/// What "open all changes" came to.
+pub(crate) fn opened_all(outcome: Result<usize, String>, cx: &App) -> String {
+    match outcome {
+        Ok(count) => t(
+            cx,
+            git::DETAIL_OPEN_ALL_ANNOUNCE,
+            &[("count", Arg::Count(count as i64))],
+        ),
+        Err(error) => t(cx, git::DETAIL_OPEN_ALL_ERROR, &[("error", error.into())]),
     }
 }
 

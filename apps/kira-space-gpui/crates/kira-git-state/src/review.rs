@@ -57,6 +57,8 @@ pub struct Review {
     packed: PackedStream,
     expanded: HashSet<String>,
     expansions: HashMap<String, Entity<Detail>>,
+    /// The base override of the last comparison asked for.
+    asked_base: Option<String>,
     /// Moves with every new target or base.
     generation: u64,
     /// A newer resolution replaces the shown one without asking.
@@ -92,6 +94,7 @@ impl Review {
             packed: PackedStream::in_place(),
             expanded: HashSet::new(),
             expansions: HashMap::new(),
+            asked_base: None,
             generation: 0,
             auto_apply,
             resolving: None,
@@ -233,7 +236,15 @@ impl Review {
         ))
     }
 
+    /// Compares again, keeping the base the user picked.
+    pub fn retry(&mut self, cx: &mut Context<Self>) {
+        self.generation += 1;
+        self.drop_range();
+        self.resolve(self.asked_base.clone(), cx);
+    }
+
     fn resolve(&mut self, base: Option<String>, cx: &mut Context<Self>) {
+        self.asked_base.clone_from(&base);
         self.phase = Phase::Resolving;
         cx.notify();
         let Some(call) = self.resolve_call(base, cx) else {
@@ -419,6 +430,13 @@ impl Review {
             })
             .ok();
         }));
+    }
+
+    /// The open commits, in no order.
+    pub fn expanded_commits(&self) -> impl Iterator<Item = (&str, &Entity<Detail>)> {
+        self.expanded
+            .iter()
+            .filter_map(|sha| Some((sha.as_str(), self.expansions.get(sha)?)))
     }
 
     pub fn expanded(&self, sha: &str) -> Option<&Entity<Detail>> {

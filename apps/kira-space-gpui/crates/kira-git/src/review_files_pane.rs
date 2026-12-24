@@ -113,7 +113,6 @@ impl ReviewView {
         .collect::<Vec<_>>();
         let count = |wanted| states.iter().filter(|a| **a == wanted).count();
         let (reviewed, changed) = (count(Attention::Reviewed), count(Attention::Changed));
-        self.sync_committed_tree(cx);
         let steps = self.can_step(cx);
         let mut items = toggle_items(
             &[
@@ -139,6 +138,7 @@ impl ReviewView {
                 };
                 weak.update(cx, |this, cx| {
                     this.files.update(cx, |files, cx| files.set_mode(mode, cx));
+                    this.save(cx);
                 })
                 .ok();
             },
