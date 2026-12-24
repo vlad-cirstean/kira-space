@@ -19,5 +19,6 @@ pub mod panel_search;
 pub mod relative;
 pub mod tabs;
 pub mod toasts;
+pub mod tree_panel;
 pub mod update;
 pub mod window_boot;

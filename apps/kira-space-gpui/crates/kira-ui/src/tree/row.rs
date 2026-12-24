@@ -1,0 +1,135 @@
+//! The box and name of a row in a side panel's tree, for a host that draws its own rows on
+//! `VirtualList`.
+
+use gpui::{
+    AnyElement, App, Div, ElementId, HighlightStyle, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
+};
+
+use crate::controls::{SpinnerIcon, spinner};
+use crate::icon::icon;
+use crate::mark::{Text, mark, text};
+use crate::tokens::{Colour, colours, lengths};
+
+/// One depth of indent; depth 0 lines up with the panel header.
+const INDENT: f32 = 14.0;
+const INDENT_BASE: f32 = 6.0;
+const TWISTY: f32 = 14.0;
+const CHEVRON: f32 = 13.0;
+
+pub struct RowShell {
+    pub key: SharedString,
+    /// The accessible name.
+    pub label: SharedString,
+    pub depth: usize,
+    pub has_children: bool,
+    pub expanded: bool,
+    /// Its children are being read: a spinner takes the chevron's place.
+    pub loading: bool,
+    pub selected: bool,
+    /// The resting and hover fills of a row under a coloured parent.
+    pub band: Option<(Colour, Colour)>,
+}
+
+/// The indent, role, aria state, fills and twisty of a row. The caller adds its cells and marks it.
+/// `twisty_label` names the chevron for what a press does.
+pub fn row_shell(
+    shell: &RowShell,
+    twisty_label: String,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let mut row = div()
+        .id(ElementId::Name(format!("row:{}", shell.key).into()))
+        .role(Role::TreeItem)
+        .aria_level(shell.depth + 1)
+        .aria_selected(shell.selected)
+        .aria_label(shell.label.clone())
+        .relative()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_1))
+        .size_full()
+        .pl(px(INDENT_BASE + INDENT * shell.depth as f32))
+        .pr(px(INDENT_BASE))
+        .whitespace_nowrap()
+        .overflow_hidden();
+    if shell.has_children {
+        row = row.aria_expanded(shell.expanded);
+    }
+    row = match shell.band {
+        Some((_, hover)) if shell.selected => row
+            .bg(hover.hsla())
+            .border_1()
+            .border_color(colours::FG.hsla()),
+        Some((rest, hover)) => row.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
+        None if shell.selected => row.bg(colours::SELECT.hsla()),
+        None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
+    };
+    row.child(twisty(shell, twisty_label, on_toggle))
+}
+
+fn twisty(
+    shell: &RowShell,
+    label: String,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> AnyElement {
+    // A leaf keeps the column, so names stay aligned.
+    if !shell.has_children {
+        return div().flex_none().size(px(TWISTY)).into_any_element();
+    }
+    let glyph = if shell.loading {
+        mark(
+            "tree-row-spinner",
+            div().child(spinner(CHEVRON, SpinnerIcon::Loading, None)),
+        )
+        .into_any_element()
+    } else {
+        let name = if shell.expanded {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        icon(name).size(CHEVRON).into_any_element()
+    };
+    mark(
+        "tree-twisty",
+        div()
+            .id(ElementId::Name(format!("twisty:{}", shell.key).into()))
+            .role(Role::Button)
+            .aria_label(SharedString::from(label))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(TWISTY))
+            .text_color(colours::FG_MUTED.hsla())
+            .on_click(move |_, window: &mut Window, cx: &mut App| {
+                cx.stop_propagation();
+                on_toggle(window, cx);
+            })
+            .child(glyph),
+    )
+    .into_any_element()
+}
+
+/// `name` with every occurrence of the lower-cased `query` marked; an empty query marks nothing.
+pub fn matched_text(name: &str, query: &str) -> Text {
+    let lower = name.to_lowercase();
+    let style = HighlightStyle {
+        background_color: Some(colours::SELECT.hsla()),
+        ..HighlightStyle::default()
+    };
+    // Lower-casing may change byte lengths; then nothing is marked rather than the wrong bytes.
+    let ranges: Vec<_> = if query.is_empty() || lower.len() != name.len() {
+        Vec::new()
+    } else {
+        lower
+            .match_indices(query)
+            .map(|(at, hit)| at..at + hit.len())
+            .filter(|r| name.is_char_boundary(r.start) && name.is_char_boundary(r.end))
+            .map(|r| (r, style))
+            .collect()
+    };
+    text(SharedString::from(name.to_owned())).highlights(ranges)
+}

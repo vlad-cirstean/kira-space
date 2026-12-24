@@ -113,3 +113,19 @@ At 218515fce. `kira_ui`.
 Answers (O): the tree row is added. Sticky rows: `virtual_list(..).sticky(kira_ui::list::STICKY_MAX_ROWS, render_pinned)`; `render_pinned(index, window, cx)`
 draws one band row (opaque, own test id and clicks); `reveal`, `set_active` and keys leave room for the band. `lint:dup` is green again (owner clones
 removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the baseline).
+
+## Helper slice D1, served by O
+
+- D1-6, D1-2, D1-7: built. `kira_ui::tree::{RowShell, row_shell, matched_text}`,
+  `kira_core::view::tree_panel::{TreePanel, tree_scope, SearchField, header_button}`,
+  `Entry::new`, `MenuItem::action(entry, shortcut, danger, run)` (`MenuItem::item` keeps its two
+  arguments), `Question::delete`. Differences from the findings' signatures: `tree_scope` takes `&V`
+  for the list handle; `row_shell` takes the twisty's label and `RowShell::band`; `matched_text`
+  returns `kira_ui::Text`; `SearchField::new` takes the field getter and the apply step.
+- `tree_scope` wraps the list only. Keys and menus of the search field and strips stay outside it.
+- D1-1: fixed. `virtual_list` takes keys only while its own handle holds the focus; `panel_search`
+  and `tree_scope` leave keys to any focused text input.
+- `mark_highlights`: a range mark now reads the range's text (GPUI driver `selectors.ts` changed).
+- Owner C: `kira-connect` `row.rs`, `panel.rs` and `menu.rs` still carry their own copies of these.
+  Move them onto the seam. No `families.ts` twisty family until then, as it would flag `row.rs`.
+- Sticky band: built, see "Stream B, B1" answers.
