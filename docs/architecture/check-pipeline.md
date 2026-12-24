@@ -17,17 +17,17 @@ A check runs where its input is final, or where a late catch costs more than the
 | Phase end, once | `bun run check:phase <phase start commit>`: every `lint:rules` member, golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, `lint:dup`, Go tests of changed packages, `rust-check` of touched crates | a second real run on the same content |
 | Push (light gate) | branch-name and clean-tree guards, rustfmt, gofmt of changed files, `go build`, typecheck of changed code, `cargo check --all-targets --all-features` of touched crates and dependents; `biome check` when config changed | rule checks, duplication, crate rules, cargo-shear, clippy, tests, dead code |
 | Heavy batch, phase freeze | everything, stamps ignored, plus `test:unit` and the batch table's suites | - |
-| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS), dead code, cycles, licences, `lint:dup` | Rust, nested golangci |
+| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS and Linux, root and nested modules), dead code, cycles, licences, `lint:dup`, `rust-check` (whole workspace), UI specs on both drivers, GPUI window specs, macOS app bundle | - |
 
 - `scripts/phase-check.sh` holds no check of its own: it calls `lint-rules.ts`, `lint-all.ts`, `stamped.ts` and `rust-check.sh`.
 - Its `base` argument scopes Go tests, nested lint and Rust; without it the merge base with `origin/main`.
-- The spec lock's "commit harness changes alone" rule reads the staged list. No hook runs `conventions` at commit, so it
-  fires only when `lint:rules` runs with files staged.
+- The spec lock's "commit harness changes alone" rule reads the staged list and every commit since the check base, so CI
+  (`lint:rules`, full history) and `check:phase` hold it; no hook does.
 - With no review in a wave, the wave gate follows the join and the combination check is dropped.
 - Clippy uses the gate's flags (`--locked --all-targets --all-features`); other feature flags make cargo build a second variant.
 - Shared target dir keeps member artefacts apart per worktree: joining in the main checkout each time avoids a full rebuild.
 - One gate at a time, through `scripts/build-gate.sh batch`: two at once slow each other.
-- CI runs no Rust check; `check:phase` is the only full net for Rust.
+- CI's `rust` job runs `scripts/rust-check.sh` with no argument: every crate, `check:phase` only the touched ones.
 
 ## Stamps
 

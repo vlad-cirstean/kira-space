@@ -1,0 +1,23 @@
+name: Rust
+description: Headers the GPUI workspace links against and the cargo download caches. rustup installs the pinned toolchain on the first cargo call.
+
+runs:
+  using: composite
+  steps:
+    - name: Install the GPUI build and headless run packages (apps/kira-space-gpui/README.md)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sh scripts/ci-apt-install.sh libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+          pkg-config clang mesa-vulkan-drivers vulkan-tools xvfb xauth imagemagick fonts-inter fonts-jetbrains-mono
+    # The target dir is not cached: it is larger than the repository's cache budget allows.
+    - name: Cache crate downloads and the pinned cargo-shear
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          .tools/cargo-shear-*
+        key: cargo-${{ runner.os }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh') }}
+        restore-keys: |
+          cargo-${{ runner.os }}-

@@ -57,7 +57,7 @@ jobs:
   checks-linux:
     name: checks (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       # Full history: the GPUI pending list is compared with the merge base.
       - uses: actions/checkout@v7
@@ -69,6 +69,11 @@ jobs:
           go-cache: checks
           gtk: "true"
       - run: bun run lint
+      - name: Cache golangci-lint binary (see checks)
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin/golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ hashFiles('scripts/install-golangci-lint.sh', 'go.mod') }}
       - name: Cache tsbuildinfo (tsc and vue-tsc incremental mode key on file content hashes, so a fresh checkout reuses entries)
         uses: actions/cache@v6
         with:
@@ -78,6 +83,15 @@ jobs:
             tsbuildinfo-${{ hashFiles('bun.lock') }}-
       - run: bun run typecheck
       - run: bun run build
+      # The macOS run skips files tagged `linux`; this one lints and gofmt-checks them.
+      - run: bun run lint:go
+      - name: golangci-lint, nested modules (the root run stops at their go.mod; lint only, their tests spend tokens)
+        run: |
+          set -eu
+          . scripts/hook-scope.sh
+          for m in $(nested_go_mods "$(git ls-files '*.go')"); do
+            (cd "$m" && "$(go env GOPATH)/bin/golangci-lint" run)
+          done
       - run: bun run lint:dead
       - run: bun run lint:cycles
       - run: bun run lint:dead:go
@@ -209,6 +223,97 @@ jobs:
             test-results/
             apps/kira-space/test-results/
           retention-days: 7
+
+  # Format, crate rules, cargo-shear, clippy, tests and the generated wire code of
+  # apps/kira-space-gpui: scripts/rust-check.sh is the whole list.
+  rust:
+    name: rust (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+        with:
+          bindings: "false"
+          go-cache: rust
+          gtk: "true"
+      - uses: ./.github/actions/rust
+      - name: Give git a global author identity (see go-shard)
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@kira-studio.test"
+      - run: sh scripts/rust-check.sh
+
+  # The UI specs on the GPUI test host, no browser. Tests on the pending list are left out by the
+  # config, never skipped.
+  ui-gpui-shard:
+    name: ui-gpui (Linux, shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+      - uses: ./.github/actions/rust
+      - run: sh scripts/test-ui-gpui.sh --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-ui-gpui-${{ matrix.shard }}
+          path: |
+            test-results/
+            apps/kira-space/test-results/
+          retention-days: 7
+
+  ui-gpui:
+    name: ui-gpui (Linux)
+    needs: ui-gpui-shard
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.ui-gpui-shard.result }}
+        run: |
+          echo "ui-gpui shards: $RESULT"
+          test "$RESULT" = success
+
+  # The specs that need a real window: Xvfb on lavapipe (software Vulkan).
+  gpui-window:
+    name: gpui-window (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+        with:
+          bindings: "false"
+      - uses: ./.github/actions/rust
+      - run: bun test apps/kira-space-gpui/specs
+
+  # The GPUI app bundle and disk image, as `scripts/package-app.sh` builds them.
+  app-macos:
+    name: app (macOS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+        with:
+          bindings: "false"
+          go-cache: macos-app
+      - uses: ./.github/actions/rust
+      - name: Fetch the Metal compiler when Xcode lacks it
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - run: sh scripts/package-app.sh
+      - run: bun run verify:packaging
 
   # Shard list for `go-shard`, read from scripts/go-test-split.sh so a shard cannot be omitted
   # silently.
