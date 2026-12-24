@@ -1,10 +1,8 @@
 //! HTTP and gRPC requests, their collections and environments.
 
-// Declared ahead of their first use: Cargo denies an unused dependency.
-use async_channel as _;
-
 pub mod curl;
 mod environments;
+mod http;
 mod menu;
 mod ops;
 mod panel;
@@ -47,7 +45,10 @@ impl Slice for ApiSlice {
     }
 
     fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
-        vec![Rc::new(environments::EnvironmentsKind)]
+        vec![
+            Rc::new(environments::EnvironmentsKind),
+            Rc::new(http::HttpKind),
+        ]
     }
 
     fn register_commands(
@@ -66,6 +67,13 @@ impl Slice for ApiSlice {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
+        if tab.kind == tabs::HTTP {
+            let id = tab.id.clone();
+            return Some(
+                cx.new(|cx| http::HttpView::new(&id, win, window, cx))
+                    .into(),
+            );
+        }
         (tab.kind == environments::KIND).then(|| environments::tab_view(win, window, cx).into())
     }
 
@@ -99,6 +107,9 @@ impl Slice for ApiSlice {
     /// Made with the window, so the module's chords hold with the side bar closed.
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         panel_of(win, window, cx);
-        vec![environments::dialog_host(win, window, cx).into()]
+        vec![
+            environments::dialog_host(win, window, cx).into(),
+            http::host_of(&win.key, window, cx).into(),
+        ]
     }
 }

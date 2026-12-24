@@ -55,7 +55,7 @@ fn actions_button(
 }
 
 /// A radio row of a picker menu.
-pub(super) fn radio<V: 'static>(
+pub(crate) fn radio<V: 'static>(
     testid: &'static str,
     id: &str,
     label: &str,
@@ -85,7 +85,7 @@ pub(super) fn radio<V: 'static>(
     }))
 }
 
-pub(super) fn radios(
+pub(crate) fn radios(
     id: &'static str,
     current: Option<String>,
     items: Vec<RadioRow>,

@@ -15,6 +15,37 @@ struct Open {
     at: usize,
 }
 
+/// The web's `shlex` `quote`: unchanged when nothing needs it, else single quotes with every run of
+/// single quotes double quoted.
+pub fn quote(word: &str) -> String {
+    if word.is_empty() {
+        return "''".to_owned();
+    }
+    let safe = |c: char| c.is_ascii_alphanumeric() || "_@%-+=:,./".contains(c);
+    if word.chars().all(safe) {
+        return word.to_owned();
+    }
+    let mut out = String::from("'");
+    let mut quotes = 0;
+    for c in word.chars() {
+        if c == '\'' {
+            quotes += 1;
+            continue;
+        }
+        if quotes > 0 {
+            out.push_str(&format!("'\"{}\"'", "'".repeat(quotes)));
+            quotes = 0;
+        }
+        out.push(c);
+    }
+    if quotes > 0 {
+        out.push_str(&format!("'\"{}\"'", "'".repeat(quotes)));
+    }
+    out.push('\'');
+    let out = out.strip_prefix("''").unwrap_or(&out);
+    out.strip_suffix("''").unwrap_or(out).to_owned()
+}
+
 pub fn split(text: &str) -> Result<Vec<String>, Unterminated> {
     let mut words = Vec::new();
     let mut word: Option<String> = None;
