@@ -59,6 +59,7 @@ test('contract: Acknowledge posts the flow test args once and clears the wait', 
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: boardOf('Task#denied') },
+    { channel: IPC.adeTaskAckSandboxDenial, response: null },
   ]);
   await page.locator(chip).click();
   control.respond(IPC.adeTaskBoard, boardOf('Task#acked'));
