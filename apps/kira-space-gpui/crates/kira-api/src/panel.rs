@@ -401,9 +401,18 @@ impl CollectionsPanel {
             return;
         }
         let items = self.menu_for(&key, cx);
-        if !run_shortcut(&items, chord.id, cx) {
+        let id = chord.id;
+        let bound = items
+            .iter()
+            .any(|item| matches!(item, MenuItem::Item { shortcut, .. } if *shortcut == Some(id)));
+        if !bound {
             cx.propagate();
+            return;
         }
+        // A menu row updates this panel, which is leased until the action returns.
+        cx.defer(move |cx| {
+            run_shortcut(&items, id, cx);
+        });
     }
 
     /// Shift+arrows extend; Escape drops a drag, else the extra rows.

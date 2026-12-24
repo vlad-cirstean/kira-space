@@ -227,7 +227,15 @@ pub(crate) fn render(
     }
     el = el.child(twisty(row, panel, cx)).child(lead(row, cx));
     el = match view.rename {
-        Some(editor) => el.child(editor.clone()),
+        // A click in the field must not reach the row, which would take the focus and end the edit.
+        Some(editor) => el.child(
+            div()
+                .id("rename")
+                .flex_1()
+                .min_w_0()
+                .on_click(|_, _, cx| cx.stop_propagation())
+                .child(editor.clone()),
+        ),
         None => {
             let query = if row.matched { view.query } else { "" };
             let tip = if row.url.is_empty() {
