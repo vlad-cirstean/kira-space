@@ -78,11 +78,7 @@ fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
         .px(px(lengths::S_2))
         .rounded(px(lengths::RADIUS_SM))
         .border_1()
-        .border_color(if outlined {
-            colour
-        } else {
-            gpui::transparent_black()
-        })
+        .when(outlined, |el| el.border_color(colour))
         .when_some(fill, |el, fill| el.bg(fill))
         .text_color(colour)
 }
