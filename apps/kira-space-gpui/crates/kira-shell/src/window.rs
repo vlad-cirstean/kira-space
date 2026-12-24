@@ -2,9 +2,9 @@
 //! the window actions.
 
 use gpui::{
-    App, Context, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Window, div, px,
+    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
@@ -26,6 +26,7 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
 
+use crate::host_indicator::HostIndicator;
 use crate::settings_dialog;
 
 /// The modules in switcher order, each with its name and codicon.
@@ -49,6 +50,7 @@ pub(crate) struct TitleBar {
     /// The bar is held; the next move drags the window.
     pressed: bool,
     title_scroll: ScrollHandle,
+    hosts: Entity<HostIndicator>,
     _subscriptions: Vec<Subscription>,
     _commands: [Registration; 3],
 }
@@ -95,6 +97,7 @@ impl TitleBar {
             awake_watch: None,
             pressed: false,
             title_scroll: ScrollHandle::new(),
+            hosts: cx.new(|cx| HostIndicator::new(win.key.clone(), cx)),
             _subscriptions: subscriptions,
             _commands: commands,
         };
@@ -216,6 +219,7 @@ impl TitleBar {
                 .items_center()
                 .gap(px(lengths::S_1))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(self.hosts.clone())
                 .child(toggle_project)
                 .child(toggle_operations)
                 .child(settings)

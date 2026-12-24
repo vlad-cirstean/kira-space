@@ -10,13 +10,11 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::mobile::MobileAccess;
 use kira_core::stores::Shared;
 use kira_core::terminals::mobile::MobileTerminals;
 use kira_core::text::t;
 use kira_core::timer::Interval;
-use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
@@ -36,7 +34,7 @@ use kira_wire::bridge::{
 use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
 
-use super::muted;
+use super::{ask, muted};
 
 const PORTS: (i64, i64) = (1024, 65535);
 /// How often a phone's expiry is read again.
@@ -48,38 +46,6 @@ fn fire<T: serde::de::DeserializeOwned + 'static>(
     cx: &App,
 ) {
     kira_core::log::fire(call, "settings", what, cx);
-}
-
-fn ask(
-    title: String,
-    message: String,
-    confirm_label: String,
-    window: &mut Window,
-    cx: &mut App,
-    yes: impl FnOnce(&mut App) + 'static,
-) {
-    let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-        return;
-    };
-    let question = Question {
-        title,
-        message,
-        confirm_label,
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    };
-    overlays.confirm.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    yes(cx);
-                }
-            },
-            cx,
-        );
-    });
 }
 
 /// Calls `on_push` for each mobile access push, with whether it was the status. The shared model

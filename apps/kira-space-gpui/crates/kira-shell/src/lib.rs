@@ -5,6 +5,7 @@ use kira_studio as _;
 
 // Window.
 mod approvals;
+mod host_indicator;
 mod notify;
 mod operations;
 mod status;

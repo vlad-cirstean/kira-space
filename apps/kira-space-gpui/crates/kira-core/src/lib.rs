@@ -11,6 +11,7 @@ pub mod clock;
 pub mod commands;
 pub mod dialogs;
 pub mod external;
+pub mod hosts;
 pub mod ids;
 pub mod layout;
 pub mod log;
