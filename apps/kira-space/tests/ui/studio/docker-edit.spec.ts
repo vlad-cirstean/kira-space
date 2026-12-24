@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
 import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
@@ -131,6 +132,16 @@ async function showTab(page: UiPage, tab: 'inplace' | 'recreate'): Promise<void>
   await expect(tid(page, `docker-edit-section-${tab}`)).toBeVisible();
 }
 
+/** Picks a network to attach: a native select on the web, a menu in the GPUI app. */
+async function attachChoice(page: UiPage, name: string): Promise<void> {
+  if (!otherDriver(page)) {
+    await tid(page, 'docker-edit-network-select').selectOption(name);
+    return;
+  }
+  await tid(page, 'docker-edit-network-select').click();
+  await tid(page, `docker-edit-network-option-${name}`).click();
+}
+
 function withoutIdentity(args: unknown): unknown {
   const { id: _id, baseHash: _hash, ...rest } = args as Json;
   return rest;
@@ -142,12 +153,12 @@ test('contract: edit tab splits in-place and recreate into tabs without mode bad
   const { page } = await setup(relaunch);
   await openEdit(page);
 
-  await expect(tid(page, 'docker-edit-tab-inplace')).toHaveAttribute('data-state', 'on');
-  await expect(tid(page, 'docker-edit-tab-recreate')).toHaveAttribute('data-state', 'off');
+  await expect(tid(page, 'docker-edit-tab-inplace')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tid(page, 'docker-edit-tab-recreate')).toHaveAttribute('aria-pressed', 'false');
   await expect(tid(page, 'docker-edit-badge')).toHaveCount(0);
   await expect(tid(page, 'docker-edit-name')).toHaveValue('kira-flow-edit');
   await expect(field(page, 'name')).toHaveAttribute('data-orientation', 'responsive');
-  await expect(field(page, 'name').locator('[data-slot="field-label"]')).toBeVisible();
+  await expect(field(page, 'name')).toContainText('Name');
   await expect(tid(page, 'docker-edit-pending')).toHaveCount(0);
   await expect(tid(page, 'docker-edit-tab-dirty')).toHaveCount(0);
   await expect(tid(page, 'docker-edit-apply-now')).toBeDisabled();
@@ -199,7 +210,7 @@ test('contract: in-place apply sends the recorded args and keeps recreate edits'
   );
   await aliases.fill('svc, api');
   await aliases.blur();
-  await tid(page, 'docker-edit-network-select').selectOption('kira-flow-edit2');
+  await attachChoice(page, 'kira-flow-edit2');
   await tid(page, 'docker-edit-network-add').click();
   await showTab(page, 'recreate');
   await addKeyedRow(page, 'env', 'env', 'B', '2');

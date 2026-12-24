@@ -18,12 +18,14 @@ use kira_wire::Method;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
 use kira_wire::docker::{
-    Container, ContainerDetail, ContainerSize, ContextInfo, DiskUsage, IdArgs, Image, InspectArgs,
-    InspectResult, ListArgs, Network, StatsArgs, StatsSample, Status, StatusArgs, UseContextArgs,
-    Volume, WindowArgs,
+    Container, ContainerDetail, ContainerSize, ContextInfo, DiskUsage, EditSpec, IdArgs, Image,
+    InspectArgs, InspectResult, ListArgs, Network, StatsArgs, StatsSample, Status, StatusArgs,
+    UseContextArgs, Volume, WindowArgs,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+
+use super::edit_store::Edits;
 
 const SECTION_KEY: &str = "kira.docker.section";
 const SHOW_STOPPED_KEY: &str = "kira.docker.showStopped";
@@ -95,8 +97,10 @@ pub(super) enum DetailTab {
     #[default]
     Overview,
     Logs,
+    Terminal,
     Stats,
     Inspect,
+    Edit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +148,8 @@ pub(super) struct Docker {
     stats_delay: Debounce<Self>,
     sizes: HashMap<String, Measured<ContainerSize>>,
     pub(super) disk: Measured<DiskUsage>,
+    pub(super) edits: Edits,
+    edit_spec: Option<(String, Read<EditSpec>)>,
     /// The engine `disk` was read for.
     disk_scope: String,
     pub(super) busy: HashSet<String>,
@@ -193,6 +199,8 @@ impl Docker {
             stats_delay: Debounce::new(STATS_DELAY),
             sizes: HashMap::new(),
             disk: Measured::default(),
+            edits: Edits::default(),
+            edit_spec: None,
             disk_scope: String::new(),
             busy: HashSet::new(),
             errors: HashMap::new(),
@@ -238,6 +246,7 @@ impl Docker {
         self.networks = None;
         self.detail = None;
         self.inspect = None;
+        self.edit_spec = None;
     }
 
     pub(super) fn status<'a>(&'a self, cx: &'a App) -> Option<&'a Status> {
@@ -290,6 +299,7 @@ impl Docker {
             changed = true;
         }
         changed |= self.sync_selection(cx);
+        changed |= self.sync_edit(cx);
         self.sync_stats(cx);
         if changed {
             cx.notify();
@@ -325,6 +335,40 @@ impl Docker {
         }
         changed
     }
+
+    /// Keeps the draft of the container on the Edit tab in step with what the engine says.
+    fn sync_edit(&mut self, cx: &mut Context<Self>) -> bool {
+        let wanted = self
+            .selection
+            .as_ref()
+            .filter(|s| s.kind == Kind::Container && self.tab == DetailTab::Edit)
+            .map(|s| s.id.clone());
+        let mut changed = false;
+        if self.edit_spec.as_ref().map(|e| &e.0) != wanted.as_ref() {
+            self.edit_spec = wanted.and_then(|id| {
+                let args = (IdArgs { id: id.clone() },);
+                read(b::DOCKER_SERVICE_CONTAINER_EDIT_SPEC, &args, cx).map(|q| (id, q))
+            });
+            changed = true;
+        }
+        let spec = self
+            .edit_spec
+            .as_ref()
+            .and_then(|(id, r)| r.query.state(cx).data.filter(|s| &s.id == id).cloned());
+        if let Some(spec) = spec {
+            changed |= self.edits.ensure(spec);
+        }
+        changed
+    }
+
+    pub(super) fn cache_edit_spec(&mut self, id: &str, spec: EditSpec, cx: &mut Context<Self>) {
+        let args = (IdArgs { id: id.to_owned() },);
+        if let Ok(key) = Key::new(b::DOCKER_SERVICE_CONTAINER_EDIT_SPEC, &args) {
+            client::set(&key, spec, cx);
+        }
+    }
+
+    pub(super) fn close_exec_of(&mut self, _id: &str, _cx: &mut Context<Self>) {}
 
     pub(super) fn detail(&self) -> Option<&Query<ContainerDetail>> {
         self.detail.as_ref().map(|d| &d.1.query)

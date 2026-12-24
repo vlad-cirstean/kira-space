@@ -22,6 +22,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::ContainerDetail;
 
 use super::common::{action_label, date_time, icon_button, instant_ms, muted, section};
+use super::edit_view::EditView;
 use super::logs::LogsView;
 use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
@@ -32,6 +33,7 @@ pub(super) struct ContainerView {
     store: Entity<Docker>,
     id: String,
     logs: Option<Entity<LogsView>>,
+    edit: Option<Entity<EditView>>,
     revealed: HashSet<usize>,
     last_action: Option<Action>,
     _subscription: Subscription,
@@ -50,8 +52,10 @@ fn tab_key(tab: DetailTab) -> &'static str {
     match tab {
         DetailTab::Overview => "overview",
         DetailTab::Logs => "logs",
+        DetailTab::Terminal => "terminal",
         DetailTab::Stats => "stats",
         DetailTab::Inspect => "inspect",
+        DetailTab::Edit => "edit",
     }
 }
 
@@ -62,6 +66,7 @@ impl ContainerView {
             store,
             id,
             logs: None,
+            edit: None,
             revealed: HashSet::new(),
             last_action: None,
             _subscription: subscription,
@@ -210,11 +215,12 @@ impl ContainerView {
     }
 
     fn tabs(&self, tab: DetailTab, cx: &mut Context<Self>) -> AnyElement {
-        const TABS: [(DetailTab, &str); 4] = [
+        const TABS: [(DetailTab, &str); 5] = [
             (DetailTab::Overview, "info"),
             (DetailTab::Logs, "output"),
             (DetailTab::Stats, "graph"),
             (DetailTab::Inspect, "json"),
+            (DetailTab::Edit, "edit"),
         ];
         let items = TABS
             .iter()
@@ -224,6 +230,8 @@ impl ContainerView {
                     DetailTab::Logs => common::TAB_LOGS_LABEL,
                     DetailTab::Stats => docker::TAB_STATS_LABEL,
                     DetailTab::Inspect => docker::TAB_INSPECT_LABEL,
+                    DetailTab::Edit => common::ACTION_EDIT_LABEL,
+                    DetailTab::Terminal => common::ACTION_OPEN_TERMINAL_LABEL,
                 };
                 ToggleItem {
                     value: SharedString::new_static(tab_key(tab)),
@@ -482,6 +490,9 @@ impl ContainerView {
         if tab != DetailTab::Logs {
             self.logs = None;
         }
+        if tab != DetailTab::Edit {
+            self.edit = None;
+        }
         match tab {
             DetailTab::Overview => self.overview(detail, cx),
             DetailTab::Logs => {
@@ -494,6 +505,14 @@ impl ContainerView {
             DetailTab::Stats => {
                 let running = detail.container.state == "running";
                 stats_pane(&self.store, &self.id, running, window, cx)
+            }
+            DetailTab::Terminal => self.overview(detail, cx),
+            DetailTab::Edit => {
+                let (store, id) = (self.store.clone(), self.id.clone());
+                self.edit
+                    .get_or_insert_with(|| cx.new(|cx| EditView::new(store, id, cx)))
+                    .clone()
+                    .into_any_element()
             }
             DetailTab::Inspect => scroller(
                 "docker-inspect-pane",
@@ -525,6 +544,7 @@ impl Render for ContainerView {
         });
         let Some(detail) = data.filter(|d| d.container.id == self.id) else {
             self.logs = None;
+            self.edit = None;
             if !failed {
                 return mark(
                     "docker-container-detail",

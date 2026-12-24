@@ -4,6 +4,14 @@ mod common;
 mod containers;
 mod detail;
 mod disk;
+mod edit_diff;
+mod edit_form;
+mod edit_in_place;
+mod edit_parts;
+mod edit_recreate;
+mod edit_store;
+mod edit_view;
+mod host;
 mod logs;
 mod overview;
 mod panel;
@@ -24,5 +32,6 @@ pub use resources::{
     volume_rows,
 };
 
+pub use host::DockerHost;
 pub use panel::DockerPanel;
 pub use view::DockerView;
