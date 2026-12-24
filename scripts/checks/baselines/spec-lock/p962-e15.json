@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts",
+      "old": "2f1a9529aae1418bd7128c2cde55c649a71c879c",
+      "new": "e28339bd4b0ef307be323557d1f425171a08ccd7",
+      "reason": "review uncommitted: the menu command targets the selected task, so the spec selects the task under test before emitting; OpenReviewWindow args keys compared as a set, key order is not wire contract"
+    }
+  ]
+}
