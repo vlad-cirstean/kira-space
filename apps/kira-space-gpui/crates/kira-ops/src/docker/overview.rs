@@ -9,11 +9,12 @@ use gpui::{
     Subscription, Window, div, px,
 };
 use kira_core::text::t;
+use kira_i18n::collate::natural_cmp;
 use kira_i18n::format::{bytes, display_value, percent};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, SpinnerIcon, action_button,
-    badge, empty_state, key_value_list, spinner, status_dot,
+    BadgeVariant, ButtonVariant, InlineKind, KeyValueColumns, KeyValueDensity, SpinnerIcon,
+    action_button, badge, empty_state, inline_state, key_value_list, spinner, status_dot,
 };
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
@@ -27,7 +28,7 @@ use super::common::{
     muted, row_body, row_height, section, sparkline, usage_bar,
 };
 use super::detail::scroller;
-use super::store::{Action, DetailTab, Docker, Section};
+use super::store::{Action, DetailTab, Docker, Load, Section};
 use super::{disk_rows, disk_size_text, published_ports, state_tone, volume_sizes};
 
 /// Rows of the container table before it scrolls inside itself.
@@ -38,18 +39,22 @@ pub(super) struct OverviewView {
     focus: RowFocus,
     table: ListHandle,
     bulk: Option<Action>,
-    _subscription: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 impl OverviewView {
     pub(super) fn new(store: Entity<Docker>, cx: &mut Context<Self>) -> Self {
-        let subscription = cx.observe(&store, |_, _, cx| cx.notify());
+        let samples = store.read(cx).samples.clone();
+        let subscriptions = [
+            cx.observe(&store, |_, _, cx| cx.notify()),
+            cx.observe(&samples, |_, _, cx| cx.notify()),
+        ];
         Self {
             store,
             focus: RowFocus::default(),
             table: ListHandle::new(),
             bulk: None,
-            _subscription: subscription,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -120,6 +125,7 @@ impl OverviewView {
             .icon("refresh")
             .label(t(cx, common::ACTION_REFRESH_LABEL, &[]))
             .variant(ButtonVariant::Toolbar)
+            .pending(self.store.read(cx).refreshing(cx))
             .on_press(|_, cx| Docker::reread(cx));
         div()
             .flex()
@@ -154,8 +160,9 @@ impl OverviewView {
             .filter(|c| c.state == "running")
             .map(|c| c.id.as_str())
             .collect();
+        let samples = docker_store.samples.read(cx);
         let (mut cpu, mut mem) = (0.0_f64, 0_u64);
-        for (id, sample) in &docker_store.stats {
+        for (id, sample) in &samples.latest {
             if running.contains(id.as_str()) {
                 cpu += sample.cpu_percent;
                 mem += sample.mem_usage;
@@ -163,7 +170,7 @@ impl OverviewView {
         }
         // Rings share one cadence, so aligning them on the newest sample sums them.
         let series = |pick: fn(&StatsSample) -> f64| {
-            let rings: Vec<_> = docker_store
+            let rings: Vec<_> = samples
                 .history
                 .iter()
                 .filter(|(id, _)| running.contains(id.as_str()))
@@ -245,14 +252,14 @@ impl OverviewView {
                     ],
                 )),
             ));
-        let usage = |testid, value, note, share, values, colour: kira_ui::tokens::Colour| {
+        let usage = |testid, value, note, share, values, top, colour: kira_ui::tokens::Colour| {
             div()
                 .flex()
                 .flex_col()
                 .gap(px(lengths::S_2))
                 .child(amount(testid, value, note))
                 .child(usage_bar(share))
-                .child(sparkline(values, colour.hsla(), px(32.0)))
+                .child(sparkline(values, Some(top), colour.hsla(), px(32.0)))
         };
         let cpu_card = usage(
             "docker-engine-cpu",
@@ -260,6 +267,7 @@ impl OverviewView {
             of(percent(cpus * 100.0)),
             cpu_share,
             cpu_series,
+            cpus * 100.0,
             colours::ACCENT,
         );
         let mem_card = usage(
@@ -268,6 +276,7 @@ impl OverviewView {
             of(bytes(engine.mem_total as f64)),
             mem_share,
             mem_series,
+            engine.mem_total as f64,
             colours::HUE_TEAL,
         );
         let links = [
@@ -311,7 +320,7 @@ impl OverviewView {
                                 .child(icon("chevron-right").size(12.0)),
                         )
                         .on_press(move |_, cx| {
-                            store.update(cx, |s, cx| s.set_section(target, cx));
+                            store.update(cx, |s, cx| s.jump(target, cx));
                         })
                 },
             ));
@@ -370,8 +379,21 @@ impl OverviewView {
         let docker_store = self.store.read(cx);
         let mut rows: Vec<Container> = docker_store.containers(cx).to_vec();
         rows.sort_by(|a, b| {
-            (a.state != "running", &a.name, &a.id).cmp(&(b.state != "running", &b.name, &b.id))
+            (a.state != "running")
+                .cmp(&(b.state != "running"))
+                .then_with(|| natural_cmp(&a.name, &b.name))
+                .then_with(|| a.id.cmp(&b.id))
         });
+        match docker_store.load(Section::Containers, cx) {
+            Load::Ready => {}
+            Load::Loading => {
+                return inline(
+                    InlineKind::Loading,
+                    t(cx, common::STATE_LOADING_LOADING, &[]),
+                );
+            }
+            Load::Failed(error) => return inline(InlineKind::Error, error),
+        }
         if rows.is_empty() {
             return mark(
                 "docker-list-empty",
@@ -390,7 +412,7 @@ impl OverviewView {
             .map(|c| ListRow::new(c.id.clone(), "docker-table-row"))
             .collect();
         let rows = Rc::new(rows);
-        let stats = Rc::new(docker_store.stats.clone());
+        let stats = Rc::new(docker_store.samples.read(cx).latest.clone());
         let busy = Rc::new(docker_store.busy.clone());
         let (focus, handle, store) = (self.focus.clone(), self.table.clone(), self.store.clone());
         let render = {
@@ -398,11 +420,7 @@ impl OverviewView {
                 (rows.clone(), focus.clone(), handle.clone(), store.clone());
             move |at: RowCtx, window: &mut Window, cx: &mut App| {
                 let container = &rows[at.index];
-                let row_focus = focus.handle(&container.id, cx);
-                if row_focus.is_focused(window) && !at.active {
-                    handle.set_active(container.id.clone());
-                    window.on_next_frame(|window, _| window.refresh());
-                }
+                let row_focus = focus.claim(&container.id, at.active, &handle, window, cx);
                 // The one row in the tab order: the active one, else the first.
                 let stop = at.active || (handle.active().is_none() && at.index == 0);
                 table_row(
@@ -418,22 +436,20 @@ impl OverviewView {
                 )
             }
         };
-        let open = {
-            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
+        let show = |tab: DetailTab| {
+            let (rows, store) = (rows.clone(), store.clone());
             move |index: usize, _: &mut Window, cx: &mut App| {
-                if let Some(container) = rows.get(index)
-                    && !focus.moved()
-                {
-                    store.update(cx, |s, cx| {
-                        s.open_container(&container.id, DetailTab::Overview, cx)
-                    });
+                if let Some(container) = rows.get(index) {
+                    store.update(cx, |s, cx| s.open_container(&container.id, tab, cx));
                 }
             }
         };
         let list = virtual_list("docker-table", list_rows, height, render)
             .handle(&handle)
             .on_active_change(focus.follow())
-            .on_select(open)
+            .on_select(show(DetailTab::Overview))
+            .on_move(|_, _, _| {})
+            .on_open(show(DetailTab::Logs))
             .into_any_element();
         let list = focus.watch(list);
         let head = |label: String, width: Option<f32>| {
@@ -462,6 +478,10 @@ impl OverviewView {
             .child(div().h(height * visible as f32).child(list))
             .into_any_element()
     }
+}
+
+fn inline(kind: InlineKind, words: String) -> AnyElement {
+    mark("docker-table-state", inline_state(kind).child(text(words))).into_any_element()
 }
 
 // A name sizes to its text up to here: a shrinking one is measured at passing widths.

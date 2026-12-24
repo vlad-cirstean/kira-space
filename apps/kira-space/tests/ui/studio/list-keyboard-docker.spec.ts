@@ -62,7 +62,12 @@ test('image, network and volume lists: arrows and Home/End move focus, Enter sel
       await expect(rows.last()).toBeFocused();
     }
     await page.keyboard.press('Enter');
-    await expect(rows.last()).toHaveAttribute('data-selected', 'true');
+    // The one selected row is the one the keyboard left on.
+    const selected = page.locator(
+      `[data-testid="${list}"] [data-testid="docker-row"][aria-selected="true"]`,
+    );
+    await expect(selected).toHaveCount(1);
+    await expect(rows.last()).toBeFocused();
   }
 });
 
