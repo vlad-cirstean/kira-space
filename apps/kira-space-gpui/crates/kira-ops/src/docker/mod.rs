@@ -9,6 +9,7 @@ mod overview;
 mod panel;
 mod resource;
 mod resources;
+mod stats;
 mod store;
 mod unavailable;
 mod view;

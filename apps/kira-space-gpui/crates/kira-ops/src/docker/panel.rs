@@ -8,7 +8,7 @@ use gpui::{
     IntoElement, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
     Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
@@ -72,11 +72,7 @@ impl DockerPanel {
         let search = cx.new(|cx| InputState::new(window, cx));
         let subscriptions = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
-            cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    cx.notify();
-                }
-            }),
+            cx.observe(&search, |_, _, cx| cx.notify()),
         ];
         Self {
             store,
