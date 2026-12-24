@@ -425,6 +425,7 @@ impl ViewContext {
                 }
             }),
             Command::Screenshot { path } => self.screenshot(&path),
+            Command::Storage {} => Ok(Some(json!(written(&self.storage)))),
             Command::Focus { node } => self.focus(node),
             Command::Blur {} => {
                 self.with_window(|window, cx| window.blur(cx))?;

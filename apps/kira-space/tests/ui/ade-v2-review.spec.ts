@@ -23,6 +23,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import {
   boxOf,
   change,
+  diffLayout,
   GIT,
   HUNK_COMMENT,
   openDiffWindow,
@@ -36,6 +37,7 @@ import {
   webAppRepoControl,
 } from './support/reviewHunkDiff';
 import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
+import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
 // A review window's agent terminal, announced through agent.sessions.
@@ -552,21 +554,21 @@ reviewTest('the diff layout toggle switches to inline and persists', async ({ re
     page.locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'a.txt' }).click();
   const diff = page.locator(t('repo-diff-editor')).locator(part('diff-editor'));
   await open();
-  await expect(diff).toHaveClass(/side-by-side/);
+  await expect.poll(() => diffLayout(diff)).toBe('side-by-side');
 
   await page.locator(t('repo-diff-layout-inline')).click();
-  await expect(diff).not.toHaveClass(/side-by-side/);
-  await expect(page.locator(t('repo-diff-layout-inline'))).toHaveAttribute('data-state', 'on');
+  await expect.poll(() => diffLayout(diff)).toBe('inline');
+  await expectOn(page.locator(t('repo-diff-layout-inline')));
   expect(await storedItem(page, 'kira.repo.diffLayout')).toBe('inline');
   await debugShot(page, 'test-results/review-diff-inline.png');
 
   await page.reload();
   await page.locator(t('ade-review-window')).waitFor();
   await open();
-  await expect(diff).not.toHaveClass(/side-by-side/);
+  await expect.poll(() => diffLayout(diff)).toBe('inline');
 
   await page.locator(t('repo-diff-layout-side-by-side')).click();
-  await expect(diff).toHaveClass(/side-by-side/);
+  await expect.poll(() => diffLayout(diff)).toBe('side-by-side');
 });
 
 const working = contract<{ files: object[]; head: string; worktree: string }>(

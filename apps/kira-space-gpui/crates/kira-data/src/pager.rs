@@ -5,13 +5,13 @@ use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, SharedString, Styled as _,
     Subscription, Window, div, px,
 };
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::{InputSize, ToggleItem, form_input, toggle_group};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -217,8 +217,7 @@ pub(crate) fn pager<V: Paged>(
                 id("pager-page-input"),
                 div()
                     .w(px(56.0))
-                    .child(Input::new(input))
-                    .child(kira_ui::mark::field_text(input)),
+                    .child(form_input(id("pager-page-field"), input).size(InputSize::Kira)),
             )
             .text_input(value),
         )

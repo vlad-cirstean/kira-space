@@ -895,6 +895,7 @@ impl RepoGraphView {
                 icon: Some("copy".into()),
                 swatch: None,
                 hint: None,
+                card: None,
                 disabled: false,
             };
             MenuItem::item(entry, move |cx| {

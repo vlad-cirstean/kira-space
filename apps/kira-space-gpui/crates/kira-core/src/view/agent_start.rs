@@ -1,0 +1,288 @@
+//! Starting a task agent, shared by the ADE views and the review window: the ask before a start
+//! whose repositories need services Kira does not run, and the repeat while a worktree prepares.
+
+use std::cell::Cell;
+use std::collections::HashSet;
+use std::future::Future;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, App, AsyncApp, Context, Entity, IntoElement as _, ParentElement as _, Styled as _,
+    Subscription, WeakEntity, Window, div,
+};
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::{self, CallError, Keep};
+use kira_query::key::Key;
+use kira_query::query::Query;
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
+use kira_wire::bridge;
+
+use super::layers::{HostLayers, LayerSlot};
+use crate::text::t;
+use crate::windows::Done;
+
+const PREPARE_RETRY: Duration = Duration::from_secs(2);
+
+/// Repeats a launch while a fresh worktree's prepare script holds it.
+pub async fn when_prepared<F>(
+    cx: &mut AsyncApp,
+    mut call: impl FnMut(&mut App) -> F,
+) -> Result<Launch, CallError>
+where
+    F: Future<Output = Result<Launch, CallError>>,
+{
+    loop {
+        let call = cx.update(&mut call);
+        match call.await {
+            Err(error) if error.to_string().starts_with("E_PREPARING:") => {
+                cx.background_executor().timer(PREPARE_RETRY).await;
+            }
+            launched => return launched,
+        }
+    }
+}
+
+/// How the window showing the ask words its task, branches and repositories.
+pub trait ServiceNames: Sized + 'static {
+    fn task_title(&self, task_id: &str, cx: &Context<Self>) -> String;
+    fn branch_name(&self, branch_id: &str, cx: &Context<Self>) -> Option<String>;
+    fn repo_name(&self, code_repo_id: &str, cx: &Context<Self>) -> String;
+}
+
+/// One open ask. Dropping it cancels the start.
+struct Ask {
+    task_id: String,
+    services: Option<Query<RequiredServices>>,
+    proceed: Rc<Cell<bool>>,
+    answered: Done,
+    _changed: Option<Subscription>,
+}
+
+impl Drop for Ask {
+    fn drop(&mut self) {
+        self.answered.finish();
+    }
+}
+
+fn needs_start(service: &RequiredService) -> bool {
+    matches!(service.state.as_str(), "stopped" | "invalid")
+}
+
+/// The required-services ask of one window. The host observes it and draws `services_dialog`.
+pub struct ServicesGate {
+    ask: Option<Ask>,
+    skipped: HashSet<String>,
+    layers: HostLayers,
+    layer: LayerSlot,
+    _sync: Subscription,
+}
+
+/// `true` to go on with the start. A failed read of the services never blocks it.
+pub async fn ensure_services(
+    gate: &WeakEntity<ServicesGate>,
+    task_id: &str,
+    cx: &mut AsyncApp,
+) -> bool {
+    let skipped = gate
+        .update(cx, |this, _| this.skipped.contains(task_id))
+        .unwrap_or(true);
+    if task_id.is_empty() || skipped {
+        return true;
+    }
+    let args = TaskArgs {
+        task_id: task_id.to_string(),
+    };
+    let call =
+        cx.update(|cx| client::call(bridge::ADE_TASK_SERVICE_REQUIRED_SERVICES, (args,), cx));
+    let Ok(found) = call.wait().await else {
+        return true;
+    };
+    if !found.items.iter().any(needs_start) {
+        return true;
+    }
+    let Ok((proceed, answered)) = gate.update(cx, |this, cx| this.open(task_id, cx)) else {
+        return false;
+    };
+    answered.await;
+    proceed.get()
+}
+
+impl ServicesGate {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let me = cx.entity();
+        let sync = cx.observe_in(&me, window, |this, _, window, cx| {
+            let open = this.ask.is_some();
+            this.layers.sync(&mut this.layer, open, window, cx);
+        });
+        Self {
+            ask: None,
+            skipped: HashSet::new(),
+            layers: HostLayers::of(window, cx),
+            layer: LayerSlot::default(),
+            _sync: sync,
+        }
+    }
+
+    /// A second ask replaces the open one.
+    fn open(&mut self, task_id: &str, cx: &mut Context<Self>) -> (Rc<Cell<bool>>, Done) {
+        let method: kira_wire::Method<(TaskArgs,), RequiredServices> =
+            bridge::ADE_TASK_SERVICE_REQUIRED_SERVICES;
+        let args = (TaskArgs {
+            task_id: task_id.to_string(),
+        },);
+        let services = Key::new(method, &args)
+            .ok()
+            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let changed = services.as_ref().map(|query| query.observe(cx));
+        let (proceed, answered) = (Rc::new(Cell::new(false)), Done::new());
+        self.ask = Some(Ask {
+            task_id: task_id.to_string(),
+            services,
+            proceed: proceed.clone(),
+            answered: answered.clone(),
+            _changed: changed,
+        });
+        cx.notify();
+        (proceed, answered)
+    }
+
+    fn close(&mut self, cx: &mut Context<Self>) {
+        self.ask = None;
+        cx.notify();
+    }
+
+    fn items(&self, cx: &App) -> Vec<RequiredService> {
+        self.ask
+            .as_ref()
+            .and_then(|ask| ask.services.as_ref())
+            .and_then(|query| query.state(cx).data.map(|found| found.items.clone()))
+            .unwrap_or_default()
+    }
+
+    /// The start goes on; this task is not asked about missing services again.
+    fn pass(&mut self, cx: &mut Context<Self>) {
+        let missing = self.items(cx).iter().any(needs_start);
+        let Some(ask) = &self.ask else {
+            return;
+        };
+        if missing {
+            self.skipped.insert(ask.task_id.clone());
+        }
+        ask.proceed.set(true);
+        self.close(cx);
+    }
+}
+
+fn service_row<N: ServiceNames>(
+    service: &RequiredService,
+    names: &N,
+    cx: &Context<N>,
+) -> AnyElement {
+    let (tone, status) = match service.state.as_str() {
+        "running" => (BadgeVariant::Ok, common::STATE_RUNNING_STATUS),
+        "stopped" => (
+            BadgeVariant::Warn,
+            space::ADE_SERVICES_GATE_STATE_STOPPED_STATUS,
+        ),
+        "noWorktree" => (
+            BadgeVariant::Default,
+            space::ADE_SERVICES_GATE_STATE_NO_WORKTREE_STATUS,
+        ),
+        _ => (
+            BadgeVariant::Error,
+            space::ADE_SERVICES_GATE_STATE_INVALID_STATUS,
+        ),
+    };
+    let branch = names.branch_name(&service.branch_id, cx);
+    let head = div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .child(text(names.repo_name(&service.code_repo_id, cx)))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .child(text(service.script.clone())),
+        )
+        .children(branch.map(|name| {
+            div()
+                .truncate()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(name))
+        }))
+        .child(
+            badge("ade-services-gate-state")
+                .variant(tone)
+                .label(t(cx, status, &[])),
+        );
+    let mut row = div().flex().flex_col().gap_1().child(head);
+    if service.state == "invalid" {
+        let params = [
+            ("script", Arg::Text(service.script.clone())),
+            ("reason", Arg::Text(service.problem.clone())),
+        ];
+        let line = t(cx, space::ADE_SERVICES_GATE_STATE_INVALID_ERROR, &params);
+        row = row.child(div().text_color(colours::ERROR.hsla()).child(text(line)));
+    }
+    mark("ade-services-gate-row", row)
+        .data("run-state", service.state.clone())
+        .into_any_element()
+}
+
+/// The open ask as a dialog; `None` with none open.
+pub fn services_dialog<N: ServiceNames>(
+    gate: &Entity<ServicesGate>,
+    names: &N,
+    cx: &Context<N>,
+) -> Option<AnyElement> {
+    let state = gate.read(cx);
+    let ask = state.ask.as_ref()?;
+    let items = state.items(cx);
+    let title = names.task_title(&ask.task_id, cx);
+    let hint = if !items.is_empty() && !items.iter().any(needs_start) {
+        space::ADE_SERVICES_GATE_ALL_RUNNING_HINT
+    } else {
+        space::ADE_SERVICES_GATE_ONLY_HINT
+    };
+    let body = div()
+        .flex()
+        .flex_col()
+        .gap_3()
+        .child(text(t(
+            cx,
+            space::ADE_SERVICES_GATE_BODY,
+            &[("task", Arg::Text(title))],
+        )))
+        .children(items.iter().map(|service| service_row(service, names, cx)))
+        .child(mark(
+            "ade-services-gate-hint",
+            div()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(t(cx, hint, &[]))),
+        ));
+    let (close, pass) = (gate.clone(), gate.clone());
+    let button = action_button("ade-services-gate-continue")
+        .variant(ButtonVariant::DialogPrimary)
+        .size(ButtonSize::KiraLg)
+        .label(t(cx, common::CONTINUE_LABEL, &[]))
+        .on_press(move |_, cx| pass.update(cx, |this, cx| this.pass(cx)));
+    let shell = dialog(
+        "ade-services-gate",
+        t(cx, common::REQUIRED_SERVICES_TITLE, &[]),
+        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+    )
+    .size(DialogSize::Sm)
+    .top(state.layers.is_top(&state.layer, cx))
+    .on_close(move |_, cx| close.update(cx, |this, cx| this.close(cx)))
+    .body(body)
+    .footer(div().flex().w_full().justify_end().child(button));
+    Some(shell.into_any_element())
+}

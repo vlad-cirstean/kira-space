@@ -760,6 +760,7 @@ impl PlanView {
                     .collect::<String>()
                     .into(),
             );
+            review.card = Some(super::tip::review_card(String::new(), tip.clone()));
             items.push(windowed(&view, review, move |this, window, cx| {
                 this.open_review(&branch, window, cx);
             }));

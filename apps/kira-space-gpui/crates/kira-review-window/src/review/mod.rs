@@ -232,7 +232,7 @@ impl ReviewWindow {
         route::set(self.win.stores.tabs.entity_id(), &target, cx);
         let board = queries::board(cx).ok();
         let key = self.win.key.clone();
-        let agent = cx.new(|cx| agent::AgentPane::new(key, &target, board, cx));
+        let agent = cx.new(|cx| agent::AgentPane::new(key, &target, board, window, cx));
         self.tabs = TabViews::default();
         self.body = Some(Body {
             target,

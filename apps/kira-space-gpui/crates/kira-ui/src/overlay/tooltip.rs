@@ -110,16 +110,19 @@ impl TooltipCard {
             )
             .data("label", label.clone())
         };
-        let column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .child(mark(
+        let title = (!self.text.is_empty()).then(|| {
+            mark(
                 "tooltip-details-title",
                 div()
                     .font_weight(FontWeight::MEDIUM)
                     .child(text(self.text.clone())),
-            ))
+            )
+        });
+        let column = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .children(title)
             .children(self.rows.iter().map(line))
             .children(self.body.as_ref().map(|body| body()))
             .children(self.hint.clone().map(|hint| {

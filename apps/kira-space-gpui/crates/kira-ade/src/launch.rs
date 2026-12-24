@@ -28,7 +28,7 @@ use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
 use crate::services::ensure_services;
 use crate::sessions::refused;
-use crate::sessions_menu::when_prepared;
+use kira_core::view::agent_start::when_prepared;
 
 const HOSTS_SHOWN: usize = 3;
 

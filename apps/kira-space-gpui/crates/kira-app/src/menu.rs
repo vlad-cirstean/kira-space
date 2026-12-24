@@ -26,8 +26,6 @@ actions!(
         About,
         /// Stops the agents of every host, after asking.
         StopAll,
-        /// Nothing listens until a window serves code review, so the system greys the item.
-        ReviewCode,
         HideApp,
         HideOthers,
         ShowAll,
@@ -204,8 +202,10 @@ fn menus(cx: &App) -> [Menu; 4] {
             backend::MENU_ENVIRONMENTS_LABEL,
             ShortcutId::AppEnvironments,
         ),
-        // Not a `Shortcut`: that type has a listener, which macOS takes as the item being live.
-        MenuItem::action(say(backend::SPACE_MENU_REVIEW_CODE_LABEL), ReviewCode).disabled(true),
+        chord(
+            backend::SPACE_MENU_REVIEW_CODE_LABEL,
+            ShortcutId::AdeReviewCode,
+        ),
         chord(backend::MENU_REFRESH_LABEL, ShortcutId::ViewRefresh),
         chord(backend::MENU_RUN_STATEMENT_LABEL, ShortcutId::ViewRun),
         chord(backend::MENU_RUN_ALL_LABEL, ShortcutId::ViewRunAll),

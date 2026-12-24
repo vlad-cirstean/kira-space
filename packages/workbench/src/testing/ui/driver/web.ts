@@ -57,6 +57,8 @@ export interface UiDriverOps {
   addMockScript<A>(run: ((arg: A) => void) | string, arg?: A): Promise<void>;
   /** Local-storage entries the app starts with. */
   presetStorage(entries: Readonly<Record<string, string>>): void;
+  /** A local-storage entry as the app holds it now. */
+  storedItem(key: string): Promise<string | null>;
   /** The call carrier: answers the app's backend calls from `matcher`. */
   serveCalls(matcher: CallMatcher, fqnToChannel: Readonly<Record<string, string>>): void;
   /** Answers every bound call whose method name starts with `prefix`, ahead of the matcher. */
@@ -247,6 +249,13 @@ export async function presetStorage(
   await asPage(page).addInitScript((all: Record<string, string>) => {
     for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
   }, entries);
+}
+
+/** A local-storage entry as the app sees it, on either driver. */
+export async function storedItem(page: UiPage, key: string): Promise<string | null> {
+  const driver = drivers.get(page);
+  if (driver) return driver.storedItem(key);
+  return asPage(page).evaluate((name) => localStorage.getItem(name), key);
 }
 
 /** Drains what went wrong since the last call, on either driver. */

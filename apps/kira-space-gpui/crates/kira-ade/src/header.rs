@@ -1,7 +1,10 @@
 //! The task panel's actions at the right end of its tab row: Start, Archive, Review code, Files
 //! and More.
 
-use gpui::{Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div};
+use gpui::{
+    App, Context, Entity, FocusHandle, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Window, div,
+};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
@@ -9,15 +12,15 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark;
-use kira_ui::overlay::tooltip_card;
+use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_wire::adewire::{FilesWindowArgs, Task};
 use kira_wire::bridge;
 
 use crate::ops::OpKind;
-use crate::plan::PlanView;
 use crate::plan::menu::{branch_targets, windowed};
 use crate::plan::model::Card;
 use crate::plan::tip;
+use crate::plan::{PlanView, Tab};
 
 /// One branch a header button can act on.
 struct Choice {
@@ -25,6 +28,7 @@ struct Choice {
     label: String,
     disabled: bool,
     hint: Option<String>,
+    card: Option<TooltipCard>,
 }
 
 type Run = fn(&mut PlanView, &str, &mut Window, &mut Context<PlanView>);
@@ -105,19 +109,7 @@ impl PlanView {
         card: &Card,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
-        let choices: Vec<Choice> = card
-            .rows
-            .iter()
-            .filter_map(|row| {
-                let (disabled, parts) = row.review.as_ref()?;
-                Some(Choice {
-                    branch_id: row.id.clone(),
-                    label: format!("{} · {}", row.repo, row.name),
-                    disabled: *disabled,
-                    hint: Some(parts.iter().map(|(_, words)| words.as_str()).collect()),
-                })
-            })
-            .collect();
+        let choices = review_choices(card);
         if choices.is_empty() {
             return None;
         }
@@ -167,6 +159,7 @@ impl PlanView {
                 label,
                 disabled: false,
                 hint: None,
+                card: None,
             })
             .collect();
         let button = action_button("ade-panel-files")
@@ -214,6 +207,116 @@ impl PlanView {
     }
 }
 
+/// One choice per branch Review code is offered on.
+fn review_choices(card: &Card) -> Vec<Choice> {
+    card.rows
+        .iter()
+        .filter_map(|row| {
+            let (disabled, parts) = row.review.as_ref()?;
+            Some(Choice {
+                branch_id: row.id.clone(),
+                label: format!("{} · {}", row.repo, row.name),
+                disabled: *disabled,
+                hint: Some(parts.iter().map(|(_, words)| words.as_str()).collect()),
+                card: Some(tip::review_card(String::new(), parts.clone())),
+            })
+        })
+        .collect()
+}
+
+/// The only choice runs at once; several open a menu at the pointer.
+fn pick(
+    view: &Entity<PlanView>,
+    prefix: &'static str,
+    header: &str,
+    choices: &[Choice],
+    run: Run,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if let [only] = choices {
+        if !only.disabled {
+            view.update(cx, |this, cx| run(this, &only.branch_id, window, cx));
+        }
+        return;
+    }
+    let mut items = vec![MenuItem::Label(SharedString::from(header.to_string()))];
+    items.extend(choices.iter().map(|choice| {
+        let entry = Entry {
+            id: format!("{prefix}{}", choice.branch_id).into(),
+            label: choice.label.clone().into(),
+            disabled: choice.disabled,
+            hint: choice.hint.clone().map(Into::into),
+            card: choice.card.clone(),
+            ..Entry::default()
+        };
+        let branch = choice.branch_id.clone();
+        windowed(view, entry, move |this, window, cx| {
+            run(this, &branch, window, cx);
+        })
+    }));
+    open_menu(window, window.mouse_position(), items, cx);
+}
+
+impl PlanView {
+    pub(crate) fn focus_mark(&self, key: String, cx: &App) -> FocusHandle {
+        let mut marks = self.focus_marks.borrow_mut();
+        marks
+            .entry(key)
+            .or_insert_with(|| cx.focus_handle())
+            .clone()
+    }
+
+    /// Review code on the focused branch row or card, else on the selected task.
+    pub(crate) fn review_code(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tab != Tab::Plan {
+            return;
+        }
+        let focused = self
+            .focus_marks
+            .borrow()
+            .iter()
+            .find(|(_, focus)| focus.contains_focused(window, cx))
+            .map(|(key, _)| key.clone());
+        let Some(model) = self.model(cx) else { return };
+        let task = match focused.as_deref().and_then(|key| key.split_once(':')) {
+            Some(("row", branch)) => {
+                let enabled = model
+                    .row(branch)
+                    .is_some_and(|(_, row)| row.review.as_ref().is_some_and(|r| !r.0));
+                if enabled {
+                    self.open_review(branch, window, cx);
+                }
+                return;
+            }
+            Some((_, task)) => Some(task.to_string()),
+            None => self.selected.clone(),
+        };
+        let Some((_, card)) = task.as_deref().and_then(|id| model.card(id)) else {
+            return;
+        };
+        let choices = review_choices(card);
+        if choices.is_empty() {
+            return;
+        }
+        let header = t(cx, space::ADE_BOARD_REVIEW_CHOICE_PICK_TOOLTIP, &[]);
+        let view = cx.entity();
+        // The pick updates this view, which the running update holds.
+        window.defer(cx, move |window, cx| {
+            let run: Run = |this, branch, window, cx| this.open_review(branch, window, cx);
+            pick(
+                &view,
+                "ade-review-pick-",
+                &header,
+                &choices,
+                run,
+                window,
+                cx,
+            );
+        });
+    }
+}
+
 /// `button` running `run` on the only choice, or on the one picked from a menu under `header`.
 fn pick_button(
     button: kira_ui::controls::ActionButton,
@@ -224,27 +327,5 @@ fn pick_button(
     cx: &mut Context<PlanView>,
 ) -> impl IntoElement + use<> {
     let view = cx.entity();
-    button.on_press(move |window, cx| {
-        if let [only] = choices.as_slice() {
-            if !only.disabled {
-                view.update(cx, |this, cx| run(this, &only.branch_id, window, cx));
-            }
-            return;
-        }
-        let mut items = vec![MenuItem::Label(SharedString::from(header.clone()))];
-        items.extend(choices.iter().map(|choice| {
-            let entry = Entry {
-                id: format!("{prefix}{}", choice.branch_id).into(),
-                label: choice.label.clone().into(),
-                disabled: choice.disabled,
-                hint: choice.hint.clone().map(Into::into),
-                ..Entry::default()
-            };
-            let branch = choice.branch_id.clone();
-            windowed(&view, entry, move |this, window, cx| {
-                run(this, &branch, window, cx);
-            })
-        }));
-        open_menu(window, window.mouse_position(), items, cx);
-    })
+    button.on_press(move |window, cx| pick(&view, prefix, &header, &choices, run, window, cx))
 }

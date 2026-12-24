@@ -66,6 +66,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 |---|---|---|
 | `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?` | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
+| `storage` | | `{ key: string }`: what local storage holds now |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
 | `wheel` | `x`, `y`, `dx`, `dy` (DOM sign: positive scrolls right and down), `modifiers?` | none |
 | `hit` | `node` (tree `n`), `x`, `y` | `{ "hit": bool, "top": n or null }`: whether that mark's hitbox is hovered at the point, else what covers it |
@@ -215,7 +216,7 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | Spec writes | On GPUI |
 |---|---|
 | `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS`, or tag `@web` |
-| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `opacity`, `width`, `height`, and a border side's width and colour. Another property throws |
+| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `border-radius`, `opacity`, `width`, `height`, and a border side's width and colour. Another property throws |
 | Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
 | `focus`, `press` on a locator | Clicks first when it is not focused |
 | `blur`, `selectOption` | Throws |

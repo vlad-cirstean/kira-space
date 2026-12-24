@@ -50,8 +50,12 @@ test('branch picker: the trigger is the shared picker trigger', async ({ relaunc
   // PopoverTrigger and TooltipTrigger overwrite data-slot, so assert the shared look instead.
   const trigger = page.locator('[data-testid="branch-trigger"]');
   await expect(trigger).toBeVisible();
-  await expect(trigger).toHaveClass(/rounded-kira-sm/);
-  await expect(trigger).toHaveClass(/h-control/);
+  // The shared look: the small radius and the control height. A ghost trigger draws its corners
+  // only once filled.
+  await page.keyboard.press('Escape');
+  await trigger.hover();
+  await expect(trigger).toHaveCSS('border-radius', '4px');
+  await expect(trigger).toHaveCSS('height', '22px');
 });
 
 const WITH_REMOTE = {

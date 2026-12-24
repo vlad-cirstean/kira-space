@@ -11,6 +11,12 @@
       "old": "9a23911a2832e420d1b9a6ceb69b566b4c5278a5",
       "new": "84fdee4a753558aaa67bc1b7e34a49c2c77d8c17",
       "reason": "agent-claim: mock the host ops read the Main tab makes for a host task"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-host-provider.spec.ts",
+      "old": "7c1c41eb842c86d71b6ec40c0176b58fe6cc8d58",
+      "new": "b433c33c841640e09e8df64866af29798693da20",
+      "reason": "git-host-provider: the change-request mock carries the fields Go always sends"
     }
   ]
 }

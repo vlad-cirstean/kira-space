@@ -3,6 +3,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import {
   change,
+  diffLayout,
   GIT,
   type Relaunch,
   renderedLine,
@@ -167,7 +168,7 @@ reviewTest('a file changed since its review colours like a normal diff', async (
   await expect(host.locator(part('diff-char-delete')).first()).toBeAttached();
 
   await page.locator(t('repo-diff-layout-inline')).click();
-  await expect(host.locator(part('diff-editor'))).not.toHaveClass(/side-by-side/);
+  await expect.poll(() => diffLayout(host.locator(part('diff-editor')))).toBe('inline');
   await expect(renderedLine(host.locator(part('diff-modified')), 'LINE2')).toHaveCount(1);
   await check(host.locator(part('diff-modified')));
 });
