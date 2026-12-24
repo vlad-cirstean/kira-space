@@ -2,11 +2,16 @@
 //! over to the file dialog once the file exists.
 
 use gpui::{
-    App, AppContext as _, Context, Empty, Entity, IntoElement, Render, Subscription, Window,
+    App, AppContext as _, Context, Empty, Entity, IntoElement, Render, SharedString, Subscription,
+    Window,
 };
 use kira_core::per_window::PerWindow;
+use kira_core::text::t;
+use kira_core::view::confirm::ask_discard;
 use kira_core::view::layers::{HostLayers, LayerSlot};
+use kira_i18n::messages::catalog::common;
 use kira_query::hub;
+use kira_ui::overlay::{Dialog, dialog};
 use kira_wire::channels::MENU_IMPORT_DATA_GRIP;
 
 use crate::credentials_dialog::CredentialsDialog;
@@ -25,6 +30,32 @@ pub(crate) trait Layered: Sized + 'static {
             cx.notify();
         }
     }
+}
+
+/// A dialog with the shared close button label.
+pub(crate) fn frame(testid: &'static str, title: impl Into<SharedString>, cx: &App) -> Dialog {
+    dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+}
+
+/// Closes through `close`; a dirty draft asks before it is discarded.
+pub(crate) fn guarded<V: 'static>(
+    view: Dialog,
+    close: fn(&mut V, &mut Context<V>),
+    cx: &Context<V>,
+) -> Dialog {
+    let pressed = cx.entity().downgrade();
+    let discard = pressed.clone();
+    view.on_close(move |_, cx| {
+        pressed.update(cx, close).ok();
+    })
+    .on_discard(move |window, cx| {
+        let discard = discard.clone();
+        ask_discard(window, cx, move |cx| {
+            cx.defer(move |cx| {
+                discard.update(cx, close).ok();
+            });
+        });
+    })
 }
 
 #[derive(Default)]

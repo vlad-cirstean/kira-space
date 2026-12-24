@@ -12,24 +12,21 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::capped::CappedList;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_query::client;
 use kira_studio::Connections;
 use kira_studio::tree::Tree;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{form_checkbox, form_input};
-use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog, tooltip};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     FILTERS_SERVICE_LIST, FILTERS_SERVICE_REPLACE, FiltersListArgs, FiltersReplaceArgs,
 };
 use kira_wire::model::TreeVisibility;
 
-use crate::dialogs::{Dialogs, Layered};
+use crate::dialogs::{Dialogs, Layered, frame, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
+use crate::paint::{colours, icon, lengths, mark, text};
 use crate::row::group_label;
 
 /// Object rows drawn at a time.
@@ -509,28 +506,14 @@ impl Render for FiltersDialog {
         } else {
             self.save.error().map(str::to_owned)
         };
-        let close = cx.entity().downgrade();
-        let discard = close.clone();
         let save = cx.listener(|this, _: &(), _, cx| this.submit(cx));
-        let mut view = dialog(
-            "filters-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Lg)
-        .top(self.top)
-        .dirty(!same(&self.draft, &self.baseline))
-        .close_testid("filters-dialog-close")
-        .on_close(move |_, cx| {
-            close.update(cx, |this, cx| this.close(cx)).ok();
-        })
-        .on_discard(move |window, cx| {
-            let view = discard.clone();
-            ask_discard(window, cx, move |cx| {
-                view.update(cx, |this, cx| this.close(cx)).ok();
-            });
-        })
-        .body(muted().child(text(t(cx, studio::PROJECT_FILTERS_DIALOG_INTRO_BODY, &[]))));
+        let view = frame("filters-dialog", title, cx);
+        let mut view = guarded(view, Self::close, cx)
+            .size(DialogSize::Lg)
+            .top(self.top)
+            .dirty(!same(&self.draft, &self.baseline))
+            .close_testid("filters-dialog-close")
+            .body(muted().child(text(t(cx, studio::PROJECT_FILTERS_DIALOG_INTRO_BODY, &[]))));
         for item in kinds.into_iter().chain(objects) {
             view = view.body(item);
         }

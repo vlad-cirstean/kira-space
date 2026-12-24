@@ -8,16 +8,16 @@ use gpui::{
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
-use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::Connections;
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, ConnectionsCredentialsArgs};
 
-use crate::dialogs::{Dialogs, Layered};
+use crate::dialogs::{Dialogs, Layered, frame};
 use crate::paste_panel::{Apply, PastePanel};
 
 pub(crate) struct CredentialsDialog {
@@ -98,16 +98,12 @@ impl Render for CredentialsDialog {
             &[("name", name.into())],
         );
         let dialogs = self.dialogs.clone();
-        let mut view = dialog(
-            "credentials-update-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Md)
-        .top(self.top)
-        .keep_on_outside_click()
-        .on_close(move |_, cx| dialogs.update(cx, |d, cx| d.close_credentials(cx)))
-        .body(self.panel.clone());
+        let mut view = frame("credentials-update-dialog", title, cx)
+            .size(DialogSize::Md)
+            .top(self.top)
+            .keep_on_outside_click()
+            .on_close(move |_, cx| dialogs.update(cx, |d, cx| d.close_credentials(cx)))
+            .body(self.panel.clone());
         if live {
             view = view.body(mark(
                 "credentials-update-live-note",

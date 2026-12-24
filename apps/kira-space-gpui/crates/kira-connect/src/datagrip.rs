@@ -21,18 +21,16 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
 use kira_ui::forms::form_checkbox;
-use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog, tooltip};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     DATA_GRIP_SERVICE_IMPORT, DATA_GRIP_SERVICE_SCAN, DataGripImportArgs, DataGripScanArgs,
     FILES_SERVICE_CHOOSE_FOLDER, FilesChooseFolderArgs,
 };
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
-use crate::dialogs::Layered;
+use crate::dialogs::{Layered, frame};
 use crate::engines::by_kind;
+use crate::paint::{colours, icon, lengths, mark, text};
 
 /// The label of a reason code, which a report row and a preview row share.
 fn reason(code: &str) -> Option<Message> {
@@ -564,18 +562,14 @@ impl Render for DatagripImport {
             studio::PROJECT_DATA_GRIP_IMPORT_DIALOG_TITLE
         };
         let close = cx.entity().downgrade();
-        let mut view = dialog(
-            "datagrip-import-dialog",
-            t(cx, title, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Xl)
-        .fixed_height(true)
-        .top(self.top)
-        .close_testid("datagrip-import-dialog-close")
-        .on_close(move |_, cx| {
-            close.update(cx, |this, cx| this.close(cx)).ok();
-        });
+        let mut view = frame("datagrip-import-dialog", t(cx, title, &[]), cx)
+            .size(DialogSize::Xl)
+            .fixed_height(true)
+            .top(self.top)
+            .close_testid("datagrip-import-dialog-close")
+            .on_close(move |_, cx| {
+                close.update(cx, |this, cx| this.close(cx)).ok();
+            });
         if let Some(report) = &self.report {
             for item in self.results(report, cx) {
                 view = view.body(item);

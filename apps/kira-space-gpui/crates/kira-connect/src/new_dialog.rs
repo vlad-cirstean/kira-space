@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use crate::dialogs::Layered;
+use crate::dialogs::{Layered, frame};
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div, px,
@@ -17,7 +17,7 @@ use kira_studio::Connections;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{field, form_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::lengths;
 use kira_wire::bridge::CONNECTIONS_SERVICE_CREATE;
 use kira_wire::connections::Input;
@@ -216,17 +216,13 @@ impl Render for NewDialog {
             let dialogs = self.dialogs.clone();
             move |_: &mut Window, cx: &mut gpui::App| dialogs.update(cx, |d, cx| d.close_new(cx))
         };
-        let mut view = dialog(
-            "new-connection-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Xxl)
-        .fixed_height(true)
-        .dirty(dirty)
-        .top(self.top)
-        .on_close(close)
-        .body(body);
+        let mut view = frame("new-connection-dialog", title, cx)
+            .size(DialogSize::Xxl)
+            .fixed_height(true)
+            .dirty(dirty)
+            .top(self.top)
+            .on_close(close)
+            .body(body);
         if self.details {
             let back = cx.listener(|this, _: &(), _, cx| {
                 this.details = false;

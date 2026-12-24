@@ -16,6 +16,7 @@ mod filter_tree;
 mod filters_dialog;
 mod menu;
 mod new_dialog;
+mod paint;
 mod panel;
 mod paste_panel;
 mod recent;

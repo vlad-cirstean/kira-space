@@ -11,7 +11,6 @@ use gpui_component::input::Enter;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
 use kira_core::view::hue::hue;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
@@ -26,11 +25,12 @@ use kira_ui::forms::{
     form_textarea, number_stepper, secret_input, toggle_button, toggle_group,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_FILE;
 
+use crate::dialogs::{frame, guarded};
 use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
@@ -114,45 +114,29 @@ impl FileDialog {
             studio::CONNECTIONS_FILE_TITLE,
             &[("name", self.name(cx).into())],
         );
-        let close = cx.entity().downgrade();
-        let discard = close.clone();
         let submit = cx.entity().downgrade();
         let body = self.body_view(window, cx);
-        let mut view = dialog(
-            "connection-file-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Xxl)
-        .fixed_height(true)
-        .dirty(self.draft.dirty())
-        .top(self.top)
-        .close_testid("connection-file-close")
-        .keep_on_outside_click()
-        .on_close(move |_, cx| {
-            close.update(cx, |this, cx| this.close(cx)).ok();
-        })
-        .on_discard(move |window, cx| {
-            let view = discard.clone();
-            ask_discard(window, cx, move |cx| {
-                cx.defer(move |cx| {
-                    view.update(cx, |this, cx| this.close(cx)).ok();
-                });
-            });
-        })
-        .body(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_3))
-                .capture_action(move |enter: &Enter, _, cx| {
-                    if enter.secondary {
-                        cx.stop_propagation();
-                        submit.update(cx, |this, cx| this.save(cx)).ok();
-                    }
-                })
-                .child(body),
-        );
+        let view = frame("connection-file-dialog", title, cx);
+        let mut view = guarded(view, Self::close, cx)
+            .size(DialogSize::Xxl)
+            .fixed_height(true)
+            .dirty(self.draft.dirty())
+            .top(self.top)
+            .close_testid("connection-file-close")
+            .keep_on_outside_click()
+            .body(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_3))
+                    .capture_action(move |enter: &Enter, _, cx| {
+                        if enter.secondary {
+                            cx.stop_propagation();
+                            submit.update(cx, |this, cx| this.save(cx)).ok();
+                        }
+                    })
+                    .child(body),
+            );
         for item in self.footer_view(cx) {
             view = view.footer(item);
         }
