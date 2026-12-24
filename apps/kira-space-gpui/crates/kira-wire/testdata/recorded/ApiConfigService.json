@@ -1,0 +1,271 @@
+{
+  "ApiConfigService.DeleteSecret": {
+    "args": [
+      {
+        "name": "apiKey",
+        "owner": "api"
+      }
+    ],
+    "result": {
+      "dir": "<space>/api",
+      "environmentsDir": "<space>/environments",
+      "files": [
+        {
+          "file": "shop.json",
+          "kind": "collection",
+          "lastGood": true,
+          "name": "Shop",
+          "path": "<space>/api/shop.json",
+          "problem": {
+            "line": 3,
+            "message": "unexpected end of JSON input"
+          },
+          "skipped": []
+        }
+      ],
+      "secrets": [
+        {
+          "name": "apiKey",
+          "owner": "api",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "keychain",
+        "insecureFallback": false,
+        "reason": null
+      }
+    }
+  },
+  "ApiConfigService.File": {
+    "args": [
+      {
+        "file": "billing.collection.yaml"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "file": "local.environment.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "kind": "environment",
+      "lastGood": true,
+      "path": "<space>/config/environments/local.environment.yaml",
+      "problem": {
+        "line": 4,
+        "message": "variables.0.value must be of type string."
+      },
+      "text": "name: Local\nvariables:\n  - name: a\n    value: 1\n    secret: ${secret:x}\n"
+    }
+  },
+  "ApiConfigService.Form": {
+    "args": [
+      {
+        "edits": [
+          {
+            "path": ["description"],
+            "unset": false,
+            "value": "EU staging"
+          },
+          {
+            "path": ["variables"],
+            "unset": false,
+            "value": [
+              {
+                "description": "API root",
+                "name": "base_url",
+                "value": "https://eu.example.com"
+              },
+              {
+                "name": "token",
+                "secret": "<masked>"
+              }
+            ]
+          },
+          {
+            "path": ["color"],
+            "unset": true,
+            "value": null
+          }
+        ],
+        "file": "staging.environment.yaml",
+        "text": "# Staging servers for the web team.\ncolor: green\nname: Staging # shown in the picker\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - name: token\n    secret: ${secret:staging.token}\n"
+      }
+    ],
+    "result": {
+      "problem": null,
+      "text": "name: Shared col\nenvironment: active\nvariables:\n  - name: base\n    value: one\n  - name: from_a\n    value: from-from_a\n  - name: from_b\n    value: from-from_b\n  - name: race_0\n    value: from-race_0\n  - name: race_1\n    value: from-race_1\n  - name: race_2\n    value: from-race_2\n  - name: race_3\n    value: from-race_3\n  - name: race_4\n    value: from-race_4\n  - name: race_5\n    value: from-race_5\n  - name: race_6\n    value: from-race_6\n  - name: race_7\n    value: from-race_7\n  - name: race_8\n    value: from-r",
+      "value": {
+        "environment": "active",
+        "items": [],
+        "name": "Shared col",
+        "variables": [
+          {
+            "name": "base",
+            "value": "one"
+          },
+          {
+            "name": "from_a",
+            "value": "from-from_a"
+          },
+          {
+            "name": "from_b",
+            "value": "from-from_b"
+          }
+        ]
+      }
+    }
+  },
+  "ApiConfigService.SaveFile": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "file": "hist.environment.yaml",
+        "text": "name: Hist\nvariables:\n  - name: base\n    value: https://one.test\n"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "file": "staging.environment.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "kind": "environment",
+      "lastGood": true,
+      "path": "<space>/config/environments/staging.environment.yaml",
+      "problem": {
+        "line": 8,
+        "message": "The variable token sets both value and secret. Set one."
+      },
+      "text": "# Staging servers for the web team.\ncolor: green\nname: Staging # shown in the picker\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - name: token\n    secret: ${secret:staging.token}\n    value: x\n"
+    }
+  },
+  "ApiConfigService.SetSecret": {
+    "args": [
+      {
+        "name": "dev.other",
+        "owner": "environments",
+        "value": "tok-9f2c1d7a-plain"
+      }
+    ],
+    "result": {
+      "dir": "<space>/config/api",
+      "environmentsDir": "<space>/config/environments",
+      "files": [
+        {
+          "file": "scoped.collection.yaml",
+          "kind": "collection",
+          "lastGood": false,
+          "name": "scoped",
+          "path": "<space>/config/api/scoped.collection.yaml",
+          "problem": null,
+          "skipped": []
+        },
+        {
+          "file": "dev.environment.yaml",
+          "kind": "environment",
+          "lastGood": false,
+          "name": "dev",
+          "path": "<space>/config/environments/dev.environment.yaml",
+          "problem": null,
+          "skipped": []
+        },
+        {
+          "file": "prod.environment.yaml",
+          "kind": "environment",
+          "lastGood": false,
+          "name": "prod",
+          "path": "<space>/config/environments/prod.environment.yaml",
+          "problem": null,
+          "skipped": []
+        }
+      ],
+      "secrets": [
+        {
+          "name": "scoped.who",
+          "owner": "api",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "dev.who",
+          "owner": "environments",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "prod.who",
+          "owner": "environments",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  },
+  "ApiConfigService.View": {
+    "result": {
+      "dir": "<space>/config/api",
+      "environmentsDir": "<space>/config/environments",
+      "files": [
+        {
+          "file": "scoped.collection.yaml",
+          "kind": "collection",
+          "lastGood": false,
+          "name": "scoped",
+          "path": "<space>/config/api/scoped.collection.yaml",
+          "problem": null,
+          "skipped": []
+        },
+        {
+          "file": "dev.environment.yaml",
+          "kind": "environment",
+          "lastGood": false,
+          "name": "dev",
+          "path": "<space>/config/environments/dev.environment.yaml",
+          "problem": null,
+          "skipped": []
+        },
+        {
+          "file": "prod.environment.yaml",
+          "kind": "environment",
+          "lastGood": false,
+          "name": "prod",
+          "path": "<space>/config/environments/prod.environment.yaml",
+          "problem": null,
+          "skipped": []
+        }
+      ],
+      "secrets": [
+        {
+          "name": "scoped.who",
+          "owner": "api",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "dev.who",
+          "owner": "environments",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "prod.who",
+          "owner": "environments",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "ApprovalsService.Answer": {
+    "args": [
+      {
+        "approve": true,
+        "ids": ["db.query:<id:1>", "db.query:missing", "db.response:<id:2>"],
+        "options": null
+      }
+    ],
+    "result": [
+      {
+        "code": "",
+        "error": "",
+        "id": "db.query:<id:1>"
+      },
+      {
+        "code": "E_NOT_FOUND",
+        "error": "approval no longer exists.",
+        "id": "db.query:missing"
+      },
+      {
+        "code": "",
+        "error": "",
+        "id": "db.response:<id:2>"
+      }
+    ]
+  },
+  "ApprovalsService.List": {
+    "result": [
+      {
+        "agentNote": "flow test",
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "exec.run:<id:1>",
+        "kind": "exec.run",
+        "operation": {
+          "class": "write",
+          "tone": "caution"
+        },
+        "origin": {
+          "client": "Claude Code 2.1.318",
+          "cwd": "",
+          "source": "",
+          "step": "",
+          "task": ""
+        },
+        "payload": {
+          "declared": "write",
+          "effect": "write",
+          "facts": [],
+          "notes": [],
+          "outside": false,
+          "raw": "",
+          "request": {
+            "auth": null,
+            "body": {
+              "contentType": "application/json",
+              "form": null,
+              "text": "{\"m\": \"m6\", \"ids\": {{plain.ids}}}",
+              "truncated": false
+            },
+            "credentials": [],
+            "environment": {
+              "color": "<masked>",
+              "id": "<masked>",
+              "name": "<masked>"
+            },
+            "followRedirects": false,
+            "headers": [
+              {
+                "masked": false,
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "host": "127.0.0.1",
+            "inputs": [],
+            "kept": [
+              {
+                "bytes": 5,
+                "createdAt": "<time>",
+                "expiresAt": "<time>",
+                "id": "kv_0000000000000001",
+                "items": 1,
+                "name": "ids",
+                "preview": "[1,2]",
+                "previewTruncated": false,
+                "secret": false,
+                "sites": [
+                  {
+                    "field": "body",
+                    "from": 19,
+                    "index": 0,
+                    "part": "",
+                    "to": 32
+                  }
+                ],
+                "source": {
+                  "client": "claude-code",
+                  "kind": "script",
+                  "mcp": "exec",
+                  "request": "GET {{base_url}}/users",
+                  "tool": "exec"
+                },
+                "type": "array"
+              }
+            ],
+            "method": "POST",
+            "query": [],
+            "reviewOffered": false,
+            "reviewResult": false,
+            "timeoutSeconds": 1,
+            "url": "http://127.0.0.1:1/echo",
+            "variables": []
+          },
+          "reviewOffered": true,
+          "reviewResult": false,
+          "server": "",
+          "stage": {
+            "binary": "curl",
+            "raw": "curl -X POST http://127.0.0.1:1/echo -H 'Content-Type: application/json' --data '{\"m\": \"m6\", \"ids\": {{plain.ids}}}'",
+            "view": {
+              "fields": [],
+              "raw": "curl -X POST http://127.0.0.1:1/echo -H 'Content-Type: application/json' --data '{\"m\": \"m6\", \"ids\": {{plain.ids}}}'",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "text": "curl"
+                },
+                {
+                  "kind": "flag",
+                  "text": "-X",
+                  "wrap": true
+                },
+                {
+                  "kind": "value",
+                  "text": "POST"
+                }
+              ]
+            }
+          },
+          "view": null
+        },
+        "reason": "permission",
+        "target": {
+          "color": "green",
+          "kind": "http",
+          "location": "Dev",
+          "name": "127.0.0.1",
+          "readOnly": false
+        }
+      },
+      {
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "db.query:<id:2>",
+        "kind": "db.query",
+        "operation": {
+          "class": "write",
+          "tone": "caution"
+        },
+        "origin": {
+          "client": "Claude Code 2.1.318",
+          "cwd": "",
+          "source": "",
+          "step": "",
+          "task": ""
+        },
+        "payload": {
+          "connectionId": "<id:3>",
+          "detected": "write",
+          "enforcement": "",
+          "host": "",
+          "kept": [
+            {
+              "bytes": 5,
+              "createdAt": "<time>",
+              "expiresAt": "<time>",
+              "id": "kv_0000000000000001",
+              "items": 1,
+              "name": "ids",
+              "preview": "[1,2]",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "statement",
+                  "from": 52,
+                  "index": 0,
+                  "part": "",
+                  "to": 53
+                },
+                {
+                  "field": "param",
+                  "from": 0,
+                  "index": 0,
+                  "part": "",
+                  "to": 0
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "GET {{base_url}}/users",
+                "tool": "exec"
+              },
+              "type": "array"
+            }
+          ],
+          "mode": "write",
+          "params": ["ids"],
+          "path": "<tmp>/mcp.db",
+          "placeholders": ["? 1"],
+          "plan": null,
+          "reviewOffered": true,
+          "reviewResult": false,
+          "statement": "insert into notes (body) select 'm2' from json_each(?)"
+        },
+        "reason": "permission",
+        "target": {
+          "color": "teal",
+          "kind": "sqlite",
+          "location": "<tmp>/mcp.db",
+          "name": "notes db",
+          "readOnly": false
+        }
+      },
+      {
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "db.exemption:<id:4>",
+        "kind": "db.exemption",
+        "operation": {
+          "class": "read",
+          "tone": "neutral"
+        },
+        "origin": {
+          "client": "Claude Code 2.1.318",
+          "cwd": "",
+          "source": "",
+          "step": "",
+          "task": ""
+        },
+        "payload": {
+          "connectionId": "<id:3>",
+          "detected": "read",
+          "enforcement": "session",
+          "host": "",
+          "kept": [
+            {
+              "bytes": 5,
+              "createdAt": "<time>",
+              "expiresAt": "<time>",
+              "id": "kv_0000000000000001",
+              "items": 1,
+              "name": "ids",
+              "preview": "[1,2]",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "statement",
+                  "from": 64,
+                  "index": 0,
+                  "part": "",
+                  "to": 65
+                },
+                {
+                  "field": "param",
+                  "from": 0,
+                  "index": 0,
+                  "part": "",
+                  "to": 0
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "GET {{base_url}}/users",
+                "tool": "exec"
+              },
+              "type": "array"
+            }
+          ],
+          "limits": [
+            {
+              "limit": "expensive_query",
+              "max": 1000,
+              "measured": 5000,
+              "unit": "rows"
+            }
+          ],
+          "mode": "read",
+          "params": ["ids"],
+          "path": "<tmp>/mcp.db",
+          "placeholders": ["? 1"],
+          "plan": null,
+          "reason": "needs the full run",
+          "reviewOffered": true,
+          "reviewResult": true,
+          "select": ".rowCount",
+          "statement": "select body from notes where id in (select value from json_each(?)) /* big */"
+        },
+        "reason": "exemption",
+        "target": {
+          "color": "teal",
+          "kind": "sqlite",
+          "location": "<tmp>/mcp.db",
+          "name": "notes db",
+          "readOnly": false
+        }
+      }
+    ]
+  }
+}

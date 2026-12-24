@@ -1,0 +1,785 @@
+{
+  "DockerService.ContainerEditSpec": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ],
+    "result": {
+      "anonymousVolumes": [
+        {
+          "destination": "/anon",
+          "name": "0000000000000000000000000000000000000000000000000000000000000001"
+        }
+      ],
+      "autoRemove": false,
+      "baseHash": "0000000000000000000000000000000000000000000000000000000000000002",
+      "dependents": [],
+      "id": "0000000000000000000000000000000000000000000000000000000000000003",
+      "inPlace": {
+        "name": "kira-flow-<id:1>-edit",
+        "networks": [
+          {
+            "aliases": [],
+            "ipv4": "",
+            "ipv6": "",
+            "name": "bridge"
+          },
+          {
+            "aliases": ["svc"],
+            "ipv4": "",
+            "ipv6": "",
+            "name": "kira-flow-<id:1>-edit"
+          }
+        ],
+        "resources": {
+          "blkioWeight": 0,
+          "cpuPeriod": 0,
+          "cpuQuota": 0,
+          "cpuShares": 0,
+          "cpusetCpus": "",
+          "cpusetMems": "",
+          "memory": 67108864,
+          "memoryReservation": 0,
+          "memorySwap": 134217728,
+          "nanoCpus": 0,
+          "pidsLimit": 0
+        },
+        "restart": {
+          "maxRetries": 3,
+          "name": "on-failure"
+        }
+      },
+      "managed": "",
+      "networkMode": "bridge",
+      "origin": "",
+      "originName": "",
+      "preserved": ["workdir /"],
+      "recreate": {
+        "capAdd": ["CAP_NET_ADMIN"],
+        "capDrop": [],
+        "cmd": ["sh", "-c", "echo hello > /data/hello; echo ready; exec sleep 300"],
+        "entrypoint": [],
+        "env": ["<masked>", "<masked>"],
+        "hostname": "edit-host",
+        "image": "mirror.gcr.io/library/alpine:3.20",
+        "labels": {
+          "edit": "1",
+          "kira.flowtest": "<id:1>"
+        },
+        "mounts": [
+          {
+            "key": "mount:0",
+            "readOnly": false,
+            "source": "kira-flow-<id:1>-edit",
+            "target": "/data",
+            "type": "volume"
+          }
+        ],
+        "ports": [
+          {
+            "containerPort": 1,
+            "hostIp": "",
+            "hostPort": "",
+            "proto": "tcp"
+          }
+        ],
+        "user": ""
+      },
+      "state": "exited"
+    }
+  },
+  "DockerService.ContainerSize": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ],
+    "result": {
+      "durationMs": 1,
+      "sizeRootFs": 9547776,
+      "sizeRw": 1056768,
+      "takenAt": "<time>"
+    }
+  },
+  "DockerService.Containers": {
+    "args": [
+      {
+        "all": true
+      }
+    ],
+    "result": [
+      {
+        "composeProject": "",
+        "composeService": "",
+        "created": 1700000000,
+        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "image": "mirror.gcr.io/library/alpine:3.20",
+        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+        "name": "kira-flow-<id:1>-quit",
+        "networks": ["bridge"],
+        "origin": "",
+        "originName": "",
+        "ports": [],
+        "state": "running",
+        "status": "Up Less than a second"
+      },
+      {
+        "composeProject": "",
+        "composeService": "",
+        "created": 1700000000,
+        "id": "0000000000000000000000000000000000000000000000000000000000000003",
+        "image": "clickhouse/clickhouse-server:26.3.58",
+        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000004",
+        "name": "zealous_lalande",
+        "networks": ["bridge"],
+        "origin": "testcontainers",
+        "originName": "0000000000000000000000000000000000000000000000000000000000000005",
+        "ports": [
+          {
+            "ip": "0.0.0.0",
+            "privatePort": 1,
+            "publicPort": 1,
+            "type": "tcp"
+          },
+          {
+            "ip": "0.0.0.0",
+            "privatePort": 1,
+            "publicPort": 1,
+            "type": "tcp"
+          },
+          {
+            "ip": "",
+            "privatePort": 1,
+            "publicPort": 0,
+            "type": "tcp"
+          }
+        ],
+        "state": "running",
+        "status": "Up 9 seconds"
+      },
+      {
+        "composeProject": "",
+        "composeService": "",
+        "created": 1700000000,
+        "id": "0000000000000000000000000000000000000000000000000000000000000006",
+        "image": "redis:8.10.2",
+        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000007",
+        "name": "charming_yonath",
+        "networks": ["bridge"],
+        "origin": "testcontainers",
+        "originName": "0000000000000000000000000000000000000000000000000000000000000005",
+        "ports": [
+          {
+            "ip": "0.0.0.0",
+            "privatePort": 1,
+            "publicPort": 1,
+            "type": "tcp"
+          }
+        ],
+        "state": "running",
+        "status": "Up 34 seconds"
+      }
+    ]
+  },
+  "DockerService.Contexts": {
+    "result": [
+      {
+        "current": false,
+        "description": "Current DOCKER_HOST based configuration",
+        "host": "unix:///var/run/docker.sock",
+        "name": "default"
+      },
+      {
+        "current": false,
+        "description": "",
+        "host": "unix:///tmp/colima.sock",
+        "name": "colima"
+      },
+      {
+        "current": false,
+        "description": "",
+        "host": "tcp://10.0.0.5:2376",
+        "name": "prod"
+      }
+    ]
+  },
+  "DockerService.DiskUsage": {
+    "result": {
+      "buildCache": {
+        "active": 1,
+        "count": 1,
+        "reclaimable": 512,
+        "size": 512
+      },
+      "containers": {
+        "active": 1,
+        "count": 1,
+        "reclaimable": 512,
+        "size": 1024
+      },
+      "durationMs": 1,
+      "images": {
+        "active": 1,
+        "count": 2,
+        "reclaimable": 1024,
+        "size": 2048
+      },
+      "takenAt": "<time>",
+      "total": 4096,
+      "volumeSizes": [
+        {
+          "name": "data",
+          "refCount": 1,
+          "size": 512
+        }
+      ],
+      "volumes": {
+        "active": 1,
+        "count": 1,
+        "reclaimable": 256,
+        "size": 512
+      }
+    }
+  },
+  "DockerService.ExecClose": {
+    "args": [
+      {
+        "terminalId": "x1"
+      }
+    ]
+  },
+  "DockerService.ExecOpen": {
+    "args": [
+      {
+        "cols": 80,
+        "containerId": "0000000000000000000000000000000000000000000000000000000000000001",
+        "rows": 24,
+        "terminalId": "x1",
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "shell": "sh"
+    }
+  },
+  "DockerService.ExecResize": {
+    "args": [
+      {
+        "cols": 100,
+        "rows": 30,
+        "terminalId": "x1"
+      }
+    ]
+  },
+  "DockerService.ExecWrite": {
+    "args": [
+      {
+        "data": "ZWNobyAkKCg2KjcpKQo=",
+        "terminalId": "x1"
+      }
+    ]
+  },
+  "DockerService.Images": {
+    "result": [
+      {
+        "containers": 0,
+        "created": 1700000000,
+        "dangling": false,
+        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+        "size": 454878901,
+        "tags": ["mariadb:11.4.13"]
+      },
+      {
+        "containers": 1,
+        "created": 1700000000,
+        "dangling": false,
+        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+        "size": 423837051,
+        "tags": ["postgres:17.11-alpine"]
+      },
+      {
+        "containers": 0,
+        "created": 1700000000,
+        "dangling": false,
+        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+        "size": 1182178009,
+        "tags": ["mongo:7.0.45"]
+      }
+    ]
+  },
+  "DockerService.Inspect": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "kind": "network"
+      }
+    ],
+    "result": {
+      "raw": "{\n  \"CreatedAt\": \"<time>\",\n  \"Driver\": \"local\",\n  \"Labels\": {\n    \"kira.flowtest\": \"<id:1>\"\n  },\n  \"Mountpoint\": \"/var/lib/docker/volumes/kira-flow-<id:1>-vol/_data\",\n  \"Name\": \"kira-flow-<id:1>-vol\",\n  \"Options\": null,\n  \"Scope\": \"local\"\n}\n"
+    }
+  },
+  "DockerService.InspectContainer": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ],
+    "result": {
+      "command": ["sh", "-c", "echo ready; exec sleep 300"],
+      "container": {
+        "composeProject": "kira_devcontainer",
+        "composeService": "app",
+        "created": 1700000000,
+        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "image": "mirror.gcr.io/library/alpine:3.20",
+        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+        "name": "kira-flow-<id:1>-devc",
+        "networks": ["bridge"],
+        "origin": "devcontainer",
+        "originName": "kira",
+        "ports": [],
+        "state": "running",
+        "status": "running"
+      },
+      "entrypoint": [],
+      "env": ["<masked>"],
+      "exitCode": 0,
+      "finishedAt": "<time>",
+      "health": "",
+      "labels": {
+        "com.docker.compose.project": "kira_devcontainer",
+        "com.docker.compose.service": "app",
+        "devcontainer.local_folder": "/work/kira",
+        "kira.flowtest": "<id:1>"
+      },
+      "mounts": [],
+      "networkAttachments": [
+        {
+          "aliases": [],
+          "gateway": "172.17.0.1",
+          "ipAddress": "172.17.0.8",
+          "macAddress": "b2:6e:28:88:57:d9",
+          "network": "bridge"
+        }
+      ],
+      "raw": "{\n  \"Id\": \"0000000000000000000000000000000000000000000000000000000000000001\",\n  \"Created\": \"<time>\",\n  \"Path\": \"sh\",\n  \"Args\": [\n    \"-c\",\n    \"echo ready; exec sleep 300\"\n  ],\n  \"State\": {\n    \"Status\": \"running\",\n    \"Running\": true,\n    \"Paused\": false,\n    \"Restarting\": false,\n    \"OOMKilled\": false,\n    \"Dead\": false,\n    \"Pid\": 21191,\n    \"ExitCode\": 0,\n    \"Error\": \"\",\n    \"StartedAt\": \"<time>\",\n    \"FinishedAt\": \"<time>\"\n  },\n  \"Image\": \"",
+      "restartPolicy": "no",
+      "startedAt": "<time>",
+      "tty": false,
+      "user": "",
+      "workingDir": "/"
+    }
+  },
+  "DockerService.LogsClose": {
+    "args": [
+      {
+        "streamId": "s1"
+      }
+    ]
+  },
+  "DockerService.LogsOpen": {
+    "args": [
+      {
+        "containerId": "0000000000000000000000000000000000000000000000000000000000000001",
+        "follow": true,
+        "streamId": "s1",
+        "tail": -1,
+        "timestamps": true,
+        "windowKey": "w1"
+      }
+    ]
+  },
+  "DockerService.Networks": {
+    "result": [
+      {
+        "builtin": true,
+        "containers": 0,
+        "driver": "null",
+        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "internal": false,
+        "name": "none",
+        "scope": "local",
+        "subnets": [],
+        "usedBy": []
+      },
+      {
+        "builtin": true,
+        "containers": 0,
+        "driver": "host",
+        "id": "0000000000000000000000000000000000000000000000000000000000000002",
+        "internal": false,
+        "name": "host",
+        "scope": "local",
+        "subnets": [],
+        "usedBy": []
+      },
+      {
+        "builtin": true,
+        "containers": 3,
+        "driver": "bridge",
+        "id": "0000000000000000000000000000000000000000000000000000000000000003",
+        "internal": false,
+        "name": "bridge",
+        "scope": "local",
+        "subnets": ["172.17.0.0/16"],
+        "usedBy": [
+          "romantic_morse",
+          "reaper_0000000000000000000000000000000000000000000000000000000000000004",
+          "quizzical_leavitt"
+        ]
+      }
+    ]
+  },
+  "DockerService.RecreateContainer": {
+    "args": [
+      {
+        "baseHash": "h1",
+        "id": "c1",
+        "inPlace": {
+          "name": "web",
+          "networks": [
+            {
+              "aliases": ["web"],
+              "ipv4": "172.18.0.2",
+              "ipv6": "fd00::2",
+              "name": "bridge"
+            }
+          ],
+          "resources": {
+            "blkioWeight": 0,
+            "cpuPeriod": 0,
+            "cpuQuota": 0,
+            "cpuShares": 0,
+            "cpusetCpus": "",
+            "cpusetMems": "",
+            "memory": 268435456,
+            "memoryReservation": 0,
+            "memorySwap": 0,
+            "nanoCpus": 0,
+            "pidsLimit": 0
+          },
+          "restart": {
+            "maxRetries": 3,
+            "name": "on-failure"
+          }
+        },
+        "recreate": {
+          "capAdd": ["NET_ADMIN"],
+          "capDrop": ["MKNOD"],
+          "cmd": ["nginx"],
+          "entrypoint": ["/entry.sh"],
+          "env": ["<masked>"],
+          "hostname": "web",
+          "image": "nginx:alpine",
+          "labels": {
+            "app": "web"
+          },
+          "mounts": [
+            {
+              "key": "m1",
+              "readOnly": true,
+              "source": "data",
+              "target": "/data",
+              "type": "volume"
+            }
+          ],
+          "ports": [
+            {
+              "containerPort": 1,
+              "hostIp": "127.0.0.1",
+              "hostPort": "8080",
+              "proto": "tcp"
+            }
+          ],
+          "user": "nginx"
+        }
+      }
+    ],
+    "result": {
+      "id": "c2",
+      "name": "web",
+      "oldId": "c1",
+      "warnings": ["memory limit without swap limit"]
+    }
+  },
+  "DockerService.Restart": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "DockerService.RestoreContainers": {
+    "args": [
+      {
+        "engineId": "<id:1>",
+        "ids": [
+          "0000000000000000000000000000000000000000000000000000000000000001",
+          "0000000000000000000000000000000000000000000000000000000000000002",
+          "0000000000000000000000000000000000000000000000000000000000000003"
+        ]
+      }
+    ],
+    "result": {
+      "items": [
+        {
+          "error": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000001",
+          "name": "kira-flow-<id:1>-solo",
+          "ok": true
+        },
+        {
+          "error": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000002",
+          "name": "kira-flow-<id:1>-shop-b-db",
+          "ok": true
+        },
+        {
+          "error": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000003",
+          "name": "kira-flow-<id:1>-shop-a-web",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "DockerService.RestoreDismiss": {
+    "args": [
+      {
+        "engineId": "<id:1>"
+      }
+    ]
+  },
+  "DockerService.RestoreState": {
+    "result": {
+      "bootAt": 1700000000000,
+      "context": "default",
+      "detectedAt": 1700000000000,
+      "engineId": "<id:1>",
+      "items": [
+        {
+          "composeProject": "",
+          "composeService": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000001",
+          "image": "mirror.gcr.io/library/alpine:3.20",
+          "name": "kira-flow-<id:2>-doomed",
+          "status": "gone"
+        },
+        {
+          "composeProject": "",
+          "composeService": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000002",
+          "image": "mirror.gcr.io/library/alpine:3.20",
+          "name": "kira-flow-<id:2>-keeper",
+          "status": "back"
+        },
+        {
+          "composeProject": "",
+          "composeService": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000003",
+          "image": "mirror.gcr.io/library/alpine:3.20",
+          "name": "kira-flow-<id:2>-solo",
+          "status": "restorable"
+        }
+      ],
+      "state": "pending"
+    }
+  },
+  "DockerService.Start": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "DockerService.StatsSubscribe": {
+    "args": [
+      {
+        "ids": ["0000000000000000000000000000000000000000000000000000000000000001"],
+        "windowKey": "A"
+      }
+    ]
+  },
+  "DockerService.StatsUnsubscribe": {
+    "args": [
+      {
+        "windowKey": "A"
+      }
+    ]
+  },
+  "DockerService.Status": {
+    "args": [
+      {
+        "refresh": true
+      }
+    ],
+    "result": {
+      "endpoint": {
+        "context": "default",
+        "host": "unix:///var/run/docker.sock",
+        "remote": false,
+        "secure": true,
+        "source": "env"
+      },
+      "engine": {
+        "apiVersion": "1.57",
+        "arch": "x86_64",
+        "containers": 6,
+        "cpus": 4,
+        "images": 10,
+        "kernelVersion": "6.18.44-fc-v5705",
+        "memTotal": 16868499456,
+        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "os": "linux",
+        "paused": 0,
+        "running": 6,
+        "stopped": 0,
+        "version": "29.10.2"
+      },
+      "state": "ok"
+    }
+  },
+  "DockerService.Stop": {
+    "args": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "DockerService.Unwatch": {
+    "args": [
+      {
+        "windowKey": "w1"
+      }
+    ]
+  },
+  "DockerService.UpdateContainer": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "id": "0000000000000000000000000000000000000000000000000000000000000002",
+        "spec": {
+          "name": "kira-flow-<id:1>-edit-renamed",
+          "networks": [
+            {
+              "aliases": [],
+              "ipv4": "",
+              "ipv6": "",
+              "name": "bridge"
+            },
+            {
+              "aliases": ["svc", "api"],
+              "ipv4": "",
+              "ipv6": "",
+              "name": "kira-flow-<id:1>-edit"
+            },
+            {
+              "aliases": [],
+              "ipv4": "",
+              "ipv6": "",
+              "name": "kira-flow-<id:1>-edit2"
+            }
+          ],
+          "resources": {
+            "blkioWeight": 0,
+            "cpuPeriod": 0,
+            "cpuQuota": 0,
+            "cpuShares": 512,
+            "cpusetCpus": "",
+            "cpusetMems": "",
+            "memory": 100663296,
+            "memoryReservation": 33554432,
+            "memorySwap": 201326592,
+            "nanoCpus": 500000000,
+            "pidsLimit": 64
+          },
+          "restart": {
+            "maxRetries": 0,
+            "name": "unless-stopped"
+          }
+        }
+      }
+    ],
+    "result": {
+      "applied": ["rename", "resources", "restart"],
+      "warnings": []
+    }
+  },
+  "DockerService.UseContext": {
+    "args": [
+      {
+        "name": "flow-ctx"
+      }
+    ],
+    "result": {
+      "endpoint": {
+        "context": "default",
+        "host": "unix:///var/run/docker.sock",
+        "remote": false,
+        "secure": true,
+        "source": "env"
+      },
+      "engine": {
+        "apiVersion": "1.57",
+        "arch": "x86_64",
+        "containers": 8,
+        "cpus": 4,
+        "images": 10,
+        "kernelVersion": "6.18.44-fc-v5705",
+        "memTotal": 16868499456,
+        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "os": "linux",
+        "paused": 0,
+        "running": 8,
+        "stopped": 0,
+        "version": "29.10.2"
+      },
+      "state": "ok"
+    }
+  },
+  "DockerService.Volumes": {
+    "result": [
+      {
+        "created": "<time>",
+        "driver": "local",
+        "labels": {
+          "kira.flowtest": "<id:1>"
+        },
+        "mountpoint": "/var/lib/docker/volumes/kira-flow-<id:1>-vol/_data",
+        "name": "kira-flow-<id:1>-vol",
+        "scope": "local",
+        "usedBy": ["kira-flow-<id:1>-netbox"]
+      },
+      {
+        "created": "<time>",
+        "driver": "local",
+        "labels": {
+          "com.docker.volume.anonymous": ""
+        },
+        "mountpoint": "/var/lib/docker/volumes/0000000000000000000000000000000000000000000000000000000000000001/_data",
+        "name": "0000000000000000000000000000000000000000000000000000000000000001",
+        "scope": "local",
+        "usedBy": ["quizzical_leavitt"]
+      },
+      {
+        "created": "<time>",
+        "driver": "local",
+        "labels": {
+          "com.docker.volume.anonymous": ""
+        },
+        "mountpoint": "/var/lib/docker/volumes/0000000000000000000000000000000000000000000000000000000000000002/_data",
+        "name": "0000000000000000000000000000000000000000000000000000000000000002",
+        "scope": "local",
+        "usedBy": ["romantic_morse"]
+      }
+    ]
+  },
+  "DockerService.Watch": {
+    "args": [
+      {
+        "windowKey": "w1"
+      }
+    ]
+  }
+}
