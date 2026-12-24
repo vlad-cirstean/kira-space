@@ -176,10 +176,14 @@ impl ConsoleView {
                     view.edited(cx);
                 }
             }),
-            cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
-                if let GridEvent::Menu { row, column, at } = *event {
+            cx.subscribe_in(&grid, window, |view, _, event, window, cx| match *event {
+                GridEvent::Menu { row, column, at } => {
                     view.cell_menu(row, column, at, window, cx);
                 }
+                GridEvent::HeaderMenu { column, at } => {
+                    view.column_menu(column, at, window, cx);
+                }
+                _ => {}
             }),
         ];
         let mut view = Self {

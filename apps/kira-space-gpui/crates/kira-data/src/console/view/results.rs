@@ -286,6 +286,9 @@ impl ConsoleView {
         let count = grid.source().columns().len();
         let rows = selection.rows(grid.source().row_count());
         let columns = selection.columns(count);
+        if matches!(selection, Selection::Columns { .. }) {
+            return self.column_menu(column, at, window, cx);
+        }
         let single = rows.len() <= 1 && columns.len() <= 1;
         let (rows, columns) = if single {
             (vec![row], vec![column])
@@ -294,7 +297,7 @@ impl ConsoleView {
         };
         let picked = self.snapshots(&rows, &columns, cx);
         let items = if matches!(selection, Selection::Rows { .. }) {
-            vec![
+            let formats = vec![
                 copy(
                     "copy-rows-tsv",
                     studio::COPY_FORMAT_TSV_LABEL,
@@ -303,20 +306,28 @@ impl ConsoleView {
                     cx,
                 ),
                 copy(
-                    "copy-as-csv",
-                    studio::COPY_AS_CSV_LABEL,
+                    "copy-rows-csv",
+                    studio::COPY_FORMAT_CSV_LABEL,
                     studio::COPY_CSV_ANNOUNCE,
                     rows_to_csv(&picked),
                     cx,
                 ),
                 copy(
-                    "copy-as-json",
-                    common::ACTION_COPY_AS_JSON_LABEL,
+                    "copy-rows-json",
+                    common::COPY_FORMAT_JSON_LABEL,
                     common::COPY_COPIED_JSON_ANNOUNCE,
                     rows_to_json(&picked),
                     cx,
                 ),
-            ]
+            ];
+            vec![MenuItem::Submenu {
+                entry: Entry {
+                    id: "copy-rows".into(),
+                    label: say(studio::COPY_ROWS_LABEL, cx),
+                    ..Entry::default()
+                },
+                items: formats,
+            }]
         } else {
             let tsv = rows_to_tsv(&picked);
             let mut items = vec![copy(
@@ -352,11 +363,51 @@ impl ConsoleView {
                 "copy-as-json",
                 common::ACTION_COPY_AS_JSON_LABEL,
                 common::COPY_COPIED_JSON_ANNOUNCE,
-                rows_to_json(&picked),
+                // One cell copies as the bare JSON value.
+                match picked.first() {
+                    Some(row) if single => {
+                        let value = row.values.first().and_then(Option::as_ref);
+                        serde_json::to_string(&value).unwrap_or_default()
+                    }
+                    _ => rows_to_json(&picked),
+                },
                 cx,
             ));
             items
         };
+        open_menu(window, at, items, cx);
+    }
+
+    /// The whole shown column; the selection stays.
+    pub(super) fn column_menu(
+        &mut self,
+        column: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let source = self.grid.read(cx).source().clone();
+        let Some(name) = source.columns().get(column).map(|c| c.title.to_string()) else {
+            return;
+        };
+        let rows: Vec<u64> = (0..source.row_count()).collect();
+        let picked = self.snapshots(&rows, &[column], cx);
+        let items = vec![
+            copy(
+                "copy-column",
+                studio::COPY_COLUMN_LABEL,
+                studio::COPY_COLUMN_ANNOUNCE,
+                rows_to_tsv(&picked),
+                cx,
+            ),
+            copy(
+                "copy-column-name",
+                studio::COPY_COLUMN_NAME_LABEL,
+                studio::COPY_COLUMN_NAME_ANNOUNCE,
+                name,
+                cx,
+            ),
+        ];
         open_menu(window, at, items, cx);
     }
 }

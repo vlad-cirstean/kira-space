@@ -37,6 +37,8 @@ pub(crate) fn column_order(page: &TabularPage, wanted: &[String]) -> Vec<usize> 
 pub(crate) struct Meta {
     pub(crate) tips: HashMap<String, SharedString>,
     pub(crate) sort: Option<SortSpec>,
+    /// The headers offer no sort.
+    pub(crate) unsorted: bool,
     pub(crate) foreign: Vec<String>,
     /// The badge texts of a primary and a foreign key column.
     pub(crate) badges: (SharedString, SharedString),
@@ -276,7 +278,7 @@ impl RowSource for PageSource {
                 (terms[at].direction == "desc", order)
             });
         Header {
-            sortable: true,
+            sortable: !self.meta.unsorted,
             sort,
             key: if described.is_primary_key {
                 Some((KeyMark::Primary, self.meta.badges.0.clone()))

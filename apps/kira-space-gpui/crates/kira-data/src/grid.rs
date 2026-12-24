@@ -433,6 +433,7 @@ impl DataView {
         self.shown = next;
         let meta = Meta {
             tips: self.column_tips(cx),
+            unsorted: false,
             sort: shown_sort(self.sort.as_ref(), rows.page()),
             foreign,
             referenced,

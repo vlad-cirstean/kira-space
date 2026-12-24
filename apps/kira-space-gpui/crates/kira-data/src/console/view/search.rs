@@ -44,6 +44,7 @@ impl ConsoleView {
             shown: self.shown.filtered.clone(),
             scan: self.find.scan.clone(),
             current: find::current_match(self),
+            unsorted: true,
             ..Meta::default()
         };
         let empty = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
