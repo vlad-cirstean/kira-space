@@ -78,7 +78,7 @@ pub(super) struct BranchLine {
     /// The menu's fixes; `None` for a branch that is not mine.
     pub(super) fixes: Option<Vec<Fix>>,
     /// Whether Review code can open, and why.
-    pub(super) review: Option<(bool, String)>,
+    pub(super) review: Option<(bool, Vec<tip::Part>)>,
     tip: Rc<BranchTip>,
 }
 
@@ -510,7 +510,7 @@ fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
 
 const ROW_GROUP: &str = "ade-branch-row";
 
-fn review_tip(tip: ReviewTip, branch: &str, base: &str, cx: &App) -> String {
+fn review_tip(tip: ReviewTip, branch: &str, base: &str, cx: &App) -> Vec<tip::Part> {
     let (message, changes) = match tip {
         ReviewTip::CreateFirst => (space::ADE_BOARD_REVIEW_CHOICE_CREATE_FIRST_TOOLTIP, 0),
         ReviewTip::BaseMissing => (space::ADE_REBASE_BASE_MISSING_TOOLTIP, 0),
@@ -523,11 +523,11 @@ fn review_tip(tip: ReviewTip, branch: &str, base: &str, cx: &App) -> String {
         ReviewTip::Review => (space::ADE_BOARD_REVIEW_CHOICE_REVIEW_TOOLTIP, 0),
     };
     let args = [
-        ("branch", text_of(branch)),
-        ("base", text_of(base)),
+        ("branch", text_of(tip::BRANCH_SLOT)),
+        ("base", text_of(tip::BASE_SLOT)),
         ("count", count(changes)),
     ];
-    t(cx, message, &args)
+    tip::parts(&t(cx, message, &args), branch, base)
 }
 
 /// How a row's button looks and says.
@@ -623,13 +623,14 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = row.review.as_ref().map(|(disabled, tip)| {
         let (view, branch) = (view.clone(), row.id.clone());
+        let label = t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]);
         action_button("ade-branch-review")
             .focus_key(format!("ade-branch-review-{}", row.id))
             .icon("git-compare")
-            .name(t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]))
+            .name(label.clone())
             .size(ButtonSize::KiraIcon)
             .disabled(*disabled)
-            .tooltip(tooltip_card(tip.clone()))
+            .tooltip(tip::review_card(label, tip.clone()))
             .on_press(move |window, cx| {
                 view.update(cx, |this, cx| this.open_review(&branch, window, cx));
             })

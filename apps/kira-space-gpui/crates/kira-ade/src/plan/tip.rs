@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Window, div, px,
+    AnyElement, AnyView, App, Div, FontWeight, IntoElement, ParentElement as _, SharedString,
+    Styled as _, Window, div, px,
 };
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
@@ -17,7 +17,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{KiraStyle as _, TextSize, mark, text};
 use kira_wire::adewire::Branch;
 
 use super::acts;
@@ -128,6 +128,57 @@ pub(super) fn tip_card(act: &Act, cx: &App) -> TooltipCard {
             .attr("var", "base")
             .label(base.clone());
         chipped(before.clone(), chip, after.clone()).into_any_element()
+    })
+}
+
+pub(super) const BRANCH_SLOT: &str = "\u{1}";
+pub(super) const BASE_SLOT: &str = "\u{2}";
+
+/// A run of a sentence: the variable it filled, if one, and its words.
+pub(super) type Part = (Option<&'static str>, String);
+
+/// A sentence rendered with the branch and base slots, split at them.
+pub(super) fn parts(sentence: &str, branch: &str, base: &str) -> Vec<Part> {
+    let mut parts = Vec::new();
+    let mut rest = sentence;
+    while let Some(at) = rest.find(['\u{1}', '\u{2}']) {
+        parts.push((None, rest[..at].to_string()));
+        let (var, value) = if rest[at..].starts_with(BRANCH_SLOT) {
+            ("branch", branch)
+        } else {
+            ("base", base)
+        };
+        parts.push((Some(var), value.to_string()));
+        rest = &rest[at + 1..];
+    }
+    parts.push((None, rest.to_string()));
+    parts.retain(|(_, words)| !words.is_empty());
+    parts
+}
+
+/// The review button's tooltip: its label, then what it compares.
+pub(super) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
+    tooltip_card(title).body(move || {
+        let words = parts.iter().map(|(var, words)| match var {
+            Some(var) => mark(
+                "ade-review-var",
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(text(words.clone())),
+            )
+            .data("var", *var)
+            .into_any_element(),
+            None => text(words.clone()).into_any_element(),
+        });
+        let line = div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .max_w(px(280.))
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_MUTED.hsla())
+            .children(words);
+        mark("tooltip-details-hint", line).into_any_element()
     })
 }
 

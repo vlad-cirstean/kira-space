@@ -697,7 +697,12 @@ impl PlanView {
                 t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]),
             );
             review.disabled = *disabled;
-            review.hint = Some(tip.clone().into());
+            review.hint = Some(
+                tip.iter()
+                    .map(|(_, words)| words.as_str())
+                    .collect::<String>()
+                    .into(),
+            );
             items.push(windowed(&view, review, move |this, window, cx| {
                 this.open_review(&branch, window, cx);
             }));
