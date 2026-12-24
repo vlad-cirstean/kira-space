@@ -8,6 +8,7 @@ use gpui::{
     MouseButton, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
     Subscription, TaskExt as _, Window, div, px,
 };
+use gpui_component::input::SelectAll;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::mode::ModeStore;
@@ -16,6 +17,7 @@ use kira_core::shortcuts::{Scope, Shortcut, ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
+use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -505,6 +507,34 @@ fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec
     (next != ids).then_some(next)
 }
 
+impl PanelSearch for ProjectPanel {
+    fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ctx.connections.read(cx).records().is_empty() {
+            return;
+        }
+        self.show_search = true;
+        let focus = self.search.read(cx).presentation().focus_handle().clone();
+        focus.focus(window, cx);
+        window.defer(cx, |window, cx| {
+            window.dispatch_action(Box::new(SelectAll), cx);
+        });
+        cx.notify();
+    }
+
+    fn type_search(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_search(window, cx);
+        let value = format!("{}{text}", self.search.read(cx).value());
+        self.search
+            .update(cx, |s, cx| s.set_value(&value, window, cx));
+        self.ctx.tree.update(cx, |t, cx| t.set_query(&value, cx));
+    }
+
+    fn search_focused(&self, window: &Window, cx: &Context<Self>) -> bool {
+        let search = self.search.read(cx).presentation();
+        search.focus_handle().is_focused(window)
+    }
+}
+
 impl Render for ProjectPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = self.ctx.connections.read(cx).records().is_empty();
@@ -561,8 +591,7 @@ impl Render for ProjectPanel {
             .size_full()
             .child(div().flex_1().min_h_0().child(body))
             .children(self.broken_files(cx));
-        div()
-            .size_full()
+        panel_search(div().size_full(), cx)
             .child(
                 panel(
                     "connections-panel",

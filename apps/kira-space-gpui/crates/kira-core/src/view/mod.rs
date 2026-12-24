@@ -14,6 +14,7 @@ pub mod menu;
 mod new_tab;
 pub mod overlays;
 pub mod palette;
+pub mod panel_search;
 pub mod relative;
 pub mod tabs;
 pub mod toasts;

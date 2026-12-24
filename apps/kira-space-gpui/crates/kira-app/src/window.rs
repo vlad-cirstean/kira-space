@@ -30,6 +30,7 @@ use kira_core::view::frame::WorkbenchFrameView;
 use kira_core::view::menu::MenuHost;
 use kira_core::view::overlays::{OverlayRegistry, WindowOverlays};
 use kira_core::view::palette::PaletteHost;
+use kira_core::view::panel_search::FindInPanel;
 use kira_core::view::toasts::ToastHost;
 use kira_core::view::update::{self, UpdateView};
 use kira_core::view::window_boot::WindowBoot;
@@ -40,7 +41,7 @@ use kira_wire::appstorage::WindowBounds as ReportedBounds;
 use kira_wire::channels::{
     MENU_API_ENVIRONMENTS, MENU_CHECK_FOR_UPDATES, MENU_COMMAND_PALETTE, MENU_IMPORT, MENU_NEW,
     MENU_NEW_ALTERNATE, MENU_TAB_CLOSE, MENU_TAB_NEXT, MENU_TAB_PREV, MENU_TOGGLE_OPERATIONS_PANEL,
-    MENU_TOGGLE_PROJECT_PANEL,
+    MENU_TOGGLE_PROJECT_PANEL, MENU_VIEW_FIND,
 };
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
 
@@ -497,13 +498,33 @@ fn shell_commands(
 }
 
 /// The application menu's items for the chords above, run in the window the event is for.
-fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 11] {
+fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 12] {
     let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
         let key = win.key.clone();
         hub::subscribe(channel, cx, move |push, cx| {
             if push.reaches(&key, handle, cx) {
                 Commands::run(handle, id, cx);
             }
+        })
+    };
+    // A searchable panel holding the focus takes Find; the view does otherwise.
+    let find = {
+        let key = win.key.clone();
+        hub::subscribe(MENU_VIEW_FIND, cx, move |push, cx| {
+            if !push.reaches(&key, handle, cx) {
+                return;
+            }
+            cx.defer(move |cx| {
+                handle
+                    .update(cx, |_, window, cx| {
+                        if window.is_action_available(&FindInPanel, cx) {
+                            window.dispatch_action(Box::new(FindInPanel), cx);
+                        } else {
+                            Commands::run(handle, ShortcutId::ViewFind, cx);
+                        }
+                    })
+                    .ok();
+            });
         })
     };
     let check_updates = {
@@ -520,6 +541,7 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
     };
     [
         check_updates,
+        find,
         run(MENU_COMMAND_PALETTE, ShortcutId::ViewCommandPalette, cx),
         run(MENU_TAB_NEXT, ShortcutId::TabNext, cx),
         run(MENU_TAB_PREV, ShortcutId::TabPrev, cx),

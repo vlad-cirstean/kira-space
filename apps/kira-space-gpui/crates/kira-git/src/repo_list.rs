@@ -7,6 +7,7 @@ use gpui::{
     ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
     Subscription, WeakEntity, Window, div, px,
 };
+use gpui_component::input::SelectAll;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::repos::CodeRepos;
@@ -14,6 +15,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::overlays;
+use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_i18n::messages::catalog::{common, space};
@@ -336,8 +338,42 @@ fn row(repo: &CodeRepo, selected: bool, head: String) -> gpui::AnyElement {
         .into_any_element()
 }
 
+impl PanelSearch for RepoList {
+    fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.repos.read(cx).records.is_empty() {
+            return;
+        }
+        self.searching = true;
+        self.search
+            .update(cx, |search, cx| search.focus(window, cx));
+        window.defer(cx, |window, cx| {
+            window.dispatch_action(Box::new(SelectAll), cx);
+        });
+        cx.notify();
+    }
+
+    fn type_search(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_search(window, cx);
+        let value = format!("{}{text}", self.search.read(cx).value());
+        self.search
+            .update(cx, |search, cx| search.set_value(&value, window, cx));
+    }
+
+    fn search_focused(&self, window: &Window, cx: &Context<Self>) -> bool {
+        let search = self.search.read(cx).presentation();
+        search.focus_handle().is_focused(window)
+    }
+}
+
 impl Render for RepoList {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let content = self.content(cx);
+        panel_search(div().size_full(), cx).child(content)
+    }
+}
+
+impl RepoList {
+    fn content(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let shown = self.shown(cx);
         let records = self.repos.read(cx).records.is_empty();
         let mut panel = div()
