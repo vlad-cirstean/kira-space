@@ -66,3 +66,13 @@ Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
   timestamp re-encoding in its own spelling, value generators). A1. After the merge.
 - `kira_editor::Editor::set_placeholder` answers the placeholder item above. On `stream/p962-a` (f30e71440),
   not merged yet.
+
+## Seams changed by O1
+
+At 218515fce. `kira_ui`.
+
+- `forms::FieldRow` gains `id: u64`: stays with the row; `0` in `set_rows` lets the table pick. Key file path, kind and content type by it.
+- `FieldTableSpec`: `name_source` and `value_source` get `&Entity<TextareaState>`; `value_cell` and `trailing` get `(row id, trailing, window, cx)`, not the position. New `container_testid` (default `<prefix>-table`), `name_label`, `value_label`, `description_label`. Cells are growing textareas and keep line breaks; a cell with a source never breaks a line on Enter.
+- `SuggestField<M = InputMode>`: also takes a `TextareaState`. New `.label`, `.size`, `.prefix`, `set_prefix_active`, `set_invalid`, `set_disabled`; `SuggestSource::colours(text, cx) -> Vec<TextDecoration>` colours the text (code languages). Hover card is marked `autocomplete-hover`.
+- `form_input` and `form_textarea` gain `.prefix(text, active)`; a `form_textarea` of `InputSize::Fluid` starts one line tall.
+- `panel::find_bar(..).invalid(bool)`; `overlay::tooltip_card(..).testid(..)`.
