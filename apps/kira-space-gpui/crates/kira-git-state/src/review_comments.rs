@@ -142,7 +142,11 @@ impl ReviewComments {
             this.update(cx, |this, cx| {
                 this.writing = None;
                 match done {
-                    Ok(_) => this.comments.retain(|c| c.id != id),
+                    Ok(_) => {
+                        this.comments.retain(|c| c.id != id);
+                        // The backend may re-anchor the others.
+                        this.reload(cx);
+                    }
                     Err(error) => this.announce(error.to_string(), cx),
                 }
                 cx.notify();

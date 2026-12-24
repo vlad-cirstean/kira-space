@@ -64,6 +64,25 @@ impl ReviewPane for Pane {
         self.0.update(cx, |view, cx| view.set_working(section, cx));
     }
 
+    fn open_comments(&self, cx: &App) -> usize {
+        let comments = self.0.read(cx).comments.read(cx);
+        comments
+            .comments()
+            .iter()
+            .filter(|c| c.state == "open")
+            .count()
+    }
+
+    fn reload_comments(&self, cx: &mut App) {
+        let comments = self.0.read(cx).comments.clone();
+        comments.update(cx, |comments, cx| comments.reload(cx));
+    }
+
+    fn on_comments(&self, run: Box<dyn Fn(&mut App)>, cx: &mut App) -> Subscription {
+        let comments = self.0.read(cx).comments.clone();
+        cx.observe(&comments, move |_, cx| run(cx))
+    }
+
     fn on_change(&self, run: Box<dyn Fn(&mut App)>, cx: &mut App) -> Subscription {
         cx.observe(&self.0, move |_, cx| run(cx))
     }

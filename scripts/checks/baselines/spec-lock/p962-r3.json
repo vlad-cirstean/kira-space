@@ -5,6 +5,24 @@
       "old": "52c1dc3c8303f5a82b61a80c8e3ea6062813d8c5",
       "new": "8ae613fbcc43971911626ea9d109cfcf3907e47e",
       "reason": "review git fixture answers repo.open as Go does, never null"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-agent.spec.ts",
+      "old": "a715fbe35cbb43a6794dfb18588752677707dbbd",
+      "new": "0288d2be08303f9ece522d985d173622038d00d2",
+      "reason": "agent spec answers the window flush; review comment fixtures use string ids and carry origin, as the wire does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "5fa4237da52080bfc4a20a4705f124b55d34f432",
+      "new": "86af2aeecbfb4a53dc8bbeb267d6d324f5b46e42",
+      "reason": "agent spec answers the window flush; review comment fixtures use string ids and carry origin, as the wire does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewWindow.ts",
+      "old": "7fba4767352ec58e158baec4f010bae76ffb8f4b",
+      "new": "f7d56e15dd45e248fd4c86754fec10ed0835cfc2",
+      "reason": "agent spec answers the window flush; review comment fixtures use string ids and carry origin, as the wire does"
     }
   ]
 }

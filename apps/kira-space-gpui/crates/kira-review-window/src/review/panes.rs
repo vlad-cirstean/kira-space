@@ -47,6 +47,7 @@ pub(super) struct Left {
 pub(super) fn panes(
     left_parts: Left,
     strip: AnyView,
+    agent: AnyView,
     centre: Option<AnyView>,
     window: &mut Window,
     cx: &App,
@@ -107,7 +108,7 @@ pub(super) fn panes(
             .child(mark("ade-review-tabs", div().flex_none().child(strip)))
             .child(div().flex_1().min_h_0().flex().flex_col().child(body)),
     );
-    let right_pane = mark("ade-review-right", frame());
+    let right_pane = mark("ade-review-right", frame().child(agent));
     let panes = vec![
         SplitPane::new(left_pane)
             .size(left)
