@@ -1,13 +1,5 @@
 import en from '../../../../../packages/theme/src/i18n/en.json';
-import {
-  codicon,
-  expect,
-  part,
-  style,
-  studioTest as test,
-  type UiPage,
-  webEvalAll,
-} from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
@@ -255,36 +247,6 @@ test('engine dropdown items do not overlap', async ({ relaunch }) => {
   }
 });
 
-/** Menu items whose text spills out, or that overlap the one above. */
-const menuItemProblems = (page: UiPage) =>
-  webEvalAll(
-    page.locator('[data-testid="docker-context-menu"] [role="menuitemradio"]'),
-    (items) => {
-      const problems: string[] = [];
-      let prevBottom = Number.NEGATIVE_INFINITY;
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.top < prevBottom - 0.5) problems.push('items overlap');
-        prevBottom = r.bottom;
-        for (const span of item.querySelectorAll('span')) {
-          const s = span.getBoundingClientRect();
-          if (s.top < r.top - 0.5 || s.bottom > r.bottom + 0.5) problems.push('text spills');
-        }
-      }
-      return problems;
-    },
-  );
-
-test('web styling: engine dropdown text stays inside its item', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const { page } = await setupDocker(relaunch, { handlers: { Contexts: contexts } });
-  await openDocker(page);
-  await page.getByTestId('docker-panel').getByTestId('docker-endpoint-chip').click();
-  await expect(page.locator('[data-testid="docker-context-option"]')).toHaveCount(3);
-  expect(await menuItemProblems(page)).toEqual([]);
-});
-
 test('images, volumes and networks list; "used by" selects the container', async ({ relaunch }) => {
   const { page } = await setupDocker(relaunch);
   await openDocker(page);
@@ -382,36 +344,6 @@ test('start is green, stop is red, and a selected row has no bar', async ({ rela
 
   await running.click();
   await expect(running).toHaveAttribute('data-selected', 'true');
-});
-
-// Class names, box shadows and highlight spans are facts of the web rendering only.
-test('web styling: log matches, type scale, icon size and selection without a bar', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { page, docker } = await setupDocker(relaunch);
-  await openDocker(page);
-  await expect(page.locator('[data-testid="docker-engine-cpu"]')).not.toHaveClass(/text-kira-xl/);
-
-  const running = page.locator('[data-testid="docker-row"][data-name="solo"]');
-  await running.click();
-  expect(await style(running, 'box-shadow')).toBe('none');
-  await expect(page.locator(`[data-testid="docker-action-start"] ${codicon()}`)).toHaveCSS(
-    'font-size',
-    '13px',
-  );
-
-  await page.locator('[data-testid="docker-tab-logs"]').click();
-  await expect.poll(() => docker.calls('LogsOpen').length).toBe(1);
-  const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
-  await emitWailsEvent(page, 'kira:docker:logs', {
-    streamId,
-    lines: [{ stream: 'stderr', text: 'boom failure' }],
-    ended: false,
-  });
-  const line = page.locator('[data-testid="docker-log-line"]');
-  await expect(line).toHaveClass(/text-error/);
-  await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
-  await expect(line.locator(part('text-mark'))).toHaveText('boom');
 });
 
 test('row tooltips come from one shared tooltip', async ({ relaunch }) => {

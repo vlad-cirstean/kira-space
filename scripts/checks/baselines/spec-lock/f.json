@@ -11,6 +11,24 @@
       "old": "e49aaab237fe126035d567edd91e09360889fe1f",
       "new": "29e8a63aa1031f30ed73ca67924c3229356be485",
       "reason": "docker specs read state attributes both clients set; web-only styling asserts split out"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts",
+      "old": "e289ce06e96921087545c8c09e2114de3b97eb9c",
+      "new": "dc392a3c94e67fbf05bb53530b93fcd023529c56",
+      "reason": "web-only docker styling checks folded into the existing web-only docker test"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "95b621d77c009f33a2deb3627f4eb1d8b8a5ac8a",
+      "new": "b608ccb112b1145b6d90d45e53d46ab1c656c770",
+      "reason": "web-only docker styling checks folded into the existing web-only docker test"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "b608ccb112b1145b6d90d45e53d46ab1c656c770",
+      "new": "264983096238ebe054da0bd3cb8b727521f973f3",
+      "reason": "web-only docker styling checks folded into the existing web-only docker test"
     }
   ]
 }
