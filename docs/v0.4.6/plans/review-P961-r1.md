@@ -1,6 +1,6 @@
 # P961 review round 1: packets A and D
 
-Reviewer 1. Base `089759d77`, tip `95693a79a`. Tier High for A, D-1, D-2; normal for D-3. All findings state: open.
+Reviewer 1. Base `089759d77`, tip `95693a79a`. Tier High for A, D-1, D-2; normal for D-3. States: see `## State`, set by reading the code after the fix commits.
 Paths are under `apps/kira-space-gpui/crates/` unless they start with `apps/` or `tests/`.
 
 Counts: critical 1, important 10, minor 20, nit 11.
@@ -9,6 +9,19 @@ Not done: no build, lint or test (cores and disk in use), so the plan's three se
 Performance findings are read from code, not measured. Packet O not read.
 
 A has more than 4 important findings: next packet of stream A is read in full.
+
+## State
+
+| Findings | State |
+|---|---|
+| A-1 | fixed: the frame releases view chords when the drawn view changes |
+| A-2 to A-7, A-9 to A-20, A-25 | fixed: 9bf420c2a, 3eae7fe87 |
+| A-8 | fixed: a new row needs no key; paste needs one, as on the web |
+| A-21 to A-24 | fixed: 3eae7fe87 |
+| D-1, D-10, D-12 | fixed: 64ee01aec |
+| D-2 to D-9, D-13 to D-16 | fixed: 1475b019c |
+| D-11 | open, P964: plan and lanes are still rebuilt per page on the UI thread; measure on a large repository first |
+| S-1 | open, P964: `webOnly.ts` still claims tokens cover the contrast and no test shows it |
 
 ## Fix order
 

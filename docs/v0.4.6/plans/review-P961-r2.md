@@ -1,12 +1,33 @@
 # P961 review round 1: packets F, B, C, E and duplication
 
-Reviewer 2. Base `089759d77`, tip `7cbc14180`. Tier High. All findings state: open.
+Reviewer 2. Base `089759d77`, tip `7cbc14180`. Tier High. States: see `## State`.
 Paths are under `apps/kira-space-gpui/crates/` unless they start with `apps/`, `packages/` or `tests/`.
 
 Counts: 3 critical, 13 important, 25 minor, 6 nit.
 
 Not done: no build, lint or test (cores and disk in use), so the plan's seeded breaks per packet are skipped.
 Performance findings are read from code, not measured.
+
+## State
+
+Set by reading the code after the fix commits.
+
+| Findings | State |
+|---|---|
+| F-1, F-2, F-4, F-13 | fixed: 3adda82eb |
+| F-3, F-15 | fixed: 3adda82eb, 545f00584 |
+| F-5 to F-9, F-11, F-12 | fixed: 8b5e14181, f58124c67, a9ca9fcfa |
+| F-10, F-14 | fixed: 4c48cb87b, 370ef8602 |
+| B-1, B-2 | fixed: 70a794808, b41fdf1ec |
+| B-3 to B-7 | fixed: 7d338bb7c |
+| C-1 to C-8 | fixed: 396eff217 |
+| E-1, E-2, E-3 | fixed: a06143ed0, f02347a77, 4752df9f8 |
+| E-4 to E-9 | fixed: 95354e424, a4ee9bccf |
+| X-1, X-3, X-4, X-5 | fixed: b3569d67e, 7a48a6ede, 09661ad51 |
+| X-2 | fixed for the three holders named first (370ef8602); `kira-data/src/lib.rs` `Windows` still never drops an entry, P965 |
+| T-1 | open, P968: a lone character still passes when a recorded line holds it |
+| T-2 | open, P968: the host still runs the clock 5 s before the leak check |
+| T-3 | Run all is pressed by `hidden-tab-chords`; no spec presses Format, P965 |
 
 ## Fix order
 
