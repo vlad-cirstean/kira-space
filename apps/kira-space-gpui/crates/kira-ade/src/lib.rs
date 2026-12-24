@@ -2,7 +2,6 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_editor as _;
-use kira_markdown as _;
 
 mod approvals;
 mod confirm;
