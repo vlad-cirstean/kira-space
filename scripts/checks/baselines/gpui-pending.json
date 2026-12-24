@@ -567,8 +567,6 @@
     "agent-usage.spec.ts › shows unavailable when the read fails": 1,
     "agent-usage.spec.ts › the loading state says it is reading": 1,
     "agent-usage.spec.ts › the usage item sits in the left group right after the environment, with the dashboard icon": 1,
-    "approvals-payload.spec.ts › a payload the kind cannot read shows an error and Deny, never a blank card": 1,
-    "approvals-payload.spec.ts › contract: a task.create repo without a base shows its brief and Approve": 1,
     "automations-environment.spec.ts › contract: a binding naming no environment blocks the run": 1,
     "automations-environment.spec.ts › contract: a shell run previews its environment rows with a secret by name only": 1,
     "automations-environment.spec.ts › contract: a smart run previews plain variables only and says what it withholds": 1,
