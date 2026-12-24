@@ -7,16 +7,17 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, AsyncWindowContext, Bounds, ClipboardItem, Context,
-    DragMoveEvent, Entity, FocusHandle, Font, InteractiveElement as _, IntoElement, KeyDownEvent,
+    AnyElement, AnyView, App, AppContext as _, Bounds, ClipboardItem, Context, DragMoveEvent,
+    Entity, FocusHandle, Font, InteractiveElement as _, IntoElement, KeyDownEvent,
     ParentElement as _, Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Task, TextRun, WeakEntity, Window, canvas, div, font, px,
+    TextRun, Window, canvas, div, font, px,
 };
 use kira_core::announce::announce;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::{Choice, Question, Tone as ConfirmTone};
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_core::view::approval::{boxed, detail_row};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_core::windows::Windows;
@@ -620,6 +621,25 @@ impl DbExemption {
         };
         risk(t(cx, message, &args), Tone::Warn, "db-mcp-exemption-limit")
     }
+
+    /// Why it asks, each limit it passes, then what the plan and the kept values add.
+    fn lifted(p: &Query, item: &Item, cx: &App) -> Vec<Risk> {
+        let reason = [("reason", p.reason.clone().into())];
+        let mut out = vec![risk(
+            t(cx, studio::DB_MCP_APPROVAL_EXEMPTION_REASON_STATUS, &reason),
+            Tone::Neutral,
+            "db-mcp-exemption-reason",
+        )];
+        let limits = p.limits.as_deref().unwrap_or_default();
+        out.extend(limits.iter().map(|limit| Self::limit_risk(limit, cx)));
+        if let Some(plan) = &p.plan {
+            let rows = !limits.iter().any(|l| l.limit == "expensive_query");
+            out.extend(DbQuery::plan_risks(plan, rows, cx));
+        }
+        let kept = p.kept.as_deref().unwrap_or_default();
+        out.extend(kept_risk(kept, item, "db-approval-kept-expiring", cx));
+        out
+    }
 }
 
 impl ApprovalKind for DbExemption {
@@ -629,7 +649,7 @@ impl ApprovalKind for DbExemption {
         view: &Entity<ApprovalsView>,
         cx: &mut App,
     ) -> Option<AnyElement> {
-        review_option(item, view, false, cx)
+        DbQuery.footer_option(item, view, cx)
     }
 
     fn operation(&self, _item: &Item, cx: &App) -> SharedString {
@@ -660,24 +680,7 @@ impl ApprovalKind for DbExemption {
     }
 
     fn risks(&self, item: &Item, cx: &App) -> Vec<Risk> {
-        let Some(p) = parse::<Query>(item) else {
-            return Vec::new();
-        };
-        let reason = [("reason", p.reason.clone().into())];
-        let mut out = vec![risk(
-            t(cx, studio::DB_MCP_APPROVAL_EXEMPTION_REASON_STATUS, &reason),
-            Tone::Neutral,
-            "db-mcp-exemption-reason",
-        )];
-        let limits = p.limits.as_deref().unwrap_or_default();
-        out.extend(limits.iter().map(|limit| Self::limit_risk(limit, cx)));
-        if let Some(plan) = &p.plan {
-            let rows = !limits.iter().any(|l| l.limit == "expensive_query");
-            out.extend(DbQuery::plan_risks(plan, rows, cx));
-        }
-        let kept = p.kept.as_deref().unwrap_or_default();
-        out.extend(kept_risk(kept, item, "db-approval-kept-expiring", cx));
-        out
+        parse::<Query>(item).map_or_else(Vec::new, |p| Self::lifted(&p, item, cx))
     }
 
     fn labels(&self, _item: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
@@ -704,8 +707,7 @@ impl ApprovalKind for DbExemption {
     }
 
     fn details(&self, item: &Item, _window: &mut Window, cx: &mut App) -> Option<AnyView> {
-        let p = parse::<Query>(item)?;
-        Some(cx.new(|_| ExemptionDetails { reason: p.reason }).into())
+        parse::<Query>(item).map(|p| cx.new(|_| ExemptionDetails { reason: p.reason }).into())
     }
 
     fn sections(&self) -> bool {
@@ -832,11 +834,7 @@ impl Render for QueryBody {
             .flex()
             .flex_col()
             .gap(px(lengths::S_2))
-            .children(
-                self.kept
-                    .clone()
-                    .map(|kept| boxed("db-approval-box-kept", div().child(kept))),
-            )
+            .children(kept_box("db-approval-box-kept", &self.kept))
             .child(boxed("db-approval-box-statement", body))
             .children(exec::filter("db", &self.filter, cx))
     }
@@ -902,27 +900,30 @@ impl Statement {
             params,
         }
     }
+}
 
-    fn view_button(
-        &self,
-        testid: &'static str,
-        message: Message,
-        formatted: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+/// A switch between two views: each side puts its value through `set`.
+fn view_switch<V: 'static>(
+    sides: [(&'static str, Message, bool); 2],
+    current: bool,
+    set: fn(&mut V, bool),
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let mut row = div().flex().gap(px(lengths::S_1));
+    for (testid, message, value) in sides {
         let me = cx.weak_entity();
-        toggle_button(
+        row = row.child(toggle_button(
             ToggleSpec {
                 testid: testid.into(),
                 label: t(cx, message, &[]).into(),
                 glyph: None,
-                pressed: self.show_formatted == formatted,
+                pressed: current == value,
                 variant: ToggleVariant::Default,
                 size: ToggleSize::Sm,
                 on_press: Some(Rc::new(move |_, cx| {
                     me.update(cx, |this, cx| {
-                        this.show_formatted = formatted;
+                        set(this, value);
                         cx.notify();
                     })
                     .ok();
@@ -930,8 +931,9 @@ impl Statement {
             },
             window,
             cx,
-        )
+        ));
     }
+    row.into_any_element()
 }
 
 impl Render for Statement {
@@ -939,23 +941,20 @@ impl Render for Statement {
         let mut column = div().flex().flex_col().gap(px(lengths::S_1));
         let code = match &self.formatted {
             Some(formatted) => {
-                let tabs = div()
-                    .flex()
-                    .gap(px(lengths::S_1))
-                    .child(self.view_button(
-                        "db-mcp-approval-view-formatted",
-                        studio::DB_MCP_APPROVAL_FORMATTED_OPTION,
-                        true,
-                        window,
-                        cx,
-                    ))
-                    .child(self.view_button(
-                        "db-mcp-approval-view-as-sent",
-                        common::RAW_LABEL,
-                        false,
-                        window,
-                        cx,
-                    ));
+                let tabs = view_switch(
+                    [
+                        (
+                            "db-mcp-approval-view-formatted",
+                            studio::DB_MCP_APPROVAL_FORMATTED_OPTION,
+                            true,
+                        ),
+                        ("db-mcp-approval-view-as-sent", common::RAW_LABEL, false),
+                    ],
+                    self.show_formatted,
+                    |this: &mut Self, v| this.show_formatted = v,
+                    window,
+                    cx,
+                );
                 column = column.child(tabs);
                 if self.show_formatted {
                     formatted
@@ -1347,11 +1346,7 @@ impl Render for RequestBody {
                 .flex()
                 .flex_col()
                 .gap(px(lengths::S_2))
-                .children(
-                    self.kept
-                        .clone()
-                        .map(|kept| boxed("exec-approval-box-kept", div().child(kept))),
-                )
+                .children(kept_box("exec-approval-box-kept", &self.kept))
                 .child(boxed("exec-approval-box-request", inner))
                 .children(exec::filter("exec", &self.filter, cx)),
         )
@@ -1491,7 +1486,7 @@ struct KeptRow {
     revealing: bool,
     /// Drops the answer of a reveal asked before the last hide.
     asked: u64,
-    grace: Option<Task<()>>,
+    grace: Debounce<KeptRow>,
     open: bool,
     full: Option<Result<String, String>>,
     full_code: Option<FittedCode>,
@@ -1508,7 +1503,7 @@ impl KeptRow {
             refusal: None,
             revealing: false,
             asked: 0,
-            grace: None,
+            grace: Debounce::new(REVEAL_GRACE),
             open: false,
             full: None,
             full_code: None,
@@ -1519,7 +1514,7 @@ impl KeptRow {
         self.asked += 1;
         self.revealed = None;
         self.revealing = false;
-        self.grace = None;
+        self.grace.cancel();
         cx.notify();
     }
 
@@ -1559,7 +1554,7 @@ impl KeptRow {
                     Ok(answer) => match answer.outcome.as_str() {
                         "revealed" => {
                             if let Some(value) = answer.value {
-                                this.show(value, window, cx);
+                                this.show(value, cx);
                             }
                         }
                         "cancelled" => {}
@@ -1578,15 +1573,9 @@ impl KeptRow {
         cx.notify();
     }
 
-    fn show(&mut self, value: String, window: &mut Window, cx: &mut Context<Self>) {
+    fn show(&mut self, value: String, cx: &mut Context<Self>) {
         self.revealed = Some(value);
-        self.grace = Some(cx.spawn_in(
-            window,
-            async move |this: WeakEntity<Self>, cx: &mut AsyncWindowContext| {
-                cx.background_executor().timer(REVEAL_GRACE).await;
-                this.update(cx, |this, cx| this.hide(cx)).ok();
-            },
-        ));
+        self.grace.call(cx, |this, cx| this.hide(cx));
     }
 
     fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1623,25 +1612,36 @@ impl KeptRow {
         });
     }
 
+    /// The stored value of a row whose preview is cut.
+    fn whole_value(
+        &self,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, Result<String, String>, &mut Context<Self>) + 'static,
+    ) {
+        let args = KeptValueArgs {
+            id: self.u.id.clone(),
+        };
+        let call = client::call(KEPT_VARS_SERVICE_VALUE, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let reply = call.wait().await;
+            let reply = reply
+                .map(|value| value.json)
+                .map_err(|error| error_text(&error));
+            this.update(cx, |this, cx| then(this, reply, cx)).ok();
+        })
+        .detach();
+    }
+
     fn load_full(&mut self, cx: &mut Context<Self>) {
         self.open = !self.open;
         if self.open && self.full.is_none() {
-            let args = KeptValueArgs {
-                id: self.u.id.clone(),
-            };
-            let call = client::call(KEPT_VARS_SERVICE_VALUE, (args,), cx);
-            cx.spawn(async move |this, cx| {
-                let reply = call.wait().await;
-                this.update(cx, |this, cx| {
-                    this.full = Some(match reply {
-                        Ok(value) => Ok(beautify::indent_json(&value.json).unwrap_or(value.json)),
-                        Err(error) => Err(error_text(&error)),
-                    });
-                    cx.notify();
-                })
-                .ok();
-            })
-            .detach();
+            self.whole_value(cx, |this, reply, cx| {
+                this.full = Some(match reply {
+                    Ok(json) => Ok(beautify::indent_json(&json).unwrap_or(json)),
+                    Err(error) => Err(error),
+                });
+                cx.notify();
+            });
         }
         cx.notify();
     }
@@ -1659,22 +1659,13 @@ impl KeptRow {
         } else if !self.u.preview_truncated {
             copy(plain_text(&self.u.preview), cx);
         } else {
-            let args = KeptValueArgs {
-                id: self.u.id.clone(),
-            };
-            let call = client::call(KEPT_VARS_SERVICE_VALUE, (args,), cx);
-            cx.spawn(async move |this, cx| {
-                let reply = call.wait().await;
-                this.update(cx, |this, cx| match reply {
-                    Ok(value) => copy(plain_text(&value.json), cx),
-                    Err(error) => {
-                        this.refusal = Some(error_text(&error));
-                        cx.notify();
-                    }
-                })
-                .ok();
-            })
-            .detach();
+            self.whole_value(cx, move |this, reply, cx| match reply {
+                Ok(json) => copy(plain_text(&json), cx),
+                Err(error) => {
+                    this.refusal = Some(error);
+                    cx.notify();
+                }
+            });
         }
     }
 
@@ -1936,6 +1927,11 @@ fn heading(label: String) -> gpui::Div {
 }
 
 /// The variables a request reads, above its text, so they are seen before the answer.
+/// A card's variables in their box, first above what reads them.
+fn kept_box(testid: &'static str, kept: &Option<Entity<KeptPanel>>) -> Option<AnyElement> {
+    kept.clone().map(|kept| boxed(testid, div().child(kept)))
+}
+
 struct KeptPanel {
     prefix: &'static str,
     rows: Vec<Entity<KeptRow>>,
@@ -2299,37 +2295,20 @@ impl ResponseBody {
     }
 
     fn result_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut row = div().flex().gap(px(lengths::S_1));
-        for (testid, message, raw) in [
-            (
-                "db-review-view-result",
-                studio::HTTP_DIFF_AFTER_LABEL,
-                false,
-            ),
-            ("db-review-view-raw", studio::HTTP_DIFF_BEFORE_LABEL, true),
-        ] {
-            let me = cx.weak_entity();
-            row = row.child(toggle_button(
-                ToggleSpec {
-                    testid: testid.into(),
-                    label: t(cx, message, &[]).into(),
-                    glyph: None,
-                    pressed: self.show_raw == raw,
-                    variant: ToggleVariant::Default,
-                    size: ToggleSize::Sm,
-                    on_press: Some(Rc::new(move |_, cx| {
-                        me.update(cx, |this, cx| {
-                            this.show_raw = raw;
-                            cx.notify();
-                        })
-                        .ok();
-                    })),
-                },
-                window,
-                cx,
-            ));
-        }
-        row.into_any_element()
+        view_switch(
+            [
+                (
+                    "db-review-view-result",
+                    studio::HTTP_DIFF_AFTER_LABEL,
+                    false,
+                ),
+                ("db-review-view-raw", studio::HTTP_DIFF_BEFORE_LABEL, true),
+            ],
+            self.show_raw,
+            |this: &mut Self, v| this.show_raw = v,
+            window,
+            cx,
+        )
     }
 }
 
@@ -2348,11 +2327,11 @@ fn staged_use(k: &DbMcpPendingKeep) -> KeptUse {
 
 impl Render for ResponseBody {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut column = div().flex().flex_col().gap(px(lengths::S_2)).children(
-            self.kept
-                .clone()
-                .map(|kept| boxed("db-approval-box-kept", div().child(kept))),
-        );
+        let mut column = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .children(kept_box("db-approval-box-kept", &self.kept));
         let tabs = (self.filtered && matches!(&self.held, Some(Ok(held)) if held.raw.is_some()))
             .then(|| self.result_tabs(window, cx));
         if !self.filtered {
@@ -2701,37 +2680,20 @@ impl Preview {
     }
 
     fn view_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let mut row = div().flex().gap(px(lengths::S_1));
-        for (testid, message, raw) in [
-            (
-                "db-mcp-preview-view-table",
-                studio::DEFINITION_TABLE_LABEL,
-                false,
-            ),
-            ("db-mcp-preview-view-as-sent", common::RAW_LABEL, true),
-        ] {
-            let me = cx.weak_entity();
-            row = row.child(toggle_button(
-                ToggleSpec {
-                    testid: testid.into(),
-                    label: t(cx, message, &[]).into(),
-                    glyph: None,
-                    pressed: self.show_raw == raw,
-                    variant: ToggleVariant::Default,
-                    size: ToggleSize::Sm,
-                    on_press: Some(Rc::new(move |_, cx| {
-                        me.update(cx, |this, cx| {
-                            this.show_raw = raw;
-                            cx.notify();
-                        })
-                        .ok();
-                    })),
-                },
-                window,
-                cx,
-            ));
-        }
-        row.into_any_element()
+        view_switch(
+            [
+                (
+                    "db-mcp-preview-view-table",
+                    studio::DEFINITION_TABLE_LABEL,
+                    false,
+                ),
+                ("db-mcp-preview-view-as-sent", common::RAW_LABEL, true),
+            ],
+            self.show_raw,
+            |this: &mut Self, v| this.show_raw = v,
+            window,
+            cx,
+        )
     }
 
     fn header(&self, grid: &Grid, cx: &mut Context<Self>) -> AnyElement {
