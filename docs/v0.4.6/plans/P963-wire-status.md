@@ -82,3 +82,16 @@ Failing and not pending, by file (owner is a guess by area):
 Taking: mock data and harness under `apps/kira-space/tests/ui` for non-ade specs, and unheld crates that the
 terminal link, repo workspace, module, config sync, copy coverage, list keyboard and widget specs need.
 Not taking: `ade-v2-*` specs (main), held crates (helper, main).
+
+Result: 45 non-ADE failures fixed (mock data). Changed specs pass on web `ui` (109) and GPUI, except those below.
+Left, with likely owner (guessed by area):
+
+- helper (`kira-shell`): `operations.spec.ts:238`, `:266`, `operations-db.spec.ts:208` (expanded rows clipped or
+  not listed).
+- helper: `studio/http-raw.spec.ts:169` ("Added" not marked).
+- main (`kira-ui` gallery): `widgets/forms.spec.ts:7`, `gallery/forms.rs:566` sets "Placeholder", web says "Name".
+- not triaged, owner open: `copy-coverage.spec.ts:382` (`approval-chord-approve` text "Ctrl+Enter" outside the
+  catalog), `config-sync.spec.ts:105` (Pull sends no apply), `repo-graph-failures.spec.ts:140` (auto-fetch marker),
+  `repo-review-interaction.spec.ts:177` (comment chips), `studio/data-view.spec.ts:630` (run-state colour),
+  `studio/panel-size-per-module.spec.ts:59` (pushed width 420 not applied).
+- main: all `ade-v2-*`.
