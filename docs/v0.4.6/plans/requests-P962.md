@@ -245,3 +245,29 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 
 - To O: `grid-commit-in-flight` "a dock edit made while a commit is in flight is refused" uses web-only
   `domClick`, so its pending key cannot pass on GPUI. Needs a driver-neutral click that keeps focus.
+
+## Owner answers, F2 and F3/F4 (O)
+
+- Docker exec transport: built. Implement `kira_core::terminals::Transport` (`feed` is `DOCKER_EXEC`), call
+  `TerminalStore::use_transport(tab_id, Rc<dyn Transport>, cx)` before the `TerminalView` opens, then `set_launch`.
+  `write` gets raw bytes (encode there). Closing the tab calls `close`. `base64` as granted before.
+- Script-run tab badge: done. `kira_core::runs::RunList::shared(cx)` is the one live run list (`runs(cx)`,
+  `state_of(id, cx)`); the tab hook and the status item read it.
+- Terminal tab header: `Slice::tab_header(&TabRecord, win, window, cx) -> Option<AnyView>`, any tab kind, asked once.
+- Tree row height: override `TreePanel::row_height(&self, cx)`.
+- Move to collection: `kira_core::view::collection_menu::{move_to_collection, MoveToCollection}`; `kira-api` uses it.
+- Spec lock chain gap: `specLock.ts` passes on the tip. `list-keyboard-docker` patch: served by `ee8f53bee`.
+- Config-file dialog: draft leaf logic is already shared (`kira_studio::environments::config_form`; `kira-ops` depends on
+  `kira-studio`). The dialog shell and save/conflict draft state are not extracted yet. Open.
+
+## Lane A, definition view (A4 part)
+
+- To C: `kira-connect/src/row.rs` lost its local `column_type_icon`; it now calls
+  `kira_studio::glossary::column_type_icon`, shared with the definition view.
+- To C: `kira-connect/src/filters_dialog.rs:325` and `:431` call `Mark::data("state", ..)`, which `Mark::data` refuses
+  with an `assert!`.
+- To wire: `lint:rules` `conventions` is red on the chapter tip: `apps/kira-space/cmd/wirerecord/docker_test.go:52`
+  (N23, comment over 100 columns).
+- To O: `primitives.md` rows for `kira-data` `text_find` (find bar over one `Editor`) and `view` (`view_head`,
+  `disconnected_panel`, `command`, `reconnect`, `node_tab_methods!`).
+- To O, done in lane: `kira-editor`'s line probe marks each highlighted range `editor-token`.
