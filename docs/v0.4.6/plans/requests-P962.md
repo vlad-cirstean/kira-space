@@ -438,5 +438,8 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   slice cannot use another.
 - Shared, additive: `SplitPane::divider_testid`, `split_panes` reports sizes after a keyboard resize too,
   `InlineEdit::sync`; two `kira-core` clippy fixes.
-- Left in E1: tabs, Main tab (links, branches, estimate, step), header actions and forward bar, Activity, row, menu,
+- Main tab holds step, waiting-on and estimate (`estimate_line` shared with the card popover, `InlineEdit::cancel` restores
+  its text). `ade-v2-row-actions` last assertion scoped to the popover (spec-lock `p962.json`).
+- To E: web selects a task on a card right-click; GPUI does not.
+- Left in E1: tabs, Main tab links, agents, branches and children, header actions and forward bar, Activity, row, menu,
   step, links and rules specs. E2, E3 and E4's workflows page, dialogs and board rows not started.
