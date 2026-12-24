@@ -83,6 +83,12 @@
       "old": "685a4b0dd1113d4017d2c608b6a631b455f64d7f",
       "new": "e39285354e8c9532617f0c383a0cf6b24475b868",
       "reason": "A GPUI page's first tree already holds the formatted statement, so compare without whitespace."
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec.spec.ts",
+      "old": "759f7e19cc019faa47e1962d00b36de247145ced",
+      "new": "86b3b80af2e49c01c557d295d5d322687ff44a0d",
+      "reason": "exec pane specs scroll to content below the fold"
     }
   ]
 }

@@ -1,6 +1,9 @@
-//! Settings > Studio MCP: the server, the connections and the scripts an agent may reach.
+//! Settings > Studio MCP: the server and what an agent may reach through it.
 
 mod connections;
+mod exec;
+mod exec_rules;
+mod rule_dialog;
 mod scripts;
 mod server;
 
@@ -22,6 +25,11 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             section: "Studio MCP connections",
             order: 0,
             view: Rc::new(|_, _, cx| cx.new(connections::ConnectionsPane::new).into()),
+        },
+        SettingsPane {
+            section: "Studio MCP exec",
+            order: 0,
+            view: Rc::new(|_, window, cx| cx.new(|cx| exec::ExecPane::new(window, cx)).into()),
         },
         SettingsPane {
             section: "Studio MCP scripts",
