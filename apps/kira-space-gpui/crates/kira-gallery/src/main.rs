@@ -14,7 +14,7 @@ fn main() {
         std::process::exit(2);
     };
     gpui_platform::application()
-        .with_assets(gpui_kit_assets::Assets)
+        .with_assets(gpui_kit_assets::AllAssets)
         .run(move |cx: &mut App| {
             gpui_component::init(cx);
             if let Err(error) = cx.text_system().add_fonts(kira_ui::fonts::all()) {
