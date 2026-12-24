@@ -1,41 +1,23 @@
-//! What a request card asks and shows beside the request: values the agent wants typed, and the
-//! temporary variables it reads.
+//! The values a request card asks the person to type.
 
 use std::collections::HashSet;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, px,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::approvals::ApprovalsView;
-use kira_core::clock::Clock;
-use kira_core::log;
 use kira_core::text::t;
-use kira_i18n::Translator;
-use kira_i18n::format::{clock_time, compact_duration, relative};
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client;
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, disclosure,
-};
+use kira_ui::controls::{ButtonVariant, action_button, disclosure};
 use kira_ui::forms::secret_input;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
-use kira_wire::bridge::{KEPT_VARS_SERVICE_CLEAR, KeptClearArgs};
+use kira_ui::tokens::lengths;
 
-use super::kinds::{Input, KeptUse};
-use crate::settings::settings_dialog;
+use super::kinds::{Input, manage_kept};
 
 const NAME: f32 = 192.0;
-
-/// The settings section that lists every temporary variable.
-fn manage(view: &Entity<ApprovalsView>, cx: &mut App) {
-    let key = view.read(cx).window_key.clone();
-    settings_dialog(&key, cx).update(cx, |dialog, cx| dialog.open_at("Studio MCP variables", cx));
-}
 
 struct Typed {
     name: String,
@@ -200,225 +182,10 @@ impl Render for InputsPanel {
             body = body.child(replace);
         }
         let minutes = [("minutes", kira_i18n::Arg::Count(self.keep_minutes))];
-        let view = self.view.clone();
         let kept = action_button("api-approval-inputs-kept-for")
             .label(t(cx, studio::KEPT_INPUT_KEPT_FOR_LABEL, &minutes))
             .variant(ButtonVariant::Link)
-            .on_press(move |_, cx| manage(&view, cx));
+            .on_press(manage_kept);
         mark("api-approval-inputs", body.child(div().flex().child(kept)))
-    }
-}
-
-/// Where a request reads a variable.
-fn site(field: &str, index: usize, cx: &App) -> String {
-    let at = |message, name: String| t(cx, message, &[("name", name.into())]);
-    match field {
-        "url" => t(cx, studio::HTTP_URL_LABEL, &[]),
-        "body" => t(cx, common::BODY_LABEL, &[]),
-        "contentType" => t(cx, studio::KEPT_SITE_CONTENT_TYPE_LABEL, &[]),
-        "header" => at(studio::KEPT_SITE_HEADER_LABEL, (index + 1).to_string()),
-        "query" => at(studio::KEPT_SITE_QUERY_LABEL, (index + 1).to_string()),
-        "form" => at(studio::KEPT_SITE_FORM_LABEL, (index + 1).to_string()),
-        "statement" => t(cx, studio::DB_MCP_APPROVAL_DETAIL_STATEMENT_LABEL, &[]),
-        _ => t(
-            cx,
-            common::FIELD_PARAMETER_NAMED_LABEL,
-            &[("name", (index + 1).to_string().into())],
-        ),
-    }
-}
-
-fn millis(at: &str, cx: &App) -> i64 {
-    let mut parsed = Clock::now(cx);
-    if let Ok(found) = at.parse() {
-        parsed = found;
-    }
-    parsed.as_millisecond()
-}
-
-/// What the name's tooltip says.
-fn details(used: &KeptUse, cx: &App) -> Vec<String> {
-    let translator = Translator::new(Clock::locale(cx).clone());
-    let mut out = vec![if used.source.kind == "user" {
-        t(cx, studio::KEPT_SUPPLIED_STATUS, &[])
-    } else {
-        let request = [("request", used.source.request.clone().into())];
-        t(cx, studio::KEPT_SET_BY_LABEL, &request)
-    }];
-    out.push(used.source.client.clone());
-    let now = Clock::now(cx).as_millisecond();
-    let set = relative(&translator, millis(&used.created_at, cx), now);
-    out.push(t(cx, studio::KEPT_LAST_SET_LABEL, &[("time", set.into())]));
-    if let Some(time) = clock_time(millis(&used.expires_at, cx), &Clock::zone(cx)) {
-        let time = [("time", time.into())];
-        out.push(t(cx, studio::KEPT_EXPIRES_AT_STATUS, &time));
-    }
-    let mut sites: Vec<String> = used
-        .sites
-        .iter()
-        .map(|s| site(&s.field, s.index, cx))
-        .collect();
-    sites.dedup();
-    if !sites.is_empty() {
-        let sites = [("sites", sites.join(", ").into())];
-        out.push(t(cx, studio::KEPT_USED_IN_LABEL, &sites));
-    }
-    out.push(type_label(&used.r#type, used.items, cx));
-    out.retain(|line| !line.is_empty());
-    out
-}
-
-fn type_label(kind: &str, items: i64, cx: &App) -> String {
-    let count = [("count", kira_i18n::Arg::Count(items))];
-    match kind {
-        "array" => t(cx, studio::KEPT_TYPE_ARRAY_STATUS, &count),
-        "object" => t(cx, studio::KEPT_TYPE_OBJECT_STATUS, &count),
-        "string" => t(cx, common::FIELD_TEXT_LABEL, &[]),
-        "number" => t(cx, common::FIELD_NUMBER_LABEL, &[]),
-        "boolean" => t(cx, studio::KEPT_TYPE_BOOLEAN_STATUS, &[]),
-        _ => t(cx, studio::COMMON_NULL_VALUE_LABEL, &[]),
-    }
-}
-
-fn time_left(expires_at: &str, cx: &App) -> String {
-    let left = millis(expires_at, cx) - Clock::now(cx).as_millisecond();
-    if left <= 0 {
-        return t(cx, common::EXPIRED_STATUS, &[]);
-    }
-    let translator = Translator::new(Clock::locale(cx).clone());
-    let time = compact_duration(&translator, left as f64, true);
-    t(cx, common::LEFT_STATUS, &[("time", time.into())])
-}
-
-/// One temporary variable on one line: name, kind, value, time left, then `action`.
-pub(super) fn variable(
-    name: &str,
-    secret: bool,
-    preview: &str,
-    details: Vec<String>,
-    expires_at: Option<String>,
-    action: Option<gpui::AnyElement>,
-    cx: &App,
-) -> gpui::Div {
-    let kind = if secret {
-        t(cx, common::SECRET_LABEL, &[])
-    } else {
-        t(cx, studio::KEPT_KIND_PLAIN_LABEL, &[])
-    };
-    let kind = badge(if secret {
-        "kept-kind-secret"
-    } else {
-        "kept-kind-plain"
-    })
-    .variant(if secret {
-        BadgeVariant::Warn
-    } else {
-        BadgeVariant::Info
-    })
-    .label(kind);
-    let mut label = div()
-        .id(gpui::SharedString::from(format!("kept-name-{name}")))
-        .flex_none()
-        .font_family("JetBrains Mono")
-        .child(text(name.to_owned()));
-    if let Some((first, rest)) = details.split_first() {
-        let card = tooltip_card(first.clone())
-            .details(rest.join("\n"))
-            .testid("kept-details");
-        label = label.tooltip(tooltip_of(card));
-    }
-    let mut row = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_3))
-        .min_w_0()
-        .h(px(lengths::CONTROL_H))
-        .child(mark("kept-name", label))
-        .child(kind)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_family("JetBrains Mono")
-                .child(text(preview.to_owned())),
-        );
-    if let Some(expires_at) = expires_at {
-        let left = div()
-            .flex_none()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(time_left(&expires_at, cx)));
-        row = row.child(mark("kept-expiry", left));
-    }
-    row.children(action)
-}
-
-/// The variables a request reads, listed above its text so they are seen before answering.
-pub(super) struct KeptPanel {
-    uses: Vec<KeptUse>,
-    view: Entity<ApprovalsView>,
-}
-
-impl KeptPanel {
-    pub(super) fn new(
-        uses: Vec<KeptUse>,
-        view: &Entity<ApprovalsView>,
-        cx: &mut App,
-    ) -> Entity<Self> {
-        let view = view.clone();
-        cx.new(|_| Self { uses, view })
-    }
-}
-
-impl Render for KeptPanel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = self.view.clone();
-        let manage_button = action_button("exec-approval-kept-manage")
-            .label(t(cx, studio::KEPT_MANAGE_LABEL, &[]))
-            .variant(ButtonVariant::Link)
-            .on_press(move |_, cx| manage(&view, cx));
-        let heading = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(text(t(cx, common::TEMPORARY_VARIABLES_LABEL, &[])))
-            .child(manage_button);
-        let rows = self.uses.iter().map(|used| {
-            let clear = (!used.id.is_empty()).then(|| {
-                let id = used.id.clone();
-                action_button(format!("exec-approval-kept-{}-clear", used.name))
-                    .icon("close")
-                    .name(t(cx, common::ACTION_DELETE_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::KiraIcon)
-                    .on_press(move |_, cx| {
-                        let args = KeptClearArgs {
-                            ids: vec![id.clone()],
-                        };
-                        let call = client::call(KEPT_VARS_SERVICE_CLEAR, (args,), cx);
-                        log::fire(call, "approvals", "cannot clear a temporary variable", cx);
-                    })
-                    .into_any_element()
-            });
-            let row = variable(
-                &used.name,
-                used.secret,
-                &used.preview,
-                details(used, cx),
-                Some(used.expires_at.clone()).filter(|at| !at.is_empty()),
-                clear,
-                cx,
-            );
-            mark(format!("exec-approval-kept-{}", used.name), row)
-        });
-        mark(
-            "exec-approval-kept-panel",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
-                .child(heading)
-                .children(rows),
-        )
     }
 }

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Window, div, px,
+    SharedString, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Verdict, WherePart};
 use kira_core::text::t;
@@ -21,8 +21,9 @@ use serde::Deserialize;
 
 use super::exec::{self, View};
 use super::exec_card::ExecCard;
-use super::kinds::{Request, RequestView, result_verdict, unreadable, where_data};
-use super::panels::variable;
+use super::kinds::{
+    KeptRow, Removed, Request, RequestView, result_verdict, staged_rows, unreadable, where_data,
+};
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -143,11 +144,14 @@ impl ApprovalKind for ExecResponse {
                 masked,
                 filter,
                 failed,
+                request_id,
                 held: None,
                 code: None,
+                keep: Vec::new(),
                 error: None,
+                subscriptions: Vec::new(),
             };
-            body.fetch(request_id, window, cx);
+            body.fetch(window, cx);
             body
         })
         .into()
@@ -164,15 +168,20 @@ struct ResponseBody {
     masked: Vec<String>,
     filter: exec::Filter,
     failed: bool,
+    request_id: String,
     held: Option<Rc<DbMcpPendingResponse>>,
+    keep: Vec<Entity<KeptRow>>,
+    subscriptions: Vec<Subscription>,
     /// The result as an editor, when it is JSON.
     code: Option<FittedCode>,
     error: Option<String>,
 }
 
 impl ResponseBody {
-    fn fetch(&self, request_id: String, window: &mut Window, cx: &mut Context<Self>) {
-        let args = DbMcpApprovalArgs { request_id };
+    fn fetch(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let args = DbMcpApprovalArgs {
+            request_id: self.request_id.clone(),
+        };
         let call = client::call(DB_MCP_SERVICE_PENDING_RESPONSE, (args,), cx);
         cx.spawn_in(window, async move |this, cx| {
             let answer = call.wait().await;
@@ -188,7 +197,7 @@ impl ResponseBody {
         .detach();
     }
 
-    fn hold(&mut self, held: DbMcpPendingResponse, window: &mut Window, cx: &mut App) {
+    fn hold(&mut self, held: DbMcpPendingResponse, window: &mut Window, cx: &mut Context<Self>) {
         let json = (!self.failed)
             .then(|| beautify::indent_json(&held.text))
             .flatten();
@@ -202,6 +211,15 @@ impl ResponseBody {
                 cx,
             )
         });
+        self.keep = staged_rows(&held.keep, &self.request_id, "exec-review", cx);
+        self.subscriptions.clear();
+        for row in &self.keep {
+            self.subscriptions.push(cx.subscribe_in(
+                row,
+                window,
+                |this: &mut Self, _, _: &Removed, window, cx| this.fetch(window, cx),
+            ));
+        }
         self.held = Some(Rc::new(held));
     }
 
@@ -250,12 +268,9 @@ impl Render for ResponseBody {
             .child(boxed("exec-review-box-request", call))
             .child(boxed("exec-review-box-result", self.result(&held, cx)))
             .children(exec::filter("exec-review", &self.filter, cx));
-        if !held.keep.is_empty() {
-            let rows = held.keep.iter().map(|k| {
-                let row = variable(&k.name, k.secret, &k.preview, Vec::new(), None, None, cx);
-                mark(format!("exec-review-keep-{}", k.name), row)
-            });
-            body = body.child(boxed("exec-review-box-keep", div().children(rows)));
+        if !self.keep.is_empty() {
+            let list = div().flex().flex_col().children(self.keep.clone());
+            body = body.child(boxed("exec-review-box-keep", div().child(list)));
         }
         mark("exec-review-body", body)
     }

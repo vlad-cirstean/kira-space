@@ -25,8 +25,6 @@ impl fmt::Debug for Inputs {
 
 #[derive(Debug, Default)]
 pub struct ApprovalsView {
-    /// The window the dialog is in, for a body that opens one of its surfaces.
-    pub window_key: String,
     pub minimised: bool,
     pub focus_id: Option<String>,
     answering: BTreeSet<String>,

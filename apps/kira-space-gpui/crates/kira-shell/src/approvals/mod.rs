@@ -94,9 +94,7 @@ impl Approvals {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let items = hydrate(APPROVALS_CHANGED, APPROVALS_SERVICE_LIST, [], cx);
         let prompts = hydrate(PROMPTS_CHANGED, PROMPTS_SERVICE_LIST, [], cx);
-        let mut state = ApprovalsView::default();
-        state.window_key.clone_from(&win.key);
-        let view = cx.new(|_| state);
+        let view = cx.new(|_| ApprovalsView::default());
         let revealed = view.downgrade();
         let subscriptions = vec![
             items.observe(cx),
