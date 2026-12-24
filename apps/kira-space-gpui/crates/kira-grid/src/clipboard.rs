@@ -277,6 +277,13 @@ mod tests {
         assert_eq!(parse_delimited("a,b\nc,d"), [["a", "b"], ["c", "d"]]);
         assert_eq!(parse_delimited("one, two\nthree"), [["one, two\nthree"]]);
         assert_eq!(parse_delimited("say \"hi\"\tb"), [["say \"hi\"", "b"]]);
+        // A quote opens a quoted field only at its start.
+        assert_eq!(parse_delimited("ab\"c\td"), [["ab\"c", "d"]]);
+        // A trailing line break adds no row; a blank line inside stays a cell.
+        assert_eq!(parse_delimited("a\tb\n"), [["a", "b"]]);
+        assert_eq!(parse_delimited("a\n\nb\n"), [["a"], [""], ["b"]]);
+        assert_eq!(parse_delimited("Main St, Apt 4"), [["Main St, Apt 4"]]);
+        assert_eq!(parse_delimited("a\tb\r\nc\td"), [["a", "b"], ["c", "d"]]);
     }
 
     struct Ansi;

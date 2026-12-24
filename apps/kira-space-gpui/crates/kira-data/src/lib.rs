@@ -8,6 +8,7 @@ use serde as _;
 pub mod console;
 mod find;
 mod grid;
+mod saved_row;
 mod view;
 
 use std::collections::HashMap;

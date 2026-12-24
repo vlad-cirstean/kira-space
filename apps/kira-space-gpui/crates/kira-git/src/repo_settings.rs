@@ -7,14 +7,14 @@ use gpui::{
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
-use kira_core::text::t;
+use kira_core::text::{t, toggle_items};
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{
-    Choice, SelectSize, ToggleItem, ToggleSize, field, form_checkbox, form_select, form_textarea,
+    Choice, SelectSize, ToggleSize, field, form_checkbox, form_select, form_textarea,
     number_stepper, toggle_group,
 };
 use kira_ui::mark::{mark, text};
@@ -227,14 +227,7 @@ impl RepoSettingsDialog {
         cx: &mut Context<Self>,
         set: fn(&mut RepoSettingsSnapshot, String),
     ) -> AnyElement {
-        let items = options
-            .iter()
-            .map(|(value, label)| ToggleItem {
-                value: SharedString::new_static(value),
-                label: t(cx, *label, &[]).into(),
-                icon: None,
-            })
-            .collect();
+        let items = toggle_items(options, cx);
         let this = cx.entity().downgrade();
         let group = toggle_group(id, items, vec![SharedString::from(chosen.to_owned())])
             .size(ToggleSize::KiraLg)

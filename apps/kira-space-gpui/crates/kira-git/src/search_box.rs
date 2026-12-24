@@ -7,14 +7,14 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
-use kira_core::text::t;
+use kira_core::text::{t, toggle_items};
 use kira_git_state::search::{SearchField, SearchQuery, SearchScope};
 use kira_git_state::search_state::{CommitHit, MIN_TAIL_QUERY_LENGTH, RefHit, Search};
 use kira_git_state::session::GitSession;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, ToggleSize, search_field, toggle_group};
+use kira_ui::forms::{ToggleSize, search_field, toggle_group};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
@@ -330,14 +330,7 @@ impl SearchBox {
             ("commits", common::MODULE_COMMITS_LABEL),
             ("refs", git::COMMON_REFS_LABEL),
         ];
-        let items = scopes
-            .iter()
-            .map(|(value, label)| ToggleItem {
-                value: SharedString::new_static(value),
-                label: t(cx, *label, &[]).into(),
-                icon: None,
-            })
-            .collect();
+        let items = toggle_items(&scopes, cx);
         let chosen = match query.scope {
             SearchScope::Both => "both",
             SearchScope::Commits => "commits",

@@ -5,7 +5,6 @@
 #[cfg(feature = "bench")]
 mod bench;
 mod check;
-mod clipboard;
 mod grid;
 mod sidecar;
 mod source;

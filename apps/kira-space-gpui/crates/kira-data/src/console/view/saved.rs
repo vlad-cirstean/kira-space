@@ -1,9 +1,7 @@
 //! The saved queries popover: apply, pin, rename or delete one, or save the document under a name.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div,
-    point, px,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement, Window, point, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::action::is_conflict;
@@ -15,7 +13,7 @@ use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::overlay::{point_popover, text_prompt};
-use kira_ui::{mark, text};
+use kira_ui::text;
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE,
     QUERIES_SERVICE_TOUCH, QUERIES_SERVICE_UPDATE, QueriesIdArgs, QueriesListArgs,
@@ -27,6 +25,7 @@ use serde_json::json;
 
 use super::ConsoleView;
 use super::schema::{Held, hold};
+use crate::saved_row::{Acts, saved_row};
 use crate::view::say;
 
 /// The web sends an update's absent fields as `null`; the generated argument type omits them.
@@ -235,79 +234,6 @@ impl ConsoleView {
         }
     }
 
-    fn saved_row(&self, at: usize, entry: &SavedQuery, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.entity();
-        let tool = |id: &str, icon: &'static str, label: gpui::SharedString| {
-            action_button(format!("{id}-{at}"))
-                .icon(icon)
-                .name(label)
-                .variant(ButtonVariant::Toolbar)
-        };
-        let (apply, pinned_entry) = (view.clone(), entry.clone());
-        let label = div()
-            .id(("console-saved", at))
-            .flex_1()
-            .child(text(entry.name.clone()))
-            .on_click(move |_, window, cx| {
-                apply.update(cx, |view, cx| view.apply_saved(&pinned_entry, window, cx));
-            });
-        let (pin, pinned) = (view.clone(), entry.clone());
-        let (rename, renamed) = (view.clone(), entry.clone());
-        let (delete, id) = (view.clone(), entry.id.clone());
-        let star = if entry.pinned {
-            "star-full"
-        } else {
-            "star-empty"
-        };
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .child(
-                tool(
-                    "saved-entry-pin",
-                    star,
-                    say(studio::SAVED_LIST_PIN_TOOLTIP, cx),
-                )
-                .on_press(move |window, cx| {
-                    let entry = pinned.clone();
-                    pin.update(cx, |view, cx| {
-                        let next = Some(!entry.pinned);
-                        view.update_saved(entry, None, next, window, cx);
-                    });
-                }),
-            )
-            .child(label)
-            .child(
-                tool(
-                    "saved-entry-rename",
-                    "edit",
-                    say(common::ACTION_RENAME_LABEL, cx),
-                )
-                .on_press(move |window, cx| {
-                    let entry = renamed.clone();
-                    rename.update(cx, |view, cx| {
-                        view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
-                    });
-                }),
-            )
-            .child(
-                tool(
-                    "saved-entry-delete",
-                    "trash",
-                    say(common::ACTION_DELETE_LABEL, cx),
-                )
-                .on_press(move |_, cx| {
-                    let args = QueriesIdArgs { id: id.clone() };
-                    delete.update(cx, |view, cx| {
-                        let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);
-                        view.written(call.wait(), cx);
-                    });
-                }),
-            );
-        mark("console-saved-entry", row).into_any_element()
-    }
-
     /// The popover, then the name prompt over the whole view.
     pub(super) fn saved_popover(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         if !self.saved.open {
@@ -340,7 +266,24 @@ impl ConsoleView {
                 popover = popover.child(text(say(studio::CONSOLE_SAVED_MENU_EMPTY, cx)));
             }
             for (at, entry) in entries.iter().enumerate() {
-                popover = popover.child(self.saved_row(at, entry, cx));
+                let acts = Acts {
+                    apply: |view: &mut Self, entry, window, cx| {
+                        view.apply_saved(&entry, window, cx)
+                    },
+                    pin: |view, entry, window, cx| {
+                        let next = Some(!entry.pinned);
+                        view.update_saved(entry, None, next, window, cx);
+                    },
+                    rename: |view, entry, window, cx| {
+                        view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
+                    },
+                    delete: |view, entry, _, cx| {
+                        let args = QueriesIdArgs { id: entry.id };
+                        let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);
+                        view.written(call.wait(), cx);
+                    },
+                };
+                popover = popover.child(saved_row("console-saved-entry", at, entry, acts, cx));
             }
         }
         let save = view.clone();

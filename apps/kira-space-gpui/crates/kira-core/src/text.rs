@@ -1,9 +1,10 @@
 //! The app's translator: one per locale, set with the clock, so a message parses once.
 
-use gpui::{App, Global};
+use gpui::{App, Global, SharedString};
 use kira_i18n::format::Locale;
 use kira_i18n::message::Message;
 use kira_i18n::{Arg, Translator};
+use kira_ui::forms::ToggleItem;
 
 struct Text(Translator);
 
@@ -20,6 +21,18 @@ pub(crate) fn install(locale: Locale, cx: &mut App) {
     let mut translator = Translator::new(locale);
     translator.set_defaults(cx.default_global::<Defaults>().0.clone());
     cx.set_global(Text(translator));
+}
+
+/// The items of a toggle group: each value with its translated label.
+pub fn toggle_items(values: &[(&'static str, Message)], cx: &App) -> Vec<ToggleItem> {
+    values
+        .iter()
+        .map(|(value, label)| ToggleItem {
+            value: SharedString::new_static(value),
+            label: t(cx, *label, &[]).into(),
+            icon: None,
+        })
+        .collect()
 }
 
 /// Sets the params every message can use, such as the active agent's names.

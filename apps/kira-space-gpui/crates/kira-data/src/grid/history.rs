@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, AppContext as _, ClickEvent, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div,
+    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_i18n::messages::catalog::{common, studio};
@@ -19,6 +19,7 @@ use kira_wire::bridge::{
 use kira_wire::model::{FilterBody, FilterHistoryEntry, SavedQuery, SortSpec};
 
 use super::DataView;
+use crate::saved_row::{Acts, saved_row};
 use crate::view::say;
 
 /// What the name prompt is for.
@@ -123,10 +124,7 @@ impl DataView {
         self.revert_query(window, cx);
     }
 
-    fn apply_saved(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(entry) = self.history.saved.get(at) else {
-            return;
-        };
+    fn apply_saved(&mut self, entry: &SavedQuery, window: &mut Window, cx: &mut Context<Self>) {
         let body: FilterBody = match serde_json::from_value(entry.body.clone()) {
             Ok(body) => body,
             Err(error) => {
@@ -162,10 +160,7 @@ impl DataView {
         .detach();
     }
 
-    fn pin(&mut self, at: usize, cx: &mut Context<Self>) {
-        let Some(entry) = self.history.saved.get(at) else {
-            return;
-        };
+    fn pin(&mut self, entry: &SavedQuery, cx: &mut Context<Self>) {
         let args = QueriesUpdateArgs {
             id: entry.id.clone(),
             pinned: Some(!entry.pinned),
@@ -175,14 +170,8 @@ impl DataView {
         self.written(call.wait(), cx);
     }
 
-    fn delete_saved(&mut self, at: usize, cx: &mut Context<Self>) {
-        let Some(entry) = self.history.saved.get(at) else {
-            return;
-        };
-        let args = QueriesIdArgs {
-            id: entry.id.clone(),
-        };
-        let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);
+    fn delete_saved(&mut self, id: String, cx: &mut Context<Self>) {
+        let call = client::call(QUERIES_SERVICE_DELETE, (QueriesIdArgs { id },), cx);
         self.written(call.wait(), cx);
     }
 
@@ -234,56 +223,6 @@ impl DataView {
         }
     }
 
-    fn saved_row(&self, at: usize, entry: &SavedQuery, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.entity();
-        let pin = view.clone();
-        let rename = view.clone();
-        let delete = view.clone();
-        let (id, name) = (entry.id.clone(), entry.name.clone());
-        let label = div()
-            .id(("saved-entry", at))
-            .flex_1()
-            .child(text(entry.name.clone()))
-            .on_click(move |_: &ClickEvent, window, cx| {
-                view.update(cx, |view, cx| view.apply_saved(at, window, cx));
-            });
-        let row = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .child(
-                action_button(format!("saved-entry-pin-{at}"))
-                    .icon(if entry.pinned {
-                        "star-full"
-                    } else {
-                        "star-empty"
-                    })
-                    .variant(ButtonVariant::Toolbar)
-                    .on_press(move |_, cx| pin.update(cx, |view, cx| view.pin(at, cx))),
-            )
-            .child(label)
-            .child(
-                action_button(format!("saved-entry-rename-{at}"))
-                    .icon("edit")
-                    .variant(ButtonVariant::Toolbar)
-                    .on_press(move |window, cx| {
-                        let (id, name) = (id.clone(), name.clone());
-                        rename.update(cx, |view, cx| {
-                            view.name_prompt(Naming::Saved(id), name, window, cx);
-                        });
-                    }),
-            )
-            .child(
-                action_button(format!("saved-entry-delete-{at}"))
-                    .icon("trash")
-                    .variant(ButtonVariant::Toolbar)
-                    .on_press(move |_, cx| {
-                        delete.update(cx, |view, cx| view.delete_saved(at, cx));
-                    }),
-            );
-        mark("saved-entry", row).into_any_element()
-    }
-
     fn recent_row(
         &self,
         at: usize,
@@ -315,7 +254,15 @@ impl DataView {
             popover = popover.child(text(empty));
         }
         for (index, entry) in self.history.saved.iter().enumerate() {
-            popover = popover.child(self.saved_row(index, entry, cx));
+            let acts = Acts {
+                apply: |view: &mut Self, entry, window, cx| view.apply_saved(&entry, window, cx),
+                pin: |view, entry, _, cx| view.pin(&entry, cx),
+                rename: |view, entry, window, cx| {
+                    view.name_prompt(Naming::Saved(entry.id), entry.name, window, cx);
+                },
+                delete: |view, entry, _, cx| view.delete_saved(entry.id, cx),
+            };
+            popover = popover.child(saved_row("saved-entry", index, entry, acts, cx));
         }
         popover = popover.child(text(say(studio::SAVED_LIST_RECENT_LABEL, cx)));
         if self.history.recent.is_empty() {

@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 harness.workspace = true
+kira-grid.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true
 base64 = "0.23.1"

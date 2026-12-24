@@ -224,7 +224,6 @@ impl DataView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let connections = Connections::shared(cx);
         let jump = cx.new(|cx| InputState::new(window, cx));
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
         let widths = widths_of(&tab.state);
@@ -239,6 +238,7 @@ impl DataView {
             .get("sort")
             .and_then(|s| serde_json::from_value(s.clone()).ok());
         let filters = tools::Filters::new(filter.as_deref(), sort.as_ref(), window, cx);
+        let connections = Connections::shared(cx);
         let mut subscriptions = vec![
             cx.observe_in(&connections, window, |view, _, window, cx| {
                 // An edit still being typed is staged: the lost page takes no more input.

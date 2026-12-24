@@ -17,8 +17,8 @@ use harness::{
     hook::{self, Node},
 };
 
-use crate::clipboard::{parse_delimited, to_tsv};
 use crate::source::{Cell, Source, TypeClass};
+use kira_grid::{RowSnapshot, parse_delimited, rows_to_tsv};
 
 pub(crate) type Table = TableState<GridDelegate>;
 
@@ -715,9 +715,12 @@ fn copy(t: &mut Table, cx: &mut Context<Table>) {
                 Cell::Text(text) => line.push(Some(text.to_string())),
             }
         }
-        out.push(line);
+        out.push(RowSnapshot {
+            values: line,
+            ..RowSnapshot::default()
+        });
     }
-    cx.write_to_clipboard(ClipboardItem::new_string(to_tsv(&out)));
+    cx.write_to_clipboard(ClipboardItem::new_string(rows_to_tsv(&out)));
     d.status = format!("copied {count} cells").into();
     cx.notify();
 }

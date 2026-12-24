@@ -9,11 +9,11 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SettingsDraft;
-use kira_core::text::t;
+use kira_core::text::{t, toggle_items};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
-use kira_ui::forms::{ToggleItem, ToggleSize, form_switch, number_stepper, toggle_group};
+use kira_ui::forms::{ToggleSize, form_switch, number_stepper, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc::Info;
@@ -192,14 +192,7 @@ pub(crate) fn choice(
     cx: &App,
     pick: impl Fn(&'static str, &mut App) + 'static,
 ) -> gpui::Div {
-    let items = values
-        .iter()
-        .map(|(value, label)| ToggleItem {
-            value: SharedString::new_static(value),
-            label: t(cx, *label, &[]).into(),
-            icon: None,
-        })
-        .collect();
+    let items = toggle_items(values, cx);
     let values: Vec<&'static str> = values.iter().map(|(value, _)| *value).collect();
     div().flex().child(
         toggle_group(testid, items, vec![SharedString::from(selected.to_owned())])
