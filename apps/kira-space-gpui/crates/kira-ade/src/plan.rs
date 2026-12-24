@@ -8,7 +8,7 @@ mod ask;
 mod card;
 mod day;
 mod drag;
-mod edit;
+pub(crate) mod edit;
 mod finder;
 mod flow;
 mod fold;

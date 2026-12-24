@@ -63,7 +63,7 @@ pub(crate) struct Card {
     pub(super) meta: String,
     pub(super) estimate: String,
     /// Working days the task spans.
-    pub(super) span: i64,
+    pub(crate) span: i64,
     pub(super) repos: Vec<String>,
     pub(super) notes: bool,
     pub(super) created: i64,

@@ -198,12 +198,17 @@ impl InlineEdit {
         cx: &mut Context<Self>,
     ) {
         sync_placeholder(&self.state, placeholder, window, cx);
+        let held = self.logic.text().to_string();
         self.logic.set_source(source);
-        if self.state.read(cx).value() != self.logic.text() {
-            let text = self.logic.text().to_string();
-            self.state
-                .update(cx, |state, cx| state.set_value(text, window, cx));
+        if self.logic.text() != held {
+            self.show(window, cx);
         }
+    }
+
+    fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.logic.text().to_string();
+        self.state
+            .update(cx, |state, cx| state.set_value(text, window, cx));
     }
 
     /// Focuses the field with its whole text selected, as a rename opens.
@@ -243,6 +248,7 @@ impl InlineEdit {
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.logic.cancel() == Step::Cancel {
             self.error = None;
+            self.show(window, cx);
             (self.on_cancel)(window, cx);
         }
         cx.notify();

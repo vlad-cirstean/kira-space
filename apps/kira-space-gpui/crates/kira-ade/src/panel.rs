@@ -1,9 +1,10 @@
-//! The task panel beside the Plan and Later pages: the selected task's header.
+//! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, Styled as _, Task, WeakEntity, Window, div,
+    AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
@@ -13,14 +14,17 @@ use kira_query::{client, error::error_text};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
-use kira_ui::forms::InlineEdit;
+use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
-use kira_wire::adewire::{AttachWorktreeArgs, Board, TaskPatch, UpdateTaskArgs};
+use kira_wire::adewire::{
+    AttachWorktreeArgs, Board, Task as TaskRecord, TaskPatch, UpdateTaskArgs,
+};
 use kira_wire::bridge;
 
 use crate::plan::PlanView;
+use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::model::{Card, PlanModel};
 
 const MIN_WIDTH: f32 = 340.;
@@ -28,23 +32,47 @@ const MIN_PAGE: f32 = 360.;
 /// The list's width while none is stored.
 const LIST_DEFAULT: f32 = 400.;
 
+/// A field over one stored text of a task, written as `patch` of it.
+#[expect(clippy::too_many_arguments, reason = "one field's whole setup")]
+fn field_of(
+    testid: &'static str,
+    label: String,
+    value: &str,
+    task_id: String,
+    patch: fn(String) -> TaskPatch,
+    allow_empty: bool,
+    window: &mut Window,
+    cx: &mut Context<PlanView>,
+) -> Entity<InlineEdit> {
+    cx.new(|cx| {
+        InlineEdit::new(
+            testid,
+            label,
+            value,
+            move |text, _, cx| update(task_id.clone(), patch(text.to_string()), cx),
+            |_, _| {},
+            window,
+            cx,
+        )
+        .once(false)
+        .allow_empty(allow_empty)
+    })
+}
+
 #[derive(Default)]
 pub(crate) struct Panel {
-    /// The title field, with the task it was built for.
+    /// The title and waiting fields, with the task they were built for.
     title: Option<(String, Entity<InlineEdit>)>,
+    waiting: Option<Entity<InlineEdit>>,
+    pub(crate) estimate: Option<Estimating>,
+    pub(crate) estimating: AsyncAction,
     attach: AsyncAction,
     /// The task whose attach failed or is running.
     attaching: String,
 }
 
-fn rename(task_id: String, title: String, cx: &mut gpui::App) -> Task<Result<(), SharedString>> {
-    let args = UpdateTaskArgs {
-        task_id,
-        patch: TaskPatch {
-            title: Some(title),
-            ..TaskPatch::default()
-        },
-    };
+fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
+    let args = UpdateTaskArgs { task_id, patch };
     let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
     cx.spawn(async move |_| {
         call.await
@@ -54,7 +82,7 @@ fn rename(task_id: String, title: String, cx: &mut gpui::App) -> Task<Result<(),
 }
 
 impl PlanView {
-    /// Builds the title field of the selected task and keeps it on the stored title.
+    /// Builds the fields of the selected task and keeps them on the stored values.
     pub(crate) fn ensure_panel(
         &mut self,
         model: &PlanModel,
@@ -65,12 +93,12 @@ impl PlanView {
             self.panel.title = None;
             return;
         };
-        let task_id = card.task_id.clone();
+        let (task_id, span) = (card.task_id.clone(), card.span);
         let placeholder = SharedString::from(card.default_title.clone());
-        let Some((title, keyed)) = self.board(cx).and_then(|board| {
-            let task = board.tasks.iter().find(|task| task.id == task_id)?;
-            Some((task.title.clone(), task.jira.is_some()))
-        }) else {
+        let Some(task) = self
+            .board(cx)
+            .and_then(|board| board.tasks.into_iter().find(|task| task.id == task_id))
+        else {
             return;
         };
         if self
@@ -80,27 +108,97 @@ impl PlanView {
             .is_none_or(|(id, _)| *id != task_id)
         {
             let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-            let renamed = task_id.clone();
-            let source = title.clone();
-            let field = cx.new(|cx| {
-                InlineEdit::new(
-                    "ade-panel-title",
-                    label,
-                    &source,
-                    move |value, _, cx| rename(renamed.clone(), value.to_string(), cx),
-                    |_, _| {},
-                    window,
-                    cx,
-                )
-                .once(false)
+            let title = field_of(
+                "ade-panel-title",
+                label,
+                &task.title,
+                task_id.clone(),
+                |value| TaskPatch {
+                    title: Some(value),
+                    ..TaskPatch::default()
+                },
                 // A task without a Jira key needs its title.
-                .allow_empty(keyed)
-            });
-            self.panel.title = Some((task_id, field));
+                task.jira.is_some(),
+                window,
+                cx,
+            );
+            self.panel.title = Some((task_id.clone(), title));
+            let label = t(cx, space::ADE_WAITING_ON_LABEL, &[]);
+            self.panel.waiting = Some(field_of(
+                "ade-waiting-on-input",
+                label,
+                &task.waiting_on,
+                task_id.clone(),
+                |value| TaskPatch {
+                    waiting_on: Some(value),
+                    ..TaskPatch::default()
+                },
+                true,
+                window,
+                cx,
+            ));
+            self.panel.estimating.reset();
+            self.panel.estimate = Some(edit::estimating(
+                EstSlot::Panel,
+                task_id,
+                &task.est,
+                span,
+                Point::default(),
+                window,
+                cx,
+            ));
         }
         if let Some((_, field)) = &self.panel.title {
-            field.update(cx, |field, cx| field.sync(&title, placeholder, window, cx));
+            field.update(cx, |field, cx| {
+                field.sync(&task.title, placeholder, window, cx);
+            });
         }
+        if let Some(field) = &self.panel.waiting {
+            field.update(cx, |field, cx| {
+                field.sync(&task.waiting_on, SharedString::default(), window, cx);
+            });
+        }
+        if let Some(estimate) = &mut self.panel.estimate {
+            estimate.follow(&task.est, span, window, cx);
+        }
+    }
+
+    fn main_tab(&self, task: &TaskRecord, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let step = if task.step.is_empty() {
+            t(cx, common::STATE_NONE_OPTION, &[])
+        } else {
+            task.step.clone()
+        };
+        let row = |label: String| field(label).orientation(Orientation::Responsive);
+        let estimate = self.panel.estimate.as_ref().map(|open| {
+            let line = self.estimate_line(EstSlot::Panel, open, cx);
+            row(t(cx, space::ADE_ESTIMATE_FIELD_LABEL, &[]))
+                .child(line)
+                .children(self.estimate_error(EstSlot::Panel))
+        });
+        let fields = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                row(t(cx, common::FIELD_STEP_LABEL, &[]))
+                    .child(mark("ade-main-step", div().truncate().child(text(step)))),
+            )
+            .children(self.panel.waiting.clone().map(|waiting| {
+                row(t(cx, space::ADE_WAITING_ON_LABEL, &[])).child(div().flex().child(waiting))
+            }))
+            .children(estimate);
+        mark(
+            "ade-main-tab",
+            div()
+                .id("ade-main-scroll")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .px_3()
+                .py_3()
+                .child(mark("ade-main-fields", fields)),
+        )
     }
 
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
@@ -152,7 +250,18 @@ impl PlanView {
     ) -> impl IntoElement + use<> {
         let card = model.and_then(|model| self.selected_card(model));
         let body = match (model, card) {
-            (_, Some(card)) => self.task_header(card, cx).into_any_element(),
+            (_, Some(card)) => {
+                let task = self
+                    .board(cx)
+                    .and_then(|board| board.tasks.into_iter().find(|task| task.id == card.task_id));
+                div()
+                    .flex()
+                    .flex_col()
+                    .size_full()
+                    .child(self.task_header(card, cx))
+                    .children(task.map(|task| self.main_tab(&task, cx)))
+                    .into_any_element()
+            }
             (Some(_), None) => mark(
                 "ade-panel-empty",
                 div().size_full().child(
@@ -297,7 +406,7 @@ impl PlanView {
     }
 }
 
-fn attach(view: &WeakEntity<PlanView>, args: AttachWorktreeArgs, cx: &mut gpui::App) {
+fn attach(view: &WeakEntity<PlanView>, args: AttachWorktreeArgs, cx: &mut App) {
     view.update(cx, |this, cx| {
         this.panel.attaching.clone_from(&args.task_id);
         this.panel.attach.run(
