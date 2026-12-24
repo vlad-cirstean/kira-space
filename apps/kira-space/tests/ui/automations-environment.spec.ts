@@ -32,6 +32,7 @@ const SECRET = 's3cr3t';
 
 function base(extra: readonly { channel: string; response?: unknown }[] = []) {
   return [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: list },
     { channel: IPC.customScriptsFile, response: file },
     { channel: IPC.customScriptsForm, response: read },

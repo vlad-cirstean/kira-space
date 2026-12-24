@@ -527,11 +527,14 @@ impl SidePanel {
         let run = Rc::new(run);
         MenuItem::action(entry, shortcut, danger, move |cx| {
             let (panel, run) = (panel.clone(), run.clone());
-            handle
-                .update(cx, |_, window, cx| {
-                    panel.update(cx, |this, cx| run(this, window, cx)).ok();
-                })
-                .ok();
+            // The menu runs inside the window's own update, where the handle is taken.
+            cx.defer(move |cx| {
+                handle
+                    .update(cx, |_, window, cx| {
+                        panel.update(cx, |this, cx| run(this, window, cx)).ok();
+                    })
+                    .ok();
+            });
         })
     }
 
@@ -952,7 +955,7 @@ impl SidePanel {
         }
     }
 
-    /// A drag, or Alt+arrows: scripts move within and between collections, collections among
+    /// A drag: scripts move within and between collections, collections among
     /// themselves. A search shows a subset, so it pauses both.
     fn reorder(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
         let (Some(dragged), Some(target)) = (self.items.get(from), self.items.get(to)) else {
@@ -1072,6 +1075,7 @@ impl SidePanel {
                 })
                 .ok();
             })
+            .drag_only(true)
             .on_reorder(move |from, to, _, cx| {
                 reorder
                     .update(cx, |this, cx| this.reorder(from, to, cx))

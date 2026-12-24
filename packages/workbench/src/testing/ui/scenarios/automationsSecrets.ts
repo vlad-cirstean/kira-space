@@ -8,6 +8,7 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsFile'
   | 'customScriptsSetSecrets'
   | 'scriptRunsNextFires'
@@ -86,6 +87,7 @@ export function registerSecretScenarios(env: Env): void {
   const base = (saved: string[], storage = ON): ControlSnapshot[] => [
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000] },
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     {
       channel: IPC.customScriptsList,
       response: { collections: [], scripts: [script(saved)], secretStorage: storage },

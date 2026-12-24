@@ -52,6 +52,7 @@ function run(i: number) {
 
 function control(runCount: number): ControlSnapshot[] {
   return [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
     {
       channel: IPC.scriptRunsList,

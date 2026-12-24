@@ -7,6 +7,8 @@ import type { ScenarioEnv } from './env';
 type Env = ScenarioEnv<
   | 'customScriptsFile'
   | 'customScriptsList'
+  | 'terminalClaim'
+  | 'scriptRunsRestoreState'
   | 'scriptRunsChanged'
   | 'scriptRunsList'
   | 'scriptRunsPreview'
@@ -104,6 +106,10 @@ export function registerTabScenarios(env: Env, options: Options): void {
   const BASE: ControlSnapshot[] = [
     ...options.extraBase,
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.scriptRunsList, response: [] },
     { channel: IPC.scriptRunsPreview, response: PREVIEW },
@@ -118,6 +124,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
       args: { ...START_ARGS, prompt: 'again' },
       response: { runId: 'run-2', terminal: null },
     },
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [PLAIN, SMART] } },
     {
       channel: IPC.customScriptsFile,

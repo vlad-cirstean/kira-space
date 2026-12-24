@@ -5,7 +5,11 @@ import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../cod
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
-  'customScriptsFile' | 'customScriptsForm' | 'customScriptsList' | 'customScriptsSaveFile'
+  | 'customScriptsFile'
+  | 'customScriptsForm'
+  | 'customScriptsList'
+  | 'scriptRunsRestoreState'
+  | 'customScriptsSaveFile'
 >;
 
 export interface Options {
@@ -32,6 +36,7 @@ export function registerFileScenarios(env: Env, options: Options): void {
   });
   const base = (list: unknown, view?: ReturnType<typeof file>) => [
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: list },
     ...(view
       ? [

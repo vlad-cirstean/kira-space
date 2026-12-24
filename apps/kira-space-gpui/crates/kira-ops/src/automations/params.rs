@@ -9,7 +9,9 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_ui::forms::{ToggleItem, form_checkbox, form_input, secret_input, toggle_group};
+use kira_ui::forms::{
+    ToggleItem, form_checkbox, form_input, secret_input, sync_placeholder, toggle_group,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::lengths;
 use kira_wire::scripts::Param;
@@ -116,21 +118,21 @@ impl ParamsForm {
                 let (state, visible) = (field.state.clone(), field.visible);
                 let toggle = cx.weak_entity();
                 let key = name.clone();
-                let mut input =
-                    secret_input(input_id, &state, t(cx, common::ACTION_SHOW_LABEL, &[]))
-                        .visible(visible)
-                        .on_toggle(move |_, cx| {
-                            toggle
-                                .update(cx, |this, cx| {
-                                    if let Some(field) = this.fields.get_mut(&key) {
-                                        field.visible = !field.visible;
-                                    }
-                                    cx.notify();
-                                })
-                                .ok();
-                        });
+                let input = secret_input(input_id, &state, t(cx, common::ACTION_SHOW_LABEL, &[]))
+                    .visible(visible)
+                    .on_toggle(move |_, cx| {
+                        toggle
+                            .update(cx, |this, cx| {
+                                if let Some(field) = this.fields.get_mut(&key) {
+                                    field.visible = !field.visible;
+                                }
+                                cx.notify();
+                            })
+                            .ok();
+                    });
                 if saved {
-                    input = input.label(t(cx, msg::RUN_SECRET_SAVED_PLACEHOLDER, &[]));
+                    let words = t(cx, msg::RUN_SECRET_SAVED_PLACEHOLDER, &[]);
+                    sync_placeholder(&state, words.into(), window, cx);
                 }
                 input.into_any_element()
             }
@@ -173,7 +175,9 @@ impl ParamsForm {
                     })
                     .ok();
                 });
-                mark(input_id, div().child(group)).into_any_element()
+                mark(input_id, div().child(group))
+                    .data("slot", "secondary-tabs")
+                    .into_any_element()
             }
             _ => {
                 let mut column = div().flex().flex_col().gap(px(lengths::S_1));

@@ -8,6 +8,8 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'terminalClaim'
+  | 'scriptRunsRestoreState'
   | 'scriptRunsChanged'
   | 'scriptRunsList'
   | 'scriptRunsResolveDir'
@@ -56,7 +58,12 @@ export function registerRunsScenarios(env: Env, options: Options): void {
   const BASE: ControlSnapshot[] = [
     ...options.extraBase,
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
     { channel: IPC.scriptRunsResolveDir, response: DIR },
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
   ];
 
@@ -230,9 +237,14 @@ export function registerRunsScenarios(env: Env, options: Options): void {
         control: [
           { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
           {
+            channel: IPC.terminalClaim,
+            error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+          },
+          {
             channel: IPC.scriptRunsResolveDir,
             response: { ...DIR, path: finished.cwd },
           },
+          { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
           { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
         ],
       });

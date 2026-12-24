@@ -11,6 +11,8 @@ type Env = ScenarioEnv<
   | 'agentInfo'
   | 'customScriptsCreate'
   | 'customScriptsList'
+  | 'terminalClaim'
+  | 'scriptRunsRestoreState'
   | 'customScriptsFile'
   | 'customScriptsSaveFile'
   | 'scriptRunLog'
@@ -122,11 +124,16 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
   };
 
   const BASE: ControlSnapshot[] = [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SMART] } },
     { channel: IPC.scriptRunsPreview, response: PREVIEW },
     { channel: IPC.scriptRunsStart, response: { runId: 'run-9', terminal: null } },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
   ];
 
   function smartRun(state: string, extra: Record<string, unknown> = {}) {
@@ -183,6 +190,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
   }) => {
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [] } },
         { channel: IPC.customScriptsCreate, response: SMART },
         { channel: IPC.customScriptsFile, response: FILE },
@@ -223,6 +231,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [] } },
         { channel: IPC.agentInfo, response: provider },
         { channel: IPC.customScriptsCreate, response: SMART },
@@ -295,6 +304,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         {
           channel: IPC.customScriptsList,
           response: { collections: [], scripts: [{ ...SMART, params: [...SMART.params, region] }] },
@@ -488,6 +498,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [normal] } },
         {
           channel: IPC.scriptRunsPreview,
@@ -498,6 +509,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
           response: { runId: 'run-3', terminal: { token: 'tok-1', cwd: DIR.path } },
         },
         { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+        {
+          channel: IPC.terminalClaim,
+          error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+        },
       ],
     });
     await openPanel(page);
@@ -528,11 +543,16 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
       const preview = contract<{ dir: unknown }>('smart', 'ScriptRunsService.Preview');
       const { window: page, control } = await relaunch({
         control: [
+          { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
           { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
           { channel: IPC.scriptRunsPreview, response: preview },
           { channel: IPC.scriptRunsStart, response: { runId: finished.id, terminal: null } },
           { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
           { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+          {
+            channel: IPC.terminalClaim,
+            error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+          },
         ],
       });
       await openPanel(page);
