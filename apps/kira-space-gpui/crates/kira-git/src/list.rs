@@ -143,6 +143,7 @@ impl RepoGraphView {
             "commit-rows",
             sizes,
             |this, range: Range<usize>, _, cx| {
+                this.note_top(range.start as u32, cx);
                 range.map(|row| this.commit_row(row as u32, cx)).collect()
             },
         )

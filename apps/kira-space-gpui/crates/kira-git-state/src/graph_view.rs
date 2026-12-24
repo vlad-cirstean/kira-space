@@ -83,6 +83,8 @@ pub struct GraphView {
     order: GraphOrder,
     loading: Loading,
     failure: Option<GraphFailure>,
+    /// Counts failures, so a repeat of a dismissed one is told apart.
+    failures: u64,
     auto_refreshing: bool,
     suspended: bool,
     refresh_wanted: bool,
@@ -122,6 +124,7 @@ impl GraphView {
             order: GraphOrder::default(),
             loading: Loading::Idle,
             failure: None,
+            failures: 0,
             auto_refreshing: false,
             suspended: false,
             refresh_wanted: false,
@@ -165,6 +168,10 @@ impl GraphView {
 
     pub fn failure(&self) -> Option<&GraphFailure> {
         self.failure.as_ref()
+    }
+
+    pub fn failures(&self) -> u64 {
+        self.failures
     }
 
     pub fn auto_refreshing(&self) -> bool {
@@ -305,6 +312,7 @@ impl GraphView {
 
     fn walk_failed(&mut self, detail: Option<String>, cx: &mut Context<Self>) {
         self.packed.discard_staging();
+        self.failures += 1;
         self.failure = Some(GraphFailure {
             title: git::GRAPH_LOAD_FAILED_ERROR,
             detail,
@@ -315,6 +323,7 @@ impl GraphView {
 
     fn corrupted(&mut self, cx: &mut Context<Self>) {
         self.packed.discard_staging();
+        self.failures += 1;
         self.failure = Some(GraphFailure {
             title: git::GRAPH_CORRUPTED_ERROR,
             detail: None,
@@ -356,6 +365,10 @@ impl GraphView {
 
     fn set_idle(&mut self, cx: &mut Context<Self>) {
         self.loading = Loading::Idle;
+        // The gap runs from the end of a refresh, however long it took.
+        if self.auto_refreshing {
+            self.refreshed_at = Some(cx.background_executor().now());
+        }
         if std::mem::take(&mut self.refresh_wanted) {
             self.schedule_refresh(cx);
         }
@@ -426,6 +439,7 @@ impl GraphView {
             Load::Refresh => Loading::Refreshing,
             Load::More(_) | Load::All | Load::Until(_) => Loading::LoadingMore,
         };
+        self.auto_refreshing = false;
         cx.notify();
         self.load = Some(cx.spawn(async move |this, cx| {
             let mut stopped = false;
@@ -440,6 +454,8 @@ impl GraphView {
                 let outcome = answer.unwrap_or(Ok(()));
                 let Ok((walk, before)) = this.update(cx, |this, cx| {
                     let before = this.store().len();
+                    // A walk restarted after a bad page must not fill the store beside this one.
+                    this.stream = None;
                     (this.read_walk(before, cx), before)
                 }) else {
                     return;
@@ -485,6 +501,8 @@ impl GraphView {
                         Revealed::Cancelled
                     } else if this.store().row_of_sha(sha).is_some() {
                         Revealed::Found
+                    } else if let Some(failure) = &this.failure {
+                        Revealed::Failed(failure.detail.clone().unwrap_or_default())
                     } else {
                         Revealed::NotFound
                     };
@@ -587,9 +605,8 @@ impl GraphView {
             self.refresh_wanted = true;
             return;
         }
-        self.auto_refreshing = true;
-        self.refreshed_at = Some(cx.background_executor().now());
         self.refresh(cx);
+        self.auto_refreshing = true;
     }
 }
 

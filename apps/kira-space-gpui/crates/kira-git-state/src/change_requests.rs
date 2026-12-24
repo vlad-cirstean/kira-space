@@ -495,6 +495,9 @@ impl ChangeRequests {
 
     /// Looks `sha` up once the selection rests on it.
     pub fn select(&mut self, sha: Option<String>, cx: &mut Context<Self>) {
+        if self.sha == sha {
+            return;
+        }
         self.selecting = None;
         self.select_timer.cancel();
         self.sha = sha;

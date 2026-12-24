@@ -131,6 +131,8 @@ pub struct Ops {
     status: Option<StatusSummary>,
     auto_fetch: Option<gitpreflight::AutoFetchStatus>,
     last_failure: Option<FailureNotice>,
+    /// Counts failures, so a repeat of a dismissed one is told apart.
+    failures: u64,
     announcement: String,
     checkout: Slot<CheckoutPreflight, CheckoutRoute>,
     force_push: Slot<PendingForcePush, ForcePushRoute>,
@@ -612,6 +614,7 @@ impl Ops {
             status: None,
             auto_fetch: None,
             last_failure: None,
+            failures: 0,
             announcement: String::new(),
             checkout: Slot::default(),
             force_push: Slot::default(),
@@ -635,6 +638,10 @@ impl Ops {
 
     pub fn auto_fetch(&self) -> Option<&gitpreflight::AutoFetchStatus> {
         self.auto_fetch.as_ref()
+    }
+
+    pub fn failures(&self) -> u64 {
+        self.failures
     }
 
     pub fn last_failure(&self) -> Option<&FailureNotice> {
@@ -771,6 +778,7 @@ impl Ops {
         if error.is_some_and(|e| e.kind == "Cancelled") {
             return;
         }
+        self.failures += 1;
         self.last_failure = Some(failure_notice(cx, action, error, logged));
         cx.notify();
     }

@@ -47,6 +47,20 @@ use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
 
+/// What the keys move from, by identity: a refresh or a collapse moves display rows.
+enum Cursor {
+    Commit(String),
+    Group(String),
+}
+
+/// Which banner was dismissed: its source and that source's failure count.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Walk(u64),
+    Reveal(u64),
+    Ops(u64),
+}
+
 /// The plan the row heights were built for, and the heights.
 type Sizes = ((u64, u64, u32, u32, u32), Rc<Vec<Size<Pixels>>>);
 
@@ -68,11 +82,17 @@ pub(crate) struct RepoGraphView {
     pub(crate) sizes: Sizes,
     pub(crate) scroll: VirtualListScrollHandle,
     focus: FocusHandle,
-    /// The row the keys move from: a collapsed placeholder holds it without being selected.
-    cursor: Option<u32>,
+    /// A collapsed placeholder holds it without being selected. The row is where it last was.
+    cursor: Option<(u32, Cursor)>,
     /// A kept selection or scroll position still waiting for its row to load.
     pending_sha: Option<String>,
     pending_scroll: Option<u32>,
+    /// A pending selection that was on screen before: restoring it does not scroll.
+    pending_quiet: bool,
+    /// The commit of the top row drawn.
+    top_sha: Option<String>,
+    /// Held at the top while an automatic refresh swaps the rows.
+    anchor: Option<String>,
     loading_from: Option<(Loading, u32)>,
     live: String,
     /// The transport answered its first call.
@@ -83,7 +103,11 @@ pub(crate) struct RepoGraphView {
     heard: (String, Option<&'static str>),
     menu_open: bool,
     window_id: Option<WindowId>,
-    dismissed: Option<FailureNotice>,
+    dismissed: Option<Source>,
+    reveal_failure: Option<FailureNotice>,
+    reveal_failures: u64,
+    /// The app's first answer failed.
+    boot_failure: Option<String>,
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
@@ -188,26 +212,6 @@ impl RepoGraphView {
                 }
             })
             .detach();
-            let init = session.read(cx).window().clone().update(cx, |w, cx| {
-                w.call(
-                    bridge::GIT_SERVICE_APP_INIT,
-                    |window_key| GitAppInitArgs { window_key },
-                    cx,
-                )
-            });
-            cx.spawn(async move |this: WeakEntity<Self>, cx| {
-                let Ok(init) = init.await else {
-                    return;
-                };
-                if init.git.kind != "ok" {
-                    this.update(cx, |this, cx| {
-                        this.unusable = Some(init.git);
-                        cx.notify();
-                    })
-                    .ok();
-                }
-            })
-            .detach();
             let collapse = view.collapse_branches;
             graph.update(cx, |g, cx| {
                 g.reorder(|order| order.set_collapse(collapse), cx)
@@ -232,6 +236,9 @@ impl RepoGraphView {
                 cursor: None,
                 pending_sha,
                 pending_scroll,
+                pending_quiet: false,
+                top_sha: None,
+                anchor: None,
                 loading_from: None,
                 live: String::new(),
                 connected: false,
@@ -240,6 +247,9 @@ impl RepoGraphView {
                 menu_open: false,
                 window_id: None,
                 dismissed: None,
+                reveal_failure: None,
+                reveal_failures: 0,
+                boot_failure: None,
                 reveal: None,
                 search_box,
                 find_key: None,
@@ -248,10 +258,35 @@ impl RepoGraphView {
                 refs_open: false,
                 _subscriptions: subscriptions,
             };
+            this.init(cx);
             this.order_tips(cx);
             this.take_reveal(window, cx);
             this
         }))
+    }
+
+    fn init(&mut self, cx: &mut Context<Self>) {
+        self.boot_failure = None;
+        let init = self.session.read(cx).window().clone().update(cx, |w, cx| {
+            w.call(
+                bridge::GIT_SERVICE_APP_INIT,
+                |window_key| GitAppInitArgs { window_key },
+                cx,
+            )
+        });
+        cx.spawn(async move |this: WeakEntity<Self>, cx| {
+            let init = init.await;
+            this.update(cx, |this, cx| {
+                match init {
+                    Ok(init) if init.git.kind != "ok" => this.unusable = Some(init.git),
+                    Ok(_) => return,
+                    Err(error) => this.boot_failure = Some(error.to_string()),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Branch groups: the head first, then stashes, then branches and remotes newest first, then
@@ -384,6 +419,11 @@ impl RepoGraphView {
         let mut selected = false;
         if let Some(sha) = sha {
             selected = self.selection.select_sha(graph.store(), &sha);
+            // A swapped-in store may hold it only in a later page.
+            if !selected && !exhausted && self.pending_sha.is_none() {
+                self.pending_sha = Some(sha);
+                self.pending_quiet = true;
+            }
         }
         let display = selected
             .then(|| self.selection.row())
@@ -396,7 +436,9 @@ impl RepoGraphView {
             .map(|row| plan.containing_display_row(row.min(plan.store_len().saturating_sub(1))));
         if self.pending_sha.is_some() && (selected || exhausted) {
             self.pending_sha = None;
+            let quiet = std::mem::take(&mut self.pending_quiet);
             if kept_scroll.is_none()
+                && !quiet
                 && let Some(row) = display
             {
                 self.scroll
@@ -412,6 +454,10 @@ impl RepoGraphView {
         let loads = matches!(loading, Loading::LoadingMore | Loading::Refreshing);
         if loads && self.loading_from.is_none() {
             self.loading_from = Some((loading, rows));
+            self.anchor = self
+                .top_sha
+                .clone()
+                .filter(|_| auto && loading == Loading::Refreshing);
         } else if loading == Loading::Idle
             && let Some((what, before)) = self.loading_from.take()
         {
@@ -429,7 +475,40 @@ impl RepoGraphView {
                 self.say(message, cx);
             }
         }
+        // Rows that arrive above must not move the ones being read.
+        if let Some(sha) = &self.anchor {
+            let graph = self.session.read(cx).graph.read(cx);
+            if let Some(row) = graph.store().row_of_sha(sha) {
+                let row = graph.order().plan().containing_display_row(row);
+                self.scroll
+                    .scroll_to_item(row as usize, ScrollStrategy::Top);
+            }
+        }
+        if loading == Loading::Idle {
+            self.anchor = None;
+        }
         cx.notify();
+    }
+
+    /// Keeps the top row's commit, saved so a restart opens where the reader was.
+    pub(crate) fn note_top(&mut self, row: u32, cx: &mut Context<Self>) {
+        if self.pending_scroll.is_some() || self.anchor.is_some() {
+            return;
+        }
+        let graph = self.session.read(cx).graph.read(cx);
+        let plan = graph.order().plan();
+        if row >= plan.len() {
+            return;
+        }
+        let top = plan.entry(row).store_row;
+        self.top_sha = Some(graph.store().sha(top));
+        if self.view.scroll_row != top {
+            self.view.scroll_row = top;
+            let view = cx.weak_entity();
+            cx.defer(move |cx| {
+                view.update(cx, |this, cx| this.save_view(cx)).ok();
+            });
+        }
     }
 
     fn take_reveal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -459,6 +538,8 @@ impl RepoGraphView {
     fn revealed(&mut self, sha: &str, revealed: Revealed, cx: &mut Context<Self>) {
         match revealed {
             Revealed::Found => {
+                self.reveal_failure = None;
+                self.pending_sha = None;
                 let graph = self.session.read(cx).graph.clone();
                 if self.selection.select_sha(graph.read(cx).store(), sha)
                     && let Some(row) = self.selection.row()
@@ -474,6 +555,13 @@ impl RepoGraphView {
                 let failure = notice::AsyncFailure::RevealCommit;
                 let params = [("error", Arg::from(error.as_str()))];
                 let message = t(cx, failure.error(), &params);
+                self.reveal_failures += 1;
+                self.reveal_failure = Some(FailureNotice {
+                    title: t(cx, failure.title(), &[]),
+                    detail: Some(error),
+                    hint: common::ACTION_RETRY_LABEL,
+                    logged: false,
+                });
                 self.say(message, cx);
             }
         }
@@ -493,12 +581,20 @@ impl RepoGraphView {
     }
 
     pub(crate) fn persist(&mut self, cx: &mut Context<Self>) {
-        self.view.selected_sha = self.selection.sha().map(str::to_owned);
+        self.view.selected_sha = self
+            .selection
+            .sha()
+            .map(str::to_owned)
+            .or_else(|| self.pending_sha.clone());
         let requests = self.session.read(cx).change_requests.clone();
         let sha = self.view.selected_sha.clone();
         requests.update(cx, |requests, cx| requests.select(sha, cx));
         self.view.repo_id = self.session.read(cx).repo_id().map(str::to_owned);
         self.view.loaded_rows = self.session.read(cx).graph.read(cx).store().len();
+        self.save_view(cx);
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
         let patch = json!({ "viewState": self.view });
         let id = self.tab_id.clone();
         self.tabs.update(cx, |tabs, cx| {
@@ -508,7 +604,6 @@ impl RepoGraphView {
 
     pub(crate) fn row_clicked(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
-        self.cursor = Some(row);
         let graph = self.session.read(cx).graph.clone();
         let read = graph.read(cx);
         let plan = read.order().plan();
@@ -518,8 +613,11 @@ impl RepoGraphView {
         let entry = plan.entry(row);
         if entry.kind == RowKind::Collapsed {
             let key = plan.group_key(row).to_owned();
+            self.cursor = Some((row, Cursor::Group(key.clone())));
             graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&key), cx));
         } else {
+            self.cursor = Some((row, Cursor::Commit(read.store().sha(entry.store_row))));
+            self.pending_sha = None;
             self.selection.select(read.store(), entry.store_row);
             self.persist(cx);
         }
@@ -609,6 +707,23 @@ impl RepoGraphView {
         graph.order().plan().display_row_of(self.selection.row()?)
     }
 
+    /// The cursor's display row now.
+    fn cursor_row(&self, cx: &App) -> Option<u32> {
+        let (at, cursor) = self.cursor.as_ref()?;
+        let graph = self.session.read(cx).graph.read(cx);
+        let plan = graph.order().plan();
+        let found = match cursor {
+            Cursor::Commit(sha) => graph
+                .store()
+                .row_of_sha(sha)
+                .map(|row| plan.containing_display_row(row)),
+            Cursor::Group(key) => (0..plan.len()).find(|row| {
+                plan.entry(*row).kind == RowKind::Collapsed && plan.group_key(*row) == key
+            }),
+        };
+        Some(found.unwrap_or(*at))
+    }
+
     fn move_to(&mut self, row: u32, cx: &mut Context<Self>) {
         let graph = self.session.read(cx).graph.read(cx);
         let plan = graph.order().plan();
@@ -616,10 +731,13 @@ impl RepoGraphView {
             return;
         }
         let row = row.min(plan.len() - 1);
-        self.cursor = Some(row);
         let entry = plan.entry(row);
         if entry.kind == RowKind::Commit {
+            self.cursor = Some((row, Cursor::Commit(graph.store().sha(entry.store_row))));
+            self.pending_sha = None;
             self.selection.select(graph.store(), entry.store_row);
+        } else {
+            self.cursor = Some((row, Cursor::Group(plan.group_key(row).to_owned())));
         }
         self.scroll
             .scroll_to_item(row as usize, ScrollStrategy::Nearest);
@@ -715,7 +833,7 @@ impl RepoGraphView {
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let at = self.cursor.or_else(|| self.selected_display(cx));
+        let at = self.cursor_row(cx).or_else(|| self.selected_display(cx));
         let page = (f32::from(self.scroll.base_handle().bounds().size.height)
             / row_metrics(cx).compact)
             .max(1.0) as u32;
@@ -750,6 +868,7 @@ impl RepoGraphView {
     }
 
     pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
+        self.reveal_failure = None;
         let graph = self.session.read(cx).graph.clone();
         graph.update(cx, |g, cx| {
             if g.loading() == Loading::Idle {
@@ -767,30 +886,42 @@ impl RepoGraphView {
         cx.notify();
     }
 
-    /// The last thing that went wrong: the stream's failure, else the last operation's.
-    fn failure(&self, cx: &App) -> Option<(FailureNotice, bool)> {
+    /// The last thing that went wrong: the stream's failure, a failed reveal, else the last
+    /// operation's. A dismissed one stays away until its source fails again.
+    fn failure(&self, cx: &App) -> Option<(FailureNotice, bool, Source)> {
         let session = self.session.read(cx);
-        let found = match session.graph.read(cx).failure() {
-            Some(failure) => Some((
-                FailureNotice {
-                    title: notice::say(cx, failure.title),
-                    detail: failure.detail.clone(),
-                    hint: git::FAILURE_RETRY_GRAPH_HINT,
-                    logged: failure.logged,
-                },
-                true,
-            )),
-            None => session
-                .ops
-                .read(cx)
-                .last_failure()
-                .cloned()
-                .map(|f| (f, false)),
+        let graph = session.graph.read(cx);
+        let ops = session.ops.read(cx);
+        let walk = graph.failure().map(|failure| {
+            let notice = FailureNotice {
+                title: notice::say(cx, failure.title),
+                detail: failure.detail.clone(),
+                hint: git::FAILURE_RETRY_GRAPH_HINT,
+                logged: failure.logged,
+            };
+            (notice, true, Source::Walk(graph.failures()))
+        });
+        let reveal = || {
+            let source = Source::Reveal(self.reveal_failures);
+            self.reveal_failure.clone().map(|n| (n, false, source))
         };
-        found.filter(|(notice, _)| self.dismissed.as_ref() != Some(notice))
+        let last = || {
+            let source = Source::Ops(ops.failures());
+            ops.last_failure().cloned().map(|n| (n, false, source))
+        };
+        let shown = |found: &(FailureNotice, bool, Source)| self.dismissed != Some(found.2);
+        walk.filter(shown)
+            .or_else(|| reveal().filter(shown))
+            .or_else(|| last().filter(shown))
     }
 
-    fn banner(&self, notice: FailureNotice, retry: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn banner(
+        &self,
+        notice: FailureNotice,
+        retry: bool,
+        source: Source,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let hint = notice::say(cx, notice.hint);
         let mut body = div().flex().flex_col().flex_1().min_w_0().child(
             div()
@@ -826,14 +957,13 @@ impl RepoGraphView {
                     })),
             );
         }
-        let dismissed = notice.clone();
         actions = actions.child(
             action_button("failure-banner-dismiss")
                 .size(ButtonSize::IconSm)
                 .icon("close")
                 .name(t(cx, common::ACTION_DISMISS_LABEL, &[]))
                 .on_press(press(cx, move |this, _, cx| {
-                    this.dismissed = Some(dismissed.clone());
+                    this.dismissed = Some(source);
                     cx.notify();
                 })),
         );
@@ -1038,8 +1168,9 @@ impl Render for RepoGraphView {
                     .overflow_hidden()
                     .child(text(self.live.clone())),
             ));
-        if let Some((notice, retry)) = self.failure(cx) {
-            root = root.child(self.banner(notice, retry, cx));
+        let boot_error = boot_error.or_else(|| self.boot_failure.clone());
+        if let Some((notice, retry, source)) = self.failure(cx) {
+            root = root.child(self.banner(notice, retry, source, cx));
         }
         if let Some(error) = boot_error {
             let description = t(
@@ -1052,6 +1183,7 @@ impl Render for RepoGraphView {
                 .icon("refresh")
                 .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
                 .on_press(press(cx, |this, _, cx| {
+                    this.init(cx);
                     this.session.update(cx, |s, cx| s.open(cx));
                 }));
             root = root.child(mark(
