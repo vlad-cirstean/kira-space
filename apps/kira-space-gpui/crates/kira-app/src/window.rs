@@ -458,6 +458,14 @@ impl Shell {
     /// The frame and what the slices add to the window, once its stores exist.
     fn build_frame(&mut self, win: SliceWindow, window: &mut Window, cx: &mut Context<Self>) {
         let slices = cx.global::<Windows>().slices.clone();
+        // The capture popup has no chords, menu or layers: only its content.
+        if win.role(cx) == WindowRole::Capture {
+            if let Some(content) = slices.window_content(&win, window, cx) {
+                let hosts = Vec::new();
+                self.frame = Some(cx.new(|_| ContentWindow { content, hosts }).into());
+            }
+            return;
+        }
         let mut commands = slices.register_commands(&win, window, cx);
         commands.extend(shell_commands(&win, &slices, &self.overlays, window, cx));
         self._commands = commands;

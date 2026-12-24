@@ -7,6 +7,7 @@ mod agent;
 mod api;
 mod appearance;
 mod cache;
+mod capture;
 mod cli_tools;
 mod config_sync;
 mod draft;
@@ -193,6 +194,14 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             order: 0,
             view: Rc::new(|draft, window, cx| {
                 cx.new(|cx| git::GitPane::new(draft, window, cx)).into()
+            }),
+        },
+        SettingsPane {
+            section: "Capture",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| capture::CapturePane::new(draft, window, cx))
+                    .into()
             }),
         },
         SettingsPane {

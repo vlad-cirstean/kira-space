@@ -5,6 +5,7 @@ use kira_studio as _;
 
 // Window.
 mod approvals;
+mod capture_window;
 mod config_sync;
 mod host_indicator;
 mod notify;
@@ -105,10 +106,17 @@ impl Slice for ShellSlice {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        (win.role(cx) == WindowRole::ConfigSyncReview).then(|| {
-            cx.new(|cx| config_sync::ReviewWindow::new(window, cx))
-                .into()
-        })
+        match win.role(cx) {
+            WindowRole::ConfigSyncReview => Some(
+                cx.new(|cx| config_sync::ReviewWindow::new(window, cx))
+                    .into(),
+            ),
+            WindowRole::Capture => Some(
+                cx.new(|cx| capture_window::CaptureWindow::new(win, window, cx))
+                    .into(),
+            ),
+            _ => None,
+        }
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {

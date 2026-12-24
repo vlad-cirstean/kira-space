@@ -71,6 +71,9 @@ pub(crate) struct HostsPane {
     _subscription: Subscription,
 }
 
+/// What a row menu entry does, once the menu has let go of the window.
+type RowRun = Box<dyn Fn(&mut Window, &mut App)>;
+
 impl HostsPane {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = HostList::shared(cx);
@@ -145,7 +148,7 @@ impl HostsPane {
                     danger: bool,
                     disabled: bool,
                     cx: &App,
-                    run: Box<dyn Fn(&mut Window, &mut App)>| {
+                    run: RowRun| {
             let entry = Entry {
                 id: id.into(),
                 test_id: Some(format!("host-action-{id}").into()),
@@ -153,7 +156,7 @@ impl HostsPane {
                 disabled,
                 ..Entry::default()
             };
-            let run: Rc<dyn Fn(&mut Window, &mut App)> = Rc::from(run);
+            let run = Rc::<dyn Fn(&mut Window, &mut App)>::from(run);
             MenuItem::action(entry, None, danger, move |cx| {
                 let run = run.clone();
                 // The menu is still drawing: the action takes the window once it is free.
@@ -167,7 +170,7 @@ impl HostsPane {
             Box::new(move |_: &mut Window, cx: &mut App| {
                 let (id, name) = (id.clone(), name.clone());
                 pane.update(cx, |pane, cx| pane.act(id, name, act, cx)).ok();
-            }) as Box<dyn Fn(&mut Window, &mut App)>
+            }) as RowRun
         };
         let asked = |act: Act, title: Message, body: String, confirm: Message| {
             let (pane, id, name) = (pane.clone(), host.id.clone(), host.name.clone());
@@ -177,7 +180,7 @@ impl HostsPane {
                 ask(title, body.clone(), confirm, window, cx, move |cx| {
                     pane.update(cx, |pane, cx| pane.act(id, name, act, cx)).ok();
                 });
-            }) as Box<dyn Fn(&mut Window, &mut App)>
+            }) as RowRun
         };
         let named =
             |message: Message, cx: &App| t(cx, message, &[("name", host.name.as_str().into())]);
