@@ -1,5 +1,6 @@
 //! The Connections panel: header, search and the project tree.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -338,7 +339,7 @@ impl ProjectPanel {
         }
     }
 
-    fn under(connections: &Connections, row: &TreeRow) -> Under {
+    fn under(connections: &Connections, unreadable: &HashSet<String>, row: &TreeRow) -> Under {
         let record = connections.record(&row.connection_id);
         let state = connections.state(&row.connection_id);
         let status = connections.status(&row.connection_id).to_owned();
@@ -354,6 +355,7 @@ impl ProjectPanel {
             engine: record.map(|r| r.kind.clone()).unwrap_or_default(),
             status,
             status_detail,
+            unreadable: unreadable.contains(&row.connection_id),
         }
     }
 
@@ -388,6 +390,18 @@ impl ProjectPanel {
         }
         .row_height();
 
+        let unreadable: HashSet<String> = self
+            .files
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .map(|view| {
+                view.files
+                    .iter()
+                    .filter(|f| f.problem.is_some() && !f.id.is_empty())
+                    .map(|f| f.id.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());
         let list = {
@@ -395,7 +409,7 @@ impl ProjectPanel {
             let selected = selected.clone();
             virtual_list("tree-list", list_rows, height, move |at, _, cx| {
                 let row = &rows[at.index];
-                let under = Self::under(connections.read(cx), row);
+                let under = Self::under(connections.read(cx), &unreadable, row);
                 let on = selected.as_deref() == Some(row.key.as_str());
                 row::render(row, &under, &query, on, &weak, cx)
             })

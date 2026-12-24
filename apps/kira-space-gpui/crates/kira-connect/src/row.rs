@@ -31,6 +31,8 @@ pub(crate) struct Under {
     pub(crate) status: String,
     /// The error of a failed connect, else the server version.
     pub(crate) status_detail: Option<String>,
+    /// The connection's file has an error; the row keeps its last valid name and colour.
+    pub(crate) unreadable: bool,
 }
 
 fn node_icon(row: &TreeRow) -> &'static str {
@@ -298,6 +300,21 @@ fn meta(value: &str) -> gpui::Div {
         .child(text(value.to_owned()))
 }
 
+fn problem(cx: &App) -> impl IntoElement {
+    let why = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+    mark(
+        "tree-connection-problem",
+        div()
+            .id("tree-connection-problem")
+            .flex()
+            .flex_none()
+            .text_color(colours::ERROR.hsla())
+            .tooltip(tooltip(why.clone(), None))
+            .child(icon("error").size(13.0))
+            .child(div().w_0().overflow_hidden().child(text(why))),
+    )
+}
+
 pub(crate) fn render(
     row: &TreeRow,
     under: &Under,
@@ -369,6 +386,9 @@ pub(crate) fn render(
             .truncate()
             .child(label(&name, query)),
     ));
+    if connection && under.unreadable {
+        el = el.child(problem(cx));
+    }
     if !row.badges.is_empty() {
         el = el.child(
             div()
