@@ -67,6 +67,8 @@ pub(crate) struct Card {
     pub(crate) span: i64,
     pub(super) repos: Vec<String>,
     pub(super) notes: bool,
+    /// The Docker host the task runs in; empty for this computer.
+    pub(crate) host_id: String,
     pub(super) created: i64,
     pub(super) sessions: TaskSessions,
     /// The newest reply of the task's agents: the session state and the text.
@@ -422,6 +424,7 @@ impl Cards<'_> {
             span: entry.span,
             repos,
             notes: task.is_some_and(|task| !task.notes.is_empty()),
+            host_id: task.map_or_else(String::new, |task| task.host_id.clone()),
             created: task.map_or(0, |task| task.created_at),
             estimate: self
                 .timeline

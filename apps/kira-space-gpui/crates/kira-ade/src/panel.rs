@@ -10,6 +10,7 @@ use gpui::{
     Styled as _, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -108,6 +109,7 @@ pub(crate) struct Panel {
     pub(crate) archived: Archived,
     /// Setup blocks of the selected task, by branch.
     pub(crate) setups: BTreeMap<String, Entity<Setup>>,
+    pub(crate) host_ops: crate::host_ops::HostOps,
 }
 
 impl Panel {
@@ -225,6 +227,7 @@ impl PlanView {
         self.ensure_setups(&task.id, cx);
         if self.panel_tab(&task.id) == PanelTab::Main {
             self.ensure_rail(&task.id, cx);
+            self.ensure_host_ops(&task.host_id, cx);
         }
         if self.panel_tab(&task.id) == PanelTab::Activity {
             self.keep_activity_scroll(&task.id);
@@ -504,6 +507,7 @@ impl PlanView {
                     .flex()
                     .items_center()
                     .gap_2()
+                    .child(host_badge("panel", &card.host_id, cx))
                     .child(self.status_cell(card, cx))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),

@@ -6,6 +6,7 @@ use gpui::{
     KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
+use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::tooltip;
@@ -114,6 +115,10 @@ impl PlanView {
             ))
             .children(card.tag.map(|tag| tag.draw(card, cx)))
             .children((!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)))
+            .children(
+                (!card.host_id.is_empty())
+                    .then(|| host_badge(&format!("card-{}", card.task_id), &card.host_id, cx)),
+            )
             .children(self.sandbox_chip(&card.task_id, cx))
             .children(self.op_chip(&card.task_id, cx))
             .children(self.automation_chip(&card.task_id, cx))

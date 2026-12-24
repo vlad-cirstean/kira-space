@@ -11,6 +11,7 @@ mod automations;
 mod confirm;
 mod forward;
 mod header;
+mod host_ops;
 mod launch;
 mod links;
 mod main_agents;

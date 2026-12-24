@@ -304,8 +304,6 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 
 - Landed: Hosts, Shared config (pane, toast, review window), Git and Capture panes, capture popup, opened-files
   window, unsaved-file prompts. `primitives.md` rows for lane A are in.
-- To E: `host-offline` needs a host notice in the ADE views; `kira-ade/src/plan/add.rs` repeats
-  `kira_core::hosts::host_label`.
 - Waiting on other streams: `module-actions`, `module-state`, `modules`, `panel-find`, `panel-resize` (Automations and
   ADE panels).
 - Stay pending on Linux: `shortcut-hints` Mac rows, the `capture` hint `⌘⏎`, the `settings-capture` recorder (Ctrl

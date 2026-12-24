@@ -1,5 +1,6 @@
 //! The Add popover (a new task, or an existing branch) and a card's own add menu.
 
+use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
 use std::rc::Rc;
 use std::time::Duration;
@@ -898,18 +899,6 @@ pub(super) fn combobox_labels(cx: &Context<PlanView>) -> ComboboxLabels {
         t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
         t(cx, common::PICKER_CURRENT_LABEL, &[]),
     )
-}
-
-fn host_label(host: &HostView, cx: &gpui::App) -> String {
-    if host.remote {
-        t(
-            cx,
-            space::HOSTS_LOCATION_REMOTE_LABEL,
-            &[("name", Arg::Text(host.name.clone()))],
-        )
-    } else {
-        host.name.clone()
-    }
 }
 
 /// A host that cannot take the task stays listed, with its state.

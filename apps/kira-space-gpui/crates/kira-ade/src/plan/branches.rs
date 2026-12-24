@@ -12,6 +12,7 @@ use gpui::{
 use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::external;
+use kira_core::hosts::pane_notice;
 use kira_core::text::t;
 use kira_core::view::overlays::open_named_menu;
 use kira_git_state::ref_name::{RefNameError, validate_ref_name};
@@ -81,8 +82,13 @@ impl PlanView {
         let items: Vec<AnyElement> = groups
             .into_iter()
             .flat_map(|g| g.1)
-            .map(|row| self.branch_item(row, cx))
+            .flat_map(|row| {
+                let item = self.branch_item(row, cx);
+                let ops = self.host_ops(&card.host_id, &row.code_repo_id, &row.name, cx);
+                std::iter::once(item).chain(ops)
+            })
             .collect();
+        let notice = (!card.host_id.is_empty()).then(|| pane_notice(&card.host_id, cx));
         let fold = (card.hidden_rows > 0).then(|| {
             let view = cx.entity();
             let label = if open {
@@ -104,6 +110,7 @@ impl PlanView {
             .flex()
             .flex_col()
             .child(self.branch_heading(card, cx))
+            .children(notice)
             .children(items)
             .children(fold)
             .into_any_element()
