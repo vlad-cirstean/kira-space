@@ -15,7 +15,7 @@ import { installCaptureFonts } from '../screenshots/capture.ts';
 import type { MarkNode } from './driver/host.ts';
 import { lookParts } from './driver/parts.ts';
 import type { UiLocator, UiPage } from './driver/surface';
-import { otherDriver } from './driver/web.ts';
+import { otherDriver, type UiDriverOps } from './driver/web.ts';
 import { type WebTree, webTree } from './lookTree.ts';
 
 export const LOOK_DIR = process.env.KIRA_LOOK;
@@ -70,6 +70,20 @@ function blank(node: MarkNode, masked: ReadonlySet<number>): MarkNode {
   return { ...node, children };
 }
 
+/** The marks `mask` names on GPUI. A selector with no meaning there, a browser's own scrollbar,
+ * names none. */
+async function maskedMarks(driver: UiDriverOps, mask: readonly UiLocator[]): Promise<Set<number>> {
+  const found = new Set<number>();
+  for (const locator of mask) {
+    const count = await locator.count().catch((error: Error) => {
+      if (error.message.includes('no meaning on GPUI marks')) return 0;
+      throw error;
+    });
+    for (let i = 0; i < count; i++) found.add((await driver.markTree(locator.nth(i))).n);
+  }
+  return found;
+}
+
 function stateOf(name: string): string {
   const spec = basename(test.info().file, '.spec.ts');
   return `${spec}--${name.replace(/\.png$/, '')}`;
@@ -113,10 +127,7 @@ export async function look(
   }
   if (!LOOK_DIR) return;
   if (region) await region.waitFor();
-  const masked = new Set<number>();
-  for (const locator of (shot.mask ?? []) as unknown as UiLocator[])
-    for (let i = 0, count = await locator.count(); i < count; i++)
-      masked.add((await driver.markTree(locator.nth(i))).n);
+  const masked = await maskedMarks(driver, (shot.mask ?? []) as unknown as UiLocator[]);
   const tree = await driver.markTree(region);
   const base = (region ? tree.under : tree.background) ?? '#000000';
   const png = await write('gpui', stateOf(name), { base, tree: blank(tree, masked) });
