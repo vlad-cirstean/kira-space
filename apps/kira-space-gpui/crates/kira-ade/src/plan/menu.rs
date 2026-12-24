@@ -8,9 +8,12 @@ use gpui::{App, ClipboardItem, Context, Entity, Pixels, Point, SharedString, Win
 use kira_ade_state::board::calendar::{Calendar, LATER};
 use kira_ade_state::board::drop::shift_args;
 use kira_ade_state::board::shelf::{Shelf, shelf_ids, shelf_of};
+use kira_core::actions::{Actions, RunAutomation};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::external;
+use kira_core::scripts::CustomScripts;
 use kira_core::settings::SettingsStore;
+use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
@@ -58,7 +61,7 @@ pub(super) fn choice(
 }
 
 /// An item whose action runs on the view.
-fn item(
+pub(super) fn item(
     view: &Entity<PlanView>,
     window: WindowId,
     entry: Entry,
@@ -130,6 +133,36 @@ fn submenu(id: &'static str, label: String, items: Vec<MenuItem>) -> MenuItem {
         entry: entry(id, label),
         items,
     }
+}
+
+/// The scripts of the run files; picking one runs it for the task.
+fn automation_menu(to: &Target, cx: &App) -> MenuItem {
+    let scripts = Shared::<CustomScripts>::try_get(cx);
+    let mut items: Vec<MenuItem> = scripts
+        .iter()
+        .flat_map(|store| store.read(cx).scripts())
+        .map(|script| {
+            let (script_id, task_id) = (script.id.clone(), to.task.id.clone());
+            let entry = Entry {
+                icon: (script.kind == "smart").then(|| "sparkle".into()),
+                ..entry(format!("ade-automation-{}", script.id), script.name.clone())
+            };
+            windowed(to.view, entry, move |_, window, cx| {
+                let run = RunAutomation {
+                    script_id: script_id.clone(),
+                    task_id: task_id.clone(),
+                    branch_id: String::new(),
+                };
+                Actions::run(run, window.window_handle(), cx);
+            })
+        })
+        .collect();
+    if items.is_empty() {
+        let label = t(cx, space::ADE_AUTOMATION_NONE_EMPTY, &[]);
+        items.push(choice("ade-automation-none", &label, false, |_| {}));
+    }
+    let label = t(cx, space::ADE_BOARD_TASK_MENU_RUN_AUTOMATION_LABEL, &[]);
+    submenu("ade-task-automation", label, items)
 }
 
 /// The patch that changes nothing; spread the fields to write over it.
@@ -264,6 +297,7 @@ impl PlanView {
         ));
         out.extend(self.add_repo_menu(to, cx));
         out.push(MenuItem::Separator);
+        out.push(automation_menu(to, cx));
         out.push(self.plan_menu(to, today, cx));
         out.push(self.kind_menu(to, cx));
         let provider = to

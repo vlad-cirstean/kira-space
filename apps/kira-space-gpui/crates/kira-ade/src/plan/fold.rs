@@ -9,7 +9,7 @@ use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 #[derive(IntoElement)]
-pub(super) struct FoldToggle {
+pub(crate) struct FoldToggle {
     task_id: String,
     open: bool,
     label: String,
@@ -17,7 +17,7 @@ pub(super) struct FoldToggle {
 }
 
 impl FoldToggle {
-    pub(super) fn new(
+    pub(crate) fn new(
         task_id: String,
         open: bool,
         label: String,

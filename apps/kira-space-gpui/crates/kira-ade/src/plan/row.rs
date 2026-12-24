@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
     MouseDownEvent, ParentElement as _, Role, SharedString, StatefulInteractiveElement as _,
@@ -46,8 +45,9 @@ pub(super) struct Base {
 
 pub(super) struct Pr {
     look: PrLook,
-    title: String,
-    url: String,
+    pub(super) base_ref: String,
+    pub(super) title: String,
+    pub(super) url: String,
     /// The host's word for it, with its number.
     label: String,
     tip: Rc<PrTip>,
@@ -55,13 +55,16 @@ pub(super) struct Pr {
 
 pub(super) struct BranchLine {
     pub(super) id: String,
+    pub(super) code_repo_id: String,
+    /// The branch this row names is gone from the repository.
+    pub(super) missing: bool,
     pub(super) depth: usize,
     pub(super) repo: String,
     repo_hue: String,
     pub(super) name: String,
     /// Behind the fold.
     pub(super) folded: bool,
-    draft: bool,
+    pub(super) draft: bool,
     owner: Option<String>,
     agent: bool,
     pushed: bool,
@@ -70,7 +73,7 @@ pub(super) struct BranchLine {
     base: Option<Base>,
     context: String,
     tag: Tag,
-    pr: Option<Pr>,
+    pub(super) pr: Option<Pr>,
     merged: Vec<Chip>,
     deployed: Vec<Chip>,
     pub(super) branch_url: String,
@@ -182,6 +185,8 @@ impl BranchLine {
         let acts = rebase_acts(branch, graph, tags.after, tags.main_name);
         let mut line = Self {
             id: branch.id.clone(),
+            code_repo_id: branch.code_repo_id.clone(),
+            missing: branch.branch_missing,
             depth: input.depth,
             repo: input.repo,
             repo_hue: input.repo_hue,
@@ -225,6 +230,7 @@ impl BranchLine {
                 let look = pr_look(request);
                 let tip = PrTip::new(request, &look, tone_colour(look.tone).hsla(), cx);
                 Pr {
+                    base_ref: request.base_ref.clone(),
                     look,
                     title: request.title.clone(),
                     url: request.url.clone(),
@@ -494,11 +500,11 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
     }
 }
 
-fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
+pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
     let look = &pr.look;
     let url = pr.url.clone();
     let body = div()
-        .id(SharedString::from(format!("ade-branch-pr-{row_id}")))
+        .id(SharedString::from(format!("{testid}-{row_id}")))
         .flex_none()
         .cursor_pointer()
         .role(Role::Button)
@@ -510,7 +516,7 @@ fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
             external::open_url(&url, cx);
         })
         .child(icon(look.icon));
-    let mut glyph = mark("ade-branch-pr", body)
+    let mut glyph = mark(testid, body)
         .data("pr-state", look.state.clone())
         .data("tone", look.tone.name());
     if let Some((checks, _)) = &look.checks {
@@ -653,6 +659,23 @@ fn action_of(
     }
 }
 
+fn review_button(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Option<AnyElement> {
+    let (disabled, tip) = row.review.as_ref()?;
+    let (view, branch) = (view.clone(), row.id.clone());
+    let label = t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]);
+    let button = action_button("ade-branch-review")
+        .focus_key(format!("ade-branch-review-{}", row.id))
+        .icon("git-compare")
+        .name(label.clone())
+        .size(ButtonSize::KiraIcon)
+        .disabled(*disabled)
+        .tooltip(tip::review_card(label, tip.clone()))
+        .on_press(move |window, cx| {
+            view.update(cx, |this, cx| this.open_review(&branch, window, cx));
+        });
+    Some(button.into_any_element())
+}
+
 /// The actions of the row's state, shown while the row is hovered.
 fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElement + use<> {
     // Queue after is a warning, so it stays without a hover.
@@ -660,20 +683,7 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
     let (pinned, hovered): (Vec<&RowAction>, Vec<&RowAction>) = shown
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
-    let review = row.review.as_ref().map(|(disabled, tip)| {
-        let (view, branch) = (view.clone(), row.id.clone());
-        let label = t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]);
-        action_button("ade-branch-review")
-            .focus_key(format!("ade-branch-review-{}", row.id))
-            .icon("git-compare")
-            .name(label.clone())
-            .size(ButtonSize::KiraIcon)
-            .disabled(*disabled)
-            .tooltip(tip::review_card(label, tip.clone()))
-            .on_press(move |window, cx| {
-                view.update(cx, |this, cx| this.open_review(&branch, window, cx));
-            })
-    });
+    let review = review_button(row, view, cx);
     let cluster = (!hovered.is_empty() || review.is_some()).then(|| {
         let cluster = revealed(div().flex(), ROW_GROUP)
             .children(
@@ -696,36 +706,103 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
         .children(cluster)
 }
 
-pub(super) fn draw(
-    row: &BranchLine,
-    view: &Entity<PlanView>,
-    cx: &App,
-) -> impl IntoElement + use<> {
-    let muted = colours::FG_MUTED.hsla();
+fn tag_redundant(row: &BranchLine) -> bool {
+    let merged_pr = row.pr.as_ref().is_some_and(|pr| pr.look.state == "merged");
+    merged_pr && row.tag == Tag::Merged
+}
+
+/// A base inside the same task has no name; the board hides its marker, the panel keeps it.
+fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
     let base = row
         .base
         .as_ref()
-        .filter(|b| !b.name.is_empty() || b.pending);
-    let base = base.map(|base| {
-        let body = div()
-            .flex()
-            .flex_row()
-            .gap_1()
-            .text_color(if base.pending {
-                colours::WARN.hsla()
-            } else if base.others {
-                colours::ACCENT.hsla()
-            } else {
+        .filter(|b| unnamed || !b.name.is_empty() || b.pending)?;
+    let body = div()
+        .flex()
+        .flex_row()
+        .gap_1()
+        .text_color(if base.pending {
+            colours::WARN.hsla()
+        } else if base.others {
+            colours::ACCENT.hsla()
+        } else {
+            colours::FG_SUBTLE.hsla()
+        })
+        .child(icon("git-branch"))
+        .child(text(base.name.clone()));
+    let mut marker = mark("ade-base-marker", body);
+    if base.pending {
+        marker = marker.data("pending", "true");
+    }
+    Some(marker.into_any_element())
+}
+
+fn repo_chip(row: &BranchLine) -> impl IntoElement + use<> {
+    mark(
+        "ade-branch-repo",
+        div().child(colour_chip(Hue::from_name(&row.repo_hue), row.repo.clone())),
+    )
+}
+
+/// Owner, sparkle, pushed and checked-out marks.
+fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
+    let mut out = Vec::new();
+    if let Some(owner) = row.owner.clone() {
+        let pill = badge("ade-owner-pill")
+            .variant(BadgeVariant::Info)
+            .label(owner);
+        out.push(pill.into_any_element());
+    }
+    if row.agent {
+        out.push(mark("ade-branch-agent", div().child(icon("sparkle"))).into_any_element());
+    }
+    if row.pushed {
+        let label = t(cx, space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS, &[]);
+        out.push(badge("ade-branch-pushed").label(label).into_any_element());
+    }
+    if let Some(branch) = row.checked_out.clone() {
+        let label = t(
+            cx,
+            space::ADE_PLAN_BRANCH_ROW_CHECKED_OUT_LABEL,
+            &[("branch", Arg::Text(branch))],
+        );
+        let pill = badge("ade-branch-checked-out")
+            .variant(BadgeVariant::Warn)
+            .label(label);
+        out.push(pill.into_any_element());
+    }
+    out
+}
+
+fn name_line(row: &BranchLine, colour: gpui::Hsla) -> impl IntoElement + use<> {
+    mark(
+        "ade-branch-name",
+        div()
+            .truncate()
+            .text_color(if row.draft || row.detached {
                 colours::FG_SUBTLE.hsla()
+            } else {
+                colour
             })
-            .child(icon("git-branch"))
-            .child(text(base.name.clone()));
-        let mut marker = mark("ade-base-marker", body);
-        if base.pending {
-            marker = marker.data("pending", "true");
-        }
-        marker
-    });
+            .child(text(row.name.clone())),
+    )
+}
+
+fn context_line(row: &BranchLine) -> Option<AnyElement> {
+    (!row.context.is_empty()).then(|| {
+        mark(
+            "ade-branch-context",
+            div()
+                .flex_1()
+                .truncate()
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(text(row.context.clone())),
+        )
+        .into_any_element()
+    })
+}
+
+fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
     let tip = tag_tip(&row.tag, cx);
     let (glyph, urgent) = (tag_glyph(&row.tag), is_urgent(&row.tag));
     let body = div()
@@ -754,9 +831,19 @@ pub(super) fn draw(
     if urgent {
         tag = tag.data("urgent", "true");
     }
+    tag.into_any_element()
+}
+
+pub(super) fn draw(
+    row: &BranchLine,
+    view: &Entity<PlanView>,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let muted = colours::FG_MUTED.hsla();
+    let base = base_marker(row, false);
+    let tag = tag_mark(row, cx);
     // A merged request's glyph already says so.
-    let merged_pr = row.pr.as_ref().is_some_and(|pr| pr.look.state == "merged");
-    let redundant = merged_pr && row.tag == Tag::Merged;
+    let redundant = tag_redundant(row);
     let facts = div()
         .id(tip::part_id("facts", &row.id))
         .tooltip(tip::builder(&row.tip))
@@ -766,64 +853,11 @@ pub(super) fn draw(
         .flex_row()
         .items_center()
         .gap_2()
-        .child(mark(
-            "ade-branch-repo",
-            div().child(colour_chip(Hue::from_name(&row.repo_hue), row.repo.clone())),
-        ))
-        .when_some(row.owner.clone(), |line, owner| {
-            line.child(
-                badge("ade-owner-pill")
-                    .variant(BadgeVariant::Info)
-                    .label(owner),
-            )
-        })
-        .when(row.agent, |line| {
-            line.child(mark("ade-branch-agent", div().child(icon("sparkle"))))
-        })
-        .child(mark(
-            "ade-branch-name",
-            div()
-                .truncate()
-                .text_color(if row.draft || row.detached {
-                    colours::FG_SUBTLE.hsla()
-                } else {
-                    muted
-                })
-                .child(text(row.name.clone())),
-        ))
-        .when(row.pushed, |line| {
-            line.child(badge("ade-branch-pushed").label(t(
-                cx,
-                space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS,
-                &[],
-            )))
-        })
-        .when_some(row.checked_out.clone(), |line, branch| {
-            let label = t(
-                cx,
-                space::ADE_PLAN_BRANCH_ROW_CHECKED_OUT_LABEL,
-                &[("branch", Arg::Text(branch))],
-            );
-            line.child(
-                badge("ade-branch-checked-out")
-                    .variant(BadgeVariant::Warn)
-                    .label(label),
-            )
-        })
+        .child(repo_chip(row))
+        .children(marks(row, cx))
+        .child(name_line(row, muted))
         .children(base)
-        .child(if row.context.is_empty() {
-            div().flex_1().into_any_element()
-        } else {
-            mark(
-                "ade-branch-context",
-                div()
-                    .flex_1()
-                    .truncate()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(row.context.clone())),
-            )
-            .into_any_element()
-        });
+        .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()));
     let main = div()
         .flex()
         .flex_row()
@@ -835,12 +869,9 @@ pub(super) fn draw(
             "ade-branch-pr-slot",
             row.pr
                 .as_ref()
-                .map(|pr| pr_glyph(&row.id, pr).into_any_element()),
+                .map(|pr| pr_glyph("ade-branch-pr", &row.id, pr).into_any_element()),
         ))
-        .child(slot(
-            "ade-branch-tag-slot",
-            (!redundant).then(|| tag.into_any_element()),
-        ));
+        .child(slot("ade-branch-tag-slot", (!redundant).then_some(tag)));
     let chips = !row.merged.is_empty() || !row.deployed.is_empty();
     let second = chips.then(|| {
         mark(
@@ -860,39 +891,19 @@ pub(super) fn draw(
                 ),
         )
     });
-    let (menu_view, menu_branch) = (view.clone(), row.id.clone());
-    let (key_view, key_branch) = (view.clone(), row.id.clone());
     let (pick_view, pick_branch) = (view.clone(), row.id.clone());
+    let body = div()
+        .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
+        .bg(colours::BG_CHROME.hsla())
+        .group(ROW_GROUP)
+        .cursor_pointer()
+        .focusable()
+        .on_click(move |_, _, cx| {
+            pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
+        });
     mark(
         "ade-branch-row",
-        div()
-            .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
-            .bg(colours::BG_CHROME.hsla())
-            .group(ROW_GROUP)
-            .cursor_pointer()
-            .focusable()
-            .on_click(move |_, _, cx| {
-                pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
-            })
-            .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                let key = &event.keystroke;
-                if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
-                    cx.stop_propagation();
-                    let at = point(px(super::card::HEAD_MENU_X), window.mouse_position().y);
-                    key_view.update(cx, |this, cx| {
-                        this.open_row_menu(&key_branch, at, window, cx);
-                    });
-                }
-            })
-            .on_mouse_down(
-                MouseButton::Right,
-                move |event: &MouseDownEvent, window, cx| {
-                    cx.stop_propagation();
-                    menu_view.update(cx, |this, cx| {
-                        this.open_row_menu(&menu_branch, event.position, window, cx);
-                    });
-                },
-            )
+        with_row_menu(body, &row.id, view)
             .flex()
             .flex_col()
             .pr_2()
@@ -904,4 +915,106 @@ pub(super) fn draw(
     )
     .data("branch-id", row.id.clone())
     .data("depth", row.depth.to_string())
+}
+
+/// The row's menu: right click, `Shift+F10` or the menu key.
+fn with_row_menu(
+    body: gpui::Stateful<gpui::Div>,
+    row_id: &str,
+    view: &Entity<PlanView>,
+) -> gpui::Stateful<gpui::Div> {
+    let (menu_view, menu_branch) = (view.clone(), row_id.to_string());
+    let (key_view, key_branch) = (view.clone(), row_id.to_string());
+    body.on_key_down(move |event: &KeyDownEvent, window, cx| {
+        let key = &event.keystroke;
+        if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
+            cx.stop_propagation();
+            let at = point(px(super::card::HEAD_MENU_X), window.mouse_position().y);
+            key_view.update(cx, |this, cx| {
+                this.open_row_menu(&key_branch, at, window, cx);
+            });
+        }
+    })
+    .on_mouse_down(
+        MouseButton::Right,
+        move |event: &MouseDownEvent, window, cx| {
+            cx.stop_propagation();
+            menu_view.update(cx, |this, cx| {
+                this.open_row_menu(&menu_branch, event.position, window, cx);
+            });
+        },
+    )
+}
+
+/// The row as the task panel lists it: no click, the actions always shown, `menu` last.
+pub(super) fn draw_panel(
+    row: &BranchLine,
+    menu: AnyElement,
+    view: &Entity<PlanView>,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let (shown, overflow) = split(&row.actions);
+    let more = (!overflow.is_empty()).then(|| {
+        let (view, branch) = (view.clone(), row.id.clone());
+        let button = action_button("ade-branch-more")
+            .focus_key(format!("ade-branch-more-{}", row.id))
+            .icon("kebab-vertical")
+            .name(t(cx, common::MORE_ACTIONS_TOOLTIP, &[]))
+            .size(ButtonSize::KiraIcon)
+            .on_press(move |window, cx| {
+                let at = window.mouse_position();
+                view.update(cx, |this, cx| {
+                    this.open_row_menu(&branch, at, window, cx);
+                });
+            });
+        button.into_any_element()
+    });
+    let actions = div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap_1()
+        .children(
+            shown
+                .iter()
+                .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
+        )
+        .children(more)
+        .children(review_button(row, view, cx))
+        .child(menu);
+    let facts = div()
+        .id(tip::part_id("panel-facts", &row.id))
+        .tooltip(tip::builder(&row.tip))
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap_2()
+        .child(repo_chip(row))
+        .children(base_marker(row, true))
+        .children(marks(row, cx))
+        .child(name_line(row, colours::FG.hsla()))
+        .children(context_line(row))
+        .children(row.merged.iter().map(|c| chip_line("ade-branch-merged", c)))
+        .children(
+            row.deployed
+                .iter()
+                .map(|c| chip_line("ade-branch-deployed", c)),
+        );
+    let body = div()
+        .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_1()
+        .pr_1()
+        .pl(px(8. + 12. * row.depth as f32))
+        .child(div().flex_none().w(px(20.)).child(tag_mark(row, cx)))
+        .child(facts)
+        .child(actions);
+    mark("ade-task-branch", with_row_menu(body, &row.id, view))
+        .data("branch-id", row.id.clone())
+        .data("depth", row.depth.to_string())
 }

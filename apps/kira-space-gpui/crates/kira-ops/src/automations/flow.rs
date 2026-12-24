@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 
 use gpui::{App, Entity, Global, Task, Window, WindowId};
-use kira_core::actions::OpenRun;
+use kira_core::actions::{OpenRun, RunAutomation};
 use kira_core::layout::LayoutStore;
 use kira_core::mode::ModeStore;
 use kira_core::runs::is_live;
@@ -239,6 +239,24 @@ pub(crate) fn open_listed_run(win: &Win, open: &OpenRun, cx: &mut App) {
         .unwrap_or_default();
     win.show_automations(cx);
     open_run(win, &key, &open.run_id, &open.label, cx);
+}
+
+/// Serves "run a script" on an ADE task: its live tab, else the run dialog.
+pub(crate) fn run_for_task(win: &Win, run: RunAutomation, cx: &mut App) {
+    let key = TabKey {
+        script_id: run.script_id,
+        task_id: run.task_id,
+        branch_id: run.branch_id,
+    };
+    if focus_live(win, &key, cx) {
+        return;
+    }
+    let request = RunRequest {
+        task_id: key.task_id,
+        branch_id: key.branch_id,
+        ..RunRequest::script(&key.script_id)
+    };
+    Dialogs::of(&win.key, cx).update(cx, |d, cx| d.open_run(request, cx));
 }
 
 /// The terminal tab of a script, whose command the backend runs in its resolved folder.

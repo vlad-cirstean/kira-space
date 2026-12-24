@@ -5,13 +5,14 @@ mod add;
 mod add_link;
 mod archive;
 mod ask;
+pub(crate) mod branches;
 mod card;
 mod day;
 mod drag;
 pub(crate) mod edit;
 mod finder;
 mod flow;
-mod fold;
+pub(crate) mod fold;
 mod jump;
 mod later;
 mod menu;
@@ -1054,7 +1055,8 @@ impl Render for PlanView {
             .children(self.sandbox_popover(cx))
             .children(self.sessions_menu_popover(cx))
             .children(self.add_popover(cx))
-            .children(self.card_add_menu(cx));
+            .children(self.card_add_menu(cx))
+            .children(self.branch_form_popover(cx));
         if self.tab == Tab::Later {
             let page = self.with_panel(content, model.as_ref(), window, cx);
             return frame(page).into_any_element();

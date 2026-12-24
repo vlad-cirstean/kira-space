@@ -80,6 +80,25 @@ pub fn open_menu(window: &Window, at: Point<Pixels>, items: Vec<MenuItem>, cx: &
     }
 }
 
+/// [`open_menu`], the menu marked `testid`.
+pub fn open_named_menu(
+    window: &Window,
+    at: Point<Pixels>,
+    testid: &'static str,
+    items: Vec<MenuItem>,
+    cx: &mut App,
+) {
+    if items.is_empty() {
+        return;
+    }
+    if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
+        overlays.menu.update(cx, |menu, cx| {
+            menu.open_at(at, items, None, cx);
+            menu.set_testid(testid, cx);
+        });
+    }
+}
+
 /// The overlays of the window the user is in, else of any open one.
 pub(super) fn active(map: &Map, cx: &App) -> Option<WindowOverlays> {
     let overlays = map.borrow();

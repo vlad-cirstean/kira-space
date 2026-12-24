@@ -42,7 +42,7 @@ pub use runs::{
 pub(crate) use actions::run_action;
 pub(crate) use confirm::ScheduleConfirm;
 pub(crate) use file_dialog::FileDialog;
-pub(crate) use flow::{Win, open_listed_run};
+pub(crate) use flow::{Win, open_listed_run, run_for_task};
 pub(crate) use host::host;
 pub(crate) use restore::RestoreSheet;
 pub(crate) use run_dialog::RunDialog;

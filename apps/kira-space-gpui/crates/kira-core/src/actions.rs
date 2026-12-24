@@ -67,6 +67,15 @@ pub struct OpenRun {
     pub label: String,
 }
 
+/// Starts a script for an ADE task, or one branch of it, or shows its live tab. Served by the
+/// operations slice.
+pub struct RunAutomation {
+    pub script_id: String,
+    pub task_id: String,
+    /// Empty for the whole task.
+    pub branch_id: String,
+}
+
 /// Acts on a script run. Served by the operations slice.
 pub struct RunAction {
     pub run_id: String,
@@ -129,6 +138,9 @@ impl Action for OpenEnvironments {
 }
 impl Action for OpenRun {
     const NAME: &'static str = "openRun";
+}
+impl Action for RunAutomation {
+    const NAME: &'static str = "runAutomation";
 }
 impl Action for RunAction {
     const NAME: &'static str = "runAction";

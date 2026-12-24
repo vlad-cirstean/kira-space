@@ -1066,6 +1066,13 @@ pub fn context_menu(at: Point<Pixels>, items: Vec<MenuEntry>) -> ContextMenu {
 }
 
 impl ContextMenu {
+    /// A menu a spec reads by its own test id instead of `context-menu`.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.menu.testid = testid.into();
+        self
+    }
+
     #[must_use]
     pub fn top(mut self, on: bool) -> Self {
         self.menu = self.menu.top(on);

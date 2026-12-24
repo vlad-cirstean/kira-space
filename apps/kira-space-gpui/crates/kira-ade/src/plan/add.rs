@@ -36,7 +36,7 @@ use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AddExistingBranchArgs, AddTaskRepoArgs, CandidateBranchesArgs, CandidateBranchesResult,
-    CreateTaskArgs, LinkReading, LinkTextArgs,
+    CreateTaskArgs, LinkReading, LinkTextArgs, Repo,
 };
 use kira_wire::bridge::{self, HostView};
 
@@ -59,12 +59,12 @@ pub(super) enum AddTab {
 
 /// The candidate list as the picker takes it, rebuilt only when the answer changes.
 #[derive(Default)]
-struct Candidates {
+pub(super) struct Candidates {
     seen: Vec<(String, String)>,
-    options: Rc<Vec<PickerOption>>,
+    pub(super) options: Rc<Vec<PickerOption>>,
     groups: Vec<PickerGroup>,
     /// Option value to repo and branch name.
-    picks: Vec<(SharedString, String, String)>,
+    pub(super) picks: Vec<(SharedString, String, String)>,
 }
 
 /// What a closed Add popover held.
@@ -381,84 +381,10 @@ impl PlanView {
         let Some(data) = add.listing.as_ref().and_then(|l| l.0.state(cx).data) else {
             return;
         };
-        let seen: Vec<_> = data
-            .branches
-            .iter()
-            .map(|b| (b.code_repo_id.clone(), b.name.clone()))
-            .collect();
-        if seen == add.candidates.seen {
+        if seen_of(data) == add.candidates.seen {
             return;
         }
-        let translator = Translator::new(Clock::locale(cx).clone());
-        let now = Clock::now(cx).as_millisecond();
-        let mut groups: Vec<PickerGroup> = Vec::new();
-        let mut ids: Vec<&str> = data
-            .branches
-            .iter()
-            .map(|b| b.code_repo_id.as_str())
-            .collect();
-        ids.sort_unstable();
-        ids.dedup();
-        let several = ids.len() > 1;
-        if several {
-            groups = ids
-                .iter()
-                .map(|id| PickerGroup {
-                    id: SharedString::from((*id).to_string()),
-                    label: repo_label(&repos, id).into(),
-                })
-                .collect();
-            groups.sort_by_key(|group| group.label.to_lowercase());
-        }
-        let mut picks = Vec::new();
-        let options = data
-            .branches
-            .iter()
-            .map(|b| {
-                let repo = repo_label(&repos, &b.code_repo_id);
-                let twice = data.branches.iter().filter(|o| o.name == b.name).count() > 1;
-                let value: SharedString = if twice {
-                    format!("{} ({repo})", b.name).into()
-                } else {
-                    b.name.clone().into()
-                };
-                picks.push((value.clone(), b.code_repo_id.clone(), b.name.clone()));
-                let author = if b.mine {
-                    t(cx, common::PICKER_YOU_LABEL, &[])
-                } else {
-                    b.author.clone()
-                };
-                let source = if b.remote_only {
-                    t(cx, space::ADE_ADD_REMOTE_ONLY_STATUS, &[])
-                } else {
-                    b.upstream.clone()
-                };
-                let detail = [
-                    if several { repo.clone() } else { String::new() },
-                    source,
-                    author,
-                    format::relative(&translator, b.last_commit_at, now),
-                ]
-                .into_iter()
-                .filter(|part| !part.is_empty())
-                .collect::<Vec<_>>()
-                .join(" · ");
-                let mut option = PickerOption::new(value, b.name.clone())
-                    .detail(detail)
-                    .current(b.current);
-                option.keywords = vec![repo.into(), b.author.clone().into()];
-                if several {
-                    option = option.group(b.code_repo_id.clone());
-                }
-                option
-            })
-            .collect();
-        add.candidates = Candidates {
-            seen,
-            options: Rc::new(options),
-            groups,
-            picks,
-        };
+        add.candidates = candidate_options(data, &repos, cx);
     }
 
     fn branch_tab(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -791,6 +717,22 @@ impl PlanView {
             .into_any_element()
     }
 
+    /// The repos the task can still take a new branch in.
+    pub(super) fn repo_projects(&self, task_id: &str, cx: &Context<Self>) -> Vec<ProjectItem> {
+        let taken = self.draft_repos(task_id, cx);
+        let repos = self.repos(cx);
+        repos
+            .iter()
+            .filter(|r| !taken.contains(&r.code_repo_id))
+            .map(|r| ProjectItem {
+                id: r.code_repo_id.clone().into(),
+                name: repo_label(&repos, &r.code_repo_id).into(),
+                path: r.path.clone().into(),
+                current: false,
+            })
+            .collect()
+    }
+
     fn add_repo(&mut self, code_repo_id: String, cx: &mut Context<Self>) {
         let Some(open) = &self.card_add else {
             return;
@@ -815,18 +757,7 @@ impl PlanView {
         let open = self.card_add.as_ref()?;
         let model = self.model(cx)?;
         let (_, card) = model.card(&open.task_id)?;
-        let taken = self.draft_repos(&open.task_id, cx);
-        let repos = self.repos(cx);
-        let projects: Vec<ProjectItem> = repos
-            .iter()
-            .filter(|r| !taken.contains(&r.code_repo_id))
-            .map(|r| ProjectItem {
-                id: r.code_repo_id.clone().into(),
-                name: repo_label(&repos, &r.code_repo_id).into(),
-                path: r.path.clone().into(),
-                current: false,
-            })
-            .collect();
+        let projects = self.repo_projects(&open.task_id, cx);
         let (task_id, title, at) = (open.task_id.clone(), card.title.clone(), open.at);
         let view = cx.entity();
         let (picked, close, branch) = (view.clone(), view.clone(), view.clone());
@@ -874,6 +805,92 @@ impl PlanView {
                 .into_any_element(),
         )
     }
+}
+
+/// Candidate branches as picker options; several repos get a group each.
+pub(super) fn candidate_options(
+    data: &CandidateBranchesResult,
+    repos: &[Repo],
+    cx: &gpui::App,
+) -> Candidates {
+    let seen = seen_of(data);
+    let translator = Translator::new(Clock::locale(cx).clone());
+    let now = Clock::now(cx).as_millisecond();
+    let mut groups: Vec<PickerGroup> = Vec::new();
+    let mut ids: Vec<&str> = data
+        .branches
+        .iter()
+        .map(|b| b.code_repo_id.as_str())
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    let several = ids.len() > 1;
+    if several {
+        groups = ids
+            .iter()
+            .map(|id| PickerGroup {
+                id: SharedString::from((*id).to_string()),
+                label: repo_label(repos, id).into(),
+            })
+            .collect();
+        groups.sort_by_key(|group| group.label.to_lowercase());
+    }
+    let mut picks = Vec::new();
+    let options = data
+        .branches
+        .iter()
+        .map(|b| {
+            let repo = repo_label(repos, &b.code_repo_id);
+            let twice = data.branches.iter().filter(|o| o.name == b.name).count() > 1;
+            let value: SharedString = if twice {
+                format!("{} ({repo})", b.name).into()
+            } else {
+                b.name.clone().into()
+            };
+            picks.push((value.clone(), b.code_repo_id.clone(), b.name.clone()));
+            let author = if b.mine {
+                t(cx, common::PICKER_YOU_LABEL, &[])
+            } else {
+                b.author.clone()
+            };
+            let source = if b.remote_only {
+                t(cx, space::ADE_ADD_REMOTE_ONLY_STATUS, &[])
+            } else {
+                b.upstream.clone()
+            };
+            let detail = [
+                if several { repo.clone() } else { String::new() },
+                source,
+                author,
+                format::relative(&translator, b.last_commit_at, now),
+            ]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
+            let mut option = PickerOption::new(value, b.name.clone())
+                .detail(detail)
+                .current(b.current);
+            option.keywords = vec![repo.into(), b.author.clone().into()];
+            if several {
+                option = option.group(b.code_repo_id.clone());
+            }
+            option
+        })
+        .collect();
+    Candidates {
+        seen,
+        options: Rc::new(options),
+        groups,
+        picks,
+    }
+}
+
+fn seen_of(data: &CandidateBranchesResult) -> Vec<(String, String)> {
+    data.branches
+        .iter()
+        .map(|b| (b.code_repo_id.clone(), b.name.clone()))
+        .collect()
 }
 
 pub(super) fn combobox_labels(cx: &Context<PlanView>) -> ComboboxLabels {

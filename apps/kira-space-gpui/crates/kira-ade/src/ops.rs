@@ -28,6 +28,9 @@ const SLOW_OP_MS: i64 = 2000;
 pub(crate) enum OpKind {
     ForcePush,
     AttachBranch,
+    SetBranch,
+    RemoveBranch,
+    RemoveRepo,
     Archive,
     AgentApproval,
     AgentReconcile,
@@ -42,6 +45,9 @@ impl OpKind {
         match self {
             Self::ForcePush => "forcePush",
             Self::AttachBranch => "attachBranch",
+            Self::SetBranch => "setBranch",
+            Self::RemoveBranch => "removeBranch",
+            Self::RemoveRepo => "removeRepo",
             Self::Archive => "archive",
             Self::AgentApproval => "agentApproval",
             Self::AgentReconcile => "agentReconcile",
@@ -55,6 +61,9 @@ impl OpKind {
         let message = match self {
             Self::ForcePush => git::TOOLBAR_FORCE_PUSHING_LOADING,
             Self::AttachBranch => space::ADE_OPS_ATTACH_BRANCH_LOADING,
+            Self::SetBranch => space::ADE_OPS_SET_BRANCH_LOADING,
+            Self::RemoveBranch => space::ADE_OPS_REMOVE_BRANCH_LOADING,
+            Self::RemoveRepo => space::ADE_OPS_REMOVE_REPO_LOADING,
             Self::Archive => space::ADE_OPS_ARCHIVE_LOADING,
             Self::AgentApproval => space::ADE_OPS_AGENT_APPROVAL_LOADING,
             Self::AgentReconcile => space::ADE_OPS_AGENT_RECONCILE_LOADING,

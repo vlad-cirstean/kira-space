@@ -10,6 +10,7 @@ gpui-component.workspace = true
 kira-ade-state.workspace = true
 kira-core.workspace = true
 kira-editor.workspace = true
+kira-git-state.workspace = true
 kira-i18n.workspace = true
 kira-markdown.workspace = true
 kira-query.workspace = true

@@ -174,6 +174,8 @@ pub struct ContextMenu {
     open: bool,
     at: Point<Pixels>,
     items: Vec<MenuItem>,
+    /// The menu's own test id; `None` for `context-menu`.
+    testid: Option<&'static str>,
     /// Runs on close when the invoking element is gone (a virtual row scrolled away).
     restore_focus: Option<Restore>,
     after_close: Vec<Later>,
@@ -201,10 +203,21 @@ impl ContextMenu {
         cx: &mut Context<Self>,
     ) {
         self.restore_focus = restore_focus;
+        self.testid = None;
         self.items = items;
         self.at = at;
         self.open = true;
         cx.notify();
+    }
+
+    /// Names the open menu for the specs that read it by its own test id.
+    pub fn set_testid(&mut self, testid: &'static str, cx: &mut Context<Self>) {
+        self.testid = Some(testid);
+        cx.notify();
+    }
+
+    pub fn testid(&self) -> Option<&'static str> {
+        self.testid
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {

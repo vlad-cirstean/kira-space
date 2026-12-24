@@ -3925,6 +3925,7 @@ dependencies = [
  "kira-ade-state",
  "kira-core",
  "kira-editor",
+ "kira-git-state",
  "kira-i18n",
  "kira-markdown",
  "kira-query",

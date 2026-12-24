@@ -110,7 +110,11 @@ impl Render for MenuHost {
         }
         let items = entries(model.items(), cx);
         let menu = self.model.clone();
-        overlay::context_menu(model.position(), items)
+        let mut drawn = overlay::context_menu(model.position(), items);
+        if let Some(testid) = model.testid() {
+            drawn = drawn.testid(testid);
+        }
+        drawn
             .top(self.slot.is_top(&self.layers, cx))
             .on_close(move |window, cx| close(&menu, window, cx))
             .into_any_element()

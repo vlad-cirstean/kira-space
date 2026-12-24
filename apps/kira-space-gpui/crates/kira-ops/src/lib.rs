@@ -8,7 +8,7 @@ use kira_terminal as _;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
-use kira_core::actions::{Actions, OpenRun, RunAction};
+use kira_core::actions::{Actions, OpenRun, RunAction, RunAutomation};
 pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::commands::Registration;
 use kira_core::slices::{ModuleDef, PromptFactory, Slice, SliceWindow};
@@ -80,7 +80,13 @@ impl Slice for OpsSlice {
     ) -> Vec<Registration> {
         let win = automations::Win::of(win);
         let acted = win.clone();
+        let asked = win.clone();
         vec![
+            Actions::serve::<RunAutomation>(
+                window,
+                move |run, _, cx| automations::run_for_task(&asked, run, cx),
+                cx,
+            ),
             Actions::serve::<OpenRun>(
                 window,
                 move |open, _, cx| automations::open_listed_run(&win, &open, cx),

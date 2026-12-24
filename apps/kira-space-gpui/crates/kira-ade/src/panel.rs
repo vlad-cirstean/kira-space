@@ -30,6 +30,7 @@ use crate::activity::Activity;
 use crate::forward::Forward;
 use crate::links::Links;
 use crate::plan::PlanView;
+use crate::plan::branches::Branches;
 use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
@@ -100,6 +101,7 @@ pub(crate) struct Panel {
     pub(crate) links: Links,
     pub(crate) forward: Forward,
     pub(crate) sessions: Sessions,
+    pub(crate) branches: Branches,
     /// Setup blocks of the selected task, by branch.
     pub(crate) setups: BTreeMap<String, Entity<Setup>>,
 }
@@ -224,7 +226,12 @@ impl PlanView {
         self.ensure_forward(&task.id, cx);
     }
 
-    fn main_tab(&self, task: &TaskRecord, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn main_tab(
+        &self,
+        task: &TaskRecord,
+        card: &Card,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let step = if task.step.is_empty() {
             t(cx, common::STATE_NONE_OPTION, &[])
         } else {
@@ -259,13 +266,8 @@ impl PlanView {
                 .px_3()
                 .py_3()
                 .child(mark("ade-main-fields", fields))
-                .child(div().pt_3().child(self.link_strip(cx)))
-                .children(
-                    self.panel
-                        .setups
-                        .values()
-                        .map(|setup| div().pt_3().child(setup.clone())),
-                ),
+                .child(div().pt_3().child(self.main_branches(card, cx)))
+                .child(div().pt_3().child(self.link_strip(cx))),
         )
     }
 
@@ -367,7 +369,7 @@ impl PlanView {
                     .board(cx)
                     .and_then(|board| board.tasks.into_iter().find(|task| task.id == card.task_id));
                 let body = task.map(|task| match self.panel_tab(&task.id) {
-                    PanelTab::Main => self.main_tab(&task, cx).into_any_element(),
+                    PanelTab::Main => self.main_tab(&task, card, cx).into_any_element(),
                     PanelTab::Activity => self.activity_tab(&task.id, window, cx),
                     PanelTab::Sessions => {
                         self.sessions_tab(&task.id, window, cx).into_any_element()
