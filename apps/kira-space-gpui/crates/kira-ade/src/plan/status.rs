@@ -130,8 +130,9 @@ impl PlanView {
             !card.step.is_empty() || !card.waits.is_empty() || !card.waiting_on.is_empty();
         let cell = cell.when(has_tip, |cell| {
             let mut tip = tooltip_card(card.step.clone());
+            let agent = self.agent_args(cx);
             for wait in &card.waits {
-                tip = tip.row(keyed(wait.kind.label_key(), cx), subject(wait, cx));
+                tip = tip.row(keyed(wait.kind.label_key(), cx), subject(wait, &agent, cx));
             }
             if !card.waiting_on.is_empty() {
                 let what = [("what", Arg::Text(card.waiting_on.clone()))];
@@ -172,7 +173,7 @@ impl PlanView {
         action_button(testid)
             .focus_key(format!("ade-question-{task_id}"))
             .content(badge("ade-question-face").variant(variant).label(label))
-            .name(what_text(ask, cx))
+            .name(what_text(ask, &self.agent_args(cx), cx))
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Inline)
             .disabled(self.opening.pending())
@@ -212,7 +213,7 @@ impl PlanView {
 }
 
 /// The row value of a wait: its branch where it has one, else the sentence.
-fn subject(wait: &NeedsItem, cx: &App) -> String {
+fn subject(wait: &NeedsItem, agent: &[(&str, Arg)], cx: &App) -> String {
     match &wait.what {
         What::Question { branch: Some(name) }
         | What::Finished { branch: Some(name) }
@@ -229,7 +230,7 @@ fn subject(wait: &NeedsItem, cx: &App) -> String {
         }
         | What::SetupFailed { branch: Some(name) } => branch_name(Some(name), cx),
         What::Finished { branch: None } => branch_name(None, cx),
-        _ => what_text(wait, cx),
+        _ => what_text(wait, agent, cx),
     }
 }
 
@@ -242,8 +243,8 @@ fn branch_name(branch: Option<&str>, cx: &App) -> String {
     }
 }
 
-fn what_text(wait: &NeedsItem, cx: &App) -> String {
-    let say = |message, args: &[(&str, Arg)]| t(cx, message, args);
+fn what_text(wait: &NeedsItem, agent: &[(&str, Arg)], cx: &App) -> String {
+    let say = |message, args: &[(&str, Arg)]| t(cx, message, &[args, agent].concat());
     let named = |b: &Option<String>| Arg::Text(branch_name(b.as_deref(), cx));
     let number = |n: i64| ("number", Arg::Text(n.to_string()));
     match &wait.what {
