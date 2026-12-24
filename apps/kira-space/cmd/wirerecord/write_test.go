@@ -241,7 +241,8 @@ type collector struct {
 	best map[key]candidate
 }
 
-func (col *collector) offer(k key, ok bool, root string, raw []byte) {
+// offer takes one value of k. A sample is written by hand, so it describes no machine.
+func (col *collector) offer(k key, ok, sample bool, root string, raw []byte) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var v any
@@ -249,7 +250,10 @@ func (col *collector) offer(k key, ok bool, root string, raw []byte) {
 		col.t.Fatalf("%s %s: %v", k.name, k.dir, err)
 	}
 	c := &cleaner{root: root, repo: col.repo, digests: map[string]int{}, secretValue: secretValues[k.name]}
-	v = scrubDocker(k.name, v)
+	// An argument list is the method's arity, so nothing is dropped from it.
+	if k.dir != dirArgs && !sample {
+		v = scrubDocker(k.name, v)
+	}
 	// The argument list itself is never cut: its length is the method's arity.
 	if list, isList := v.([]any); isList && k.dir == dirArgs && k.file != hostFile {
 		for i := range list {
@@ -307,7 +311,7 @@ func (col *collector) read(raw string) {
 			default:
 				k = key{streamsFile, r.N, r.K}
 			}
-			col.offer(k, r.OK, r.Root, r.V)
+			col.offer(k, r.OK, false, r.Root, r.V)
 		}
 		if err := sc.Err(); err != nil {
 			col.t.Fatal(err)
@@ -382,7 +386,7 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		if err != nil {
 			t.Fatalf("sample %s %s: %v", k.name, k.dir, err)
 		}
-		col.offer(k, true, "", b)
+		col.offer(k, true, true, "", b)
 	}
 
 	dir := filepath.Join(root, recordedDir)

@@ -49,6 +49,24 @@ func ownUsers(m map[string]any) []any {
 	return slices.DeleteFunc(users, func(u any) bool { return !own(u) })
 }
 
+// publishOne gives the first container a port: no flow publishes one, and the data must hold the type.
+func publishOne(v any) {
+	list, _ := v.([]any)
+	if len(list) == 0 {
+		return
+	}
+	if m, ok := list[0].(map[string]any); ok {
+		m["ports"] = []any{map[string]any{"ip": "0.0.0.0", "privatePort": one, "publicPort": one, "type": "tcp"}}
+	}
+}
+
+func builtinRank(v any) int {
+	if m, ok := v.(map[string]any); ok && m["builtin"] == true {
+		return 1
+	}
+	return 0
+}
+
 func keepImage(m map[string]any) bool {
 	tags, _ := m["tags"].([]any)
 	tags = slices.DeleteFunc(tags, func(t any) bool {
@@ -64,6 +82,7 @@ func scrubDocker(name string, v any) any {
 	switch name {
 	case "DockerService.Containers":
 		v = keep(v, func(m map[string]any) bool { return own(m["name"]) })
+		publishOne(v)
 	case "DockerService.Images":
 		v = keep(v, keepImage)
 	case "DockerService.Volumes":
@@ -79,6 +98,10 @@ func scrubDocker(name string, v any) any {
 			m["usedBy"], m["containers"] = users, json.Number(strconv.Itoa(len(users)))
 			return m["builtin"] == true || own(m["name"])
 		})
+		// Own networks go first, so the list cap keeps one with users.
+		if list, ok := v.([]any); ok {
+			slices.SortStableFunc(list, func(a, b any) int { return builtinRank(a) - builtinRank(b) })
+		}
 	case "DockerService.RestoreState", "kira:docker:restore":
 		if m, ok := v.(map[string]any); ok {
 			m["items"] = keep(m["items"], func(i map[string]any) bool { return own(i["name"]) })
@@ -119,7 +142,7 @@ func scrubHost(v any) {
 			return
 		}
 		if _, sample := x["memLimit"]; sample {
-			x["memLimit"], x["memPercent"] = fixedMemory, one
+			x["memLimit"], x["memPercent"] = fixedMemory, json.Number("0.5")
 		}
 		for _, e := range x {
 			scrubHost(e)
