@@ -149,6 +149,12 @@
       "old": "0ce7201b5d70573bcd76e07d20e0cdbd2812c198",
       "new": "f41e9d79173c2e4d4f0c726cf78679cbbb3ab2ca",
       "reason": "a query for :root answers the page itself in the GPUI driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/hosts.spec.ts",
+      "old": "c9f50118df81c270590aa2f12904794bf5389279",
+      "new": "995aa82f1a11c71bb8bcd92d4a45e99689866753",
+      "reason": "hosts spec reads data-host-state (the mark layer refuses data-state) and mocks askStopAll"
     }
   ]
 }
