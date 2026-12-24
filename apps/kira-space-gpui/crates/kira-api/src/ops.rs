@@ -41,22 +41,16 @@ impl CollectionsPanel {
         cx: &mut Context<Self>,
         done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
     ) {
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(value) => {
-                        this.error = None;
-                        refresh(cx);
-                        done(this, value, cx);
-                    }
-                    Err(error) => this.error = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.answer(
+            call,
+            cx,
+            |error, _| error_text(error),
+            |this, value, cx| {
+                this.error = None;
+                refresh(cx);
+                done(this, value, cx);
+            },
+        );
     }
 
     /// Reads a saved request ahead of a write: nothing to list again, and a row deleted since the
@@ -67,15 +61,28 @@ impl CollectionsPanel {
         cx: &mut Context<Self>,
         done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
     ) {
+        let failed = |error: &CallError, cx: &App| match error {
+            CallError::Remote(error) if error.code == "E_NOT_FOUND" => {
+                t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
+            }
+            error => error_text(error),
+        };
+        self.answer(call, cx, failed, done);
+    }
+
+    fn answer<R: serde::de::DeserializeOwned + 'static>(
+        &mut self,
+        call: Call<R>,
+        cx: &mut Context<Self>,
+        failed: fn(&CallError, &App) -> String,
+        done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
+    ) {
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
                 match result {
                     Ok(value) => done(this, value, cx),
-                    Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
-                        this.error = Some(t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[]));
-                    }
-                    Err(error) => this.error = Some(error_text(&error)),
+                    Err(error) => this.error = Some(failed(&error, cx)),
                 }
                 cx.notify();
             })
