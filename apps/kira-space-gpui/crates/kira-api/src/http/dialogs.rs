@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyView, App, AppContext as _, ClipboardItem, Context, Empty, Entity, InteractiveElement as _,
+    AnyView, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
     Styled as _, Subscription, WeakEntity, Window, div, px,
 };
@@ -14,11 +14,12 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::SelectState;
 use kira_core::behaviour::query::matches_query;
+use kira_core::clock::Clock;
 use kira_core::per_window::PerWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
-use kira_core::view::layers::{HostLayers, LayerSlot};
+use kira_core::view::dialog_host::{DialogHost, DialogView};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
@@ -45,36 +46,72 @@ use crate::tabs;
 
 const PREVIEW_DELAY_MS: u64 = 250;
 
-/// The window's holder of the open request dialog; its view is a window host.
-pub(crate) struct DialogHost {
-    open: Option<(AnyView, Subscription)>,
-    /// Whether the open dialog is the top layer; it alone answers Escape.
+/// The open request dialog, whichever of the four it is.
+pub(crate) struct RequestDialog {
+    view: AnyView,
+    /// Whether the dialog is the top layer; it alone answers Escape.
     top: Rc<Cell<bool>>,
-    slot: LayerSlot,
-    layers: HostLayers,
+    _subscription: Subscription,
 }
 
-#[derive(Default)]
-struct Hosts(Option<Entity<DialogHost>>);
+impl Render for RequestDialog {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.view.clone()
+    }
+}
 
-pub(crate) fn host_of(key: &str, window: &mut Window, cx: &mut App) -> Entity<DialogHost> {
+impl DialogView for RequestDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top.set(top);
+    }
+}
+
+type Host = DialogHost<RequestDialog>;
+
+#[derive(Default)]
+struct Hosts(Option<Entity<Host>>);
+
+pub(crate) fn host_of(key: &str, window: &mut Window, cx: &mut App) -> Entity<Host> {
     let slot = PerWindow::<Hosts>::of(key, cx, |_| Hosts::default());
     if let Some(host) = &slot.read(cx).0 {
         return host.clone();
     }
-    let host = cx.new(|cx| DialogHost {
-        open: None,
-        top: Rc::new(Cell::new(true)),
-        slot: LayerSlot::default(),
-        layers: HostLayers::of(window, cx),
-    });
+    let host = cx.new(|cx| Host::new(window, cx));
     slot.update(cx, |slot, _| slot.0 = Some(host.clone()));
     host
 }
 
+fn show<V: Render>(
+    key: &str,
+    build: impl FnOnce(Frame, &mut Window, &mut Context<V>) -> V,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    host_of(key, window, cx).update(cx, |host, cx| {
+        host.open(
+            |host, window, cx| {
+                let top = Rc::new(Cell::new(true));
+                let frame = Frame {
+                    host,
+                    top: top.clone(),
+                };
+                let view = cx.new(|cx| build(frame, window, cx));
+                let subscription = cx.observe(&view, |_, _, cx| cx.notify());
+                RequestDialog {
+                    view: view.into(),
+                    top,
+                    _subscription: subscription,
+                }
+            },
+            window,
+            cx,
+        );
+    });
+}
+
 #[derive(Clone)]
 struct Frame {
-    host: WeakEntity<DialogHost>,
+    host: WeakEntity<Host>,
     top: Rc<Cell<bool>>,
 }
 
@@ -99,41 +136,6 @@ impl Frame {
     }
 }
 
-impl DialogHost {
-    fn show<V: Render>(
-        &mut self,
-        build: impl FnOnce(Frame, &mut Window, &mut Context<V>) -> V,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let frame = Frame {
-            host: cx.entity().downgrade(),
-            top: self.top.clone(),
-        };
-        let view = cx.new(|cx| build(frame, window, cx));
-        let subscription = cx.observe(&view, |_, _, cx| cx.notify());
-        self.open = Some((view.into(), subscription));
-        self.layers.sync(&mut self.slot, true, window, cx);
-        cx.notify();
-    }
-
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = None;
-        self.layers.sync(&mut self.slot, false, window, cx);
-        cx.notify();
-    }
-}
-
-impl Render for DialogHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some((view, _)) = &self.open else {
-            return Empty.into_any_element();
-        };
-        self.top.set(self.layers.is_top(&self.slot, cx));
-        view.clone().into_any_element()
-    }
-}
-
 /// The request a save-as writes and who hears whether it did.
 pub(super) struct SaveAs {
     pub state: HttpState,
@@ -143,39 +145,34 @@ pub(super) struct SaveAs {
 }
 
 pub(super) fn open_save(key: &str, save: SaveAs, window: &mut Window, cx: &mut App) {
-    host_of(key, window, cx).update(cx, |host, cx| {
-        host.show(
-            |frame, window, cx| SaveDialog::new(frame, save, window, cx),
-            window,
-            cx,
-        );
-    });
+    show(
+        key,
+        |frame, window, cx| SaveDialog::new(frame, save, window, cx),
+        window,
+        cx,
+    );
 }
 
 pub(crate) fn open_import(key: &str, tabs: Entity<TabsStore>, window: &mut Window, cx: &mut App) {
-    host_of(key, window, cx).update(cx, |host, cx| {
-        host.show(
-            |frame, window, cx| ImportDialog::new(frame, tabs, window, cx),
-            window,
-            cx,
-        );
-    });
+    show(
+        key,
+        |frame, window, cx| ImportDialog::new(frame, tabs, window, cx),
+        window,
+        cx,
+    );
 }
 
 pub(crate) fn open_dynamic_values(key: &str, window: &mut Window, cx: &mut App) {
-    host_of(key, window, cx).update(cx, |host, cx| {
-        host.show(DynamicDialog::new, window, cx);
-    });
+    show(key, DynamicDialog::new, window, cx);
 }
 
 pub(super) fn open_copy(key: &str, copy: CopySource, window: &mut Window, cx: &mut App) {
-    host_of(key, window, cx).update(cx, |host, cx| {
-        host.show(
-            |frame, window, cx| CopyDialog::new(frame, copy, window, cx),
-            window,
-            cx,
-        );
-    });
+    show(
+        key,
+        |frame, window, cx| CopyDialog::new(frame, copy, window, cx),
+        window,
+        cx,
+    );
 }
 
 struct SaveDialog {
@@ -616,8 +613,9 @@ fn deferred(resolved: &Resolved) -> Vec<String> {
 impl CopyDialog {
     fn new(frame: Frame, source: CopySource, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut generated = Vec::new();
+        let now = Clock::now(cx).as_second();
         let mut record = |name: &str| {
-            let value = generate(name)?;
+            let value = generate(name, now)?;
             generated.push(value.clone());
             Some(value)
         };
@@ -846,9 +844,10 @@ impl DynamicDialog {
                 cx.notify();
             }
         });
+        let now = Clock::now(cx).as_second();
         let samples = FAKE_NAMES
             .iter()
-            .map(|name| (*name, generate(name).unwrap_or_default()))
+            .map(|name| (*name, generate(name, now).unwrap_or_default()))
             .collect();
         Self {
             frame,

@@ -100,7 +100,7 @@ impl HttpView {
                 div()
                     .flex_none()
                     .text_scale(kira_ui::style::TextSize::Sm)
-                    .text_color(crate::row::method_colour(&self.state.method))
+                    .text_color(crate::row::method_colour(&self.state.method).hsla())
                     .child(text(self.state.method.clone())),
             ));
         if self.dirty(cx) {
@@ -446,7 +446,7 @@ impl HttpView {
 
     fn method_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let method = self.state.method.clone();
-        let colour = crate::row::method_colour(&method);
+        let colour = crate::row::method_colour(&method).hsla();
         let view = cx.weak_entity();
         action_button("http-method-select")
             .label(method.clone())

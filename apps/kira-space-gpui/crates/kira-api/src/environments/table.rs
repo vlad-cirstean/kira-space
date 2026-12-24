@@ -23,6 +23,7 @@ use kira_ui::tokens::{colours, lengths};
 
 use super::actions;
 use super::data::refresh;
+use super::dialog::open_file;
 use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
 
 pub(super) const NAME_WIDTH: f32 = 224.0;
@@ -452,7 +453,7 @@ impl EnvironmentsView {
     ) {
         let (file, section) = (file.to_owned(), section.to_owned());
         self.dialogs
-            .update(cx, |host, cx| host.open(file, section, window, cx));
+            .update(cx, |host, cx| open_file(host, file, section, window, cx));
     }
 
     fn move_environment(&mut self, id: &str, step: isize, cx: &mut Context<Self>) {
@@ -547,7 +548,7 @@ impl EnvironmentsView {
                     window
                         .update(cx, |_, window, cx| {
                             dialogs.update(cx, |host, cx| {
-                                host.open(file, "agent".to_owned(), window, cx);
+                                open_file(host, file, "agent".to_owned(), window, cx);
                             });
                         })
                         .ok();

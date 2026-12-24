@@ -64,6 +64,16 @@ struct Row {
     overrides: bool,
 }
 
+/// What every row of the popover reads.
+struct RowScope<'a> {
+    target: &'a Target,
+    environment_id: &'a str,
+    collection_id: &'a str,
+    collection_name: &'a str,
+    environment: Option<&'a kira_wire::model::Environment>,
+    readonly: bool,
+}
+
 impl HttpView {
     pub(super) fn toggle_variables(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         self.popover = match self.popover {
@@ -380,16 +390,15 @@ impl HttpView {
             ));
         }
         for row in rows {
-            list = list.child(self.variable_row(
-                row,
-                &target,
-                (&environment_id, &collection_id),
-                &collection_name,
-                environment.as_ref(),
+            let scope = RowScope {
+                target: &target,
+                environment_id: &environment_id,
+                collection_id: &collection_id,
+                collection_name: &collection_name,
+                environment: environment.as_ref(),
                 readonly,
-                window,
-                cx,
-            ));
+            };
+            list = list.child(self.variable_row(row, &scope, window, cx));
         }
 
         let all = cx.weak_entity();
@@ -453,18 +462,21 @@ impl HttpView {
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn variable_row(
         &mut self,
         row: Row,
-        target: &Target,
-        (environment_id, collection_id): (&str, &str),
-        collection_name: &str,
-        environment: Option<&kira_wire::model::Environment>,
-        readonly: bool,
+        scope: &RowScope,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let &RowScope {
+            target,
+            environment_id,
+            collection_id,
+            collection_name,
+            environment,
+            readonly,
+        } = scope;
         let name = row.name.clone();
         let mut line = div()
             .flex()

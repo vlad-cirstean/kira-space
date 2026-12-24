@@ -1,6 +1,7 @@
 //! Substitution of a request, and one send through the backend.
 
 use gpui::{App, Context, Task};
+use kira_core::clock::Clock;
 use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{backend, studio};
@@ -183,7 +184,8 @@ impl HttpView {
         };
         let mut scope = super::variables::Scope::default();
         scope.set(&rows);
-        let mut dynamic = |name: &str| generate(name);
+        let now = Clock::now(cx).as_second();
+        let mut dynamic = |name: &str| generate(name, now);
         let resolved = resolve_request(&self.state, &scope.values, Some(&mut dynamic));
         let missing = unresolved(&resolved.refs);
         if !missing.is_empty() {
