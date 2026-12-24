@@ -32,11 +32,12 @@ use kira_wire::bridge::{
 };
 use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::connfiles::{FileDetail, View};
+use kira_wire::dbmcp::TablesListing;
 
 use crate::config_form::{CONNECTION_LEAVES, covers, diff};
 use crate::dialogs::{Dialogs, Layered};
 use crate::file_secrets::{SecretField, SecretKind, secret_name};
-use crate::mcp_tables::TablesView;
+use crate::listing::Listed;
 use crate::privacy_tab::PrivacyView;
 
 /// How long a form or text change rests before the server reads it.
@@ -169,7 +170,7 @@ pub(crate) struct FileDialog {
     pub(crate) password: SecretField,
     pub(crate) uri: SecretField,
     pub(crate) editor: Entity<Editor>,
-    pub(crate) tables: TablesView,
+    pub(crate) tables: Listed<TablesListing>,
     pub(crate) privacy: PrivacyView,
     /// The text the editor and the draft last agreed on.
     in_editor: String,
@@ -236,7 +237,7 @@ impl FileDialog {
         subscriptions.push(cx.observe_self(|this, cx| this.follow(cx)));
         let search = cx.new(|cx| InputState::new(window, cx));
         subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
-        let tables = TablesView::new(&mut subscriptions, window, cx);
+        let tables = Listed::new(&mut subscriptions, window, cx);
         let privacy = PrivacyView::new(&mut subscriptions, window, cx);
         let mut dialog = Self {
             dialogs,
@@ -889,8 +890,8 @@ impl FileDialog {
         };
         self.set_leaf(path, next, cx);
     }
-
-    /// Writes one leaf of the model; `None` drops it. A value equal to the shown one changes nothing.
+    /// Writes one leaf of the model; `None` drops it. The shown value changes nothing.
+    /// Writes one leaf of the model; `None` drops it. The shown value changes nothing.
     pub(crate) fn set_leaf(&mut self, path: &[&str], next: Option<Json>, cx: &mut Context<Self>) {
         let Some((last, parents)) = path.split_last() else {
             return;

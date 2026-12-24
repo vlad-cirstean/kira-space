@@ -1,7 +1,6 @@
 import { applyVisible } from '@shared/domain/mask';
-import { onWeb } from '@workbench/testing/ui/driver/web';
 import { expect, studioTest as test } from '../fixtures';
-import { openPrivacyTab, type Page } from './support/privacyTab';
+import { openPrivacyTab, type Page, pickKind } from './support/privacyTab';
 
 // The connection Privacy tab: a rule masks its column name in every table. Backend half: dbmcpflow
 // TestDbMcpMaskRuleMatchesEveryTable.
@@ -13,19 +12,6 @@ const row = (page: Page, ref: string) => page.locator(`${rows}[data-ref="${ref}"
 const status = (page: Page) => page.locator('[data-testid="connection-privacy-review-status"]');
 const showAll = (page: Page) =>
   page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
-
-/** The web states the kind with a native select, GPUI with a menu button. */
-async function pickKind(page: Page, kind: string) {
-  const picker = page.locator('[data-testid="mask-rule-add-kind"]');
-  let web = false;
-  await onWeb(page, async () => {
-    web = true;
-    await picker.selectOption(kind);
-  });
-  if (web) return;
-  await picker.click();
-  await page.locator(`[data-testid="mask-kind-menu-${kind}"]`).click();
-}
 
 test('contract: a rule naming another table still masks the column in every table', async ({
   relaunch,

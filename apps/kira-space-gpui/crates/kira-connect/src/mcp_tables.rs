@@ -2,11 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Styled as _, Subscription, Window, div, px,
-};
-use gpui_component::input::InputState;
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, div, px};
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
 use kira_i18n::collate::natural_cmp;
@@ -20,7 +16,6 @@ use kira_ui::list::{ListRow, virtual_list};
 use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
-use kira_wire::dbmcp::TablesListing;
 
 use crate::file_dialog::FileDialog;
 use crate::file_form::{hint, note};
@@ -31,39 +26,6 @@ use crate::virtual_box::virtual_box;
 /// The most names the server lists.
 const SHOWN_MAX: usize = 5000;
 const LIST_HEIGHT: f32 = 192.0;
-
-/// The search field and the live listing, read once a list is wanted.
-pub(crate) struct TablesView {
-    search: Entity<InputState>,
-    query: Option<(String, Query<TablesListing>, Subscription)>,
-}
-
-impl TablesView {
-    pub(crate) fn new(
-        subscriptions: &mut Vec<Subscription>,
-        window: &mut Window,
-        cx: &mut Context<FileDialog>,
-    ) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx));
-        subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
-        Self {
-            search,
-            query: None,
-        }
-    }
-
-    fn listen(&mut self, id: &str, cx: &mut Context<FileDialog>) {
-        if self.query.as_ref().is_some_and(|(held, ..)| held == id) {
-            return;
-        }
-        let args = (ConnectionsIdArgs { id: id.to_owned() },);
-        self.query = Key::new(DB_MCP_SERVICE_TABLES, &args).ok().map(|key| {
-            let query = Query::new(&key, Keep::Idle, cx);
-            let watch = query.observe(cx);
-            (id.to_owned(), query, watch)
-        });
-    }
-}
 
 #[derive(Clone)]
 struct TableRow {
@@ -192,8 +154,18 @@ impl FileDialog {
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_UNSAVED_BODY,
             );
         };
-        self.tables.listen(&id, cx);
-        let Some((_, query, _)) = &self.tables.query else {
+        self.tables.listen(
+            &id,
+            |id, cx| {
+                let args = (ConnectionsIdArgs { id: id.to_owned() },);
+                let key = Key::new(DB_MCP_SERVICE_TABLES, &args).ok()?;
+                let query = Query::new(&key, Keep::Idle, cx);
+                let watch = query.observe(cx);
+                Some((query, watch))
+            },
+            cx,
+        );
+        let Some(query) = self.tables.query() else {
             return Vec::new();
         };
         let state = query.state(cx);

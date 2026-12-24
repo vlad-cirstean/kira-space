@@ -4,10 +4,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Subscription, Window,
+    div, px,
 };
-use gpui_component::input::InputState;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
@@ -28,6 +27,7 @@ use kira_wire::maskreview::{ListedColumn, Listing};
 
 use crate::file_dialog::{FileDialog, danger_question};
 use crate::file_form::{hint, note};
+use crate::listing::Listed;
 use crate::paint::{mark, text};
 use crate::panel::row_height;
 use crate::privacy_tab::kind_button;
@@ -35,11 +35,10 @@ use crate::virtual_box::virtual_box;
 
 const LIST_HEIGHT: f32 = 256.0;
 
-/// The search, the chosen filter and the live column listing.
+/// The listing, the chosen filter and the refresh in flight.
 pub(crate) struct ReviewView {
-    search: Entity<InputState>,
+    list: Listed<Listing>,
     filter: Option<Filter>,
-    query: Option<(String, Query<Listing>, Subscription)>,
     refresh: AsyncAction,
 }
 
@@ -65,25 +64,11 @@ impl ReviewView {
         window: &mut Window,
         cx: &mut Context<FileDialog>,
     ) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx));
-        subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
         Self {
-            search,
+            list: Listed::new(subscriptions, window, cx),
             filter: None,
-            query: None,
             refresh: AsyncAction::default(),
         }
-    }
-
-    fn listen(&mut self, id: &str, cx: &mut Context<FileDialog>) {
-        if self.query.as_ref().is_some_and(|(held, ..)| held == id) {
-            return;
-        }
-        self.query = columns_key(id).map(|key| {
-            let query = Query::new(&key, Keep::Idle, cx);
-            let watch = query.observe(cx);
-            (id.to_owned(), query, watch)
-        });
     }
 }
 
@@ -117,9 +102,9 @@ impl FileDialog {
     fn live_columns(&self, cx: &App) -> Vec<ListedColumn> {
         self.privacy
             .review
-            .query
-            .as_ref()
-            .and_then(|(_, query, _)| query.state(cx).data)
+            .list
+            .query()
+            .and_then(|query| query.state(cx).data)
             .map(|listing| listing.columns.clone())
             .unwrap_or_default()
     }
@@ -193,15 +178,23 @@ impl FileDialog {
         }
         let id = self.connection_id(cx);
         if let Some(id) = &id {
-            self.privacy.review.listen(id, cx);
+            self.privacy.review.list.listen(
+                id,
+                |id, cx| {
+                    let query = Query::new(&columns_key(id)?, Keep::Idle, cx);
+                    let watch = query.observe(cx);
+                    Some((query, watch))
+                },
+                cx,
+            );
         }
         let state = self
             .privacy
             .review
-            .query
-            .as_ref()
+            .list
+            .query()
             .filter(|_| id.is_some())
-            .map(|(_, query, _)| query.state(cx));
+            .map(|query| query.state(cx));
         let loaded = state
             .as_ref()
             .and_then(|s| s.data)
@@ -228,14 +221,18 @@ impl FileDialog {
         let open = waiting(&all);
         let on = self.leaf_of(&["mask_review"]).is_some();
         let filter = effective_filter(self.privacy.review.filter, open);
-        let lines: Vec<Line> = shown(&all, filter, &self.privacy.review.search.read(cx).value())
-            .into_iter()
-            .map(|r| Line {
-                column: r.column.clone(),
-                state: r.state,
-                rule_kind: r.rule_kind.map(str::to_owned),
-            })
-            .collect();
+        let lines: Vec<Line> = shown(
+            &all,
+            filter,
+            &self.privacy.review.list.search.read(cx).value(),
+        )
+        .into_iter()
+        .map(|r| Line {
+            column: r.column.clone(),
+            state: r.state,
+            rule_kind: r.rule_kind.map(str::to_owned),
+        })
+        .collect();
         view = view.child(self.review_head(on, loaded, open, id.is_some(), cx));
         if id.is_none() || failed || (!pending && !loaded) {
             view = view.child(note(
@@ -397,7 +394,7 @@ impl FileDialog {
             .gap(px(lengths::S_2))
             .child(div().flex_1().child(search_field(
                 "connection-privacy-review-search",
-                &self.privacy.review.search,
+                &self.privacy.review.list.search,
                 t(
                     cx,
                     studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,

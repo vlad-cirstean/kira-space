@@ -32,7 +32,7 @@ fn mode_label(mode: &str) -> Message {
 }
 
 /// One segmented control: a button per value, `<testid>-<value>`.
-fn choice_group(
+fn choice(
     testid: &str,
     items: Vec<(&'static str, String)>,
     current: &str,
@@ -63,23 +63,6 @@ fn choice_group(
         .flex_wrap()
         .gap(px(lengths::S_1))
         .children(buttons)
-}
-
-/// The group marked `testid`.
-fn choice(
-    testid: &str,
-    items: Vec<(&'static str, String)>,
-    current: &str,
-    disabled: bool,
-    pick: fn(&mut FileDialog, &'static [&'static str], &str, &mut Context<FileDialog>),
-    path: &'static [&'static str],
-    cx: &mut Context<FileDialog>,
-) -> AnyElement {
-    mark(
-        testid.to_owned(),
-        choice_group(testid, items, current, disabled, pick, path, cx),
-    )
-    .into_any_element()
 }
 
 impl FileDialog {
@@ -278,7 +261,7 @@ impl FileDialog {
         items.extend(MODE.map(|m| (m, t(cx, mode_label(m), &[]))));
         let current = self.mode_of(&["mcp", "masked"], "inherit");
         let supported = browsable(kind);
-        let group = choice_group(
+        let group = choice(
             "connection-mcp-masked",
             items,
             &current,
@@ -369,7 +352,7 @@ impl FileDialog {
                 cx,
             );
             let mut block = field(t(cx, label, &[]))
-                .child(group)
+                .child(mark(format!("connection-mcp-{class}"), group))
                 .child(hint(t(cx, explain, &[])));
             let limit = match (class, by) {
                 ("read", Enforcement::App) => Some((
@@ -680,7 +663,10 @@ impl FileDialog {
                 path,
                 cx,
             );
-            view = view.child(field(t(cx, label, &[])).child(group));
+            view = view.child(
+                field(t(cx, label, &[]))
+                    .child(mark(format!("connection-mcp-review-{mode}"), group)),
+            );
         }
         view = view.child(hint(t(
             cx,
