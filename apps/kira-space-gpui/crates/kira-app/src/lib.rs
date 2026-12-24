@@ -2,6 +2,7 @@
 //! sidecar; the UI specs' host passes a fake.
 
 mod slices;
+mod unsaved;
 pub mod window;
 
 use std::sync::Arc;

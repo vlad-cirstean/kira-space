@@ -1,15 +1,98 @@
 //! Script runs: order, what is live, and how a run reads.
 
-use gpui::App;
+use std::collections::HashMap;
+
+use gpui::{App, Context, Entity, Subscription};
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations, common};
+use kira_query::client::Keep;
+use kira_query::hub;
+use kira_query::key::Key;
+use kira_query::query::Query;
 use kira_ui::controls::BadgeVariant;
-use kira_wire::scriptruns::{Run, Trigger};
+use kira_wire::bridge::SCRIPT_RUNS_SERVICE_LIST;
+use kira_wire::channels::SCRIPT_RUNS_CHANGED;
+use kira_wire::scriptruns::{ListArgs, Run, Trigger};
 
 use crate::clock::Clock;
+use crate::stores::Shared;
+use crate::tabs::kinds::RunState;
 use crate::text::t;
+
+const LIMIT: i64 = 200;
+
+/// The app's script runs: the list read once, and what the channel has told since. Every reader of
+/// runs across the app (the status item, the run tabs' badges) shares it.
+pub struct RunList {
+    listed: Option<Query<Vec<Run>>>,
+    /// Newer than the list read.
+    pushed: HashMap<String, Run>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl RunList {
+    pub fn shared(cx: &mut App) -> Entity<Self> {
+        Shared::get_or_new(cx, Self::new)
+    }
+
+    pub fn try_shared(cx: &App) -> Option<Entity<Self>> {
+        Shared::<Self>::try_get(cx)
+    }
+
+    fn new(cx: &mut Context<Self>) -> Self {
+        let args = ListArgs {
+            limit: LIMIT,
+            task_id: String::new(),
+        };
+        let listed = Key::new(SCRIPT_RUNS_SERVICE_LIST, &(args,))
+            .ok()
+            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let mut subscriptions: Vec<Subscription> = listed
+            .as_ref()
+            .map(|listed| listed.observe(cx))
+            .into_iter()
+            .collect();
+        let weak = cx.entity().downgrade();
+        subscriptions.push(hub::subscribe(SCRIPT_RUNS_CHANGED, cx, move |push, cx| {
+            if let Ok(run) = push.payload {
+                weak.update(cx, |this: &mut Self, cx| {
+                    this.pushed.insert(run.id.clone(), run);
+                    cx.notify();
+                })
+                .ok();
+            }
+        }));
+        Self {
+            listed,
+            pushed: HashMap::new(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    /// The runs, the ones only the channel told of first.
+    pub fn runs<'a>(&'a self, cx: &'a App) -> impl Iterator<Item = &'a Run> {
+        let listed = self
+            .listed
+            .as_ref()
+            .and_then(|listed| listed.state(cx).data)
+            .map_or(&[][..], Vec::as_slice);
+        let fresh = self
+            .pushed
+            .values()
+            .filter(move |run| listed.iter().all(|held| held.id != run.id));
+        let held = listed
+            .iter()
+            .map(|run| self.pushed.get(&run.id).unwrap_or(run));
+        fresh.chain(held)
+    }
+
+    pub fn state_of(&self, run_id: &str, cx: &App) -> Option<RunState> {
+        let run = self.runs(cx).find(|run| run.id == run_id)?;
+        RunState::of(&run.state)
+    }
+}
 
 /// Puts `run` in place of the one with its id, newest first.
 pub fn upsert_run(runs: &mut Vec<Run>, run: Run) {

@@ -77,6 +77,7 @@ configSyncReviewTest(
         { channel: IPC.configSyncIsReviewWindow, response: true },
         { channel: IPC.configSyncPreview, response: preview },
         { channel: IPC.configSyncApply, response: applied },
+        { channel: IPC.configSyncCloseReview, response: null },
       ],
     });
     await expect(page.locator(t('config-sync-window'))).toBeVisible();

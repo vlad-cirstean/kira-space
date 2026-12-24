@@ -15,11 +15,23 @@ export interface Doc {
 
 const isText = (node: MarkNode | TextNode): node is TextNode => 'text' in node;
 
+/** What the element has no accessor for, a view records as `data-<name without aria->`. */
+const DATA_ATTRIBUTES = [
+  'tabindex',
+  'aria-posinset',
+  'aria-setsize',
+  'aria-valuenow',
+  'aria-valuemin',
+  'aria-valuemax',
+];
+
 const attribsOf = (node: MarkNode): Record<string, string> => {
   const attribs: Record<string, string> = { ...node.attrs };
   if (node.testid !== undefined) attribs['data-testid'] = node.testid;
   if (node.role !== undefined) attribs.role = node.role;
   if (node.label !== undefined) attribs['aria-label'] = node.label;
+  // An `optgroup` states its name in `label`.
+  if (node.role === 'group' && node.label !== undefined) attribs.label = node.label;
   if (node.value !== undefined) attribs.value = node.value;
   if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
@@ -32,6 +44,10 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
   if (active) attribs['aria-activedescendant'] = active;
+  for (const name of DATA_ATTRIBUTES) {
+    const value = node.attrs?.[`data-${name.replace('aria-', '')}`];
+    if (value) attribs[name] = value;
+  }
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
@@ -56,6 +72,7 @@ const ATTRIBUTES = new Set([
   'aria-busy',
   'aria-keyshortcuts',
   'disabled',
+  'label',
   'aria-label',
   'aria-selected',
   'aria-expanded',
@@ -64,6 +81,7 @@ const ATTRIBUTES = new Set([
   'aria-pressed',
   'aria-disabled',
   'aria-activedescendant',
+  ...DATA_ATTRIBUTES,
 ]);
 
 /** True for an attribute a mark can carry: a `data-*` value, or one read from the drawn element.
@@ -307,7 +325,8 @@ function keep(doc: Doc, element: Element, filter: Filter): boolean {
 function apply(doc: Doc, found: Element[], step: Step, scopes: Element[]): Element[] {
   switch (step.kind) {
     case 'css':
-      return css(doc, found, step.selector);
+      // The page itself: a query looks below its scopes, which the root is never below.
+      return step.selector === ':root' ? [doc.root] : css(doc, found, step.selector);
     case 'testid':
       return found.flatMap(descendants).filter((element) => {
         const id = element.attribs['data-testid'];

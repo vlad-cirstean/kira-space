@@ -7,7 +7,7 @@ use kira_wire::gitrpc;
 use kira_wire::gitsession::WorktreeEntry;
 
 use crate::client::GitWindow;
-use crate::scope::{RepoListing, follows_refs, listing, on_refs_changed, request};
+use crate::scope::{RepoListing, follows_refs, on_refs_changed, reading, request};
 use crate::worktree::order_worktrees;
 
 pub struct Worktrees {
@@ -15,6 +15,8 @@ pub struct Worktrees {
     repo_id: Option<String>,
     entries: Vec<WorktreeEntry>,
     loading: Option<Task<()>>,
+    /// The last list read's answer: `None` until one arrives.
+    failed: Option<Option<String>>,
     _changed: Subscription,
 }
 
@@ -27,6 +29,7 @@ impl RepoListing for Worktrees {
 
     fn forget(&mut self) {
         self.loading = None;
+        self.failed = None;
         self.entries.clear();
     }
 }
@@ -38,6 +41,7 @@ impl Worktrees {
             window,
             repo_id: None,
             loading: None,
+            failed: None,
             entries: Vec::new(),
             _changed: changed,
         }
@@ -52,6 +56,14 @@ impl Worktrees {
         &self.entries
     }
 
+    pub fn is_loading(&self) -> bool {
+        self.failed.is_none()
+    }
+
+    pub fn error(&self) -> Option<&str> {
+        self.failed.as_ref()?.as_deref()
+    }
+
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let Some(repo_id) = self.repo_id.clone() else {
             return;
@@ -63,16 +75,14 @@ impl Worktrees {
             gitrpc::WorktreeListParams { repo_id },
             cx
         );
-        self.loading = Some(listing(
-            call,
-            cx,
-            "gitWorktrees",
-            "worktree.list failed",
-            |this: &mut Self, mut listed| {
+        self.loading = Some(reading(call, cx, |this: &mut Self, read, _| match read {
+            Ok(mut listed) => {
                 order_worktrees(&mut listed.worktrees);
                 this.entries = listed.worktrees;
-            },
-        ));
+                this.failed = Some(None);
+            }
+            Err(error) => this.failed = Some(Some(error)),
+        }));
     }
 
     /// `params.repo_id` is filled in here.

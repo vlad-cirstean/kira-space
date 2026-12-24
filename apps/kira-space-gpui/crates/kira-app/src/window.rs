@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::unsaved;
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, point, px, size,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, TitlebarOptions, Window,
+    WindowBounds, WindowOptions, div, point, px, size,
 };
 use gpui_component::Root;
 use kira_backend::Backend;
@@ -24,7 +25,7 @@ use kira_core::slices::{Contributions, SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::PRODUCT;
-use kira_core::view::boot_failure::boot_failure;
+use kira_core::view::boot_failure::{boot_failure, launch_failure};
 use kira_core::view::confirm::ConfirmHost;
 use kira_core::view::frame::WorkbenchFrameView;
 use kira_core::view::menu::MenuHost;
@@ -171,6 +172,39 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
     .detach();
 }
 
+/// The window of an app that could not start: `message` says why. Closing it, or its button, ends
+/// the app.
+pub fn open_launch_failure(message: String, cx: &mut App) {
+    cx.on_window_closed(|cx, _| cx.quit()).detach();
+    let options = WindowOptions {
+        titlebar: Some(TitlebarOptions {
+            title: Some(PRODUCT.into()),
+            appears_transparent: false,
+            traffic_light_position: None,
+        }),
+        ..WindowOptions::default()
+    };
+    let opened = cx.open_window(options, move |window, cx| {
+        let view = cx.new(|_| LaunchFailure(message.into()));
+        cx.new(|cx| Root::new(view, window, cx))
+    });
+    cx.spawn(async move |cx| {
+        if let Err(error) = opened.await {
+            log::error("boot", "cannot open a window", Some(&error));
+            cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
+}
+
+struct LaunchFailure(SharedString);
+
+impl Render for LaunchFailure {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        launch_failure(PRODUCT, self.0.clone(), |_, cx| cx.quit(), cx)
+    }
+}
+
 fn shell(key: String, boot: Entity<Boot>, window: &mut Window, cx: &mut App) -> Entity<Shell> {
     let ask = key.clone();
     window.on_window_should_close(cx, move |_, cx| {
@@ -284,6 +318,7 @@ struct Shell {
     boot: Entity<Boot>,
     hosts: Vec<AnyView>,
     overlays: WindowOverlays,
+    _unsaved: Option<Entity<unsaved::Unsaved>>,
     window_boot: Option<Entity<WindowBoot>>,
     frame: Option<AnyView>,
     _subscriptions: Vec<Subscription>,
@@ -339,6 +374,7 @@ impl Shell {
             key,
             boot,
             hosts,
+            _unsaved: None,
             overlays,
             window_boot: None,
             frame: None,
@@ -425,13 +461,30 @@ impl Shell {
     /// The frame and what the slices add to the window, once its stores exist.
     fn build_frame(&mut self, win: SliceWindow, window: &mut Window, cx: &mut Context<Self>) {
         let slices = cx.global::<Windows>().slices.clone();
+        // The capture popup has no chords, menu or layers: only its content.
+        if win.role(cx) == WindowRole::Capture {
+            if let Some(content) = slices.window_content(&win, window, cx) {
+                let hosts = Vec::new();
+                self.frame = Some(cx.new(|_| ContentWindow { content, hosts }).into());
+            }
+            return;
+        }
         let mut commands = slices.register_commands(&win, window, cx);
         commands.extend(shell_commands(&win, &slices, &self.overlays, window, cx));
         self._commands = commands;
         self._subscriptions
             .extend(menu_events(&win, window.window_handle(), cx));
+        if win.role(cx) == WindowRole::OpenedFiles {
+            self._subscriptions.push(kira_core::opened::follow_arrivals(
+                &win.stores.tabs,
+                &win.key,
+                cx,
+            ));
+        }
         // Layers of one priority paint in tree order: confirm, menu and toasts go over a slice's
         // dialog.
+        let unsaved = unsaved::Unsaved::watch(&win, self.overlays.confirm.clone(), window, cx);
+        self._unsaved = Some(unsaved);
         let mut hosts = slices.window_hosts(&win, window, cx);
         hosts.extend(self.hosts.iter().cloned());
         let content = match win.role(cx) {

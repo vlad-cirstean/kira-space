@@ -549,6 +549,7 @@ pub struct ToggleGroup {
     variant: ToggleVariant,
     size: ToggleSize,
     on_change: Option<Selection>,
+    disabled: Vec<SharedString>,
 }
 
 /// A row of toggles that share one selection: one value, or several with `multiple`.
@@ -565,10 +566,18 @@ pub fn toggle_group(
         variant: ToggleVariant::Default,
         size: ToggleSize::Default,
         on_change: None,
+        disabled: Vec::new(),
     }
 }
 
 impl ToggleGroup {
+    /// Values shown dimmed, which a press leaves alone.
+    #[must_use]
+    pub fn disabled_values(mut self, values: impl IntoIterator<Item = SharedString>) -> Self {
+        self.disabled = values.into_iter().collect();
+        self
+    }
+
     #[must_use]
     pub fn multiple(mut self, multiple: bool) -> Self {
         self.multiple = multiple;
@@ -620,7 +629,9 @@ impl gpui::RenderOnce for ToggleGroup {
             .iter()
             .enumerate()
             .map(|(index, item)| {
-                let press: Option<Press> = self.on_change.clone().map(|change| {
+                let off = self.disabled.contains(&item.value);
+                let change = self.on_change.clone().filter(|_| !off);
+                let press: Option<Press> = change.map(|change| {
                     let (selected, value, multiple) =
                         (self.selected.clone(), item.value.clone(), self.multiple);
                     Rc::new(move |w: &mut Window, c: &mut App| {
@@ -642,6 +653,7 @@ impl gpui::RenderOnce for ToggleGroup {
                 );
                 // Joined buttons keep only the outer corners round.
                 div()
+                    .when(off, |el| el.opacity(0.5))
                     .when(index > 0, |el| el.rounded_l_none())
                     .when(index + 1 < count, |el| el.rounded_r_none())
                     .child(button)
@@ -792,16 +804,33 @@ impl gpui_component::searchable_list::SearchableListItem for Choice {
     }
 }
 
+/// What a closed select states for specs: its option names and, for one built over
+/// `SelectGroup`s, the group labels.
+#[derive(Clone, Copy, Default)]
+pub struct Listed<'a> {
+    pub options: &'a [SharedString],
+    pub groups: &'a [SharedString],
+}
+
+impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
+    fn from(options: &'a T) -> Self {
+        Self {
+            options: options.as_ref(),
+            groups: &[],
+        }
+    }
+}
+
 /// A select that opens a list of choices. gpui-component draws the list and keys; the box here
 /// carries the token border, height and invalid state.
-pub fn form_select<D>(
+pub fn form_select<'a, D>(
     testid: impl Into<SharedString>,
     state: &Entity<SelectState<D>>,
     label: impl Into<SharedString>,
     size: SelectSize,
     invalid: bool,
     disabled: bool,
-    listed: &[SharedString],
+    listed: impl Into<Listed<'a>>,
 ) -> impl IntoElement
 where
     D: gpui_component::searchable_list::SearchableListDelegate + 'static,
@@ -809,6 +838,7 @@ where
 {
     let testid = testid.into();
     let label = label.into();
+    let listed = listed.into();
     let select = Select::new(state)
         .appearance(false)
         .accessibility_label(label.clone())
@@ -832,12 +862,16 @@ where
         .child(select)
         // A closed web `<select>` has its options in the tree; a spec reads them the same way.
         .when(crate::mark::RECORDING, |el| {
-            el.children(listed.iter().enumerate().map(|(at, name)| {
+            el.children(listed.options.iter().enumerate().map(|(at, name)| {
                 mark(
                     format!("{testid}-option-{at}"),
                     div().absolute().child(text(name.clone())),
                 )
                 .role(Role::ListBoxOption, name.clone())
+            }))
+            .children(listed.groups.iter().enumerate().map(|(at, name)| {
+                mark(format!("{testid}-group-{at}"), div().absolute())
+                    .role(Role::Group, name.clone())
             }))
         });
     let el = if disabled {

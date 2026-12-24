@@ -1,17 +1,23 @@
 //! What one area of the app adds to the shell. The app lists its slices: this crate knows none.
 //! Every hook has an empty default, so a slice states only what it has.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, Entity, Global, Window};
+use gpui::{
+    AnyView, App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _,
+    Render, Styled as _, Window, div,
+};
 use kira_i18n::message::Message;
 use kira_wire::model::{SettingsPatch, TabRecord};
+use kira_wire::prompts::{Kind, Routed};
 
 use crate::approvals::ApprovalKind;
 use crate::boot::BootStep;
 use crate::commands::Registration;
+use crate::dialogs::context_menu::MenuItem;
 use crate::mode::MODES;
 use crate::tabs::TabKind;
 use crate::view::palette::PaletteCommand;
@@ -35,6 +41,19 @@ impl SliceWindow {
 /// Builds one view of a window. Called once per window, at first show.
 pub type ViewFactory = Rc<dyn Fn(&SliceWindow, &mut Window, &mut App) -> AnyView>;
 
+pub type NewTabMenu = Rc<dyn Fn(&mut App) -> Vec<MenuItem>>;
+
+/// A prompt the backend routed to this window, as its slice draws it.
+pub struct RoutedPrompt {
+    pub prompt: Routed,
+    /// Whether the window's dialog layer of the prompt is the top one; read each draw.
+    pub top: Rc<Cell<bool>>,
+    /// Hides the prompt in this window.
+    pub hide: Rc<dyn Fn(&mut App)>,
+}
+
+pub type PromptFactory = Rc<dyn Fn(RoutedPrompt, &mut Window, &mut App) -> AnyView>;
+
 /// One module of the workbench.
 #[derive(Clone)]
 pub struct ModuleDef {
@@ -50,6 +69,8 @@ pub struct ModuleDef {
     pub start: Option<ViewFactory>,
     /// Replaces the tabs and the start view.
     pub main: Option<ViewFactory>,
+    /// The items the tab strip's "+" drops down; without them it is a terminal or absent.
+    pub new_tab: Option<NewTabMenu>,
 }
 
 impl ModuleDef {
@@ -63,6 +84,7 @@ impl ModuleDef {
             panel: None,
             start: None,
             main: None,
+            new_tab: None,
         }
     }
 }
@@ -86,6 +108,8 @@ pub struct StatusItem {
 /// with `SettingsStore::patch`.
 #[derive(Default)]
 pub struct SettingsDraft {
+    /// The window whose dialog this is, for a pane whose calls name it.
+    pub window_key: String,
     pub patch: SettingsPatch,
     /// A pane's refused fields, by field name.
     pub errors: BTreeMap<&'static str, String>,
@@ -135,6 +159,18 @@ pub trait Slice {
         None
     }
 
+    /// A strip above one of the tab views, such as a script run's over its terminal. Asked once,
+    /// when the tab's view is made.
+    fn tab_header(
+        &self,
+        _tab: &TabRecord,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Option<AnyView> {
+        None
+    }
+
     fn modules(&self) -> Vec<ModuleDef> {
         Vec::new()
     }
@@ -163,6 +199,11 @@ pub trait Slice {
 
     /// Kind of an approval item, and how its card reads.
     fn approval_kinds(&self) -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
+        Vec::new()
+    }
+
+    /// The routed prompt kinds it draws, each with its dialog.
+    fn prompts(&self) -> Vec<(Kind, PromptFactory)> {
         Vec::new()
     }
 
@@ -208,6 +249,7 @@ pub struct Contributions {
     /// By `order`.
     pub settings_panes: Vec<SettingsPane>,
     pub approval_kinds: HashMap<&'static str, Rc<dyn ApprovalKind>>,
+    pub prompts: Vec<(Kind, PromptFactory)>,
 }
 
 impl Global for Contributions {}
@@ -241,7 +283,7 @@ impl Slices {
             .collect()
     }
 
-    /// The first slice that knows the tab gives its view.
+    /// The first slice that knows the tab gives its view; the first header offered sits above it.
     pub fn tab_view(
         &self,
         tab: &TabRecord,
@@ -249,9 +291,18 @@ impl Slices {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        self.0
+        let body = self
+            .0
             .iter()
-            .find_map(|slice| slice.tab_view(tab, win, window, cx))
+            .find_map(|slice| slice.tab_view(tab, win, window, cx))?;
+        let header = self
+            .0
+            .iter()
+            .find_map(|slice| slice.tab_header(tab, win, window, cx));
+        Some(match header {
+            Some(header) => cx.new(|_| Headed { header, body }).into(),
+            None => body,
+        })
     }
 
     pub fn window_hosts(
@@ -295,11 +346,29 @@ impl Slices {
             all.status_items.extend(slice.status_items());
             all.settings_panes.extend(slice.settings_panes());
             all.approval_kinds.extend(slice.approval_kinds());
+            all.prompts.extend(slice.prompts());
         }
         all.modules
             .sort_by_key(|m| MODES.iter().position(|mode| *mode == m.mode));
         all.status_items.sort_by_key(|item| item.order);
         all.settings_panes.sort_by_key(|pane| pane.order);
         all
+    }
+}
+
+/// A tab view under its header strip.
+struct Headed {
+    header: AnyView,
+    body: AnyView,
+}
+
+impl Render for Headed {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(div().flex_none().child(self.header.clone()))
+            .child(div().flex_1().min_h_0().child(self.body.clone()))
     }
 }

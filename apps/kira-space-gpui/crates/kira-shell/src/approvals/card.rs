@@ -150,8 +150,9 @@ impl Approvals {
         let kind = kind_of(item, cx);
         let body = self.bodies.entry(item.id.clone()).or_default();
         if let Some(kind) = &kind
-            && body.content.is_none()
+            && (body.content.is_none() || body.payload != item.payload)
         {
+            body.payload.clone_from(&item.payload);
             body.content = Some(kind.content(item, &self.view, window, cx));
             body.details = kind.details(item, window, cx);
         }
@@ -175,9 +176,11 @@ impl Approvals {
                     .rounded(px(lengths::S_1));
             }
             let mut marked = mark("approval-body", frame.child(content));
-            if sections {
-                marked = marked.data("sections", "true");
-            }
+            marked = if sections {
+                marked.data("sections", "true")
+            } else {
+                marked.data("approval-box", "")
+            };
             card = card.child(marked);
         }
 

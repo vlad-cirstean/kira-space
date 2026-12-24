@@ -42,7 +42,8 @@ here. P963 is not complete until it lands.
 
 ## P963 packet B
 
-- P963-4. `docs/DEV_ENVIRONMENT.md`: re-record wire values with `KIRA_WIRE_RECORD=write go test -tags server
+- P963-4. `docs/DEV_ENVIRONMENT.md`: re-record wire values with `KIRA_WIRE_RECORD=write go test
   ./apps/kira-space/cmd/wirerecord -run TestRecord` (needs Docker, 6 to 12 minutes).
+- P963-7. `primitives.md` row "repo root in Go tools": `apps/kira-space/internal/reporoot` (`Dir`).
 - P963-5. `primitives.md` row "recorded wire values": `kira-wire/testdata/recorded`, `apps/kira-space/cmd/wirerecord`.
 - P963-6. Notice: a new bound method or channel needs a recorded value.

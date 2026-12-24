@@ -7,17 +7,16 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _, IntoElement,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Toggled, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::draft::{GuardedDraft, Source};
+use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::{DialogView, guarded};
 use kira_core::view::hue::hue;
-use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, workbench};
@@ -53,53 +52,26 @@ const COLOURS: [&str; 12] = [
     "grey",
 ];
 
-/// The window's holder of the dialog; its view is a window host.
-pub(crate) struct DialogHost {
-    open: Option<(Entity<FileDialog>, Subscription)>,
-    slot: LayerSlot,
-    layers: HostLayers,
+pub(crate) type DialogHost = kira_core::view::dialog_host::DialogHost<FileDialog>;
+
+/// Opens `file` on `section`: `environment`, `agent` or `yaml`.
+pub(crate) fn open_file(
+    host: &mut DialogHost,
+    file: String,
+    section: String,
+    window: &mut Window,
+    cx: &mut Context<DialogHost>,
+) {
+    host.open(
+        |host, window, cx| FileDialog::new(file, section, host, window, cx),
+        window,
+        cx,
+    );
 }
 
-impl DialogHost {
-    pub(crate) fn new(window: &Window, cx: &mut Context<Self>) -> Self {
-        Self {
-            open: None,
-            slot: LayerSlot::default(),
-            layers: HostLayers::of(window, cx),
-        }
-    }
-
-    /// Opens `file` on `section`: `environment`, `agent` or `yaml`.
-    pub(crate) fn open(
-        &mut self,
-        file: String,
-        section: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let host = cx.entity().downgrade();
-        let view = cx.new(|cx| FileDialog::new(file, section, host, window, cx));
-        let subscription = cx.observe(&view, |_, _, cx| cx.notify());
-        self.open = Some((view, subscription));
-        self.layers.sync(&mut self.slot, true, window, cx);
-        cx.notify();
-    }
-
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = None;
-        self.layers.sync(&mut self.slot, false, window, cx);
-        cx.notify();
-    }
-}
-
-impl Render for DialogHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some((view, _)) = &self.open else {
-            return Empty.into_any_element();
-        };
-        let top = self.layers.is_top(&self.slot, cx);
-        view.update(cx, |view, _| view.top = top);
-        view.clone().into_any_element()
+impl DialogView for FileDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 
@@ -113,7 +85,7 @@ fn cache_file(detail: &bridge::ApiFileDetail, cx: &App) {
     }
 }
 
-struct FileDialog {
+pub(crate) struct FileDialog {
     file: String,
     /// The section asked for; only a readable environment file has the first two.
     wanted: String,
@@ -127,9 +99,7 @@ struct FileDialog {
     undecodable: bool,
     /// The text the model was last read from.
     decoded: Option<String>,
-    applying: bool,
-    apply_again: bool,
-    save_after: bool,
+    queue: ApplyQueue,
     editor: Entity<Editor>,
     name: Entity<InputState>,
     description: Entity<InputState>,
@@ -186,6 +156,10 @@ impl FileDialog {
         subscriptions.push(cx.subscribe(&editor, |this, editor, event, cx| {
             if *event == EditorEvent::Changed {
                 let text = editor.read(cx).text(cx).to_string();
+                // Showing the draft raises this too; only an edit of it is decoded again.
+                if *this.draft.draft() == text {
+                    return;
+                }
                 this.draft.edit(text);
                 this.decode.call(cx, Self::read_draft);
                 cx.notify();
@@ -216,9 +190,7 @@ impl FileDialog {
             problem: None,
             undecodable: false,
             decoded: None,
-            applying: false,
-            apply_again: false,
-            save_after: false,
+            queue: ApplyQueue::default(),
             editor,
             name,
             description,
@@ -358,8 +330,7 @@ impl FileDialog {
     /// Sends the model's edits to the draft text, one call at a time.
     fn apply_model(&mut self, cx: &mut Context<Self>) {
         cx.notify();
-        if self.applying {
-            self.apply_again = true;
+        if self.queue.queue() {
             return;
         }
         let edits = file_form::diff(&self.baseline, &self.model);
@@ -367,11 +338,11 @@ impl FileDialog {
             self.finish_apply(cx);
             return;
         }
-        self.applying = true;
+        self.queue.sent();
         let sent = self.model.clone();
         let text = self.draft.draft().clone();
         self.ask_form(text, edits, cx, move |this, result, cx| {
-            this.applying = false;
+            this.queue.answered();
             match result {
                 Ok(result) => {
                     this.decoded = Some(result.text.clone());
@@ -386,16 +357,16 @@ impl FileDialog {
                 Err(error) => {
                     this.problem = Some(problem_of(error_text(&error)));
                     // Text typed during the failed call still has to be sent.
-                    if std::mem::take(&mut this.apply_again) {
+                    if this.queue.take_again() {
                         this.apply_model(cx);
                     } else {
-                        this.save_after = false;
+                        this.queue.drop_save();
                     }
                     cx.notify();
                     return;
                 }
             }
-            if std::mem::take(&mut this.apply_again) {
+            if this.queue.take_again() {
                 this.apply_model(cx);
             } else {
                 this.finish_apply(cx);
@@ -405,7 +376,7 @@ impl FileDialog {
     }
 
     fn finish_apply(&mut self, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.save_after) && self.problem.is_none() {
+        if self.queue.take_save() && self.problem.is_none() {
             self.write(cx);
         }
     }
@@ -425,7 +396,7 @@ impl FileDialog {
         } else {
             // The form's last edit lands first.
             self.apply.cancel();
-            self.save_after = true;
+            self.queue.save_after();
             self.apply_model(cx);
         }
     }
@@ -490,10 +461,7 @@ impl FileDialog {
     }
 
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let source = self.detail(cx).map(|d| Source {
-            value: d.text.clone(),
-            hash: d.hash.clone(),
-        });
+        let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
         self.draft.reset_to(source.as_ref());
         self.show_draft(window, cx);
         self.read_draft(cx);
@@ -1172,8 +1140,8 @@ impl Render for FileDialog {
         let tabs = (self.detail(cx).is_some() && editable).then(|| self.tabs(&section, cx));
         let body = self.body(window, cx);
         let view = cx.entity().downgrade();
-        let (discard_close, discard, save) = (view.clone(), view.clone(), view.clone());
-        let mut surface = dialog(
+        let (discard, save) = (view.clone(), view);
+        let surface = dialog(
             "api-variables-dialog",
             title,
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
@@ -1183,22 +1151,8 @@ impl Render for FileDialog {
         .fixed_height(true)
         .dirty(self.draft.dirty())
         .top(self.top)
-        .keep_on_outside_click()
-        .on_close(move |window, cx| {
-            view.update(cx, |view, cx| view.close(window, cx)).ok();
-        })
-        .on_discard(move |window, cx| {
-            let view = discard_close.clone();
-            let handle = window.window_handle();
-            ask_discard(window, cx, move |cx| {
-                handle
-                    .update(cx, |_, window, cx| {
-                        view.update(cx, |view, cx| view.close(window, cx)).ok();
-                    })
-                    .ok();
-            });
-        })
-        .children_body(tabs, body);
+        .keep_on_outside_click();
+        let mut surface = guarded(surface, Self::close, cx).children_body(tabs, body);
         surface = surface
             .footer(
                 action_button("api-variables-discard")

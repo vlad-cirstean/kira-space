@@ -4,10 +4,12 @@
 use std::collections::HashMap;
 
 use gpui::{
-    AnyView, App, AppContext as _, Context, Entity, EntityId, IntoElement, ParentElement as _,
-    Render, Styled as _, Subscription, Window, div,
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, EntityId, IntoElement,
+    ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
-use kira_i18n::messages::catalog::workbench;
+use kira_i18n::messages::catalog::{space, workbench};
+use kira_ui::controls::empty_state;
+use kira_ui::mark::mark;
 use kira_ui::panel::{status_bar, workbench_frame};
 
 use super::new_tab;
@@ -17,6 +19,7 @@ use crate::dialogs::context_menu::ContextMenu;
 use crate::shortcuts::ShortcutId;
 use crate::slices::{Contributions, ModuleDef, SliceWindow, Slices, StatusSide, ViewFactory};
 use crate::text::t;
+use crate::windows::WindowRole;
 
 /// Test handle of the status bar.
 pub const STATUS_BAR_ID: &str = "status-bar";
@@ -156,10 +159,17 @@ impl Render for WorkbenchFrameView {
         let bottom_shown = self.win.stores.layout.read(cx).operations_visible();
         let mode = self.win.stores.mode.read(cx).active().to_owned();
         let sizes = self.win.stores.layout.read(cx).sizes_for(&mode, cx);
-        self.hold_new_chord(mode == "git", window, cx);
+        self.hold_new_chord(
+            mode == "git" && self.win.role(cx) != WindowRole::OpenedFiles,
+            window,
+            cx,
+        );
+        // The files window shows file tabs alone: no module, panels or new-tab button.
+        let files = self.win.role(cx) == WindowRole::OpenedFiles;
         let module = cx
             .try_global::<Contributions>()
             .and_then(|added| added.modules.iter().find(|m| m.mode == mode))
+            .filter(|_| !files)
             .cloned();
         let (full, tab_strip) = module
             .as_ref()
@@ -198,7 +208,12 @@ impl Render for WorkbenchFrameView {
                     });
                 }
             });
-        if tab_strip {
+        if files {
+            frame = frame.tabs(mark(
+                "opened-files-tabs",
+                div().child(self.tab_strip.clone()),
+            ));
+        } else if tab_strip {
             frame = frame.tabs(self.tab_strip.clone());
         }
         if let Some(title_bar) = &self.title_bar {
@@ -209,21 +224,41 @@ impl Render for WorkbenchFrameView {
         }
         if let Some(main) = main {
             frame = frame.main(main);
+        } else if files {
+            frame = frame.main(no_files(cx));
         }
         if let Some(bottom) = self.bottom.clone().filter(|_| bottom_shown) {
             frame = frame.bottom(bottom);
         }
-        let mut bar = status_bar(STATUS_BAR_ID);
-        for (side, view) in &self.status {
+        // Neither the status bar's handle nor its items belong to the files window.
+        let mut bar = status_bar(if files {
+            "files-status-bar"
+        } else {
+            STATUS_BAR_ID
+        });
+        for (side, view) in self.status.iter().filter(|_| !files) {
             bar = match side {
                 StatusSide::Left => bar.left(view.clone()),
                 StatusSide::Right => bar.right(view.clone()),
             };
         }
-        div()
+        let root = div()
             .relative()
             .size_full()
             .child(frame.status(bar))
-            .children(self.overlays.iter().cloned())
+            .children(self.overlays.iter().cloned());
+        if files {
+            mark("opened-files-window", root).into_any_element()
+        } else {
+            root.into_any_element()
+        }
     }
+}
+
+fn no_files(cx: &App) -> AnyElement {
+    let words = empty_state(t(cx, space::OPENED_FILES_WINDOW_EMPTY_TITLE, &[]))
+        .icon("file")
+        .description(t(cx, space::OPENED_FILES_WINDOW_EMPTY_BODY, &[]))
+        .fill(true);
+    mark("opened-files-empty", div().size_full().child(words)).into_any_element()
 }

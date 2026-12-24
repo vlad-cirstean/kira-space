@@ -1,6 +1,7 @@
 //! The cell editor under a grid: the selected cell's value in the format it reads as, staged back
 //! through the host's edits.
 
+use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -9,25 +10,28 @@ use gpui::{
     AnyElement, App, Axis, Context, Entity, EventEmitter, FocusHandle, Global, SharedString,
     Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputEvent;
 use kira_core::clock::Clock;
 use kira_core::layout::LayoutStore;
-use kira_editor::{DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, FindQuery};
+use kira_editor::{DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::beautify::Mode;
 use kira_studio::celleditor::{
     self as cells, CellFormat, DetectInput, Generator, Guess, Note, decode_to_text,
     encode_from_text,
 };
-use kira_studio::page::{ColumnDescriptor, TabularPage, TypeClass};
+use kira_studio::page::{ColumnDescriptor, TypeClass};
 use kira_ui::mark;
 use kira_ui::panel::{SplitPane, split_panes};
 
+use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::say;
 
 mod date_picker;
 mod timestamp;
 mod view;
+
+pub(crate) use view::reason;
 
 /// The height range of the dock.
 const DOCK_MIN: f32 = 120.0;
@@ -35,17 +39,17 @@ const DOCK_MAX: f32 = 480.0;
 
 /// The loaded page a cell was read from: indexes mean nothing on any other.
 #[derive(Clone)]
-pub(crate) struct PageStamp(Rc<TabularPage>);
+pub(crate) struct PageStamp(Rc<dyn Any>);
 
 impl PageStamp {
-    pub(crate) fn is(&self, page: &Rc<TabularPage>) -> bool {
-        Rc::ptr_eq(&self.0, page)
+    pub(crate) fn is<T: Any>(&self, page: &Rc<T>) -> bool {
+        std::ptr::addr_eq(Rc::as_ptr(&self.0), Rc::as_ptr(page))
     }
 }
 
 impl PartialEq for PageStamp {
     fn eq(&self, other: &Self) -> bool {
-        self.is(&other.0)
+        std::ptr::addr_eq(Rc::as_ptr(&self.0), Rc::as_ptr(&other.0))
     }
 }
 
@@ -81,7 +85,7 @@ impl Selected {
     pub(crate) fn of(
         connection_id: &str,
         path: &str,
-        page: &Rc<TabularPage>,
+        page: &Rc<impl Any>,
         (row, column): (usize, usize),
         described: &ColumnDescriptor,
         value: Option<String>,
@@ -228,8 +232,7 @@ pub(crate) struct CellPanel {
     decoded_for: Option<String>,
     diff: Option<(Rc<view::Sides>, Entity<DiffView>)>,
     diff_open: bool,
-    find: Option<Entity<InputState>>,
-    find_options: kira_ui::panel::FindOptions,
+    find: TextFind,
     time: timestamp::Time,
     /// Where the generator menu is open.
     generating: Option<gpui::Point<gpui::Pixels>>,
@@ -316,6 +319,7 @@ impl CellPanel {
         ];
         // A format picked in any panel holds for this one too.
         subscriptions.push(cx.observe_global_in::<Overrides>(window, Self::reformat));
+        let find = TextFind::new(main.clone());
         Self {
             tab_id,
             viewer,
@@ -332,8 +336,7 @@ impl CellPanel {
             decoded_for: None,
             diff: None,
             diff_open: false,
-            find: None,
-            find_options: kira_ui::panel::FindOptions::default(),
+            find,
             time,
             generating: None,
             body,
@@ -624,56 +627,34 @@ impl CellPanel {
     fn toggle_diff(&mut self, cx: &mut Context<Self>) {
         self.diff_open = !self.diff_open;
         self.derived.sides = self.diff_open.then(|| Rc::new(self.sides()));
-        if self.diff_open && self.find.take().is_some() {
-            self.editor.update(cx, |editor, cx| editor.clear_find(cx));
+        if self.diff_open {
+            text_find::discard(self, cx);
         }
         cx.notify();
     }
 
     fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.find.is_some() {
-            self.close_find(window, cx);
+        if self.find.is_open() {
+            text_find::close(self, window, cx);
             return;
         }
         self.diff_open = false;
-        let input = cx.new(|cx| InputState::new(window, cx));
-        cx.subscribe_in(&input, window, |panel, _, event, _, cx| {
-            if matches!(event, InputEvent::Change) {
-                panel.research(cx);
-            }
-        })
-        .detach();
-        input.update(cx, |input, cx| input.focus(window, cx));
-        self.find = Some(input);
-        cx.notify();
+        text_find::open(self, window, cx);
+    }
+}
+
+impl TextFindHost for CellPanel {
+    fn text_find(&self) -> &TextFind {
+        &self.find
     }
 
-    fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.find.take().is_none() {
-            return;
-        }
-        self.editor.update(cx, |editor, cx| editor.clear_find(cx));
+    fn text_find_mut(&mut self) -> &mut TextFind {
+        &mut self.find
+    }
+
+    fn find_closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let handle = self.body.clone();
         window.focus(&handle, cx);
-        cx.notify();
-    }
-
-    fn research(&mut self, cx: &mut Context<Self>) {
-        let Some(input) = &self.find else { return };
-        let query = FindQuery {
-            text: input.read(cx).value().to_string(),
-            match_case: self.find_options.match_case,
-            whole_word: self.find_options.whole_word,
-            regex: self.find_options.regex,
-        };
-        self.editor.update(cx, |editor, cx| editor.find(query, cx));
-        cx.notify();
-    }
-
-    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        self.editor
-            .update(cx, |editor, cx| editor.find_step(forward, cx));
-        cx.notify();
     }
 }
 

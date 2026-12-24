@@ -1,7 +1,33 @@
 //! Colour names a record stores (a tab's rail, a menu swatch), as tokens.
 
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::common;
 use kira_ui::controls::Hue;
 use kira_ui::tokens::{Colour, colours};
+
+/// The colours a picker offers, in order.
+pub const CHOICES: [&str; 12] = [
+    "none", "red", "orange", "amber", "lime", "green", "teal", "sky", "blue", "violet", "magenta",
+    "grey",
+];
+
+/// The catalog name of a stored colour.
+pub fn label(name: &str) -> Message {
+    match current(name) {
+        "red" => common::COLOUR_RED_LABEL,
+        "orange" => common::COLOUR_ORANGE_LABEL,
+        "amber" => common::COLOUR_AMBER_LABEL,
+        "lime" => common::COLOUR_LIME_LABEL,
+        "green" => common::COLOUR_GREEN_LABEL,
+        "teal" => common::COLOUR_TEAL_LABEL,
+        "sky" => common::COLOUR_SKY_LABEL,
+        "blue" => common::COLOUR_BLUE_LABEL,
+        "violet" => common::COLOUR_VIOLET_LABEL,
+        "magenta" => common::COLOUR_MAGENTA_LABEL,
+        "grey" => common::COLOUR_GREY_LABEL,
+        _ => common::FIELD_NO_COLOUR_LABEL,
+    }
+}
 
 /// Old records: the web maps these three the same way (`LEGACY` in `packages/theme`).
 pub(crate) fn current(name: &str) -> &str {
@@ -10,6 +36,16 @@ pub(crate) fn current(name: &str) -> &str {
         "cyan" => "sky",
         "indigo" => "blue",
         other => other,
+    }
+}
+
+/// The hue a stored colour name paints as; empty when it paints none.
+pub fn resolved(name: &str) -> &str {
+    let name = current(name);
+    if Hue::from_name(name).is_some() {
+        name
+    } else {
+        ""
     }
 }
 

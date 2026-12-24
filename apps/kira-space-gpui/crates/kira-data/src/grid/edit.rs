@@ -15,17 +15,16 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Scope};
-use kira_studio::engine::EngineError;
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
 use kira_ui::mark;
 use kira_wire::model::MutationRowOp;
 
 use super::DataView;
-use super::menu::on_view;
 use super::preview::Preview;
 use super::source::column_order;
-use crate::view::{say, say_with};
+use crate::committed;
+use crate::view::{detail, on_view, say, say_with};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Done {
@@ -118,18 +117,18 @@ impl EditState {
     }
 }
 
-fn detail(error: &EngineError, flag: &str) -> bool {
-    error.details.as_ref().is_some_and(|d| d[flag] == true)
-}
-
 impl DataView {
     pub(super) fn writable(&self, cx: &mut gpui::App) -> bool {
         // Masked values must never commit: the preview locks every edit.
+        self.connection_writable(cx) && !self.stale(cx) && !self.privacy.on()
+    }
+
+    /// The connection takes writes at all, whatever its link state.
+    pub(super) fn connection_writable(&self, cx: &mut gpui::App) -> bool {
         let all = Connections::shared(cx);
         let all = all.read(cx);
         let read_only = all.record(&self.connection_id).is_some_and(|r| r.read_only);
-        let open = all.has_cap(&self.connection_id, "writable") && !read_only;
-        open && !self.stale(cx) && !self.privacy.on()
+        all.has_cap(&self.connection_id, "writable") && !read_only
     }
 
     pub(super) fn has_cap(&self, cap: &str, cx: &mut gpui::App) -> bool {
@@ -600,7 +599,7 @@ impl DataView {
         self.reload_after_mutation(window, cx, |view, landed, _, cx| {
             view.edit.committing = false;
             if landed {
-                view.announce_commit(cx);
+                committed::announce(&view.connection_id, &view.path, cx);
             }
             cx.notify();
         });

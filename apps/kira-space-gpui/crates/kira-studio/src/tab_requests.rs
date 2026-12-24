@@ -15,6 +15,10 @@ pub enum TabRequest {
         filter: Option<String>,
         sort: Option<SortSpec>,
     },
+    /// Show this column too; nothing to do when every column shows.
+    Project(String),
+    /// Sort by this column, ascending.
+    Sort(String),
 }
 
 #[derive(Default)]

@@ -1,4 +1,5 @@
 import { expect, filesTest, part, test, type UiPage } from './fixtures';
+import { withGrpcHistory } from './studio/grpcHistory';
 import { openPlan } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
@@ -74,7 +75,7 @@ test('New in Databases opens the new connection dialog', async ({ relaunch }) =>
 test('New in API opens an HTTP request tab; New Alternate opens a gRPC one', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch();
+  const { window: page } = await relaunch({ control: withGrpcHistory() });
   await modeTab(page, 'api').click();
   await emitWailsEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('http-request-view'))).toBeVisible();
@@ -190,7 +191,16 @@ test('New in Git with no repository active opens nothing', async ({ relaunch }) 
 });
 
 test('New in Docker does nothing', async ({ relaunch }) => {
-  const { window: page } = await relaunch();
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.dockerWatch, response: null },
+      {
+        channel: IPC.dockerStatus,
+        response: { state: 'unavailable', reason: 'daemon-down', message: 'refused' },
+      },
+      { channel: IPC.dockerContexts, response: [] },
+    ],
+  });
   await modeTab(page, 'docker').click();
   await emitWailsEvent(page, IPC.new, undefined);
   await emitWailsEvent(page, IPC.newAlternate, undefined);

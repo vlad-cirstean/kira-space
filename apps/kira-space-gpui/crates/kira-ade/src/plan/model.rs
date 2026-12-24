@@ -53,15 +53,17 @@ fn task_hue(slot: i64) -> Hue {
 /// Most wait chips a card shows; the rest fold into `+N`.
 const MAX_CHIPS: usize = 3;
 
-pub(super) struct Card {
-    pub(super) task_id: String,
+pub(crate) struct Card {
+    pub(crate) task_id: String,
     pub(super) title: String,
+    /// The title a task with none of its own is shown under.
+    pub(crate) default_title: String,
     /// The Jira key shown before the title, when the task has one.
     pub(super) key: String,
     pub(super) meta: String,
     pub(super) estimate: String,
     /// Working days the task spans.
-    pub(super) span: i64,
+    pub(crate) span: i64,
     pub(super) repos: Vec<String>,
     pub(super) notes: bool,
     pub(super) created: i64,
@@ -71,7 +73,7 @@ pub(super) struct Card {
     /// The step the agent is on, empty when it named none.
     pub(super) step: String,
     pub(super) parked: bool,
-    pub(super) hue: Hue,
+    pub(crate) hue: Hue,
     pub(super) chips: Vec<WaitKind>,
     /// Every wait of the task, most urgent first.
     pub(super) waits: Vec<NeedsItem>,
@@ -127,7 +129,7 @@ pub(super) struct BandModel {
 }
 
 #[derive(Default)]
-pub(super) struct PlanModel {
+pub(crate) struct PlanModel {
     /// The stored plan and today's date, what a dropped card is written against.
     pub(super) plan: Plan,
     pub(super) today: String,
@@ -142,6 +144,17 @@ pub(super) struct PlanModel {
     pub(super) history_days: i64,
     /// Repos whose facts are past the deadline.
     pub(super) updating: Vec<String>,
+}
+
+impl PlanModel {
+    /// Every card the model holds: the bands, then Later and the backlog.
+    pub(crate) fn cards(&self) -> impl Iterator<Item = &Card> {
+        self.bands
+            .iter()
+            .flat_map(|band| &band.cards)
+            .chain(&self.later)
+            .chain(&self.backlog)
+    }
 }
 
 pub(super) struct Inputs<'a> {
@@ -313,6 +326,13 @@ impl Cards<'_> {
     }
 
     fn title(&self, task_id: &str, cx: &App) -> String {
+        match self.timeline.graph.by_task.get(task_id) {
+            Some(task) if !task.title.is_empty() => task.title.clone(),
+            _ => self.default_title(task_id, cx),
+        }
+    }
+
+    fn default_title(&self, task_id: &str, cx: &App) -> String {
         let graph = &self.timeline.graph;
         let Some(task) = graph.by_task.get(task_id) else {
             return String::new();
@@ -327,7 +347,6 @@ impl Cards<'_> {
             .and_then(|b| self.inputs.change_requests.get(&b.id))
             .map(|r| r.title.as_str());
         [
-            Some(task.title.as_str()),
             task.jira.as_ref().map(|j| j.key.as_str()),
             request,
             first.map(|b| b.name.as_str()),
@@ -359,6 +378,7 @@ impl Cards<'_> {
             last_said: last_said_of(own()).map(|s| s.last_message.clone()),
             task_id: task_id.to_string(),
             title: self.title(task_id, cx),
+            default_title: self.default_title(task_id, cx),
             key: self
                 .timeline
                 .graph

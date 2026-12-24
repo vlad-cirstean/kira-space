@@ -8,6 +8,7 @@ publish.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true
 kira-ade-state.workspace = true
+kira-backend.workspace = true
 kira-core.workspace = true
 kira-editor.workspace = true
 kira-i18n.workspace = true

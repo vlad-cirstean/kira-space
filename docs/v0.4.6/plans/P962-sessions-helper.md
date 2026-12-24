@@ -4,13 +4,17 @@ Helper session writes here.
 
 ## Status
 
-- Open for main: may D land with 3 clone pairs left (`rs.prod` +34) before the one-model `DialogHost` exists? Web bug C2-4 (see requests).
-- `lint:rules` red on the chapter: spec-lock rows missing (see requests).
+- 2 agents. Now: F3, F4 (Automations); D and C leftovers (pending keys, our `lint:dup` clones).
+- Next: P963 rest, P967.
+- `lint:rules` red on main's `kira-ade`: `panel.rs:36` (`lint:skips`), `links.rs` (`tokens`).
+- `lint:dup` red (`rs.prod` about 1360, baseline 30).
+- `tests/support/mockRuntime.ts` got two additive proof mocks (stream C).
+- Shared additions since the split are named in the streams' `review-P962-{c,d,f}.md`.
+- Requests open: `requests-P962.md` (window capture or drop screenshot cases, `grid-cell-selected` selector,
+  `kira-ade` `#[expect]`, text-cell wrap in `kira-ui`, dialog discard confirm z-order).
 
-| Stream | Worktree | State | Landed tip |
-|---|---|---|---|
-| D | wt-1 `stream/p962-d` | D1+D2 built `c5c637a9`, held; D2 in review; D3 to D5 running | `a56e59f9` |
-| C | wt-2 `stream/p962-c` | C1+C2 built, review fixes and seam merge running, then C3 to C5 | `910fb73a` |
-| F | wt-3 `stream/p962-f` | F1 landed; F2 edit done (exec, restore held); F1 fixes running, then F3, F4 | F1 `34b4f7f9` |
-| E | not started | after D, C, F | none |
-| G | not started | after E | none |
+| Stream | Worktree | State |
+|---|---|---|
+| D | wt-1 | D1 to D5 landed; `http-raw` (2 tests) and some `grpc-*`, `api-*` keys pending |
+| C | wt-2 | C1 to C5 landed; screenshots, task band (main's), saved-view and `tree` tests pending |
+| F | wt-3 | F1, F2 landed; F3, F4 running |

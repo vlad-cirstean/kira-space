@@ -17,7 +17,7 @@ use super::selection::TabSelection;
 use super::window_move::TabWindowMove;
 use super::{OpenTab, Opened, TabKind};
 use crate::behaviour::reorder::move_block;
-use crate::ids::new_uuid;
+use crate::ids::new_op_uuid;
 use crate::log;
 use crate::timer::Debounce;
 use crate::windows::{Done, FlushBarriers, FlushHandle, WindowIdentity};
@@ -374,7 +374,7 @@ impl TabsStore {
         if let Some(reused) = self.reuse_existing(&req, &key, cx) {
             return reused;
         }
-        let id = new_uuid();
+        let id = new_op_uuid();
         let state = match (&req.state, self.kinds.get(&req.kind)) {
             (Json::Null, Some(kind)) => kind.default_state(),
             _ => req.state.clone(),
@@ -424,7 +424,7 @@ impl TabsStore {
             .get(&source.kind)
             .map_or(Json::Null, |kind| kind.duplicate(&source));
         let copy = TabRecord {
-            id: new_uuid(),
+            id: new_op_uuid(),
             state,
             order: i64::try_from(self.tabs.len()).unwrap_or(i64::MAX),
             active: true,

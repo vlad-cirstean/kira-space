@@ -18,14 +18,17 @@ mod view;
 #[cfg(test)]
 mod window_tests;
 
-use gpui::{App, HighlightStyle};
+use gpui::{App, Global, HighlightStyle};
 use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Language, SyntaxHighlighter};
-use gpui_component::input::Rope;
+use gpui_component::input::{Rope, RopeExt as _};
+use std::collections::HashMap;
 use std::ops::Range;
+use tree_sitter::{InputEdit, Point};
 
-pub use diff::DiffView;
+pub use diff::{DiffCaret, DiffView};
 pub use find::FindQuery;
+pub use find_panel::find_labels;
 pub use fitted::FittedCode;
 pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
@@ -35,6 +38,17 @@ pub use view::{
     AddNextOccurrence, Editor, EditorEvent, EditorOptions, Find, MoveLineDown, MoveLineUp,
     ToggleComment,
 };
+
+/// One highlighter per grammar: building one compiles its queries, too slow to repeat per draw.
+#[derive(Default)]
+struct Highlighters(HashMap<&'static str, SyntaxHighlighter>);
+
+impl Global for Highlighters {}
+
+fn end_point(text: &Rope) -> Point {
+    let row = text.lines_len().saturating_sub(1);
+    Point::new(row, text.len() - text.line_start_offset(row))
+}
 
 /// The languages a Kira editor highlights with a bundled grammar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -68,13 +82,28 @@ impl EditorLanguage {
     /// The syntax colours of `text` by byte range, for code shown without an editor.
     pub fn highlights(self, text: &str, cx: &mut App) -> Vec<(Range<usize>, HighlightStyle)> {
         view::init(cx);
-        let theme = &*cx.theme().highlight_theme;
+        let theme = cx.theme().highlight_theme.clone();
         if self == Self::Redis {
-            return highlight::redis_styles(text, theme);
+            return highlight::redis_styles(text, &*theme);
         }
-        let mut highlighter = SyntaxHighlighter::new(self.highlighter().name());
-        highlighter.update(None, &Rope::from(text), None);
-        highlighter.styles(&(0..text.len()), theme)
+        let name = self.highlighter().name();
+        let highlighter = cx
+            .default_global::<Highlighters>()
+            .0
+            .entry(name)
+            .or_insert_with(|| SyntaxHighlighter::new(name));
+        let rope = Rope::from(text);
+        // The old tree takes the change as one edit over the whole text.
+        let edit = InputEdit {
+            start_byte: 0,
+            old_end_byte: highlighter.text().len(),
+            new_end_byte: rope.len(),
+            start_position: Point::new(0, 0),
+            old_end_position: end_point(highlighter.text()),
+            new_end_position: end_point(&rope),
+        };
+        highlighter.update(Some(edit), &rope, None);
+        highlighter.styles(&(0..text.len()), &*theme)
     }
 
     /// The web's name of the language.

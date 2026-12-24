@@ -16,8 +16,8 @@ use kira_wire::bridge::{
 use kira_wire::model::{self, MaskRule, MaskRuleFields};
 
 use super::DataView;
-use super::menu::on_view;
 use crate::find;
+use crate::view::on_view;
 use crate::view::say;
 
 /// Rules fold by column name over every table, the strictest winning.

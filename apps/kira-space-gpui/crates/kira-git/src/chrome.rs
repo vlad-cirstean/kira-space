@@ -1,17 +1,12 @@
-//! What frames the commit list: head, toolbar, and the panels shown instead of a graph.
+//! What frames the commit list: head, and the panels shown instead of a graph.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
+use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, div, px};
 use kira_core::text::t;
-use kira_git_state::graph_view::Loading;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, git};
-use kira_ui::picker::picker_popover;
+use kira_i18n::messages::catalog::git;
 use kira_ui::{
-    controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state},
+    controls::{BadgeVariant, badge, empty_state},
     icon::icon,
     mark::{mark, text},
     tokens::{colours, lengths},
@@ -20,32 +15,7 @@ use kira_wire::gitclient::GitStatus;
 use kira_wire::gitrpc::RepoOpenResult;
 
 use crate::refs_popover::track_text;
-use crate::view::{RepoGraphView, press};
-
-/// The remote names of `refs` and the one a fetch without a name goes to: the current branch's
-/// upstream, else `origin`, else the first.
-fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
-    let mut names: Vec<&str> = refs
-        .remote_branches
-        .iter()
-        .filter_map(|row| row.short_name.split_once('/').map(|(name, _)| name))
-        .collect();
-    names.sort_by(|a, b| kira_i18n::collate::natural_cmp(a, b));
-    names.dedup();
-    let upstream = refs
-        .branches
-        .iter()
-        .find(|row| row.is_head)
-        .and_then(|row| row.upstream.as_deref());
-    names
-        .iter()
-        .find(|name| {
-            upstream.is_some_and(|u| u.strip_prefix(*name).is_some_and(|r| r.starts_with('/')))
-        })
-        .or_else(|| names.iter().find(|name| **name == "origin"))
-        .or_else(|| names.first())
-        .map(|name| (*name).to_owned())
-}
+use crate::view::RepoGraphView;
 
 fn blocked_copy(status: &GitStatus, cx: &gpui::App) -> (String, String) {
     match status.kind.as_str() {
@@ -198,138 +168,4 @@ impl RepoGraphView {
                 .into_any_element(),
         )
     }
-
-    pub(crate) fn toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let session = self.session.read(cx);
-        let loading = session.graph.read(cx).loading();
-        let remote = default_remote(session.refs.read(cx).listed());
-        let ops = session.ops.read(cx);
-        let (busy, remote_op) = (ops.busy(), ops.active_remote_op());
-        let collapsed = self.view.collapse_branches;
-        let search_open = self.view.search_open;
-        let stopped = ops.auto_fetch().is_some();
-        let auto_remote = remote.clone();
-        let head = match session.refs.read(cx).head() {
-            None => "\u{2026}".to_owned(),
-            Some(head) if head.kind == "branch" => head.name.clone(),
-            Some(head) if head.kind == "unborn" => {
-                let params = [("name", Arg::from(head.name.as_str()))];
-                t(cx, git::PICKER_UNBORN_LABEL, &params)
-            }
-            Some(head) => head.sha.chars().take(7).collect(),
-        };
-
-        let popover = self.refs_popover.clone();
-        let this = cx.entity().downgrade();
-        let branches = picker_popover("branch-trigger", head, move |_, _, _| {
-            popover.clone().into_any_element()
-        })
-        .width(384.0)
-        .open(self.refs_open)
-        .on_open_change(move |open, window, cx| {
-            this.update(cx, |this, cx| this.set_refs_open(open, window, cx))
-                .ok();
-        });
-
-        let mut bar = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .h(px(lengths::BAR_H))
-            .flex_none()
-            .child(branches)
-            .child(
-                action_button("refresh-button")
-                    .size(ButtonSize::IconSm)
-                    .icon("refresh")
-                    .name(t(cx, common::ACTION_REFRESH_LABEL, &[]))
-                    .pending(loading == Loading::Refreshing)
-                    .disabled(loading == Loading::LoadingMore || loading == Loading::Streaming)
-                    .on_press(press(cx, |this, _, cx| this.refresh(cx))),
-            );
-        if let Some(remote) = remote {
-            bar = bar.child(
-                action_button("fetch-button")
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .icon("cloud-download")
-                    .label(t(cx, git::TOOLBAR_FETCH_LABEL, &[]))
-                    .disabled(busy)
-                    .on_press(press(cx, move |this, _, cx| {
-                        let ops = this.session.read(cx).ops.clone();
-                        // The outcome is read off the store: a failure reaches the banner.
-                        drop(ops.update(cx, |ops, cx| ops.run_fetch(remote.clone(), cx)));
-                    })),
-            );
-        }
-        bar = bar.child(separator());
-        if stopped {
-            let remote = auto_remote.filter(|_| !busy);
-            bar = bar.child(
-                action_button("autofetch-stopped")
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .icon("warning")
-                    .label(t(cx, git::TOOLBAR_AUTO_FETCH_STOPPED_LABEL, &[]))
-                    .on_press(press(cx, move |this, _, cx| {
-                        if let Some(remote) = remote.clone() {
-                            let ops = this.session.read(cx).ops.clone();
-                            drop(ops.update(cx, |ops, cx| ops.run_fetch(remote, cx)));
-                        }
-                    })),
-            );
-        }
-        bar = bar.child(div().flex_1()).child(separator()).child(
-            action_button("graph-collapse-toggle")
-                .size(ButtonSize::IconSm)
-                .icon("list-tree")
-                .name(t(cx, git::TOOLBAR_COLLAPSE_BRANCHES_TOOLTIP, &[]))
-                .pressed(collapsed)
-                .on_press(press(cx, |this, _, cx| this.toggle_collapse(cx))),
-        );
-        bar = bar.child(
-            action_button("search-toggle-button")
-                .size(ButtonSize::IconSm)
-                .icon("search")
-                .name(t(cx, common::ACTION_SEARCH_LABEL, &[]))
-                .pressed(search_open)
-                .on_press(press(cx, |this, window, cx| {
-                    let open = !this.view.search_open;
-                    this.set_search_open(open, window, cx);
-                })),
-        );
-        bar = bar.child(
-            action_button("repo-settings-button")
-                .size(ButtonSize::IconSm)
-                .icon("settings-gear")
-                .name(t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]))
-                .on_press(press(cx, |this, window, cx| this.open_settings(window, cx))),
-        );
-        if remote_op.is_some() {
-            bar = bar.child(mark(
-                "remote-progress",
-                div().flex().items_center().child(
-                    action_button("remote-cancel")
-                        .size(ButtonSize::IconSm)
-                        .icon("debug-stop")
-                        .name(t(cx, common::ACTION_CANCEL_LABEL, &[]))
-                        .on_press(press(cx, |this, _, cx| {
-                            let ops = this.session.read(cx).ops.clone();
-                            ops.update(cx, |ops, cx| ops.cancel_remote(cx)).detach();
-                        })),
-                ),
-            ));
-        }
-        let bar = bar.id("git-toolbar").role(Role::Toolbar);
-        mark("git-toolbar", bar).into_any_element()
-    }
-}
-
-/// The 1x14 gap between toolbar groups.
-fn separator() -> impl IntoElement {
-    mark(
-        "toolbar-separator",
-        div().flex_none().w(px(1.0)).h(px(14.0)),
-    )
 }

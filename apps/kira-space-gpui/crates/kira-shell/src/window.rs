@@ -2,9 +2,9 @@
 //! the window actions.
 
 use gpui::{
-    App, Context, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Window, div, px,
+    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
@@ -15,9 +15,10 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::windows::WindowRole;
 use kira_core::work::keep_awake::KeepAwake;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
@@ -26,6 +27,7 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
 
+use crate::host_indicator::HostIndicator;
 use crate::settings_dialog;
 
 /// The modules in switcher order, each with its name and codicon.
@@ -49,6 +51,8 @@ pub(crate) struct TitleBar {
     /// The bar is held; the next move drags the window.
     pressed: bool,
     title_scroll: ScrollHandle,
+    hosts: Entity<HostIndicator>,
+    win: SliceWindow,
     _subscriptions: Vec<Subscription>,
     _commands: [Registration; 3],
 }
@@ -89,12 +93,14 @@ impl TitleBar {
             },
         ];
         let mut bar = Self {
+            win: win.clone(),
             key: win.key.clone(),
             mode,
             layout,
             awake_watch: None,
             pressed: false,
             title_scroll: ScrollHandle::new(),
+            hosts: cx.new(|cx| HostIndicator::new(win.key.clone(), cx)),
             _subscriptions: subscriptions,
             _commands: commands,
         };
@@ -216,6 +222,7 @@ impl TitleBar {
                 .items_center()
                 .gap(px(lengths::S_1))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(self.hosts.clone())
                 .child(toggle_project)
                 .child(toggle_operations)
                 .child(settings)
@@ -272,6 +279,22 @@ impl Render for TitleBar {
                 .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))),
         )
         .scroll(&self.title_scroll);
+        if self.win.role(cx) == WindowRole::OpenedFiles {
+            return mark(
+                "titlebar",
+                div()
+                    .flex()
+                    .items_center()
+                    .size_full()
+                    .pl(px(lengths::TITLEBAR_INSET_LEFT))
+                    .bg(colours::BG_CHROME.hsla())
+                    .child(mark(
+                        "opened-files-title",
+                        div().child(text(t(cx, space::OPENED_FILES_WINDOW_TITLE, &[]))),
+                    )),
+            )
+            .into_any_element();
+        }
         // The switcher sits on the bar's own centre, whatever stands left and right of it.
         let switcher = div()
             .absolute()
@@ -320,5 +343,6 @@ impl Render for TitleBar {
                 .child(switcher)
                 .child(div().ml_auto().child(self.actions(cx))),
         )
+        .into_any_element()
     }
 }

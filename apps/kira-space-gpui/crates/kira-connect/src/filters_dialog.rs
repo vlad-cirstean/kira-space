@@ -322,7 +322,7 @@ impl FiltersDialog {
                 );
             list = list.child(
                 mark(format!("filter-kind-row-{kind}"), row)
-                    .data("state", if on { "on" } else { "off" }),
+                    .data("check", if on { "on" } else { "off" }),
             );
         }
         vec![heading, mark("filter-kind-list", list).into_any_element()]
@@ -428,7 +428,7 @@ impl FiltersDialog {
             });
         mark("filter-object-row", line)
             .data("path", row.path.clone())
-            .data("state", state.name())
+            .data("check", state.name())
             .into_any_element()
     }
 

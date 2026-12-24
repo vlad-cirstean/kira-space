@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-settings.spec.ts",
+      "old": "40408dacdf0ff4315c5b51501d5633c45df71c2c",
+      "new": "63e4de1948ab949b29629f3e2e6d54647df59eda",
+      "reason": "specs answer the agent context read the page makes before the settings tab is picked"
+    }
+  ]
+}

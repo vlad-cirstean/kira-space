@@ -1,5 +1,3 @@
-//go:build server
-
 package wirerecord
 
 import (
@@ -78,9 +76,24 @@ var (
 	httpDate = regexp.MustCompile(`(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} GMT`)
 )
 
+// secretValues names the methods that carry a secret in a field called "value".
+var secretValues = map[string]bool{
+	"AgentSettingsService.SetSecret":    true,
+	"ApiConfigService.SetSecret":        true,
+	"ConnectionConfigService.SetSecret": true,
+	"ConnectionsService.Reveal":         true,
+	"KeptVarsService.Reveal":            true,
+	"KeptVarsService.RevealStaged":      true,
+	"KeptVarsService.Value":             true,
+	"VariablesService.Reveal":           true,
+	"VariablesService.RevealHistory":    true,
+}
+
 type cleaner struct {
 	root, repo string
 	digests    map[string]int
+	// secretValue masks every "value" string of the message being cleaned.
+	secretValue bool
 }
 
 func (c *cleaner) str(s string) string {
@@ -164,7 +177,7 @@ func (c *cleaner) clean(name string, v any, masked bool) any {
 	case map[string]any:
 		out := make(map[string]any, len(x))
 		for _, k := range slices.Sorted(maps.Keys(x)) {
-			secret := secretKey.MatchString(k) && textual(x[k], false) || envKey.MatchString(k) && collection(x[k])
+			secret := (secretKey.MatchString(k) || c.secretValue && k == "value") && textual(x[k], false) || envKey.MatchString(k) && collection(x[k])
 			out[c.str(k)] = c.clean(k, x[k], masked || secret)
 		}
 		return out
@@ -228,14 +241,19 @@ type collector struct {
 	best map[key]candidate
 }
 
-func (col *collector) offer(k key, ok bool, root string, raw []byte) {
+// offer takes one value of k. A sample is written by hand, so it describes no machine.
+func (col *collector) offer(k key, ok, sample bool, root string, raw []byte) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var v any
 	if err := dec.Decode(&v); err != nil {
 		col.t.Fatalf("%s %s: %v", k.name, k.dir, err)
 	}
-	c := &cleaner{root: root, repo: col.repo, digests: map[string]int{}}
+	c := &cleaner{root: root, repo: col.repo, digests: map[string]int{}, secretValue: secretValues[k.name]}
+	// An argument list is the method's arity, so nothing is dropped from it.
+	if k.dir != dirArgs && !sample {
+		v = scrubDocker(k.name, v)
+	}
 	// The argument list itself is never cut: its length is the method's arity.
 	if list, isList := v.([]any); isList && k.dir == dirArgs && k.file != hostFile {
 		for i := range list {
@@ -293,7 +311,7 @@ func (col *collector) read(raw string) {
 			default:
 				k = key{streamsFile, r.N, r.K}
 			}
-			col.offer(k, r.OK, r.Root, r.V)
+			col.offer(k, r.OK, false, r.Root, r.V)
 		}
 		if err := sc.Err(); err != nil {
 			col.t.Fatal(err)
@@ -368,7 +386,7 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		if err != nil {
 			t.Fatalf("sample %s %s: %v", k.name, k.dir, err)
 		}
-		col.offer(k, true, "", b)
+		col.offer(k, true, true, "", b)
 	}
 
 	dir := filepath.Join(root, recordedDir)
@@ -401,6 +419,19 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		written++
 	}
 
+	encoded := map[string][]byte{}
+	for name, f := range files {
+		var buf bytes.Buffer
+		enc := json.NewEncoder(&buf)
+		enc.SetEscapeHTML(false)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(f); err != nil {
+			t.Fatal(err)
+		}
+		checkNoLocalNames(t, name, buf.String())
+		encoded[name] = buf.Bytes()
+	}
+
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -416,17 +447,9 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		}
 	}
 	var paths []string
-	for name, f := range files {
-		var buf bytes.Buffer
-		enc := json.NewEncoder(&buf)
-		enc.SetEscapeHTML(false)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(f); err != nil {
-			t.Fatal(err)
-		}
-		checkNoLocalNames(t, name, buf.String())
+	for name, b := range encoded {
 		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+		if err := os.WriteFile(path, b, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		paths = append(paths, path)

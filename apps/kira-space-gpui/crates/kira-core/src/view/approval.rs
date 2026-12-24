@@ -41,5 +41,7 @@ pub fn boxed(testid: impl Into<SharedString>, body: gpui::Div) -> AnyElement {
         .border_1()
         .border_color(colours::BORDER.hsla())
         .rounded(px(lengths::S_1));
-    mark(testid, body).into_any_element()
+    mark(testid, body)
+        .data("approval-box", "")
+        .into_any_element()
 }

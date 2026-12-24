@@ -139,6 +139,7 @@ test('contract: the exec pane lists docker and gh next to curl and kubectl', asy
   await expect(page.locator(t('settings-exec-tool-status-docker'))).toContainText('Installed');
   await expect(page.locator(t('settings-exec-tool-status-gh'))).toContainText('Installed');
   await expect(page.locator(t('settings-exec-tool-status-curl'))).toContainText('Built in');
+  await page.locator(t('settings-exec-tool-status-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toBeVisible();
 });
 

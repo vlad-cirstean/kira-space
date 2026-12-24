@@ -1,10 +1,9 @@
 //! Search over a loaded page, one chunk of rows at a time so a large page never stalls a frame.
 
 use std::collections::HashSet;
+use std::ops::Range;
 
 use regex::{Regex, RegexBuilder};
-
-use crate::page::TabularPage;
 
 const CHUNK_ROWS: usize = 2000;
 /// Frame cost follows cells, not rows.
@@ -76,10 +75,14 @@ impl Scan {
 
     /// Scans the next chunk. `shown` gives the text a cell displays, so a masked value is
     /// searched as its mask.
-    pub fn step(&mut self, page: &TabularPage, shown: impl Fn(usize, usize) -> Option<String>) {
-        let columns = page.columns.len();
+    pub fn step(
+        &mut self,
+        rows: usize,
+        columns: usize,
+        shown: impl Fn(usize, usize) -> Option<String>,
+    ) {
         let chunk = CELL_BUDGET.div_ceil(columns.max(1)).clamp(1, CHUNK_ROWS);
-        let end = page.row_count.min(self.next + chunk);
+        let end = rows.min(self.next + chunk);
         for row in self.next..end {
             let mut hit = false;
             for column in 0..columns {
@@ -105,7 +108,13 @@ impl Scan {
             }
         }
         self.next = end;
-        self.done = end >= page.row_count;
+        self.done = end >= rows;
+    }
+
+    /// The byte ranges of `text` the query matches.
+    pub fn ranges<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
+        let found = self.pattern.find_iter(text).filter(|m| !m.is_empty());
+        found.map(|m| m.range())
     }
 
     pub fn has(&self, row: usize, column: usize) -> bool {

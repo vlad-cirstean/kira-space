@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _,
+    AnyElement, App, AppContext as _, Context, Div, Empty, Entity, InteractiveElement as _,
     IntoElement as _, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div, px,
 };
@@ -30,6 +30,16 @@ const SEARCH_DEBOUNCE: Duration = Duration::from_millis(150);
 pub trait TreePanel: PanelSearch {
     /// Alt+Up, Alt+Down and a drag of one row onto another call [`TreePanel::reorder`].
     const REORDERS: bool = false;
+    /// Rows reorder by drag alone, not by Alt+Up and Alt+Down.
+    const DRAG_ONLY: bool = false;
+    /// Most ancestors of the top row pinned over the list, each drawn by
+    /// [`TreePanel::sticky_row`]; 0 pins none.
+    const STICKY: usize = 0;
+
+    /// The height of one row; the settings' density unless a tree draws taller ones.
+    fn row_height(&self, cx: &App) -> Pixels {
+        row_height(cx)
+    }
 
     fn list(&self) -> &ListHandle;
     fn key_at(&self, index: usize) -> Option<SharedString>;
@@ -47,6 +57,14 @@ pub trait TreePanel: PanelSearch {
     /// A tree chord, while no text input holds the focus.
     fn chord(&mut self, chord: &Shortcut, window: &mut Window, cx: &mut Context<Self>);
     fn reorder(&mut self, _from: usize, _to: usize, _cx: &mut Context<Self>) {}
+    fn sticky_row(
+        &mut self,
+        _index: usize,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> AnyElement {
+        Empty.into_any_element()
+    }
 }
 
 /// Runs `f` on the panel with the key of row `index`.
@@ -84,7 +102,7 @@ pub fn tree_scope<V: TreePanel>(
     panel: &V,
     cx: &mut Context<V>,
 ) -> Div {
-    let height = row_height(cx);
+    let height = panel.row_height(cx);
     let weak = cx.weak_entity();
     let (select, open, toggle, menu) = (weak.clone(), weak.clone(), weak.clone(), weak.clone());
     let mut list = virtual_list(testid, Rc::new(rows), height, row)
@@ -105,10 +123,20 @@ pub fn tree_scope<V: TreePanel>(
                 v.row_menu(key, at, window, cx)
             });
         });
-    if V::REORDERS {
-        list = list.on_reorder(move |from, to, _, cx| {
-            weak.update(cx, |v, cx| v.reorder(from, to, cx)).ok();
+    if V::STICKY > 0 {
+        let pinned = weak.clone();
+        list = list.sticky(V::STICKY, move |index, window, cx| {
+            pinned
+                .update(cx, |v, cx| v.sticky_row(index, window, cx))
+                .unwrap_or_else(|_| Empty.into_any_element())
         });
+    }
+    if V::REORDERS {
+        list = list
+            .drag_only(V::DRAG_ONLY)
+            .on_reorder(move |from, to, _, cx| {
+                weak.update(cx, |v, cx| v.reorder(from, to, cx)).ok();
+            });
     }
     div()
         .key_context(Scope::Tree.key_context().unwrap_or_default())

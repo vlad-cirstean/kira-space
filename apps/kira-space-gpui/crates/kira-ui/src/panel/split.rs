@@ -27,6 +27,8 @@ pub struct SplitPane {
     pub visible: bool,
     /// Accessible name of the divider that resizes this pane.
     pub divider_label: Option<SharedString>,
+    /// Test id of that divider, in place of the group's numbered one.
+    pub divider_testid: Option<SharedString>,
 }
 
 /// What an arrow key moves a focused divider by.
@@ -42,12 +44,19 @@ impl SplitPane {
             fixed: false,
             visible: true,
             divider_label: None,
+            divider_testid: None,
         }
     }
 
     #[must_use]
     pub fn divider_label(mut self, label: impl Into<SharedString>) -> Self {
         self.divider_label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn divider_testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.divider_testid = Some(testid.into());
         self
     }
 
@@ -137,11 +146,17 @@ impl SplitPanes {
     }
 }
 
+/// Hands the host the pane sizes, hairlines left out, after a resize.
+type Report = Rc<dyn Fn(&Entity<ResizableState>, &mut Window, &mut App)>;
+
 /// A divider after the pane at `index`, resizing that one or the next (`target`).
 struct Divider {
     index: usize,
     target: usize,
     label: Option<SharedString>,
+    testid: Option<SharedString>,
+    /// The sized pane's smallest and largest size, and the one asked for.
+    range: (f32, Option<f32>, f32),
 }
 
 /// The keyboard's hold on a divider, over the hairline. The pointer drag is the library's.
@@ -150,6 +165,7 @@ fn divider(
     at: Divider,
     axis: Axis,
     state: &Entity<ResizableState>,
+    report: Option<Report>,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement + use<> {
@@ -157,8 +173,12 @@ fn divider(
         index,
         target,
         label,
+        testid: own,
+        range: (min, max, asked),
     } = at;
-    let id = SharedString::from(format!("{testid}-handle-{index}"));
+    let size = state.read(cx).sizes().get(target).copied();
+    let now = size.map_or(asked, f32::from).round().to_string();
+    let id = own.unwrap_or_else(|| SharedString::from(format!("{testid}-handle-{index}")));
     let focus = window
         .use_keyed_state(ElementId::Name(id.clone()), cx, |_, cx| {
             cx.focus_handle().tab_stop(true)
@@ -200,13 +220,16 @@ fn divider(
                     state.resize_panel(target, size, window, cx);
                 }
             });
+            if let Some(report) = &report {
+                report(&state, window, cx);
+            }
         })
         .when(focus.is_focused(window), |el| el.bg(colours::FOCUS.hsla()));
     let el = match axis {
         Axis::Horizontal => el.top_0().bottom_0().right_0().w(px(1.0)),
         Axis::Vertical => el.left_0().right_0().bottom_0().h(px(1.0)),
     };
-    mark(id, el)
+    let mut marked = mark(id, el)
         .focus(&focus)
         .widget(Widget {
             role: Some(Role::Splitter),
@@ -214,6 +237,12 @@ fn divider(
             ..Widget::default()
         })
         .data("slot", "resizable-handle")
+        .data("valuenow", now)
+        .data("valuemin", min.round().to_string());
+    if let Some(max) = max {
+        marked = marked.data("valuemax", max.round().to_string());
+    }
+    marked
 }
 
 impl RenderOnce for SplitPanes {
@@ -268,6 +297,21 @@ impl RenderOnce for SplitPanes {
                 });
             }
         }
+        let report = self.on_resize.map(|on_resize| {
+            let lines = lines.clone();
+            Rc::new(
+                move |state: &Entity<ResizableState>, window: &mut Window, cx: &mut App| {
+                    let sizes: Vec<f32> = state
+                        .read(cx)
+                        .sizes()
+                        .iter()
+                        .zip(&lines)
+                        .map(|(size, line)| (f32::from(*size) - line).max(0.0))
+                        .collect();
+                    on_resize(&sizes, window, cx);
+                },
+            ) as Report
+        });
         // Each divider resizes the sized pane beside it, the one before it first.
         let dividers: Vec<Option<Divider>> = (0..self.panes.len())
             .map(|at| {
@@ -283,13 +327,28 @@ impl RenderOnce for SplitPanes {
                         index: at,
                         target,
                         label: self.panes[target].divider_label.clone(),
+                        testid: self.panes[target].divider_testid.clone(),
+                        range: (
+                            self.panes[target].min,
+                            self.panes[target].max,
+                            self.panes[target].size.unwrap_or_default(),
+                        ),
                     })
             })
             .collect();
         for ((index, pane), divider_at) in self.panes.into_iter().enumerate().zip(dividers) {
             let line = lines[index];
-            let divider =
-                divider_at.map(|at| divider(&self.testid, at, self.axis, &state, window, cx));
+            let divider = divider_at.map(|at| {
+                divider(
+                    &self.testid,
+                    at,
+                    self.axis,
+                    &state,
+                    report.clone(),
+                    window,
+                    cx,
+                )
+            });
             let max = pane.max.map_or(Pixels::MAX, |max| px(max + line));
             let mut panel = resizable_panel()
                 .size_range(px(pane.min + line)..max)
@@ -322,17 +381,8 @@ impl RenderOnce for SplitPanes {
                 .children(divider);
             group = group.child(panel.child(slot));
         }
-        if let Some(on_resize) = self.on_resize {
-            group = group.on_resize(move |state, window, cx| {
-                let sizes: Vec<f32> = state
-                    .read(cx)
-                    .sizes()
-                    .iter()
-                    .zip(&lines)
-                    .map(|(size, line)| (f32::from(*size) - line).max(0.0))
-                    .collect();
-                on_resize(&sizes, window, cx);
-            });
+        if let Some(report) = report {
+            group = group.on_resize(move |state, window, cx| report(state, window, cx));
         }
         let name = if self.axis == Axis::Horizontal {
             "horizontal"

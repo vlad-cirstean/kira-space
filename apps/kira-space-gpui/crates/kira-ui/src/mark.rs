@@ -128,6 +128,12 @@ impl<E> Mark<E> {
         self.data(name, if on { "true" } else { "false" })
     }
 
+    /// Data text, which the web draws in `.font-data`.
+    #[must_use]
+    pub fn font_data(self) -> Self {
+        self.data("class", "font-data")
+    }
+
     /// A heading of `level` (1 to 6): `getByRole('heading', { level })`.
     #[must_use]
     pub fn heading(mut self, level: usize) -> Self {

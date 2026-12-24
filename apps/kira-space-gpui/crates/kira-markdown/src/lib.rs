@@ -5,10 +5,16 @@ mod diagram;
 mod render;
 mod sanitize;
 mod source;
+mod stated;
 mod view;
 
 pub use diagram::{Diagram, DiagramReady};
 pub use view::{Markdown, MarkdownEvent};
+
+/// `text` with each line end of its running text made a break, as notes and briefs read.
+pub fn hard_breaks(text: &str) -> String {
+    source::hard_breaks(text)
+}
 
 /// What a document is, which decides how its fences and links draw.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

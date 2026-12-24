@@ -1,5 +1,4 @@
-//! What an exec card says beside its command: the typed fields and their notes, an outside
-//! command's notes, and the response filter. Approve must not sit beside less than this.
+//! The exec card's payload, its outside notes and its response filter.
 
 use gpui::{
     AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
@@ -8,6 +7,7 @@ use kira_core::approvals::Tone;
 use kira_core::text::t;
 use kira_core::view::approval::{boxed, detail_row, tone_colour};
 use kira_i18n::messages::catalog::studio;
+use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use serde::Deserialize;
@@ -15,24 +15,28 @@ use serde::Deserialize;
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub(super) struct Token {
-    text: String,
-    join: bool,
+    pub(super) text: String,
+    pub(super) join: bool,
+    pub(super) wrap: bool,
+    pub(super) kind: String,
 }
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub(super) struct Value {
-    parts: Vec<Token>,
-    note: String,
-    tone: String,
+    pub(super) parts: Vec<Token>,
+    pub(super) note: String,
+    pub(super) tone: String,
 }
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub(super) struct Field {
-    field: String,
-    label: String,
-    values: Vec<Value>,
+    pub(super) field: String,
+    pub(super) label: String,
+    pub(super) group: String,
+    pub(super) shape: String,
+    pub(super) values: Vec<Value>,
 }
 
 /// The command as the backend parsed it.
@@ -40,6 +44,7 @@ pub(super) struct Field {
 #[serde(default)]
 pub(super) struct View {
     pub(super) fields: Vec<Field>,
+    pub(super) tokens: Vec<Token>,
     pub(super) raw: String,
 }
 
@@ -50,6 +55,8 @@ pub(super) struct Note {
     pub(super) flag: String,
     pub(super) text: String,
     pub(super) tone: String,
+    /// The flag as written, to mark its raw line.
+    pub(super) arg: String,
 }
 
 /// The jq filter and the kept names the call carries.
@@ -60,7 +67,8 @@ pub(super) struct Filter {
     pub(super) keeps: Option<Vec<String>>,
 }
 
-fn tone(name: &str) -> (Tone, u8) {
+/// The tone a payload names, and how bad it is.
+pub(super) fn tone(name: &str) -> (Tone, u8) {
     match name {
         "ok" => (Tone::Ok, 1),
         "warn" => (Tone::Warn, 2),
@@ -69,24 +77,13 @@ fn tone(name: &str) -> (Tone, u8) {
     }
 }
 
-fn name_of(tone: Tone) -> &'static str {
+pub(super) fn glyph(tone: Tone) -> &'static str {
     match tone {
-        Tone::Ok => "ok",
-        Tone::Warn | Tone::Caution => "warn",
+        Tone::Ok => "pass",
+        Tone::Warn | Tone::Caution => "warning",
         Tone::Error => "error",
-        Tone::Neutral => "neutral",
+        Tone::Neutral => "info",
     }
-}
-
-fn words(parts: &[Token]) -> String {
-    let mut out = String::new();
-    for (at, token) in parts.iter().enumerate() {
-        if at > 0 && !token.join {
-            out.push(' ');
-        }
-        out.push_str(&token.text);
-    }
-    out
 }
 
 fn toned(value: &str, note_tone: &str) -> gpui::Div {
@@ -97,57 +94,23 @@ fn toned(value: &str, note_tone: &str) -> gpui::Div {
     }
 }
 
-fn field(prefix: &str, field: &Field) -> AnyElement {
-    let worst = field
-        .values
-        .iter()
-        .map(|value| tone(&value.tone))
-        .max_by_key(|(_, rank)| *rank)
-        .map_or(Tone::Neutral, |(tone, _)| tone);
-    let lines = field.values.iter().map(|value| {
-        let mut line = div().flex().flex_wrap().gap(px(lengths::S_4));
-        if !value.parts.is_empty() {
-            let shown = div().min_w_0().font_family("JetBrains Mono");
-            line = line.child(shown.child(text(words(&value.parts))));
-        }
-        if !value.note.is_empty() {
-            let note = mark(
-                format!("{prefix}-field-note"),
-                toned(&value.note, &value.tone),
-            );
-            line = line.child(note.data("tone", name_of(tone(&value.tone).0)));
-        }
-        line
-    });
-    let row = detail_row(field.label.clone(), div().flex().flex_col().children(lines));
-    mark(format!("{prefix}-field-{}", field.field), row)
-        .data("field", field.field.clone())
-        .data("tone", name_of(worst))
-        .into_any_element()
-}
-
-pub(super) fn fields(prefix: &str, fields: &[Field]) -> Option<AnyElement> {
-    (!fields.is_empty()).then(|| {
-        let rows = fields.iter().map(|one| field(prefix, one));
-        let column = div().flex().flex_col().gap(px(lengths::S_1)).children(rows);
-        mark(format!("{prefix}-fields"), column).into_any_element()
-    })
-}
-
 /// The consequence notes of an outside command.
-pub(super) fn notes(notes: &[Note], cx: &App) -> Option<AnyElement> {
+pub(super) fn notes(notes: &[&Note], cx: &App) -> Option<AnyElement> {
     (!notes.is_empty()).then(|| {
         let lines = notes.iter().map(|note| {
-            div()
+            let line = div()
                 .flex()
                 .gap(px(lengths::S_2))
+                .child(icon(glyph(tone(&note.tone).0)).size(lengths::T_MD))
                 .child(
                     div()
                         .flex_none()
                         .font_family("JetBrains Mono")
+                        .text_color(colours::SYNTAX_NAME.hsla())
                         .child(text(note.flag.clone())),
                 )
-                .child(toned(&note.text, &note.tone))
+                .child(toned(&note.text, &note.tone));
+            mark("exec-approval-note", line).role(gpui::Role::Paragraph, note.text.clone())
         });
         let row = detail_row(
             t(cx, studio::DB_MCP_APPROVAL_EXEC_NOTES_LABEL, &[]),
@@ -165,7 +128,7 @@ pub(super) fn filter(prefix: &str, filter: &Filter, cx: &App) -> Option<AnyEleme
     }
     let row = |testid: String, label: SharedString, value: String| {
         let value = div().font_family("JetBrains Mono").child(text(value));
-        mark(testid, detail_row(label.into(), value)).into_any_element()
+        detail_row(label.into(), mark(testid, value)).into_any_element()
     };
     let mut column = div();
     if !keeps.is_empty() {

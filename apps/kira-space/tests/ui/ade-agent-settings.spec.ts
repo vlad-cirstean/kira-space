@@ -17,6 +17,19 @@ const t = (id: string) => `[data-testid="${id}"]`;
 
 const base = contract<Record<string, unknown>>('agent-settings', 'view');
 const view = (over: Record<string, unknown> = {}) => ({ ...base, ...over });
+const context = {
+  folder: 'agent',
+  file: 'context.md',
+  path: '~/.kira-space/config/agent/context.md',
+  exists: false,
+  text: '',
+  hash: '',
+  editable: true,
+  problem: null,
+  lastGood: false,
+  maxBytes: 32768,
+  keepsOnResume: [],
+};
 const unsetSecret = [{ name: 'gh-token', set: false, referenced: true }];
 
 async function openSettings(
@@ -26,6 +39,8 @@ async function openSettings(
 ) {
   const app = await openPlan(relaunch, [
     { channel: IPC.agentSettingsGet, response: view(over) },
+    // The page opens on the context tab, which reads its own file first.
+    { channel: IPC.agentContextGet, response: context },
     ...extra,
   ]);
   await app.window.locator(t('ade-tab-agents')).click();

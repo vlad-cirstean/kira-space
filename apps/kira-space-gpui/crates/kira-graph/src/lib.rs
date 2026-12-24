@@ -2,7 +2,7 @@
 
 mod paint;
 
-pub use paint::{Colors, graph_cell};
+pub use paint::{Colors, graph_cell, working_node};
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_core as _;

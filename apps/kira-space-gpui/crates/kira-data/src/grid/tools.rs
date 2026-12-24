@@ -6,26 +6,27 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
     Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
-use kira_core::view::hue::{band, hue};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::page::Strategy;
-use kira_studio::view_op::{Move, Status};
-use kira_studio::{Connections, path};
+use kira_studio::path;
+use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
-use kira_ui::forms::{SuggestField, ToggleItem, toggle_group};
+use kira_ui::forms::SuggestField;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
-use kira_ui::{icon, mark, text};
+use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
-use super::{DataView, PAGE_SIZES, shown_sort};
+use super::{DataView, shown_sort};
+use crate::filter_history::{self, History, HistoryHost};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::view::{counted, say, say_with};
+use crate::paged::{halt_button, press, refresh_button, tool_button};
+use crate::pager::{self, Paged as _};
+use crate::run_state::run_state;
+use crate::view::{counted, say, say_with, view_head};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
@@ -85,13 +86,7 @@ impl Filters {
         for input in [&self.filter, &self.order_by] {
             list.push(
                 cx.subscribe_in(input, window, move |view, _, event, window, cx| {
-                    let applies = match event {
-                        InputEvent::PressEnter { .. } => true,
-                        // Switching tabs takes the box away; the draft waits there, unapplied.
-                        InputEvent::Blur => view.on_screen(cx),
-                        _ => false,
-                    };
-                    if applies {
+                    if pager::applies(view, event, cx) {
                         view.apply_query(window, cx);
                     }
                 }),
@@ -122,13 +117,6 @@ pub(crate) fn sort_by(terms: Vec<SortTerm>) -> Option<SortSpec> {
 }
 
 impl DataView {
-    pub(super) fn on_screen(&self, cx: &gpui::App) -> bool {
-        self.tabs
-            .read(cx)
-            .tab(&self.tab_id)
-            .is_some_and(|t| t.active)
-    }
-
     fn apply_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = |input: &Entity<InputState>, cx: &gpui::App| {
             let value = input.read(cx).value().trim().to_owned();
@@ -244,52 +232,35 @@ impl DataView {
     }
 
     pub(super) fn head(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let mut head = div().flex().items_center().gap_2().px_2().h(px(28.0));
-        let all = Connections::shared(cx);
-        let record = all.read(cx).record(&self.connection_id);
-        let connection = record.map(|r| r.name.clone());
-        // The connection colour bands the head and tints its icon.
-        let tinted = record.and_then(|r| {
-            let (rest, _) = band(&r.color)?;
-            Some((r.color.clone(), hue(&r.color)?, rest))
-        });
-        if let Some((name, colour, rest)) = &tinted {
-            let glyph = div()
-                .flex_none()
-                .text_color(colour.hsla())
-                .child(icon("table"));
-            head = head
-                .bg(rest.hsla())
-                .child(mark(format!("hue-icon-{name}"), glyph));
-        }
-        let parts: Vec<String> = connection
-            .into_iter()
-            .chain(path::parents(&self.path))
-            .collect();
-        if !parts.is_empty() {
-            head = head.child(text(format!("{} / ", parts.join(" / "))));
-        }
+        let mut head = Vec::new();
         let target = path::tail(&self.path);
         if let Some((kind, name)) = target {
-            head = head
-                .child(mark("grid-target", div().child(text(name.to_owned()))))
-                .child(badge("grid-kind-badge").label(kind.to_owned()));
+            head.push(mark("grid-target", div().child(text(name.to_owned()))).into_any_element());
+            head.push(
+                badge("grid-kind-badge")
+                    .label(kind.to_owned())
+                    .into_any_element(),
+            );
         }
         if let Some(rows) = &self.rows {
             let columns = rows.page().columns.len() as i64;
             let columns = counted(studio::GRID_COLUMN_COUNT_STATUS, columns, cx);
-            head = head.child(badge("grid-column-count-badge").label(columns));
+            head.push(
+                badge("grid-column-count-badge")
+                    .label(columns)
+                    .into_any_element(),
+            );
             let writable = self.writable(cx) && rows.has_primary_key();
             let label = if writable {
                 say(studio::GRID_WRITABLE_STATUS, cx)
             } else {
                 say(common::STATE_READ_ONLY_STATUS, cx)
             };
-            head = head.child(badge("grid-writable-badge").label(label));
+            head.push(badge("grid-writable-badge").label(label).into_any_element());
         }
         if let Some(count) = &self.state.count {
             let rows = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
-            head = head.child(badge("grid-row-count-badge").label(rows));
+            head.push(badge("grid-row-count-badge").label(rows).into_any_element());
         }
         let keys = self.meta.as_ref().map(|m| m.primary_key.join(", "));
         if let Some(names) = keys.filter(|k| !k.is_empty()) {
@@ -298,31 +269,14 @@ impl DataView {
             let chip = badge("grid-pk-chip")
                 .label(label)
                 .variant(BadgeVariant::Info);
-            head = head.child(chip);
+            head.push(chip.into_any_element());
         }
-        let hue = tinted.map_or_else(String::new, |(name, ..)| name);
-        mark("view-head", head).data("hue", hue).into_any_element()
+        view_head(&self.connection_id, &self.path, "table", head, cx)
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.entity();
-        let button = |id: &'static str, icon: &'static str, label: gpui::SharedString| {
-            action_button(id)
-                .icon(icon)
-                .variant(ButtonVariant::Toolbar)
-                .tooltip(tooltip_card(label))
-        };
-        let press = |f: fn(&mut DataView, &mut Window, &mut Context<DataView>)| {
-            let view = view.clone();
-            move |window: &mut Window, cx: &mut gpui::App| {
-                view.update(cx, |view, cx| f(view, window, cx));
-            }
-        };
         let loading = self.state.status == Status::Loading;
         let has_page = self.rows.is_some();
-        let page = self.page_index;
-        let size = self.page_size;
-        let last = self.state.last(size);
         let columns_tip = match &self.meta {
             Some(meta) => {
                 let total = meta.columns.len();
@@ -335,75 +289,9 @@ impl DataView {
             }
             None => say(studio::COMMON_COLUMNS_LABEL, cx),
         };
-        let strategy =
-            self.rows
-                .as_ref()
-                .map_or("offset", |rows| match rows.page().position.strategy {
-                    Strategy::Keyset => "keyset",
-                    Strategy::Offset => "offset",
-                    Strategy::Cursor => "cursor",
-                    Strategy::OffsetWindow => "offsetWindow",
-                    Strategy::Batch => "batch",
-                });
-        let pager = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .child(
-                button(
-                    "pager-first",
-                    "chevron-left",
-                    say(studio::PAGER_FIRST_PAGE_LABEL, cx),
-                )
-                .disabled(!has_page || page == 0)
-                .on_press(press(|view, window, cx| {
-                    view.go(Some(Move::to(0, view.page_size)), window, cx);
-                })),
-            )
-            .child(
-                button(
-                    "pager-prev",
-                    "arrow-left",
-                    say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
-                )
-                .disabled(!has_page || page == 0)
-                .on_press(press(|view, window, cx| {
-                    let to = view.state.previous(view.page_index, view.page_size);
-                    view.go(to, window, cx);
-                })),
-            )
-            .child(
-                mark(
-                    "pager-page-input",
-                    div().w(px(56.0)).child(Input::new(&self.jump)),
-                )
-                .text_input(self.jump.read(cx).value()),
-            )
-            .child(text(self.of_total(cx)))
-            .child(
-                button(
-                    "pager-next",
-                    "arrow-right",
-                    say(common::ACTION_NEXT_PAGE_LABEL, cx),
-                )
-                .disabled(!self.state.has_more)
-                .on_press(press(|view, window, cx| {
-                    let to = view.state.next(view.page_index, view.page_size);
-                    view.go(to, window, cx);
-                })),
-            )
-            .child(
-                button(
-                    "pager-last",
-                    "chevron-right",
-                    say(studio::PAGER_LAST_PAGE_LABEL, cx),
-                )
-                .disabled(last.is_none())
-                .on_press(press(|view, window, cx| {
-                    let to = view.state.last(view.page_size);
-                    view.go(to, window, cx);
-                })),
-            );
+        let strategy = self.rows.as_ref().map_or("offset", |rows| {
+            pager::strategy_name(rows.page().position.strategy)
+        });
         let mut bar = div()
             .flex()
             .flex_wrap()
@@ -413,37 +301,28 @@ impl DataView {
             .h(px(32.0));
         bar = bar
             .child(
-                button(
-                    "toolbar-refresh",
-                    "refresh",
-                    say(common::ACTION_REFRESH_LABEL, cx),
-                )
-                .tooltip(
-                    tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                        .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-                )
-                .disabled(loading)
-                .on_press(press(|view, _, cx| view.refresh(cx))),
+                refresh_button("toolbar-refresh", loading, cx)
+                    .on_press(press(cx, |view: &mut DataView, _, cx| view.refresh(cx))),
             )
             .child(
-                button(
-                    "toolbar-stop",
-                    "debug-stop",
-                    say(common::ACTION_STOP_LABEL, cx),
-                )
-                .disabled(!loading)
-                .on_press(press(|view, _, cx| view.stop(cx))),
+                halt_button("toolbar-stop", loading, cx)
+                    .on_press(press(cx, |view: &mut DataView, _, cx| view.stop(cx))),
             )
-            .child(separator())
-            .child(mark("pager", pager).data("pagination", strategy))
-            .child(self.page_sizes(size, cx))
+            .child(pager::separator())
+            .child(pager::pager("", self, has_page, strategy, cx))
+            .child(pager::page_sizes(
+                "",
+                self.page_size,
+                Self::set_page_size,
+                cx,
+            ))
             .child(
-                button("toolbar-count", "symbol-number", self.count_tooltip(cx))
+                tool_button("toolbar-count", "symbol-number", self.count_tooltip(cx))
                     .pending(self.counting.is_some())
-                    .on_press(press(|view, _, cx| view.count(cx))),
+                    .on_press(press(cx, |view, _, cx| view.count(cx))),
             )
             .child(
-                button("toolbar-columns", "list-selection", columns_tip.clone())
+                tool_button("toolbar-columns", "list-selection", columns_tip.clone())
                     .tooltip(
                         tooltip_card(columns_tip)
                             .shortcut(chord(ShortcutId::DataFilterColumns, cx)),
@@ -454,12 +333,12 @@ impl DataView {
                             status_dot(Tone::Info, false, None).data("slot", "status-dot")
                         }),
                     ))
-                    .on_press(press(|view, window, cx| {
+                    .on_press(press(cx, |view, window, cx| {
                         view.open_columns(window.mouse_position(), window, cx);
                     })),
             );
         bar = bar.child(
-            button(
+            tool_button(
                 "toolbar-search",
                 "search",
                 say(common::ACTION_SEARCH_LABEL, cx),
@@ -470,7 +349,7 @@ impl DataView {
             )
             .disabled(!has_page)
             .pressed(self.find.open)
-            .on_press(press(find::open)),
+            .on_press(press(cx, find::open)),
         );
         if self.privacy.has_rules() {
             let tooltip = if !self.pending.is_empty() {
@@ -481,26 +360,26 @@ impl DataView {
                 studio::GRID_MASK_PREVIEW_ON_TOOLTIP
             };
             bar = bar.child(
-                button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
+                tool_button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
                     .disabled(!self.pending.is_empty() && !self.privacy.on())
                     .pressed(self.privacy.on())
-                    .on_press(press(|view, _, cx| view.toggle_mask_preview(cx))),
+                    .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
             );
         }
         let writable = self.writable(cx);
         let marked = self.selected_rows(cx);
         bar = bar
             .child(
-                button(
+                tool_button(
                     "toolbar-add-row",
                     "add",
                     say(studio::GRID_ADD_ROW_LABEL, cx),
                 )
                 .disabled(!(writable && has_page) || self.edit.committing)
-                .on_press(press(|view, _, cx| view.add_row(cx))),
+                .on_press(press(cx, |view, _, cx| view.add_row(cx))),
             )
             .child(
-                button(
+                tool_button(
                     "toolbar-delete-row",
                     "trash",
                     self.delete_tooltip(&marked, cx),
@@ -510,7 +389,7 @@ impl DataView {
                         .shortcut(chord(ShortcutId::GridDeleteRows, cx)),
                 )
                 .disabled(!self.can_delete(cx) || marked.is_empty())
-                .on_press(press(|view, _, cx| {
+                .on_press(press(cx, |view, _, cx| {
                     let marked = view.selected_rows(cx);
                     view.delete_rows(&marked, cx);
                 })),
@@ -532,54 +411,50 @@ impl DataView {
                 bar = bar.child(badge("pending-off-page").label(label));
             }
             let committing = self.edit.committing;
+            let stale = self.stale(cx);
+            let can_write = self.connection_writable(cx);
+            let gate = |label, cx: &mut Context<Self>| {
+                if stale {
+                    say(studio::COMMON_CONNECTION_LOST_TOOLTIP, cx)
+                } else if !can_write {
+                    say(studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP, cx)
+                } else {
+                    say(label, cx)
+                }
+            };
+            let preview_tip = gate(studio::GRID_PREVIEW_COMMAND_LABEL, cx);
+            let commit_tip = gate(studio::GRID_COMMIT_PENDING_LABEL, cx);
             bar = bar
                 .child(
-                    button(
-                        "toolbar-preview-command",
-                        "eye",
-                        say(studio::GRID_PREVIEW_COMMAND_LABEL, cx),
-                    )
-                    .disabled(committing)
-                    .on_press(press(|view, window, cx| view.toggle_preview(window, cx))),
+                    tool_button("toolbar-preview-command", "eye", preview_tip)
+                        .disabled(!can_write || committing || stale)
+                        .on_press(press(cx, |view, window, cx| {
+                            view.toggle_preview(window, cx)
+                        })),
                 )
                 .child(
-                    button(
+                    tool_button(
                         "toolbar-discard-changes",
                         "discard",
                         say(studio::GRID_DISCARD_PENDING_LABEL, cx),
                     )
-                    .disabled(committing)
-                    .on_press(press(|view, window, cx| view.discard(window, cx))),
+                    .disabled(committing || (!can_write && !stale))
+                    .on_press(press(cx, |view, window, cx| view.discard(window, cx))),
                 )
                 .child(
-                    button(
-                        "toolbar-commit-changes",
-                        "save",
-                        say(studio::GRID_COMMIT_PENDING_LABEL, cx),
-                    )
-                    .pending(committing)
-                    .disabled(self.stale(cx))
-                    .on_press(press(|view, window, cx| view.commit(window, cx))),
+                    tool_button("toolbar-commit-changes", "save", commit_tip)
+                        .pending(committing)
+                        .disabled(!can_write || committing || stale)
+                        .on_press(press(cx, |view, window, cx| view.commit(window, cx))),
                 );
         }
-        bar = bar.child(self.run_state(cx));
+        bar = bar.child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
         if let Some(preview) = self.preview_panel(cx) {
             wrap = wrap.child(preview);
         }
         wrap.into_any_element()
-    }
-
-    /// The pages the last count gives, after the page number.
-    fn of_total(&self, cx: &mut Context<Self>) -> gpui::SharedString {
-        let total = self.state.last(self.page_size).map(|to| to.page_index + 1);
-        let total = total.map_or_else(|| Arg::from("?"), Arg::from);
-        let args = [("value", Arg::from("")), ("total", total)];
-        say_with(common::OF_TOTAL_LABEL, &args, cx)
-            .trim()
-            .to_owned()
-            .into()
     }
 
     /// A failed refresh keeps the old count; a failed first count has none to keep.
@@ -639,31 +514,6 @@ impl DataView {
         rows.map(|r| self.data_row(r)).collect()
     }
 
-    fn page_sizes(&self, size: i64, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let view = cx.entity();
-        let items = PAGE_SIZES
-            .iter()
-            .map(|&size| ToggleItem {
-                value: size.to_string().into(),
-                label: match size / 1000 {
-                    0 => size.to_string(),
-                    thousands => format!("{thousands}k"),
-                }
-                .into(),
-                icon: None,
-            })
-            .collect();
-        let group = toggle_group("page-size", items, vec![size.to_string().into()]).on_change(
-            move |chosen, window, cx| {
-                // Pressing the current size clears a toggle group; a page always has a size.
-                if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
-                    view.update(cx, |view, cx| view.set_page_size(size, window, cx));
-                }
-            },
-        );
-        mark("page-size-picker", div().child(group))
-    }
-
     pub(super) fn filter_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let label = say(common::ACTION_CLEAR_LABEL, cx);
@@ -696,7 +546,7 @@ impl DataView {
             .child(div().flex_1().child(self.filters.where_box.clone()))
             .child(div().flex_1().child(self.filters.order_box.clone()))
             .child(clear);
-        let popover = self.history_popover(cx);
+        let popover = filter_history::popover(self, cx);
         let toolbar = mark("filter-toolbar", bar);
         div().child(toolbar).children(popover).into_any_element()
     }
@@ -706,13 +556,25 @@ impl DataView {
     }
 }
 
-fn separator() -> impl IntoElement {
-    mark(
-        "toolbar-separator",
-        div()
-            .flex_none()
-            .w(px(1.0))
-            .h(px(14.0))
-            .bg(colours::BORDER.hsla()),
-    )
+impl HistoryHost for DataView {
+    filter_history::history_fields!();
+
+    fn applied(&self) -> (Option<String>, Option<SortSpec>) {
+        (self.filter.clone(), self.sort.clone())
+    }
+
+    fn apply(
+        &mut self,
+        filter: Option<String>,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_query(filter, sort, window, cx);
+        self.revert_query(window, cx);
+    }
+
+    fn history_failed(&mut self, error: String) {
+        self.edit.error = Some(error);
+    }
 }

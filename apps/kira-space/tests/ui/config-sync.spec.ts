@@ -30,6 +30,9 @@ const applied = contract('config-sync', 'ConfigSyncService.Apply');
 
 const withStatus = (over: Partial<Status> = {}): ControlSnapshot[] => [
   { channel: IPC.configSyncStatus, response: { ...status, ...over } },
+  { channel: IPC.configSyncOpenReview, response: null },
+  { channel: IPC.configSyncCloseReview, response: null },
+  { channel: IPC.configSyncDismiss, response: { ...status, ...over, showToast: false } },
 ];
 
 async function openPane(

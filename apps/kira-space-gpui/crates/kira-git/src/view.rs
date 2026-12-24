@@ -20,13 +20,17 @@ use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph::{RowKind, TipRef};
 use kira_git_state::graph_view::{Loading, RevealStart, Revealed};
 use kira_git_state::notice::{self, FailureNotice};
+use kira_git_state::ops::CheckoutMode;
 use kira_git_state::search::SearchQuery;
 use kira_git_state::selection::Selection;
 use kira_git_state::session::{GitSession, GitSessions, Opening};
+use kira_git_state::store::DecorationRef;
 use kira_git_state::view_state::ViewState;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::format;
@@ -45,10 +49,16 @@ use serde_json::json;
 
 use crate::columns;
 use crate::detail_pane::{CommitPane, PaneEvent};
+use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
+use crate::local_pane::LocalPane;
+use crate::name_dialog::NameDialog;
+use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
+use crate::stash_dialog::StashDialog;
+use crate::worktree_dialog::WorktreeDialog;
 
 /// What the keys move from, by identity: a refresh or a collapse moves display rows.
 enum Cursor {
@@ -119,7 +129,20 @@ pub(crate) struct RepoGraphView {
     pub(crate) refs_popover: Entity<RefsPopover>,
     pub(crate) refs_open: bool,
     pane: Entity<CommitPane>,
+    local_pane: Entity<LocalPane>,
+    /// The sha the detail region was last routed for.
+    routed: Option<String>,
+    /// The stash the detail region was last opened for.
+    opened_stash: Option<String>,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
+    stash_dialog: Option<(Entity<StashDialog>, Subscription)>,
+    worktree_dialog: Option<(Entity<WorktreeDialog>, Subscription)>,
+    name_dialog: Option<(Entity<NameDialog>, Subscription)>,
+    ref_menu: RefMenu,
+    layers: HostLayers,
+    slot: LayerSlot,
+    /// Lives while the force-push question is open: it holds the typed branch name.
+    pub(crate) force_dialog: Option<Entity<ForcePushDialog>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -133,6 +156,36 @@ pub(crate) fn press(
 ) -> impl Fn(&mut Window, &mut App) + 'static {
     let handler = cx.listener(move |this, (): &(), window, cx| f(this, window, cx));
     move |window, cx| handler(&(), window, cx)
+}
+
+/// What the button that reads more of a walk says.
+pub(crate) fn load_more_label(busy: bool, remaining: i64, page: i64, cx: &App) -> String {
+    let locale = Clock::locale(cx);
+    let count = |n: i64| format::count(locale, n);
+    let left = count(remaining);
+    if busy {
+        t(
+            cx,
+            git::LOAD_MORE_BUSY_LABEL,
+            &[("remaining", Arg::from(left.as_str()))],
+        )
+    } else if remaining < page {
+        t(
+            cx,
+            git::LOAD_MORE_LAST_LABEL,
+            &[("count", Arg::Count(remaining))],
+        )
+    } else {
+        let step = count(page);
+        t(
+            cx,
+            git::LOAD_MORE_PAGE_LABEL,
+            &[
+                ("pageSize", Arg::from(step.as_str())),
+                ("remaining", Arg::from(left.as_str())),
+            ],
+        )
+    }
 }
 
 impl RepoGraphView {
@@ -201,7 +254,14 @@ impl RepoGraphView {
                 .into_iter()
                 .chain([cx.subscribe_in(&search_box, window, Self::on_search)])
                 .collect::<Vec<_>>();
-            let refs_popover = cx.new(|cx| RefsPopover::new(session.clone(), window, cx));
+            let asks = cx.new(|_| Asks);
+            let ref_menu = RefMenu {
+                session: session.clone(),
+                asks: asks.clone(),
+                code_repo_id: code_repo_id.clone(),
+            };
+            let menu = ref_menu.clone();
+            let refs_popover = cx.new(|cx| RefsPopover::new(menu, window, cx));
             let subscriptions = subscriptions
                 .into_iter()
                 .chain([cx.subscribe_in(
@@ -211,6 +271,8 @@ impl RepoGraphView {
                         this.set_refs_open(false, window, cx)
                     },
                 )])
+                .chain([cx.subscribe_in(&asks, window, Self::on_ask)])
+                .chain([cx.subscribe_in(&asks, window, Self::on_worktree)])
                 .collect::<Vec<_>>();
             let ready = session
                 .read(cx)
@@ -241,9 +303,28 @@ impl RepoGraphView {
                     cx,
                 )
             });
+            let local_pane = cx.new(|cx| {
+                LocalPane::new(
+                    session.clone(),
+                    tabs.clone(),
+                    &code_repo_id,
+                    view.file_list_mode,
+                    window,
+                    cx,
+                )
+            });
+            let (working, stashes) = {
+                let session = session.read(cx);
+                (session.working.clone(), session.stashes.clone())
+            };
             let subscriptions = subscriptions
                 .into_iter()
-                .chain([cx.subscribe(&pane, Self::on_pane)])
+                .chain([
+                    cx.subscribe(&pane, Self::on_pane),
+                    cx.subscribe(&local_pane, Self::on_local_pane),
+                    cx.observe(&working, |_, _, cx| cx.notify()),
+                    cx.observe(&stashes, |this: &mut Self, _, cx| this.on_stash(cx)),
+                ])
                 .collect::<Vec<_>>();
             let mut this = Self {
                 tab_id,
@@ -284,9 +365,19 @@ impl RepoGraphView {
                 search_box,
                 find_key: None,
                 settings_dialog: None,
+                stash_dialog: None,
+                worktree_dialog: None,
+                name_dialog: None,
+                ref_menu,
+                layers: HostLayers::of(window, cx),
+                slot: LayerSlot::default(),
+                force_dialog: None,
                 refs_popover,
                 refs_open: false,
                 pane,
+                local_pane,
+                routed: None,
+                opened_stash: None,
                 _subscriptions: subscriptions,
             };
             this.init(cx);
@@ -396,24 +487,6 @@ impl RepoGraphView {
     }
 
     fn ops_changed(&mut self, cx: &mut Context<Self>) {
-        // Nothing draws these questions yet, and an unanswered one holds every operation: decline.
-        let ops = self.session.read(cx).ops.clone();
-        let asked = ops.read(cx);
-        let (checkout, pull) = (
-            asked.pending_checkout().is_some(),
-            asked.pending_post_checkout_pull().is_some(),
-        );
-        if checkout || pull {
-            cx.defer(move |cx| {
-                ops.update(cx, |ops, cx| {
-                    if checkout {
-                        ops.resolve_checkout(None, cx);
-                    } else {
-                        ops.resolve_post_checkout_pull(false, cx);
-                    }
-                });
-            });
-        }
         let said = self.session.read(cx).ops.read(cx).announcement();
         if said != self.heard.0 {
             let said = said.to_owned();
@@ -668,10 +741,29 @@ impl RepoGraphView {
         self.save_view(cx);
     }
 
-    /// The detail pane follows the selected commit.
+    /// The detail pane follows the selected commit or stash row.
     fn select_detail(&mut self, cx: &mut Context<Self>) {
-        let sha = self.view.selected_sha.clone();
-        let detail = self.session.read(cx).detail.clone();
+        let mut sha = self.view.selected_sha.clone();
+        let session = self.session.read(cx);
+        let store = session.graph.read(cx).store();
+        let stash = sha.as_deref().is_some_and(|sha| {
+            store.row_of_sha(sha).is_some_and(|row| {
+                store
+                    .decorations(row)
+                    .iter()
+                    .any(|d| matches!(d, DecorationRef::Stash { .. }))
+            })
+        });
+        let (detail, stashes) = (session.detail.clone(), session.stashes.clone());
+        // A stash picked from the branch list stays until the row selection moves.
+        if self.routed != sha {
+            self.routed = sha.clone();
+            let picked = sha.clone().filter(|_| stash);
+            stashes.update(cx, |stashes, cx| stashes.select(picked, cx));
+        }
+        if stash {
+            sha = None;
+        }
         detail.update(cx, |detail, cx| {
             // The same commit again retries a read that failed.
             let failed = detail.error().is_some() && detail.detail().is_none();
@@ -682,6 +774,29 @@ impl RepoGraphView {
     }
 
     fn on_pane(&mut self, _: Entity<CommitPane>, event: &PaneEvent, cx: &mut Context<Self>) {
+        self.pane_said(event, cx);
+    }
+
+    fn on_local_pane(&mut self, _: Entity<LocalPane>, event: &PaneEvent, cx: &mut Context<Self>) {
+        self.pane_said(event, cx);
+    }
+
+    /// A newly picked stash takes the detail region from the working tree.
+    fn on_stash(&mut self, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let picked = session.stashes.read(cx).selected().map(|e| e.sha.clone());
+        let working = session.working.clone();
+        if self.opened_stash != picked {
+            self.opened_stash = picked.clone();
+            if picked.is_some() {
+                working.update(cx, |working, cx| working.select(false, cx));
+                self.set_detail_open(true, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    fn pane_said(&mut self, event: &PaneEvent, cx: &mut Context<Self>) {
         match event {
             PaneEvent::Say(message) => self.say(message.clone(), cx),
             PaneEvent::Mode(mode) => {
@@ -734,6 +849,8 @@ impl RepoGraphView {
             self.cursor = Some((row, Cursor::Commit(read.store().sha(entry.store_row))));
             self.pending_sha = None;
             self.selection.select(read.store(), entry.store_row);
+            let working = self.session.read(cx).working.clone();
+            working.update(cx, |working, cx| working.select(false, cx));
             self.persist(cx);
         }
         cx.notify();
@@ -788,7 +905,49 @@ impl RepoGraphView {
                 .ok();
             })
         };
+        let ops = self.session.read(cx).ops.clone();
+        let stash = self.session.read(cx).stashes.read(cx);
+        if let Some(entry) = stash.entries().iter().find(|e| e.sha == sha).cloned() {
+            let items = self.ref_menu.items(Target::Stash(entry), window, cx);
+            self.show_menu(at, items, window, cx);
+            return;
+        }
+        let label = t(cx, git::MENU_CHECKOUT_DETACHED_LABEL, &[]);
+        let detach = self
+            .ref_menu
+            .gated("checkoutDetached", label, "checkout", "check", cx);
+        let target = sha.clone();
         let items = vec![
+            MenuItem::item(detach, move |cx| {
+                let target = target.clone();
+                ops.update(cx, |ops, cx| {
+                    ops.run_checkout(target, CheckoutMode::Detach, cx);
+                });
+            }),
+            self.ref_menu.ask(
+                "createBranchHere",
+                git::MENU_NEW_BRANCH_LABEL,
+                "git-branch",
+                Ask::NewBranch(sha.clone()),
+                cx,
+            ),
+            self.ref_menu.ask(
+                "createTagHere",
+                git::MENU_NEW_TAG_LABEL,
+                "tag",
+                Ask::NewTag(sha.clone()),
+                cx,
+            ),
+            // A commit is a point, so the worktree starts detached at it.
+            self.ref_menu.worktree(
+                WorktreeSeed {
+                    mode: "detach",
+                    branch: String::new(),
+                    start_point: Some(sha.clone()),
+                },
+                cx,
+            ),
+            MenuItem::Separator,
             copy(
                 "copySha",
                 git::MENU_COPY_SHA_LABEL,
@@ -802,6 +961,72 @@ impl RepoGraphView {
                 subject,
             ),
         ];
+        self.show_menu(at, items, window, cx);
+    }
+
+    pub(crate) fn ref_menu_at(
+        &mut self,
+        name: &str,
+        remote: bool,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let refs = self.session.read(cx).refs.read(cx);
+        let target = if remote {
+            let local = name.split_once('/').map_or(name, |(_, local)| local);
+            let checkout = if refs.branch(local).is_some() {
+                local
+            } else {
+                name
+            };
+            Target::Remote {
+                name: name.to_owned(),
+                checkout: checkout.to_owned(),
+            }
+        } else {
+            Target::Branch {
+                name: name.to_owned(),
+                is_head: refs.current_branch_name() == Some(name),
+            }
+        };
+        let items = self.ref_menu.items(target, window, cx);
+        self.show_menu(at, items, window, cx);
+    }
+
+    /// An open dialog holds a layer, so an overlay above it keeps the focus.
+    fn sync_dialog_layer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.name_dialog.is_some()
+            || self.stash_dialog.is_some()
+            || self.worktree_dialog.is_some()
+            || self.settings_dialog.is_some()
+            || self.force_dialog.is_some();
+        self.layers.sync(&mut self.slot, shown, window, cx);
+        let top = self.layers.is_top(&self.slot, cx);
+        if let Some((dialog, _)) = &self.name_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some((dialog, _)) = &self.worktree_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some((dialog, _)) = &self.stash_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some((dialog, _)) = &self.settings_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some(dialog) = &self.force_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+    }
+
+    fn show_menu(
+        &mut self,
+        at: Point<Pixels>,
+        items: Vec<MenuItem>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         overlays::open_menu(window, at, items, cx);
         self.menu_open = true;
         self.window_id = Some(window.window_handle().window_id());
@@ -938,6 +1163,56 @@ impl RepoGraphView {
             cx.notify();
         });
         self.settings_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
+    fn on_ask(&mut self, _: &Entity<Asks>, ask: &Ask, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_refs_open(false, window, cx);
+        let (session, ask) = (self.session.clone(), ask.clone());
+        let dialog = cx.new(|cx| NameDialog::new(session, ask, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.name_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.name_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
+    fn on_worktree(
+        &mut self,
+        _: &Entity<Asks>,
+        seed: &WorktreeSeed,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_refs_open(false, window, cx);
+        let (session, seed) = (self.session.clone(), seed.clone());
+        let dialog = cx.new(|cx| WorktreeDialog::new(session, seed, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.worktree_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.worktree_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
+    pub(crate) fn open_stash(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let ops = session.ops.clone();
+        let untracked = session
+            .settings
+            .read(cx)
+            .get()
+            .kira_space_stash_include_untracked;
+        let dialog = cx.new(|cx| StashDialog::new(ops, untracked, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.stash_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.stash_dialog = Some((dialog, closed));
         cx.notify();
     }
 
@@ -1111,31 +1386,7 @@ impl RepoGraphView {
         }
         let page = session.settings.read(cx).get().kira_space_graph_page_size;
         let remaining = walk.remaining;
-        let locale = Clock::locale(cx);
-        let count = |n: i64| format::count(locale, n);
-        let (left, step) = (count(remaining), count(page));
-        let label = if busy {
-            t(
-                cx,
-                git::LOAD_MORE_BUSY_LABEL,
-                &[("remaining", Arg::from(left.as_str()))],
-            )
-        } else if remaining < page {
-            t(
-                cx,
-                git::LOAD_MORE_LAST_LABEL,
-                &[("count", Arg::Count(remaining))],
-            )
-        } else {
-            t(
-                cx,
-                git::LOAD_MORE_PAGE_LABEL,
-                &[
-                    ("pageSize", Arg::from(step.as_str())),
-                    ("remaining", Arg::from(left.as_str())),
-                ],
-            )
-        };
+        let label = load_more_label(busy, remaining, page, cx);
         let mut row = div()
             .flex()
             .justify_center()
@@ -1185,8 +1436,8 @@ impl RepoGraphView {
     }
 
     /// The graph, with the detail pane beside it while open.
-    fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let graph = self.graph_region(cx);
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let graph = self.graph_region(window, cx);
         if !self.view.detail_open {
             return graph;
         }
@@ -1202,7 +1453,11 @@ impl RepoGraphView {
                         cx.stop_propagation();
                     }
                 }))
-                .child(self.pane.clone()),
+                .child(if self.shows_local(cx) {
+                    self.local_pane.clone().into_any_element()
+                } else {
+                    self.pane.clone().into_any_element()
+                }),
         ))
         .size(self.view.detail_width)
         .range(MIN_DETAIL_WIDTH, MAX_DETAIL_WIDTH)
@@ -1228,7 +1483,7 @@ impl RepoGraphView {
         div().flex_1().min_h_0().child(split).into_any_element()
     }
 
-    fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn graph_region(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let available = self.width;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let widths = &self.view.column_widths;
@@ -1277,6 +1532,7 @@ impl RepoGraphView {
             .min_h_0()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::on_key))
+            .children(self.uncommitted_strip(window, cx))
             .child(grid);
         if let Some(more) = self.load_more_button(cx) {
             region = region.child(more);
@@ -1366,12 +1622,25 @@ impl Render for RepoGraphView {
             }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
-                None => root.child(self.body(cx)),
+                None => root.child(self.body(window, cx)),
             };
         }
         if let Some((dialog, _)) = &self.settings_dialog {
             root = root.child(dialog.clone());
         }
+        if let Some((dialog, _)) = &self.stash_dialog {
+            root = root.child(dialog.clone());
+        }
+        if let Some((dialog, _)) = &self.name_dialog {
+            root = root.child(dialog.clone());
+        }
+        if let Some((dialog, _)) = &self.worktree_dialog {
+            root = root.child(dialog.clone());
+        }
+        if let Some(prompt) = self.prompt(window, cx) {
+            root = root.child(prompt);
+        }
+        self.sync_dialog_layer(window, cx);
         mark("repo-graph-host", root)
     }
 }

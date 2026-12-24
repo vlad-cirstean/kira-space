@@ -112,7 +112,7 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
 
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
-  await expect(status).toHaveClass(/err/);
+  await expect(status).toHaveAttribute('data-tone', 'error');
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -214,7 +214,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
@@ -335,9 +335,9 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   const statusA = page.locator('[data-testid="http-diff-status-a"]');
   const statusB = page.locator('[data-testid="http-diff-status-b"]');
   await expect(statusA).toContainText('200');
-  await expect(statusA).toHaveClass(/ok/);
+  await expect(statusA).toHaveAttribute('data-tone', 'ok');
   await expect(statusB).toContainText('404');
-  await expect(statusB).toHaveClass(/err/);
+  await expect(statusB).toHaveAttribute('data-tone', 'error');
 
   const headerRows = dialog.locator('[data-testid="http-diff-header-row"]');
   await expect(headerRows).toHaveCount(2);
@@ -346,7 +346,7 @@ test('Http history — compare two responses', async ({ relaunch }) => {
 
   const mergeHost = page.locator('[data-testid="http-diff-merge"]');
   await expect(mergeHost.locator(part('diff-editor'))).toBeVisible({ timeout: 10_000 });
-  const diffText = await diffEditorText(mergeHost);
+  const diffText = await diffEditorText(mergeHost.locator(part('diff-editor')));
   expect(diffText.original).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
   expect(diffText.modified).toBe('{\n  "id": 1,\n  "name": "Ada",\n  "active": true\n}');
 });
@@ -398,8 +398,8 @@ test('Http history — the list refreshes after a send made while another pane w
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/orders');
 
   await expect(page.locator('[data-testid="http-response-pane-body"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');

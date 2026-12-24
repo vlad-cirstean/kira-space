@@ -1,22 +1,19 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import {
-  codicon,
-  domClick,
-  expect,
-  part,
-  scroll,
-  style,
-  apiTest as test,
-  type UiPage,
-} from '../fixtures';
+import { apiTest, codicon, domClick, expect, part, scroll, style, type UiPage } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { withGrpcHistory } from './grpcHistory';
 import { grpcTab as buildGrpcTab, modeTab, UNARY_SCHEMA } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
+
+const test = apiTest.extend({
+  relaunch: async ({ relaunch }, use) =>
+    use((options) => relaunch({ ...options, control: withGrpcHistory(options?.control) })),
+});
 
 // Located by row id: collections.spec.ts's helper over `collection-row`, a different tree from
 // support/tree.ts's `tree-row`.
@@ -231,14 +228,14 @@ test('gRPC request — a unary call renders its status, message and metadata', a
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
 
   await page.click('[data-testid="grpc-call"]');
 
   const chip = page.locator('[data-testid="grpc-status-chip"]');
   await expect(chip).toContainText('OK (0)');
-  await expect(chip).toHaveClass(/ok/);
+  await expect(chip).toHaveAttribute('data-tone', 'ok');
 
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(1);
   const messageBody = page.locator('[data-testid="grpc-message-entry"]');
@@ -262,7 +259,10 @@ test('gRPC request — a unary call renders its status, message and metadata', a
 
   await page.keyboard.press('Escape');
   await expect(findBar).toHaveCount(0);
-  await expect(page.locator('[data-testid="grpc-find-toggle"]')).not.toHaveClass(/is-active/);
+  await expect(page.locator('[data-testid="grpc-find-toggle"]')).not.toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('gRPC request — a non-OK status is a result, not an error', async ({ relaunch }) => {
@@ -298,7 +298,7 @@ test('gRPC request — a non-OK status is a result, not an error', async ({ rela
 
   const chip = page.locator('[data-testid="grpc-status-chip"]');
   await expect(chip).toContainText('PermissionDenied (7)');
-  await expect(chip).toHaveClass(/err/);
+  await expect(chip).toHaveAttribute('data-tone', 'error');
   await expect(page.locator('[data-testid="grpc-call-error"]')).toHaveCount(0);
 });
 
@@ -845,8 +845,8 @@ test('gRPC request — the history list refreshes after a call made while anothe
 
   // Both calls happen with Messages showing, so both take the lazy branch.
   await expect(page.locator('[data-testid="grpc-response-pane-messages"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await page.click('[data-testid="grpc-call"]');
   await expect(page.locator('[data-testid="grpc-status-chip"]')).toContainText('OK (0)');

@@ -3,6 +3,7 @@
 //! plain elements the caller marks.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -16,6 +17,7 @@ use gpui::{
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use super::sticky::{Band, RenderPinned};
+use super::text_input_focused;
 use crate::mark::{Widget, mark};
 use crate::style::drag_ghost;
 use crate::tokens::lengths;
@@ -75,6 +77,8 @@ struct Requests {
     active: Option<SharedString>,
     /// Waits for a row with this key.
     wanted: Option<Wanted>,
+    /// Handles of rows that take the focus themselves.
+    rows: HashMap<SharedString, FocusHandle>,
 }
 
 #[derive(Clone)]
@@ -121,6 +125,36 @@ impl ListHandle {
     /// As `set_active`, and focuses the list: after a menu of the row closes.
     pub fn focus(&self, key: impl Into<SharedString>) {
         self.ask(key, true, true);
+    }
+
+    /// A focus handle for row `key`, for rows that hold the focus themselves: the row's element
+    /// and mark track it, and the focus then follows the roving stop. `stop` puts it in the tab
+    /// order.
+    pub fn row_focus(&self, key: &str, stop: bool, cx: &App) -> FocusHandle {
+        let mut requests = self.0.borrow_mut();
+        let handle = requests
+            .rows
+            .entry(SharedString::from(key.to_owned()))
+            .or_insert_with(|| cx.focus_handle());
+        handle.clone().tab_stop(stop)
+    }
+
+    fn row_handle(&self, key: &str) -> Option<FocusHandle> {
+        self.0.borrow().rows.get(key).cloned()
+    }
+
+    /// The handle of a row the keys move to, drawn yet or not; `None` when no row of this list
+    /// holds the focus itself.
+    fn moved_handle(&self, key: &str, cx: &App) -> Option<FocusHandle> {
+        let own = !self.0.borrow().rows.is_empty();
+        own.then(|| self.row_focus(key, true, cx))
+    }
+
+    /// The row whose own handle holds the focus, for a host whose list drops rows out of view.
+    pub fn focused_row(&self, window: &Window) -> Option<SharedString> {
+        let requests = self.0.borrow();
+        let mut rows = requests.rows.iter();
+        rows.find_map(|(key, handle)| handle.is_focused(window).then(|| key.clone()))
     }
 
     pub(crate) fn wanted(&self) -> Option<SharedString> {
@@ -175,6 +209,7 @@ pub struct VirtualList {
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
+    drag_only: bool,
     handle: Option<ListHandle>,
     on_active: Option<OnActive>,
     on_menu: Option<OnMenu>,
@@ -200,6 +235,7 @@ pub fn virtual_list(
         on_open: None,
         on_toggle: None,
         on_reorder: None,
+        drag_only: false,
         handle: None,
         on_active: None,
         on_menu: None,
@@ -275,6 +311,13 @@ impl VirtualList {
         self
     }
 
+    /// Reorder by drag alone: Alt+Up and Alt+Down move nothing.
+    #[must_use]
+    pub fn drag_only(mut self, only: bool) -> Self {
+        self.drag_only = only;
+        self
+    }
+
     /// Pins up to `max` ancestors of the top row over the list, each drawn by `render` from its
     /// row index. A move to a row leaves room for them.
     #[must_use]
@@ -321,10 +364,15 @@ impl RenderOnce for VirtualList {
                     bring(&s.scroll, &rows, index, pinned);
                 });
                 if wanted.focus {
-                    let focus = state.read(cx).focus.clone();
+                    let row = handle.row_handle(&rows[index].key);
+                    let focus = row.unwrap_or_else(|| state.read(cx).focus.clone());
                     focus.focus(window, cx);
                 }
             }
+        }
+        let held = self.handle.as_ref().and_then(|h| h.focused_row(window));
+        if let Some(key) = &held {
+            state.update(cx, |s, _| s.active = Some(key.clone()));
         }
         let (focus, scroll, active_key) = {
             let s = state.read(cx);
@@ -335,7 +383,7 @@ impl RenderOnce for VirtualList {
             .as_ref()
             .and_then(|key| rows.iter().position(|r| &r.key == key))
             .or_else(|| rows.iter().position(|r| !r.disabled));
-        let focused = focus.is_focused(window);
+        let focused = focus.is_focused(window) || held.is_some();
         if let Some(handle) = &self.handle {
             handle.0.borrow_mut().active.clone_from(&active_key);
         }
@@ -386,6 +434,8 @@ impl RenderOnce for VirtualList {
                             let (report, menu) = (report.clone(), on_menu.clone());
                             let menu_state = (state.clone(), focus.clone(), key.clone());
                             let menu_report = report.clone();
+                            let own = report.handle.clone();
+                            let menu_own = own.clone();
                             let drag = on_reorder.clone().filter(|_| !disabled).map(|f| {
                                 let row = &rows[index];
                                 let dragged = DraggedRow {
@@ -405,7 +455,8 @@ impl RenderOnce for VirtualList {
                                     if disabled {
                                         return;
                                     }
-                                    focus.focus(window, cx);
+                                    let row = own.as_ref().and_then(|h| h.row_handle(&key));
+                                    row.as_ref().unwrap_or(&focus).focus(window, cx);
                                     state.update(cx, |s, _| s.active = Some(key.clone()));
                                     report.active(&key, window, cx);
                                     if let Some(f) = &on_select {
@@ -423,7 +474,8 @@ impl RenderOnce for VirtualList {
                                         return;
                                     }
                                     let (state, focus, key) = &menu_state;
-                                    focus.focus(window, cx);
+                                    let row = menu_own.as_ref().and_then(|h| h.row_handle(key));
+                                    row.as_ref().unwrap_or(focus).focus(window, cx);
                                     state.update(cx, |s, cx| {
                                         s.active = Some(key.clone());
                                         cx.notify();
@@ -472,7 +524,7 @@ impl RenderOnce for VirtualList {
             on_move: self.on_move,
             on_open: self.on_open,
             on_toggle: self.on_toggle,
-            on_reorder: self.on_reorder,
+            on_reorder: self.on_reorder.filter(|_| !self.drag_only),
             report: Report {
                 handle: self.handle,
                 on_active: self.on_active,
@@ -481,6 +533,7 @@ impl RenderOnce for VirtualList {
             row_height: self.row_height,
             pinned,
         };
+        let role = if self.tree { Role::Tree } else { Role::ListBox };
         let mut marked = mark(
             self.testid.clone(),
             div()
@@ -494,7 +547,7 @@ impl RenderOnce for VirtualList {
         .focus(&focus)
         .scroll(&scroll.0.borrow().base_handle.clone())
         .widget(Widget {
-            role: Some(Role::ListBox),
+            role: Some(role),
             ..Widget::default()
         });
         if let Some(row) = active.and_then(|a| rows.get(a)) {
@@ -546,13 +599,22 @@ struct KeyContext {
 
 impl KeyContext {
     fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
-        // A control inside a row keeps its own keys: a rename input takes letters, Space, Enter.
-        if !self.state.read(cx).focus.is_focused(window) {
+        // A rename input inside a row keeps its own keys: letters, Space, Enter.
+        if text_input_focused(window) {
             return;
         }
         let stroke = &event.keystroke;
         let mods = &stroke.modifiers;
         let (key, rows) = (stroke.key.as_str(), &self.rows);
+        // A row focused since the last draw is the active one.
+        if let Some(key) = self
+            .report
+            .handle
+            .as_ref()
+            .and_then(|h| h.focused_row(window))
+        {
+            self.state.update(cx, |s, _| s.active = Some(key));
+        }
         let active = {
             let s = self.state.read(cx);
             s.active
@@ -636,6 +698,10 @@ impl KeyContext {
     }
 
     fn set_active(&self, key: SharedString, index: usize, window: &mut Window, cx: &mut App) {
+        let row = self.report.handle.as_ref();
+        if let Some(row) = row.and_then(|h| h.moved_handle(&key, cx)) {
+            row.focus(window, cx);
+        }
         self.report.active(&key, window, cx);
         self.state.update(cx, |s, cx| {
             s.active = Some(key);

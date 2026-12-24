@@ -6,11 +6,12 @@ use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, WeakEntity};
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::announce::announce;
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
+use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_i18n::format::join_sentences;
-use kira_i18n::messages::catalog::{common, shared, studio, workbench};
+use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_studio::api::order::{Picked, RowKind};
 use kira_studio::api::tree::Row;
 use kira_wire::bridge::CollectionSummary;
@@ -66,59 +67,40 @@ fn move_menu(
         .first()
         .map(|r| r.collection_id.clone())
         .filter(|home| rows.iter().all(|r| &r.collection_id == home));
+    let roots = roots.to_vec();
     let rows = Rc::new(rows);
-    let options = collections
-        .iter()
-        .map(|c| {
-            let there = rows
+    let (panel, moved, picked) = (ctx.panel.clone(), rows.clone(), rows.clone());
+    let (other, fresh) = (ctx.panel.clone(), rows);
+    move_to_collection(
+        MoveToCollection {
+            collections: collections
                 .iter()
-                .zip(roots)
-                .all(|(r, root)| r.collection_id == c.id && *root);
-            let (panel, rows, id) = (ctx.panel.clone(), rows.clone(), c.id.clone());
-            let mut entry = Entry::new(
-                format!("move-to-{}", c.id),
-                c.name.clone(),
-                "folder-library",
-            );
-            entry.icon = None;
-            entry.disabled = there;
-            RadioRow::Option(Box::new(RadioOption {
-                entry,
-                value: Some(c.id.clone().into()),
-                rerun: true,
-                run: Rc::new(move |cx: &mut App| {
-                    let id = id.clone();
-                    panel
-                        .update(cx, |panel, cx| panel.move_to_collection(&rows, id, cx))
-                        .ok();
-                }),
-            }))
-        })
-        .collect();
-    let fresh = rows.clone();
-    MenuItem::Submenu {
-        entry: Entry::new(
-            "move-to-collection",
-            t(cx, workbench::COLLECTION_MENU_MOVE_LABEL, &[]),
-            "folder-library",
-        ),
-        items: vec![
-            MenuItem::Radio {
-                id: "move-to".into(),
-                value: home.map(Into::into),
-                items: options,
-            },
-            MenuItem::Separator,
-            ctx.item(
-                "move-to-new",
-                t(cx, common::NEW_COLLECTION_LABEL, &[]),
-                "new-folder",
-                None,
-                false,
-                move |panel, cx| panel.move_to_new_collection(fresh.to_vec(), cx),
-            ),
-        ],
-    }
+                .map(|c| (c.id.clone(), c.name.clone()))
+                .collect(),
+            current: home,
+            allow_none: false,
+            can_move: Rc::new(move |id| {
+                !picked
+                    .iter()
+                    .zip(&roots)
+                    .all(|(r, root)| Some(r.collection_id.as_str()) == id && *root)
+            }),
+            on_move: Rc::new(move |id, cx| {
+                let Some(id) = id else { return };
+                panel
+                    .update(cx, |panel, cx| panel.move_to_collection(&moved, id, cx))
+                    .ok();
+            }),
+            on_new: Rc::new(move |cx| {
+                other
+                    .update(cx, |panel, cx| {
+                        panel.move_to_new_collection(fresh.to_vec(), cx);
+                    })
+                    .ok();
+            }),
+        },
+        cx,
+    )
 }
 
 fn delete_item(ctx: &Ctx, rows: Vec<Picked>, label: String) -> MenuItem {
@@ -311,8 +293,24 @@ pub(crate) fn background(ctx: &Ctx, cx: &App) -> Vec<MenuItem> {
             false,
             |panel, cx| panel.import(cx),
         ),
+        ctx.item(
+            "import-curl",
+            t(cx, studio::API_COMMON_IMPORT_CURL_LABEL, &[]),
+            "terminal",
+            None,
+            false,
+            |panel, cx| panel.import_curl(cx),
+        ),
         MenuItem::Separator,
         ctx.environments(None, "environments", cx),
+        ctx.item(
+            "dynamic-values",
+            t(cx, studio::API_DYNAMIC_VALUES_TITLE, &[]),
+            "symbol-variable",
+            None,
+            false,
+            |panel, cx| panel.dynamic_values(cx),
+        ),
     ]
 }
 

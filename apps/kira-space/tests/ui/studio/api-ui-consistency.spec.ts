@@ -2,6 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { codicon, expect, part, apiTest as test, style as uiStyle, webEval } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
+import { withGrpcHistory } from './grpcHistory';
 import {
   grpcTab,
   httpResponse,
@@ -63,7 +64,7 @@ test('gRPC history row delete control is not nested inside a button (F20)', asyn
     { channel: IPC.tabsList, response: [grpcTab({})] },
     { channel: IPC.grpcHistoryList, args: scope, response: [GRPC_HISTORY_ENTRY] },
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   const row = page.locator('[data-testid="grpc-history-row"]');
   await expect(row).toHaveCount(1);
@@ -149,9 +150,7 @@ test('a freshly opened request tab shows the response pane switcher before any s
 
   await page.click('[data-testid="http-response-pane-headers"]');
   const headers = page.locator('[data-testid="http-response-headers"]');
-  await expect(headers.locator('[data-slot="empty-state"]')).toHaveText(
-    'Send a request to see the response',
-  );
+  await expect(headers).toHaveText('Send a request to see the response');
 });
 
 test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunch }) => {
@@ -161,8 +160,8 @@ test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunc
 
   await page.click('[data-testid="http-body-mode-json"]');
   await expect(page.locator('[data-testid="http-body-mode-json"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toHaveText('Body (JSON)');
 });
@@ -833,13 +832,13 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
 
   const trigger = page.locator('[data-testid="http-method-select"]');
   await trigger.click();
-  await expect(page.locator('[data-testid="method-menu"]')).toBeVisible();
+  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await expect(
     page.locator(`[data-testid="method-menu-item-GET"] ${codicon('check')}`),
   ).toHaveCount(1);
 
   await page.click('[data-testid="method-menu-item-PATCH"]');
-  await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
   await expect(trigger).toHaveAttribute('data-value', 'PATCH');
 
   const patchColor = await uiStyle(trigger, 'color');
@@ -986,12 +985,12 @@ test('the request variables panel lists the variables the request uses with thei
   await expect(page.locator('[data-testid="request-variables"]')).toBeVisible();
 
   await expect(page.locator('[data-testid="request-var-region"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'environment',
   );
   await expect(page.locator('[data-testid="request-var-region"]')).toContainText('us-east');
   await expect(page.locator('[data-testid="request-var-apiKey"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'collection',
   );
   await expect(
@@ -1037,7 +1036,7 @@ test('the gRPC target paints a resolved reference and an unknown one differently
     { channel: IPC.tabsList, response: [grpcTab({ environment: 'active' })] },
     ...grpcP18VariableControl(),
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   await page.fill('[data-testid="grpc-target"]', '{{target}}/{{not_defined}}');
 
@@ -1048,7 +1047,7 @@ test('the gRPC target paints a resolved reference and an unknown one differently
 
 test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [grpcTab({})] }];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   await page.click('[data-testid="grpc-request-pane-metadata"]');
   const nameInput = page.locator('[data-testid="grpc-metadata-name"]').first();

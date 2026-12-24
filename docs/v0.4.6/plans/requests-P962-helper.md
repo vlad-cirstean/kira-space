@@ -135,3 +135,32 @@ Append only: need, slice, proposed signature.
 
 - 6 specs fail only for lack of the seams: `approvals-db-select` (2), `connection-mcp-{expensive,timeout,masked}`,
   `connection-mask-review` (masking prompt). C3 `db.response` needs `query_body` too.
+
+## `list-keyboard-docker`: needs a `kira-ui` patch (frozen for us)
+
+`module-actions:192` is fixed. The 4 `list-keyboard-docker` specs stay red: docker rows own focus handles (specs assert
+the row is focused) and `kira-ops` cannot reach the list handle. Proposed, untested, in `kira-ui/src/list/virtual_list.rs`:
+
+1. `VirtualList` field `focusable_rows: bool` (default false), builder `focusable_rows()`, passed into `KeyContext`.
+2. `KeyContext::key_down` guard: `let focus = self.state.read(cx).focus.clone(); if !(focus.is_focused(window) ||
+   (self.focusable_rows && focus.contains_focused(window, cx))) { return; }`
+
+Then `.focusable_rows()` in `kira-ops` `docker/panel.rs:364,470` and `docker/overview.rs:443`. Apply it all, or say and
+we apply ours.
+
+## F2 Docker exec and F3/F4 (from stream F)
+
+- Docker exec: `TerminalStore` (`kira-core`) is hard-wired to `TERMINAL_SERVICE_*`. Want a per-tab transport seam
+  (open, write, resize, close, output feed) that `kira_terminal::TerminalView` can show. `base64` waits on it.
+- Script-run tab badge: `kira-shell` `Hooks::run_state` returns `None`.
+- A slice hook for a terminal tab header (script-run strip, `PreparedScriptBar`).
+- Operations rows for automation runs; a row-height parameter on `tree_scope`; a shared move-to-collection menu
+  builder; the config-file dialog shell and draft logic in a shared crate.
+- Automations is off the chapter until F3/F4 are whole.
+
+## From D4
+
+- `kira-editor`: paint find matches without a "current" one (the Raw pane's second document shows one too), and a
+  public helper for the find-bar labels (clone between `kira-api/src/http/find.rs` and `find_panel.rs`).
+- `kira-ui`/`kira-testhost`: HTTP request table cells paint text no mark records; they look about one character wide
+  (inferred, not measured). `http-raw.spec.ts` "the editor" fails on it and is not in the pending list.

@@ -222,6 +222,8 @@ pub(crate) struct NumberField {
     /// The draft value the input shows.
     shown: Option<i64>,
     disabled: bool,
+    /// What an emptied field writes, when it means a value.
+    empty: Option<i64>,
     _subscription: Subscription,
 }
 
@@ -250,12 +252,25 @@ impl NumberField {
             write,
             shown: None,
             disabled: false,
+            empty: None,
             _subscription: subscription,
         }
     }
 
+    pub(crate) fn empty_means(mut self, value: i64) -> Self {
+        self.empty = Some(value);
+        self
+    }
+
+    fn parse(&self, typed: &str) -> Option<i64> {
+        match typed.trim() {
+            "" => self.empty,
+            typed => typed.parse().ok(),
+        }
+    }
+
     fn typed(&mut self, typed: &str, cx: &mut App) {
-        let number: Option<i64> = typed.trim().parse().ok();
+        let number = self.parse(typed);
         FieldErrors::set(
             &self.draft,
             self.testid,
@@ -301,7 +316,7 @@ impl NumberField {
 
     pub(crate) fn error(&self, cx: &App) -> Option<String> {
         let typed = self.input.read(cx).value();
-        (self.check)(typed.trim().parse().ok(), cx)
+        (self.check)(self.parse(&typed), cx)
     }
 
     /// The stepper, then the error or `help`.

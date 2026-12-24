@@ -105,6 +105,19 @@ impl PlanView {
         cx.notify();
     }
 
+    /// No selection, or one that left the board, gives way to the top task.
+    pub(super) fn select_planned(&mut self, model: &PlanModel, cx: &Context<Self>) {
+        let held = self.board(cx).is_some_and(|board| {
+            board
+                .tasks
+                .iter()
+                .any(|task| Some(task.id.as_str()) == self.selected.as_deref())
+        });
+        if !held && let Some(first) = model.bands.iter().flat_map(|band| &band.cards).next() {
+            self.selected = Some(first.task_id.clone());
+        }
+    }
+
     /// A selection off the shelves gives way to the first shelf task.
     pub(super) fn select_shelved(&mut self, model: &PlanModel) {
         let all = || model.later.iter().chain(&model.backlog);

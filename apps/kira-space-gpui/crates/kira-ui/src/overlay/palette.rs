@@ -279,16 +279,18 @@ impl RenderOnce for Palette {
                 .into_any_element()
         };
 
-        let body = div()
+        let command = div()
             .capture_key_down(keys)
             .flex()
             .flex_col()
+            .bg(colours::BG_DIALOG.hsla())
             .child(
                 div()
                     .p(px(lengths::S_2))
                     .child(form_input(format!("{ID}-input"), &self.query).label(self.input_label)),
             )
             .child(list);
+        let body = mark("command", command).data("slot", "command");
         let input_focus = self.query.read(cx).presentation().focus_handle().clone();
         let mut dlg = dialog(ID, "", self.close_label)
             .headerless()

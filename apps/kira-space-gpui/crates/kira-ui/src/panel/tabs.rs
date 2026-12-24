@@ -21,6 +21,10 @@ pub struct TabSpec {
     pub id: SharedString,
     pub label: SharedString,
     pub disabled: bool,
+    /// Its own mark, else `<id>-tab` of the row.
+    pub testid: Option<SharedString>,
+    /// Drawn before the label.
+    pub icon: Option<&'static str>,
 }
 
 impl TabSpec {
@@ -29,7 +33,21 @@ impl TabSpec {
             id: id.into(),
             label: label.into(),
             disabled: false,
+            testid: None,
+            icon: None,
         }
+    }
+
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+
+    #[must_use]
+    pub fn icon(mut self, icon: &'static str) -> Self {
+        self.icon = Some(icon);
+        self
     }
 
     #[must_use]
@@ -126,6 +144,10 @@ impl RenderOnce for Tabs {
                 } else {
                     gpui::transparent_black()
                 })
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_2))
+                .children(tab.icon.map(crate::icon))
                 .child(text(tab.label.clone()));
             if !disabled {
                 item = item.on_click(move |_, window, cx| {
@@ -135,14 +157,19 @@ impl RenderOnce for Tabs {
                 });
             }
             row = row.child(
-                mark(format!("{}-tab", self.testid), item)
-                    .data("tab-id", tab.id.clone())
-                    .selected(on)
-                    .flag("disabled", tab.disabled)
-                    .widget(Widget {
-                        disabled: tab.disabled,
-                        ..Widget::default()
-                    }),
+                mark(
+                    tab.testid
+                        .clone()
+                        .unwrap_or_else(|| format!("{}-tab", self.testid).into()),
+                    item,
+                )
+                .data("tab-id", tab.id.clone())
+                .selected(on)
+                .flag("disabled", tab.disabled)
+                .widget(Widget {
+                    disabled: tab.disabled,
+                    ..Widget::default()
+                }),
             );
         }
         let row_id = ElementId::Name(format!("{}-row", self.testid).into());

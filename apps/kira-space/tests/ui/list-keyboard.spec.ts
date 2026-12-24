@@ -221,7 +221,10 @@ taskFilesWindowTest(
 test('git panel repo list — arrows, Home/End, Enter, Shift+F10 and inline rename with Esc', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: REPO_CONTROL });
+  const { window: page } = await relaunch({
+    control: REPO_CONTROL,
+    gitStream: { repoId: REPO.repoId },
+  });
   const row = (id: string) => page.locator(`[data-testid="repo-row"][data-repo-id="${id}"]`);
   await expect(row('repo-1')).toBeVisible();
   await expect(page.locator('[data-testid="repo-row"][tabindex="0"]')).toHaveCount(1);

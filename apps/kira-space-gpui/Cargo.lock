@@ -3923,6 +3923,7 @@ dependencies = [
  "gpui",
  "gpui-component",
  "kira-ade-state",
+ "kira-backend",
  "kira-core",
  "kira-editor",
  "kira-i18n",
@@ -4008,6 +4009,7 @@ dependencies = [
  "kira-i18n",
  "kira-ops",
  "kira-query",
+ "kira-review",
  "kira-shell",
  "kira-ui",
  "kira-wire",
@@ -4069,12 +4071,15 @@ version = "0.0.0"
 name = "kira-data"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-editor",
  "kira-grid",
  "kira-i18n",
+ "kira-markdown",
  "kira-query",
  "kira-studio",
  "kira-ui",
@@ -4096,6 +4101,7 @@ dependencies = [
  "lsp-types",
  "regex",
  "similar",
+ "tree-sitter",
 ]
 
 [[package]]
@@ -4115,6 +4121,7 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-git-state",
  "kira-graph",
@@ -4201,6 +4208,7 @@ name = "kira-ops"
 version = "0.0.0"
 dependencies = [
  "async-channel",
+ "base64 0.22.1",
  "gpui",
  "gpui-component",
  "kira-core",
@@ -4253,6 +4261,7 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "gpui-component",
+ "jiff 1.1.1",
  "kira-core",
  "kira-editor",
  "kira-i18n",

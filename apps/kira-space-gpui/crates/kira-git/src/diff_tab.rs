@@ -12,6 +12,7 @@ use kira_core::tabs::state::{RepoDiffState, RepoMultiDiffState};
 use kira_core::tabs::store::TabsStore;
 use kira_git_state::client::GitWindow;
 use kira_git_state::host::Host;
+use kira_review::blame::{BlameSource, GitBlame};
 use kira_review::diff_io::{DiffIo, HeadDiffIo, RevisionDiffIo, WorkingDiffIo};
 use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile};
 use kira_review::multi_diff::{MultiDiff, OpenPane};
@@ -66,6 +67,17 @@ impl Repo {
                 };
                 tabs.open_repo_file(&repo_id, &path, opts, cx);
             });
+        })
+    }
+
+    /// Blame of `path` at `rev`, the worktree's when `rev` is empty.
+    fn blame(held: &Held, rev: &str, path: &str) -> Rc<dyn BlameSource> {
+        Rc::new(GitBlame {
+            git: held.git.clone(),
+            hold: held.hold.clone(),
+            repo_id: held.git_repo_id.clone(),
+            rev: rev.to_owned(),
+            path: path.to_owned(),
         })
     }
 
@@ -128,33 +140,38 @@ pub(crate) fn view(
     let state: RepoDiffState = serde_json::from_value(tab.state.clone()).unwrap_or_default();
     let path = tab.path.clone();
     let uncommitted = state.working.is_some();
-    let (io, go): (Rc<dyn DiffIo>, Option<GoToFile>) = match (&state.working, &state.left) {
-        (Some(working), _) => (
-            Rc::new(WorkingDiffIo {
-                branch_id: working.branch_id.clone(),
-                path: path.clone(),
-            }),
-            None,
-        ),
-        (None, None) => (
-            Rc::new(HeadDiffIo {
-                repo_id: repo.repo_id.clone(),
-                path: path.clone(),
-            }),
-            Some(repo.open_worktree(&path)),
-        ),
-        (None, Some(left)) => {
-            let right = state.right.as_deref()?;
-            let branch = state.review.as_ref().map(|review| review.branch.clone());
-            let held = repo.held(cx)?;
-            let (io, go) = repo.revisions(&held, left, right, &path, branch);
-            (io, Some(go))
-        }
-    };
+    type Blamed = Option<Rc<dyn BlameSource>>;
+    let (io, go, blame): (Rc<dyn DiffIo>, Option<GoToFile>, Blamed) =
+        match (&state.working, &state.left) {
+            (Some(working), _) => (
+                Rc::new(WorkingDiffIo {
+                    branch_id: working.branch_id.clone(),
+                    path: path.clone(),
+                }),
+                None,
+                None,
+            ),
+            (None, None) => (
+                Rc::new(HeadDiffIo {
+                    repo_id: repo.repo_id.clone(),
+                    path: path.clone(),
+                }),
+                Some(repo.open_worktree(&path)),
+                repo.held(cx).map(|held| Repo::blame(&held, "", &path)),
+            ),
+            (None, Some(left)) => {
+                let right = state.right.as_deref()?;
+                let branch = state.review.as_ref().map(|review| review.branch.clone());
+                let held = repo.held(cx)?;
+                let (io, go) = repo.revisions(&held, left, right, &path, branch);
+                (io, Some(go), Some(Repo::blame(&held, right, &path)))
+            }
+        };
     let spec = DiffSpec {
         path,
         prefix: "repo-diff",
         uncommitted,
+        blame,
     };
     Some(cx.new(|cx| DiffPane::new(spec, io, go, window, cx)).into())
 }
@@ -174,6 +191,7 @@ fn multi(
             path: path.to_owned(),
             prefix: "repo-multi-diff",
             uncommitted: false,
+            blame: Some(Repo::blame(&held, &right, path)),
         };
         cx.new(|cx| DiffPane::new(spec, io, Some(go), window, cx))
     });

@@ -10,13 +10,11 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::behaviour::draft::{GuardedDraft, Source};
+use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_editor::{
-    Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
-};
+use kira_editor::{Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, Severity};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
@@ -25,6 +23,7 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::connections::mcp::{TIMEOUT_DEFAULT, TIMEOUT_MAX};
+use kira_ui::forms::sync_placeholder;
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge::{
@@ -161,8 +160,6 @@ pub(crate) struct Form {
     pub(crate) undecodable: bool,
     /// The inputs lag the model.
     pub(crate) stale: bool,
-    applying: bool,
-    again: bool,
     decodes: u64,
 }
 
@@ -197,7 +194,7 @@ pub(crate) struct FileDialog {
     /// The draft problem the editor marks.
     marked: Option<Problem>,
     /// Save waits for the form's edits to reach the text.
-    save_after_apply: bool,
+    queue: ApplyQueue,
     pub(crate) flush: AsyncAction,
     pub(crate) lifecycle: AsyncAction,
     pub(crate) test: AsyncAction,
@@ -239,12 +236,8 @@ impl FileDialog {
                 },
             ));
         }
-        let options = EditorOptions {
-            language: EditorLanguage::Yaml,
-            label: t(cx, studio::CONNECTIONS_FILE_FIELD_ARIA, &[]).into(),
-            ..EditorOptions::default()
-        };
-        let editor = Editor::new(options, String::new(), window, cx);
+        let label = t(cx, studio::CONNECTIONS_FILE_FIELD_ARIA, &[]).into();
+        let editor = Editor::empty(EditorLanguage::Yaml, label, window, cx);
         subscriptions.push(
             cx.subscribe(&editor, |this, editor, event: &EditorEvent, cx| {
                 if *event == EditorEvent::Changed {
@@ -285,7 +278,7 @@ impl FileDialog {
             privacy,
             in_editor: String::new(),
             marked: None,
-            save_after_apply: false,
+            queue: ApplyQueue::default(),
             flush: AsyncAction::default(),
             lifecycle: AsyncAction::default(),
             test: AsyncAction::default(),
@@ -482,7 +475,7 @@ impl FileDialog {
     }
 
     pub(crate) fn saving(&self) -> bool {
-        self.draft.saving() || self.flush.pending() || self.save_after_apply
+        self.draft.saving() || self.flush.pending() || self.queue.saving()
     }
 
     pub(crate) fn can_save(&self, cx: &gpui::App) -> bool {
@@ -577,8 +570,7 @@ impl FileDialog {
 
     /// Sends the model's changes into the text, one call at a time.
     fn apply(&mut self, cx: &mut Context<Self>) {
-        if self.form.applying {
-            self.form.again = true;
+        if self.queue.queue() {
             return;
         }
         let edits = diff(CONNECTION_LEAVES, &self.form.baseline, &self.form.model);
@@ -586,12 +578,12 @@ impl FileDialog {
             self.applied(cx);
             return;
         }
-        self.form.applying = true;
+        self.queue.sent();
         let call = self.form_call(self.draft.draft().clone(), edits, cx);
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
-                this.form.applying = false;
+                this.queue.answered();
                 match result {
                     Ok(result) => {
                         this.draft.edit(result.text);
@@ -602,10 +594,10 @@ impl FileDialog {
                     }
                     Err(error) => {
                         this.form_failed(error_text(&error));
-                        this.form.again = false;
+                        this.queue.take_again();
                     }
                 }
-                if std::mem::take(&mut this.form.again) {
+                if this.queue.take_again() {
                     this.apply(cx);
                 } else {
                     this.applied(cx);
@@ -618,8 +610,7 @@ impl FileDialog {
     }
 
     fn applied(&mut self, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.save_after_apply)
-            && (self.section == Section::Yaml || self.form.problem.is_none())
+        if self.queue.take_save() && (self.section == Section::Yaml || self.form.problem.is_none())
         {
             self.write(cx);
         }
@@ -633,7 +624,7 @@ impl FileDialog {
         if self.section == Section::Yaml {
             self.write(cx);
         } else {
-            self.save_after_apply = true;
+            self.queue.save_after();
             self.apply(cx);
         }
         cx.notify();
@@ -735,15 +726,12 @@ impl FileDialog {
     }
 
     pub(crate) fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.detail(cx).map(|d| Source {
-            value: d.text.clone(),
-            hash: d.hash.clone(),
-        });
+        let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
         self.draft.reset_to(source.as_ref());
         if let Some(source) = &source {
             self.take_source(source);
         }
-        self.save_after_apply = false;
+        self.queue.drop_save();
         self.decode(cx);
         cx.notify();
     }
@@ -1062,7 +1050,7 @@ impl FileDialog {
     fn placeholder_threshold(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rows = SettingsStore::get(cx).advanced.expensive_query_rows;
         let placeholder: SharedString = count(&system_locale(), rows).into();
-        set_placeholder(&self.inputs.threshold, placeholder, window, cx);
+        sync_placeholder(&self.inputs.threshold, placeholder, window, cx);
     }
 
     /// An empty input says whether a value is already saved.
@@ -1077,7 +1065,7 @@ impl FileDialog {
         } else {
             SharedString::default()
         };
-        set_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
+        sync_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
     }
 
     /// The YAML tab shows the draft, which form edits change.
@@ -1128,19 +1116,6 @@ fn line_span(text: &str, line: i64) -> Range<usize> {
         end += each.len();
     }
     span
-}
-
-fn set_placeholder(
-    input: &Entity<InputState>,
-    placeholder: SharedString,
-    window: &mut Window,
-    cx: &mut Context<FileDialog>,
-) {
-    if *input.read(cx).presentation().placeholder() != placeholder {
-        input.update(cx, |input, cx| {
-            input.set_placeholder(placeholder, window, cx)
-        });
-    }
 }
 
 pub(crate) fn danger_question(title: String, message: String, confirm_label: String) -> Question {

@@ -7,10 +7,15 @@ mod agent;
 mod api;
 mod appearance;
 mod cache;
+mod capture;
 mod cli_tools;
+mod config_sync;
 mod draft;
 mod file_types;
+mod git;
+mod hosts;
 mod llm;
+mod mcp_kept;
 mod mobile;
 mod prelude;
 mod qr;
@@ -25,11 +30,13 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
 use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
 use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
+use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, space, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -102,6 +109,39 @@ fn opens<V: 'static>(
 
 pub(crate) use mobile::follow_access;
 
+/// Asks in the window's confirm dialog before a destructive step.
+fn ask(
+    title: String,
+    message: String,
+    confirm_label: String,
+    window: &mut Window,
+    cx: &mut App,
+    yes: impl FnOnce(&mut App) + 'static,
+) {
+    let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
+        return;
+    };
+    let question = Question {
+        title,
+        message,
+        confirm_label,
+        tone: Tone::Danger,
+        secondary_label: String::new(),
+        run: None,
+    };
+    overlays.confirm.update(cx, |dialog, cx| {
+        dialog.ask(
+            question,
+            move |choice, cx| {
+                if choice == Choice::Confirm {
+                    yes(cx);
+                }
+            },
+            cx,
+        );
+    });
+}
+
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {
     vec![
@@ -120,6 +160,11 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
                 cx.new(|cx| advanced::AdvancedPane::new(draft, window, cx))
                     .into()
             }),
+        },
+        SettingsPane {
+            section: "Studio MCP variables",
+            order: 0,
+            view: Rc::new(|_, window, cx| cx.new(|cx| mcp_kept::KeptPane::new(window, cx)).into()),
         },
         SettingsPane {
             section: "Cache",
@@ -149,6 +194,34 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             section: "File types",
             order: 0,
             view: Rc::new(|_, _, cx| cx.new(file_types::FileTypesPane::new).into()),
+        },
+        SettingsPane {
+            section: "Git",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| git::GitPane::new(draft, window, cx)).into()
+            }),
+        },
+        SettingsPane {
+            section: "Capture",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| capture::CapturePane::new(draft, window, cx))
+                    .into()
+            }),
+        },
+        SettingsPane {
+            section: "Shared config",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| config_sync::ConfigSyncPane::new(&draft, window, cx))
+                    .into()
+            }),
+        },
+        SettingsPane {
+            section: "Hosts",
+            order: 0,
+            view: Rc::new(|_, window, cx| cx.new(|cx| hosts::HostsPane::new(window, cx)).into()),
         },
         SettingsPane {
             section: "Agent",
@@ -238,9 +311,17 @@ struct SettingsView {
 }
 
 impl SettingsView {
-    fn new(model: Entity<SettingsDialog>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(
+        window_key: String,
+        model: Entity<SettingsDialog>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let linked = model.update(cx, |m, _| m.take_section());
-        let draft = cx.new(|_| SettingsDraft::default());
+        let draft = cx.new(|_| SettingsDraft {
+            window_key: window_key.clone(),
+            ..SettingsDraft::default()
+        });
         let mut contributed = cx.global::<Contributions>().settings_panes.clone();
         contributed.sort_by_key(|p| p.order);
         let panes = contributed.into_iter().map(|p| (p, None)).collect();
@@ -434,6 +515,7 @@ impl Render for SettingsView {
 
 /// Holds the window's dialog while it is open, and opens it from the application menu.
 pub(crate) struct SettingsHost {
+    key: String,
     view: Option<Entity<SettingsView>>,
     layer: LayerSlot,
     layers: HostLayers,
@@ -453,6 +535,7 @@ impl SettingsHost {
             }
         }));
         Self {
+            key: window_key.to_owned(),
             view: None,
             layer: LayerSlot::default(),
             layers,
@@ -463,7 +546,8 @@ impl SettingsHost {
     fn sync(&mut self, model: Entity<SettingsDialog>, window: &mut Window, cx: &mut Context<Self>) {
         match (model.read(cx).is_open(), self.view.is_some()) {
             (true, false) => {
-                self.view = Some(cx.new(|cx| SettingsView::new(model, window, cx)));
+                let key = self.key.clone();
+                self.view = Some(cx.new(|cx| SettingsView::new(key, model, window, cx)));
             }
             (false, true) => self.view = None,
             _ => {}

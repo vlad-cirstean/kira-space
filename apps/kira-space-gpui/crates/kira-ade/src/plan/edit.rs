@@ -2,7 +2,7 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Focusable as _, IntoElement,
+    AnyElement, App, AppContext as _, Context, Div, Entity, Focusable as _, IntoElement,
     ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Task, Window, div,
     px,
 };
@@ -23,9 +23,19 @@ use kira_wire::bridge;
 
 use super::PlanView;
 use super::model::Card;
+use kira_core::behaviour::action::AsyncAction;
 
-pub(super) struct Estimating {
-    task_id: String,
+/// Where an estimate field sits.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EstSlot {
+    Popover,
+    Panel,
+}
+
+pub(crate) struct Estimating {
+    pub(crate) task_id: String,
+    /// The board's value the field last followed.
+    pub(crate) synced: String,
     at: Point<Pixels>,
     input: Entity<InputState>,
     /// `h` or `d`.
@@ -34,6 +44,51 @@ pub(super) struct Estimating {
     saved: String,
     days: i64,
     _subscription: Subscription,
+}
+
+/// A field over a task's stored estimate.
+pub(crate) fn estimating(
+    slot: EstSlot,
+    task_id: String,
+    est: &str,
+    days: i64,
+    at: Point<Pixels>,
+    window: &mut Window,
+    cx: &mut Context<PlanView>,
+) -> Estimating {
+    let (number, unit) = split(est);
+    let input = cx.new(|cx| InputState::new(window, cx).default_value(number));
+    let subscription = cx.subscribe(&input, move |this, _, event, cx| {
+        if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+            this.commit_estimate(slot, cx);
+        }
+    });
+    Estimating {
+        task_id,
+        synced: est.to_string(),
+        at,
+        input,
+        unit,
+        saved: est.to_string(),
+        days,
+        _subscription: subscription,
+    }
+}
+
+impl Estimating {
+    /// Follows a value the board changed.
+    pub(crate) fn follow(&mut self, est: &str, days: i64, window: &mut Window, cx: &mut App) {
+        self.days = days;
+        if self.synced == est {
+            return;
+        }
+        self.synced = est.to_string();
+        self.saved = est.to_string();
+        let (number, unit) = split(est);
+        self.unit = unit;
+        self.input
+            .update(cx, |input, cx| input.set_value(number, window, cx));
+    }
 }
 
 /// `Task.est` is `<n>h` or `<n>d`.
@@ -150,46 +205,49 @@ impl PlanView {
             return;
         };
         self.estimate.reset();
-        let (number, unit) = split(&task.est);
         let days = self
             .model(cx)
             .and_then(|m| m.card(&task_id).map(|(_, c)| c.span))
             .unwrap_or_default();
-        let input = cx.new(|cx| InputState::new(window, cx).default_value(number));
-        let subscription = cx.subscribe(&input, |this, _, event, cx| {
-            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
-                this.commit_estimate(cx);
-            }
-        });
-        let focus = input.clone();
+        let at = at.unwrap_or(self.menu_at);
+        let open = estimating(EstSlot::Popover, task_id, &task.est, days, at, window, cx);
+        let focus = open.input.clone();
         window.defer(cx, move |window, cx| {
             focus.focus_handle(cx).focus(window, cx);
         });
-        self.estimating = Some(Estimating {
-            task_id,
-            at: at.unwrap_or(self.menu_at),
-            input,
-            unit,
-            saved: task.est.clone(),
-            days,
-            _subscription: subscription,
-        });
+        self.estimating = Some(open);
         cx.notify();
     }
 
-    fn commit_estimate(&mut self, cx: &mut Context<Self>) {
-        let Some(open) = &self.estimating else { return };
+    fn estimate_of(&mut self, slot: EstSlot) -> Option<&mut Estimating> {
+        match slot {
+            EstSlot::Popover => self.estimating.as_mut(),
+            EstSlot::Panel => self.panel.estimate.as_mut(),
+        }
+    }
+
+    fn estimate_action(&mut self, slot: EstSlot) -> &mut AsyncAction {
+        match slot {
+            EstSlot::Popover => &mut self.estimate,
+            EstSlot::Panel => &mut self.panel.estimating,
+        }
+    }
+
+    fn commit_estimate(&mut self, slot: EstSlot, cx: &mut Context<Self>) {
+        let Some(open) = self.estimate_of(slot) else {
+            return;
+        };
         let number = open.input.read(cx).value().trim().to_string();
         let value = if number.is_empty() {
             String::new()
         } else {
             format!("{number}{}", open.unit)
         };
-        self.write_estimate(value, cx);
+        self.write_estimate(slot, value, cx);
     }
 
-    fn write_estimate(&mut self, value: String, cx: &mut Context<Self>) {
-        let Some(open) = &mut self.estimating else {
+    fn write_estimate(&mut self, slot: EstSlot, value: String, cx: &mut Context<Self>) {
+        let Some(open) = self.estimate_of(slot) else {
             return;
         };
         if open.saved == value {
@@ -203,15 +261,15 @@ impl PlanView {
                 ..TaskPatch::default()
             },
         };
-        if self.estimate.pending() {
+        if self.estimate_action(slot).pending() {
             let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
             self.beside(call, error_text, |_, _| {}, cx);
             cx.notify();
             return;
         }
-        self.estimate.run(
+        self.estimate_action(slot).run(
             cx,
-            |this: &mut Self| &mut this.estimate,
+            move |this: &mut Self| this.estimate_action(slot),
             move |cx| {
                 let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
                 async move { call.await }
@@ -221,8 +279,13 @@ impl PlanView {
         cx.notify();
     }
 
-    pub(super) fn estimate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let open = self.estimating.as_ref()?;
+    /// The number, its unit, the clear button and the days it spans.
+    pub(crate) fn estimate_line(
+        &self,
+        slot: EstSlot,
+        open: &Estimating,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let view = cx.entity();
         let unit_view = view.clone();
         let item = |value: &'static str, label: String| ToggleItem {
@@ -242,10 +305,10 @@ impl PlanView {
             let Some(unit) = chosen.first() else { return };
             let unit = if unit == "d" { "d" } else { "h" };
             unit_view.update(cx, |this, cx| {
-                if let Some(open) = &mut this.estimating {
+                if let Some(open) = this.estimate_of(slot) {
                     open.unit = unit;
                     if !open.input.read(cx).value().trim().is_empty() {
-                        this.commit_estimate(cx);
+                        this.commit_estimate(slot, cx);
                     }
                     cx.notify();
                 }
@@ -259,12 +322,12 @@ impl PlanView {
                 .variant(ButtonVariant::Toolbar)
                 .on_press(move |window, cx| {
                     view.update(cx, |this, cx| {
-                        if let Some(open) = &this.estimating {
+                        if let Some(open) = this.estimate_of(slot) {
                             open.input
                                 .clone()
                                 .update(cx, |input, cx| input.set_value("", window, cx));
                         }
-                        this.write_estimate(String::new(), cx);
+                        this.write_estimate(slot, String::new(), cx);
                     });
                 })
         });
@@ -278,7 +341,7 @@ impl PlanView {
                 )],
             )
         });
-        let line = div()
+        div()
             .flex()
             .flex_row()
             .items_center()
@@ -296,15 +359,29 @@ impl PlanView {
                         .text_color(colours::FG_SUBTLE.hsla())
                         .child(text(hint)),
                 )
-            });
-        let error = self.estimate.error().map(|error| {
+            })
+    }
+
+    pub(crate) fn estimate_error(&self, slot: EstSlot) -> Option<impl IntoElement + use<>> {
+        let action = match slot {
+            EstSlot::Popover => &self.estimate,
+            EstSlot::Panel => &self.panel.estimating,
+        };
+        action.error().map(|error| {
             mark(
                 "ade-estimate-error",
                 div()
                     .text_color(colours::ERROR.hsla())
                     .child(text(error.to_string())),
             )
-        });
+        })
+    }
+
+    pub(super) fn estimate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let open = self.estimating.as_ref()?;
+        let line = self.estimate_line(EstSlot::Popover, open, cx);
+        let error = self.estimate_error(EstSlot::Popover);
+        let view = cx.entity();
         let body = div()
             .flex()
             .flex_col()
@@ -317,7 +394,7 @@ impl PlanView {
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
                         // A click outside keeps what was typed.
-                        this.commit_estimate(cx);
+                        this.commit_estimate(EstSlot::Popover, cx);
                         this.estimating = None;
                         cx.notify();
                     });

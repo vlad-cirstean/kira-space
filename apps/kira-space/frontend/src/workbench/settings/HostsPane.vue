@@ -209,7 +209,7 @@ function itemsOf(h: HostView): MenuItem[] {
           <TableCell>{{ t('common.product.docker.label') }}</TableCell>
           <TableCell class="font-data" data-testid="host-image">{{ imageText(h) }}</TableCell>
           <TableCell class="font-data" data-testid="host-runner">{{ h.runnerVersion }}</TableCell>
-          <TableCell :data-state="h.state" data-testid="host-state">
+          <TableCell :data-state="h.state" :data-host-state="h.state" data-testid="host-state">
             <span class="inline-flex items-center gap-1.5">
               <HostStateDot :state="h.state" />
               {{ t(HOST_STATE_LABEL[h.state]) }}

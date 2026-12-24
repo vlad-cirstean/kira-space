@@ -203,14 +203,13 @@ fn iso(seconds: i64) -> String {
     )
 }
 
-/// A value for a catalogued name; `None` otherwise.
-pub fn generate(name: &str) -> Option<String> {
+/// A value for a catalogued name; `None` otherwise. `now` is in Unix seconds.
+pub fn generate(name: &str, now: i64) -> Option<String> {
     let name = ALIASES
         .iter()
         .find(|(alias, _)| *alias == name)
         .map_or(name, |(_, fake)| fake);
     let mut dice = Dice { bytes: Vec::new() };
-    let now = Timestamp::now().as_second();
     let day = 86_400;
     let year = 365 * day;
     Some(match name {

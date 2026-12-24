@@ -26,7 +26,11 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 20] = [
+const NOT_WIDGETS: [(&str, &str); 21] = [
+    (
+        "edge_scroll",
+        "scrolls a list while a drag is near its edge",
+    ),
     ("focus_for", "focus handle lookup for a press target"),
     (
         "closing",

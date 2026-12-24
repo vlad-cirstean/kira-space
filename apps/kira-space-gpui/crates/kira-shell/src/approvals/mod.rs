@@ -4,9 +4,14 @@
 mod card;
 mod dialog;
 mod exec;
+mod exec_card;
+mod exec_glyphs;
+mod exec_value;
 mod kinds;
+mod panels;
+mod response;
 
-pub(crate) use kinds::kinds;
+pub(crate) use kinds::{KeptRow, kinds};
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -55,6 +60,8 @@ impl Surface {
 /// A kind's body and details views, built when an item is first shown.
 #[derive(Default)]
 struct Body {
+    /// What the views were built from: a re-sent item may carry another payload.
+    payload: kira_wire::Json,
     content: Option<AnyView>,
     details: Option<AnyView>,
 }

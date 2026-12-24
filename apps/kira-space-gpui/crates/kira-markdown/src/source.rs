@@ -108,6 +108,70 @@ fn slug(heading: &str, seen: &mut HashMap<String, usize>) -> String {
     slug
 }
 
+/// Byte offsets of the line ends inside running text.
+fn soft_breaks(node: &Node, source: &str, out: &mut Vec<usize>) {
+    if let (Node::Text(_), Some(position)) = (node, node.position()) {
+        let (start, end) = (position.start.offset, position.end.offset);
+        out.extend(
+            source[start..end]
+                .match_indices('\n')
+                .map(|(i, _)| start + i),
+        );
+    }
+    for child in node.children().into_iter().flatten() {
+        soft_breaks(child, source, out);
+    }
+}
+
+/// `text` with every line end of its running text made a break, as notes read.
+pub(crate) fn hard_breaks(text: &str) -> String {
+    let Ok(tree) = to_mdast(text, &ParseOptions::gfm()) else {
+        return text.to_owned();
+    };
+    let mut at = Vec::new();
+    soft_breaks(&tree, text, &mut at);
+    at.sort_unstable();
+    at.dedup();
+    let mut out = text.to_owned();
+    for i in at.into_iter().rev() {
+        if !is_escaped(text, i) {
+            out.insert(i, '\\');
+        }
+    }
+    out
+}
+
+/// The lines `text` draws, block by block: what a spec reads of it.
+pub(crate) fn plain(text: &str) -> String {
+    let mut out = String::new();
+    if let Ok(tree) = to_mdast(text, &ParseOptions::gfm()) {
+        lines(&tree, &mut out);
+    }
+    out.truncate(out.trim_end().len());
+    out
+}
+
+fn lines(node: &Node, out: &mut String) {
+    match node {
+        Node::Text(t) => out.push_str(&t.value.replace('\n', " ")),
+        Node::InlineCode(code) => out.push_str(&code.value),
+        Node::Code(code) => out.push_str(&code.value),
+        Node::Break(_) => out.push('\n'),
+        _ => {
+            for child in node.children().into_iter().flatten() {
+                lines(child, out);
+            }
+        }
+    }
+    let block = matches!(
+        node,
+        Node::Paragraph(_) | Node::Heading(_) | Node::Code(_) | Node::TableCell(_)
+    );
+    if block {
+        out.push('\n');
+    }
+}
+
 fn headings(node: &Node, seen: &mut HashMap<String, usize>, out: &mut Vec<(String, Range<usize>)>) {
     if let (Node::Heading(_), Some(position)) = (node, node.position()) {
         let range = position.start.offset..position.end.offset;

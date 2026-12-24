@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 gpui-component.workspace = true
 kira-terminal.workspace = true
+jiff.workspace = true
 kira-core.workspace = true
 gpui.workspace = true
 kira-ui.workspace = true

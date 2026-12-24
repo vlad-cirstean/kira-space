@@ -220,11 +220,17 @@ type Announce = Box<dyn FnOnce(&App) -> String>;
 #[derive(Clone)]
 struct Flow {
     ops: WeakEntity<Ops>,
-    window: Entity<GitWindow>,
+    /// Weak: an operation still waiting must not keep the window's state alive.
+    window: WeakEntity<GitWindow>,
     repo_id: String,
 }
 
 impl Flow {
+    fn window(&self) -> Result<Entity<GitWindow>, CallError> {
+        let gone = || CallError::Encode("the window closed".into());
+        self.window.upgrade().ok_or_else(gone)
+    }
+
     fn update<R>(
         &self,
         cx: &mut AsyncApp,
@@ -263,7 +269,7 @@ impl Flow {
             repo_id: self.repo_id.clone(),
             op,
         };
-        request!(self.window, GIT_SERVICE_OP_RUN, GitOpRunArgs, params, cx).await
+        request!(self.window()?, GIT_SERVICE_OP_RUN, GitOpRunArgs, params, cx).await
     }
 
     async fn remote(
@@ -272,7 +278,7 @@ impl Flow {
         cx: &mut AsyncApp,
     ) -> Result<RemoteOpResult, CallError> {
         request!(
-            self.window,
+            self.window()?,
             GIT_SERVICE_REMOTE_RUN,
             GitRemoteRunArgs,
             params,
@@ -286,7 +292,7 @@ impl Flow {
             repo_id: self.repo_id.clone(),
         };
         request!(
-            self.window,
+            self.window()?,
             GIT_SERVICE_STASH_LIST,
             GitStashListArgs,
             params,
@@ -306,7 +312,7 @@ impl Flow {
             branch,
         };
         request!(
-            self.window,
+            self.window()?,
             GIT_SERVICE_REMOTE_PULL_PREFLIGHT,
             GitRemotePullPreflightArgs,
             params,
@@ -327,7 +333,7 @@ impl Flow {
             remote,
         };
         request!(
-            self.window,
+            self.window()?,
             GIT_SERVICE_REMOTE_PUSH_PREFLIGHT,
             GitRemotePushPreflightArgs,
             params,
@@ -819,7 +825,7 @@ impl Ops {
     fn flow(&self, cx: &mut Context<Self>) -> Option<Flow> {
         Some(Flow {
             ops: cx.weak_entity(),
-            window: self.window.clone(),
+            window: self.window.downgrade(),
             repo_id: self.repo_id.clone()?,
         })
     }
@@ -1475,7 +1481,7 @@ async fn checkout(
         mode: mode.wire().to_owned(),
     };
     let preflight: CheckoutPreflight = request!(
-        flow.window,
+        flow.window()?,
         GIT_SERVICE_PREFLIGHT_CHECKOUT,
         GitPreflightCheckoutArgs,
         params,

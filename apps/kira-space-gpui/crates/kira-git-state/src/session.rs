@@ -69,7 +69,7 @@ impl GitSession {
         let mut session = Self {
             graph,
             search,
-            working: cx.new(|_| Working::new(window.clone())),
+            working: cx.new(|cx| Working::new(window.clone(), cx)),
             stashes: cx.new(|cx| Stashes::new(window.clone(), cx)),
             worktrees: cx.new(|cx| Worktrees::new(window.clone(), cx)),
             detail: cx.new(|_| Detail::new(window.clone())),
@@ -116,6 +116,12 @@ impl GitSession {
             Opening::Answered(opened) => client::repo_id(opened),
             _ => None,
         }
+    }
+
+    /// Shows another worktree of the repository in place of this one.
+    pub fn switch_to(&mut self, path: &str, cx: &mut Context<Self>) {
+        self.path = path.to_owned();
+        self.open(cx);
     }
 
     /// Opens again, after a failure or a path that was no repository.

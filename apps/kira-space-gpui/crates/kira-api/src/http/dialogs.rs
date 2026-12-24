@@ -1,0 +1,949 @@
+//! The request dialogs of one window: save as, import curl, copy as curl and the dynamic values.
+
+use crate::request::filter_input;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window, div, px,
+};
+use gpui_component::IndexPath;
+use gpui_component::input::{InputEvent, InputState, TextareaState};
+use gpui_component::searchable_list::SearchableVec;
+use gpui_component::select::SelectState;
+use kira_core::behaviour::query::matches_query;
+use kira_core::clock::Clock;
+use kira_core::per_window::PerWindow;
+use kira_core::tabs::store::TabsStore;
+use kira_core::text::t;
+use kira_core::timer::Debounce;
+use kira_core::view::dialog_host::{DialogHost, DialogView};
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::{self, Keep};
+use kira_query::key::{Key, Prefix};
+use kira_query::query::Query;
+use kira_studio::api::dynamic::{FAKE_NAMES, generate};
+use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::forms::{Choice, SelectSize, form_input, form_select, form_textarea, search_field};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::bridge::{
+    COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
+    COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
+    CollectionsTree, VARIABLES_SERVICE_LIST, VariablesScopeArgs,
+};
+use kira_wire::model::{SavedGrpcRequest, SavedRequest, VariableScope};
+
+use super::send::{Resolved, resolve_request};
+use crate::curl::{CurlWarning, ParsedCurl, WarningKind, parse_curl, to_curl};
+use crate::environments::{Revealed, Revealer, VariableKey, reveal};
+use crate::tabs;
+
+pub(super) const PREVIEW_DELAY_MS: u64 = 250;
+
+/// The open request dialog, whichever of the four it is.
+pub(crate) struct RequestDialog {
+    view: AnyView,
+    /// Whether the dialog is the top layer; it alone answers Escape.
+    top: Rc<Cell<bool>>,
+    _subscription: Subscription,
+}
+
+impl Render for RequestDialog {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.view.clone()
+    }
+}
+
+impl DialogView for RequestDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top.set(top);
+    }
+}
+
+type Host = DialogHost<RequestDialog>;
+
+#[derive(Default)]
+struct Hosts(Option<Entity<Host>>);
+
+pub(crate) fn host_of(key: &str, window: &mut Window, cx: &mut App) -> Entity<Host> {
+    let slot = PerWindow::<Hosts>::of(key, cx, |_| Hosts::default());
+    if let Some(host) = &slot.read(cx).0 {
+        return host.clone();
+    }
+    let host = cx.new(|cx| Host::new(window, cx));
+    slot.update(cx, |slot, _| slot.0 = Some(host.clone()));
+    host
+}
+
+pub(super) fn show<V: Render>(
+    key: &str,
+    build: impl FnOnce(Frame, &mut Window, &mut Context<V>) -> V,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    host_of(key, window, cx).update(cx, |host, cx| {
+        host.open(
+            |host, window, cx| {
+                let top = Rc::new(Cell::new(true));
+                let frame = Frame {
+                    host,
+                    top: top.clone(),
+                };
+                let view = cx.new(|cx| build(frame, window, cx));
+                let subscription = cx.observe(&view, |_, _, cx| cx.notify());
+                RequestDialog {
+                    view: view.into(),
+                    top,
+                    _subscription: subscription,
+                }
+            },
+            window,
+            cx,
+        );
+    });
+}
+
+#[derive(Clone)]
+pub(super) struct Frame {
+    host: WeakEntity<Host>,
+    top: Rc<Cell<bool>>,
+}
+
+impl Frame {
+    pub(super) fn close(&self, window: &mut Window, cx: &mut App) {
+        let host = self.host.clone();
+        window.defer(cx, move |window, cx| {
+            host.update(cx, |host, cx| host.close(window, cx)).ok();
+        });
+    }
+
+    pub(super) fn dialog<V: 'static>(
+        &self,
+        testid: &'static str,
+        title: String,
+        cx: &mut Context<V>,
+    ) -> kira_ui::overlay::Dialog {
+        let frame = self.clone();
+        dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+            .top(self.top.get())
+            .on_close(move |window, cx| frame.close(window, cx))
+    }
+}
+
+/// The request a save-as writes and who hears whether it did.
+/// The request a save-as stores.
+pub(crate) enum Draft {
+    Http(Box<SavedRequest>),
+    Grpc(Box<SavedGrpcRequest>),
+}
+
+/// Binds the tab to the row a save-as made.
+type Bind = Box<dyn Fn(String, String, &mut Window, &mut App)>;
+
+pub(crate) struct SaveAs {
+    pub draft: Draft,
+    pub name: String,
+    pub bind: Bind,
+    pub done: Option<async_channel::Sender<bool>>,
+}
+
+pub(crate) fn open_save(key: &str, save: SaveAs, window: &mut Window, cx: &mut App) {
+    show(
+        key,
+        |frame, window, cx| SaveDialog::new(frame, save, window, cx),
+        window,
+        cx,
+    );
+}
+
+pub(crate) fn open_import(key: &str, tabs: Entity<TabsStore>, window: &mut Window, cx: &mut App) {
+    show(
+        key,
+        |frame, window, cx| ImportDialog::new(frame, tabs, window, cx),
+        window,
+        cx,
+    );
+}
+
+pub(crate) fn open_dynamic_values(key: &str, window: &mut Window, cx: &mut App) {
+    show(key, DynamicDialog::new, window, cx);
+}
+
+pub(super) fn open_copy(key: &str, copy: CopySource, window: &mut Window, cx: &mut App) {
+    show(
+        key,
+        |frame, window, cx| CopyDialog::new(frame, copy, window, cx),
+        window,
+        cx,
+    );
+}
+
+struct SaveDialog {
+    frame: Frame,
+    save: SaveAs,
+    name: Entity<InputState>,
+    tree: Option<Query<CollectionsTree>>,
+    target: Entity<SelectState<SearchableVec<Choice>>>,
+    /// The places the select lists, in its order.
+    places: Vec<Target>,
+    saving: bool,
+    saved: bool,
+    error: Option<String>,
+    _subscriptions: Vec<Subscription>,
+}
+
+/// A place a request can go: its collection, its folder and the shown path.
+struct Target {
+    collection: String,
+    folder: Option<String>,
+    label: String,
+}
+
+fn targets(tree: &CollectionsTree, root: &str) -> Vec<Target> {
+    let mut out = Vec::new();
+    for collection in &tree.collections {
+        out.push(Target {
+            collection: collection.id.clone(),
+            folder: None,
+            label: format!("{} / {root}", collection.name),
+        });
+        let mut pending: Vec<(Option<&str>, String)> = vec![(None, collection.name.clone())];
+        while let Some((parent, path)) = pending.pop() {
+            for item in tree.items.iter().filter(|i| {
+                i.collection_id == collection.id
+                    && i.kind == "folder"
+                    && i.parent_id.as_deref() == parent
+            }) {
+                let label = format!("{path} / {}", item.name);
+                out.push(Target {
+                    collection: collection.id.clone(),
+                    folder: Some(item.id.clone()),
+                    label: label.clone(),
+                });
+                pending.push((Some(item.id.as_str()), label));
+            }
+        }
+    }
+    out
+}
+
+impl SaveDialog {
+    fn new(frame: Frame, save: SaveAs, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let initial = save.name.clone();
+        let name = cx.new(|cx| InputState::new(window, cx).default_value(initial));
+        let tree = Key::new(COLLECTIONS_SERVICE_LIST, &[(); 0])
+            .ok()
+            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let target = cx
+            .new(|cx| SelectState::new(SearchableVec::new(Vec::<Choice>::new()), None, window, cx));
+        let mut subscriptions: Vec<Subscription> = tree.iter().map(|q| q.observe(cx)).collect();
+
+        subscriptions.push(cx.subscribe_in(
+            &name,
+            window,
+            |this, _, event, window, cx| match event {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. } => this.submit(window, cx),
+                _ => {}
+            },
+        ));
+        // A dialog dismissed by any path tells the waiting close question.
+        subscriptions.push(cx.on_release(|this: &mut Self, _| {
+            if let Some(done) = this.save.done.take() {
+                done.try_send(this.saved).ok();
+            }
+        }));
+        Self {
+            frame,
+            save,
+            name,
+            tree,
+            target,
+            places: Vec::new(),
+            saving: false,
+            saved: false,
+            error: None,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    /// Lists the tree as it arrives, keeping the picked place.
+    fn sync_places(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(tree) = self.tree.as_ref().and_then(|q| q.state(cx).data) else {
+            return;
+        };
+        let root = t(cx, studio::API_SAVE_REQUEST_COLLECTION_ROOT_OPTION, &[]);
+        let places = targets(tree, &root);
+        if places
+            .iter()
+            .map(|p| &p.label)
+            .eq(self.places.iter().map(|p| &p.label))
+        {
+            return;
+        }
+        let choices: Vec<Choice> = places
+            .iter()
+            .map(|p| Choice(p.label.clone().into()))
+            .collect();
+        let row = (!places.is_empty()).then(|| IndexPath::default().row(0));
+        let row = self.target.read(cx).selected_index(cx).or(row);
+        self.places = places;
+        self.target.update(cx, |state, cx| {
+            state.set_items(SearchableVec::new(choices), window, cx);
+            state.set_selected_index(row, window, cx);
+        });
+    }
+
+    fn place(&self, cx: &App) -> Option<&Target> {
+        let at = self.target.read(cx).selected_index(cx)?;
+        self.places.get(at.row)
+    }
+
+    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let name = self.name.read(cx).value().trim().to_owned();
+        let Some((collection_id, parent_id)) = self
+            .place(cx)
+            .map(|p| (p.collection.clone(), p.folder.clone()))
+        else {
+            return;
+        };
+        if name.is_empty() || self.saving {
+            return;
+        }
+        self.saving = true;
+        let call = match &self.save.draft {
+            Draft::Http(request) => client::call(
+                COLLECTIONS_SERVICE_CREATE_ITEM,
+                (CollectionsCreateItemArgs {
+                    collection_id,
+                    parent_id,
+                    kind: "request".to_owned(),
+                    name: name.clone(),
+                    request: Some((**request).clone()),
+                },),
+                cx,
+            ),
+            Draft::Grpc(request) => client::call(
+                COLLECTIONS_SERVICE_CREATE_GRPC_ITEM,
+                (CollectionsCreateGrpcItemArgs {
+                    collection_id,
+                    parent_id,
+                    name: name.clone(),
+                    request: Some((**request).clone()),
+                },),
+                cx,
+            ),
+        };
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = call.wait().await;
+            this.update_in(cx, |this, window, cx| {
+                this.saving = false;
+                match answer {
+                    Ok(item) => {
+                        this.saved = true;
+                        client::invalidate(&Prefix::service("CollectionsService"), cx);
+                        let id = item.id.clone();
+                        (this.save.bind)(id, name, window, cx);
+                        this.frame.close(window, cx);
+                    }
+                    Err(error) => {
+                        this.error = Some(kira_query::error::error_text(&error));
+                        cx.notify();
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
+impl Render for SaveDialog {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_places(window, cx);
+        let empty_name = self.name.read(cx).value().trim().is_empty();
+        let title = t(cx, studio::API_SAVE_REQUEST_TITLE, &[]);
+        let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
+        let mut view = self
+            .frame
+            .dialog("save-request-dialog", title, cx)
+            .close_testid("save-request-close")
+            .body(form_input("save-request-name", &self.name).label(name_label));
+        if empty_name {
+            let error = t(cx, studio::API_SAVE_REQUEST_NAME_REQUIRED_ERROR, &[]);
+            view = view.body(mark(
+                "save-request-name-error",
+                div().text_color(colours::ERROR.hsla()).child(text(error)),
+            ));
+        }
+        if self.places.is_empty() {
+            let note = t(cx, studio::API_SAVE_REQUEST_NO_TARGET_BODY, &[]);
+            view = view.body(mark("save-request-no-target", div().child(text(note))));
+        } else {
+            let listed: Vec<SharedString> =
+                self.places.iter().map(|p| p.label.clone().into()).collect();
+            view = view.body(form_select(
+                "save-request-target",
+                &self.target,
+                t(cx, studio::API_SAVE_REQUEST_TARGET_LABEL, &[]),
+                SelectSize::Kira,
+                false,
+                false,
+                &listed,
+            ));
+        }
+        if let Some(error) = self.error.clone() {
+            view = view.body(mark(
+                "save-request-error",
+                div().child(alert(AlertVariant::Error).child(text(error))),
+            ));
+        }
+        let this = cx.weak_entity();
+        let save = t(cx, common::ACTION_SAVE_LABEL, &[]);
+        view.footer(
+            action_button("save-request-submit")
+                .label(save)
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::KiraLg)
+                .disabled(empty_name || self.places.is_empty() || self.saving)
+                .on_press(move |window, cx| {
+                    this.update(cx, |this, cx| this.submit(window, cx)).ok();
+                }),
+        )
+    }
+}
+
+fn summary(parsed: &ParsedCurl, cx: &App) -> String {
+    let request = &parsed.request;
+    let mut parts = vec![request.method.clone()];
+    parts.push(if request.url.is_empty() {
+        t(cx, studio::API_CURL_SUMMARY_NO_URL_LABEL, &[])
+    } else {
+        match ::url::Url::parse(&request.url) {
+            Ok(u) if u.host_str().is_some() => {
+                let host = u.host_str().unwrap_or_default();
+                match u.port() {
+                    Some(port) => format!("{host}:{port}{}", u.path()),
+                    None => format!("{host}{}", u.path()),
+                }
+            }
+            _ => request.url.clone(),
+        }
+    });
+    let mut state = HttpState::default();
+    state.load(request);
+    if !state.headers.is_empty() {
+        let count = [("count", Arg::from(state.headers.len() as i64))];
+        parts.push(t(cx, studio::API_CURL_SUMMARY_HEADERS_LABEL, &count));
+    }
+    let body = match state.body_mode {
+        BodyMode::None => None,
+        BodyMode::Raw => Some(t(cx, studio::API_CURL_SUMMARY_RAW_BODY_LABEL, &[])),
+        BodyMode::Code => {
+            let language = match state.code_language.as_str() {
+                "javascript" => "JavaScript",
+                "html" => "HTML",
+                "xml" => "XML",
+                _ => "JSON",
+            };
+            let args = [("language", Arg::from(language))];
+            Some(t(cx, studio::API_CURL_SUMMARY_CODE_BODY_LABEL, &args))
+        }
+        BodyMode::Urlencoded => Some(t(cx, studio::API_CURL_SUMMARY_FORM_BODY_LABEL, &[])),
+        BodyMode::Formdata => Some(t(cx, studio::API_CURL_SUMMARY_MULTIPART_BODY_LABEL, &[])),
+        BodyMode::File => Some(t(cx, studio::API_CURL_SUMMARY_BINARY_BODY_LABEL, &[])),
+    };
+    parts.extend(body);
+    parts.join(" · ")
+}
+
+fn warning_kind(kind: WarningKind) -> String {
+    serde_json::to_value(kind)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default()
+}
+
+pub(super) fn warning_list(
+    testid: &'static str,
+    row: &'static str,
+    warnings: &[CurlWarning],
+    cx: &App,
+) -> AnyElement {
+    let rows = warnings.iter().map(|w| {
+        let message = t(cx, w.message, &w.params);
+        mark(row, div().child(text(message)))
+            .data("kind", warning_kind(w.kind))
+            .role(gpui::Role::ListItem, "")
+    });
+    mark(testid, div().flex().flex_col().children(rows)).into_any_element()
+}
+
+struct ImportDialog {
+    frame: Frame,
+    tabs: Entity<TabsStore>,
+    command: Entity<TextareaState>,
+    /// The text the preview was last read from.
+    previewed: String,
+    preview: Debounce<Self>,
+    _subscription: Subscription,
+}
+
+impl ImportDialog {
+    fn new(
+        frame: Frame,
+        tabs: Entity<TabsStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let example = t(
+            cx,
+            studio::API_IMPORT_CURL_EXAMPLE,
+            &[("json", "{\"id\": 1}".into())],
+        );
+        let command = cx.new(|cx| TextareaState::new(window, cx).placeholder(example));
+        let subscription = cx.subscribe(&command, |this, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.preview.call(cx, |this, cx| {
+                    this.previewed = this.command.read(cx).value().to_string();
+                    cx.notify();
+                });
+                cx.notify();
+            }
+        });
+        Self {
+            frame,
+            tabs,
+            command,
+            previewed: String::new(),
+            preview: Debounce::new(Duration::from_millis(PREVIEW_DELAY_MS)),
+            _subscription: subscription,
+        }
+    }
+
+    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.command.read(cx).value().to_string();
+        let Ok(parsed) = parse_curl(&text) else {
+            return;
+        };
+        let mut state = HttpState::default();
+        state.load(&parsed.request);
+        let state = serde_json::to_value(&state).unwrap_or_default();
+        tabs::open(&self.tabs, tabs::HTTP, state, cx);
+        self.frame.close(window, cx);
+    }
+}
+
+impl Render for ImportDialog {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let typed = self.command.read(cx).value().to_string();
+        let blank = typed.trim().is_empty();
+        let parsed = (!self.previewed.trim().is_empty()).then(|| parse_curl(&self.previewed));
+        let failed = matches!(parsed, Some(Err(_)));
+        let title = t(cx, studio::API_IMPORT_CURL_TITLE, &[]);
+        let label = t(cx, common::FIELD_COMMAND_LABEL, &[]);
+        let mut view = self
+            .frame
+            .dialog("import-curl-dialog", title, cx)
+            .size(DialogSize::Lg)
+            .dirty(!blank)
+            .body(form_textarea("import-curl-textarea", &self.command).label(label));
+        match parsed {
+            Some(Err(error)) => {
+                view = view.body(mark(
+                    "import-curl-error",
+                    div().child(alert(AlertVariant::Error).child(text(error.to_owned()))),
+                ));
+            }
+            Some(Ok(parsed)) if !blank => {
+                view = view.body(mark(
+                    "import-curl-summary",
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(summary(&parsed, cx))),
+                ));
+                if !parsed.warnings.is_empty() {
+                    view = view.body(warning_list(
+                        "import-curl-warnings",
+                        "import-curl-warning",
+                        &parsed.warnings,
+                        cx,
+                    ));
+                }
+            }
+            _ => {}
+        }
+        let this = cx.weak_entity();
+        let import = t(cx, common::IMPORT_LABEL, &[]);
+        view.footer(
+            action_button("import-curl-submit")
+                .label(import)
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::KiraLg)
+                .disabled(blank || failed)
+                .on_press(move |window, cx| {
+                    this.update(cx, |this, cx| this.submit(window, cx)).ok();
+                }),
+        )
+    }
+}
+
+/// What a copy-as-curl freezes when it opens.
+pub(super) struct CopySource {
+    pub state: HttpState,
+    pub values: kira_studio::api::template::Values,
+    pub collection_id: String,
+    pub environment_id: String,
+}
+
+struct CopyDialog {
+    frame: Frame,
+    command: Entity<TextareaState>,
+    source: CopySource,
+    /// Dynamic values generated at open, so a re-read never changes the command.
+    generated: Vec<String>,
+    /// Secret names and the variables that hold them, as found so far.
+    ids: Vec<(String, String)>,
+    revealed: Revealed,
+    pending: Vec<String>,
+    error: Option<String>,
+}
+
+impl Revealer for CopyDialog {
+    fn revealed(&mut self) -> &mut Revealed {
+        &mut self.revealed
+    }
+
+    fn reveal_failed(&mut self, message: String) {
+        self.error = Some(message);
+    }
+}
+
+/// Secrets deferred by the first pass, once per name.
+fn deferred(resolved: &Resolved) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for r in &resolved.refs {
+        if r.kind == kira_studio::api::reference::ReferenceKind::Deferred
+            && !names.contains(&r.name)
+        {
+            names.push(r.name.clone());
+        }
+    }
+    names
+}
+
+impl CopyDialog {
+    fn new(frame: Frame, source: CopySource, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut generated = Vec::new();
+        let now = Clock::now(cx).as_second();
+        let mut record = |name: &str| {
+            let value = generate(name, now)?;
+            generated.push(value.clone());
+            Some(value)
+        };
+        let first = resolve_request(&source.state, &source.values, Some(&mut record));
+        let pending = deferred(&first);
+        let command = cx.new(|cx| TextareaState::new(window, cx));
+        Self {
+            frame,
+            command,
+            source,
+            generated,
+            ids: Vec::new(),
+            revealed: Revealed::default(),
+            pending,
+            error: None,
+        }
+    }
+
+    /// The names still shown as `{{name}}`.
+    fn masked(&self) -> Vec<&str> {
+        self.pending
+            .iter()
+            .filter(|name| self.value_of(name).is_none())
+            .map(String::as_str)
+            .collect()
+    }
+
+    fn value_of(&self, name: &str) -> Option<&str> {
+        let (_, id) = self.ids.iter().find(|(n, _)| n == name)?;
+        self.revealed.get(&VariableKey::Variable(id.clone()))
+    }
+
+    fn resolve(&self) -> Resolved {
+        let mut values = self.source.values.clone();
+        for name in &self.pending {
+            if let Some(value) = self.value_of(name) {
+                values.secrets.remove(name);
+                values.plain.insert(name.clone(), value.to_owned());
+            }
+        }
+        let mut at = 0;
+        let mut replay = |_: &str| {
+            let value = self.generated.get(at).cloned();
+            at += 1;
+            value
+        };
+        resolve_request(&self.source.state, &values, Some(&mut replay))
+    }
+
+    fn command(&self) -> String {
+        let resolved = self.resolve();
+        let state = &self.source.state;
+        to_curl(
+            &state.method,
+            &resolved.url,
+            &resolved.headers,
+            &resolved.body,
+            default_content_type(state.body_mode, &state.code_language),
+        )
+    }
+
+    /// Finds each masked secret's variable, then asks the backend for it. The environment's row
+    /// wins over the collection's, as the send does.
+    fn show_secrets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.error = None;
+        let scopes = [
+            (
+                VariableScope::ENVIRONMENT,
+                self.source.environment_id.clone(),
+            ),
+            (VariableScope::COLLECTION, self.source.collection_id.clone()),
+        ];
+        let calls: Vec<_> = scopes
+            .into_iter()
+            .filter(|(_, owner)| !owner.is_empty())
+            .map(|(scope, owner_id)| {
+                client::call(
+                    VARIABLES_SERVICE_LIST,
+                    (VariablesScopeArgs { scope, owner_id },),
+                    cx,
+                )
+            })
+            .collect();
+        cx.spawn_in(window, async move |this, cx| {
+            let mut rows = Vec::new();
+            for call in calls {
+                match call.wait().await {
+                    Ok(list) => rows.extend(list),
+                    Err(error) => {
+                        this.update(cx, |this, cx| {
+                            this.error = Some(kira_query::error::error_text(&error));
+                            cx.notify();
+                        })
+                        .ok();
+                        return;
+                    }
+                }
+            }
+            this.update_in(cx, |this, window, cx| {
+                let masked: Vec<String> = this.masked().iter().map(|n| (*n).to_owned()).collect();
+                for name in masked {
+                    let Some(row) = rows.iter().find(|v| v.is_secret && v.name == name) else {
+                        continue;
+                    };
+                    this.ids.retain(|(n, _)| n != &name);
+                    this.ids.push((name, row.id.clone()));
+                    reveal(VariableKey::Variable(row.id.clone()), false, window, cx);
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
+impl Render for CopyDialog {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let command = self.command();
+        if self.command.read(cx).value() != command.as_str() {
+            let next = command.clone();
+            self.command
+                .update(cx, |state, cx| state.set_value(next, window, cx));
+        }
+        let masked = self.masked();
+        let any_shown = masked.len() < self.pending.len();
+        let title = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);
+        let mut view = self
+            .frame
+            .dialog("copy-as-curl-dialog", title, cx)
+            .size(DialogSize::Lg)
+            .body(
+                form_textarea("copy-as-curl-command", &self.command)
+                    .label(t(cx, common::FIELD_COMMAND_LABEL, &[]))
+                    .readonly(true),
+            );
+        if !self.pending.is_empty() {
+            let strip = if masked.is_empty() {
+                t(cx, studio::API_CURL_REAL_SECRETS_BODY, &[])
+            } else {
+                let args = [
+                    ("count", Arg::from(masked.len() as i64)),
+                    ("names", Arg::from(masked.join(", ").as_str())),
+                ];
+                let message = if any_shown {
+                    studio::API_CURL_SECRETS_STILL_HIDDEN_BODY
+                } else {
+                    studio::API_CURL_SECRETS_HIDDEN_BODY
+                };
+                t(cx, message, &args)
+            };
+            let variant = if any_shown {
+                AlertVariant::Warn
+            } else {
+                AlertVariant::Info
+            };
+            view = view.body(mark(
+                "copy-as-curl-strip",
+                div().child(alert(variant).child(text(strip))),
+            ));
+            let this = cx.weak_entity();
+            let (id, message) = if any_shown {
+                ("copy-as-curl-hide", studio::API_COPY_AS_CURL_HIDE_LABEL)
+            } else {
+                ("copy-as-curl-reveal", studio::API_COPY_AS_CURL_REVEAL_LABEL)
+            };
+            let label = t(cx, message, &[]);
+            view = view.body(
+                action_button(id)
+                    .label(label)
+                    .variant(ButtonVariant::Link)
+                    .on_press(move |window, cx| {
+                        this.update(cx, |this, cx| {
+                            if any_shown {
+                                this.revealed = Revealed::default();
+                                cx.notify();
+                            } else {
+                                this.show_secrets(window, cx);
+                            }
+                        })
+                        .ok();
+                    }),
+            );
+        }
+        if !self.generated.is_empty() {
+            let note = t(cx, studio::API_CURL_DYNAMIC_VALUES_HINT, &[]);
+            view = view.body(mark(
+                "copy-as-curl-dynamic-note",
+                div().text_color(colours::FG_MUTED.hsla()).child(text(note)),
+            ));
+        }
+        if let Some(error) = self.error.clone() {
+            view = view.body(mark(
+                "copy-as-curl-error",
+                div().child(alert(AlertVariant::Error).child(text(error))),
+            ));
+        }
+        let copy = t(cx, common::ACTION_COPY_LABEL, &[]);
+        view.footer(
+            action_button("copy-as-curl-copy")
+                .label(copy)
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::KiraLg)
+                .on_press(move |_, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
+                }),
+        )
+    }
+}
+
+struct DynamicDialog {
+    frame: Frame,
+    filter: Entity<InputState>,
+    /// One sample per name, made anew at each open.
+    samples: Vec<(&'static str, String)>,
+    _subscription: Subscription,
+}
+
+impl DynamicDialog {
+    fn new(frame: Frame, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let (filter, subscription) = filter_input(common::ACTION_FILTER_LABEL, window, cx);
+        let now = Clock::now(cx).as_second();
+        let samples = FAKE_NAMES
+            .iter()
+            .map(|name| (*name, generate(name, now).unwrap_or_default()))
+            .collect();
+        Self {
+            frame,
+            filter,
+            samples,
+            _subscription: subscription,
+        }
+    }
+}
+
+impl Render for DynamicDialog {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let query = self.filter.read(cx).value().trim().to_owned();
+        let copy = t(cx, common::ACTION_COPY_LABEL, &[]);
+        let rows: Vec<_> = self
+            .samples
+            .iter()
+            .filter(|(name, sample)| matches_query(name, &query) || matches_query(sample, &query))
+            .map(|(name, sample)| {
+                let reference = format!("{{{{{name}}}}}");
+                let copied = reference.clone();
+                mark(
+                    "dynamic-values-fake-row",
+                    div()
+                        .id(*name)
+                        .flex()
+                        .justify_between()
+                        .gap(px(lengths::S_3))
+                        .px(px(lengths::S_2))
+                        .cursor_pointer()
+                        .on_click(move |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+                        })
+                        .child(mark(
+                            "dynamic-values-reference",
+                            div().flex_none().child(text(reference)),
+                        ))
+                        .child(mark(
+                            "dynamic-values-sample",
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_color(colours::FG_MUTED.hsla())
+                                .child(text(sample.clone())),
+                        )),
+                )
+                .data("name", *name)
+                .role(gpui::Role::Button, copy.clone())
+            })
+            .collect();
+        let title = t(cx, studio::API_DYNAMIC_VALUES_TITLE, &[]);
+        let search = search_field(
+            "dynamic-values-filter",
+            &self.filter,
+            t(cx, common::ACTION_FILTER_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+        );
+        let mut view = self
+            .frame
+            .dialog("dynamic-values-dialog", title, cx)
+            .size(DialogSize::Lg)
+            .body(search);
+        if rows.is_empty() {
+            let note = t(cx, common::STATE_NO_MATCHES_EMPTY, &[]);
+            view = view.body(mark("dynamic-values-filter-empty", div().child(text(note))));
+        }
+        view.body(
+            div()
+                .id("dynamic-values-rows")
+                .max_h(px(420.0))
+                .overflow_y_scroll()
+                .flex()
+                .flex_col()
+                .children(rows),
+        )
+    }
+}

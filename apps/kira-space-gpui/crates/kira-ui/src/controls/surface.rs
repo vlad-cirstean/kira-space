@@ -441,14 +441,25 @@ impl RenderOnce for Disclosure {
             })
             .focus_ring()
             .child(
-                icon(if open {
-                    "chevron-down"
-                } else {
-                    "chevron-right"
-                })
-                .size(12.0),
-            )
-            .when_some(self.label, |el, label| el.child(text(label)));
+                // The part a spec presses, as the web's collapsible names it.
+                mark(
+                    "disclosure-trigger",
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(lengths::S_2))
+                        .child(
+                            icon(if open {
+                                "chevron-down"
+                            } else {
+                                "chevron-right"
+                            })
+                            .size(12.0),
+                        )
+                        .when_some(self.label, |el, label| el.child(text(label))),
+                )
+                .data("slot", "collapsible-trigger"),
+            );
         div()
             .flex()
             .flex_col()

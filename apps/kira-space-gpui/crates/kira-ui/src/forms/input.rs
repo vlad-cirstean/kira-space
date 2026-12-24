@@ -19,6 +19,7 @@ use crate::controls::{
 };
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::overlay::tooltip::tooltip_card;
 use crate::style::{KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
 
@@ -271,15 +272,29 @@ fn prefixed(prefix: Option<(SharedString, bool)>, editor: impl IntoElement) -> A
     } else {
         colours::FG_MUTED
     };
-    div()
+    let row = div()
         .flex()
         .items_center()
         .w_full()
         .min_w_0()
         .gap(px(lengths::S_2))
-        .child(div().flex_none().text_color(colour.hsla()).child(prefix))
-        .child(div().flex_1().min_w_0().child(editor))
-        .into_any_element()
+        .child(crate::mark::mark(
+            "filter-label",
+            div()
+                .flex_none()
+                .text_color(colour.hsla())
+                .child(crate::mark::text(prefix)),
+        ))
+        .child(div().flex_1().min_w_0().child(editor));
+    row.into_any_element()
+}
+
+/// The `field-box` around a prefixed field: its test id names the control inside.
+fn field_box(prefixed: bool, field: impl IntoElement) -> AnyElement {
+    if !prefixed {
+        return field.into_any_element();
+    }
+    crate::mark::mark("field-box", div().w_full().min_w_0().child(field)).into_any_element()
 }
 
 macro_rules! prefix_method {
@@ -301,7 +316,8 @@ impl FormInput {
 
 impl RenderOnce for FormInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        render_box!(
+        let prefixed_field = self.prefix.is_some();
+        let field = render_box!(
             self,
             window,
             cx,
@@ -313,7 +329,8 @@ impl RenderOnce for FormInput {
                     .disabled(self.look.disabled)
                     .readonly(self.look.readonly)
             )
-        )
+        );
+        field_box(prefixed_field, field)
     }
 }
 
@@ -348,7 +365,8 @@ impl FormTextarea {
 
 impl RenderOnce for FormTextarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        render_box!(
+        let prefixed_field = self.prefix.is_some();
+        let field = render_box!(
             self,
             window,
             cx,
@@ -360,7 +378,8 @@ impl RenderOnce for FormTextarea {
                     .disabled(self.look.disabled)
                     .readonly(self.look.readonly)
             )
-        )
+        );
+        field_box(prefixed_field, field)
     }
 }
 
@@ -514,6 +533,20 @@ pub struct SearchField {
 }
 
 /// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
+/// Keeps a placeholder set at construction in the current language.
+pub fn sync_placeholder<T>(
+    input: &Entity<InputState>,
+    placeholder: SharedString,
+    window: &mut Window,
+    cx: &mut gpui::Context<T>,
+) {
+    if *input.read(cx).presentation().placeholder() != placeholder {
+        input.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, window, cx);
+        });
+    }
+}
+
 pub fn search_field(
     testid: impl Into<SharedString>,
     state: &Entity<InputState>,
@@ -669,8 +702,13 @@ impl RenderOnce for SecretInput {
             "",
             if self.visible { "eye-closed" } else { "eye" },
         )
-        .label(self.reveal_label)
+        .label(self.reveal_label.clone())
+        .pressed(self.visible)
         .disabled(!self.revealable);
+        // A disabled eye says why.
+        if !self.revealable {
+            eye = eye.tooltip(tooltip_card(self.reveal_label));
+        }
         if let Some(toggle) = self.on_toggle {
             eye = eye.on_press(move |w, c| toggle(w, c));
         }

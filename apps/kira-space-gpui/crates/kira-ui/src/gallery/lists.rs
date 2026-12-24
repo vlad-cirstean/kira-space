@@ -12,7 +12,7 @@ use crate::picker::{
 };
 use crate::style::Density;
 use crate::tokens::colours;
-use crate::tree::{TreeNode, tree};
+use crate::tree::{RowShell, TreeNode, matched_text, row_shell, tree};
 
 /// One page: every list widget in every state.
 #[derive(IntoElement, Default)]
@@ -46,6 +46,25 @@ pub(crate) fn sample_tree() -> Vec<TreeNode> {
         TreeNode::new("docs", "docs").children(vec![TreeNode::new("docs/a", "a.md")]),
         TreeNode::new("readme", "README.md"),
     ]
+}
+
+/// The row a tree with its own cells builds on.
+fn shell_row() -> impl IntoElement {
+    let shell = RowShell {
+        key: "gallery-shell".into(),
+        label: "README.md".into(),
+        depth: 1,
+        has_children: true,
+        expanded: false,
+        loading: false,
+        selected: false,
+        band: None,
+    };
+    let row = row_shell(&shell, "Expand".to_owned(), |_, _| {});
+    mark(
+        "gallery-row-shell",
+        row.child(matched_text("README.md", "read")),
+    )
 }
 
 impl RenderOnce for Lists {
@@ -96,6 +115,10 @@ impl RenderOnce for Lists {
             .child(section(
                 "Tree, src open",
                 tree("gallery-tree", sample_tree()).expanded(["src"]),
+            ))
+            .child(section(
+                "Tree row shell, matched name",
+                div().h(Density::Compact.row_height()).child(shell_row()),
             ))
             .child(section(
                 "Tree, collapsed, selection",

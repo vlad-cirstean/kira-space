@@ -8,7 +8,7 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::beautify::{self, Mode};
 use kira_studio::celleditor::{self as cells, CellFormat, FORMAT_GROUPS, Generator, Note};
 use kira_studio::path;
@@ -16,12 +16,12 @@ use kira_ui::controls::{
     ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
-use kira_ui::panel::{FindLabels, FindOption, find_bar};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use std::rc::Rc;
 
 use super::{CellPanel, PanelEvent, ReadOnly};
+use crate::text_find;
 use crate::view::{say, say_with, type_text};
 
 /// The loaded value against the document.
@@ -38,7 +38,7 @@ pub(super) fn note(note: &Note, cx: &App) -> String {
     t(cx, note.message, &note.params)
 }
 
-pub(super) fn reason(reason: &kira_studio::sql::Reason, cx: &App) -> SharedString {
+pub(crate) fn reason(reason: &kira_studio::sql::Reason, cx: &App) -> SharedString {
     t(cx, reason.message, &reason.params).into()
 }
 
@@ -89,8 +89,6 @@ fn auto_label(format: CellFormat, cx: &App) -> SharedString {
     let args = [("format", Arg::from(name.as_ref()))];
     say_with(studio::CELL_EDITOR_FORMAT_AUTO_LABEL, &args, cx).into()
 }
-
-type Press = fn(&mut CellPanel, &mut Window, &mut Context<CellPanel>);
 
 fn button(
     testid: &'static str,
@@ -302,7 +300,7 @@ impl CellPanel {
                     &panel,
                     |panel, window, cx| panel.toggle_find(window, cx),
                 )
-                .pressed(self.find.is_some()),
+                .pressed(self.find.is_open()),
             )
             .child(button(
                 "cell-editor-close",
@@ -566,53 +564,6 @@ impl CellPanel {
                 .into_any_element(),
         )
     }
-
-    fn find_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let input = self.find.as_ref()?;
-        let counter = self.editor.read(cx).find_counter();
-        let counter = counter
-            .split_once('/')
-            .map_or_else(String::new, |(value, total)| {
-                let args = [("value", Arg::from(value)), ("total", Arg::from(total))];
-                say_with(common::OF_TOTAL_LABEL, &args, cx)
-            });
-        let labels = FindLabels::new(
-            say(common::ACTION_PREVIOUS_MATCH_LABEL, cx),
-            say(common::ACTION_NEXT_MATCH_LABEL, cx),
-            say(common::ACTION_CLOSE_SEARCH_LABEL, cx),
-        )
-        .toggles(
-            say(workbench::SEARCH_MATCH_CASE_LABEL, cx),
-            say(workbench::SEARCH_WHOLE_WORD_LABEL, cx),
-            say(workbench::SEARCH_REGEX_LABEL, cx),
-        );
-        let panel = cx.entity().downgrade();
-        let act = |press: Press| {
-            let panel = panel.clone();
-            move |window: &mut Window, cx: &mut App| {
-                panel.update(cx, |panel, cx| press(panel, window, cx)).ok();
-            }
-        };
-        let toggles = panel.clone();
-        let bar = find_bar("http-find", input, counter, labels)
-            .options(self.find_options, move |option, _, cx| {
-                toggles
-                    .update(cx, |panel, cx| {
-                        let options = &mut panel.find_options;
-                        match option {
-                            FindOption::MatchCase => options.match_case ^= true,
-                            FindOption::WholeWord => options.whole_word ^= true,
-                            FindOption::Regex => options.regex ^= true,
-                        }
-                        panel.research(cx);
-                    })
-                    .ok();
-            })
-            .on_next(act(|p, _, cx| p.step(true, cx)))
-            .on_previous(act(|p, _, cx| p.step(false, cx)))
-            .on_close(act(|p, window, cx| p.close_find(window, cx)));
-        Some(bar.into_any_element())
-    }
 }
 
 impl Render for CellPanel {
@@ -623,7 +574,7 @@ impl Render for CellPanel {
         let format = self.format(cx);
         let toolbar = self.toolbar(format, cx);
         let panes = self.panes(format, cx);
-        let find = self.find_row(cx);
+        let find = text_find::bar(self, cx);
         let popover = self.generate_popover(cx);
         if self.time.picker.is_some() {
             self.sync_clock(window, cx);
@@ -696,7 +647,7 @@ impl CellPanel {
         cx: &mut Context<Self>,
     ) {
         // An open picker or find bar takes the key first, and keeps the edit.
-        let overlay = self.find.is_some()
+        let overlay = self.find.is_open()
             || self.time.picker.is_some()
             || self.editor.read(cx).is_find_open()
             || self.decoded.read(cx).is_find_open();

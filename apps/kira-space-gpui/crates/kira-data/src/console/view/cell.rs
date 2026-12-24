@@ -5,6 +5,7 @@ use kira_grid::Selection;
 
 use super::ConsoleView;
 use crate::celleditor::{PanelEvent, Selected};
+use crate::result_grid;
 
 impl ConsoleView {
     /// A click on a cell publishes it; rows and columns leave the last one shown.
@@ -21,30 +22,12 @@ impl ConsoleView {
 
     fn cell_at(&self, row: u64, column: usize) -> Option<Selected> {
         let rows = self.shown.rows.as_ref()?;
-        let page = rows.page();
         let at = usize::try_from(row).ok()?;
         let row = match &self.shown.filtered {
             Some(filtered) => *filtered.get(at)?,
             None => at,
         };
-        let described = page.columns.get(column)?;
-        let chunk = page.chunks.get(column)?;
-        if row >= page.row_count {
-            return None;
-        }
-        let value = (!chunk.is_null(row)).then(|| chunk.text(row).into_owned());
-        let cell = Selected::of(
-            &self.connection_id,
-            &self.path,
-            page,
-            (row, column),
-            described,
-            value,
-        );
-        Some(Selected {
-            truncated: chunk.is_truncated(row),
-            ..cell
-        })
+        result_grid::cell_at(&self.connection_id, &self.path, rows.page(), row, column)
     }
 
     pub(super) fn on_panel(&mut self, event: &PanelEvent, _: &mut Window, cx: &mut Context<Self>) {

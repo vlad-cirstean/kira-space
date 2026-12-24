@@ -19,7 +19,7 @@ pub use inline_edit::{EditLogic, InlineEdit, Step};
 pub use input::{
     Align, BoxLook, FormInput, FormTextarea, InputAppearance, InputGroup, InputSize, NumberStepper,
     SearchField, SecretInput, error_text, form_input, form_textarea, input_group, number_stepper,
-    search_field, secret_input,
+    search_field, secret_input, sync_placeholder,
 };
 pub use save_bar::{SaveBar, save_bar};
 pub use suggest::{

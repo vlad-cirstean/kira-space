@@ -15,6 +15,62 @@ pub struct Source<T> {
     pub hash: String,
 }
 
+impl Source<String> {
+    /// A file's text as read.
+    pub fn text(value: &str, hash: &str) -> Self {
+        Self {
+            value: value.to_owned(),
+            hash: hash.to_owned(),
+        }
+    }
+}
+
+/// Orders the calls that write a form's edits into its file text: one at a time, and a save asked
+/// meanwhile waits for the last of them.
+#[derive(Default)]
+pub struct ApplyQueue {
+    out: bool,
+    again: bool,
+    save: bool,
+}
+
+impl ApplyQueue {
+    /// Whether a call is out; the caller's edits then go after it.
+    pub fn queue(&mut self) -> bool {
+        self.again |= self.out;
+        self.out
+    }
+
+    pub fn sent(&mut self) {
+        self.out = true;
+    }
+
+    pub fn answered(&mut self) {
+        self.out = false;
+    }
+
+    /// Whether edits arrived while the last call was out.
+    pub fn take_again(&mut self) -> bool {
+        std::mem::take(&mut self.again)
+    }
+
+    pub fn save_after(&mut self) {
+        self.save = true;
+    }
+
+    pub fn drop_save(&mut self) {
+        self.save = false;
+    }
+
+    pub fn take_save(&mut self) -> bool {
+        std::mem::take(&mut self.save)
+    }
+
+    pub fn saving(&self) -> bool {
+        self.save
+    }
+}
+
 pub struct GuardedDraft<T> {
     draft: T,
     initial: T,
@@ -36,6 +92,11 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
 
     pub fn draft(&self) -> &T {
         &self.draft
+    }
+
+    /// The hash of what the draft was read from, sent with a write.
+    pub fn base_hash(&self) -> &str {
+        &self.base_hash
     }
 
     pub fn dirty(&self) -> bool {

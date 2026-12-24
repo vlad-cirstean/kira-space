@@ -8,19 +8,19 @@ mod ask;
 mod card;
 mod day;
 mod drag;
-mod edit;
+pub(crate) mod edit;
 mod finder;
 mod flow;
 mod fold;
 mod jump;
 mod later;
 mod menu;
-mod model;
+pub(crate) mod model;
 mod pr_tip;
 mod row;
 mod rowact;
 mod said;
-mod shell;
+pub(crate) mod shell;
 mod status;
 mod tip;
 
@@ -34,9 +34,15 @@ use shell::{Capture, Tab};
 use std::collections::{HashMap, HashSet};
 
 use crate::BoardTasks;
+use crate::agents::AgentsPage;
 use crate::confirm::Confirm;
 use crate::ops::Ops;
+use crate::panel::Panel;
+use crate::repos::ReposPage;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
+use kira_core::ade_pages::ReposAsk;
+use kira_core::view::window_boot::WindowStores;
+use kira_core::workspace::WorkspaceStore;
 use kira_ui::forms::InlineEdit;
 
 use gpui::prelude::FluentBuilder as _;
@@ -51,8 +57,9 @@ use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::commands::{Commands, Registration};
-use kira_core::mode::ModeStore;
+use kira_core::layout::LayoutStore;
 use kira_core::oplog::OpLog;
+use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
@@ -68,7 +75,7 @@ use kira_query::{
     key::Key,
     query::Query,
 };
-use kira_ui::controls::{ButtonSize, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -117,8 +124,14 @@ impl Queries {
     }
 }
 
+pub(crate) use add::watched;
+
 pub(crate) struct PlanView {
     tab: Tab,
+    /// Built at the first visit of its tab.
+    repos_page: Option<Entity<ReposPage>>,
+    agents_page: Option<Entity<AgentsPage>>,
+    workspace: Entity<WorkspaceStore>,
     capture: Capture,
     shelf_drag: ShelfDrag,
     add: Option<Box<AddForm>>,
@@ -142,7 +155,9 @@ pub(crate) struct PlanView {
     menu_at: Point<Pixels>,
     queries: Option<Queries>,
     hooks: Entity<AgentSessions>,
-    selected: Option<String>,
+    pub(crate) selected: Option<String>,
+    pub(crate) panel: Panel,
+    pub(crate) layout: Entity<LayoutStore>,
     /// Tasks whose folded branch rows are open.
     unfolded: HashSet<String>,
     show_all: bool,
@@ -209,7 +224,7 @@ impl PlanView {
 
     pub(crate) fn new(
         window_key: String,
-        mode: Entity<ModeStore>,
+        stores: WindowStores,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -221,9 +236,14 @@ impl PlanView {
             hooks.follow(cx);
             hooks
         });
+        let mode = stores.mode;
         let mut subscriptions = vec![
             SettingsStore::observe(cx),
+            cx.observe(&stores.layout, |_, _, cx| cx.notify()),
             cx.observe_global::<BoardTasks>(|this, cx| this.take_asked(cx)),
+            cx.observe_global_in::<ReposAsk>(window, |this, window, cx| {
+                this.take_repos_ask(window, cx);
+            }),
             cx.observe(&hooks, |this, _, cx| {
                 this.turns_live(cx);
                 cx.notify();
@@ -261,6 +281,9 @@ impl PlanView {
         let mut view = Self {
             new_chord: None,
             tab: Tab::Plan,
+            repos_page: None,
+            agents_page: None,
+            workspace: stores.workspace.clone(),
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
             add: None,
@@ -272,6 +295,8 @@ impl PlanView {
             queries,
             hooks,
             selected: None,
+            panel: Panel::default(),
+            layout: stores.layout.clone(),
             unfolded: HashSet::new(),
             show_all: false,
             show_history: false,
@@ -300,12 +325,83 @@ impl PlanView {
             _subscriptions: subscriptions,
         };
         view.take_asked(cx);
+        view.take_repos_ask(window, cx);
         view.hold_new_chord(mode.read(cx).active() == "ade", window, cx);
         view.mirror_ops(window.window_handle().window_id(), cx);
         view
     }
 
     /// Opens the task asked of this window's board, if one was.
+    fn repos_page(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<ReposPage> {
+        let workspace = self.workspace.clone();
+        self.repos_page
+            .get_or_insert_with(|| cx.new(|cx| ReposPage::new(workspace, window, cx)))
+            .clone()
+    }
+
+    /// Leaving a page with unsaved text asks first.
+    fn switch_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
+        let view = cx.weak_entity();
+        // Deferred: without unsaved edits this runs inside the plan's update.
+        let go = move |cx: &mut App| {
+            cx.defer(move |cx| {
+                view.update(cx, |view, cx| {
+                    view.tab = tab;
+                    cx.notify();
+                })
+                .ok();
+            });
+        };
+        match (self.repos_page.clone(), self.agents_page.clone()) {
+            (Some(page), _) if self.tab == Tab::Repos && tab != Tab::Repos => {
+                page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), cx));
+            }
+            (_, Some(page)) if self.tab == Tab::Agents && tab != Tab::Agents => {
+                page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), window, cx));
+            }
+            _ => {
+                self.tab = tab;
+                cx.notify();
+            }
+        }
+    }
+
+    /// Only once the list was read: an empty one before it is not "no repositories".
+    fn no_repos(&self, cx: &App) -> bool {
+        Shared::<CodeRepos>::try_get(cx)
+            .and_then(|repos| repos.read(cx).listed())
+            .is_some_and(|ids| ids.is_empty())
+    }
+
+    fn front_door(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let view = cx.weak_entity();
+        let import = action_button("ade-import")
+            .variant(ButtonVariant::DialogPrimary)
+            .size(ButtonSize::KiraLg)
+            .icon("repo")
+            .label(t(cx, space::ADE_VIEW_IMPORT_LABEL, &[]))
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| this.switch_tab(Tab::Repos, window, cx))
+                    .ok();
+            });
+        let state = empty_state(t(cx, space::ADE_VIEW_EMPTY_TITLE, &[]))
+            .description(t(cx, space::ADE_VIEW_EMPTY_HINT, &[]))
+            .icon("robot")
+            .fill(true)
+            .child(import);
+        mark("ade-view", div().size_full().child(state))
+    }
+
+    fn take_repos_ask(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(repo) = ReposAsk::take(&self.window_key, cx) else {
+            return;
+        };
+        self.tab = Tab::Repos;
+        let page = self.repos_page(window, cx);
+        page.update(cx, |page, cx| page.show(repo, cx));
+        cx.notify();
+    }
+
     fn take_asked(&mut self, cx: &mut Context<Self>) {
         let asked = cx
             .try_global::<BoardTasks>()
@@ -400,6 +496,17 @@ impl PlanView {
             .map_or_else(Vec::new, |r| r.repos.clone())
     }
 
+    /// The hosts' change requests, by branch.
+    pub(crate) fn change_requests(
+        &self,
+        cx: &Context<Self>,
+    ) -> std::collections::BTreeMap<String, kira_wire::adewire::ChangeRequest> {
+        self.queries
+            .as_ref()
+            .and_then(|q| q.change_requests.state(cx).data)
+            .map_or_else(Default::default, |r| r.branches.clone())
+    }
+
     /// The repos a task already waits on a branch for.
     fn draft_repos(&self, task_id: &str, cx: &Context<Self>) -> Vec<String> {
         self.board(cx).map_or_else(Vec::new, |board| {
@@ -461,7 +568,7 @@ impl PlanView {
         Some(PlanModel::build(&inputs, cx))
     }
 
-    fn board(&self, cx: &Context<Self>) -> Option<Board> {
+    pub(crate) fn board(&self, cx: &Context<Self>) -> Option<Board> {
         self.queries.as_ref()?.board.state(cx).data.cloned()
     }
 
@@ -783,16 +890,27 @@ impl Render for PlanView {
         {
             self.select_shelved(model);
         }
+        if self.tab == Tab::Plan
+            && let Some(model) = &model
+        {
+            self.select_planned(model, cx);
+        }
+        if let Some(model) = &model {
+            self.ensure_panel(model, window, cx);
+        }
         // The shell bar sits above the plan, outside its mark.
         let shell_bar = self.shell_bar(cx).into_any_element();
         let frame = |body: AnyElement| {
-            div()
-                .flex()
-                .flex_col()
-                .size_full()
-                .bg(colours::BG_CHROME.hsla())
-                .child(shell_bar)
-                .child(body)
+            mark(
+                "ade-shell",
+                div()
+                    .flex()
+                    .flex_col()
+                    .size_full()
+                    .bg(colours::BG_CHROME.hsla())
+                    .child(shell_bar)
+                    .child(body),
+            )
         };
         let content = div()
             .flex()
@@ -800,6 +918,26 @@ impl Render for PlanView {
             .flex_1()
             .min_h_0()
             .bg(colours::BG_CHROME.hsla());
+        if !matches!(self.tab, Tab::Repos | Tab::Agents) && self.no_repos(cx) {
+            return self.front_door(cx).into_any_element();
+        }
+        if self.tab == Tab::Repos {
+            let page = self.repos_page(window, cx);
+            return frame(
+                content
+                    .child(page)
+                    .children(self.confirm_dialog(cx))
+                    .into_any_element(),
+            )
+            .into_any_element();
+        }
+        if self.tab == Tab::Agents {
+            let page = self
+                .agents_page
+                .get_or_insert_with(|| cx.new(|_| AgentsPage::new()))
+                .clone();
+            return frame(content.child(page).into_any_element()).into_any_element();
+        }
         let content = match (&model, error) {
             (Some(model), _) if self.tab == Tab::Later => {
                 content.child(self.later_page(model, window, cx))
@@ -847,7 +985,8 @@ impl Render for PlanView {
             .children(self.add_popover(cx))
             .children(self.card_add_menu(cx));
         if self.tab == Tab::Later {
-            return frame(content.into_any_element()).into_any_element();
+            let page = self.with_panel(content, model.as_ref(), window, cx);
+            return frame(page).into_any_element();
         }
         let content = content
             .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
@@ -856,7 +995,9 @@ impl Render for PlanView {
         if self.drag.active(cx) {
             plan = plan.data("dragging", "true");
         }
-        frame(plan.into_any_element()).into_any_element()
+        let page = div().flex().flex_col().child(plan);
+        let page = self.with_panel(page, model.as_ref(), window, cx);
+        frame(page).into_any_element()
     }
 }
 

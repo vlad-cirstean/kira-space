@@ -1,5 +1,7 @@
 //! Request tabs: opening them, and keeping the bound ones in step with the collections.
 
+use kira_studio::api::request::HttpState;
+use kira_wire::model::SavedRequest;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{App, Entity};
@@ -69,6 +71,22 @@ pub(crate) fn activate_bound(
     };
     tabs.update(cx, |tabs, cx| tabs.activate(&found.id, cx));
     true
+}
+
+/// Opens an HTTP request bound to its item, with the whole tab state built now.
+pub(crate) fn open_saved_http(
+    tabs: &Entity<TabsStore>,
+    item_id: &str,
+    name: &str,
+    saved: &SavedRequest,
+    cx: &mut App,
+) -> serde_json::Result<()> {
+    let mut state = HttpState::default();
+    state.load(saved);
+    state.item_id = Some(item_id.to_owned());
+    name.clone_into(&mut state.name);
+    open(tabs, HTTP, serde_json::to_value(&state)?, cx);
+    Ok(())
 }
 
 /// Opens `saved` bound to its item; the kind's parser fills what the saved request lacks.

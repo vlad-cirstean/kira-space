@@ -74,6 +74,7 @@ for (const c of cases) {
     await expect(page.locator(`[data-testid="approval-item-${it.id}"]`)).toBeVisible();
     await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
     const content = page.locator(`[data-testid="${c.prefix}-box-request-content"]`);
+    await content.scrollIntoViewIfNeeded();
     await expect(content).toBeVisible();
     if (c.key === 'db') {
       expect(await editorText(content.locator(`[data-testid="${c.card}"]`))).toBe(want);

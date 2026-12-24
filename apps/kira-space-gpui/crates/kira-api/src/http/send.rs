@@ -1,0 +1,218 @@
+//! Substitution of a request, and one send through the backend.
+
+use gpui::{App, Context, Task};
+use kira_core::clock::Clock;
+use kira_core::ids::new_op_uuid;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::{backend, studio};
+use kira_query::client::{self, CallError};
+use kira_query::error::error_text;
+use kira_studio::api::dynamic::{generate, is_catalogued};
+use kira_studio::api::reference::ReferenceKind;
+use kira_studio::api::request::HttpState;
+use kira_studio::api::template::{Generate, Reference, Values, resolve};
+use kira_wire::bridge::{HTTP_SERVICE_SEND, HttpSendArgs};
+use kira_wire::httpclient::{Body, Header, Response};
+
+use super::view::HttpView;
+use crate::request::{RequestView as _, Shared, VarScope, is_private};
+
+const CANCELLED_CODE: &str = "E_CANCELLED";
+
+pub(super) struct Resolved {
+    pub url: String,
+    pub headers: Vec<Header>,
+    pub body: Body,
+    pub refs: Vec<Reference>,
+}
+
+/// Fills plain values in every text the request sends; secrets stay literal. `dynamic` generates
+/// values; without it a generator stays as written.
+pub(super) fn resolve_request(
+    state: &HttpState,
+    values: &Values,
+    mut dynamic: Option<Generate>,
+) -> Resolved {
+    let mut refs = Vec::new();
+    let mut fill = |text: &str, url: bool| {
+        // Each call borrows the generator anew.
+        let generator: Option<Generate> = match dynamic.as_mut() {
+            Some(g) => Some(&mut **g),
+            None => None,
+        };
+        let (out, found) = resolve(text, values, generator, url);
+        refs.extend(found);
+        out
+    };
+    let url = fill(&state.url, true);
+    let headers = state
+        .wire_headers()
+        .into_iter()
+        .map(|h| Header {
+            name: fill(&h.name, false),
+            value: fill(&h.value, false),
+        })
+        .collect();
+    let mut body = state.wire_body();
+    body.raw = fill(&body.raw, false);
+    body.code = fill(&body.code, false);
+    for field in &mut body.url_encoded {
+        field.name = fill(&field.name, false);
+        field.value = fill(&field.value, false);
+    }
+    for field in &mut body.form_data {
+        field.name = fill(&field.name, false);
+        field.value = fill(&field.value, false);
+        field.content_type = fill(&field.content_type, false);
+    }
+    Resolved {
+        url,
+        headers,
+        body,
+        refs,
+    }
+}
+
+/// The references nothing fills, once per name.
+pub(crate) fn unresolved(refs: &[Reference]) -> Vec<&Reference> {
+    let mut out: Vec<&Reference> = Vec::new();
+    for r in refs {
+        let missing = r.kind == ReferenceKind::Unknown
+            || (r.kind == ReferenceKind::Dynamic && !is_catalogued(&r.name));
+        if missing && !out.iter().any(|o| o.name == r.name) {
+            out.push(r);
+        }
+    }
+    out
+}
+
+pub(crate) fn unresolved_hint(refs: &[&Reference], cx: &App) -> String {
+    refs.iter()
+        .map(|r| {
+            if r.kind == ReferenceKind::Dynamic {
+                t(
+                    cx,
+                    studio::API_COMMON_UNKNOWN_DYNAMIC_TOOLTIP,
+                    &[("name", r.name.clone().into())],
+                )
+            } else {
+                r.name.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+#[derive(Default)]
+pub(super) struct Run {
+    pub running: bool,
+    pub cancelled: bool,
+    pub error: Option<String>,
+    pub response: Option<Response>,
+    /// The op the backend was told of; `None` before the call leaves.
+    op: Option<String>,
+    task: Option<Task<()>>,
+}
+
+impl HttpView {
+    pub(super) fn send(&mut self, cx: &mut Context<Self>) {
+        if self.run.running {
+            return;
+        }
+        self.run.running = true;
+        self.run.cancelled = false;
+        self.run.error = None;
+        self.run.op = None;
+        self.run.task =
+            Some(self.run_resolved(Self::start_send, Self::fail, Self::settle_send, cx));
+        cx.notify();
+    }
+
+    fn start_send(
+        &mut self,
+        scope: VarScope,
+        collection_id: String,
+        environment_id: String,
+        cx: &mut Context<Self>,
+    ) -> Option<client::Call<Response>> {
+        let now = Clock::now(cx).as_second();
+        let mut dynamic = |name: &str| generate(name, now);
+        let resolved = resolve_request(&self.core.state, &scope.values, Some(&mut dynamic));
+        let missing = unresolved(&resolved.refs);
+        if !missing.is_empty() {
+            let names: Vec<&str> = missing.iter().map(|r| r.name.as_str()).collect();
+            let message = t(
+                cx,
+                backend::STUDIO_HTTP_UNRESOLVED_VARIABLES_BODY,
+                &[("names", names.join(", ").into())],
+            );
+            self.run.response = None;
+            self.fail(message, cx);
+            return None;
+        }
+        let op_id = new_op_uuid();
+        self.run.op = Some(op_id.clone());
+        cx.default_global::<Shared>()
+            .running
+            .insert(self.core.tab_id.clone(), op_id.clone());
+        Some(client::call(
+            HTTP_SERVICE_SEND,
+            (HttpSendArgs {
+                op_id,
+                tab_id: self.core.tab_id.clone(),
+                method: self.core.state.method.clone(),
+                url: resolved.url,
+                headers: resolved.headers,
+                body: resolved.body,
+                collection_id,
+                environment_id,
+                item_id: self.core.state.item_id.clone().unwrap_or_default(),
+                incognito: is_private(&self.core.tab_id),
+                options: self.core.state.wire_options(),
+            },),
+            cx,
+        ))
+    }
+
+    fn fail(&mut self, message: String, cx: &mut Context<Self>) {
+        self.run.running = false;
+        self.run.error = Some(message);
+        cx.notify();
+    }
+
+    fn settle_send(&mut self, answer: Result<Response, CallError>, cx: &mut Context<Self>) {
+        cx.default_global::<Shared>()
+            .running
+            .remove(&self.core.tab_id);
+        self.run.running = false;
+        self.run.op = None;
+        match answer {
+            Ok(response) => {
+                self.run.response = Some(response);
+                self.show_response(cx);
+            }
+            Err(CallError::Remote(e)) if e.code == CANCELLED_CODE => self.run.cancelled = true,
+            Err(error) => {
+                self.run.response = None;
+                self.run.error = Some(error_text(&error));
+            }
+        }
+        cx.notify();
+    }
+
+    pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
+        if !self.run.running {
+            return;
+        }
+        match &self.run.op {
+            // The call reports the cancel.
+            Some(op) => kira_studio::data::cancel(op, cx),
+            None => {
+                self.run.task = None;
+                self.run.running = false;
+                self.run.cancelled = true;
+                cx.notify();
+            }
+        }
+    }
+}

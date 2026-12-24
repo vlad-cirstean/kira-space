@@ -244,6 +244,25 @@ impl GridView {
         self.reveal(at, cx);
     }
 
+    /// Pixels scrolled down from the first row, and right from the first column.
+    pub fn scroll_offset(&self) -> (f64, f64) {
+        (
+            self.top.row as f64 * row_height() + self.top.offset,
+            self.left,
+        )
+    }
+
+    /// Returns to a saved [`GridView::scroll_offset`]; the next draw clamps it to the content.
+    pub fn restore_scroll(&mut self, top: f64, left: f64, cx: &mut Context<Self>) {
+        let row = (top.max(0.0) / row_height()).floor();
+        self.top = ScrollTop {
+            row: row as u64,
+            offset: top.max(0.0) - row * row_height(),
+        };
+        self.left = left.max(0.0);
+        cx.notify();
+    }
+
     /// Takes the keys back, after an editor closes.
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(focus) = &self.focus {

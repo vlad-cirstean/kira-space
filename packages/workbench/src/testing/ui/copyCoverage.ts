@@ -46,6 +46,8 @@ function markOffenders(root: MarkNode, allowed: RegExp[]): Offender[] {
   };
   const visit = (mark: MarkNode) => {
     if (mark.testid && SKIP_MARKS.test(mark.testid)) return;
+    // The web walk's `.font-data`.
+    if (mark.attrs?.['data-class'] === 'font-data') return;
     const where = mark.testid ?? mark.role ?? 'mark';
     for (const value of [mark.label, mark.placeholder]) {
       if (value?.trim()) check(value.trim(), `name of ${where}`, { open: 0 });

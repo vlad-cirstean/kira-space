@@ -152,6 +152,7 @@ pub(crate) fn ref_badges(
     decorations: &[DecorationRef],
     requests: &[ChangeRequestRecord],
     metrics: RowMetrics,
+    wrap: impl Fn(&DecorationRef, AnyElement) -> AnyElement,
     cx: &App,
 ) -> Option<AnyElement> {
     if decorations.is_empty() && requests.is_empty() {
@@ -166,7 +167,7 @@ pub(crate) fn ref_badges(
         .gap(px(lengths::S_2))
         .min_w_0();
     for decoration in decorations.iter().take(MAX_VISIBLE) {
-        line = line.child(badge(spec(decoration), cx));
+        line = line.child(wrap(decoration, badge(spec(decoration), cx)));
     }
     if decorations.len() > MAX_VISIBLE {
         let names: Vec<String> = decorations

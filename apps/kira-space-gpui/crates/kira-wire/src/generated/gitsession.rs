@@ -142,7 +142,6 @@ pub struct OpRequest {
     pub checkout: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub track: Option<String>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub force: bool,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub from: String,

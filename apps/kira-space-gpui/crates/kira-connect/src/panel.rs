@@ -25,6 +25,7 @@ use kira_query::hub;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
+use kira_studio::objects::Uploads;
 use kira_studio::tree::{Tree, TreeRow};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
 use kira_ui::list::{ListHandle, ListRow, RowCtx};
@@ -66,6 +67,7 @@ impl ProjectPanel {
         import: Entity<DatagripImport>,
         mode: Entity<ModeStore>,
         tabs: Entity<TabsStore>,
+        uploads: Entity<Uploads>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -100,6 +102,7 @@ impl ProjectPanel {
                 connections,
                 dialogs,
                 tabs,
+                uploads,
                 confirm,
             },
             mode,

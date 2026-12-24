@@ -3,11 +3,12 @@
 
 use std::rc::Rc;
 
-use gpui::{Context, Subscription};
+use gpui::{App, Context, Subscription};
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::Connections;
+use kira_studio::api::template::encode_component;
 use kira_studio::sql::{DdlSchema, SqlDialect, parse_ddl};
 use kira_studio::tree::Tree;
 use kira_wire::bridge::{
@@ -18,6 +19,7 @@ use kira_wire::tree::SchemaColumnsResult;
 
 use super::ConsoleView;
 use crate::console::{ConsoleLanguage, MongoNames, TreeNames, ddl_from_columns, tree_names};
+use crate::field_sample::FieldSample;
 
 /// A query and its redraw.
 pub(in crate::console) type Held<R> = Option<(Query<R>, Subscription)>;
@@ -132,10 +134,7 @@ impl ConsoleView {
         // Recorded for every kind: `schema_answered` serves again while the two differ.
         self.schema.served = self.ddl_schema(cx);
         Some(match self.kind.as_str() {
-            "mongodb" => ConsoleLanguage::Mongo(MongoNames {
-                collections: self.schema.names.collections.clone(),
-                ..MongoNames::default()
-            }),
+            "mongodb" => ConsoleLanguage::Mongo(self.mongo_names(cx)),
             "redis" => ConsoleLanguage::Redis,
             kind => {
                 let dialect = SqlDialect::of_kind(kind)?;
@@ -146,5 +145,19 @@ impl ConsoleView {
                 }
             }
         })
+    }
+
+    fn mongo_names(&self, cx: &App) -> MongoNames {
+        let names = &self.schema.names;
+        let sampled = |collection: &String| {
+            let segment = encode_component(collection);
+            let path = format!("{}/collection:{segment}", names.container);
+            let fields = FieldSample::of(&self.connection_id, &path, cx);
+            (!fields.is_empty()).then(|| (collection.clone(), fields.to_vec()))
+        };
+        MongoNames {
+            collections: names.collections.clone(),
+            fields: names.collections.iter().filter_map(sampled).collect(),
+        }
     }
 }

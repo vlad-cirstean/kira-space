@@ -22,6 +22,7 @@ kira-git.workspace = true
 kira-i18n.workspace = true
 kira-ops.workspace = true
 kira-query.workspace = true
+kira-review.workspace = true
 kira-ui.workspace = true
 kira-shell.workspace = true
 kira-wire.workspace = true

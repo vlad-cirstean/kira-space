@@ -90,7 +90,7 @@ pub struct Typeahead {
 }
 
 impl Typeahead {
-    pub const TIMEOUT: std::time::Duration = std::time::Duration::from_millis(700);
+    pub const TIMEOUT: std::time::Duration = std::time::Duration::from_millis(500);
 
     /// `rows` holds each row's text, `None` for a disabled row.
     pub fn press(

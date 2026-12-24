@@ -6,6 +6,7 @@ use gpui::{
     WeakEntity, Window, div, px,
 };
 use kira_core::text::t;
+pub(crate) use kira_core::view::method::method_colour;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::order::{RowKind, Zone};
 use kira_studio::api::tree::Row;

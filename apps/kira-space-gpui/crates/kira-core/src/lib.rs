@@ -2,6 +2,7 @@
 //! composables. Each module is one concern.
 
 pub mod actions;
+pub mod ade_pages;
 pub mod agents;
 pub mod announce;
 pub mod approvals;
@@ -11,6 +12,7 @@ pub mod clock;
 pub mod commands;
 pub mod dialogs;
 pub mod external;
+pub mod hosts;
 pub mod ids;
 pub mod layout;
 pub mod log;

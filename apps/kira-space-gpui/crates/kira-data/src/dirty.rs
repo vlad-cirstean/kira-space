@@ -11,12 +11,12 @@ struct Dirty(HashSet<String>);
 
 impl Global for Dirty {}
 
-pub(super) fn is_dirty(tab_id: &str, cx: &App) -> bool {
+pub(crate) fn is_dirty(tab_id: &str, cx: &App) -> bool {
     cx.try_global::<Dirty>()
         .is_some_and(|d| d.0.contains(tab_id))
 }
 
-pub(super) fn set(tab_id: &str, dirty: bool, cx: &mut App) {
+pub(crate) fn set(tab_id: &str, dirty: bool, cx: &mut App) {
     // Writing the global redraws every strip, so only a change writes.
     if is_dirty(tab_id, cx) == dirty {
         return;
@@ -31,6 +31,6 @@ pub(super) fn set(tab_id: &str, dirty: bool, cx: &mut App) {
     });
 }
 
-pub(super) fn watch(redraw: Redraw, cx: &mut App) -> Subscription {
+pub(crate) fn watch(redraw: Redraw, cx: &mut App) -> Subscription {
     cx.observe_global::<Dirty>(move |cx| redraw(cx))
 }

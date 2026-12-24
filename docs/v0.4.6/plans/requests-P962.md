@@ -9,7 +9,6 @@ manifest or a frozen crate.
 - Console find toolbar: `kira-data/src/grid/find.rs` search bar generic over its host (scan core `kira_studio::search::{Query, Scan}`);
   `console.spec` `console-search*`. A6, on the `find` seam of step 0b. Served: `ConsoleView` implements `kira_data::find::FindHost`; a text pane draws `kira_ui::panel::find_bar` (3343c4646).
 - Primary-key cell navigation button opens no tab (`interaction.spec`, after the tree `Mod+C` cases). A6. Open.
-- `kira-git/src/view.rs` `ops_changed` declines the checkout and post-checkout pull questions; prompts must replace the decline. B3. Open.
 - `kira_editor::Editor` has no placeholder option. A1 (`kira-editor` owner). Open.
 - `kira-studio` manifest: add `jiff.workspace = true` (the document tree of `ejson.ts` parses and prints `$date`; same range as `Date.parse` and `toISOString`). A3 early work "document paths". Served 397e99277.
 - `primitives.md`: row for `kira_studio::beautify` (JSON, XML, shell literal reindent and minify; `scan_json`, `is_xml` are the validity checks; `shell::string_end`, `shell::check`). A1. Served 397e99277, merged fa6747fce.
@@ -186,3 +185,301 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   stream B file.
 - Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
   (working branch) diff rereads, on window focus.
+
+## Owner answers, D1 rest, D2 and F2 (O)
+
+- D `DialogHost`: built, `kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close}`;
+  `schema_dialog` uses it. D may land with its 3 clone pairs, then moves `kira-api` onto it.
+- D1 new-tab menu: built. `ModuleDef::new_tab = Some(Rc::new(|cx| vec![MenuItem..]))` drops the menu
+  under the tab strip's "+" (`MenuItem::action(Entry::new("new-request", ..), shortcut, false, run)`).
+- D3 option groups: `form_select` takes a `SelectState<SearchableVec<SelectGroup<_>>>` as it is.
+  State the labels for specs with `Listed { options: &names, groups: &labels }`; a group mark has
+  role `group` and reads as attribute `label`.
+- F2 `base64` in `kira-ops`: granted to F2. `base64.workspace = true` in `crates/kira-ops/Cargo.toml`
+  and its `"base64 0.22.1",` line in `Cargo.lock`, in the commit that first uses it (added unused it
+  fails `cargo-shear`).
+
+## Owner answers, C2 and D2 (O)
+
+- C2 masking prompt: `Slice::prompts` returns `(Kind::MASKING, factory)`. The factory gets
+  `RoutedPrompt { prompt, top, hide }` and returns the dialog view. Title is `prompt.title`,
+  connection is `prompt.r#ref`. Done.
+- D2 `secret_input`: the eye states `aria-pressed`, and a disabled eye shows `reveal_label` as its
+  tooltip, so pass the "can't be shown" wording as the label when nothing can be revealed. Done.
+- D2 menu ArrowRight: menu rows hold the focus while keys move the highlight, and a row a spec
+  focuses is where the next key starts. Done.
+- D1-10 auto scroll: `kira_ui::list::edge_scroll(&ScrollHandle, window)`, called each frame while the
+  drag is active; `kira-ade` uses it. Done.
+- D1, D3 and B1 sticky rows: `TreePanel::STICKY` (most pinned ancestors) and `sticky_row(index, ..)`.
+  `virtual_list(..).sticky` marks stay as they were. Done.
+- B (from O): `lint:dup` is red on the chapter tip `1de914022` (`rs.prod` 75, baseline 30): clones
+  between `kira-review` `diff_view.rs`, `file_view.rs`, `diff_io.rs`, `file_io.rs`, `multi_diff.rs`,
+  and one `kira-ade` pair (`plan/archive.rs`, `plan/rowact.rs`). Owner of those files clears it.
+
+## Owner answers, P967 (O)
+
+- P967-1: done. `kira-app` sends `option_env!("KIRA_APP_VERSION")`, else `0.0.0-dev` (the Go
+  `buildinfo` default). The packaging script must export it for the cargo build.
+- P967-2: done. A launch error still goes to stderr, then opens a window with the boot failure view
+  and a "Quit Kira Space" button; the process ends with the same exit code.
+
+## Owner answers, C3 (O)
+
+- `ApprovalKind::footer_option(item, view, cx)`: built, drawn left in the dialog footer. `db.query`
+  and `exec.run` draw "Review result" with it; `db.exemption` returns `review_option(item, view,
+  false, cx)` from `approvals/kinds.rs`.
+- `query_body`: not moved (it rests on the shell's exec filter block). C may edit
+  `kira-shell/src/approvals/kinds.rs` (additive) to register `db.exemption` and `db.response` and
+  reuse `QueryBody` and `review_option`.
+- `approvals/kinds.rs` uses `mcp::Enforcement::message`. `primitives.md` rows added for
+  `connections/mcp.rs` and `mask/review.rs`. `kira-data` `grid/privacy.rs` stays lane A's.
+
+## Notes from O at hand-back
+
+- D (from O): `lint:rules` `conventions` is red: `kira-studio/src/api/dynamic.rs:213` calls
+  `Timestamp::now()` (N30). Take the time from `Clock` through the caller.
+- F1-15 (window-visibility seam in `kira-core`): not built. Open, owner O.
+
+## Lane A, open
+
+- To O: `grid-commit-in-flight` "a dock edit made while a commit is in flight is refused" uses web-only
+  `domClick`, so its pending key cannot pass on GPUI. Needs a driver-neutral click that keeps focus.
+
+## Owner answers, F2 and F3/F4 (O)
+
+- Docker exec transport: built. Implement `kira_core::terminals::Transport` (`feed` is `DOCKER_EXEC`), call
+  `TerminalStore::use_transport(tab_id, Rc<dyn Transport>, cx)` before the `TerminalView` opens, then `set_launch`.
+  `write` gets raw bytes (encode there). Closing the tab calls `close`. `base64` as granted before.
+- Script-run tab badge: done. `kira_core::runs::RunList::shared(cx)` is the one live run list (`runs(cx)`,
+  `state_of(id, cx)`); the tab hook and the status item read it.
+- Terminal tab header: `Slice::tab_header(&TabRecord, win, window, cx) -> Option<AnyView>`, any tab kind, asked once.
+- Tree row height: override `TreePanel::row_height(&self, cx)`.
+- Move to collection: `kira_core::view::collection_menu::{move_to_collection, MoveToCollection}`; `kira-api` uses it.
+- Spec lock chain gap: `specLock.ts` passes on the tip. `list-keyboard-docker` patch: served by `ee8f53bee`.
+- Config-file dialog: draft leaf logic is already shared (`kira_studio::environments::config_form`; `kira-ops` depends on
+  `kira-studio`). The dialog shell and save/conflict draft state are not extracted yet. Open.
+
+## Lane A, definition view (A4 part)
+
+- To C: `kira-connect/src/row.rs` lost its local `column_type_icon`; it now calls
+  `kira_studio::glossary::column_type_icon`, shared with the definition view.
+- To C: `kira-connect/src/filters_dialog.rs:325` and `:431` call `Mark::data("state", ..)`, which `Mark::data` refuses
+  with an `assert!`.
+- To wire: `lint:rules` `conventions` is red on the chapter tip: `apps/kira-space/cmd/wirerecord/docker_test.go:52`
+  (N23, comment over 100 columns).
+- To O: `primitives.md` rows for `kira-data` `text_find` (find bar over one `Editor`) and `view` (`view_head`,
+  `disconnected_panel`, `command`, `reconnect`, `node_tab_methods!`).
+- To O, done in lane: `kira-editor`'s line probe marks each highlighted range `editor-token`.
+
+## O, after O2
+
+- Exec approvals are in. Still pending: 12 specs need the "Studio MCP exec" settings pane (no P962 slice lists it),
+  3 assert web classes (`toHaveClass`, `.font-data`), 1 needs editor kept-range marks, 1 needs the kept-variables pane.
+- `lint:rules` `conventions` is red at `apps/kira-space/cmd/wirerecord/docker_test.go:52` (N23). Go owner's.
+
+## Lane A, documents view (A3 part)
+
+- To O, done in lane: `kira-ui` `forms::input` draws the prefix through `mark::text` (a spec failed on the unrecorded
+  text).
+- To O, done in lane: `kira-studio` declares `serde_json` `preserve_order` itself; `celleditor::iso_utc` is public.
+- To O: `primitives.md` rows for `kira_studio::document` (EJSON tree and shell text) and `kira-data` `pager` (page
+  controls), `committed` (sibling-tab reload), `view::{on_view, detail, menu_item}`.
+
+## Lane A, documents view (history, page find)
+
+- To O, done in lane: `kira-ui` `forms::input` marks a prefixed field `field-box` and its words `filter-label`; the GPUI
+  driver reads `data-tabindex` as `tabindex` (lock row in `p962-a.json`).
+- To O: `primitives.md` rows for `kira-data` `doc_list` (document list) and `filter_history` (filter history popover).
+- To O: `http-raw.spec.ts` "Http raw — the editor" is red on the chapter (`text no mark records: "Added"`), also with
+  the lane's `input.rs` change reverted.
+- To O, stream D: `http-raw` "the editor" and no-edit Apply pass every assertion up to the end; both are red only on
+  unmarked wrap pieces from field table cells ("Added", "dded", "ept "). Final cells are wide (name 407 px, value 679
+  px), and a minimum cell width or a flex-column cell in `kira-ui` changes nothing, so the width guess is wrong.
+  Inference: an auto-grow `gpui-base` textarea gets one narrow measure pass. Needs the owner of `kira-ui` cells or of
+  the test host's wrap filter (`mark::wrapped_rows`).
+- Web-only: `ui-leftovers` "filter history: pin toggles the row" asserts `toHaveClass`; stays pending.
+- `lint:dup` is red on the chapter: `family.cache` 107 (baseline 106), `rs.prod` 1048 (baseline 30).
+
+## O, after O3 and part of O4
+
+- Landed: Hosts, Shared config (pane, toast, review window), Git and Capture panes, capture popup, opened-files
+  window, unsaved-file prompts. `primitives.md` rows for lane A are in.
+- To E: `host-offline` needs a host notice in the ADE views; `kira-ade/src/plan/add.rs` repeats
+  `kira_core::hosts::host_label`.
+- Waiting on other streams: `module-actions`, `module-state`, `modules`, `panel-find`, `panel-resize` (Automations and
+  ADE panels).
+- Stay pending on Linux: `shortcut-hints` Mac rows, the `capture` hint `⌘⏎`, the `settings-capture` recorder (Ctrl
+  beside Cmd). `opened-files` "a later open" and `config-sync-repos` copy need a git stream mock and the repos view.
+- No blame status item exists, so the files window's status bar is empty.
+- Open (O): `lint:dup` `family.cache` 107 against 106 and `rs.prod` 1079 against 30.
+
+## O, after O5 and the first B3 part
+
+- O5 landed: passing keys unlocked; dialogs record `dialog-content`, `dialog-overlay`, `dialog-title`, the palette `command`.
+- O5 left pending, shared causes: data text outside the catalog (the web skips `.font-data`; GPUI marks have no such
+  flag, owners of `kira-data`, `kira-shell`, `kira-ui` cells); split handles record no hover or drag colour
+  (`resize-handle-color`); the rest wait on unbuilt ADE, Automations, Docker, gRPC and git views.
+- Config-file dialog shell and conflict draft: not extracted. Both copies are in `kira-connect` (C) and `kira-api` (D),
+  which O may not edit while their session is paused. Wanted in `kira_core::view`: dialog guard, conflict bar, apply queue.
+- B3 part landed: checkout from the commit menu, the blocked-checkout and pull-after-checkout questions (`kira-git`
+  `prompts.rs`).
+- B3 left: pull, push, stash and auto-fetch toolbar buttons; force-push and pull dialogs; uncommitted-changes strip,
+  working pane, stash tab. Commit menu still lacks New branch, New tag and Create worktree (B4).
+- B4, B5: not started.
+
+## Lane A, key-value, browse and S3 (landed)
+
+- To C: `kira-connect` edited additively. `row.rs` `node_icon` calls `kira_studio::glossary::node_icon`; the bucket row
+  menu has "Upload file" (`kira_studio::objects::upload_item`), with `Uploads` passed through `ProjectPanel::new`.
+- To O, `primitives.md` rows: `keyvalue::KeyValuePane`, `view::{write_gate, confirm, row_values, connected, session,
+  outdated}`, `find::no_matches`, `pager::page_size_of`, `run_state::observe_ops`, `glossary::node_icon`,
+  `objects::{Uploads, upload_item}`.
+- To O: rows read under an older connection session count as stale in browse and key-value (`view::outdated`). Grid,
+  documents and definition still compare the status only.
+- `studio/s3-object-edit.spec.ts` stays pending: it blurs through `webEval`. Both cases pass with that line replaced
+  by a click on `keyvalue-status`; needs a driver-neutral blur.
+- The key-value edit popover takes a textarea: a single-line `gpui-component` input drops tabs and line breaks.
+
+## Lane B, after B3 and the first B4 part
+
+- Landed: toolbar (pull, push, stash, force push), uncommitted strip, working and stash panes; branch, tag and stash
+  menus (commit row, ref badge, branch list) with new branch, new tag, rename and stash-branch dialogs.
+- Left in B4: worktree create and remove (`createWorktreeHere` in `ref_menu.rs`, commit menu), repository list, config
+  form, script picker, services. B5 not started (`reviewBranch` menu item lands with it).
+- Additive changes in lane B crates: `kira_graph::working_node`; git-state `Working` follows `repo.changed`.
+- A git dialog must register a layer (`RepoGraphView::sync_dialog_layer`, `DialogView`). Without it, the discard
+  confirm and the dialog take focus from each other and the host hangs.
+- Untagged catalog text in the commit detail (`file-filter` name, `file-tree-status` letters) keeps
+  `copy-coverage-git` "commit detail and the row menus" pending.
+
+## Lane A, after A2, A4 to A6 (at cc490a80b)
+
+- `kira_ui::list::virtual_list` keeps focus on the list (`activedescendant`); `list-keyboard.spec` databases cases (keyvalue, browse, stream,
+  console key-value result, saved queries popover) need focus and `tabindex` per row. Frozen crate and `gpui.ts`. Open.
+- `copy-coverage.spec` stream view: the GPUI scan (`SKIP_MARKS`) does not skip data cells as web skips `.slick-cell` (`stream-headers`),
+  and the find tooltip's `kbd` has no `-shortcut` test id. Open.
+- Web-only driver calls keep these pending: `sqs-poll-visibility` read-only case (`blur`, passed with Tab instead), `s3-object-edit`
+  (`webEval`), `grid-commit-in-flight` dock edit (`webPage`). Open.
+- Stream filter has no calendar button (`stream-filter-timestamp-calendar`): GPUI has no date-time picker. Open.
+- `console-large-result` document, tabular, documents and key-value cases: still pending, not tried (disk under 4 GB). Open.
+- Shared, B4: Go `gitsession.OpRequest.Force` dropped `omitempty` so GPUI sends `force: false` as the web does
+  (regenerated `kira-wire` and `wireschema`); `GitSession::switch_to`.
+
+## Lane A open items, fix pass (at ed2fa6f30)
+
+- List focus: browse, key-value, stream and saved queries pass (`ListHandle::row_focus`). Console key-value result stays
+  pending: the GPUI console draws no key-value page (`console/run.rs` maps it to `Body::Page(None)`). Open.
+- `copy-coverage.spec` stream view: the `kbd` item is fixed; only `stream-headers` data text fails. Web skips
+  `.font-data`; GPUI marks have no data flag, and the scan was not changed. Open.
+- Docker's `RowFocus` (`kira-ops`) can move to `ListHandle::row_focus`. Paused session's crate. Open.
+- P961-2 and P961-3 (requests-P963-wire.md): served.
+- `lint:dup` inside `kira-data`: 31 pairs down to 17 (mostly `DataView` not on `PageHost`, and `use` blocks). Open.
+- Shared, B4 repo list: `VirtualList::drag_only` / `TreePanel::DRAG_ONLY`, `tree::row_shell_marked`, `hue::{CHOICES, label, resolved}` (`kira-connect` file form uses them; `kira-api` still has its own list), `context_menu::defer_shortcut` (the `kira-api` and `kira-connect` panels can adopt it).
+- Request to O, B4: unmocked `GitService.AppInit`/`RepoOpen` fail a GPUI spec where the web driver only logs (`list-keyboard` git repo list passes every step and fails on this alone; also several `repo-workspace` and `color-rails` cases).
+- Blocked, B4: config form, script picker, services and the repo menu's "Configure" need the ADE Repos page (`kira-ade` has none; slice E4).
+- Request to O, B4: the GPUI driver knows no `aria-valuenow` mark attribute (`repo-resize`, both cases).
+
+## E4, Repositories page (landed; for lane B)
+
+- `kira-ade` has the Repos tab (list, identity, remove, hide, scan folders, other files). Lane B, config form: set the
+  `kira_core::ade_pages::RepoFileSlot` global (returns the view and a `dirty` closure); without it no editor shows.
+  Then `ade-repos` "selecting a repo" and "leaving with unsaved edit", and `repo-config-*`, can be unpended.
+- Lane B: Git start import and repo row "Configure" call `kira_core::ade_pages::ReposAsk::ask(window_key, repo_id)` and
+  set mode `ade`.
+- `kira_core::view::swatch::swatch_row` is new; `kira-connect` `file_form.rs` swatches can adopt it. Open.
+- To O: `ade-repos` "folder Hide all" fails only on the unmocked `setFolderHidden` reply (web driver logs it); "ADE empty
+  state" reads `data-state`, which no mark has. Open.
+
+## Lane B, B5 writer
+
+- Landed: review tab, commits, files, comments, `reviewBranch`, resize values, git-open mocks in repo specs, copy coverage.
+- Shared changes (additive): driver reads `data-tabindex`, `-posinset`, `-setsize`, `-value{now,min,max}` as their attributes;
+  tree virtual lists declare `Role::Tree`; `kira_ui::forms::sync_placeholder`; `SplitPanes` handles report their values;
+  `kira_review` `Item.check`, `TreeEvent::Check`, `ChangedFiles::embed` and review marks; `view::load_more_label`.
+- To O: `sync_placeholder` needs a `primitives.md` row; `kira-connect/src/file_dialog.rs` has a private copy.
+- To G: `lint` fails on the chapter tip, `very complex type` at `kira-core/src/ade_pages.rs:39`.
+- To G: no `automations-panel` mark (two `review-module-state` cases); `git-bound-review` review window, `list-keyboard`
+  task file and repos page, `color-rails` band cases need `ade-tab-repos` or the ADE windows.
+
+## Stream C, C4 writer
+
+- Shared changes: `kira_core::windows::Windows::key_of` (additive); `RepoFileSlot` builder named as a type (lint).
+- To kira-ui: a discard confirm paints under a dialog opened inside Settings (both `Z_DIALOG`; the nested one defers
+  later), so Discard cannot be clicked (exec rule dialog, and any settings-pane dialog). Confirm needs a higher
+  priority. One `approvals-exec` case waits on it.
+- To kira-ui: a button's chord chip joins its label without a space ("Lift for this queryCtrl+Enter").
+- To harness/specs: `toHaveClass` (`approvals-exec`, `studio-mcp-settings`), `toHaveJSProperty` (`dbmcp-preview`) and
+  `dragAcross`/`webPage` (`studio-mcp-copy`) are web-only.
+- To kira-editor: `FittedCode` has no range marks, so kept names in a request body draw no `editor-kept`
+  (`dbmcp-kept-params`, `approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp`, 5 cases).
+- To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
+  `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
+- To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
+## E4, task.create and Agents page (landed)
+
+- Shared, additive: `kira_core::view::config_secrets::ConfigSecrets` (`kira-api` `environments/secrets.rs` can adopt
+  it; needs its `primitives.md` row), `GuardedDraft::base_hash`, `kira_markdown::hard_breaks`; `Markdown` states its
+  plain text unseen in recording builds, so specs read documents.
+- Left in E4: workflows page and tab, `ade-v2-dialogs`, board rows (orchestrator badge and children), port links in
+  settings (G3). E1, E2, E3, G3, G1, G2 not started.
+- `ade-repos` against `kira-git` `repo_list.rs` duplication (writes, remove confirm) still to move to `kira-core`.
+- `lint:dup`: `rs.prod` reads 1339 (1079 at the last note), `family.cache` 107; no clone is in the new files.
+
+## Lane B, B6 writer
+
+- Merged: `RepoFileBuilder` alias; Git start import and repo "Configure" open the Repositories page.
+- Not merged: repo settings form on `stream/p962-b6-config`. Lint clean; 9 of 31 cases in `ade-repos`,
+  `repo-config-form`, `repo-script-picker` pass. All 14 `ade-repos` fail on unmocked `repoConfigForm`, so it cannot merge yet.
+- Needs the user (auto mode denied the edit): default `repoConfigForm` mock in `adeV2Control`; `selectOption` in the
+  GPUI driver plus a select value mark; `kira-ade/src/repos.rs` scroll mark (likely cause of "not visible" on
+  `repo-env` script mode and `repo-file-save`, unproven).
+- Open on that branch: `primitives.md` rows (`ConfigDraft`, `config_form`, `LineMark`); `lint:dup` clones of
+  `config_draft` with `kira-connect/src/file_dialog.rs` and `kira-api/src/environments/dialog.rs`.
+- B7 landed: diff blame (`DiffView` caret, `Diff::line_suffix` vendor patch), focused review row after a wheel scroll,
+  file tree and branch picker keys, review sidebar without an open reply.
+- Left: diff-tab review threads, not started. Web `reviewDecorations.ts`, `ReviewThread.vue`, `reviewSource.ts`
+  (about 1,360 lines) need their own plan; `ade-v2-review*` specs that cover them open the ADE review window, which
+  GPUI does not have.
+- Left: `color-rails` linked worktree tab colour; `list-keyboard` task file tree cases.
+
+## E1, task panel frame and header (landed)
+
+- The panel lives in `kira-ade` (`panel.rs`), not `kira-ade-task`: it reads the plan's cards and status cells, and one
+  slice cannot use another.
+- Shared, additive: `SplitPane::divider_testid`, `split_panes` reports sizes after a keyboard resize too,
+  `InlineEdit::sync`; two `kira-core` clippy fixes.
+- Main tab holds step, waiting-on and estimate (`estimate_line` shared with the card popover, `InlineEdit::cancel` restores
+  its text). `ade-v2-row-actions` last assertion scoped to the popover (spec-lock `p962.json`).
+- To E: web selects a task on a card right-click; GPUI does not.
+- Left in E1: tabs, Main tab links, agents, branches and children, header actions and forward bar, Activity, row, menu,
+  step, links and rules specs. E2, E3 and E4's workflows page, dialogs and board rows not started.
+- To kira-editor: `FittedCode` has no range marks, so kept names in a request body draw no `editor-kept`
+  (`dbmcp-kept-params`, `approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp`, 5 cases).
+- To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
+  `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
+- To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
+## Stream C, C5 writer
+
+- Proof window lives in `kira-data/src/proof/` (it draws with the grid and document list there). Shared, additive:
+  `kira-data` now depends on `base64`, `kira-backend`, `kira-markdown`; `ListState::nested_open`; `TabSpec::icon`;
+  `kira_core::view::dialog_host::{guarded, run_later}`; `ApplyQueue` and `Source::text` in `behaviour/draft.rs`.
+- To harness/specs: `data-state` is refused by `isMarkAttribute`, so two `proof-stale` cases cannot read the stale
+  marker; `proof-window` "open, reveal and delete" has no mock for `kira:proof:openFolder`/`revealFolder`.
+- To kira-markdown: tables carry no `row`/`cell`/`columnheader` marks and diagrams show no `diagram-slice`/
+  `diagram-label` in the test host (four `proof-markdown` cases).
+- To kira-ade: the task band title bar (`ade-task-band`, `title-drag`, `proof-task` name) lives in `kira-ade`, which
+  `kira-data` cannot use; it needs a shared title bar (four `proof-task-band` cases).
+- Left in C5: screenshots (menu, status strip, `proof-copy-all`, two `proof-window` shot cases), saved view state
+  (scroll, selection, expansion), cell editor dock and grid copy menus.
+
+
+## E1, links strip and forward bar (landed)
+
+- `kira-ade/src/links.rs` (strip, card, add popover) and `forward.rs` (bar). `watched!` is now crate-visible.
+- Card right-click already selects the task (`plan/menu.rs`); the earlier note was stale.
+- Left in E1: tabs with Activity, agents, branches and children, header actions, row, menu, step, details and rules
+  specs; the link card's origin-session button (needs the Sessions tab). E2, E3 and E4's workflows page, dialogs and
+  board rows not started.
+- Link and forward cases still pending: `toggle_group` marks no `data-state` (1), Activity tab (3), `webPage` paste (2),
+  harness `blur`, `:focus` selector and `aria-describedby` (3), section header heights differ across columns (1).
+- `lint:dup` `rs.prod` reads 1501 against a baseline of 30; no clone is in the new files.

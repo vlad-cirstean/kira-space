@@ -8,6 +8,7 @@ use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::{t, toggle_items};
+use kira_core::view::dialog_host::DialogView;
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -27,6 +28,7 @@ const PAGE_SIZE: std::ops::RangeInclusive<i64> = 100..=50_000;
 pub(crate) struct Closed;
 
 pub(crate) struct RepoSettingsDialog {
+    top: bool,
     settings: Entity<RepoSettings>,
     /// What the draft was copied from, so an unedited leaf never overwrites a newer value.
     base: RepoSettingsSnapshot,
@@ -131,6 +133,7 @@ impl RepoSettingsDialog {
         ];
         settings.update(cx, |settings, cx| settings.load_providers(cx));
         let mut this = Self {
+            top: true,
             settings,
             draft: base.clone(),
             base,
@@ -359,6 +362,12 @@ impl RepoSettingsDialog {
     }
 }
 
+impl DialogView for RepoSettingsDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
 impl Render for RepoSettingsDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity().downgrade();
@@ -368,6 +377,7 @@ impl Render for RepoSettingsDialog {
             t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .top(self.top)
         .size(DialogSize::Md)
         .dirty(changed(&self.base, &self.draft).is_some())
         .on_close(move |_, cx| {

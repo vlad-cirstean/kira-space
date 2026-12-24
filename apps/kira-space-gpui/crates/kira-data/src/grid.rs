@@ -2,15 +2,11 @@
 
 mod cell;
 mod columns;
-mod committed;
-mod dirty;
 mod edit;
 mod fk;
-mod history;
 mod menu;
 mod preview;
 pub(crate) mod privacy;
-mod run_state;
 mod search;
 pub(crate) mod source;
 mod sql;
@@ -23,14 +19,12 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::clock::Clock;
-use kira_core::commands::{Commands, Registration};
+use kira_core::commands::Registration;
 use kira_core::layout::LayoutStore;
-use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
-use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
@@ -43,29 +37,29 @@ use kira_studio::page::{Page, TabularPage};
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::{Failed, Move, PagedState, Status, text_sort_terms};
 use kira_studio::{Connections, path};
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
-};
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
 use kira_wire::channels::MASK_RULES_CHANGED;
-use kira_wire::model::{ObjectMeta, SortSpec, TabRecord};
+use kira_wire::model::{ObjectMeta, SortSpec, SortTerm, TabRecord};
 use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
+use crate::filter_history::History;
 use crate::find::{self, Find};
+use crate::pager::{self, Paged, page_size_of, sync_jump};
+use crate::run_state::observe_ops;
 use crate::view::say;
 use crate::view::{self, patch_tab};
+use crate::{committed, dirty};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use source::{Empty, Meta, PageSource, column_order};
 
 pub(crate) const KIND: &str = "data";
-
-const PAGE_SIZES: [i64; 4] = [10, 100, 1000, 10_000];
 
 pub(crate) struct DataKind;
 
@@ -83,14 +77,6 @@ fn state_of(page_size: i64, page_index: i64) -> Json {
     })
 }
 
-fn page_size_of(state: &Json, fallback: i64) -> i64 {
-    state
-        .get("pageSize")
-        .and_then(Json::as_i64)
-        .filter(|size| PAGE_SIZES.contains(size))
-        .unwrap_or(fallback)
-}
-
 fn page_index_of(state: &Json) -> i64 {
     state
         .get("pageIndex")
@@ -104,14 +90,8 @@ impl TabKind for DataKind {
     }
 
     fn parse(&self, stored: Json) -> Option<Json> {
-        let mut state = state_of(page_size_of(&stored, 100), page_index_of(&stored));
-        let fields = state.as_object_mut()?;
-        for (key, value) in stored.as_object()? {
-            if fields.contains_key(key) && key != "pageSize" && key != "pageIndex" {
-                fields.insert(key.clone(), value.clone());
-            }
-        }
-        Some(state)
+        let state = state_of(page_size_of(&stored, 100), page_index_of(&stored));
+        view::merge_stored(&stored, state)
     }
 
     fn default_state(&self) -> Json {
@@ -123,15 +103,7 @@ impl TabKind for DataKind {
         state_of(page_size_of(&tab.state, 100), 0)
     }
 
-    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
-        reveal_menu(tab, cx)
-    }
-
-    fn title(&self, tab: &TabRecord, _cx: &App) -> SharedString {
-        path::tail(&tab.path)
-            .map_or_else(|| tab.path.clone(), |(_, name)| name)
-            .into()
-    }
+    view::node_tab_methods!();
 
     fn icon(&self, tab: &TabRecord, _cx: &App) -> TabIcon {
         TabIcon::Named(match path::tail(&tab.path) {
@@ -141,28 +113,7 @@ impl TabKind for DataKind {
         })
     }
 
-    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
-        let all = Shared::<Connections>::try_get(cx)?;
-        let id = tab.connection_id.as_deref()?;
-        let colour = all.read(cx).record(id)?.color.clone();
-        (colour != "none").then(|| colour.into())
-    }
-
-    fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
-        dirty::is_dirty(tab_id, cx)
-    }
-
-    fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
-        vec![dirty::watch(redraw, cx)]
-    }
-
-    fn drop_resources(&self, tab_id: &str, cx: &mut App) {
-        dirty::set(tab_id, false, cx);
-    }
-
-    fn module(&self) -> Option<&'static str> {
-        Some("studio")
-    }
+    view::dirty_tab_methods!();
 }
 
 /// What a finished load tells whoever asked for it: whether the page arrived.
@@ -196,7 +147,7 @@ pub(crate) struct DataView {
     shown: Option<Rc<Vec<usize>>>,
     find: Find,
     privacy: privacy::Privacy,
-    history: history::History,
+    history: History,
     columns: Option<columns::Draft>,
     edit: edit::EditState,
     grid: Entity<GridView>,
@@ -272,18 +223,7 @@ impl DataView {
             cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
                 view.on_grid(*event, window, cx);
             }),
-            cx.subscribe_in(&jump, window, |view, input, event, window, cx| {
-                let typed = input.read(cx).value().trim().parse::<i64>().ok();
-                let apply = match event {
-                    InputEvent::PressEnter { .. } => true,
-                    // Leaving a changed field applies it; a tab switch does not.
-                    InputEvent::Blur => typed != Some(view.page_index + 1) && view.on_screen(cx),
-                    _ => false,
-                };
-                if apply {
-                    view.jump_to(typed, window, cx);
-                }
-            }),
+            pager::watch_jump(&jump, window, cx),
         ];
         let rules = cx.entity().downgrade();
         subscriptions.push(hub::subscribe(MASK_RULES_CHANGED, cx, move |push, cx| {
@@ -299,12 +239,19 @@ impl DataView {
             }),
         );
         cx.defer_in(window, |view, window, cx| view.take_requests(window, cx));
-        subscriptions.push(committed::observe(cx));
+        subscriptions.push(committed::observe(
+            cx,
+            |view: &Self| (&view.connection_id, &view.path),
+            |view, cx| {
+                // A tab that never loaded, or lost its connection, reads when it next can.
+                if view.rows.is_some() && view.connected(cx) {
+                    view.load(Move::to(view.page_index, view.page_size), cx);
+                }
+            },
+        ));
         subscriptions.extend(filters.subscribe(window, cx));
         subscriptions.push(SettingsStore::observe(cx));
-        if let Some(log) = Shared::<OpLog>::try_get(cx) {
-            subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_ops(cx));
         let find = Find::new(window, cx);
         subscriptions.push(find.subscribe(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;
@@ -326,7 +273,7 @@ impl DataView {
             shown: None,
             find,
             privacy: privacy::Privacy::default(),
-            history: history::History::default(),
+            history: History::default(),
             columns: None,
             edit: edit::EditState::default(),
             grid,
@@ -346,7 +293,7 @@ impl DataView {
             counting: None,
             _subscriptions: subscriptions,
         };
-        view.sync_jump(window, cx);
+        sync_jump(&view, window, cx);
         view.load_if_due(cx);
         view.load_rules(cx, |_, _| {});
         view
@@ -575,6 +522,25 @@ impl DataView {
                     self.set_query(filter, sort, window, cx);
                     self.revert_query(window, cx);
                 }
+                TabRequest::Project(column) => {
+                    let mut names = self.projection.clone().unwrap_or_default();
+                    if self.projection.is_some() && !names.contains(&column) {
+                        names.push(column);
+                        self.set_projection(Some(names), window, cx);
+                    }
+                }
+                TabRequest::Sort(column) => {
+                    let sort = SortSpec {
+                        kind: "structured".to_owned(),
+                        terms: vec![SortTerm {
+                            column,
+                            direction: "asc".to_owned(),
+                        }],
+                        ..SortSpec::default()
+                    };
+                    self.set_query(self.filter.clone(), Some(sort), window, cx);
+                    self.revert_query(window, cx);
+                }
             }
         }
     }
@@ -623,7 +589,7 @@ impl DataView {
     fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.reset_tokens();
         self.load(Move::to(0, self.page_size), cx);
-        self.sync_jump(window, cx);
+        sync_jump(self, window, cx);
     }
 
     fn set_query(
@@ -653,37 +619,6 @@ impl DataView {
         self.restart(window, cx);
     }
 
-    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
-        self.page_size = size;
-        // Saved on the choice: a window closing before the page arrives keeps it.
-        self.save(json!({ "pageSize": size, "pageIndex": 0 }), cx);
-        self.restart(window, cx);
-    }
-
-    fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(to) = to {
-            self.load(to, cx);
-            self.sync_jump(window, cx);
-        }
-    }
-
-    /// A rejected entry restores the current page number; a jump stops at the last known page.
-    fn jump_to(&mut self, typed: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(typed) = typed.filter(|page| *page >= 1) else {
-            self.sync_jump(window, cx);
-            return;
-        };
-        let last = self.state.last(self.page_size).map(|m| m.page_index);
-        let index = last.map_or(typed - 1, |last| last.min(typed - 1));
-        self.go(Some(Move::to(index, self.page_size)), window, cx);
-    }
-
-    fn sync_jump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let page = (self.page_index + 1).to_string();
-        self.jump
-            .update(cx, |input, cx| input.set_value(page, window, cx));
-    }
-
     /// Drops the cached results of this object, then reads the page again.
     fn refresh(&mut self, cx: &mut Context<Self>) {
         let at = Move::to(self.page_index, self.page_size);
@@ -703,25 +638,32 @@ impl DataView {
     }
 
     fn reconnect(&mut self, cx: &mut Context<Self>) {
-        self.reconnecting = true;
-        view::connect(&self.connection_id, cx, |view: &mut Self, result, cx| {
-            view.reconnecting = false;
-            match result {
-                Ok(()) => {
-                    view.state.status = Status::Idle;
-                    view.rows = None;
-                    view.load_if_due(cx);
-                }
-                Err(error) => {
-                    view.state.status = Status::Error;
-                    view.state.error = Some(EngineError {
-                        code: String::new(),
-                        message: error,
-                        details: None,
-                    });
-                }
+        let id = self.connection_id.clone();
+        view::reconnect(
+            &id,
+            |view| &mut view.reconnecting,
+            Self::reconnected,
+            self,
+            cx,
+        );
+    }
+
+    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
+        match result {
+            Ok(()) => {
+                self.state.status = Status::Idle;
+                self.rows = None;
+                self.load_if_due(cx);
             }
-        });
+            Err(error) => {
+                self.state.status = Status::Error;
+                self.state.error = Some(EngineError {
+                    code: String::new(),
+                    message: error,
+                    details: None,
+                });
+            }
+        }
     }
 
     fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -754,52 +696,40 @@ impl DataView {
     }
 
     fn disconnected(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = cx.entity();
-        let load = action_button("reconnect-load")
-            .label(say(studio::COMMON_RECONNECT_AND_LOAD_LABEL, cx))
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::default())
-            .pending(self.reconnecting)
-            .on_press(move |_, cx| view.update(cx, |view, cx| view.reconnect(cx)));
-        let panel = empty_state(say(studio::COMMON_DISCONNECTED_EMPTY, cx))
-            .icon("plug")
-            .child(load);
+        let panel =
+            view::disconnected_panel("reconnect-load", self.reconnecting, Self::reconnect, cx);
         mark("reconnect-panel", div().size_full().child(panel))
+    }
+}
+
+impl Paged for DataView {
+    pager::paged_fields!();
+
+    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
+        self.page_size = size;
+        // Saved on the choice: a window closing before the page arrives keeps it.
+        self.save(json!({ "pageSize": size, "pageIndex": 0 }), cx);
+        self.restart(window, cx);
     }
 }
 
 impl Render for DataView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        let view = cx.entity().downgrade();
-        let find = cx.entity().downgrade();
-        self.find_key = Some(Commands::register(
-            window,
-            ShortcutId::ViewFind,
-            move |window, cx| {
-                find.update(cx, |view, cx| find::open(view, window, cx))
-                    .ok();
-            },
-            cx,
-        ));
-        let columns = cx.entity().downgrade();
-        self.columns_key = Some(Commands::register(
-            window,
+        self.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
+        self.columns_key = Some(view::command(
             ShortcutId::DataFilterColumns,
-            move |window, cx| {
+            |view: &mut Self, window, cx| {
                 let at = window.mouse_position();
-                columns
-                    .update(cx, |view, cx| view.open_columns(at, window, cx))
-                    .ok();
+                view.open_columns(at, window, cx);
             },
+            window,
             cx,
         ));
-        self.refresh_key = Some(Commands::register(
-            window,
+        self.refresh_key = Some(view::command(
             ShortcutId::ViewRefresh,
-            move |_, cx| {
-                view.update(cx, |view, cx| view.refresh(cx)).ok();
-            },
+            |view: &mut Self, _, cx| view.refresh(cx),
+            window,
             cx,
         ));
         let mut root = div()
@@ -818,10 +748,14 @@ impl Render for DataView {
             return root.child(self.disconnected(cx));
         }
         if self.stale(cx) {
-            let strip = alert(AlertVariant::Warn)
-                .strip(true)
-                .child(text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx)));
-            root = root.child(mark("grid-stale", strip));
+            root = root.child(view::stale_strip(
+                "grid-stale",
+                "grid-stale-reconnect",
+                studio::COMMON_RECONNECT_AND_LOAD_LABEL,
+                self.reconnecting,
+                Self::reconnect,
+                cx,
+            ));
         }
         if self.privacy.on() {
             let why = say(studio::GRID_MASK_PREVIEW_DESCRIPTION, cx);

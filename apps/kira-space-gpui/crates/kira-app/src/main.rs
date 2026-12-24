@@ -18,16 +18,23 @@ use kira_query::hub;
 
 use crate::lifecycle::Lifecycle;
 
+/// The shell's version, which the backend must share. The packaging script sets it.
+const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
+    Some(version) => version,
+    None => "0.0.0-dev",
+};
+
 fn main() -> ExitCode {
     let data_dir = start::data_dir(std::env::args_os().skip(1));
     let (jobs, ui_jobs) = async_channel::unbounded();
     let lifecycle = Lifecycle::default();
     let host = Arc::new(host::Host::new(jobs, lifecycle.clone()));
-    let backend = match start::backend(env!("CARGO_PKG_VERSION"), &data_dir, host) {
+    let backend = match start::backend(VERSION, &data_dir, host) {
         Ok(backend) => backend,
         Err(error) => {
             let title = kira_i18n::messages::boot_failure_title("Kira Space");
             eprintln!("{title}: {error}");
+            show_failure(error.to_string());
             return ExitCode::from(error.exit_code());
         }
     };
@@ -41,6 +48,26 @@ fn main() -> ExitCode {
     ExitCode::from(lifecycle.code.load(Ordering::SeqCst))
 }
 
+/// What a window needs before it can draw: components, clock, fonts and theme.
+fn setup(cx: &mut App) {
+    gpui_component::init(cx);
+    Clock::install_system(cx);
+    if let Err(error) = cx.text_system().add_fonts(kira_ui::fonts::all()) {
+        log::error("boot", "fonts", Some(&error));
+    }
+    kira_ui::theme::apply(cx);
+}
+
+/// A window with the launch error, shown until the user quits: from a launcher, stderr is unseen.
+fn show_failure(message: String) {
+    gpui_platform::application()
+        .with_assets(gpui_kit_assets::AllAssets)
+        .run(move |cx: &mut App| {
+            setup(cx);
+            kira_app::window::open_launch_failure(message, cx);
+        });
+}
+
 /// Runs the app until it quits, then writes what waits. The windows come from the backend.
 fn run(
     backend: Arc<dyn Backend>,
@@ -52,14 +79,9 @@ fn run(
     gpui_platform::application()
         .with_assets(gpui_kit_assets::AllAssets)
         .run(move |cx: &mut App| {
-            gpui_component::init(cx);
-            Clock::install_system(cx);
+            setup(cx);
             // Held for the app's life: after sleep the clock goes back to wall time.
             Clock::watch_drift(cx).detach();
-            if let Err(error) = cx.text_system().add_fonts(kira_ui::fonts::all()) {
-                log::error("boot", "fonts", Some(&error));
-            }
-            kira_ui::theme::apply(cx);
             let storage = FileStorage::open(settings, cx);
             cx.set_global(Persisted(Rc::new(storage)));
             // Fonts and theme: kira-ui's, from the first widgets on.

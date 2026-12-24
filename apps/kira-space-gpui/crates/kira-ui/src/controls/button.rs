@@ -12,7 +12,7 @@ use gpui::{
     Window, div, px,
 };
 
-use super::kbd::{Chord, kbd};
+use super::kbd::{Chord, chip};
 use super::press::{Press, focus_for, pressable};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
@@ -478,7 +478,7 @@ impl RenderOnce for ActionButton {
             .or(self.tip.as_ref().and_then(TooltipCard::chord_of))
             .and_then(|chord| chord.aria.clone());
         if let Some(chord) = self.shortcut {
-            el = el.child(kbd(chord));
+            el = el.child(chip(format!("{}-shortcut", self.testid), chord));
         }
         let widget = Widget {
             disabled,

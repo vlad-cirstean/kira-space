@@ -47,9 +47,7 @@ pub fn filtered(files: &[FileChange], filter: &str) -> Vec<usize> {
         .collect()
 }
 
-pub fn base_name(path: &str) -> &str {
-    path.rsplit_once('/').map_or(path, |(_, name)| name)
-}
+pub use kira_core::text::base_name;
 
 pub fn dir_name(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
@@ -158,6 +156,24 @@ pub fn rename_display(change: &FileChange) -> Option<(String, String)> {
         .take_while(|(a, b)| a == b)
         .count();
     Some((from[shared..].join("/"), to[shared..].join("/")))
+}
+
+/// How far a file of a reviewed branch has been read.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Attention {
+    #[default]
+    Unreviewed,
+    Partial,
+    Reviewed,
+    /// Reviewed, then changed.
+    Changed,
+}
+
+impl Attention {
+    /// Whether ticking the box marks the file reviewed, and not unreviewed.
+    pub fn marks_on_toggle(self) -> bool {
+        matches!(self, Self::Unreviewed | Self::Changed)
+    }
 }
 
 #[cfg(test)]

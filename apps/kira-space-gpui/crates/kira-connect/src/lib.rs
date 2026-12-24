@@ -16,6 +16,7 @@ mod filter_tree;
 mod filters_dialog;
 mod listing;
 mod mask_review;
+mod mcp_settings;
 mod mcp_tab;
 mod mcp_tables;
 mod menu;
@@ -34,8 +35,9 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
 use kira_core::boot::{BootPhase, BootStep};
-use kira_core::slices::{ModuleDef, Slice, SliceWindow};
+use kira_core::slices::{ModuleDef, SettingsPane, Slice, SliceWindow};
 use kira_i18n::messages::catalog::studio;
+use kira_studio::objects::Uploads;
 use kira_studio::{Connections, tree::Tree};
 
 pub struct ConnectSlice;
@@ -65,14 +67,21 @@ impl Slice for ConnectSlice {
                 let mode = win.stores.mode.clone();
                 let tabs = win.stores.tabs.clone();
                 let import = datagrip::DatagripImport::of(&win.key, cx);
-                cx.new(|cx| panel::ProjectPanel::new(dialogs, import, mode, tabs, window, cx))
-                    .into()
+                let uploads = Uploads::of(&win.key, cx);
+                cx.new(|cx| {
+                    panel::ProjectPanel::new(dialogs, import, mode, tabs, uploads, window, cx)
+                })
+                .into()
             },
         ));
         module.start = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| -> AnyView {
             cx.new(|cx| start::StudioStart::new(win, cx)).into()
         }));
         vec![module]
+    }
+
+    fn settings_panes(&self) -> Vec<SettingsPane> {
+        mcp_settings::panes()
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {

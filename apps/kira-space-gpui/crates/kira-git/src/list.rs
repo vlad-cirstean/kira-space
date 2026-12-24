@@ -324,6 +324,32 @@ impl RepoGraphView {
             .into_any_element()
     }
 
+    /// A branch badge carries its own menu in place of the row's.
+    fn ref_slot(
+        &self,
+        decoration: &DecorationRef,
+        badge: AnyElement,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let (name, remote) = match decoration {
+            DecorationRef::Branch { name, .. } => (name.clone(), false),
+            DecorationRef::RemoteBranch { name } => (name.clone(), true),
+            _ => return badge,
+        };
+        div()
+            .flex()
+            .min_w_0()
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                    this.ref_menu_at(&name, remote, event.position, window, cx);
+                    cx.stop_propagation();
+                }),
+            )
+            .child(badge)
+            .into_any_element()
+    }
+
     /// Message cell, author, date and spoken label of a commit row.
     fn commit_message(
         &self,
@@ -352,7 +378,13 @@ impl RepoGraphView {
             line = line.italic();
         }
         let mut cell = div().flex().flex_col().min_w_0();
-        if let Some(badges) = ref_badges(decorations, requests, metrics, cx) {
+        if let Some(badges) = ref_badges(
+            decorations,
+            requests,
+            metrics,
+            |d, badge| self.ref_slot(d, badge, cx),
+            cx,
+        ) {
             cell = cell.child(badges);
         }
         let cell = cell.child(mark("message-subject", line));

@@ -19,6 +19,7 @@ use gpui_component::input::{
 };
 use kira_ui::mark::mark;
 use kira_ui::search_match;
+use kira_ui::style::unpainted;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 
@@ -124,6 +125,8 @@ pub(crate) fn init(cx: &mut App) {
         KeyBinding::new(find, Find, context),
         KeyBinding::new(find, Find, Some(find_panel::CONTEXT)),
         KeyBinding::new(find, Find, Some(crate::diff::CONTEXT)),
+        KeyBinding::new("up", crate::diff::CaretUp, Some(crate::diff::CONTEXT)),
+        KeyBinding::new("down", crate::diff::CaretDown, Some(crate::diff::CONTEXT)),
         KeyBinding::new(comment, ToggleComment, context),
         KeyBinding::new("alt-up", MoveLineUp, context),
         KeyBinding::new("alt-down", MoveLineDown, context),
@@ -187,6 +190,21 @@ find_host!(
 );
 
 impl Editor {
+    /// An empty editable editor of a form, named `label`.
+    pub fn empty(
+        language: EditorLanguage,
+        label: SharedString,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let options = EditorOptions {
+            language,
+            label,
+            ..EditorOptions::default()
+        };
+        Self::new(options, String::new(), window, cx)
+    }
+
     pub fn new(
         options: EditorOptions,
         text: impl Into<SharedString>,
@@ -413,22 +431,25 @@ impl Editor {
                 kira_ui::mark::painted(&pitch);
                 for row in 0..text.lines_len() {
                     let start = text.line_start_offset(row);
-                    let Some(at) = state.read(cx).range_to_bounds(&(start..start)) else {
-                        if shown.is_empty() {
-                            continue;
-                        }
-                        break;
-                    };
                     let line = text.slice_line(row).to_string();
+                    let Some(at) = state.read(cx).range_to_bounds(&(start..start)) else {
+                        // The library shapes lines past the view too, a restored scroll's
+                        // among them.
+                        kira_ui::mark::painted(&line);
+                        continue;
+                    };
                     let colours = language.highlights(&line, cx);
-                    let line = div()
+                    let line = unpainted(div())
                         .font_family(font.clone())
                         .text_size(size)
                         .whitespace_nowrap()
                         .h(at.size.height)
                         .text_color(kira_ui::mark::unseen())
-                        .opacity(0.)
-                        .child(kira_ui::mark::text(line).highlights(colours));
+                        .child(
+                            kira_ui::mark::text(line)
+                                .highlights(colours)
+                                .mark_highlights("editor-token"),
+                        );
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
                     // The gutter's number, which the library paints too.
                     kira_ui::mark::painted(&(row + 1).to_string());

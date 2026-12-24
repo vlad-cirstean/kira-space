@@ -23,6 +23,11 @@ pub(crate) fn install(locale: Locale, cx: &mut App) {
     cx.set_global(Text(translator));
 }
 
+/// The last `/` segment; all of a path that has none, empty after a trailing `/`.
+pub fn base_name(path: &str) -> &str {
+    path.rsplit_once('/').map_or(path, |(_, name)| name)
+}
+
 /// Wraps every message in `⟦ ⟧`, so a spec sees text that bypassed the catalog.
 pub fn set_pseudo(locale: Locale, cx: &mut App) {
     let mut translator = Translator::new(locale).pseudo(true);

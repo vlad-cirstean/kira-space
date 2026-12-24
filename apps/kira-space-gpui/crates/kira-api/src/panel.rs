@@ -80,7 +80,8 @@ struct TreeWatch {
 pub(crate) struct CollectionsPanel {
     pub(crate) tabs: Entity<TabsStore>,
     mode: Entity<ModeStore>,
-    window: AnyWindowHandle,
+    pub(crate) window: AnyWindowHandle,
+    pub(crate) win_key: String,
     search: SearchField<Self>,
     problems: Entity<ConfigProblems>,
     /// Lower-cased and trimmed.
@@ -158,6 +159,7 @@ impl CollectionsPanel {
             tabs: win.stores.tabs.clone(),
             mode,
             window: handle,
+            win_key: win.key.clone(),
             search,
             query: String::new(),
             tree,

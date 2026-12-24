@@ -504,7 +504,7 @@ impl CommitPane {
                 .iter()
                 .filter_map(DecorationRef::from_wire)
                 .collect();
-            if let Some(line) = ref_badges(&refs, &[], row_metrics(cx), cx) {
+            if let Some(line) = ref_badges(&refs, &[], row_metrics(cx), |_, badge| badge, cx) {
                 let name = t(cx, git::COMMON_REFS_LABEL, &[]);
                 rows.push(Self::term(name, mark("meta-refs", div().child(line))));
             }
@@ -708,7 +708,7 @@ impl CommitPane {
     }
 }
 
-fn opened(path: &str, error: Option<String>, cx: &App) -> String {
+pub(crate) fn opened(path: &str, error: Option<String>, cx: &App) -> String {
     match error {
         None => t(cx, git::FILE_TREE_OPENED_ANNOUNCE, &[("path", path.into())]),
         Some(error) => t(

@@ -22,8 +22,8 @@ async fn files_follow_the_selection(cx: &mut TestAppContext) {
     let working = cx.update(|cx| {
         client::install(backend, cx);
         let window = GitWindow::of("w1", cx);
-        cx.new(|_| {
-            let mut working = Working::new(window);
+        cx.new(|cx| {
+            let mut working = Working::new(window, cx);
             working.set_repo_id(Some("/r".into()));
             working
         })

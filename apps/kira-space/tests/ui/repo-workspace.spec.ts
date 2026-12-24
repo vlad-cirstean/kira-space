@@ -94,7 +94,7 @@ const WORKTREE_LIST_RESULT = {
 };
 
 test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ gitStream: { repoId: REPO.repoId }, control: CONTROL });
 
   await expect(repoRowById(page, REPO.id)).toBeVisible();
 
@@ -112,6 +112,7 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
 
 test('a repo workspace: a working-tree diff tab renders the diff host', async ({ relaunch }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       DIFF_SNAP,
@@ -168,6 +169,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
   // checks.
   const NO_GIT_REPO = { ...REPO, id: 'repo-no-git', repoId: '' };
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [NO_GIT_REPO] },
       restoredRepoTabs(NO_GIT_REPO.id, [{ kind: 'repo-file', path: 'a.ts', active: true }]),
@@ -460,7 +462,7 @@ test('a repo workspace: a deleted file diff shows its old text with no blame', a
 test('closing the active repo workspace from its row menu falls back to the empty state', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ gitStream: { repoId: REPO.repoId }, control: CONTROL });
 
   await repoRowById(page, REPO.id).click();
   await expect(repoTab(page, 'repo-graph')).toHaveCount(1);
@@ -582,7 +584,10 @@ const TERMINAL_OPEN_OK: ControlSnapshot = {
 test("the tab strip's + opens a terminal tab at the active repository's root", async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({ control: [...CONTROL, TERMINAL_OPEN_OK] });
+  const { window: page, control } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
+    control: [...CONTROL, TERMINAL_OPEN_OK],
+  });
 
   await repoRowById(page, REPO.id).click();
 
@@ -620,6 +625,7 @@ test('Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain E
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [...CONTROL, TERMINAL_OPEN_OK, { channel: IPC.terminalWrite, response: null }],
   });
 
@@ -841,6 +847,7 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   relaunch,
 }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [...CONTROL, restoredRepoTabs(REPO.id, [{ kind: 'repo-file', path: 'a.ts' }])],
   });
   await repoRowById(page, REPO.id).click();
@@ -1047,6 +1054,7 @@ test('tab strip: drag reorders file tabs; the pinned graph tab never moves (P137
   relaunch,
 }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       ...CONTROL,
       restoredRepoTabs(REPO.id, [
