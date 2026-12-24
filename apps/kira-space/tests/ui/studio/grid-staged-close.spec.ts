@@ -41,7 +41,7 @@ const executeAt = (statement: string, transaction: 'idle' | 'open'): PortSnapsho
 const tabClose = (page: UiPage, kind: string) =>
   page.locator(`[data-testid="tab"][data-tab-kind="${kind}"] [data-testid="tab-close"]`);
 
-const cancelledRun = (statements: string[]): PortSnapshot => ({
+const cancelledRun = (statements: string[]): PortSnapshot & { untilCancel: boolean } => ({
   op: DATA_OP.execute,
   payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements },
   error: {

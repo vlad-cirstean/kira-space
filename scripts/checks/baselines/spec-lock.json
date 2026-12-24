@@ -1583,7 +1583,7 @@
     "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "3dc20553af208d8f473146697de81e09e5a373c6",
     "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts": "8e31cf424b0230b2ab7f4e4f8949383ec8efc37c",
     "apps/kira-space/tests/ui/studio/grid-record-safety.spec.ts": "e4aef1ac3c3ff93d5daa6d133c45a88de7dc87a0",
-    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "72c102590c8f121886fc0e365c5d7104c67fbb80",
+    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "0674427d1e66819175c9ab516d1dad7c0d06c82a",
     "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts": "fa439007785019b3d137310988eb9e7c71dd9109",
     "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts": "9532f2046909e1dfec848d621f804a9ed7169e12",
     "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts": "0b1234d15e9d689ad4a96b159d0c85ca3e49a2ff",
@@ -3131,6 +3131,12 @@
       "old": "93b36c53e3c4b203705daf9afa6adb1a7afc56ec",
       "new": "dfcb4755af4aee9854a1959882665ea3f30a054f",
       "reason": "keyboard.down and up send one half of a press on the GPUI host"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts",
+      "old": "72c102590c8f121886fc0e365c5d7104c67fbb80",
+      "new": "0674427d1e66819175c9ab516d1dad7c0d06c82a",
+      "reason": "type the cancelled-run port entry"
     }
   ]
 }
