@@ -63,7 +63,13 @@ impl RunLog {
                         let early = std::mem::take(&mut this.early);
                         this.append(&early);
                     }
-                    Err(error) => this.error = Some(error_text(&error)),
+                    Err(error) => {
+                        this.error = Some(error_text(&error));
+                        // Show what is pushed from here on: nothing will release it otherwise.
+                        this.loaded = true;
+                        let early = std::mem::take(&mut this.early);
+                        this.append(&early);
+                    }
                 }
                 cx.notify();
             })

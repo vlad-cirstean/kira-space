@@ -158,6 +158,8 @@ type Options struct {
 	UserEnv *loginshell.UserEnv
 	// DbMcpPort overrides dbmcp.DefaultPort; zero keeps it.
 	DbMcpPort int
+	// UpdateWaitPID is the process an update waits for; 0 means this one.
+	UpdateWaitPID int
 	// WindowFocus replaces the registry's focus state and raise (flow-test seam); nil keeps the
 	// registry.
 	WindowFocus WindowFocus
@@ -445,7 +447,7 @@ func Build(opts Options) (*Wired, error) {
 	if updateChecker == nil {
 		updateChecker = appupdate.NewChecker(appupdate.Space.Name, buildinfo.Version)
 	}
-	updateInstaller := appupdate.NewInstaller(appupdate.Space, buildinfo.Version)
+	updateInstaller := appupdate.NewInstaller(appupdate.Space, buildinfo.Version, opts.UpdateWaitPID)
 	w.UpdateInstall = updateInstaller
 
 	w.CodeWorkspace = &bridge.CodeWorkspaceService{

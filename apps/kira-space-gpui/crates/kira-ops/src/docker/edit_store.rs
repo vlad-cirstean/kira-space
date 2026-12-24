@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use gpui::{App, Context};
 use kira_core::behaviour::action::is_conflict;
+use kira_core::view::toasts::toast_error;
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_wire::bridge as b;
@@ -226,6 +227,7 @@ impl Docker {
         let call = client::call(b::DOCKER_SERVICE_RECREATE_CONTAINER, args, cx);
         Self::settle(id, call, cx, |this, id, result, cx| match result {
             Ok(done) => {
+                this.exec_close_all(&id, cx);
                 this.edits.discard(&id);
                 this.edits.warnings.insert(done.id.clone(), done.warnings);
                 this.open_container(&done.id, DetailTab::Edit, cx);
@@ -263,8 +265,17 @@ impl Docker {
         let call = client::call(b::DOCKER_SERVICE_CONTAINER_EDIT_SPEC, args, cx);
         let id = id.to_owned();
         cx.spawn(async move |this, cx| {
-            let Ok(spec) = call.wait().await else { return };
+            let spec = call.wait().await;
             this.update(cx, |this, cx| {
+                let spec = match spec {
+                    Ok(spec) => spec,
+                    Err(error) => {
+                        if let Some(window) = cx.active_window() {
+                            toast_error(window.window_id(), error_text(&error), cx);
+                        }
+                        return;
+                    }
+                };
                 this.keep_edit_spec(&id, spec.clone(), cx);
                 this.edits.discard(&id);
                 this.edits.ensure(spec);

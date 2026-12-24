@@ -2,6 +2,7 @@
 //! else a terminal.
 
 use std::collections::HashMap;
+use std::collections::HashSet;
 
 use gpui::{App, Entity, Global, Task, Window, WindowId};
 use kira_core::actions::OpenRun;
@@ -162,8 +163,22 @@ fn pick(win: &Win, key: &TabKey, cx: &mut App) -> (Option<String>, Option<String
     (focus, replace)
 }
 
-pub(crate) fn is_key_live(win: &Win, key: &TabKey, cx: &mut App) -> bool {
-    pick(win, key, cx).0.is_some()
+/// The scripts with a live tab of their own, reading each tab's state once.
+pub(crate) fn live_scripts(win: &Win, cx: &mut App) -> HashSet<String> {
+    let store = Automations::of(cx);
+    let terminals = TerminalStore::shared(cx);
+    let runs = store.read(cx).runs();
+    let terminals = terminals.read(cx);
+    win.tabs
+        .read(cx)
+        .tabs_for_workspace(SLOT)
+        .into_iter()
+        .filter_map(|tab| {
+            let key = tab_key(tab)?;
+            (key == TabKey::script(&key.script_id) && live_tab(tab, runs, terminals))
+                .then_some(key.script_id)
+        })
+        .collect()
 }
 
 /// Focuses the live tab of `key`; `false` when none is live.
@@ -227,7 +242,13 @@ pub(crate) fn open_listed_run(win: &Win, open: &OpenRun, cx: &mut App) {
 }
 
 /// The terminal tab of a script, whose command the backend runs in its resolved folder.
-pub(crate) fn open_terminal(win: &Win, cwd: String, launch: TerminalLaunch, cx: &mut App) {
+/// The id of the opened tab.
+pub(crate) fn open_terminal(
+    win: &Win,
+    cwd: String,
+    launch: TerminalLaunch,
+    cx: &mut App,
+) -> String {
     let key = TabKey {
         script_id: launch.script_id.clone(),
         task_id: launch.task_id.clone(),
@@ -240,7 +261,8 @@ pub(crate) fn open_terminal(win: &Win, cwd: String, launch: TerminalLaunch, cx: 
         launch: Some(launch),
         ..OpenTerminal::default()
     };
-    win.tabs.update(cx, |tabs, cx| tabs.open_terminal(open, cx));
+    win.tabs
+        .update(cx, |tabs, cx| tabs.open_terminal(open, cx).id)
 }
 
 /// Starts `script`. The error is the folder's blocker or the failed call.

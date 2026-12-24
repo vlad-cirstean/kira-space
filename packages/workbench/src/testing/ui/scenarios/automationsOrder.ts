@@ -1,6 +1,7 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 import { customScript, scriptCollection } from './scriptFixtures';
 
@@ -44,7 +45,8 @@ const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-
 // Backend half: termflow TestScriptOrder (Reorder, ReorderCollections); its contract fixes the call
 // shapes.
 export function registerOrderScenarios(env: Env, options: Options): void {
-  const { test, ipc: IPC } = env;
+  const { ipc: IPC } = env;
+  const test = wired(env.test);
 
   const LIST: ControlSnapshot = {
     channel: IPC.customScriptsList,

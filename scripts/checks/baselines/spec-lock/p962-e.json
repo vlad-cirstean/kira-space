@@ -5,6 +5,24 @@
       "old": "40408dacdf0ff4315c5b51501d5633c45df71c2c",
       "new": "63e4de1948ab949b29629f3e2e6d54647df59eda",
       "reason": "specs answer the agent context read the page makes before the settings tab is picked"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "8c2f8f1802838c69b54239b5f22cdad5cc09a6ae",
+      "new": "1735b7edaa57ce55bc1b43203766ec25f5027161",
+      "reason": "the driver reads a mark's aria-haspopup and aria-describedby"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-launch.spec.ts",
+      "old": "4b0cff0365380dfea5b2f933f97d1cc0501c6fd4",
+      "new": "0c0e2dce75ad8292b717c37ddd7c575fd0ce4ad1",
+      "reason": "the Terminal item opens a repo workspace, so its test mocks the git stream"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts",
+      "old": "2ece2bbea94ecaf513ebc3d435a20de7e8642dbd",
+      "new": "3c62ec132fed8acf6690ed2dfa636b8a9d7e69dc",
+      "reason": "the phone launch is answered, so its test mocks LaunchOpened"
     }
   ]
 }

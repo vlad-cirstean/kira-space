@@ -8,7 +8,7 @@ use gpui::{
 use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, SpinnerIcon, Tone, action_button, alert,
-    badge, branch_chip, card, colour_chip, disclosure, empty_state, inline_state, kbd,
+    badge, branch_chip, card, clamped, colour_chip, disclosure, empty_state, inline_state, kbd,
     key_value_list, path_chip, progress, save_error, skeleton, spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
@@ -339,7 +339,21 @@ impl Render for ControlsGallery {
         };
         super::page()
             .items_start()
-            .child(column().child(buttons()).child(marks()))
+            .child(column().child(buttons()).child(marks()).child(section(
+                "clamped",
+                vec![
+                    clamped(
+                        "gallery-clamped",
+                        "gallery-clamped",
+                        32.0,
+                        false,
+                        ("Show more".into(), "Show less".into()),
+                        text("One\nTwo\nThree\nFour"),
+                        |_, _| {},
+                    )
+                    .into_any_element(),
+                ],
+            )))
             .child(
                 column()
                     .child(section(

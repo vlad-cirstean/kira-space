@@ -2,7 +2,7 @@ import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { emitWailsEvent } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -20,7 +20,8 @@ type Env = ScenarioEnv<
 // An interrupted smart run offers Resume in its tab. Backend half: termflow TestSmartScriptResume
 // (fake claude).
 export function registerResumeScenarios(env: Env): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const script = contract('smart', 'CustomScriptsService.Create', { schema: customScriptSchema });
   const run = (key: string) =>
@@ -33,7 +34,7 @@ export function registerResumeScenarios(env: Env): void {
     await page.locator(`[data-testid="script-${script.id}"] [data-testid="script-play"]`).click();
     await expect(page.locator('[data-testid="run-start"]')).toBeEnabled();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(page, IPC.scriptRunsChanged, { ...interrupted, ...times });
+    await emitComplete(page, IPC.scriptRunsChanged, { ...interrupted, ...times });
   }
 
   const base = (runId: string) => [
@@ -70,7 +71,7 @@ export function registerResumeScenarios(env: Env): void {
     await expect
       .poll(() => control.log().find((e) => e.channel === IPC.scriptRunsResume)?.args)
       .toMatchObject({ id: interrupted.id });
-    await emitWailsEvent(page, IPC.scriptRunsChanged, { ...resumed, ...times });
+    await emitComplete(page, IPC.scriptRunsChanged, { ...resumed, ...times });
     await expect(page.locator('[data-testid="script-run-resumed-from"]')).toBeVisible();
     await expect(page.locator('[data-testid="run-resume"]')).toHaveCount(0);
   });

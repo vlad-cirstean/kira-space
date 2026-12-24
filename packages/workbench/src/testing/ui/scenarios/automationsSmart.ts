@@ -4,7 +4,8 @@ import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { appNow, webLocator } from '@workbench/testing/ui/webOnly';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -28,7 +29,8 @@ type Env = ScenarioEnv<
 export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: UiPage) => Promise<void> };
 
 export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   // Smart scripts on the mocked bridge: the editor, the run dialog, the run tab.
 
@@ -387,7 +389,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     const play = page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`);
     await play.click();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(page, IPC.scriptRunsChanged, smartRun('running'));
+    await emitComplete(page, IPC.scriptRunsChanged, smartRun('running'));
     const view = page.locator('[data-testid="script-run-view"]');
     await expect(view).toBeVisible();
 
@@ -412,7 +414,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
 
     await page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`).click();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       smartRun('running', { startedAt: now, createdAt: now }),
@@ -423,13 +425,13 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await page.clock.runFor(3000);
     await expect(view.locator('[data-testid="run-elapsed"]')).toHaveText('0:03');
 
-    await emitWailsEvent(page, IPC.scriptRunLog, {
+    await emitComplete(page, IPC.scriptRunLog, {
       runId: 'run-9',
       chunks: [{ seq: 1, stream: 'stdout', text: '▸ Read README.md\n' }],
     });
     await expect(view.locator('[data-testid="run-log-line"]')).toHaveText('▸ Read README.md');
 
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       smartRun('done', {
@@ -467,7 +469,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await openPanel(page);
     await page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`).click();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       smartRun('failed', {
@@ -573,14 +575,14 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
         .toMatchObject({ scriptId: script.id });
 
       const times = { createdAt: 1_000, startedAt: 1_000 };
-      await emitWailsEvent(page, IPC.scriptRunsChanged, {
+      await emitComplete(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         state: 'running',
         outcome: null,
         finishedAt: null,
       });
-      await emitWailsEvent(page, IPC.scriptRunsChanged, {
+      await emitComplete(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         finishedAt: 4_000,

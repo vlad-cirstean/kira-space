@@ -78,7 +78,7 @@ impl FileDialog {
     }
 
     fn edit_param(&mut self, index: usize, change: impl FnOnce(&mut Json), cx: &mut Context<Self>) {
-        let mut rows = list_at(&self.model, &["params"]).to_vec();
+        let mut rows = list_at(&self.form.model, &["params"]).to_vec();
         if let Some(param) = rows.get_mut(index) {
             change(param);
             self.set_params(rows, cx);
@@ -86,7 +86,7 @@ impl FileDialog {
     }
 
     fn add_param(&mut self, cx: &mut Context<Self>) {
-        let mut rows = list_at(&self.model, &["params"]).to_vec();
+        let mut rows = list_at(&self.form.model, &["params"]).to_vec();
         let mut param = Json::Object(Default::default());
         set_key(&mut param, "name", Some(text_json("")));
         set_key(&mut param, "type", Some(text_json("text")));
@@ -373,7 +373,7 @@ impl FileDialog {
             .size(ButtonSize::KiraIcon)
             .on_press(move |_, cx| {
                 weak.update(cx, |this, cx| {
-                    let mut rows = list_at(&this.model, &["params"]).to_vec();
+                    let mut rows = list_at(&this.form.model, &["params"]).to_vec();
                     if index < rows.len() {
                         rows.remove(index);
                         this.set_params(rows, cx);
@@ -388,7 +388,7 @@ impl FileDialog {
                 .child(remove),
         );
         if !name.is_empty() {
-            let token = if is_smart(&self.model) {
+            let token = if is_smart(&self.form.model) {
                 format!("{{{name}}}")
             } else {
                 format!("$KIRA_PARAM_{}", name.to_uppercase())
@@ -460,8 +460,8 @@ impl FileDialog {
     }
 
     pub(super) fn params_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let rows = list_at(&self.model, &["params"]).to_vec();
-        let errors = param_errors(&self.model, cx);
+        let rows = list_at(&self.form.model, &["params"]).to_vec();
+        let errors = param_errors(&self.form.model, cx);
         let weak = cx.weak_entity();
         let add = action_button("param-add")
             .label(t(cx, msg::PARAMS_ADD_LABEL, &[]))
@@ -470,7 +470,7 @@ impl FileDialog {
             .on_press(move |_, cx| {
                 weak.update(cx, |this, cx| this.add_param(cx)).ok();
             });
-        let words = if is_smart(&self.model) {
+        let words = if is_smart(&self.form.model) {
             t(
                 cx,
                 msg::PARAMS_SMART_HINT_DESCRIPTION,
@@ -525,8 +525,9 @@ impl FileDialog {
             None => {
                 let hint = t(cx, msg::FILE_SECRETS_HINT, &[]);
                 let write = secret_write(id);
-                let section =
-                    cx.new(|cx| ConfigSecrets::new("run-secret", hint, write, window, cx));
+                let section = cx.new(|cx| {
+                    ConfigSecrets::new("run-secret", hint, write, window, cx).guard_discard()
+                });
                 self.saved_section = Some(section.clone());
                 section
             }

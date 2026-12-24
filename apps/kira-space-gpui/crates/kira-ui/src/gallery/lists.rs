@@ -12,7 +12,7 @@ use crate::picker::{
 };
 use crate::style::Density;
 use crate::tokens::colours;
-use crate::tree::{RowShell, TreeNode, matched_text, row_shell, tree};
+use crate::tree::{RowShell, TreeNode, matched_text, row_shell, row_shell_marked, tree};
 
 /// One page: every list widget in every state.
 #[derive(IntoElement, Default)]
@@ -61,10 +61,20 @@ fn shell_row() -> impl IntoElement {
         band: None,
     };
     let row = row_shell(&shell, "Expand".to_owned(), |_, _| {});
-    mark(
-        "gallery-row-shell",
-        row.child(matched_text("README.md", "read")),
-    )
+    let marked = RowShell {
+        key: "gallery-shell-marked".into(),
+        ..shell
+    };
+    let own = row_shell_marked(&marked, "gallery-twisty", "Expand".to_owned(), |_, _| {});
+    div()
+        .child(mark(
+            "gallery-row-shell",
+            row.child(matched_text("README.md", "read")),
+        ))
+        .child(mark(
+            "gallery-row-shell-marked",
+            own.child(matched_text("README.md", "me")),
+        ))
 }
 
 impl RenderOnce for Lists {

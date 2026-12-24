@@ -155,7 +155,7 @@ impl FileDialog {
                     return;
                 }
                 this.draft.edit(text);
-                this.decode.call(cx, Self::read_draft);
+                this.decode.call(cx, Self::read_draft_form);
                 cx.notify();
             }
         }));
@@ -222,7 +222,7 @@ impl FileDialog {
         self.draft.follow(Some(&source));
         self.show_draft(window, cx);
         if self.form.decoded() != Some(self.draft.draft().as_str()) && !self.draft.dirty() {
-            self.read_draft(cx);
+            self.read_draft_form(cx);
         }
     }
 
@@ -233,7 +233,7 @@ impl FileDialog {
     }
 
     /// Decodes the draft into the form's model.
-    fn read_draft(&mut self, cx: &mut Context<Self>) {
+    fn read_draft_form(&mut self, cx: &mut Context<Self>) {
         // Only an environment file has a form.
         if self.is_environment(cx) {
             config_draft::decode(self, cx);
@@ -340,7 +340,7 @@ impl FileDialog {
                             this.supersede_form();
                             this.draft.reset_to(Some(&source));
                             this.show_draft(window, cx);
-                            this.read_draft(cx);
+                            this.read_draft_form(cx);
                         }
                         refresh(cx);
                     }
@@ -365,7 +365,7 @@ impl FileDialog {
         self.supersede_form();
         self.draft.reset_to(source.as_ref());
         self.show_draft(window, cx);
-        self.read_draft(cx);
+        self.read_draft_form(cx);
         cx.notify();
     }
 
@@ -376,7 +376,7 @@ impl FileDialog {
     fn show_section(&mut self, section: &str, cx: &mut Context<Self>) {
         self.wanted = section.to_owned();
         if section != "yaml" {
-            self.read_draft(cx);
+            self.read_draft_form(cx);
         }
         cx.notify();
     }

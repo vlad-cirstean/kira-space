@@ -1,11 +1,15 @@
 //! The remote hosts: one pushed list for every badge, row and indicator, and how a state reads.
 
-use gpui::{App, Context, Entity, SharedString, Subscription};
+use gpui::{
+    App, Context, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _,
+    Subscription, div,
+};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::space;
 use kira_query::error::error_text;
 use kira_query::hydrate::{Hydrated, hydrate};
-use kira_ui::controls::{Tone, status_dot};
+use kira_ui::controls::{AlertVariant, Tone, alert, status_dot};
+use kira_ui::{mark, text};
 use kira_wire::bridge::{HOSTS_SERVICE_LIST, HostView};
 use kira_wire::channels::HOSTS_CHANGED;
 
@@ -88,6 +92,26 @@ pub fn state_dot(state: &str, cx: &App) -> impl gpui::IntoElement {
     };
     let label = SharedString::from(t(cx, state_label(state), &[]));
     status_dot(tone, pulse, Some(label)).data("host-state", state.to_owned())
+}
+
+/// The strip over a host task's agent or run while the host link is down; `None` while it is up.
+pub fn offline_banner(host_id: &str, cx: &mut App) -> Option<gpui::AnyElement> {
+    let list = HostList::shared(cx);
+    let host = list.read(cx).get(host_id, cx)?;
+    let message = match host.state.as_str() {
+        "offline" => space::HOSTS_BANNER_OFFLINE_HINT,
+        "reconnecting" => space::HOSTS_BANNER_RECONNECTING_HINT,
+        _ => return None,
+    };
+    let state = host.state.clone();
+    let args = [("name", host.name.as_str().into())];
+    let line = t(cx, message, &args);
+    let banner = alert(AlertVariant::Warn).strip(true).child(text(line));
+    Some(
+        mark("host-offline-banner", div().flex_none().child(banner))
+            .data("host-state", state)
+            .into_any_element(),
+    )
 }
 
 /// The host's name; a remote Docker host says so.

@@ -10,7 +10,11 @@ use gpui::{
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::hosts::offline_banner;
+use kira_core::stores::Shared;
+use kira_core::terminals::mobile::{MobileTerminals, reclaim};
 use kira_core::terminals::registry::{Status, TerminalSession};
 use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
@@ -18,13 +22,14 @@ use kira_core::view::overlays::open_menu;
 use kira_core::view::toasts::toast_error;
 use kira_i18n::Arg;
 use kira_i18n::collate::natural_cmp;
+use kira_i18n::format::clock_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text};
 use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     CloseSessionArgs, FocusSessionArgs, MarkSessionSeenArgs, RestartSessionArgs, Session,
 };
@@ -200,9 +205,11 @@ impl PlanView {
             view.update(cx, |view, _| view.without_autofocus());
             self.panel.sessions.view = Some((terminal.clone(), view));
         }
+        let phone_held = Shared::<MobileTerminals>::try_get(cx)
+            .is_some_and(|phones| phones.read(cx).hold_of(&terminal, cx).is_some());
         if self.panel.sessions.focus_wanted.as_deref() == Some(task_id) {
             self.panel.sessions.focus_wanted = None;
-            if let Some((_, view)) = &self.panel.sessions.view {
+            if let Some((_, view)) = self.panel.sessions.view.as_ref().filter(|_| !phone_held) {
                 let focus = view.read(cx).focus_handle().clone();
                 window.focus(&focus, cx);
             }
@@ -279,6 +286,11 @@ impl PlanView {
         current: &str,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let phones: Vec<String> =
+            Shared::<MobileTerminals>::try_get(cx).map_or_else(Vec::new, |p| {
+                let holds = p.read(cx).holds(cx);
+                holds.iter().map(|h| h.terminal_id.clone()).collect()
+            });
         let mut row = div()
             .id("ade-session-strip-scroll")
             .flex()
@@ -321,6 +333,12 @@ impl PlanView {
                     .gap_1()
                     .child(activity_icon(kind))
                     .child(div().truncate().child(text(name)))
+                    .children(phones.contains(&session.terminal_id).then(|| {
+                        mark(
+                            "ade-session-phone",
+                            div().flex_none().child(icon("device-mobile")),
+                        )
+                    }))
                     .children(
                         [OpKind::RestartSession, OpKind::CloseSession]
                             .into_iter()
@@ -369,18 +387,21 @@ impl PlanView {
         let mut tab = div().flex().flex_col().flex_1().min_h_0();
         let id = current.as_ref().map_or("", |s| s.id.as_str());
         let menu = self.sessions_menu_trigger(task_id, id, window, cx);
-        if menu.is_some() {
-            let strip = self.strip(task_id, &running, id, cx);
-            tab = tab.child(mark(
-                "ade-session-bar-row",
-                div()
-                    .flex()
-                    .items_center()
-                    .bg(colours::BG_CHROME.hsla())
-                    .child(strip)
-                    .children(menu),
-            ));
-        }
+        let strip = menu
+            .is_some()
+            .then(|| self.strip(task_id, &running, id, cx));
+        let launch = self.launch_button(task_id, cx);
+        tab = tab.child(mark(
+            "ade-session-bar-row",
+            div()
+                .flex()
+                .items_center()
+                .pr(px(6.))
+                .bg(colours::BG_CHROME.hsla())
+                .children(strip)
+                .children(menu)
+                .child(div().ml_auto().flex_none().child(launch)),
+        ));
         match current {
             Some(session) => tab = tab.child(self.tui_pane(&session, cx)),
             None => {
@@ -411,9 +432,89 @@ impl PlanView {
                 .into_any_element(),
             None => self.elsewhere(session, cx),
         };
+        let host_id = self
+            .board(cx)
+            .and_then(|board| board.tasks.into_iter().find(|t| t.id == session.task_id))
+            .map(|task| task.host_id)
+            .unwrap_or_default();
+        let banner = offline_banner(&host_id, cx);
+        if let Some((_, view)) = held {
+            let readonly = banner.is_some();
+            view.update(cx, |view, _| view.set_readonly(readonly));
+        }
+        let overlay = held
+            .is_some()
+            .then(|| self.phone_overlay(&session.terminal_id, cx))
+            .flatten();
         mark(
             "ade-tui-pane",
-            div().flex().flex_col().flex_1().min_h_0().child(body),
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .children(banner)
+                .child(
+                    div()
+                        .relative()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_h_0()
+                        .child(body)
+                        .children(overlay),
+                ),
+        )
+    }
+
+    /// Covers a terminal a phone controls; Reconnect takes it back.
+    fn phone_overlay(&self, terminal_id: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let phones = Shared::<MobileTerminals>::try_get(cx)?;
+        let hold = phones.read(cx).hold_of(terminal_id, cx)?.clone();
+        let device = [("device", Arg::Text(hold.label.clone()))];
+        let mut column = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap_2()
+            .p_3()
+            .bg(colours::BG.hsla())
+            .child(text(t(cx, space::ADE_TUI_CONTROLLED_LABEL, &device)));
+        if !hold.connected {
+            let at = clock_time(hold.returns_at, &Clock::zone(cx)).unwrap_or_default();
+            let time = [("time", Arg::Text(at.chars().take(5).collect()))];
+            let line = t(cx, space::ADE_TUI_OFFLINE_STATUS, &time);
+            column = column.child(mark(
+                "ade-tui-phone-offline",
+                div().text_color(colours::FG_MUTED.hsla()).child(text(line)),
+            ));
+        }
+        let view = self.panel.sessions.view.as_ref().map(|(_, v)| v.clone());
+        let terminal = terminal_id.to_string();
+        column = column.child(
+            action_button("ade-tui-reconnect")
+                .label(t(cx, space::ADE_TUI_RECONNECT_LABEL, &[]))
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::Kira)
+                .on_press(move |_, cx| {
+                    let size = view
+                        .as_ref()
+                        .and_then(|v| v.read(cx).grid())
+                        .map(|(cols, rows)| (cols as i64, rows as i64));
+                    reclaim(&terminal, size, cx);
+                }),
+        );
+        let cover = div()
+            .id("ade-tui-phone-cover")
+            .absolute()
+            .inset_0()
+            .occlude();
+        Some(
+            cover
+                .child(mark("ade-tui-phone-overlay", column))
+                .into_any_element(),
         )
     }
 
@@ -613,7 +714,7 @@ impl PlanView {
 }
 
 /// Keeps what a session op refused on the task's panel too.
-fn refused<T>(
+pub(crate) fn refused<T>(
     result: Result<T, String>,
     view: &WeakEntity<PlanView>,
     task_id: &str,

@@ -1,10 +1,17 @@
 import { sortableHover } from '@workbench/testing/ui/drag';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
-import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { studioTest as baseTest, expect, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { attributeOfEach } from './support/attributes';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const NOW = '2026-01-01T00:00:00.000Z';
 

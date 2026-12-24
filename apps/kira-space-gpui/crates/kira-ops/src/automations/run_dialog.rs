@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, TextareaState};
@@ -29,7 +29,7 @@ use super::ade::{Pick, ade_fields};
 use super::data::Automations;
 use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
-use super::host::{Slot, close};
+use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
 use super::preview::{run_preview, var_chip};
 
@@ -193,8 +193,15 @@ impl RunDialog {
         }
     }
 
+    fn shown(&self, cx: &mut App) -> bool {
+        Dialogs::of(&self.win.key, cx).read(cx).run.as_ref() == Some(&self.request)
+    }
+
     fn close(&mut self, cx: &mut Context<Self>) {
-        close::<Self>(&Dialogs::of(&self.win.key, cx), cx);
+        // A call may answer after the dialog was closed and another one opened.
+        if self.shown(cx) {
+            close::<Self>(&Dialogs::of(&self.win.key, cx), cx);
+        }
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {
@@ -226,12 +233,15 @@ impl RunDialog {
         );
         self.starting = true;
         self.error = None;
-        cx.spawn(async move |this, cx| {
+        // Held until the answer: closing the dialog must not lose the started run.
+        let held = cx.entity();
+        cx.spawn(async move |_, cx| {
             let result = call.wait().await;
-            this.update(cx, |this, cx| {
+            held.update(cx, |this, cx| {
                 this.starting = false;
                 match result {
                     Ok(started) => this.started(started, cx),
+                    Err(error) if !this.shown(cx) => lost(error_text(&error), cx),
                     Err(error) => {
                         this.error = Some(error_text(&error));
                         // What would run may have moved; show it again before another try.
@@ -240,8 +250,7 @@ impl RunDialog {
                     }
                 }
                 cx.notify();
-            })
-            .ok();
+            });
         })
         .detach();
         cx.notify();

@@ -60,6 +60,8 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
+# The next three checks read the Wails app's sources and build output; they go when it does.
+
 # build:frontend fingerprints `sources`, not `dist`, or a `package` after `test:ui` (hooks on) with
 # no edit would embed the hooks-enabled bundle.
 if [ -d apps/kira-space/frontend/dist/assets ]; then
@@ -239,6 +241,90 @@ case "$PACKAGE_SCRIPT" in
   *"wails3 task darwin:package:dmg"*) ;;
   *) fail "package script changed" "package.json's 'package' script no longer runs 'wails3 task darwin:package:dmg' — this check needs updating along with it" ;;
 esac
+
+# plist_value <plist> <key>: the <string> after the key; works without PlistBuddy.
+plist_value() {
+  sed -n "/<key>$2<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}" "$1" | head -1
+}
+
+# binary_format <file>: macho-arm64, elf-amd64, elf-arm64 or other, from the header bytes.
+binary_format() {
+  _head="$(od -An -tx1 -N20 "$1" | tr -d ' \n')"
+  case "$_head" in
+    cffaedfe0c000001*) echo macho-arm64 ;;
+    7f454c46????????????????????????????3e00) echo elf-amd64 ;;
+    7f454c46????????????????????????????b700) echo elf-arm64 ;;
+    *) echo other ;;
+  esac
+}
+
+# check_bundle <app> <release|stage>: the bundle's contents against config.yml and the source
+# Info.plist. A stage tree is unsigned, holds host binaries and may carry the `server` tag.
+check_bundle() {
+  _app="$1"
+  _kind="$2"
+  _src=apps/kira-space/build/darwin/Info.plist
+  _version="$(sed -n 's/^  version: *"\([^"]*\)".*/\1/p' apps/kira-space/build/config.yml | head -1)"
+  _id="$(plist_value "$_src" CFBundleIdentifier)"
+  _exe="$(plist_value "$_src" CFBundleExecutable)"
+  _plist="$_app/Contents/Info.plist"
+
+  for _key in CFBundleShortVersionString CFBundleVersion; do
+    _got="$(plist_value "$_plist" "$_key")"
+    [ "$_got" = "$_version" ] || fail "wrong bundle version" "$_app: $_key is '$_got', expected '$_version' (config.yml)"
+  done
+  [ "$(plist_value "$_plist" CFBundleIdentifier)" = "$_id" ] || fail "wrong bundle identifier" "$_app: CFBundleIdentifier is not '$_id'"
+  [ "$(plist_value "$_plist" CFBundleExecutable)" = "$_exe" ] || fail "wrong executable name" "$_app: CFBundleExecutable is not '$_exe'"
+
+  for _bin in "$_app/Contents/MacOS/$_exe" "$_app/Contents/MacOS/kira-backend"; do
+    [ -f "$_bin" ] && [ -x "$_bin" ] || fail "binary missing" "$_bin is not an executable file"
+  done
+  _extra="$(ls -A "$_app/Contents/MacOS" 2>/dev/null | grep -vxF -e "$_exe" -e kira-backend || true)"
+  [ -z "$_extra" ] || fail "unexpected binary" "$_app/Contents/MacOS also holds: $_extra"
+
+  for _pair in darwin-arm64:macho-arm64 linux-amd64:elf-amd64 linux-arm64:elf-arm64; do
+    _runner="$_app/Contents/Resources/runner/${_pair%:*}/kira-runner"
+    if [ ! -f "$_runner" ] || [ ! -x "$_runner" ]; then
+      fail "runner missing" "$_runner is not an executable file"
+    elif [ "$(binary_format "$_runner")" != "${_pair#*:}" ]; then
+      fail "wrong runner format" "$_runner is not ${_pair#*:}"
+    fi
+  done
+
+  _backend="$_app/Contents/MacOS/kira-backend"
+  if [ -x "$_backend" ]; then
+    _got="$("$_backend" --version </dev/null 2>/dev/null || echo '')"
+    [ "$_got" = "$_version" ] || fail "wrong backend version" "$_backend reports '$_got', expected '$_version'"
+    if command -v go >/dev/null 2>&1; then
+      _tags="$(go version -m "$_backend" 2>/dev/null | sed -n 's/^[[:space:]]*build[[:space:]]*-tags=//p')"
+      # An allow list: a test-only tag, or `server` (no file handlers) in a release, must not ship.
+      case "$_kind:$_tags" in
+        release:production | stage:production | stage:production,server) ;;
+        *) fail "wrong backend build tags" "$_backend: build tags are '$_tags'" ;;
+      esac
+    else
+      note "skipped the backend build tags — go not on PATH"
+    fi
+  fi
+
+  _kb="$(du -sk "$_app" | awk '{print $1}')"
+  [ "$_kb" -lt 307200 ] || fail "bundle too large" "$_app is $((_kb / 1024)) MB, the budget is 300 MB"
+
+  [ "$_kind" = release ] || return 0
+  if command -v codesign >/dev/null 2>&1; then
+    codesign -dv "$_backend" 2>&1 | grep -qx "Identifier=$_id.backend" ||
+      fail "backend not signed" "$_backend is not signed as $_id.backend"
+  else
+    note "skipped the backend signature — codesign not available on this runner"
+  fi
+}
+
+STAGE_APP="apps/kira-space/bin/stage/Kira Space.app"
+if [ -d "$STAGE_APP" ]; then
+  check_bundle "$STAGE_APP" stage
+else
+  note "skipped the stage bundle — run 'sh scripts/package-app.sh --stage' first"
+fi
 
 APP="apps/kira-space/bin/Kira Space.app"
 DMG="apps/kira-space/bin/Kira Space.dmg"

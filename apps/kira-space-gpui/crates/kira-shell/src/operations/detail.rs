@@ -6,7 +6,9 @@ use gpui::{
     MouseDownEvent, ParentElement as _, Render, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, list, px,
 };
+use kira_core::actions::{Actions, RunAction, RunVerb};
 use kira_core::clock::Clock;
+use kira_core::runs::state_label;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format;
@@ -22,7 +24,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
 
 use super::tree::{self, Column};
-use super::{Item, OpsPanel, words};
+use super::{Item, OpsPanel, runs, words};
 
 fn status_glyph(status: &str) -> (&'static str, gpui::Hsla) {
     match status {
@@ -118,9 +120,15 @@ impl OpsPanel {
     }
 
     fn command_cell(&self, record: &Record, depth: usize, cx: &Context<Self>) -> AnyElement {
-        let note = (record.status == "running" && record.kind == "preconnect")
-            .then(|| self.countdown(record, cx))
-            .flatten();
+        let waiting = self
+            .run_of(record, cx)
+            .filter(|run| run.state == "waiting")
+            .map(|run| t(cx, state_label(&run.state), &[]));
+        let note = waiting.or_else(|| {
+            (record.status == "running" && record.kind == "preconnect")
+                .then(|| self.countdown(record, cx))
+                .flatten()
+        });
         let mut line = div().flex().items_center().gap(px(lengths::S_1));
         if depth > 0 {
             let indent = f32::from(u8::try_from(depth - 1).unwrap_or(u8::MAX)) * 12.0;
@@ -202,7 +210,9 @@ impl OpsPanel {
                         .gap(px(lengths::S_1))
                         .child(mark("op-status-icon", glyph).role(Role::Image, label))
                         .children(
-                            words::status_note(&record, cx)
+                            self.run_of(&record, cx)
+                                .and_then(|run| runs::status_note(&run, cx))
+                                .or_else(|| words::status_note(&record, cx))
                                 .map(|note| mark("op-status-note", div().child(text(note)))),
                         )
                         .into_any_element()
@@ -256,9 +266,18 @@ impl OpsPanel {
                     .name(label)
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Inline)
-                    .on_press(move |_, cx| {
+                    .on_press(move |window, cx| {
                         cx.stop_propagation();
-                        kira_core::oplog::cancel(&cancel, cx);
+                        match cancel.strip_prefix(runs::ID_PREFIX) {
+                            Some(run_id) => {
+                                let action = RunAction {
+                                    run_id: run_id.to_owned(),
+                                    verb: RunVerb::Stop,
+                                };
+                                Actions::run(action, window.window_handle(), cx);
+                            }
+                            None => kira_core::oplog::cancel(&cancel, cx),
+                        }
                     }),
             );
         }
@@ -411,6 +430,15 @@ impl OpsPanel {
                 block = block.child(op_log_code_block("op-detail-stderr", stderr).error(true));
             }
             body = body.child(block);
+        }
+        if let Some(run) = self.run_of(&record, cx) {
+            for (line, output) in runs::detail_lines(&run, cx) {
+                let mut row = div().child(text(line));
+                if output {
+                    row = row.text_color(colours::ERROR.hsla());
+                }
+                body = body.child(mark("op-detail-line", row));
+            }
         }
         let extra = if record.command_truncated {
             Some((

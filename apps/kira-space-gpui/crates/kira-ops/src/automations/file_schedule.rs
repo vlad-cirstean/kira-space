@@ -184,7 +184,7 @@ impl FileDialog {
             .script(&id, cx)
             .map(|s| s.saved_secrets.clone())
             .unwrap_or_default();
-        list_at(&self.model, &["params"]).iter().any(|p| {
+        list_at(&self.form.model, &["params"]).iter().any(|p| {
             let name = text_at(p, &["name"]);
             flag_at(p, &["secret"])
                 && flag_at(p, &["required"])
@@ -195,14 +195,14 @@ impl FileDialog {
 
     /// The values a scheduled run takes, the file's defaults until set.
     fn schedule_params(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let params = list_at(&self.model, &["params"]).to_vec();
+        let params = list_at(&self.form.model, &["params"]).to_vec();
         let mut out = Vec::new();
         for p in params.iter().filter(|p| !flag_at(p, &["secret"])) {
             let name = text_at(p, &["name"]);
             if name.is_empty() {
                 continue;
             }
-            let held = at(&self.model, &["schedule", "params"])
+            let held = at(&self.form.model, &["schedule", "params"])
                 .and_then(|m| m.as_object())
                 .and_then(|m| m.get(&name));
             let value = one_or_many(held.or_else(|| p.as_object().and_then(|m| m.get("default"))))
@@ -240,7 +240,7 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let on = at(&self.model, &["schedule"]).is_some_and(Json::is_object);
+        let on = at(&self.form.model, &["schedule"]).is_some_and(Json::is_object);
         let mut out = column().child(Self::check(
             "script-schedule",
             t(cx, msg::SCHEDULE_ENABLE_LABEL, &[]),
@@ -252,8 +252,8 @@ impl FileDialog {
         if !on {
             return out.into_any_element();
         }
-        let cron = text_at(&self.model, &["schedule", "cron"]);
-        let zone = text_at(&self.model, &["schedule", "timezone"]);
+        let cron = text_at(&self.form.model, &["schedule", "cron"]);
+        let zone = text_at(&self.form.model, &["schedule", "timezone"]);
         if self.fires.asked != (cron.clone(), zone.clone()) {
             self.fires.asked = (cron, zone.clone());
             self.fires.delay.call(cx, Self::ask_fires);
@@ -297,13 +297,13 @@ impl FileDialog {
         fields = fields.child(Self::check(
             "schedule-enabled",
             t(cx, msg::SCHEDULE_ENABLED_LABEL, &[]),
-            flag_at(&self.model, &["schedule", "enabled"]),
+            flag_at(&self.form.model, &["schedule", "enabled"]),
             false,
             |this, on, cx| this.set(&["schedule", "enabled"], Some(Json::Bool(on)), cx),
             cx,
         ));
         let locked = self.ask_locked(cx);
-        let confirm = flag_at(&self.model, &["schedule", "confirm"]);
+        let confirm = flag_at(&self.form.model, &["schedule", "confirm"]);
         if locked && !confirm {
             self.set(&["schedule", "confirm"], Some(Json::Bool(true)), cx);
         }
@@ -326,7 +326,7 @@ impl FileDialog {
                 cx,
             ))
             .child(mark("schedule-quiet-why", hint(t(cx, why, &[]))));
-        if !is_smart(&self.model) {
+        if !is_smart(&self.form.model) {
             let timeout = self.text_line("schedule-timeout", &["schedule", "timeout"], window, cx);
             fields = fields.child(
                 field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]), timeout).child(hint(t(
@@ -342,7 +342,7 @@ impl FileDialog {
         let note = t(cx, msg::SCHEDULE_NOTE_HINT, &[("app", PRODUCT.into())]);
         fields = fields.child(mark("schedule-note", hint(note)));
         out = out.child(mark("schedule-fields", fields));
-        if let Some(error) = cron_error(&self.model, cx) {
+        if let Some(error) = cron_error(&self.form.model, cx) {
             out = out.child(error_line("script-dialog-cron-error", error));
         }
         out.into_any_element()

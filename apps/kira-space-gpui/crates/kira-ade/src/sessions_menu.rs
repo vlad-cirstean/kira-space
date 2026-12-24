@@ -5,9 +5,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, Task, WeakEntity, Window,
-    div, point, prelude::FluentBuilder as _, px,
+    AnyElement, App, AsyncApp, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, Task,
+    WeakEntity, Window, div, point, prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::query::matches_query;
@@ -15,18 +15,20 @@ use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::CallError;
 use kira_query::{client, error::error_text};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::point_popover;
 use kira_ui::picker::{ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
-use kira_wire::adewire::{Session, TakeOverArgs};
+use kira_wire::adewire::{Launch, Session, TakeOverArgs};
 use kira_wire::bridge;
 
 use crate::activity::{relative, tool_label};
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
+use crate::services::ensure_services;
 use crate::sessions::{activity_icon, by_recent};
 use crate::text::keyed;
 
@@ -398,20 +400,22 @@ impl PlanView {
         self.panel.sessions.clear_error(&task_id);
         let id = session_id.clone();
         let task = cx.spawn(async move |this, cx| {
-            let launched = loop {
+            if !ensure_services(&this, &task_id, cx).await {
+                this.update(cx, |this, cx| {
+                    this.panel.sessions.menu.taking = None;
+                    cx.notify();
+                })
+                .ok();
+                return;
+            }
+            let launched = when_prepared(cx, |cx| {
                 let args = TakeOverArgs {
                     session_id: id.clone(),
                     stop_if_running: true,
                 };
-                let call =
-                    cx.update(|cx| client::call(bridge::ADE_TASK_SERVICE_TAKE_OVER, (args,), cx));
-                match call.await {
-                    Err(error) if error.to_string().starts_with("E_PREPARING:") => {
-                        cx.background_executor().timer(PREPARE_RETRY).await;
-                    }
-                    launched => break launched,
-                }
-            };
+                client::call(bridge::ADE_TASK_SERVICE_TAKE_OVER, (args,), cx).wait()
+            })
+            .await;
             this.update(cx, |this, cx| {
                 this.panel.sessions.menu.taking = None;
                 match launched {
@@ -436,6 +440,25 @@ impl PlanView {
         });
         self.panel.sessions.menu.taking = Some((session_id, task));
         cx.notify();
+    }
+}
+
+/// Repeats a launch while a fresh worktree's prepare script holds it.
+pub(crate) async fn when_prepared<F>(
+    cx: &mut AsyncApp,
+    mut call: impl FnMut(&mut App) -> F,
+) -> Result<Launch, CallError>
+where
+    F: Future<Output = Result<Launch, CallError>>,
+{
+    loop {
+        let call = cx.update(&mut call);
+        match call.await {
+            Err(error) if error.to_string().starts_with("E_PREPARING:") => {
+                cx.background_executor().timer(PREPARE_RETRY).await;
+            }
+            launched => return launched,
+        }
     }
 }
 
