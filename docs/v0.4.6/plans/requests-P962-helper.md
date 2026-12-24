@@ -41,3 +41,15 @@ Append only: need, slice, proposed signature.
 ## Question on the 10:05 order
 
 - Does "do not edit `apps/kira-space/**`" cover spec ports in `apps/kira-space/tests`? `P962.md` has each slice port its owed specs. F1 commit `a078ed2f` (09:46, on `stream/p962-f`, not merged) edits `docker-module.spec.ts`, `list-keyboard-docker.spec.ts`, `docker-real.spec.ts`, plus `data-*` attributes in `packages/docker-ui`. Writers are told to stop editing there until answered; F1 is held. Open.
+
+## Slice C1 (branch held until reviewed)
+
+- O: `kira-ui` `FormCheckbox` mark: add `.data("slot","checkbox")`. Blocks `datagrip-import` preview list and part of `tree` "project tree". Open.
+- A: `Tree::set_visibility(connection_id, TreeVisibility, cx)`; a saved filter relies on the backend push, which mocked specs do not send. Open.
+- A: console default store and `set-as-default` seam; seams for `count-rows`, `count-documents`, `saved-filters`; S3 bucket upload menu item. Blocks `tree` "project tree". Open.
+- A: expose `is_leaf` (`kira-studio/src/tree/rows.rs`). Open.
+- A: `is_space` (`kira-studio/src/sql/split.rs`) shared; needed by paste (C-2), curl BOM (D-1), `beautify/xml.rs`. Open.
+- O: move the `configForm.ts` port (`config_form.rs` in `kira-connect`) to `kira-core`; D2 and F3 need it. Open.
+- O: `virtual_list` sticky ancestor rows, marked `tree-sticky-row` with `data-path`, `data-depth` (same as the B1 and D1 asks). Open.
+- O: GPUI path for `expectHighlighted` (`packages/workbench/src/testing/ui/codeEditor.ts`). Blocks `connection-files` and `connection-form` cases. Open.
+- `tabs-scope-db`: one case needs `api-start` (D), the v7 `terminalId` case belongs to the terminal owner. Open.
