@@ -116,6 +116,18 @@ impl<P: StreamProtocol> Streams<P> {
         })
     }
 
+    /// Opens the stream ahead of any request, so what the far side pushes on its own arrives.
+    pub fn connect(&mut self, cx: &mut Context<Self>) -> Result<(), CallError> {
+        if self
+            .link
+            .as_ref()
+            .is_none_or(|link| link.outbound.is_closed())
+        {
+            self.open(cx)?;
+        }
+        Ok(())
+    }
+
     fn open(
         &mut self,
         cx: &mut Context<Self>,

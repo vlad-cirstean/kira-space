@@ -49,7 +49,7 @@ pub(crate) struct CachePane {
     budget: NumberField,
     usage: Entity<InputState>,
     hit_rate: Entity<InputState>,
-    stats: Option<CacheStats>,
+    stats: Entity<Option<CacheStats>>,
     reading: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -78,13 +78,18 @@ impl CachePane {
             window,
             cx,
         );
-        let subscriptions = vec![cx.observe(&draft, |_, _, cx| cx.notify())];
+        kira_studio::stream::install(cx);
+        let stats = kira_studio::stream::cache_stats(cx);
+        let subscriptions = vec![
+            cx.observe(&draft, |_, _, cx| cx.notify()),
+            cx.observe(&stats, |_, _, cx| cx.notify()),
+        ];
         let mut pane = Self {
             draft,
             budget,
             usage: cx.new(|cx| InputState::new(window, cx)),
             hit_rate: cx.new(|cx| InputState::new(window, cx)),
-            stats: None,
+            stats,
             reading: None,
             _subscriptions: subscriptions,
         };
@@ -98,11 +103,10 @@ impl CachePane {
         };
         self.reading = Some(cx.spawn(async move |this, cx| {
             let stats = answer.await.ok().and_then(|bytes| stats_in(&bytes));
-            this.update(cx, |this, cx| {
-                this.stats = stats;
-                cx.notify();
-            })
-            .ok();
+            if let Some(stats) = stats {
+                this.update(cx, |_, cx| kira_studio::stream::set_cache_stats(stats, cx))
+                    .ok();
+            }
         }));
     }
 
@@ -121,9 +125,10 @@ impl CachePane {
         .detach();
     }
 
-    fn labels(&self) -> (String, String) {
+    fn labels(&self, cx: &App) -> (String, String) {
         let dash = || format::display_value(None);
-        let Some(stats) = self.stats else {
+        let stats = self.stats.read(cx);
+        let Some(stats) = *stats else {
             return (dash(), dash());
         };
         let total = stats.l2_hits + stats.l2_misses;
@@ -184,7 +189,7 @@ impl Render for CachePane {
             reset,
             self.budget.render(None, cx),
         );
-        let (size, rate) = self.labels();
+        let (size, rate) = self.labels(cx);
         let usage = t(cx, studio::SETTINGS_CACHE_USAGE_LABEL, &[]);
         let usage = readout("settings-cache-usage", usage, size, &self.usage, window, cx);
         let hits = t(cx, studio::SETTINGS_CACHE_HIT_RATE_LABEL, &[]);

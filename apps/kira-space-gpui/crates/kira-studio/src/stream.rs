@@ -3,14 +3,15 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, AppContext as _, Entity, Task};
+use gpui::{App, AppContext as _, Entity, Global, Task};
 use kira_backend::CallError;
 use kira_backend::message::StreamName;
-use kira_core::streams::{Inbound, Request, StreamProtocol, Streams};
+use kira_core::log;
+use kira_core::streams::{Inbound, Request, StreamProtocol, StreamSignal, Streams};
 use serde_json::{Value, json};
 
 use crate::engine::{self, Engine, EngineError};
-use crate::frame::{self, Head};
+use crate::frame::{self, CacheStats, Frame, Head, Payload};
 
 /// What every operation that is not a data operation gets; a data operation has no timeout.
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -121,10 +122,49 @@ impl Engine for StreamEngine {
     }
 }
 
-/// Installs the engine port once; the stream opens with the first request.
-pub fn install(cx: &mut App) {
-    if engine::engine(cx).is_none() {
-        let streams = cx.new(|_| Streams::default());
-        engine::install(Rc::new(StreamEngine { streams }), cx);
+/// The page cache's last reported usage, `None` until the engine says.
+struct CacheUsage(Entity<Option<CacheStats>>);
+
+impl Global for CacheUsage {}
+
+/// The store of [`CacheStats`]; observe it to follow the engine's reports.
+pub fn cache_stats(cx: &mut App) -> Entity<Option<CacheStats>> {
+    if let Some(usage) = cx.try_global::<CacheUsage>() {
+        return usage.0.clone();
     }
+    let usage = cx.new(|_| None);
+    cx.set_global(CacheUsage(usage.clone()));
+    usage
+}
+
+pub fn set_cache_stats(stats: CacheStats, cx: &mut App) {
+    cache_stats(cx).update(cx, |held, cx| {
+        *held = Some(stats);
+        cx.notify();
+    });
+}
+
+/// Installs the engine port once and opens its stream, which carries the engine's own reports.
+pub fn install(cx: &mut App) {
+    if engine::engine(cx).is_some() {
+        return;
+    }
+    let streams: Entity<Streams<EngineProtocol>> = cx.new(|_| Streams::default());
+    cx.subscribe(&streams, |_, signal, cx| {
+        let StreamSignal::Push(bytes) = signal else {
+            return;
+        };
+        if let Ok(Frame::Event {
+            payload: Payload::Cache(stats),
+            ..
+        }) = frame::decode(bytes)
+        {
+            set_cache_stats(stats, cx);
+        }
+    })
+    .detach();
+    if let Err(error) = streams.update(cx, |streams, cx| streams.connect(cx)) {
+        log::warn("engine", "cannot open the stream", Some(&error));
+    }
+    engine::install(Rc::new(StreamEngine { streams }), cx);
 }
