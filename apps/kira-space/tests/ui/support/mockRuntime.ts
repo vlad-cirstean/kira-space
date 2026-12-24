@@ -805,39 +805,51 @@ function completeScripts(snapshot: ControlSnapshot): ControlSnapshot {
   return { ...snapshot, response: { ...empty, ...(snapshot.response as object) } };
 }
 
+// Go numbers every log chunk and names its stream.
+function completeRunLog(snapshot: ControlSnapshot): ControlSnapshot {
+  if (snapshot.channel !== IPC.scriptRunsReadLog) return snapshot;
+  const { chunks, ...rest } = snapshot.response as { chunks: object[] };
+  const full = chunks.map((c, i) => ({ seq: i + 1, stream: 'stdout', ...c }));
+  return { ...snapshot, response: { ...rest, chunks: full } };
+}
+
 export async function installControlMocks(
   page: UiPage,
   snapshots: readonly ControlSnapshot[],
 ): Promise<ControlMockHandle> {
-  return sharedInstallControlMocks(page, snapshots.map(completeSummaries).map(completeScripts), {
-    fqnToChannel: FQN_TO_CHANNEL,
-    wildcardDefaults: WILDCARD_DEFAULTS,
-    runtimeJsPath: WAILS_RUNTIME_JS,
-    canonicalOptions: CANONICAL_OPTIONS,
-    onAnswered: (channel, _args, answer) => emulateAdeTaskPush(page, channel, answer.kind),
-    resolveSnapshotFallback: (_channel, args, findSnap) => {
-      if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
-        return findSnap({ ...args, refresh: false });
-      }
-      return undefined;
+  return sharedInstallControlMocks(
+    page,
+    snapshots.map(completeSummaries).map(completeScripts).map(completeRunLog),
+    {
+      fqnToChannel: FQN_TO_CHANNEL,
+      wildcardDefaults: WILDCARD_DEFAULTS,
+      runtimeJsPath: WAILS_RUNTIME_JS,
+      canonicalOptions: CANONICAL_OPTIONS,
+      onAnswered: (channel, _args, answer) => emulateAdeTaskPush(page, channel, answer.kind),
+      resolveSnapshotFallback: (_channel, args, findSnap) => {
+        if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
+          return findSnap({ ...args, refresh: false });
+        }
+        return undefined;
+      },
+      resolveMissingBody: (channel, byChannel, callArgs) => {
+        if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
+        if (channel === IPC.opsCancel) {
+          void inMockPage(page, () =>
+            (
+              globalThis as unknown as { __kiraReleaseCancelled?: () => void }
+            ).__kiraReleaseCancelled?.(),
+          ).catch(() => {});
+          return 'null';
+        }
+        if (channel === IPC.windowsEnsure) {
+          const mode = inferredBootMode(byChannel);
+          return mode ? JSON.stringify({ mode }) : undefined;
+        }
+        return undefined;
+      },
     },
-    resolveMissingBody: (channel, byChannel, callArgs) => {
-      if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
-      if (channel === IPC.opsCancel) {
-        void inMockPage(page, () =>
-          (
-            globalThis as unknown as { __kiraReleaseCancelled?: () => void }
-          ).__kiraReleaseCancelled?.(),
-        ).catch(() => {});
-        return 'null';
-      }
-      if (channel === IPC.windowsEnsure) {
-        const mode = inferredBootMode(byChannel);
-        return mode ? JSON.stringify({ mode }) : undefined;
-      }
-      return undefined;
-    },
-  });
+  );
 }
 const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskSetPlan]: [IPC.adeTaskBoardChanged],
