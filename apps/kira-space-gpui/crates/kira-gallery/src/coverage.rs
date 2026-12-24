@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 16] = [
+const NOT_WIDGETS: [(&str, &str); 18] = [
     ("focus_for", "focus handle lookup for a press target"),
     ("pressable", "press behaviour added to any element"),
     ("delayed", "timing rule of the spinner"),
@@ -43,6 +43,8 @@ const NOT_WIDGETS: [(&str, &str); 16] = [
     ("parse_ansi", "log text parser"),
     ("log_level_of", "log text parser"),
     ("tooltip", "hover attachment, drawn through tooltip_card"),
+    ("tooltip_of", "hover attachment of a prepared tooltip_card"),
+    ("named_colour_chip", "colour_chip under a caller's test id"),
 ];
 
 /// Views that are structs with their own state, so no builder fn names them.
