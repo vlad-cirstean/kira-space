@@ -31,6 +31,10 @@ use kira_wire::model::TabRecord;
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
+pub(crate) fn connected(connection_id: &str, cx: &mut App) -> bool {
+    Connections::shared(cx).read(cx).status(connection_id) == "connected"
+}
+
 /// A tab wears its connection's colour.
 pub(crate) fn rail_colour(tab: &TabRecord, cx: &App) -> Option<SharedString> {
     let all = Shared::<Connections>::try_get(cx)?;

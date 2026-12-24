@@ -23,10 +23,8 @@ use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::layout::LayoutStore;
-use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
-use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
@@ -52,6 +50,7 @@ use crate::celleditor::{self, CellPanel};
 use crate::filter_history::History;
 use crate::find::{self, Find};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
+use crate::run_state::observe_ops;
 use crate::view::say;
 use crate::view::{self, patch_tab};
 use crate::{committed, dirty};
@@ -272,9 +271,7 @@ impl DataView {
         ));
         subscriptions.extend(filters.subscribe(window, cx));
         subscriptions.push(SettingsStore::observe(cx));
-        if let Some(log) = Shared::<OpLog>::try_get(cx) {
-            subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_ops(cx));
         let find = Find::new(window, cx);
         subscriptions.push(find.subscribe(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;

@@ -14,10 +14,8 @@ use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
-use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
-use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_i18n::Translator;
@@ -41,6 +39,7 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel, PageStamp, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::pager::page_size_of;
+use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
 
 pub(crate) const KIND: &str = "keyvalue";
@@ -165,9 +164,7 @@ impl KeyValuePane {
             }),
             SettingsStore::observe(cx),
         ];
-        if let Some(log) = Shared::<OpLog>::try_get(cx) {
-            subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_ops(cx));
         Self {
             host,
             page_index: 0,
@@ -186,13 +183,13 @@ impl KeyValuePane {
             cell_panel,
             layout,
             selected: None,
+            tr: Translator::new(Clock::locale(cx).clone()),
+            tick: None,
             reconnecting: false,
             refresh_key: None,
             find_key: None,
             loading: None,
             counting: None,
-            tr: Translator::new(Clock::locale(cx).clone()),
-            tick: None,
             root_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
@@ -216,21 +213,18 @@ impl KeyValuePane {
         self.page_size
     }
 
-    fn connected(&self, cx: &mut App) -> bool {
-        Connections::shared(cx)
-            .read(cx)
-            .status(&self.host.connection_id)
-            == "connected"
-    }
-
     /// The shown page no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
-        self.shown.is_some() && !self.connected(cx)
+        self.shown.is_some() && !view::connected(&self.host.connection_id, cx)
     }
 
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
         let idle = self.state.status == Status::Idle;
-        if idle && self.shown.is_none() && self.loading.is_none() && self.connected(cx) {
+        if idle
+            && self.shown.is_none()
+            && self.loading.is_none()
+            && view::connected(&self.host.connection_id, cx)
+        {
             self.load(Move::to(self.page_index, self.page_size), cx);
         }
         cx.notify();
@@ -379,7 +373,7 @@ impl KeyValuePane {
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
-        if self.connected(cx) {
+        if view::connected(&self.host.connection_id, cx) {
             self.reload(cx);
         } else {
             self.reconnect(cx);
@@ -527,7 +521,7 @@ impl KeyValuePane {
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        if !self.connected(cx) && self.shown.is_none() {
+        if !view::connected(&self.host.connection_id, cx) && self.shown.is_none() {
             let panel = view::disconnected_panel(
                 "keyvalue-reconnect-load",
                 self.reconnecting,

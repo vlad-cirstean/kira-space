@@ -10,9 +10,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
-use kira_core::oplog::OpLog;
 use kira_core::shortcuts::{ShortcutId, chord};
-use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{OpenTab, TabIcon, TabKind};
 use kira_editor::{Editor, EditorLanguage, EditorOptions};
@@ -32,7 +30,7 @@ use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDesc
 use kira_wire::model::{ObjectDefinition, ObjectMeta, TabRecord};
 use serde_json::json;
 
-use crate::run_state::run_state;
+use crate::run_state::{observe_ops, run_state};
 use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::{self, node_kind_label, patch_tab, say, view_head};
 use kira_core::dialogs::context_menu::MenuItem;
@@ -141,9 +139,7 @@ impl DefinitionView {
                 }
             }),
         ];
-        if let Some(log) = Shared::<OpLog>::try_get(cx) {
-            subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_ops(cx));
         let find = TextFind::new(source.clone());
         let mut view = Self {
             tab_id: tab.id.clone(),
@@ -172,13 +168,9 @@ impl DefinitionView {
         view
     }
 
-    fn connected(&self, cx: &mut App) -> bool {
-        Connections::shared(cx).read(cx).status(&self.connection_id) == "connected"
-    }
-
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
         let idle = self.loaded.is_none() && self.error.is_none() && !self.loading;
-        if idle && self.connected(cx) {
+        if idle && view::connected(&self.connection_id, cx) {
             self.load(false, cx);
         }
         cx.notify();
@@ -253,7 +245,7 @@ impl DefinitionView {
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
-        if self.connected(cx) {
+        if view::connected(&self.connection_id, cx) {
             self.load(true, cx);
         } else {
             self.reconnect(cx);
@@ -500,7 +492,7 @@ impl Render for DefinitionView {
                 .update(cx, |editor, cx| editor.set_text(document, window, cx));
             text_find::search(self, cx);
         }
-        let connected = self.connected(cx);
+        let connected = view::connected(&self.connection_id, cx);
         let mut root = div()
             .size_full()
             .flex()

@@ -78,19 +78,7 @@ impl TabKind for BrowseKind {
         tab.state.clone()
     }
 
-    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
-        reveal_menu(tab, cx)
-    }
-
-    fn title(&self, tab: &TabRecord, _cx: &App) -> SharedString {
-        path::tail(&tab.path)
-            .map_or_else(|| tab.path.clone(), |(_, name)| name)
-            .into()
-    }
-
-    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
-        view::rail_colour(tab, cx)
-    }
+    view::node_tab_methods!();
 
     fn icon(&self, tab: &TabRecord, _cx: &App) -> TabIcon {
         let kind = path::tail(&tab.path).map_or("database", |(kind, _)| kind);
@@ -188,18 +176,14 @@ impl BrowseView {
         view
     }
 
-    fn connected(&self, cx: &mut App) -> bool {
-        Connections::shared(cx).read(cx).status(&self.connection_id) == "connected"
-    }
-
     /// The shown level no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
-        !self.nodes.is_empty() && !self.connected(cx)
+        !self.nodes.is_empty() && !view::connected(&self.connection_id, cx)
     }
 
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
         let due = !self.loaded && self.loading.is_none() && self.error.is_none();
-        if due && self.connected(cx) {
+        if due && view::connected(&self.connection_id, cx) {
             self.load(false, cx);
         }
         cx.notify();
@@ -274,6 +258,13 @@ impl BrowseView {
         self.load(false, cx);
     }
 
+    fn refresh(&mut self, cx: &mut Context<Self>) {
+        if !view::connected(&self.connection_id, cx) {
+            return self.reconnect(cx);
+        }
+        self.load(true, cx);
+    }
+
     fn ascend(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.level != self.path
             && let Some((parent, _)) = self.level.rsplit_once('/')
@@ -283,30 +274,13 @@ impl BrowseView {
         }
     }
 
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        if self.connected(cx) {
-            self.load(true, cx);
-        } else {
-            self.reconnect(cx);
-        }
-    }
-
     fn reconnect(&mut self, cx: &mut Context<Self>) {
         let id = self.connection_id.clone();
-        view::reconnect(
-            &id,
-            |view| &mut view.reconnecting,
-            Self::reconnected,
-            self,
-            cx,
-        );
-    }
-
-    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
-        match result {
-            Ok(()) => self.load(false, cx),
-            Err(error) => self.error = Some(error),
-        }
+        let reread = |view: &mut Self, result, cx: &mut Context<Self>| match result {
+            Ok(()) => view.load(false, cx),
+            Err(error) => view.error = Some(error),
+        };
+        view::reconnect(&id, |view| &mut view.reconnecting, reread, self, cx);
     }
 
     fn node(&self, path: &str) -> Option<&TreeNode> {
@@ -524,7 +498,7 @@ impl Render for BrowseView {
             root = root.child(div().flex_none().px_1p5().py_1().child(field));
         }
         root = root.children(self.strips(cx));
-        let body = if !self.connected(cx) && self.nodes.is_empty() {
+        let body = if !view::connected(&self.connection_id, cx) && self.nodes.is_empty() {
             let panel = view::disconnected_panel(
                 "browse-reconnect-load",
                 self.reconnecting,

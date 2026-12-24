@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use gpui::prelude::*;
-use gpui::{Context, SharedString, div};
+use gpui::{Context, SharedString, Subscription, div};
 use kira_core::clock::Clock;
 use kira_core::oplog::OpLog;
 use kira_core::stores::Shared;
@@ -19,6 +19,11 @@ use crate::view::say;
 
 /// How often a running op's elapsed time is redrawn.
 const TICK: Duration = Duration::from_millis(200);
+
+/// Redraws the view as its tab's operations change, for `run_state`.
+pub(crate) fn observe_ops<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
+    Shared::<OpLog>::try_get(cx).map(|log| cx.observe(&log, |_, _, cx| cx.notify()))
+}
 
 /// The toolbar's right-most item, so its text changing never moves a control. A running op wins
 /// over a finished one, and an idle tab keeps the last duration. `tick` redraws the running time.

@@ -17,10 +17,8 @@ use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
-use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_core::view::overlays::open_menu;
@@ -50,6 +48,7 @@ use crate::documents::edit::EDITOR_HEIGHT;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
+use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
 use crate::{committed, dirty};
 
@@ -223,9 +222,7 @@ impl DocumentView {
         subscriptions.extend(filters.subscribe(window, cx));
         let find = Find::new(window, cx);
         subscriptions.push(find.subscribe(window, cx));
-        if let Some(log) = Shared::<OpLog>::try_get(cx) {
-            subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_ops(cx));
         cx.defer_in(window, |view, window, cx| view.take_requests(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;
         let mut view = Self {
