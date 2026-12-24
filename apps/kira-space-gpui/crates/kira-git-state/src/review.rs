@@ -440,7 +440,7 @@ impl Review {
             let window = self.window.clone();
             let detail = cx.new(|cx| {
                 let mut detail = Detail::new(window);
-                detail.set_repo_id(Some(repo_id));
+                detail.set_repo_id(Some(repo_id), cx);
                 detail.select(Some(sha.to_owned()), cx);
                 detail
             });

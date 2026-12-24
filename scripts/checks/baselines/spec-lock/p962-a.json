@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs",
+      "old": "185581e9a79cc0ee730e754680ff14950f96bec1",
+      "new": "61edf713829ac0848885a36a1362990dd18df259",
+      "reason": "cell editor specs read pending and read-only from GPUI marks; the shadow stays web only; the host skips the soft wrapper's width probes of long lines"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "2499110adebdaf8c3832a37fc4d53be78f650aff",
+      "new": "209b7dc40d939cafca2268766f59deeb1ce35d92",
+      "reason": "cell editor specs read pending and read-only from GPUI marks; the shadow stays web only; the host skips the soft wrapper's width probes of long lines"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "5929ea0586ff722007c6414a381eda39750194be",
+      "new": "1341b4e0a4d3d4a75f536e690f37616a91072f92",
+      "reason": "cell editor specs read pending and read-only from GPUI marks; the shadow stays web only; the host skips the soft wrapper's width probes of long lines"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "0eb7c13f4697bb26c1e57bee953f5b387e3688e8",
+      "new": "ce427a1dcb35a951fb8b4a07421cf5dd254f33fc",
+      "reason": "cell editor specs read pending and read-only from GPUI marks; the shadow stays web only; the host skips the soft wrapper's width probes of long lines"
+    }
+  ]
+}

@@ -375,11 +375,21 @@ impl FieldTable {
         })
     }
 
+    /// The rows on screen, and the line and column of the focused cell among them.
+    fn current(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<(Vec<usize>, usize, Column)> {
+        let shown = self.shown(cx);
+        let (line, column) = self.focused(&shown, window, cx)?;
+        Some((shown, line, column))
+    }
+
     /// Up and Down step rows of one line, Left and Right leave a cell at its ends. `false` lets
     /// the input act.
     fn step(&mut self, rows: isize, cells: isize, window: &mut Window, cx: &mut Context<Self>) {
-        let shown = self.shown(cx);
-        let Some((line, column)) = self.focused(&shown, window, cx) else {
+        let Some((shown, line, column)) = self.current(window, cx) else {
             return;
         };
         let at = shown[line];
@@ -429,8 +439,7 @@ impl FieldTable {
 
     /// Tab leaves a cell; a growing box would indent.
     fn tab(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let shown = self.shown(cx);
-        let Some((line, column)) = self.focused(&shown, window, cx) else {
+        let Some((shown, line, column)) = self.current(window, cx) else {
             return;
         };
         let cell = self.rows[shown[line]].cell(column);

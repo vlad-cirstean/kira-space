@@ -16,7 +16,7 @@ use gpui::{
     Subscription, Window, anchored, canvas, deferred, div, px,
 };
 
-use crate::icon::icon;
+use crate::icon::{file_icon, icon};
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::tooltip_card;
@@ -29,6 +29,8 @@ pub struct TabItem {
     pub id: SharedString,
     pub title: SharedString,
     pub icon: Option<SharedString>,
+    /// A file whose own glyph the tab shows, in place of `icon`.
+    pub file_icon: Option<SharedString>,
     pub active: bool,
     /// Replaced by the next tab opened beside it; its title is italic.
     pub preview: bool,
@@ -63,6 +65,7 @@ impl TabItem {
             id: id.into(),
             title: title.into(),
             icon: None,
+            file_icon: None,
             active: false,
             preview: false,
             dirty: false,
@@ -73,6 +76,12 @@ impl TabItem {
             kind: None,
             selected: None,
         }
+    }
+
+    #[must_use]
+    pub fn file_icon(mut self, path: impl Into<SharedString>) -> Self {
+        self.file_icon = Some(path.into());
+        self
     }
 
     #[must_use]
@@ -523,7 +532,9 @@ impl TabStrip {
                     .bg(rail.hsla()),
             );
         }
-        if let Some(name) = &tab.icon {
+        if let Some(path) = &tab.file_icon {
+            body = body.child(file_icon(path.clone()));
+        } else if let Some(name) = &tab.icon {
             body = body.child(icon(name.clone()));
         }
         let title = div()

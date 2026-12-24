@@ -175,9 +175,20 @@ fn divider(
         .absolute()
         .track_focus(&focus)
         .on_key_down(move |event, window, cx| {
-            let step = match event.keystroke.key.as_str() {
-                key if key == back => -KEY_STEP,
-                key if key == on => KEY_STEP,
+            // `Home` and `End` take the sized pane to the ends of its range.
+            let (step, end) = match event.keystroke.key.as_str() {
+                key if key == back => (-KEY_STEP, None),
+                key if key == on => (KEY_STEP, None),
+                "home" => (0.0, Some(0.0)),
+                "end" => (
+                    0.0,
+                    Some(f32::from(
+                        window
+                            .viewport_size()
+                            .height
+                            .max(window.viewport_size().width),
+                    )),
+                ),
                 _ => return,
             };
             cx.stop_propagation();
@@ -185,7 +196,8 @@ fn divider(
             let step = if target == index { step } else { -step };
             state.update(cx, |state, cx| {
                 if let Some(size) = state.sizes().get(target).copied() {
-                    state.resize_panel(target, size + px(step), window, cx);
+                    let size = end.map_or(size + px(step), px);
+                    state.resize_panel(target, size, window, cx);
                 }
             });
         })

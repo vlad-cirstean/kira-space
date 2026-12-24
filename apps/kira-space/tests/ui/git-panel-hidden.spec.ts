@@ -1,6 +1,8 @@
 import { type RepoSummary, repoSummarySchema } from '@shared/domain/repo';
 import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
+import { installGitStreamMock } from './support/gitStreamMock';
+import { BASE_RESULTS } from './support/gitUiPortFixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -66,6 +68,8 @@ test('contract: menu Hide sends SetRepoHidden and closes the open workspace', as
       },
     ],
   });
+  // Opening the repo boots its graph.
+  await installGitStreamMock(page, SHOWN.repoId, BASE_RESULTS, []);
   await repoRow(page, SHOWN.id).click();
   await expect(page.locator(t('tab-strip-wrapper'))).toBeVisible();
   await page.locator(t('git-panel-tab-repos')).click();

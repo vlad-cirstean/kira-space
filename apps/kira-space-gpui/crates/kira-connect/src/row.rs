@@ -1,26 +1,22 @@
 //! One row of the project tree.
 
 use gpui::{
-    AnyElement, App, HighlightStyle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
-    Window, div, px,
+    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::tree::TreeRow;
-use kira_ui::controls::{SpinnerIcon, Tone, spinner, status_dot};
+use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::tree::{RowShell, matched_text, row_shell};
 
 use crate::engines::by_kind;
 use crate::panel::ProjectPanel;
-
-/// Row indent: depth 0 lines up with the panel header.
-const INDENT: f32 = 14.0;
-const INDENT_BASE: f32 = 6.0;
 
 /// What the connection a row sits under adds to it.
 #[derive(Clone, Default)]
@@ -146,76 +142,6 @@ pub(crate) fn group_label(kind: &str, engine: &str, cx: &App) -> String {
     t(cx, message, &[])
 }
 
-/// The label's matched substrings, marked. `query` is lower-cased.
-fn label(name: &str, query: &str) -> impl IntoElement {
-    let lower = name.to_lowercase();
-    let style = HighlightStyle {
-        background_color: Some(colours::SELECT.hsla()),
-        ..HighlightStyle::default()
-    };
-    // Lower-casing may change byte lengths; then nothing is marked rather than the wrong bytes.
-    let ranges: Vec<_> = if query.is_empty() || lower.len() != name.len() {
-        Vec::new()
-    } else {
-        lower
-            .match_indices(query)
-            .map(|(at, hit)| at..at + hit.len())
-            .filter(|r| name.is_char_boundary(r.start) && name.is_char_boundary(r.end))
-            .map(|r| (r, style))
-            .collect()
-    };
-    text(SharedString::from(name.to_owned())).highlights(ranges)
-}
-
-fn twisty(row: &TreeRow, panel: &WeakEntity<ProjectPanel>, cx: &App) -> AnyElement {
-    // A leaf keeps the column, so names stay aligned.
-    if !row.has_children {
-        return div().flex_none().size(px(14.0)).into_any_element();
-    }
-    let (panel, key, expanded) = (panel.clone(), row.key.clone(), row.expanded);
-    let glyph = if row.loading {
-        mark(
-            "tree-row-spinner",
-            div().child(spinner(13.0, SpinnerIcon::Loading, None)),
-        )
-        .into_any_element()
-    } else {
-        icon(if expanded {
-            "chevron-down"
-        } else {
-            "chevron-right"
-        })
-        .size(13.0)
-        .into_any_element()
-    };
-    let name = if expanded {
-        common::ACTION_COLLAPSE_LABEL
-    } else {
-        common::ACTION_EXPAND_LABEL
-    };
-    mark(
-        "tree-twisty",
-        div()
-            .id(SharedString::from(format!("twisty:{key}")))
-            .role(Role::Button)
-            .aria_label(t(cx, name, &[]))
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(14.0))
-            .text_color(colours::FG_MUTED.hsla())
-            .on_click(move |_, window: &mut Window, cx: &mut App| {
-                cx.stop_propagation();
-                panel
-                    .update(cx, |panel, cx| panel.toggle(&key, window, cx))
-                    .ok();
-            })
-            .child(glyph),
-    )
-    .into_any_element()
-}
-
 fn status(under: &Under) -> AnyElement {
     let tone = match under.status.as_str() {
         "connected" => Tone::Ok,
@@ -297,34 +223,26 @@ pub(crate) fn render(
         None => row.name.clone(),
     };
     let band = hue::band(&under.colour);
-    let mut el = div()
-        .id(SharedString::from(format!("row:{}", row.key)))
-        .role(Role::TreeItem)
-        .aria_level(row.depth + 1)
-        .aria_selected(selected)
-        .aria_label(SharedString::from(name.clone()))
-        .relative()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_1))
-        .size_full()
-        .pl(px(INDENT_BASE + INDENT * row.depth as f32))
-        .pr(px(INDENT_BASE))
-        .whitespace_nowrap()
-        .overflow_hidden();
-    if row.has_children {
-        el = el.aria_expanded(row.expanded);
-    }
-    el = match band {
-        Some((_, hover)) if selected => el
-            .bg(hover.hsla())
-            .border_1()
-            .border_color(colours::FG.hsla()),
-        Some((rest, hover)) => el.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
-        None if selected => el.bg(colours::SELECT.hsla()),
-        None => el.hover(|el| el.bg(colours::BG_INPUT.hsla())),
+    let shell = RowShell {
+        key: row.key.clone().into(),
+        label: name.clone().into(),
+        depth: row.depth,
+        has_children: row.has_children,
+        expanded: row.expanded,
+        loading: row.loading,
+        selected,
+        band,
     };
-    el = el.child(twisty(row, panel, cx));
+    let twisty = if row.expanded {
+        common::ACTION_COLLAPSE_LABEL
+    } else {
+        common::ACTION_EXPAND_LABEL
+    };
+    let (weak, key) = (panel.clone(), row.key.clone());
+    let mut el = row_shell(&shell, t(cx, twisty, &[]), move |window, cx| {
+        weak.update(cx, |panel, cx| panel.toggle(&key, window, cx))
+            .ok();
+    });
     if connection {
         el = el.child(status(under));
         if let Some(engine) = by_kind(&under.engine) {
@@ -352,7 +270,7 @@ pub(crate) fn render(
             .flex_none()
             .max_w_full()
             .truncate()
-            .child(label(&name, query)),
+            .child(matched_text(&name, query)),
     ));
     if !row.badges.is_empty() {
         el = el.child(

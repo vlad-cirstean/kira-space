@@ -15,6 +15,7 @@ use gpui::{
 };
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
+use super::sticky::{Band, RenderPinned};
 use crate::mark::{Widget, mark};
 use crate::style::drag_ghost;
 use crate::tokens::lengths;
@@ -170,6 +171,7 @@ pub struct VirtualList {
     tree: bool,
     render_row: Render,
     on_select: Option<OnRow>,
+    on_move: Option<OnRow>,
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
@@ -177,6 +179,7 @@ pub struct VirtualList {
     on_active: Option<OnActive>,
     on_menu: Option<OnMenu>,
     on_visible: Option<OnVisible>,
+    sticky: Option<(usize, RenderPinned)>,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
@@ -193,6 +196,7 @@ pub fn virtual_list(
         tree: false,
         render_row: Rc::new(render_row),
         on_select: None,
+        on_move: None,
         on_open: None,
         on_toggle: None,
         on_reorder: None,
@@ -200,6 +204,7 @@ pub fn virtual_list(
         on_active: None,
         on_menu: None,
         on_visible: None,
+        sticky: None,
     }
 }
 
@@ -242,6 +247,12 @@ impl VirtualList {
         self
     }
 
+    /// Arrow, Home and End keys moved the stop; without this `on_select` runs for them.
+    pub fn on_move(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_move = Some(Rc::new(f));
+        self
+    }
+
     /// Enter and double click.
     #[must_use]
     pub fn on_open(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
@@ -261,6 +272,18 @@ impl VirtualList {
     #[must_use]
     pub fn on_reorder(mut self, f: impl Fn(usize, usize, &mut Window, &mut App) + 'static) -> Self {
         self.on_reorder = Some(Rc::new(f));
+        self
+    }
+
+    /// Pins up to `max` ancestors of the top row over the list, each drawn by `render` from its
+    /// row index. A move to a row leaves room for them.
+    #[must_use]
+    pub fn sticky(
+        mut self,
+        max: usize,
+        render: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
+    ) -> Self {
+        self.sticky = Some((max, Rc::new(render)));
         self
     }
 
@@ -284,6 +307,7 @@ impl RenderOnce for VirtualList {
             visible: 0..0,
         });
         let rows = self.rows;
+        let pinned = self.sticky.as_ref().map_or(0, |(max, _)| *max);
         if let Some(handle) = &self.handle {
             let wanted = handle.0.borrow().wanted.clone();
             if let Some(wanted) = wanted
@@ -294,7 +318,7 @@ impl RenderOnce for VirtualList {
                     if wanted.activate {
                         s.active = Some(wanted.key);
                     }
-                    s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                    bring(&s.scroll, &rows, index, pinned);
                 });
                 if wanted.focus {
                     let focus = state.read(cx).focus.clone();
@@ -329,7 +353,12 @@ impl RenderOnce for VirtualList {
             let (on_menu, on_visible) = (self.on_menu.clone(), self.on_visible.clone());
             let row_height = self.row_height;
             let (on_reorder, testid) = (self.on_reorder.clone(), self.testid.clone());
-            uniform_list(
+            let band = self.sticky.map(|(max, render)| Band {
+                rows: rows.clone(),
+                max,
+                render,
+            });
+            let list = uniform_list(
                 ElementId::from((id.clone(), "rows")),
                 rows.len(),
                 move |range, window, cx| {
@@ -428,7 +457,11 @@ impl RenderOnce for VirtualList {
                 },
             )
             .track_scroll(&scroll)
-            .size_full()
+            .size_full();
+            match band {
+                Some(band) => list.with_decoration(band),
+                None => list,
+            }
         };
 
         let handlers = KeyContext {
@@ -436,6 +469,7 @@ impl RenderOnce for VirtualList {
             state: state.clone(),
             tree: self.tree,
             on_select: self.on_select,
+            on_move: self.on_move,
             on_open: self.on_open,
             on_toggle: self.on_toggle,
             on_reorder: self.on_reorder,
@@ -445,6 +479,7 @@ impl RenderOnce for VirtualList {
             },
             on_menu: self.on_menu,
             row_height: self.row_height,
+            pinned,
         };
         let mut marked = mark(
             self.testid.clone(),
@@ -467,6 +502,12 @@ impl RenderOnce for VirtualList {
         }
         marked
     }
+}
+
+/// Scrolls row `index` into view, below the ancestors the band would pin over it.
+fn bring(scroll: &UniformListScrollHandle, rows: &[ListRow], index: usize, pinned: usize) {
+    let over = rows.get(index).map_or(0, |row| row.depth.min(pinned));
+    scroll.scroll_to_item_with_offset(index, ScrollStrategy::Nearest, over);
 }
 
 /// Tells the host where the roving stop went.
@@ -492,16 +533,23 @@ struct KeyContext {
     state: Entity<ListState>,
     tree: bool,
     on_select: Option<OnRow>,
+    on_move: Option<OnRow>,
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
     report: Report,
     on_menu: Option<OnMenu>,
     row_height: Pixels,
+    /// Rows the sticky band may hold.
+    pinned: usize,
 }
 
 impl KeyContext {
     fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
+        // A control inside a row keeps its own keys: a rename input takes letters, Space, Enter.
+        if !self.state.read(cx).focus.is_focused(window) {
+            return;
+        }
         let stroke = &event.keystroke;
         let mods = &stroke.modifiers;
         let (key, rows) = (stroke.key.as_str(), &self.rows);
@@ -519,7 +567,7 @@ impl KeyContext {
         if menu_key && let (Some(index), Some(f)) = (active, &self.on_menu) {
             let at = {
                 let s = self.state.read(cx);
-                s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                bring(&s.scroll, rows, index, self.pinned);
                 let handle = s.scroll.0.borrow().base_handle.clone();
                 let bounds = handle.bounds();
                 let below = self.row_height * (index + 1) as f32 + handle.offset().y;
@@ -565,7 +613,7 @@ impl KeyContext {
                 match navigate(&nav, active, key, self.tree) {
                     NavAction::Move(to) => {
                         self.set_active(rows[to].key.clone(), to, window, cx);
-                        if let Some(f) = &self.on_select {
+                        if let Some(f) = self.on_move.as_ref().or(self.on_select.as_ref()) {
                             f(to, window, cx);
                         }
                     }
@@ -591,7 +639,7 @@ impl KeyContext {
         self.report.active(&key, window, cx);
         self.state.update(cx, |s, cx| {
             s.active = Some(key);
-            s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+            bring(&s.scroll, &self.rows, index, self.pinned);
             cx.notify();
         });
     }

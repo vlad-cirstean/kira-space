@@ -15,7 +15,7 @@ const BULLET: &str = "\u{2022}";
 /// Fixed edges, never derived from the column's distribution.
 const TEXT_EDGES: [usize; 8] = [1, 8, 16, 32, 64, 128, 256, 512];
 /// Excludes I, L, O and U, the alphabet of `internal/mask`.
-const CROCKFORD: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+pub(crate) const CROCKFORD: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 /// Declared from most to least redacting: the order folds conflicting rules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

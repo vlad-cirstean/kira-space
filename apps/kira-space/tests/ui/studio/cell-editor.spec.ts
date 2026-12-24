@@ -1,7 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, stampNode, style, studioTest as test } from '../fixtures';
+import { expect, part, scroll, stampNode, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlLogEntry } from '../support/mockRuntime';
@@ -34,6 +34,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
+import { expectReadOnlyInput, expectShadowOnWeb } from './support/webOnly';
 
 // Zero-ops invariant (scenario 10): editor-only interactions never grow `control.log()` or
 // `stream.ops()`.
@@ -257,9 +258,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(page.locator('[data-testid="cell-editor-target"]')).toContainText('row 1');
   expect(await editorText(page)).toBe(await cellText(page, 0, 'sample'));
 
-  await expect
-    .poll(() => style(page.locator('[aria-label="Resize cell editor"]'), 'box-shadow'))
-    .not.toBe('none');
+  await expectShadowOnWeb(page, page.locator('[aria-label="Resize cell editor"]'));
 
   await page.click('[data-testid="cell-editor-search-toggle"]');
   const findBar = panel.locator('[data-testid="http-find-bar"]');
@@ -503,12 +502,12 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   expect(await editorText(page)).not.toBe(beforeType);
 
   await page.locator('[data-testid="cell-editor-format"]').focus();
-  await expect(gridCell(page, 0, 'sample')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'sample')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'sample')).toBe('"edited from the cell editor"');
 
   // Discard first: scenario 10 asserts zero DB operations; a pending edit must not leak into it.
   await page.click('[data-testid="toolbar-discard-changes"]');
-  await expect(gridCell(page, 0, 'sample')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'sample')).not.toHaveAttribute('data-pending', 'true');
 
   // Revert straight from the editor fires the auto-stage blur and races the click; resetBuffer()
   // un-stages regardless, so the edit must be gone.
@@ -518,7 +517,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await page.keyboard.type('"edited then reverted"');
   await page.click('[data-testid="cell-editor-beautify-reset"]');
   expect(await editorText(page)).toBe(originalSample);
-  await expect(gridCell(page, 0, 'sample')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'sample')).not.toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'sample')).toBe(originalSample);
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
 
@@ -526,7 +525,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await page.keyboard.press(SELECT_ALL);
   await page.keyboard.type('"edited via ctrl-enter"');
   await page.keyboard.press(await primaryChord(page, 'Enter'));
-  await expect(gridCell(page, 0, 'sample')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'sample')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'sample')).toBe('"edited via ctrl-enter"');
 
   // Show changes diffs the buffer against the stored value (SelectedCell.original), also after
@@ -688,7 +687,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   expect(await editorText(page)).toMatch(
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
   );
-  await expect(plainTextCell).toHaveClass(/pending-edit/);
+  await expect(plainTextCell).toHaveAttribute('data-pending', 'true');
   await page.click('[data-testid="toolbar-discard-changes"]');
 
   await generateTrigger.click();
@@ -724,9 +723,9 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   const pickedEpoch = Number(await encodedText());
   await expect(page.locator('[data-testid="cell-editor-timestamp-utc"]')).toContainText('2030');
   expect(Math.abs(pickedEpoch - Date.UTC(2030, 5, 15, 12, 30, 15) / 1000)).toBeLessThan(24 * 3600);
-  await expect(gridCell(page, 5, 'sample')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 5, 'sample')).not.toHaveAttribute('data-pending', 'true');
   await page.locator('[data-testid="cell-editor-format"]').focus();
-  await expect(gridCell(page, 5, 'sample')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 5, 'sample')).toHaveAttribute('data-pending', 'true');
   await page.click('[data-testid="toolbar-discard-changes"]');
 
   await selectCell(page, 0, 'sample');
@@ -765,7 +764,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
     tsFieldValue,
   );
   await expect(page.locator('[data-testid="cell-editor-timestamp-relative"]')).not.toHaveText('');
-  await expect(gridCell(page, 0, 'ts_a')).not.toHaveClass(/pending-edit/); // exploring/typing-then-reverting stages nothing
+  await expect(gridCell(page, 0, 'ts_a')).not.toHaveAttribute('data-pending', 'true'); // exploring/typing-then-reverting stages nothing
 
   const docBeforeZoneToggle = await encodedText();
   await page.click('[data-testid="cell-editor-timestamp-zone-utc"]');
@@ -778,7 +777,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await page.click('[data-testid="datetime-picker-next-month"]');
   await page.keyboard.press('Escape');
   await expect(calendarPopover).toHaveCount(0);
-  await expect(gridCell(page, 0, 'ts_a')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'ts_a')).not.toHaveAttribute('data-pending', 'true');
 
   await page.click('[data-testid="cell-editor-timestamp-calendar"]');
   await expect(calendarPopover).toBeVisible();
@@ -803,7 +802,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(monthLabel).toContainText(pickedMonth);
   await expect(monthLabel).toContainText(pickedYear);
 
-  await expect(gridCell(page, 0, 'ts_a')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'ts_a')).not.toHaveAttribute('data-pending', 'true');
   await page.keyboard.press('Escape');
   await expect(calendarPopover).toHaveCount(0);
 
@@ -818,7 +817,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   // would intercept later clicks.
   await page.keyboard.press('Escape');
   await page.locator('[data-testid="cell-editor-format"]').focus();
-  await expect(gridCell(page, 0, 'ts_a')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'ts_a')).toHaveAttribute('data-pending', 'true');
   await page.click('[data-testid="toolbar-discard-changes"]');
 
   await formatsRow.dblclick();
@@ -839,7 +838,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect.poll(encodedText).toBe(btoa('Goodbye!'));
   // Blurring stages the re-encoded value, so the grid must show base64.
   await page.locator('[data-testid="cell-editor-format"]').focus();
-  await expect(gridCell(page, 3, 'sample')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 3, 'sample')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 3, 'sample')).toBe(btoa('Goodbye!'));
   await page.click('[data-testid="toolbar-discard-changes"]');
 
@@ -887,7 +886,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(page.locator('[data-testid="cell-editor-modified"]')).toHaveCount(0);
   await expect(panel).toHaveAttribute('data-dirty', 'false');
   expect(await editorText(page)).toBe(originalJson);
-  await expect(gridCell(page, 0, 'sample')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'sample')).not.toHaveAttribute('data-pending', 'true');
 
   const nullsRow2 = await findRow(page, NULLS_PATH);
   await nullsRow2.dblclick();
@@ -896,9 +895,10 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await panel.waitFor();
   await expect(panel).toHaveAttribute('data-read-only-reason', 'value-truncated');
   // Monaco has no contenteditable: read-only is `readonly` on its hidden `textarea.inputarea`.
-  await expect(
+  await expectReadOnlyInput(
+    page,
     page.locator(`[data-testid="cell-editor-encoded"] ${part('editor-native-input')}`),
-  ).toHaveAttribute('readonly', 'true');
+  );
   expect(await sharedEditorText(page.locator('[data-testid="cell-editor-encoded"]'))).not.toBe('');
   await gridCell(page, 3, 'big_text').dblclick();
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);

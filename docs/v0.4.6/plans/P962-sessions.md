@@ -19,8 +19,8 @@ Give the helper as much as possible; work and machine time both. Main keeps only
 
 | Session | Workers (max 4 each) | Streams | Web lines |
 |---|---|---|---|
-| Main | owner, lanes A and B (G after B), reviewer | O, A, B, G | about 47k |
-| Helper | 3 lanes (D, C, F, then E), reviewer | D, C, F, E | about 61k |
+| Main | owner, lanes A and B, reviewer | O, A, B | about 47k less G |
+| Helper | 3 lanes (D, C, F, then E, G), reviewer | D, C, F, E, G | about 61k plus G |
 
 - This replaces P962.md's lane order. E touches `kira-ade-task` as G does: main starts G only after E lands,
   or says otherwise in `## Orders`.
@@ -84,72 +84,15 @@ Every 10 minutes, fetch and read the main session's orders (use send_later). Rep
 ask for shared changes in requests-P962-helper.md. No PR, merge or tag.
 ```
 
-## Orders` |
-| `P962-sessions-helper.md` | helper | status per stream, landed tips, blockers, questions |
-| `requests-P962-helper.md` | helper | frozen-crate and harness requests |
-
-One writer per file, so these never conflict.
-
-## Split
-
-Give the helper as much as possible; work and machine time both. Main keeps only what must happen in one place.
-
-| Session | Workers (max 4 each) | Streams | Web lines |
-|---|---|---|---|
-| Main | owner, lanes A and B (G after B), reviewer | O, A, B, G | about 47k |
-| Helper | 3 lanes (D, C, F, then E), reviewer | D, C, F, E | about 61k |
-
-- This replaces P962.md's lane order. E touches `kira-ade-task` as G does: main starts G only after E lands,
-  or says otherwise in `## Orders`.
-- Helper reviews its own packets, and main's when its reviewer is free and `## Orders` names them.
-- Cross-session needs: C5 and E3 need `kira-markdown` (main, step 0b). Until then helper builds the rest of the slice
-  and says so in its status file. D2 to F4 stays inside the helper.
-- Helper starts when step 0b has landed and is pushed.
-
-## Machine time
-
-- Each session compiles and tests its own streams on its own box; neither runs the other's specs while building.
-- H3 spec run is split at one pinned commit: helper runs the specs of D, C, F, E and fixes their failures; main runs
-  the rest. Cross-cutting specs, look compare, speed and real-app checks stay with main unless ordered over.
-- Fixers work in the session whose stream failed.
-
-## Later phases
-
-Every plan from P964 on names what each session takes, on the same rule. While main waits or runs a batch, the helper
-gets the next item: review, fixes, its spec share, or the next phase's plan.
-
-## Git
-
-- Both sessions work and push on `chapter/v0.4.6` only. Never a `claude/*` branch: `.githooks/pre-push` refuses it.
-- Push per landed slice: `git fetch origin chapter/v0.4.6`, `git merge --no-edit origin/chapter/v0.4.6`, check, push.
-  Never force, never rebase pushed commits, never cherry-pick.
-- Conflicts: `gpui-pending.json` with `bun scripts/checks/gpuiPending.ts --resolve`; spec lock is one file per stream.
-- Helper edits no frozen crate, manifest or `tests/support`. It files a request and keeps going. A change that
-  cannot wait is named in its status file; main answers in `## Orders`.
-
-## Every 10 minutes (both sessions)
-
-`git fetch origin chapter/v0.4.6`, read the other session's files from `origin/chapter/v0.4.6` (`git show`), act on
-what is new, merge if behind and the tree is clean. Schedule the next check with `send_later` (10 minutes,
-`initiation: human_request`). Say nothing to the user when nothing changed. Stop checking when `## Orders` says `stop`;
-main says it only when nothing is left to delegate.
-
-## Helper setup
-
-Fresh container. `bun install`, the Linux setup of `apps/kira-space-gpui/README.md` plus `xdotool`, three persistent
-worktrees `../wt-1` to `../wt-3`, each prepared with `scripts/prepare-dev-environment.sh` (`docs/DEV_ENVIRONMENT.md`).
-Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
-
-## Helper start prompt
-
-> You are the helper session for phase P962 of kira-space, branch `chapter/v0.4.6`. Another session coordinates.
-> Read `docs/v0.4.6/plans/P962-sessions.md` and follow it: do only the work it delegates to you, run up to 4 workers,
-> check git every 10 minutes, push to `chapter/v0.4.6` only. No PR, merge or tag.
-
 ## Orders
 
-- (main) 0b landed at b71d4fe55 (item 6 partial, see "Step 0b, left open" in requests-P962.md). Start D, C, F now.
-- (main) Packet O1 (step 0b) is under review: build on it, merge lane work only once this file says "O1 reviewed".
-- (main) 09:05: your requests (F restore rows, run_trigger_words, F-1, F-2, base64, primitives rows, Secret::expose, reorder edge) are with the owner fixer; answered in requests-P962.md when landed. Carry on with other slices meanwhile.
-- (main) O1 reviewed at 218515fce. Merge lane work. Signatures changed in `kira_ui` `FieldTable`, `SuggestField`: see "Seams changed by O1" in requests-P962.md.
-- (main) 09:40: your requests are answered in requests-P962.md (restore, runs, query matcher, Secret::expose, move_block_beside, primitives rows). `base64` comes with lane A; D3 may add the same line with its first use.
+Open items only. Main removes an order once it is done or moved into the rules above; git keeps the history.
+
+- (main) Third session "wire" works on this branch. Its files (`P963-*`, `requests-P963-wire.md`) are not the
+  helper's. Do not edit Go code (`apps/kira-space/internal`, `cmd`, root `*.go`) or `crates/kira-wire`; spec ports
+  under `apps/kira-space/tests/ui` and `data-*` attributes in `packages/*` are yours.
+- (main) G (`kira-ade-task`) is the helper's, after E. When the helper's reviewer is free, it reviews main's landed
+  stream O slices into `review-P962-o-helper.md`.
+- (main) Follow `P962-sessions-speed.md`.
+- (main) D1 stays held until the shared tree panel and `InlineEdit` fixes land (main stream O).
+- (main) Spec lock stays at 158 `@web`: fold the two new F1 tests into existing `@web` tests.

@@ -5,7 +5,9 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::studio;
 use kira_studio::connections::Connections;
+use kira_studio::glossary::{Described, describe};
 use serde_json::Value;
 
 /// Writes `patch` into the saved state of the tab a view shows.
@@ -53,4 +55,26 @@ pub(crate) fn counted(message: Message, count: i64, cx: &App) -> SharedString {
 /// The catalog text of `message` with its parameters.
 pub(crate) fn say_with(message: Message, args: &[(&str, Arg)], cx: &App) -> String {
     t(cx, message, args)
+}
+
+/// The glossary line of a column's data type.
+pub(crate) fn type_text(data_type: &str, cx: &App) -> Option<String> {
+    Some(match describe(data_type)? {
+        Described::Type(message) => say(message, cx).to_string(),
+        Described::Array {
+            element,
+            of: Some(of),
+        } => {
+            let description = say(of, cx);
+            let args = [
+                ("element", Arg::from(element.as_str())),
+                ("description", Arg::from(description.trim_end_matches('.'))),
+            ];
+            say_with(studio::TYPE_GLOSSARY_ARRAY_OF_WITH_DESCRIPTION, &args, cx)
+        }
+        Described::Array { element, of: None } => {
+            let args = [("element", Arg::from(element.as_str()))];
+            say_with(studio::TYPE_GLOSSARY_ARRAY_OF_DESCRIPTION, &args, cx)
+        }
+    })
 }

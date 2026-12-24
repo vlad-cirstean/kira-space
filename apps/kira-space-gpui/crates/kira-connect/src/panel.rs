@@ -11,12 +11,12 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::mode::ModeStore;
-use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -33,7 +33,6 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
-use kira_ui::style::Density;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
@@ -364,11 +363,7 @@ impl ProjectPanel {
                 row
             })
             .collect();
-        let height = match SettingsStore::get(cx).appearance.row_density.as_str() {
-            "compact" => Density::Compact,
-            _ => Density::Comfortable,
-        }
-        .row_height();
+        let height = row_height(cx);
 
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());

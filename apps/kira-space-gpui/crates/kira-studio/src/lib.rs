@@ -7,7 +7,9 @@ use sqlformat as _;
 
 pub mod api;
 pub mod beautify;
+pub mod celleditor;
 pub mod connections;
+pub mod console_defaults;
 pub mod data;
 pub mod engine;
 pub mod environments;
@@ -24,6 +26,7 @@ pub mod search;
 pub mod shell_words;
 pub mod sql;
 pub mod stream;
+pub mod tab_requests;
 pub mod tree;
 pub mod view_op;
 
