@@ -741,7 +741,6 @@
     "dialog-surface.spec.ts › the command palette is dark and a menu stays elevated": 1,
     "git-bound-review.spec.ts › expanding worktrees holds the repo; refsChanged refetches; collapse releases it": 1,
     "git-bound-review.spec.ts › the change request head pill reads changeRequest.reviewState": 1,
-    "git-bound-review.spec.ts › the file blame goes out as a bound BlameLine with the page window key": 1,
     "git-bound-review.spec.ts › the review window lists and removes comments through GitService": 1,
     "git-host-azure.spec.ts › contract: approving a pull request submits the review": 1,
     "git-host-azure.spec.ts › contract: the commit detail names the pull request and its host": 1,

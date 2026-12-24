@@ -708,7 +708,7 @@ impl CommitPane {
     }
 }
 
-fn opened(path: &str, error: Option<String>, cx: &App) -> String {
+pub(crate) fn opened(path: &str, error: Option<String>, cx: &App) -> String {
     match error {
         None => t(cx, git::FILE_TREE_OPENED_ANNOUNCE, &[("path", path.into())]),
         Some(error) => t(

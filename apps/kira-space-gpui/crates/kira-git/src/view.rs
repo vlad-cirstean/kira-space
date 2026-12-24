@@ -29,6 +29,7 @@ use kira_git_state::ops::CheckoutMode;
 use kira_git_state::search::SearchQuery;
 use kira_git_state::selection::Selection;
 use kira_git_state::session::{GitSession, GitSessions, Opening};
+use kira_git_state::store::DecorationRef;
 use kira_git_state::view_state::ViewState;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::format;
@@ -49,6 +50,7 @@ use crate::columns;
 use crate::detail_pane::{CommitPane, PaneEvent};
 use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
+use crate::local_pane::LocalPane;
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
@@ -123,6 +125,11 @@ pub(crate) struct RepoGraphView {
     pub(crate) refs_popover: Entity<RefsPopover>,
     pub(crate) refs_open: bool,
     pane: Entity<CommitPane>,
+    local_pane: Entity<LocalPane>,
+    /// The sha the detail region was last routed for.
+    routed: Option<String>,
+    /// The stash the detail region was last opened for.
+    opened_stash: Option<String>,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
     stash_dialog: Option<(Entity<StashDialog>, Subscription)>,
     /// Lives while the force-push question is open: it holds the typed branch name.
@@ -248,9 +255,28 @@ impl RepoGraphView {
                     cx,
                 )
             });
+            let local_pane = cx.new(|cx| {
+                LocalPane::new(
+                    session.clone(),
+                    tabs.clone(),
+                    &code_repo_id,
+                    view.file_list_mode,
+                    window,
+                    cx,
+                )
+            });
+            let (working, stashes) = {
+                let session = session.read(cx);
+                (session.working.clone(), session.stashes.clone())
+            };
             let subscriptions = subscriptions
                 .into_iter()
-                .chain([cx.subscribe(&pane, Self::on_pane)])
+                .chain([
+                    cx.subscribe(&pane, Self::on_pane),
+                    cx.subscribe(&local_pane, Self::on_local_pane),
+                    cx.observe(&working, |_, _, cx| cx.notify()),
+                    cx.observe(&stashes, |this: &mut Self, _, cx| this.on_stash(cx)),
+                ])
                 .collect::<Vec<_>>();
             let mut this = Self {
                 tab_id,
@@ -296,6 +322,9 @@ impl RepoGraphView {
                 refs_popover,
                 refs_open: false,
                 pane,
+                local_pane,
+                routed: None,
+                opened_stash: None,
                 _subscriptions: subscriptions,
             };
             this.init(cx);
@@ -659,10 +688,29 @@ impl RepoGraphView {
         self.save_view(cx);
     }
 
-    /// The detail pane follows the selected commit.
+    /// The detail pane follows the selected commit or stash row.
     fn select_detail(&mut self, cx: &mut Context<Self>) {
-        let sha = self.view.selected_sha.clone();
-        let detail = self.session.read(cx).detail.clone();
+        let mut sha = self.view.selected_sha.clone();
+        let session = self.session.read(cx);
+        let store = session.graph.read(cx).store();
+        let stash = sha.as_deref().is_some_and(|sha| {
+            store.row_of_sha(sha).is_some_and(|row| {
+                store
+                    .decorations(row)
+                    .iter()
+                    .any(|d| matches!(d, DecorationRef::Stash { .. }))
+            })
+        });
+        let (detail, stashes) = (session.detail.clone(), session.stashes.clone());
+        // A stash picked from the branch list stays until the row selection moves.
+        if self.routed != sha {
+            self.routed = sha.clone();
+            let picked = sha.clone().filter(|_| stash);
+            stashes.update(cx, |stashes, cx| stashes.select(picked, cx));
+        }
+        if stash {
+            sha = None;
+        }
         detail.update(cx, |detail, cx| {
             // The same commit again retries a read that failed.
             let failed = detail.error().is_some() && detail.detail().is_none();
@@ -673,6 +721,29 @@ impl RepoGraphView {
     }
 
     fn on_pane(&mut self, _: Entity<CommitPane>, event: &PaneEvent, cx: &mut Context<Self>) {
+        self.pane_said(event, cx);
+    }
+
+    fn on_local_pane(&mut self, _: Entity<LocalPane>, event: &PaneEvent, cx: &mut Context<Self>) {
+        self.pane_said(event, cx);
+    }
+
+    /// A newly picked stash takes the detail region from the working tree.
+    fn on_stash(&mut self, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let picked = session.stashes.read(cx).selected().map(|e| e.sha.clone());
+        let working = session.working.clone();
+        if self.opened_stash != picked {
+            self.opened_stash = picked.clone();
+            if picked.is_some() {
+                working.update(cx, |working, cx| working.select(false, cx));
+                self.set_detail_open(true, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    fn pane_said(&mut self, event: &PaneEvent, cx: &mut Context<Self>) {
         match event {
             PaneEvent::Say(message) => self.say(message.clone(), cx),
             PaneEvent::Mode(mode) => {
@@ -725,6 +796,8 @@ impl RepoGraphView {
             self.cursor = Some((row, Cursor::Commit(read.store().sha(entry.store_row))));
             self.pending_sha = None;
             self.selection.select(read.store(), entry.store_row);
+            let working = self.session.read(cx).working.clone();
+            working.update(cx, |working, cx| working.select(false, cx));
             self.persist(cx);
         }
         cx.notify();
@@ -1226,8 +1299,8 @@ impl RepoGraphView {
     }
 
     /// The graph, with the detail pane beside it while open.
-    fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let graph = self.graph_region(cx);
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let graph = self.graph_region(window, cx);
         if !self.view.detail_open {
             return graph;
         }
@@ -1243,7 +1316,11 @@ impl RepoGraphView {
                         cx.stop_propagation();
                     }
                 }))
-                .child(self.pane.clone()),
+                .child(if self.shows_local(cx) {
+                    self.local_pane.clone().into_any_element()
+                } else {
+                    self.pane.clone().into_any_element()
+                }),
         ))
         .size(self.view.detail_width)
         .range(MIN_DETAIL_WIDTH, MAX_DETAIL_WIDTH)
@@ -1269,7 +1346,7 @@ impl RepoGraphView {
         div().flex_1().min_h_0().child(split).into_any_element()
     }
 
-    fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn graph_region(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let available = self.width;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let widths = &self.view.column_widths;
@@ -1318,6 +1395,7 @@ impl RepoGraphView {
             .min_h_0()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::on_key))
+            .children(self.uncommitted_strip(window, cx))
             .child(grid);
         if let Some(more) = self.load_more_button(cx) {
             region = region.child(more);
@@ -1407,7 +1485,7 @@ impl Render for RepoGraphView {
             }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
-                None => root.child(self.body(cx)),
+                None => root.child(self.body(window, cx)),
             };
         }
         if let Some((dialog, _)) = &self.settings_dialog {

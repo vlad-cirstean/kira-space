@@ -69,7 +69,7 @@ impl GitSession {
         let mut session = Self {
             graph,
             search,
-            working: cx.new(|_| Working::new(window.clone())),
+            working: cx.new(|cx| Working::new(window.clone(), cx)),
             stashes: cx.new(|cx| Stashes::new(window.clone(), cx)),
             worktrees: cx.new(|cx| Worktrees::new(window.clone(), cx)),
             detail: cx.new(|_| Detail::new(window.clone())),

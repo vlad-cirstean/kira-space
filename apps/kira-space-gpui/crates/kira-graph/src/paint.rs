@@ -203,6 +203,22 @@ fn parts(slice: &RowSlice, lanes: usize, row: u32, height: f32, node_y: f32) -> 
     out
 }
 
+/// The dashed node of the working tree in `lane`, over the strip above the graph.
+pub fn working_node(colors: Colors, lane: u32, color: u32) -> impl IntoElement {
+    let color = colors.lane(color);
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            let center = point(
+                bounds.origin.x + px(lane_x(lane)),
+                bounds.origin.y + bounds.size.height / 2.0,
+            );
+            dashed_ring(window, center, color);
+        },
+    )
+    .size_full()
+}
+
 /// The graph cell of display row `row`, `width` by `height`. `node_y` is the node's centre: a row
 /// with a badge line is taller than its commit line.
 pub fn graph_cell(

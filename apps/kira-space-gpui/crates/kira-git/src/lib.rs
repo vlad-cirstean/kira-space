@@ -12,6 +12,7 @@ mod diff_tab;
 mod file_tab;
 mod force_push;
 mod list;
+mod local_pane;
 mod prompts;
 mod refs_popover;
 mod repo_list;

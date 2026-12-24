@@ -1,12 +1,12 @@
 //! The working tree's changed files, read while its row is selected.
 
-use gpui::{Context, Entity, Task};
+use gpui::{Context, Entity, Subscription, Task};
 use kira_wire::gitrpc;
 use kira_wire::porcelain::FileChange;
 
 use crate::client::GitWindow;
 use crate::files::FileCursor;
-use crate::scope::{reading, request};
+use crate::scope::{on_repo_changed, reading, request};
 
 pub struct Working {
     window: Entity<GitWindow>,
@@ -16,10 +16,16 @@ pub struct Working {
     error: Option<String>,
     pub cursor: FileCursor,
     reading: Option<Task<()>>,
+    _changed: Subscription,
 }
 
 impl Working {
-    pub fn new(window: Entity<GitWindow>) -> Self {
+    pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
+        let changed = on_repo_changed(
+            cx,
+            |this: &Self| this.repo_id.as_deref(),
+            |this, _, cx| this.refresh(cx),
+        );
         Self {
             window,
             repo_id: None,
@@ -28,6 +34,7 @@ impl Working {
             error: None,
             cursor: FileCursor::default(),
             reading: None,
+            _changed: changed,
         }
     }
 
