@@ -471,3 +471,15 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   `kira-data` cannot use; it needs a shared title bar (four `proof-task-band` cases).
 - Left in C5: screenshots (menu, status strip, `proof-copy-all`, two `proof-window` shot cases), saved view state
   (scroll, selection, expansion), cell editor dock and grid copy menus.
+
+
+## E1, links strip and forward bar (landed)
+
+- `kira-ade/src/links.rs` (strip, card, add popover) and `forward.rs` (bar). `watched!` is now crate-visible.
+- Card right-click already selects the task (`plan/menu.rs`); the earlier note was stale.
+- Left in E1: tabs with Activity, agents, branches and children, header actions, row, menu, step, details and rules
+  specs; the link card's origin-session button (needs the Sessions tab). E2, E3 and E4's workflows page, dialogs and
+  board rows not started.
+- Link and forward cases still pending: `toggle_group` marks no `data-state` (1), Activity tab (3), `webPage` paste (2),
+  harness `blur`, `:focus` selector and `aria-describedby` (3), section header heights differ across columns (1).
+- `lint:dup` `rs.prod` reads 1501 against a baseline of 30; no clone is in the new files.
