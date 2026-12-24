@@ -1,6 +1,8 @@
 //! Preview masking of loaded values, byte for byte as `internal/mask` renders them for agents.
 //! A preview only: the security boundary is the Go side.
 
+pub mod review;
+
 use std::sync::LazyLock;
 
 use hmac::{Hmac, Mac as _};
