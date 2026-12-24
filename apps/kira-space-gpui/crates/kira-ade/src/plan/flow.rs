@@ -385,7 +385,7 @@ fn follow_merge(
 ) {
     cx.spawn(async move |this, cx| {
         let outcome = turn.ended().await;
-        this.update(cx, |this, cx| {
+        let Ok(record) = this.update(cx, |this, cx| {
             if outcome == Outcome::Ended {
                 let line = t(cx, space::ADE_FLOW_MERGE_ENDED_ERROR, &[]);
                 this.toast_error(window, line, cx);
@@ -395,14 +395,20 @@ fn follow_merge(
                 branch_id: branch_id.clone(),
                 target,
             };
-            Some(client::call(
-                bridge::ADE_TASK_SERVICE_RECORD_MERGE,
-                (args,),
-                cx,
-            ))
-        })
-        .ok()?;
-        // The record call was made above; its failure and the end of the merge follow.
+            let call = client::call(bridge::ADE_TASK_SERVICE_RECORD_MERGE, (args,), cx);
+            Some(call)
+        }) else {
+            return;
+        };
+        // Awaited: a dropped call is cancelled, and a refusal is the user's to see.
+        if let Some(call) = record
+            && let Err(error) = call.await
+        {
+            this.update(cx, |this, cx| {
+                this.toast_error(window, error_text(&error), cx);
+            })
+            .ok();
+        }
         let ended = this.update(cx, |_, cx| {
             let args = BranchArgs { branch_id };
             client::call(bridge::ADE_TASK_SERVICE_END_MERGE, (args,), cx)
@@ -410,7 +416,6 @@ fn follow_merge(
         if let Ok(call) = ended {
             call.await.ok();
         }
-        Some(())
     })
     .detach();
 }
