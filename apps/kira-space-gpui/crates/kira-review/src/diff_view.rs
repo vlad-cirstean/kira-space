@@ -12,11 +12,12 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
 use kira_ui::mark::mark;
-use kira_ui::tokens::{colours, lengths};
+
 use kira_wire::codeworkspace::DiffContent;
 
 use crate::diff_io::DiffIo;
 use crate::language::language;
+use crate::parts::{toolbar, when_read};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;
 
@@ -79,18 +80,13 @@ impl DiffPane {
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let read = self.io.read(cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = read.await;
-            this.update_in(cx, |this, window, cx| {
-                match answer {
-                    Ok(diff) => this.show(diff, window, cx),
-                    Err(error) => this.state = State::Error(error_text(&error).into()),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        when_read(read, window, cx, |this, answer, window, cx| {
+            match answer {
+                Ok(diff) => this.show(diff, window, cx),
+                Err(error) => this.state = State::Error(error_text(&error).into()),
+            }
+            cx.notify();
+        });
     }
 
     fn show(&mut self, diff: DiffContent, window: &mut Window, cx: &mut Context<Self>) {
@@ -141,15 +137,7 @@ impl DiffPane {
         if go.is_none() && !deleted && !self.spec.uncommitted {
             return None;
         }
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(gpui::px(lengths::S_4))
-            .px(gpui::px(lengths::S_4))
-            .py(gpui::px(lengths::S_2))
-            .border_b_1()
-            .border_color(colours::BORDER.hsla());
+        let mut bar = toolbar();
         if let Some(go) = go {
             bar = bar.child(
                 action_button(format!("{prefix}-go-to-file"))

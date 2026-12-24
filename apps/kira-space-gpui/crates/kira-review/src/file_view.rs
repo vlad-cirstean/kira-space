@@ -33,12 +33,13 @@ use kira_ui::controls::{
 use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::sr_only;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::codeworkspace::{EditContent, FileContent};
 
 use crate::blame::{BlameSource, LineBlame};
 use crate::file_io::FileIo;
 use crate::language::language;
+use crate::parts::{toolbar, when_read};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -308,12 +309,7 @@ impl FileView {
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let read = self.io.read(cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = read.await;
-            this.update_in(cx, |this, window, cx| this.loaded(answer, window, cx))
-                .ok();
-        })
-        .detach();
+        when_read(read, window, cx, Self::loaded);
     }
 
     fn loaded(
@@ -760,15 +756,7 @@ impl FileView {
         if !markdown && !can_edit {
             return None;
         }
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(gpui::px(lengths::S_4))
-            .px(gpui::px(lengths::S_4))
-            .py(gpui::px(lengths::S_2))
-            .border_b_1()
-            .border_color(colours::BORDER.hsla());
+        let mut bar = toolbar();
         if markdown {
             let view = cx.entity();
             let items = toggle_items(
