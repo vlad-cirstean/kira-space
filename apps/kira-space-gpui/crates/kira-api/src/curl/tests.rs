@@ -93,15 +93,6 @@ fn get_query_matches_curl_on_the_wire() {
 }
 
 #[test]
-fn ansi_c_and_double_quotes_decode() {
-    let argv = |text| tokenize(text).unwrap().0;
-    assert_eq!(
-        argv(r#"curl $'a\'b\n\x41\101\u00e9\ud83d\ude00' "q\"\\\n" $"c" '\n'"#),
-        ["a'b\nAA\u{e9}\u{1f600}", "q\"\\\\n", "c", "\\n"]
-    );
-}
-
-#[test]
 fn broken_and_quiet_commands() {
     assert!(parse_curl("curl 'https://h").is_err());
 

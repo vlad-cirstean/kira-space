@@ -1,7 +1,6 @@
 //! A pasted curl command read into the fields a request tab holds. Nothing is executed.
 
 mod flags;
-mod shell;
 #[cfg(test)]
 mod tests;
 
@@ -12,6 +11,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::workbench as text;
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::headers::explicit_content_type;
+use kira_studio::shell_words::{self, Unterminated};
 use kira_wire::model::{SavedField, SavedFile, SavedFormField, SavedHeader, SavedRequest};
 
 use flags::{Flag, Known};
@@ -104,21 +104,17 @@ fn tokenize(text: &str) -> Result<(Vec<String>, Vec<CurlWarning>), &'static str>
         Some((word, rest)) if is_curl(word) => rest,
         _ => &text,
     };
-    let mut argv = shell::split(text)?;
+    let mut argv = shell_words::split(text).map_err(|open| match open {
+        Unterminated::Quote => "Got EOF while in a quoted string",
+        Unterminated::Escape => "Got EOF while in an escape sequence",
+    })?;
     let mut warnings = Vec::new();
-    let operator = argv.iter().position(|token| {
-        matches!(
-            token.as_str(),
-            "|" | "||" | "&" | "&&" | ";" | ">" | ">>" | "<" | "#"
-        )
-    });
-    if let Some(at) = operator {
+    if let Some(operator) = shell_words::cut_at_operator(&mut argv) {
         warnings.push(CurlWarning {
             kind: WarningKind::ShellOperator,
             message: text::API_IMPORT_SHELL_OPERATOR_BODY,
-            params: vec![("token", argv[at].as_str().into())],
+            params: vec![("token", operator.as_str().into())],
         });
-        argv.truncate(at);
     }
     Ok((argv, warnings))
 }
