@@ -94,3 +94,10 @@ Append only: need, slice, proposed signature.
 - QUESTION: `lint:dup` `rs.prod` is 64 (baseline 30). D's only clones are 3 pairs, `kira-api` `environments/dialog.rs` against `kira-data` `console/schema_dialog.rs`, removable only by the one-model `DialogHost` in `kira-core` (asked above). May D land before that, or does it wait? Held meanwhile. Open.
 - O: `tree_scope` builds the list itself, so a slice cannot call `virtual_list(..).sticky(..)`. Wanted: a sticky option, e.g. `TreePanel::sticky_row(index)`. Open.
 - O: `lint:rules` `conventions` is red on the chapter: spec-lock rows missing for `kira-testhost/src/tree.rs`, `kira-ui/src/mark/{record,text}.rs`, workbench testing `driver/{host,selectors}.ts`. Open.
+
+## D2 landed
+
+- Landed D2 (tip 6f4b90a5) per the order. `lint:dup` `rs.prod` 64.
+- Red on the chapter, not from D: `tokens` (`kira-editor/src/view.rs:430`, `.opacity(0.)`), `conventions` (spec-lock rows
+  missing: `kira-testhost/src/tree.rs`, `kira-ui/src/mark{,/record,/text}.rs`,
+  `packages/workbench/src/testing/ui/{codeEditor.ts,driver/host.ts,driver/selectors.ts}`).
