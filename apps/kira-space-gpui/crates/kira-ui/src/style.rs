@@ -163,6 +163,12 @@ pub fn search_match() -> gpui::Hsla {
     }
 }
 
+/// `value` as the web's `white-space: nowrap` shows it. A line break would draw a second line even
+/// in a truncated box.
+pub fn one_line(value: &str) -> String {
+    value.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// Text for specs and screen readers that draws nothing, the web `sr-only`. A zero-sized box would
 /// instead wrap it one letter per line over its neighbours.
 pub fn sr_only(content: impl Into<SharedString>) -> Div {

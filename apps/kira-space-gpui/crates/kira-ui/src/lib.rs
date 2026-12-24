@@ -24,5 +24,5 @@ pub mod tree;
 
 pub use icon::{KiraIcon, icon};
 pub use mark::{Mark, Pending, Text, mark, text};
-pub use style::sr_only;
 pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded, search_match};
+pub use style::{one_line, sr_only};

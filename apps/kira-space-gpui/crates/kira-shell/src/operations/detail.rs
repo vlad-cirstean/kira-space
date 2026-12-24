@@ -15,6 +15,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, TINT, action_button, tint};
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
+use kira_ui::one_line;
 use kira_ui::overlay::menu::context_menu;
 use kira_ui::style::revealed;
 use kira_ui::tokens::{colours, lengths};
@@ -137,12 +138,14 @@ impl OpsPanel {
                 div()
                     .truncate()
                     .text_color(colours::ERROR.hsla())
-                    .child(text(first))
+                    .child(text(one_line(&first)))
                     .into_any_element()
             }
             None => div()
                 .truncate()
-                .child(text(format::display_value(record.command.as_deref())))
+                .child(text(one_line(&format::display_value(
+                    record.command.as_deref(),
+                ))))
                 .into_any_element(),
         };
         line.child(body).into_any_element()
