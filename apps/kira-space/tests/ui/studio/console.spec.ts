@@ -1,7 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test, type UiPage } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
@@ -29,6 +29,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { expandRow, openRowMenu } from './support/tree';
+import { expectResultCellSelected, selectedResultCells } from './support/webOnly';
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
@@ -363,11 +364,11 @@ test('Query console — a filter change clears the tabular selection, and a gutt
     );
   const gutterAt = (row: number) =>
     results.locator(
-      `${part('grid-row')}[data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
+      `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
     );
 
   await cellAt(1).click();
-  await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
+  await expectResultCellSelected(page, cellAt(1));
 
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
@@ -377,10 +378,10 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   await expect(searchToolbar.locator('[data-testid="console-search-count"]')).toContainText('of 2');
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
-  await expect(results.locator(part('grid-cell-selected'))).toHaveCount(0);
+  await expect(await selectedResultCells(page, results)).toHaveCount(0);
 
   await gutterAt(1).click();
-  await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
+  await expectResultCellSelected(page, cellAt(1));
 });
 
 test('Query console — the one-cell selection highlight clears (not jumps) when its own row is filtered out (finding 2)', async ({
@@ -432,7 +433,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
     );
 
   await cellAt(2).click();
-  await expect(cellAt(2)).toHaveClass(/kira-cell-selected/);
+  await expectResultCellSelected(page, cellAt(2));
 
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
@@ -443,7 +444,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(4);
 
-  await expect(results.locator(part('grid-cell-selected'))).toHaveCount(0);
+  await expect(await selectedResultCells(page, results)).toHaveCount(0);
 });
 
 test('Query console — result-tab right-click: close, close others, close to the right (P42)', async ({
@@ -719,7 +720,7 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
     );
   const gutterAt = (row: number) =>
     results.locator(
-      `${part('grid-row')}[data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
+      `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
     );
   const headerAt = (col: number) =>
     results.locator(
@@ -727,8 +728,8 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
     );
 
   await gutterAt(0).click();
-  await expect(cellAt(0, 0)).toHaveClass(/kira-cell-selected/);
-  await expect(cellAt(0, 1)).toHaveClass(/kira-cell-selected/);
+  await expectResultCellSelected(page, cellAt(0, 0));
+  await expectResultCellSelected(page, cellAt(0, 1));
   await gutterAt(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-rows"]').hover();
@@ -737,8 +738,8 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   expect(await lastClipboardWrite(page)).toBe('1\t2');
 
   await headerAt(1).click();
-  await expect(cellAt(0, 1)).toHaveClass(/kira-cell-selected/);
-  await expect(cellAt(1, 1)).toHaveClass(/kira-cell-selected/);
+  await expectResultCellSelected(page, cellAt(0, 1));
+  await expectResultCellSelected(page, cellAt(1, 1));
   await headerAt(1).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-copy-column"]');
@@ -746,9 +747,9 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
 
   await cellAt(0, 0).click();
   await cellAt(1, 1).click({ modifiers: ['Shift'] });
-  await expect(cellAt(0, 0)).toHaveClass(/kira-cell-selected/);
-  await expect(cellAt(1, 1)).toHaveClass(/kira-cell-selected/);
-  await expect(cellAt(2, 0)).not.toHaveClass(/kira-cell-selected/);
+  await expectResultCellSelected(page, cellAt(0, 0));
+  await expectResultCellSelected(page, cellAt(1, 1));
+  await expectResultCellSelected(page, cellAt(2, 0), false);
 
   await cellAt(0, 0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();

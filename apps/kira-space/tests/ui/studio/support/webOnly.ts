@@ -60,3 +60,27 @@ export async function expectModifiedLineOnWeb(
     await expect(line.filter({ hasText })).toBeVisible();
   });
 }
+
+/** The selected cells of a console result: the web states a class, a GPUI mark `data-selected`. */
+export async function selectedResultCells(page: UiPage, scope: UiLocator): Promise<UiLocator> {
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+  });
+  const cell = '[data-testid="console-result-cell"]';
+  return scope.locator(web ? `${cell}.kira-cell-selected` : `${cell}[data-selected="true"]`);
+}
+
+export async function expectResultCellSelected(
+  page: UiPage,
+  cell: UiLocator,
+  selected = true,
+): Promise<void> {
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+    const classed = expect(cell);
+    await (selected ? classed : classed.not).toHaveClass(/kira-cell-selected/);
+  });
+  if (!web) await expect(cell).toHaveAttribute('data-selected', String(selected));
+}
