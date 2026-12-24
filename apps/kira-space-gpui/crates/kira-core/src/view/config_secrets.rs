@@ -110,12 +110,12 @@ impl ConfigSecrets {
         let Some(name) = self.target.clone().filter(|_| !value.is_empty()) else {
             return;
         };
-        let sent = (self.write)(SecretChange::Set { name, value }, cx);
+        let write = self.write.clone();
         let window = window.window_handle();
         self.action.run(
             cx,
             |this| &mut this.action,
-            |_| sent,
+            move |cx| write(SecretChange::Set { name, value }, cx),
             move |(), _, cx| {
                 let view = cx.weak_entity();
                 cx.defer(move |cx| {
@@ -153,9 +153,13 @@ impl ConfigSecrets {
                             return;
                         }
                         view.update(cx, |this, cx| {
-                            let sent = (this.write)(SecretChange::Delete { name }, cx);
-                            this.action
-                                .run(cx, |this| &mut this.action, |_| sent, |(), _, _| {});
+                            let write = this.write.clone();
+                            this.action.run(
+                                cx,
+                                |this| &mut this.action,
+                                move |cx| write(SecretChange::Delete { name }, cx),
+                                |(), _, _| {},
+                            );
                         })
                         .ok();
                     },
