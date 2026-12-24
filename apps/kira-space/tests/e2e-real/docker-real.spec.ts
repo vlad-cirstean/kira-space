@@ -74,7 +74,7 @@ test('Docker mode lists a compose-labelled container, streams logs, execs and st
       page.locator('[data-testid="docker-group"]').filter({ hasText: project }),
     ).toBeVisible();
     const row = page.locator(`[data-testid="docker-row"][data-name="${name}"]`);
-    await expect(row).toHaveAttribute('data-state', 'running');
+    await expect(row).toHaveAttribute('data-container-state', 'running');
     await row.click();
     await expect(page.locator('[data-testid="docker-container-detail"]')).toBeVisible();
 
@@ -94,7 +94,7 @@ test('Docker mode lists a compose-labelled container, streams logs, execs and st
 
     await row.hover();
     await row.locator('[data-testid="docker-row-stop"]').click();
-    await expect(row).toHaveAttribute('data-state', 'exited', { timeout: 20_000 });
+    await expect(row).toHaveAttribute('data-container-state', 'exited', { timeout: 20_000 });
   } finally {
     try {
       docker('rm', '-f', '-v', name);

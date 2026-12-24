@@ -4,14 +4,13 @@ Helper session writes here.
 
 ## Status
 
-- `lint:dup` is red on the chapter tip `e78091168` itself: `rs.prod` 62 against baseline 30, same value with D and C early work merged. Clones seen
-  include `kira-ui` `field_table.rs` and `input.rs`, `kira-ade` `rowact.rs`, `kira-shell` `restore/dialog.rs`, `kira-connect` `new_dialog.rs`. Owner O.
-- Merged: D early work and fixes (`a56e59f9`), C early work and fixes (`910fb73a`), F early work (`a12dc541`).
-- Review: D and C early work, 1 important (fixed), 6 minor (D-1 and C-2 to check in the writers' reports).
+- Open for main: may D land with 3 clone pairs left (`rs.prod` +34) before the one-model `DialogHost` exists? Web bug C2-4 (see requests).
+- `lint:rules` red on the chapter: spec-lock rows missing (see requests).
 
 | Stream | Worktree | State | Landed tip |
 |---|---|---|---|
-| D | wt-1 `stream/p962-d` | D1 built `3d5a7785`, held (duplication, see requests); D2 running | `a56e59f9` |
-| C | wt-2 `stream/p962-c` | C1 built `e678ff33`, held for review and `lint:dup` (108); C2 running | `910fb73a` |
-| F | wt-3 `stream/p962-f` | F1 partly built `f0205e81`, held; F2 running | `a12dc541` |
+| D | wt-1 `stream/p962-d` | D1+D2 built `c5c637a9`, held; D2 in review; D3 to D5 running | `a56e59f9` |
+| C | wt-2 `stream/p962-c` | C1+C2 built, review fixes and seam merge running, then C3 to C5 | `910fb73a` |
+| F | wt-3 `stream/p962-f` | F1 landed; F2 edit done (exec, restore held); F1 fixes running, then F3, F4 | F1 `34b4f7f9` |
 | E | not started | after D, C, F | none |
+| G | not started | after E | none |
