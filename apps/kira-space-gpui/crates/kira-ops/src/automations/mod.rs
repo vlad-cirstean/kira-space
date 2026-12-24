@@ -1,7 +1,13 @@
 //! What the Automations panel and its runs show, derived from the run files and the run list.
 
+mod data;
+mod dialogs;
+mod flow;
 mod panel;
 mod runs;
+mod side;
+mod start;
+mod vars;
 
 pub use panel::{
     PanelRow, command_summary, config_name, free_collection_name, last_scheduled_run,
@@ -11,3 +17,6 @@ pub use runs::{
     elapsed_text, is_live, live_by_script, live_runs, run_report, run_trigger_note, state_label,
     state_variant, upsert_run,
 };
+
+pub(crate) use side::SidePanel;
+pub(crate) use start::StartView;
