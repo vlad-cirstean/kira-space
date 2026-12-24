@@ -48,3 +48,21 @@ Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
   `studio/support/proof.ts` `diffClipboardImage`, `studio/support/approvalItems.ts`, `measure.ts`, `grid.ts`
   (C or A), `support/logSpecs.ts`, `selection.ts` (F). `firstFrame`, `freezeProbe`, `layoutWorkerProbe` and the
   scrollbar pixel scenario probe the browser itself: their specs are `@web`.
+
+## Stream B
+
+- Made (tiny, additive): `kira_ui::list::VirtualList::on_move(index)`, arrow and Home/End moves apart from a click.
+  The changed-files tree selects a folder by arrow without toggling it. On `stream/p962-b`, own commit.
+- Request, owner O: `kira_ui::icon::file_icon(path)`, the Seti glyph and tone per file name, same rules as
+  `packages/git-ui/src/icons/setiFileIcon.ts` (`seti-icons` data, `go.mod` family as `.go`, spec files orange).
+  Needs a build-time embed in `kira-ui`. The changed-files tree shows the `file` codicon until then;
+  `ade-v2-task-files` (stream G) needs distinct icons per file type.
+
+## Stream A
+
+- Made (tiny, additive): `base64.workspace = true` in `kira-studio/Cargo.toml`, for the cell editor's hex and
+  base64 panes. On `stream/p962-a` (228b96dd8). `jiff` was already there.
+- Request, owner O: `primitives.md` row for `kira_studio::celleditor` (what a cell value is, whether it parses,
+  timestamp re-encoding in its own spelling, value generators). A1. After the merge.
+- `kira_editor::Editor::set_placeholder` answers the placeholder item above. On `stream/p962-a` (f30e71440),
+  not merged yet.
