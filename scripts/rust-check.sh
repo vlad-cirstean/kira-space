@@ -76,6 +76,8 @@ if [ "$mode" = check ]; then
 fi
 bun scripts/checks/crates.ts
 shear="$(sh scripts/install-cargo-shear.sh)"
+# cargo-shear reads full metadata offline: every locked crate, other platforms' included.
+sh scripts/cargo.sh fetch --locked
 (cd apps/kira-space-gpui && "$shear" --offline --locked)
 # Every feature, so that no gated code or test is left out.
 # shellcheck disable=SC2086

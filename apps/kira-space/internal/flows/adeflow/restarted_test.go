@@ -27,8 +27,11 @@ func TestFirstWindowsAfterRestart(t *testing.T) {
 	app, repos := f.app, f.app.Repos()
 	openReviewTarget(t, app, br.ID)
 	reviewKey := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1].Key
+	popup := bridge.CaptureWindowKeyPrefix + "1"
+	if err := repos.Windows.Create(model.WindowRecord{Key: popup, Order: 99}); err != nil {
+		t.Fatalf("create %s: %v", popup, err)
+	}
 	added := []string{
-		bridge.CaptureWindowKeyPrefix + "1",
 		openedfiles.WindowKeyPrefix + "1",
 		ade.FilesWindowKeyPrefix + "1",
 		proof.WindowKeyPrefix + "1",
@@ -54,6 +57,9 @@ func TestFirstWindowsAfterRestart(t *testing.T) {
 			t.Fatalf("restarted: %v lacks %s", got, key)
 		}
 	}
+	if slices.Contains(got, popup) {
+		t.Fatalf("restarted: %v still has the popup the shell closes", got)
+	}
 	// The backend registers what it listed, so a kept window with an unsaved file holds its close.
 	windows := hostadapter.NewWindows(hostadapter.WindowsDeps{Host: shellStub{}, Lifecycle: shell.Lifecycle{
 		Windows: app.W.Windows, CloseFlush: app.W.CloseFlush, Quitter: app.W.Quitter,
@@ -70,6 +76,15 @@ func TestFirstWindowsAfterRestart(t *testing.T) {
 			t.Fatalf("close of %s answered %+v, want held", key, answer)
 		}
 		app.W.CloseFlush.Drop(key)
+	}
+	// A window the backend does not know is held all the same while it has unsaved files.
+	for unsaved, action := range map[int]hostcall.CloseAction{1: hostcall.CloseHeld, 0: hostcall.CloseClose} {
+		app.W.CloseFlush.SetUnsaved("unknown", unsaved)
+		var answer any
+		windows.Report(hostcall.WindowState{Event: hostcall.WindowClosing, Key: "unknown"}, func(v any) { answer = v })
+		if answer != (hostcall.CloseAnswer{Action: action}) {
+			t.Fatalf("close of an unknown window with %d unsaved answered %+v, want %v", unsaved, answer, action)
+		}
 	}
 
 	got = listed(false)
