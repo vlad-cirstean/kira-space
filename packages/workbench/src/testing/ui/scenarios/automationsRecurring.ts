@@ -210,7 +210,7 @@ export function registerRecurringScenarios(
     await openPanel(page);
     await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting', { id: entry.ref }));
     await emitPrompts(page, [{ ...entry, target: 'other-window' }]);
-    await expect(page.locator('[data-testid="run-row"][data-state="waiting"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="waiting"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="schedule-confirm"]')).toHaveCount(0);
   });
 
@@ -231,7 +231,7 @@ export function registerRecurringScenarios(
         outcome: overlap.outcome,
       }),
     );
-    await expect(page.locator('[data-testid="run-row"][data-state="skipped"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="skipped"]')).toHaveCount(0);
     await page.locator('[data-testid="toggle-operations-panel"]').click();
     const skipped = page.locator('[data-op-id="run:run-s"]');
     await expect(skipped.locator('[data-testid="op-status-note"]')).toHaveText('Skipped');
@@ -243,7 +243,7 @@ export function registerRecurringScenarios(
 
     await emitWailsEvent(page, IPC.scriptRunsChanged, run('running', { id: 'run-h' }));
     await page
-      .locator('[data-testid="run-row"][data-state="running"]')
+      .locator('[data-testid="run-row"][data-run-state="running"]')
       .getByRole('button')
       .first()
       .click();
@@ -315,7 +315,7 @@ export function registerRecurringScenarios(
       ...CONTRACT_TIMES,
       finishedAt: 3_000,
     });
-    await expect(page.locator('[data-testid="run-row"][data-state="done"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="done"]')).toHaveCount(0);
     await page.locator('[data-testid="toggle-operations-panel"]').click();
     await expect(page.locator(`[data-op-id="run:${done.id}"]`)).toHaveAttribute(
       'data-status',

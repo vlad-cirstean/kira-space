@@ -34,7 +34,7 @@ use kira_core::view::panel_search::FindInPanel;
 use kira_core::view::toasts::ToastHost;
 use kira_core::view::update::{self, UpdateView};
 use kira_core::view::window_boot::WindowBoot;
-use kira_core::windows::Windows as Registry;
+use kira_core::windows::{WindowRole, Windows as Registry};
 use kira_query::hub;
 use kira_wire::Channel;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
@@ -285,7 +285,7 @@ struct Shell {
     hosts: Vec<AnyView>,
     overlays: WindowOverlays,
     window_boot: Option<Entity<WindowBoot>>,
-    frame: Option<Entity<WorkbenchFrameView>>,
+    frame: Option<AnyView>,
     _subscriptions: Vec<Subscription>,
     _commands: Vec<Registration>,
 }
@@ -434,9 +434,34 @@ impl Shell {
         // dialog.
         let mut hosts = slices.window_hosts(&win, window, cx);
         hosts.extend(self.hosts.iter().cloned());
-        let menu = self.overlays.menu.clone();
-        self.frame =
-            Some(cx.new(|cx| WorkbenchFrameView::new(win, slices, menu, hosts, window, cx)));
+        let content = match win.role(cx) {
+            WindowRole::Main => None,
+            _ => slices.window_content(&win, window, cx),
+        };
+        self.frame = Some(match content {
+            Some(content) => cx.new(|_| ContentWindow { content, hosts }).into(),
+            None => {
+                let menu = self.overlays.menu.clone();
+                cx.new(|cx| WorkbenchFrameView::new(win, slices, menu, hosts, window, cx))
+                    .into()
+            }
+        });
+    }
+}
+
+/// A window a slice draws whole, under the window's layers.
+struct ContentWindow {
+    content: AnyView,
+    hosts: Vec<AnyView>,
+}
+
+impl Render for ContentWindow {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .relative()
+            .size_full()
+            .child(self.content.clone())
+            .children(self.hosts.iter().cloned())
     }
 }
 

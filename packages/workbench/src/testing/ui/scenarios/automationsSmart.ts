@@ -248,13 +248,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('[data-testid="run-param-input-topic"]')).toHaveValue('build');
     await expect(dialog.locator('[data-testid="run-param-option-env-dev"]')).toHaveAttribute(
-      'data-state',
-      'on',
+      'aria-pressed',
+      'true',
     );
-    await expect(dialog.locator('[data-testid="run-param-option-areas-api"]')).toHaveAttribute(
-      'data-state',
-      'checked',
-    );
+    await expect(dialog.locator('[data-testid="run-param-option-areas-api"]')).toBeChecked();
     await expect(
       dialog.locator('[data-testid="run-prompt-text"] [data-testid="var-chip"][data-var="env"]'),
     ).toBeVisible();
@@ -312,15 +309,15 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await expect(group).toHaveAttribute('data-slot', 'secondary-tabs');
     const prod = dialog.locator('[data-testid="run-param-option-env-prod"]');
     await prod.click();
-    await expect(prod).toHaveAttribute('data-state', 'on');
+    await expect(prod).toHaveAttribute('aria-pressed', 'true');
     // The solid selection fill (--kira-select) beats the hover fill.
     await expect(prod).toHaveCSS('background-color', 'rgb(54, 54, 60)');
     await prod.click();
-    await expect(prod).toHaveAttribute('data-state', 'on');
+    await expect(prod).toHaveAttribute('aria-pressed', 'true');
     const none = dialog.locator('[data-testid="run-param-option-env-"]');
     await none.click();
-    await expect(none).toHaveAttribute('data-state', 'on');
-    await expect(prod).toHaveAttribute('data-state', 'off');
+    await expect(none).toHaveAttribute('aria-pressed', 'true');
+    await expect(prod).toHaveAttribute('aria-pressed', 'false');
     await expect
       .poll(() => {
         const last = control

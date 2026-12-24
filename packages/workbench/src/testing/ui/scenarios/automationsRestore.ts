@@ -110,8 +110,8 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     await expect(dialog(page)).toBeVisible();
     for (const name of ['plain', 'param', 'smart']) {
       const r = row(page, named(name).runId);
-      await expect(r).toHaveAttribute('data-state', 'ready');
-      await expect(r.locator('[data-slot="checkbox"]')).toHaveAttribute('data-state', 'checked');
+      await expect(r).toHaveAttribute('data-availability', 'ready');
+      await expect(r.locator('[data-slot="checkbox"]')).toBeChecked();
     }
     await expect(row(page, named('plain').runId)).toContainText(named('plain').command);
     await expect(row(page, named('plain').runId)).toContainText(named('plain').cwd);
@@ -120,7 +120,7 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
 
     await page.locator('[data-testid="restore-unavailable-toggle"]').click();
     const blocked = row(page, named('secret').runId);
-    await expect(blocked).toHaveAttribute('data-state', 'unavailable');
+    await expect(blocked).toHaveAttribute('data-availability', 'unavailable');
     await expect(blocked).toContainText('Save the secret values in the script');
     expect(calls(control, IPC.scriptRunsRestore)).toHaveLength(0);
   });

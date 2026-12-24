@@ -895,7 +895,7 @@ impl TerminalView {
                 uri.clone(),
                 "open-link",
                 "copy-link",
-                "external-link",
+                "link-external",
             ),
             Link::File { abs, .. } => (
                 say(common::ACTION_OPEN_LABEL),

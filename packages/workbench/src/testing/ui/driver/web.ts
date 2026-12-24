@@ -2,7 +2,7 @@
  * objects stay unwrapped; each looks up the driver of its page and defaults to Playwright's. */
 
 import type { Locator, Page } from '@playwright/test';
-import type { CallMatcher } from './calls.ts';
+import type { CallAnswer, CallMatcher } from './calls.ts';
 import type { MarkNode } from './host.ts';
 import type { UiLocator, UiPage } from './surface';
 
@@ -55,10 +55,15 @@ export interface UiDriverOps {
   presetStorage(entries: Readonly<Record<string, string>>): void;
   /** The call carrier: answers the app's backend calls from `matcher`. */
   serveCalls(matcher: CallMatcher, fqnToChannel: Readonly<Record<string, string>>): void;
+  /** Answers every bound call whose method name starts with `prefix`, ahead of the matcher. */
+  serveService(prefix: string, answer: ServiceAnswer): void;
   emit(name: string, data: unknown): Promise<void>;
   listenerReady(name: string): Promise<void>;
   report(): Promise<UiReport>;
 }
+
+/** The answer to one method of a served service, named without the prefix. */
+export type ServiceAnswer = (method: string, args: unknown) => Promise<CallAnswer>;
 
 /** What Playwright's pages need no registration for. */
 type WebOps = Pick<

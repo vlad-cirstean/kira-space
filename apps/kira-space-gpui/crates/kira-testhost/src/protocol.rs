@@ -103,6 +103,10 @@ pub(crate) struct Open {
     pub(crate) storage: BTreeMap<String, String>,
     /// Wall time at the start, in ms since the epoch.
     pub(crate) now: Option<i64>,
+    /// An IANA zone name; UTC when absent.
+    pub(crate) timezone: Option<String>,
+    /// A BCP 47 tag; `en-US` when absent.
+    pub(crate) locale: Option<String>,
     #[serde(rename = "windowKey")]
     pub(crate) window_key: Option<String>,
 }
