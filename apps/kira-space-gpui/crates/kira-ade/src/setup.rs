@@ -1,4 +1,4 @@
-//! A branch's worktree setup: the prepare script's state, its log while it runs or failed, and Retry.
+//! A branch's worktree setup: the prepare script's state, its log and Retry.
 
 use std::time::Duration;
 
