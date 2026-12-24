@@ -13,9 +13,8 @@ use kira_ade_state::board::rebase::Act;
 use kira_ade_state::dialog::{
     self as rules, Answers, Kind, NEW_SESSION, Prompts, RepoFacts, Spec, blockers, busy, no_op,
 };
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask_discard;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
@@ -533,7 +532,12 @@ impl PlanView {
             .close_testid("ade-dialog-close")
             .instance(asking.instance)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.close_asking(cx)))
-            .on_discard(move |window, cx| ask_discard(&discard, window, cx))
+            .on_discard(move |window, cx| {
+                let view = discard.clone();
+                ask_discard(window, cx, move |cx| {
+                    view.update(cx, |this, cx| this.close_asking(cx));
+                });
+            })
             .body(body)
             .footer(
                 div()
@@ -936,29 +940,4 @@ fn risk_line(facts: &Facts, spec: &Spec, names: &Names, cx: &App) -> String {
         space::ADE_AGENT_DIALOG_RISK_BODY,
         &[("risk", Arg::Text(parts.join(" · "))), names[0].clone()],
     )
-}
-
-/// The typed message is kept until the user agrees to lose it.
-fn ask_discard(view: &Entity<PlanView>, window: &Window, cx: &mut App) {
-    let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-        return;
-    };
-    let question = Question {
-        title: t(cx, common::DISCARD_TITLE, &[]),
-        message: t(cx, common::DISCARD_BODY, &[]),
-        confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    };
-    let view = view.clone();
-    let answer = move |choice: Choice, cx: &mut App| {
-        if choice == Choice::Confirm {
-            // The confirm dialog is mid-update here.
-            cx.defer(move |cx| view.update(cx, |this, cx| this.close_asking(cx)));
-        }
-    };
-    overlays
-        .confirm
-        .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
 }
