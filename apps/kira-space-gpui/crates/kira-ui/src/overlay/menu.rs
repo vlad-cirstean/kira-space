@@ -9,16 +9,17 @@
 //!
 //! A menu taller than the window scrolls; an open submenu is drawn above the scrolled rows.
 //!
-//! A submenu opens to the right of its row and does not flip at the window edge.
+//! A submenu opens to the right of its row, or to the left when only that side has room.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled, Toggled, Window, anchored, canvas, deferred, div, point, px,
+    Anchor, AnyElement, App, Entity, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled, Toggled, Window, anchored, canvas, deferred, div,
+    point, px,
 };
 
 use crate::icon::icon;
@@ -413,6 +414,7 @@ struct Ctx {
     state: Entity<MenuState>,
     snapshot: MenuState,
     on_close: Option<Callback>,
+    window_width: Pixels,
 }
 
 impl Ctx {
@@ -493,6 +495,7 @@ impl RenderOnce for Menu {
             snapshot: state.read(cx).clone(),
             state,
             on_close: self.on_close,
+            window_width: window.viewport_size().width,
         };
         let key_ctx = ctx.clone();
         let top = self.top;
@@ -614,21 +617,31 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                 let open = ctx.snapshot.open.get(depth) == Some(&at);
                 // Deferred: the scrolling parent would clip it.
                 let sub = open.then(|| {
-                    div()
+                    let parent = ctx.scrolls.level(depth).bounds();
+                    let measured = ctx.scrolls.level(depth + 1).bounds().size.width;
+                    let needed = measured.max(px(MENU_MIN_WIDTH)) + px(SUB_OFFSET);
+                    let flip = parent.right() + needed > ctx.window_width - px(lengths::S_1)
+                        && parent.left() - needed >= px(lengths::S_1);
+                    let slot = div()
                         .absolute()
-                        .left_full()
                         .top(px(-lengths::S_1))
-                        .ml(px(SUB_OFFSET))
-                        .w(px(MENU_MIN_WIDTH))
-                        .child(
-                            deferred(
-                                anchored()
-                                    .snap_to_window_with_margin(px(lengths::S_1))
-                                    .child(submenu(ctx, children, depth + 1, max_height)),
-                            )
+                        .w(px(MENU_MIN_WIDTH));
+                    let mut floating = anchored().snap_to_window_with_margin(px(lengths::S_1));
+                    let slot = if flip {
+                        // Pinned by its right edge, so a surface wider than the slot grows away
+                        // from the parent.
+                        floating = floating
+                            .anchor(Anchor::TopRight)
+                            .offset(point(px(MENU_MIN_WIDTH), px(0.0)));
+                        slot.right_full().mr(px(SUB_OFFSET))
+                    } else {
+                        slot.left_full().ml(px(SUB_OFFSET))
+                    };
+                    slot.child(
+                        deferred(floating.child(submenu(ctx, children, depth + 1, max_height)))
                             .priority(numbers::Z_MENU as usize + depth + 1),
-                        )
-                        .into_any_element()
+                    )
+                    .into_any_element()
                 });
                 rows.push(row_el(
                     ctx,
