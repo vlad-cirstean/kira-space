@@ -297,6 +297,9 @@ impl TabKind for SpaceKind {
                 };
                 (icon, state_label(state.name()))
             }
+            REPO_FILE | LOCAL_FILE if self.hooks.file_dirty(&tab.id, cx) => {
+                ("circle-filled", common::STATE_UNSAVED_CHANGES_STATUS)
+            }
             _ => return None,
         };
         Some(TabBadge {

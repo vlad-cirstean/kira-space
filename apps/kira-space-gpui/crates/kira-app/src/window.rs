@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::unsaved;
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, TitlebarOptions, Window,
@@ -317,6 +318,7 @@ struct Shell {
     boot: Entity<Boot>,
     hosts: Vec<AnyView>,
     overlays: WindowOverlays,
+    _unsaved: Option<Entity<unsaved::Unsaved>>,
     window_boot: Option<Entity<WindowBoot>>,
     frame: Option<AnyView>,
     _subscriptions: Vec<Subscription>,
@@ -372,6 +374,7 @@ impl Shell {
             key,
             boot,
             hosts,
+            _unsaved: None,
             overlays,
             window_boot: None,
             frame: None,
@@ -471,8 +474,17 @@ impl Shell {
         self._commands = commands;
         self._subscriptions
             .extend(menu_events(&win, window.window_handle(), cx));
+        if win.role(cx) == WindowRole::OpenedFiles {
+            self._subscriptions.push(kira_core::opened::follow_arrivals(
+                &win.stores.tabs,
+                &win.key,
+                cx,
+            ));
+        }
         // Layers of one priority paint in tree order: confirm, menu and toasts go over a slice's
         // dialog.
+        let unsaved = unsaved::Unsaved::watch(&win, self.overlays.confirm.clone(), window, cx);
+        self._unsaved = Some(unsaved);
         let mut hosts = slices.window_hosts(&win, window, cx);
         hosts.extend(self.hosts.iter().cloned());
         let content = match win.role(cx) {

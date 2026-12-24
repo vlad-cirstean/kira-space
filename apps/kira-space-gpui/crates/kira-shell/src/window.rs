@@ -15,9 +15,10 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::windows::WindowRole;
 use kira_core::work::keep_awake::KeepAwake;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
@@ -51,6 +52,7 @@ pub(crate) struct TitleBar {
     pressed: bool,
     title_scroll: ScrollHandle,
     hosts: Entity<HostIndicator>,
+    win: SliceWindow,
     _subscriptions: Vec<Subscription>,
     _commands: [Registration; 3],
 }
@@ -91,6 +93,7 @@ impl TitleBar {
             },
         ];
         let mut bar = Self {
+            win: win.clone(),
             key: win.key.clone(),
             mode,
             layout,
@@ -276,6 +279,22 @@ impl Render for TitleBar {
                 .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))),
         )
         .scroll(&self.title_scroll);
+        if self.win.role(cx) == WindowRole::OpenedFiles {
+            return mark(
+                "titlebar",
+                div()
+                    .flex()
+                    .items_center()
+                    .size_full()
+                    .pl(px(lengths::TITLEBAR_INSET_LEFT))
+                    .bg(colours::BG_CHROME.hsla())
+                    .child(mark(
+                        "opened-files-title",
+                        div().child(text(t(cx, space::OPENED_FILES_WINDOW_TITLE, &[]))),
+                    )),
+            )
+            .into_any_element();
+        }
         // The switcher sits on the bar's own centre, whatever stands left and right of it.
         let switcher = div()
             .absolute()
@@ -324,5 +343,6 @@ impl Render for TitleBar {
                 .child(switcher)
                 .child(div().ml_auto().child(self.actions(cx))),
         )
+        .into_any_element()
     }
 }
