@@ -169,7 +169,8 @@ impl GridView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let state = self.source.row_state(row);
-        let mut x = GUTTER + start - self.left;
+        // Measured from the gutter's edge: the cells are clipped there.
+        let mut x = start - self.left;
         let mut cells = Vec::with_capacity(shown.len());
         for column in shown.clone() {
             cells.push(self.cell(Pos { row, column }, x, state, cx));
@@ -181,7 +182,6 @@ impl GridView {
             RowState::Deleted => Some(colours::ERROR),
             RowState::Insert => Some(colours::OK),
         };
-        // Drawn last: it covers cells scrolled under it.
         let gutter = div()
             .id("gutter")
             // A press here must not reach the cell scrolled beneath.
@@ -259,7 +259,15 @@ impl GridView {
             RowState::Insert => line.bg(tint(colours::OK, TINT)).italic(),
             RowState::Clean | RowState::Edited => line,
         };
-        let line = line.children(cells).child(mark(self.marks.gutter, gutter));
+        let cells = div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left(px(GUTTER as f32))
+            .right_0()
+            .overflow_hidden()
+            .children(cells);
+        let line = line.child(cells).child(mark(self.marks.gutter, gutter));
         let test = if state == RowState::Insert {
             "grid-row-insert"
         } else {
