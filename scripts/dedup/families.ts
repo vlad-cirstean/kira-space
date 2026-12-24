@@ -278,6 +278,15 @@ export const FAMILIES: readonly Family[] = [
     rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
   },
   {
+    id: 'markdown-view',
+    // Documents draw through `kira-markdown`, which lets nothing in them load or leave.
+    rs: {
+      body: /\bTextView::(?:markdown|html|new)\(|\btext::(?:markdown|html)\(/,
+      notIn: /^apps\/kira-space-gpui\/crates\/kira-markdown\//,
+    },
+    lib: { rs: /\bkira_markdown::/ },
+  },
+  {
     id: 'natural-sort',
     go: { name: n('naturalcompare|collat') },
     ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },

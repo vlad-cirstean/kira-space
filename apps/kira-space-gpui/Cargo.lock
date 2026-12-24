@@ -4186,8 +4186,10 @@ dependencies = [
  "gpui",
  "gpui-component",
  "kira-core",
+ "kira-editor",
  "kira-i18n",
  "kira-ui",
+ "markdown",
  "merman",
  "roxmltree",
  "serde_json",
@@ -4668,19 +4670,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
-]
-
-[[package]]
-name = "mermaid"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "gpui",
- "gpui-component",
- "harness",
- "merman",
- "roxmltree",
- "serde_json",
 ]
 
 [[package]]

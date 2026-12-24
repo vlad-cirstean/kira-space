@@ -9,8 +9,10 @@ anyhow.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true
 kira-core.workspace = true
+kira-editor.workspace = true
 kira-i18n.workspace = true
 kira-ui.workspace = true
+markdown.workspace = true
 merman = { workspace = true, features = ["parity-svg"] }
 roxmltree.workspace = true
 serde_json.workspace = true
