@@ -66,6 +66,9 @@ interface KiraWorkerFixtures {
 
 const WINDOW = { width: 1440, height: 960 };
 
+// Their budgets measure the page: an observer on every node added would be counted in them.
+const MEASURING = new Set(['ui-timing', 'ui-heap']);
+
 const fileSlug = (testInfo: TestInfo): string =>
   testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
 
@@ -143,7 +146,7 @@ export function createUiFixtures<
         });
         page.on('pageerror', (error) => errors.push(error.message));
         if (!options?.viewport) await page.setViewportSize(WINDOW);
-        await page.addInitScript(mirrorGridState);
+        if (!MEASURING.has(testInfo.project.name)) await page.addInitScript(mirrorGridState);
 
         // Must land before the first navigation — same rule as installMocks below.
         if (options?.clockTime !== undefined) {
