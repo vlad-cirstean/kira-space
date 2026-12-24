@@ -1,0 +1,58 @@
+# Session 3: wire session (P963, then part of P969)
+
+Three sessions share branch `chapter/v0.4.6`:
+
+| Name | Session | Does | Writes only | Takes orders from |
+|---|---|---|---|---|
+| main | coordinator | P962 streams O, A, B, G; all orders | `P962-sessions.md`, this file, `requests-P962.md`, `SPEC.md` | owner |
+| helper (session 2) | P962 helper | P962 streams D, C, F, E | `P962-sessions-helper.md`, `requests-P962-helper.md` | `## Orders` in `P962-sessions.md` |
+| wire (session 3) | this file | P963, then P969 Rust checks | `P963-wire-status.md`, `requests-P963-wire.md` | `## Orders` in this file |
+
+Message isolation: helper never reads or answers session 3 files. Wire never reads or answers helper files or
+`## Orders` in `P962-sessions.md`. Every cross-session need goes through main.
+
+## Scope
+
+1. P963 (`SPEC.md` row). Own Opus planner writes `plans/P963.md` first, then writers, review, fixes.
+2. P969, only what runs without the old UI's removal: Rust checks and the macOS build job (`P969-ci-checks.md`).
+   Row stays Open. No PR, so CI itself stays unverified: run the same commands locally and say so.
+
+## Ownership
+
+- Wire owns: `apps/kira-space/**` (Go backend, `genwire`), `apps/kira-space-gpui/crates/kira-wire`, `.github/workflows`
+  for P969. Main and helper do not edit these from now.
+- Any other file (GPUI crates, specs, `tests/support`, `scripts/`, manifests, `primitives.md`): file a request in
+  `requests-P963-wire.md`. Exception: a manifest line or `scripts/` file only your phase needs, named in your status.
+- A change that breaks a porting stream's build (type made optional, field renamed): do not push it. File it, keep it
+  on a local branch, wait for `## Orders`.
+
+## Git
+
+- Work and push on `chapter/v0.4.6` only. Never `claude/*`. No PR, merge or tag.
+- Push per landed group: fetch, `git merge --no-edit origin/chapter/v0.4.6`, check, push. Never force, rebase pushed
+  commits or cherry-pick.
+- Every 10 minutes: fetch, read `## Orders` below from `origin/chapter/v0.4.6`, write status, push if it changed
+  (`send_later`, 10 minutes). Silent to the user when nothing is new.
+- `bun run check:phase <start>` green before reporting P963 complete.
+
+## Start prompt
+
+```text
+You are session 3, the "wire session", for kira-space chapter v0.4.6. Two other sessions work on the same branch:
+"main" (coordinator) and "helper" (session 2, porting screens). You are neither of them.
+
+Branch: work and push on chapter/v0.4.6 only. You have my permission to push there; do not use a claude/* branch.
+Start: git fetch origin chapter/v0.4.6 && git switch chapter/v0.4.6
+Read CLAUDE.md, docs/WORKING_AGREEMENT.md, then docs/v0.4.6/plans/P963-wire-session.md and follow it.
+
+Do not act on files or orders meant for the helper (P962-sessions.md "## Orders", *-helper.md). Your orders are only
+in "## Orders" of P963-wire-session.md. Write only P963-wire-status.md and requests-P963-wire.md.
+
+Do P963 (Opus plan first), then the P969 Rust checks. Up to 4 workers; you orchestrate and write no code yourself.
+Set up the machine with bun install, the Linux setup of apps/kira-space-gpui/README.md and
+scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
+```
+
+## Orders
+
+- (main) none yet.
