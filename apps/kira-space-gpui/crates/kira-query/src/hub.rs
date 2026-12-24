@@ -128,6 +128,19 @@ pub fn resync(cx: &mut App) {
     hub.update(cx, |_, cx| read_again(cx));
 }
 
+/// Gives the subscribers of `channel` an event made in the app, for the active window.
+pub fn push_local(channel: Channel<()>, cx: &mut App) {
+    let hub = cx.global::<HubHandle>().0.clone();
+    hub.update(cx, |_, cx| {
+        cx.emit(Event {
+            channel: channel.name().to_owned(),
+            window: None,
+            focused: true,
+            payload: kira_wire::Json::Null,
+        });
+    });
+}
+
 fn closed() -> BackendGone {
     BackendGone {
         reason: "the event stream closed".into(),

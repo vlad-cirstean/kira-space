@@ -1436,14 +1436,23 @@
       }
     },
     "menu": {
+      "about": {
+        "label": "About {appName}"
+      },
       "checkForUpdates": {
         "label": "Check for Updates…"
       },
       "closeTab": {
         "label": "Close Tab"
       },
+      "closeWindow": {
+        "label": "Close Window"
+      },
       "commandPalette": {
         "label": "Command Palette…"
+      },
+      "cut": {
+        "label": "Cut"
       },
       "edit": {
         "label": "Edit"
@@ -1457,6 +1466,12 @@
       "format": {
         "label": "Format"
       },
+      "hide": {
+        "label": "Hide {appName}"
+      },
+      "hideOthers": {
+        "label": "Hide Others"
+      },
       "import": {
         "label": "Import…"
       },
@@ -1465,6 +1480,9 @@
       },
       "importPostman": {
         "label": "Import from Postman…"
+      },
+      "minimize": {
+        "label": "Minimize"
       },
       "new": {
         "label": "New"
@@ -1490,6 +1508,9 @@
       "quit": {
         "label": "Quit {appName}"
       },
+      "redo": {
+        "label": "Redo"
+      },
       "refresh": {
         "label": "Refresh"
       },
@@ -1499,8 +1520,17 @@
       "runStatement": {
         "label": "Run Statement"
       },
+      "selectAll": {
+        "label": "Select All"
+      },
+      "services": {
+        "label": "Services"
+      },
       "settings": {
         "label": "Settings…"
+      },
+      "showAll": {
+        "label": "Show All"
       },
       "stopAll": {
         "label": "Stop All"
@@ -1511,11 +1541,17 @@
       "toggleProjectPanel": {
         "label": "Toggle Project Panel"
       },
+      "undo": {
+        "label": "Undo"
+      },
       "view": {
         "label": "View"
       },
       "window": {
         "label": "Window"
+      },
+      "zoom": {
+        "label": "Zoom"
       }
     },
     "notify": {

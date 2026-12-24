@@ -5,6 +5,18 @@
       "old": "62007529b48b588123f2e421e9c3b48b0a32c7e6",
       "new": "2456da4bfe5066a17fad98ed5fd3ef9622ac8be4",
       "reason": "add the mocks the Main tab branch list calls and complete masked setup fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-links.spec.ts",
+      "old": "f26c749d2391e0a931dd9906bb7e220a3b9b9898",
+      "new": "bd5772aba13c67474cf221c50dda94c9df421883",
+      "reason": "add the operation record and artifact fields the backend always sends"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-links.spec.ts",
+      "old": "bd5772aba13c67474cf221c50dda94c9df421883",
+      "new": "77b489344809d5983b032866449f253846577007",
+      "reason": "type the artifact fields the mock now carries"
     }
   ]
 }

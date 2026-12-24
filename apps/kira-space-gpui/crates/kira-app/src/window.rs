@@ -690,14 +690,27 @@ impl Render for ContentWindow {
     }
 }
 
-/// The chords the shell itself serves: the palette, the two panels and the tab commands.
+/// The chords the shell itself serves: the palette, the two panels, the tab commands, the update
+/// check and closing the window.
 fn shell_commands(
     win: &SliceWindow,
     slices: &Slices,
     overlays: &WindowOverlays,
     window: &Window,
     cx: &App,
-) -> [Registration; 6] {
+) -> [Registration; 8] {
+    let check_updates = {
+        let dialog = overlays.update.clone();
+        move |_: &mut Window, cx: &mut App| {
+            dialog.update(cx, |dialog, cx| dialog.check_for_updates(cx));
+        }
+    };
+    let close_window = {
+        let key = win.key.clone();
+        move |_: &mut Window, cx: &mut App| {
+            request_close(&key, cx);
+        }
+    };
     let palette = {
         let (win, slices, palette) = (win.clone(), slices.clone(), overlays.palette.clone());
         move |_: &mut Window, cx: &mut App| {
@@ -731,6 +744,8 @@ fn shell_commands(
         next,
         previous,
         close,
+        Commands::register(window, ShortcutId::AppCheckForUpdates, check_updates, cx),
+        Commands::register(window, ShortcutId::WindowClose, close_window, cx),
         Commands::register(window, ShortcutId::ViewCommandPalette, palette, cx),
         Commands::register(
             window,
@@ -777,20 +792,8 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
             });
         })
     };
-    let check_updates = {
-        let key = win.key.clone();
-        hub::subscribe(MENU_CHECK_FOR_UPDATES, cx, move |push, cx| {
-            if push.reaches(&key, handle, cx)
-                && let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx)
-            {
-                overlays
-                    .update
-                    .update(cx, |dialog, cx| dialog.check_for_updates(cx));
-            }
-        })
-    };
     [
-        check_updates,
+        run(MENU_CHECK_FOR_UPDATES, ShortcutId::AppCheckForUpdates, cx),
         find,
         run(MENU_COMMAND_PALETTE, ShortcutId::ViewCommandPalette, cx),
         run(MENU_TAB_NEXT, ShortcutId::TabNext, cx),
@@ -852,7 +855,7 @@ impl Render for Shell {
 type Retry = Box<dyn Fn(&mut App)>;
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     use gpui::TestAppContext;
@@ -870,9 +873,9 @@ mod tests {
         assert_eq!(decide(&CloseAction("later".into())), Closing::Hold);
     }
 
-    const KEY: &str = "main";
+    pub(crate) const KEY: &str = "main";
 
-    fn start(cx: &mut TestAppContext) -> Arc<Fake> {
+    pub(crate) fn start(cx: &mut TestAppContext) -> Arc<Fake> {
         let fake = Fake::new();
         cx.update(|cx| {
             gpui_component::init(cx);
@@ -883,7 +886,7 @@ mod tests {
         fake
     }
 
-    fn open_main(cx: &mut TestAppContext) {
+    pub(crate) fn open_main(cx: &mut TestAppContext) {
         let args = WindowOpenArgs {
             kind: WindowKind::NORMAL,
             record: WindowRecord {

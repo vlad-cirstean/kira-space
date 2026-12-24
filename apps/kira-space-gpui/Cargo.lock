@@ -4019,6 +4019,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "raw-window-handle",
+ "serde_json",
 ]
 
 [[package]]
@@ -4265,6 +4266,7 @@ name = "kira-review-window"
 version = "0.0.0"
 dependencies = [
  "gpui",
+ "gpui-component",
  "kira-core",
  "kira-git-state",
  "kira-i18n",
@@ -4323,6 +4325,7 @@ dependencies = [
  "alacritty_terminal",
  "async-channel",
  "gpui",
+ "gpui-component",
  "kira-core",
  "kira-i18n",
  "kira-query",

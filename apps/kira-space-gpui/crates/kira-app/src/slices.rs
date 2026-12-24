@@ -1,7 +1,7 @@
 //! The slices of the app, one line each.
 //! A slice adds its tab kinds, commands, boot steps and views.
 
-mod app_state;
+pub(crate) mod app_state;
 
 use std::rc::Rc;
 

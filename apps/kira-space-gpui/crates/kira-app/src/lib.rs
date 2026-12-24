@@ -4,6 +4,7 @@
 mod geometry;
 #[cfg(target_os = "macos")]
 mod macos;
+mod menu;
 mod restart;
 mod slices;
 mod unsaved;
@@ -18,6 +19,9 @@ mod platform {
     use gpui::{App, Bounds, Pixels, Point, Window};
 
     use crate::geometry::Screen;
+
+    /// Linux draws no native menu, so nothing asks for this.
+    pub(crate) fn about(_: &mut App) {}
 
     /// GPUI has no hide for one window.
     pub(crate) fn hide(window: &mut Window, _: &mut App) {
@@ -77,6 +81,7 @@ pub fn start(backend: Arc<dyn Backend>, cx: &mut App) {
     let slices = Slices::new(slices::all());
     let boot = cx.new(|cx| Boot::new(slices.boot_steps(), cx));
     window::install(backend, boot, slices, cx);
+    menu::install(cx);
 }
 
 /// A clicked note's task reaches the board, and the board's selection the shell's focus report.

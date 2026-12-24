@@ -27,6 +27,13 @@ use kira_wire::bridge::{self, WorkHostArgs};
 /// How long the first settings answer may take before boot fails.
 const SETTINGS_WAIT: Duration = Duration::from_secs(15);
 
+/// Asks the backend to stop the agents of every host; it asks the user first.
+pub(crate) fn stop_all(cx: &mut App) {
+    let args = WorkHostArgs::default();
+    let call = client::call(bridge::WORK_SERVICE_ASK_STOP_ALL, (args,), cx);
+    log::fire(call, "work", "cannot ask to stop all", cx);
+}
+
 pub(crate) struct AppState;
 
 impl Slice for AppState {
@@ -39,11 +46,7 @@ impl Slice for AppState {
         vec![PaletteCommand {
             id: "work.stopAll".into(),
             label: t(cx, common::ACTION_STOP_ALL_LABEL, &[]).into(),
-            run: Rc::new(|cx| {
-                let args = WorkHostArgs::default();
-                let call = client::call(bridge::WORK_SERVICE_ASK_STOP_ALL, (args,), cx);
-                log::fire(call, "work", "cannot ask to stop all", cx);
-            }),
+            run: Rc::new(stop_all),
             moves_focus: false,
         }]
     }

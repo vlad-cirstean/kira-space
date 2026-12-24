@@ -38,7 +38,7 @@ use kira_wire::bridge::{
     COLLECTIONS_SERVICE_LIST, CollectionSummary, CollectionsMoveItemsArgs, CollectionsTree,
     ImportResult,
 };
-use kira_wire::channels::MENU_IMPORT_POSTMAN;
+use kira_wire::channels::{MENU_IMPORT_POSTMAN, MENU_NEW_REQUEST};
 use kira_wire::model::CollectionItem;
 
 use crate::environments::ConfigProblems;
@@ -139,6 +139,13 @@ impl CollectionsPanel {
             this.stale = true;
             this.tree_changed(cx);
             cx.notify();
+        }));
+        let (key, shown, tabs) = (win.key.clone(), mode.clone(), win.stores.tabs.clone());
+        subscriptions.push(hub::subscribe(MENU_NEW_REQUEST, cx, move |push, cx| {
+            if push.reaches(&key, handle, cx) {
+                shown.update(cx, |mode, cx| mode.set_mode("api", cx));
+                tabs::open(&tabs, tabs::HTTP, kira_wire::Json::Null, cx);
+            }
         }));
         let (weak, key) = (cx.weak_entity(), win.key.clone());
         subscriptions.push(hub::subscribe(MENU_IMPORT_POSTMAN, cx, move |push, cx| {

@@ -69,6 +69,8 @@ pub struct BoxLook {
     pub invalid: bool,
     pub disabled: bool,
     pub readonly: bool,
+    /// A multi-line box takes the height its column leaves.
+    pub fill: bool,
 }
 
 /// The box a borderless gpui-component editor sits in.
@@ -106,7 +108,12 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
         return el.min_h(px(lengths::CONTROL_H_LG)).py(px(lengths::S_1));
     }
     if multiline {
-        return el.min_h(px(64.0)).py(px(lengths::S_3));
+        let el = el.min_h(px(64.0)).py(px(lengths::S_3));
+        return if look.fill {
+            el.flex_1().items_stretch()
+        } else {
+            el
+        };
     }
     match look.size {
         InputSize::Kira => el.control_height(),
@@ -360,12 +367,20 @@ pub fn form_textarea(
 impl FormTextarea {
     look_methods!();
 
+    /// The box takes the height its column leaves.
+    #[must_use]
+    pub fn fill(mut self) -> Self {
+        self.look.fill = true;
+        self
+    }
+
     prefix_method!();
 }
 
 impl RenderOnce for FormTextarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let prefixed_field = self.prefix.is_some();
+        let fill = self.look.fill;
         let field = render_box!(
             self,
             window,
@@ -377,6 +392,7 @@ impl RenderOnce for FormTextarea {
                     .appearance(false)
                     .disabled(self.look.disabled)
                     .readonly(self.look.readonly)
+                    .when(fill, |el| el.h_full())
             )
         );
         field_box(prefixed_field, field)
