@@ -182,6 +182,14 @@ pub(crate) fn rescan<H: FindHost>(view: &mut H, cx: &mut Context<H>) {
     // One chunk a tick, so a frame draws between chunks.
     let pause = Duration::from_millis(1);
     let task = Interval::new(pause, cx, move |view: &mut H, cx| {
+        // The rows are gone: the scan would never finish.
+        if view.find_page().is_none() {
+            let find = view.find_mut();
+            find.task = None;
+            find.scan = None;
+            cx.notify();
+            return;
+        }
         scan_step(view, &scan);
         if scan.borrow().done {
             view.find_mut().task = None;

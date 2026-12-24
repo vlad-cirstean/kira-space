@@ -18,7 +18,7 @@ use kira_ui::{icon, mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
-use super::{DataView, PAGE_SIZES};
+use super::{DataView, PAGE_SIZES, shown_sort};
 use crate::find;
 use crate::grid::suggest::{Field, Suggest};
 use crate::view::{counted, say, say_with};
@@ -175,10 +175,12 @@ impl DataView {
         let Some(name) = self.column_name(column) else {
             return;
         };
-        let mut terms = self
-            .sort
-            .as_ref()
-            .map_or_else(Vec::new, |s| s.terms.clone());
+        // A typed ORDER BY counts as far as it names columns.
+        let shown = match &self.rows {
+            Some(rows) => shown_sort(self.sort.as_ref(), rows.page()),
+            None => self.sort.clone(),
+        };
+        let mut terms = shown.map_or_else(Vec::new, |s| s.terms);
         let next = match terms.iter().find(|t| t.column == name) {
             None => Some("asc"),
             Some(t) if t.direction == "asc" => Some("desc"),
@@ -339,19 +341,27 @@ impl DataView {
             .items_center()
             .gap_1()
             .child(
-                button("pager-first", "chevron-left-double", "First page".into())
-                    .disabled(!has_page || page == 0)
-                    .on_press(press(|view, window, cx| {
-                        view.go(Some(Move::to(0, view.page_size)), window, cx);
-                    })),
+                button(
+                    "pager-first",
+                    "chevron-left-double",
+                    say(studio::PAGER_FIRST_PAGE_LABEL, cx),
+                )
+                .disabled(!has_page || page == 0)
+                .on_press(press(|view, window, cx| {
+                    view.go(Some(Move::to(0, view.page_size)), window, cx);
+                })),
             )
             .child(
-                button("pager-prev", "chevron-left", "Previous page".into())
-                    .disabled(!has_page || page == 0)
-                    .on_press(press(|view, window, cx| {
-                        let to = view.state.previous(view.page_index, view.page_size);
-                        view.go(to, window, cx);
-                    })),
+                button(
+                    "pager-prev",
+                    "chevron-left",
+                    say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
+                )
+                .disabled(!has_page || page == 0)
+                .on_press(press(|view, window, cx| {
+                    let to = view.state.previous(view.page_index, view.page_size);
+                    view.go(to, window, cx);
+                })),
             )
             .child(
                 mark(
@@ -362,20 +372,28 @@ impl DataView {
             )
             .child(text(self.of_total(cx)))
             .child(
-                button("pager-next", "chevron-right", "Next page".into())
-                    .disabled(!self.state.has_more)
-                    .on_press(press(|view, window, cx| {
-                        let to = view.state.next(view.page_index, view.page_size);
-                        view.go(to, window, cx);
-                    })),
+                button(
+                    "pager-next",
+                    "chevron-right",
+                    say(common::ACTION_NEXT_PAGE_LABEL, cx),
+                )
+                .disabled(!self.state.has_more)
+                .on_press(press(|view, window, cx| {
+                    let to = view.state.next(view.page_index, view.page_size);
+                    view.go(to, window, cx);
+                })),
             )
             .child(
-                button("pager-last", "chevron-right-double", "Last page".into())
-                    .disabled(last.is_none())
-                    .on_press(press(|view, window, cx| {
-                        let to = view.state.last(view.page_size);
-                        view.go(to, window, cx);
-                    })),
+                button(
+                    "pager-last",
+                    "chevron-right-double",
+                    say(studio::PAGER_LAST_PAGE_LABEL, cx),
+                )
+                .disabled(last.is_none())
+                .on_press(press(|view, window, cx| {
+                    let to = view.state.last(view.page_size);
+                    view.go(to, window, cx);
+                })),
             );
         let mut bar = div()
             .flex()
@@ -449,7 +467,6 @@ impl DataView {
             );
         }
         let writable = self.writable(cx);
-        let edits = self.can_edit(cx);
         let marked = self.selected_rows(cx);
         bar = bar
             .child(
@@ -458,7 +475,7 @@ impl DataView {
                     "add",
                     say(studio::GRID_ADD_ROW_LABEL, cx),
                 )
-                .disabled(!(writable && has_page && edits))
+                .disabled(!(writable && has_page) || self.edit.committing)
                 .on_press(press(|view, _, cx| view.add_row(cx))),
             )
             .child(

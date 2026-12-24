@@ -263,6 +263,10 @@ impl DataView {
             .iter()
             .filter_map(|edge| Some((edge.name.clone(), self.edge_target(row, edge, cx)?)))
             .collect();
+        // Every edge's columns are NULL here: there is nothing to offer.
+        if targets.is_empty() {
+            return;
+        }
         if let [(_, target)] = targets.as_slice() {
             self.open_preview(at, target.clone(), cx);
             return;
