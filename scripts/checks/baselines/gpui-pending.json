@@ -1,5 +1,5 @@
 {
-  "base": "84dbd917f99f01bbef3f2c4e5e7f0ec115b77eda",
+  "base": "e52b7471188807e02a858ba83314fb2ed3e1eb3d",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -212,8 +212,6 @@
     "repo-config-form.spec.ts › contract: bad YAML disables the form and names the line": 1,
     "repo-config-form.spec.ts › contract: typing a prepare script replaces the run reference": 1,
     "repo-config-form.spec.ts › contract: typing a row script keeps the other row run reference": 1,
-    "repo-floating-geometry.spec.ts › a dropdown menu flips above the click point with no room below": 1,
-    "repo-floating-geometry.spec.ts › the base selector popover shifts back on-screen near the right edge": 1,
     "repo-script-picker.spec.ts › contract: Save sends the edited text and the loaded hash": 1,
     "repo-script-picker.spec.ts › contract: an environment row picks a script": 1,
     "repo-script-picker.spec.ts › contract: params, then back to a command": 1,
