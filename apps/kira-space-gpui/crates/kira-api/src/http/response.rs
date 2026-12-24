@@ -21,6 +21,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
 
+use super::find::Find;
 use super::history::History;
 use super::pane::segmented;
 use super::raw::Raw;
@@ -32,6 +33,7 @@ pub(super) struct ResponseArea {
     filter: Entity<InputState>,
     pub(super) history: History,
     pub(super) raw: Raw,
+    pub(super) find: Find,
     /// What the body editor last took: send number, view and viewed entry.
     shown: Option<(u64, ResponseView, Option<String>)>,
     sends: u64,
@@ -63,6 +65,7 @@ impl ResponseArea {
         Self {
             history: History::new(window, cx),
             raw: Raw::new(window, cx),
+            find: Find::new(window, cx),
             body,
             filter,
             shown: None,
@@ -72,8 +75,14 @@ impl ResponseArea {
     }
 }
 
+impl ResponseArea {
+    pub(super) fn body_editor(&self) -> Entity<Editor> {
+        self.body.clone()
+    }
+}
+
 /// JSON, else XML when it is bracketed: tagless text parses as XML too.
-fn pretty(body: &str) -> Option<(EditorLanguage, String)> {
+pub(super) fn pretty(body: &str) -> Option<(EditorLanguage, String)> {
     if let Ok(text) = beautify::json(body, Mode::Indented) {
         return Some((EditorLanguage::Json, text));
     }
@@ -229,44 +238,8 @@ impl HttpView {
             Some(response) => bar = bar.children(self.status_row(response, cx)),
             None => bar = bar.child(div().flex_1()),
         }
-        bar = bar.child(panes);
-        let mut column = div().flex().flex_col().size_full().min_h_0();
-        if let Some(error) = self.run.error.clone() {
-            column = column.child(mark(
-                "http-send-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
-        }
-        column = column.child(bar);
-        column = column.children(self.history_notes(cx));
-        if let Some(response) = &response {
-            if response.body_truncated {
-                let size = format::bytes(response.body_bytes as f64);
-                let note = t(
-                    cx,
-                    studio::HTTP_RESPONSE_TRUNCATED_DESCRIPTION,
-                    &[("size", size.into())],
-                );
-                column = column.child(mark(
-                    "http-body-truncated",
-                    div().child(alert(AlertVariant::Warn).child(text(note))),
-                ));
-            }
-            if !response.redirects.is_empty() {
-                let args = [
-                    ("count", Arg::from(response.redirects.len() as i64)),
-                    ("url", Arg::from(response.final_url.as_str())),
-                ];
-                let caption = t(cx, studio::HTTP_RESPONSE_REDIRECTS_STATUS, &args);
-                column = column.child(mark(
-                    "http-redirects",
-                    div()
-                        .px(px(lengths::S_3))
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(caption)),
-                ));
-            }
-        }
+        bar = bar.children(self.find_toggle(cx)).child(panes);
+        let bar = mark("response-status-row", bar);
         let empty = || {
             empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[]))
                 .icon("arrow-right")
@@ -302,6 +275,44 @@ impl HttpView {
             )
             .into_any_element(),
         };
+        let mut column = div().flex().flex_col().size_full().min_h_0();
+        if let Some(error) = self.run.error.clone() {
+            column = column.child(mark(
+                "http-send-error",
+                div().child(alert(AlertVariant::Error).child(text(error))),
+            ));
+        }
+        column = column.child(bar);
+        column = column.children(self.find_bar(cx));
+        column = column.children(self.history_notes(cx));
+        if let Some(response) = &response {
+            if response.body_truncated {
+                let size = format::bytes(response.body_bytes as f64);
+                let note = t(
+                    cx,
+                    studio::HTTP_RESPONSE_TRUNCATED_DESCRIPTION,
+                    &[("size", size.into())],
+                );
+                column = column.child(mark(
+                    "http-body-truncated",
+                    div().child(alert(AlertVariant::Warn).child(text(note))),
+                ));
+            }
+            if !response.redirects.is_empty() {
+                let args = [
+                    ("count", Arg::from(response.redirects.len() as i64)),
+                    ("url", Arg::from(response.final_url.as_str())),
+                ];
+                let caption = t(cx, studio::HTTP_RESPONSE_REDIRECTS_STATUS, &args);
+                column = column.child(mark(
+                    "http-redirects",
+                    div()
+                        .px(px(lengths::S_3))
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(caption)),
+                ));
+            }
+        }
         column = column.child(div().flex_1().min_h_0().child(content));
         mark("http-response-pane", column).into_any_element()
     }

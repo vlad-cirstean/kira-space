@@ -6,6 +6,7 @@ mod http;
 mod menu;
 mod ops;
 mod panel;
+mod raw_text;
 mod report;
 mod row;
 mod start;

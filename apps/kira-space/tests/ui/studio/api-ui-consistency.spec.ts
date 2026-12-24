@@ -149,9 +149,7 @@ test('a freshly opened request tab shows the response pane switcher before any s
 
   await page.click('[data-testid="http-response-pane-headers"]');
   const headers = page.locator('[data-testid="http-response-headers"]');
-  await expect(headers.locator('[data-slot="empty-state"]')).toHaveText(
-    'Send a request to see the response',
-  );
+  await expect(headers).toHaveText('Send a request to see the response');
 });
 
 test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunch }) => {
@@ -161,8 +159,8 @@ test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunc
 
   await page.click('[data-testid="http-body-mode-json"]');
   await expect(page.locator('[data-testid="http-body-mode-json"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toHaveText('Body (JSON)');
 });
@@ -833,13 +831,13 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
 
   const trigger = page.locator('[data-testid="http-method-select"]');
   await trigger.click();
-  await expect(page.locator('[data-testid="method-menu"]')).toBeVisible();
+  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await expect(
     page.locator(`[data-testid="method-menu-item-GET"] ${codicon('check')}`),
   ).toHaveCount(1);
 
   await page.click('[data-testid="method-menu-item-PATCH"]');
-  await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
   await expect(trigger).toHaveAttribute('data-value', 'PATCH');
 
   const patchColor = await uiStyle(trigger, 'color');

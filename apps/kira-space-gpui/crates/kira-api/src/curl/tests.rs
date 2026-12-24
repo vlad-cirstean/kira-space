@@ -34,6 +34,8 @@ fn kind_name(kind: WarningKind) -> &'static str {
         WarningKind::ImpliedContentType => "implied-content-type",
         WarningKind::CredentialInCommand => "credential-in-command",
         WarningKind::NoUrl => "no-url",
+        WarningKind::ContentLengthDropped => "content-length-dropped",
+        WarningKind::ChunkedTransferEncoding => "chunked-transfer-encoding",
     }
 }
 

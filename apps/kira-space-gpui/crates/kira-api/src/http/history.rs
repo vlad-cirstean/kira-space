@@ -15,14 +15,14 @@ use kira_core::view::relative::RelativeTime;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_studio::api::request::ResponsePane;
 use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
-use kira_ui::forms::search_field;
+use kira_ui::forms::{form_checkbox, search_field};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
@@ -45,6 +45,8 @@ pub(super) struct History {
     /// The request and send the list was read for.
     read: Option<(String, u64)>,
     filter: Entity<InputState>,
+    /// The entries ticked for a compare, at most two.
+    selected: Vec<String>,
     error: Option<String>,
     _subscription: Subscription,
 }
@@ -68,6 +70,7 @@ impl History {
             viewing: None,
             read: None,
             filter,
+            selected: Vec::new(),
             error: None,
             _subscription: subscription,
         }
@@ -110,6 +113,11 @@ impl HttpView {
                                 (e, cx.new(|cx| RelativeTime::new(at, cx)))
                             })
                             .collect();
+                        let history = &mut view.response.history;
+                        let entries = &history.entries;
+                        history
+                            .selected
+                            .retain(|id| entries.iter().any(|(e, _)| e.id == *id));
                     }
                     Err(error) => view.response.history.error = Some(error_text(&error)),
                 }
@@ -150,24 +158,36 @@ impl HttpView {
         cx.notify();
     }
 
+    /// After a delete: reads the list again, and stops showing what `dropped` covers (all, when
+    /// `None`).
+    fn history_written(
+        &mut self,
+        answer: Result<(), CallError>,
+        dropped: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        match answer {
+            Ok(()) => {
+                let history = &mut self.response.history;
+                if dropped.is_none_or(|id| history.viewing_id() == Some(id)) {
+                    history.viewing = None;
+                }
+                self.read_history(cx);
+            }
+            Err(error) => {
+                self.response.history.error = Some(error_text(&error));
+                cx.notify();
+            }
+        }
+    }
+
     fn delete_entry(&mut self, id: String, cx: &mut Context<Self>) {
         let args = ResponseHistoryIdArgs { id: id.clone() };
         let call = client::call(RESPONSE_HISTORY_SERVICE_DELETE, (args,), cx);
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
-            this.update(cx, |view, cx| match answer {
-                Ok(()) => {
-                    if view.response.history.viewing_id() == Some(id.as_str()) {
-                        view.response.history.viewing = None;
-                    }
-                    view.read_history(cx);
-                }
-                Err(error) => {
-                    view.response.history.error = Some(error_text(&error));
-                    cx.notify();
-                }
-            })
-            .ok();
+            this.update(cx, |view, cx| view.history_written(answer, Some(&id), cx))
+                .ok();
         })
         .detach();
     }
@@ -207,19 +227,72 @@ impl HttpView {
         let call = client::call(RESPONSE_HISTORY_SERVICE_CLEAR, (self.scope_args(),), cx);
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
-            this.update(cx, |view, cx| match answer {
-                Ok(()) => {
-                    view.response.history.viewing = None;
-                    view.read_history(cx);
-                }
-                Err(error) => {
-                    view.response.history.error = Some(error_text(&error));
-                    cx.notify();
-                }
-            })
-            .ok();
+            this.update(cx, |view, cx| view.history_written(answer, None, cx))
+                .ok();
         })
         .detach();
+    }
+
+    fn toggle_selected(&mut self, id: &str, on: bool, cx: &mut Context<Self>) {
+        let selected = &mut self.response.history.selected;
+        selected.retain(|s| s != id);
+        if on && selected.len() < 2 {
+            selected.push(id.to_owned());
+        }
+        cx.notify();
+    }
+
+    fn compare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let [first, second] = self.response.history.selected.as_slice() {
+            let ids = [first.clone(), second.clone()];
+            super::compare::open_compare(&self.win_key, ids, window, cx);
+        }
+    }
+
+    fn compare_button(&self, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.weak_entity();
+        action_button("http-history-compare")
+            .icon("diff")
+            .label(t(cx, studio::HTTP_HISTORY_COMPARE_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .disabled(self.response.history.selected.len() != 2)
+            .on_press(move |window, cx| {
+                view.update(cx, |view, cx| view.compare(window, cx)).ok();
+            })
+            .into_any_element()
+    }
+
+    fn row_check(&self, entry: &ResponseHistoryEntry, cx: &mut Context<Self>) -> AnyElement {
+        let selected = &self.response.history.selected;
+        let on = selected.contains(&entry.id);
+        let args = [(
+            "name",
+            Arg::from(format!("{} {}", entry.method, entry.sent_at)),
+        )];
+        let view = cx.weak_entity();
+        let id = entry.id.clone();
+        let check = form_checkbox(
+            "http-history-checkbox",
+            t(cx, common::ACTION_SELECT_ITEM_ARIA, &args),
+        )
+        .bare()
+        .checked(on)
+        .disabled(!on && selected.len() >= 2)
+        .on_change(move |on, _, cx| {
+            view.update(cx, |view, cx| view.toggle_selected(&id, on, cx))
+                .ok();
+        });
+        // A tick is no pick of the row.
+        div()
+            .id(gpui::SharedString::from(format!(
+                "history-check-{}",
+                entry.id
+            )))
+            .flex_none()
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(check)
+            .into_any_element()
     }
 
     pub(super) fn history_pane(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -252,6 +325,7 @@ impl HttpView {
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(count)),
             )
+            .child(self.compare_button(cx))
             .child(clear);
         let mut column = div().flex().flex_col().size_full().min_h_0().child(bar);
         if let Some(error) = history.error.clone() {
@@ -352,6 +426,7 @@ impl HttpView {
             .flex()
             .items_center()
             .gap(px(lengths::S_3))
+            .child(self.row_check(entry, cx))
             .child(div().min_w(px(64.0)).child(at.clone()))
             .child(
                 div()
