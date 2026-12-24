@@ -35,6 +35,7 @@ export function registerTerminalLinkScenarios(env: Env, options: Options): void 
     await emitWailsEvent(page, IPC.terminal, {
       terminalId,
       data: Buffer.from(line).toString('base64'),
+      end: Buffer.byteLength(line),
       exited: false,
     });
   }
