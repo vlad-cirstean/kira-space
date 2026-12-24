@@ -10,9 +10,9 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_editor::{Editor, FindQuery};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
+use kira_ui::panel::{FindOption, FindOptions, find_bar};
 
 use super::{RequestView, pressed};
 
@@ -173,16 +173,7 @@ pub(crate) trait FindHost: RequestView {
             ];
             t(cx, common::MATCH_POSITION_STATUS, &args)
         };
-        let labels = FindLabels::new(
-            t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
-            t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .toggles(
-            t(cx, workbench::SEARCH_MATCH_CASE_LABEL, &[]),
-            t(cx, workbench::SEARCH_WHOLE_WORD_LABEL, &[]),
-            t(cx, workbench::SEARCH_REGEX_LABEL, &[]),
-        );
+        let labels = kira_editor::find_labels(cx);
         let options = FindOptions {
             match_case: self.find_state().match_case,
             whole_word: self.find_state().whole_word,
