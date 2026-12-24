@@ -33,7 +33,7 @@ use gpui::{App, Window};
 pub type Callback = Rc<dyn Fn(&mut Window, &mut App)>;
 
 pub use autocomplete::{Autocomplete, Completion, autocomplete};
-pub use confirm::{Confirm, Tone, confirm};
+pub use confirm::{Confirm, ConfirmIds, Tone, confirm};
 pub use dialog::{Dialog, DialogSize, dialog};
 pub use layers::{FocusReturn, LayerId, Layers};
 pub use menu::{ContextMenu, Menu, MenuEntry, MenuState, context_menu, menu};

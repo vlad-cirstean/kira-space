@@ -1,6 +1,7 @@
 //! The confirm dialog: title, message, optional inline error, Cancel, an optional second button and
 //! the confirm button. A danger confirm opens focused on the X, so Enter closes it; a primary one
 //! opens on the confirm button. While `pending` every button is inert and the dialog cannot close.
+//! A surface with its own web dialog renames the test ids ([`ConfirmIds`]) and may drop Cancel.
 
 use std::rc::Rc;
 
@@ -28,6 +29,16 @@ pub enum Tone {
     Primary,
 }
 
+/// The test ids of a confirm that is not the app's shared one.
+#[derive(Clone)]
+pub struct ConfirmIds {
+    pub dialog: SharedString,
+    pub confirm: SharedString,
+    /// The X.
+    pub close: SharedString,
+    pub error: SharedString,
+}
+
 #[derive(IntoElement)]
 pub struct Confirm {
     title: SharedString,
@@ -43,6 +54,7 @@ pub struct Confirm {
     inline: bool,
     question: u64,
     extra: Vec<AnyElement>,
+    ids: Option<ConfirmIds>,
     on_confirm: Option<Callback>,
     on_secondary: Option<Callback>,
     on_cancel: Option<Callback>,
@@ -70,6 +82,7 @@ pub fn confirm(
         inline: false,
         question: 0,
         extra: Vec::new(),
+        ids: None,
         on_confirm: None,
         on_secondary: None,
         on_cancel: None,
@@ -92,6 +105,12 @@ setters!(Confirm {
 });
 
 impl Confirm {
+    #[must_use]
+    pub fn ids(mut self, ids: ConfirmIds) -> Self {
+        self.ids = Some(ids);
+        self
+    }
+
     /// A second button beside confirm (Discard beside Save).
     #[must_use]
     pub fn secondary(mut self, label: impl Into<SharedString>) -> Self {
@@ -122,10 +141,17 @@ fn unless(pending: bool, f: Option<Callback>) -> Option<Callback> {
 impl RenderOnce for Confirm {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let danger = self.tone == Tone::Danger;
-        let confirm_focus = focus_for(&SharedString::from(format!("{ID}-confirm")), window, cx);
+        let renamed = self.ids.is_some();
+        let ids = self.ids.unwrap_or_else(|| ConfirmIds {
+            dialog: ID.into(),
+            confirm: format!("{ID}-confirm").into(),
+            close: format!("{ID}-close").into(),
+            error: format!("{ID}-error").into(),
+        });
+        let confirm_focus = focus_for(&ids.confirm, window, cx);
         let cancel = unless(self.pending, self.on_cancel);
 
-        let mut dialog = dialog(ID, self.title, self.close_label)
+        let mut dialog = dialog(ids.dialog.clone(), self.title, self.close_label)
             .size(DialogSize::Sm)
             .destructive(danger)
             .top(self.top)
@@ -139,7 +165,7 @@ impl RenderOnce for Confirm {
 
         if !self.message.is_empty() {
             dialog = dialog.body(mark(
-                format!("{ID}-message"),
+                format!("{}-message", ids.dialog),
                 div().child(text(self.message)),
             ));
         }
@@ -149,7 +175,7 @@ impl RenderOnce for Confirm {
         if !self.error.is_empty() {
             dialog = dialog.body(
                 mark(
-                    format!("{ID}-error"),
+                    ids.error,
                     div()
                         .p(px(lengths::S_2))
                         .radius_sm()
@@ -161,16 +187,22 @@ impl RenderOnce for Confirm {
             );
         }
 
-        dialog = dialog.footer(action_button(Action {
-            testid: format!("{ID}-cancel").into(),
-            label: self.cancel_label,
-            variant: ButtonVariant::Dialog,
-            pending: false,
-            disabled: self.pending,
-            focus_key: None,
-            focus: None,
-            on_click: cancel,
-        }));
+        if renamed {
+            dialog = dialog.close_testid(ids.close);
+        }
+        // An empty label drops Cancel: the X and Escape still cancel.
+        if !self.cancel_label.is_empty() {
+            dialog = dialog.footer(action_button(Action {
+                testid: format!("{ID}-cancel").into(),
+                label: self.cancel_label,
+                variant: ButtonVariant::Dialog,
+                pending: false,
+                disabled: self.pending,
+                focus_key: None,
+                focus: None,
+                on_click: cancel,
+            }));
+        }
         if !self.secondary_label.is_empty() {
             dialog = dialog.footer(action_button(Action {
                 testid: format!("{ID}-secondary").into(),
@@ -184,7 +216,7 @@ impl RenderOnce for Confirm {
             }));
         }
         dialog.footer(action_button(Action {
-            testid: format!("{ID}-confirm").into(),
+            testid: ids.confirm,
             label: self.confirm_label,
             variant: if danger {
                 ButtonVariant::DialogDanger
