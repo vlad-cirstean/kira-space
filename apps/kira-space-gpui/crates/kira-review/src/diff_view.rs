@@ -7,13 +7,17 @@ use gpui::{
     SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
+use kira_core::persisted::Persisted;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::work::review_nav::{Arrival, Direction, Landing, ReviewNavigation};
 use kira_editor::{DiffCaret, DiffView, Editor, EditorOptions};
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
+use kira_ui::controls::{
+    ActionButton, ButtonSize, ButtonVariant, action_button, badge, empty_state,
+};
 use kira_ui::mark::mark;
 
 use kira_wire::codeworkspace::DiffContent;
@@ -25,6 +29,21 @@ use crate::parts::{toolbar, when_read};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;
 
+/// The per-device layout every repo diff follows.
+const LAYOUT_KEY: &str = "kira.repo.diffLayout";
+const INLINE: &str = "inline";
+
+fn inline_layout(cx: &App) -> bool {
+    Persisted::read::<String>(LAYOUT_KEY, cx).as_deref() == Some(INLINE)
+}
+
+/// Where a review diff finds the list it walks.
+pub struct ReviewSite {
+    pub window_key: String,
+    /// The code repository's id.
+    pub repo_id: String,
+}
+
 pub struct DiffSpec {
     pub path: String,
     /// The testid prefix: `<prefix>-editor`, `<prefix>-go-to-file`.
@@ -33,6 +52,8 @@ pub struct DiffSpec {
     pub uncommitted: bool,
     /// Blames the right side's caret line.
     pub blame: Option<Rc<dyn BlameSource>>,
+    /// Set for a diff of a review, whose steps cross into the next file.
+    pub review: Option<ReviewSite>,
 }
 
 enum State {
@@ -56,6 +77,7 @@ pub struct DiffPane {
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
     _caret: Option<Subscription>,
+    _view: Option<Subscription>,
     _activation: Option<Subscription>,
 }
 
@@ -84,6 +106,7 @@ impl DiffPane {
             translator: Translator::new(Clock::locale(cx).clone()),
             blame: None,
             _caret: None,
+            _view: None,
             _activation: activation,
         };
         pane.load(window, cx);
@@ -133,6 +156,7 @@ impl DiffPane {
                 // The old view's blame goes with it.
                 self.blame = None;
                 self._caret = Some(cx.subscribe(&view, Self::caret_moved));
+                self._view = Some(cx.observe(&view, |_, _, cx| cx.notify()));
                 State::Found(view)
             }
         };
@@ -171,21 +195,146 @@ impl DiffPane {
         view.update(cx, |view, cx| view.set_blame(text, cx));
     }
 
-    fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let deleted = match self.state {
-            State::Found(_) => false,
-            State::Deleted(_) => true,
-            _ => return None,
+    fn adjacent(&self, forward: bool, cx: &App) -> Option<String> {
+        let site = self.spec.review.as_ref()?;
+        let navigator = cx
+            .try_global::<ReviewNavigation>()?
+            .navigator_for(&site.window_key, &site.repo_id)?;
+        let direction = match forward {
+            true => Direction::Next,
+            false => Direction::Previous,
         };
+        navigator.adjacent_file(&self.spec.path, direction, cx)
+    }
+
+    fn can_step(&self, forward: bool, cx: &App) -> bool {
+        let within = match &self.state {
+            State::Found(view) => view.read(cx).can_step_change(forward),
+            _ => false,
+        };
+        within || self.adjacent(forward, cx).is_some()
+    }
+
+    /// The next change of this file, else the next file of the review.
+    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        if let State::Found(view) = &self.state
+            && view.update(cx, |view, cx| view.step_change(forward, cx))
+        {
+            return;
+        }
+        let Some(path) = self.adjacent(forward, cx) else {
+            return;
+        };
+        let Some(site) = self.spec.review.as_ref() else {
+            return;
+        };
+        let navigation = cx.default_global::<ReviewNavigation>();
+        let Some(navigator) = navigation.navigator_for(&site.window_key, &site.repo_id) else {
+            return;
+        };
+        navigation.request_arrival(Arrival {
+            window_key: site.window_key.clone(),
+            repo_id: site.repo_id.clone(),
+            path: path.clone(),
+            at: match forward {
+                true => Landing::First,
+                false => Landing::Last,
+            },
+        });
+        navigator.select_file(&path, cx);
+    }
+
+    /// Takes the layout choice and a pending landing into the view about to be drawn.
+    fn settle(&mut self, cx: &mut Context<Self>) {
+        let State::Found(view) = &self.state else {
+            return;
+        };
+        let view = view.clone();
+        let inline = inline_layout(cx);
+        view.update(cx, |view, cx| view.set_inline(inline, cx));
+        let Some(site) = self.spec.review.as_ref() else {
+            return;
+        };
+        let arrival = cx.default_global::<ReviewNavigation>().take_arrival(
+            &site.window_key,
+            &site.repo_id,
+            &self.spec.path,
+        );
+        if let Some(at) = arrival {
+            view.update(cx, |view, cx| view.land(at == Landing::Last, cx));
+        }
+    }
+
+    fn step_button(&self, forward: bool, cx: &mut Context<Self>) -> ActionButton {
+        let (suffix, icon, message) = match forward {
+            true => ("next", "arrow-down", space::REPO_VIEW_NEXT_CHANGE_LABEL),
+            false => ("prev", "arrow-up", space::REPO_VIEW_PREVIOUS_CHANGE_LABEL),
+        };
+        let pane = cx.entity();
+        action_button(format!("{}-{suffix}-change", self.spec.prefix))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
+            .icon(icon)
+            .label(t(cx, message, &[]))
+            .disabled(!self.can_step(forward, cx))
+            .on_press(move |_, cx| pane.update(cx, |this, cx| this.step(forward, cx)))
+    }
+
+    fn layout_button(&self, inline: bool, cx: &mut Context<Self>) -> ActionButton {
+        let (value, icon, message) = match inline {
+            true => (
+                INLINE,
+                "diff-single",
+                space::REPO_VIEW_DIFF_LAYOUT_INLINE_LABEL,
+            ),
+            false => (
+                "side-by-side",
+                "split-horizontal",
+                space::REPO_VIEW_DIFF_LAYOUT_SIDE_BY_SIDE_LABEL,
+            ),
+        };
+        let pane = cx.entity();
+        action_button(format!("{}-layout-{value}", self.spec.prefix))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
+            .icon(icon)
+            .label(t(cx, message, &[]))
+            .pressed(inline_layout(cx) == inline)
+            .on_press(move |_, cx| {
+                let stored = if inline { INLINE } else { "sideBySide" };
+                if let Err(error) = Persisted::write(LAYOUT_KEY, &stored, cx) {
+                    kira_core::log::warn("review", "diff layout not saved", Some(&error));
+                }
+                pane.update(cx, |_, cx| cx.notify());
+            })
+    }
+
+    fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (found, deleted) = match self.state {
+            State::Found(_) => (true, false),
+            State::Deleted(_) => (true, true),
+            State::Loading => return None,
+            _ => (false, false),
+        };
+        // A file of a review that cannot be drawn still steps to its neighbours.
+        if !found && self.spec.review.is_none() {
+            return None;
+        }
         let prefix = self.spec.prefix;
+        let steps = prefix == "repo-diff";
         let go = self
             .go_to_file
             .clone()
-            .filter(|_| !self.spec.uncommitted && !deleted);
-        if go.is_none() && !deleted && !self.spec.uncommitted {
+            .filter(|_| found && !self.spec.uncommitted && !deleted);
+        if !steps && go.is_none() && !deleted && !self.spec.uncommitted {
             return None;
         }
         let mut bar = toolbar();
+        if steps {
+            bar = bar
+                .child(self.step_button(false, cx))
+                .child(self.step_button(true, cx));
+        }
         if let Some(go) = go {
             bar = bar.child(
                 action_button(format!("{prefix}-go-to-file"))
@@ -204,12 +353,21 @@ impl DiffPane {
             let label = t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[]);
             bar = bar.child(badge(format!("{prefix}-uncommitted")).label(label));
         }
+        if steps && found && !deleted {
+            let buttons = div()
+                .flex()
+                .ml_auto()
+                .child(self.layout_button(false, cx))
+                .child(self.layout_button(true, cx));
+            bar = bar.child(buttons);
+        }
         Some(bar.into_any_element())
     }
 }
 
 impl Render for DiffPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.settle(cx);
         let prefix = self.spec.prefix;
         let empty = |icon: &'static str, message, cx: &App| {
             empty_state(t(cx, message, &[]))

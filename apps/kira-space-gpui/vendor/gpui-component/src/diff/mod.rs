@@ -150,6 +150,46 @@ pub enum DiffChangeIndicator {
     None,
 }
 
+/// What one [`Diff::on_box_layout`] report measures.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DiffBoxKind {
+    /// One source line's text area.
+    Line {
+        position: DiffLinePosition,
+        changed: bool,
+    },
+    /// One line's number in the gutter.
+    Number { position: DiffLinePosition },
+    /// A row of folded lines.
+    Fold,
+    /// The control of a fold that shows every folded line.
+    FoldLink,
+}
+
+/// Where one drawn part of the diff is.
+#[derive(Clone, Debug)]
+pub struct DiffBox {
+    pub kind: DiffBoxKind,
+    pub bounds: gpui::Bounds<Pixels>,
+}
+
+type BoxHandler = Rc<dyn Fn(&DiffBox, &mut Window, &mut App)>;
+
+/// An unseen layer over its parent that reports the parent's bounds.
+fn box_probe(code: &CodePresentation, kind: DiffBoxKind) -> Option<impl IntoElement + use<>> {
+    let report = code.on_box_layout.clone()?;
+    Some(
+        gpui::canvas(
+            move |bounds, window, cx| report(&DiffBox { kind, bounds }, window, cx),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full(),
+    )
+}
+
 /// Application-owned content attached to a source line or to a whole file.
 ///
 /// The stable ID belongs to the annotation itself, while the target uses the
@@ -196,7 +236,10 @@ type FileRenderer = Rc<dyn Fn(&DiffFile, &mut Window, &mut App) -> AnyElement>;
 type AnnotationRenderer = Rc<dyn Fn(&DiffAnnotation, &mut Window, &mut App) -> AnyElement>;
 type MarkerRenderer = Rc<dyn Fn(&DiffGutterMarker, &mut Window, &mut App) -> AnyElement>;
 type RangeHandler = Rc<dyn Fn(&DiffLineRange, &mut Window, &mut App)>;
-type LineSuffix = (DiffLinePosition, Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>);
+type LineSuffix = (
+    DiffLinePosition,
+    Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>,
+);
 type ClickHandler = Rc<dyn Fn(&DiffLinePosition, &ClickEvent, &mut Window, &mut App)>;
 type HoverHandler = Rc<dyn Fn(Option<&DiffLinePosition>, &mut Window, &mut App)>;
 type TextHoverHandler =
@@ -250,6 +293,7 @@ pub struct Diff {
     gutter_markers: Rc<GutterMarkers>,
     gutter_marker_content: Option<MarkerRenderer>,
     line_suffix: Option<LineSuffix>,
+    on_box_layout: Option<BoxHandler>,
     on_add_annotation: Option<RangeHandler>,
     on_line_click: Option<ClickHandler>,
     on_line_hover: Option<HoverHandler>,
@@ -291,6 +335,7 @@ impl Diff {
             gutter_markers: Rc::default(),
             gutter_marker_content: None,
             line_suffix: None,
+            on_box_layout: None,
             on_add_annotation: None,
             on_line_click: None,
             on_line_hover: None,
@@ -531,6 +576,15 @@ impl Diff {
         self.render_header_suffix(render)
     }
 
+    /// Reports each line, line number and fold as it is laid out.
+    pub fn on_box_layout<F>(mut self, handler: F) -> Self
+    where
+        F: Fn(&DiffBox, &mut Window, &mut App) + 'static,
+    {
+        self.on_box_layout = Some(Rc::new(handler));
+        self
+    }
+
     /// Shows an add button beside the hovered line and at the end of the
     /// selected lines. The handler receives the selected range when the line
     /// is part of it, or that line alone.
@@ -730,6 +784,7 @@ fn render_diff(
         gutter_markers: props.gutter_markers,
         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
         line_suffix: props.line_suffix,
+        on_box_layout: props.on_box_layout,
         lane_width,
         on_add_annotation: props.on_add_annotation,
         on_line_click: props.on_line_click,
@@ -1055,6 +1110,7 @@ struct CodePresentation {
     gutter_markers: Rc<GutterMarkers>,
     /// Set only while the marker lane is shown.
     gutter_marker_content: Option<MarkerRenderer>,
+    on_box_layout: Option<BoxHandler>,
     line_suffix: Option<LineSuffix>,
     lane_width: Pixels,
     on_add_annotation: Option<RangeHandler>,
@@ -1321,15 +1377,25 @@ fn render_fold(
                     .accessibility_label(t!("Diff.ExpandAbove", count = lines).to_string()),
             )
         })
+        .when(code.on_box_layout.is_some(), |this| {
+            this.relative().children(box_probe(code, DiffBoxKind::Fold))
+        })
         .child(
-            expand(("expand", pairs.start), FoldExpansion::All)
-                .icon(if partial {
-                    IconName::ChevronsUpDown
-                } else {
-                    IconName::ChevronDown
-                })
-                .label(t!("Diff.UnchangedLines", count = pairs.len()).to_string())
-                .accessibility_label(t!("Diff.ExpandLines", count = pairs.len()).to_string()),
+            div()
+                .relative()
+                .children(box_probe(code, DiffBoxKind::FoldLink))
+                .child(
+                    expand(("expand", pairs.start), FoldExpansion::All)
+                        .icon(if partial {
+                            IconName::ChevronsUpDown
+                        } else {
+                            IconName::ChevronDown
+                        })
+                        .label(t!("Diff.UnchangedLines", count = pairs.len()).to_string())
+                        .accessibility_label(
+                            t!("Diff.ExpandLines", count = pairs.len()).to_string(),
+                        ),
+                ),
         )
         .into_any_element()
 }
@@ -1765,6 +1831,12 @@ fn render_gutter(
                         .to_string(),
                     )
                     .child(position.line().to_string())
+                    .when(code.on_box_layout.is_some(), |this| {
+                        let kind = DiffBoxKind::Number {
+                            position: position.clone(),
+                        };
+                        this.relative().children(box_probe(code, kind))
+                    })
                     .on_mouse_down(MouseButton::Left, move |event, window, cx| {
                         down.update(cx, |state, cx| {
                             state.begin_line_selection(
@@ -2209,7 +2281,9 @@ fn code_line(
         .when_some(split_offset, |this, offset| this.relative().left(-offset))
         // A click anywhere on the line is a click on the line.
         .when(code.on_line_click.is_some(), |this| this.flex_grow(1.))
-        .when(code.line_suffix.is_some() && !code.soft_wrap, |this| this.flex())
+        .when(code.line_suffix.is_some() && !code.soft_wrap, |this| {
+            this.flex()
+        })
         // A `Label` node is named by its value, not its label.
         .role(gpui::accesskit::Role::Label)
         .aria_value(source_line.text().clone())
@@ -2259,6 +2333,19 @@ fn code_line(
                 })
             },
         )
+        .when(code.on_box_layout.is_some(), |this| {
+            let probe = box_probe(
+                &code,
+                DiffBoxKind::Line {
+                    position: position.clone(),
+                    changed,
+                },
+            );
+            match split_offset {
+                Some(_) => this.children(probe),
+                None => this.relative().children(probe),
+            }
+        })
         .child(text)
         .children(
             code.line_suffix
