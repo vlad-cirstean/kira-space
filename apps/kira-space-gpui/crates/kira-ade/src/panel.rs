@@ -30,7 +30,7 @@ use kira_wire::bridge;
 use crate::activity::Activity;
 use crate::archived::Archived;
 use crate::forward::Forward;
-use crate::links::Links;
+use crate::links::{LinkWrites, Links};
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
 use crate::plan::card::menu_on_right_click;
@@ -103,6 +103,7 @@ pub(crate) struct Panel {
     /// The task whose attach failed or is running.
     attaching: String,
     pub(crate) links: Links,
+    pub(crate) link_writes: HashMap<String, LinkWrites>,
     pub(crate) forward: Forward,
     pub(crate) sessions: Sessions,
     pub(crate) branches: Branches,

@@ -27,7 +27,13 @@ use super::layers::{HostLayers, LayerSlot};
 use crate::text::t;
 use crate::windows::Done;
 
-const PREPARE_RETRY: Duration = Duration::from_secs(2);
+/// Between asks of a launch a fresh worktree's prepare script holds.
+pub const PREPARE_RETRY: Duration = Duration::from_secs(2);
+
+/// The refusal that says the worktree still prepares; the code leads the shown form.
+pub fn is_preparing(error: &CallError) -> bool {
+    error.to_string().starts_with("E_PREPARING:")
+}
 
 /// Repeats a launch while a fresh worktree's prepare script holds it.
 pub async fn when_prepared<F>(
@@ -40,7 +46,7 @@ where
     loop {
         let call = cx.update(&mut call);
         match call.await {
-            Err(error) if error.to_string().starts_with("E_PREPARING:") => {
+            Err(error) if is_preparing(&error) => {
                 cx.background_executor().timer(PREPARE_RETRY).await;
             }
             launched => return launched,

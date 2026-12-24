@@ -1,5 +1,5 @@
 {
-  "base": "4decb8e6377290506e8194c6bf1c20e01b249fdf",
+  "base": "1bb06f9ce92c568811bcd17e2108c7f45f89d40a",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -101,7 +101,6 @@
     "ade-v2-timeline.spec.ts › the current step is marked and a repeat shows its count": 1,
     "ade-v2-workflow-playbooks.spec.ts › a playbook opens in the markdown editor; typing then Cmd+S saves the text": 1,
     "ade-v2-workflow-playbooks.spec.ts › markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco": 1,
-    "ade-v2-worktree-remove.spec.ts › a discard refused as stale reloads the board for the current list and token": 1,
     "agent-provider.spec.ts › a provider whose CLI is missing is disabled and says so": 1,
     "agent-provider.spec.ts › the Agent pane lists every provider, disables a missing one and saves the pick": 1,
     "agent-provider.spec.ts › the hermetic switch is off by default, saves on and resets": 1,

@@ -68,15 +68,20 @@ pub(crate) struct Links {
     copied: bool,
     add: Option<AddLine>,
     add_at: Rc<RefCell<Point<Pixels>>>,
-    adding: AsyncAction,
     known: bool,
-    writing: AsyncAction,
     focus: HashMap<String, FocusHandle>,
     /// The row holding the strip's one tab stop.
     current: String,
     bounds: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// The place and key of a row being removed: focus moves to whatever takes it.
     focus_after: Option<(usize, String)>,
+}
+
+/// One task's link writes, kept apart so that picking another task cancels none of them.
+#[derive(Default)]
+pub(crate) struct LinkWrites {
+    adding: AsyncAction,
+    writing: AsyncAction,
 }
 
 impl Links {
@@ -267,6 +272,15 @@ impl PlanView {
             links.card = None;
             links.editing = None;
         }
+        // A refused removal moves no focus later.
+        if self
+            .panel
+            .link_writes
+            .get(&task.id)
+            .is_some_and(|w| w.writing.error().is_some())
+        {
+            links.focus_after = None;
+        }
         if let Some((at, removed)) = &links.focus_after
             && !keys.contains(removed)
         {
@@ -439,7 +453,9 @@ impl PlanView {
             });
         });
         self.panel.links.known = false;
-        self.panel.links.adding.reset();
+        if let Some(writes) = self.panel.link_writes.get_mut(&self.panel.links.task) {
+            writes.adding.reset();
+        }
         self.panel.links.add = Some(AddLine {
             input,
             _events: events,
@@ -455,7 +471,12 @@ impl PlanView {
             .filter(|line| !line.is_empty())
             .map(str::to_owned)
             .collect();
-        if self.panel.links.archived || lines.is_empty() || self.panel.links.adding.pending() {
+        if self.panel.links.archived || lines.is_empty() {
+            return;
+        }
+        let task_id = self.panel.links.task.clone();
+        let writes = self.panel.link_writes.entry(task_id.clone()).or_default();
+        if writes.adding.pending() {
             return;
         }
         if let Some(add) = &self.panel.links.add {
@@ -463,32 +484,40 @@ impl PlanView {
             add.input
                 .update(cx, |input, cx| input.set_value(value, window, cx));
         }
-        let task_id = self.panel.links.task.clone();
         let handle = window.window_handle();
-        self.panel.links.adding.run(
+        let (key, sent) = (task_id.clone(), task_id.clone());
+        writes.adding.run(
             cx,
-            |this: &mut Self| &mut this.panel.links.adding,
+            move |this: &mut Self| {
+                &mut this
+                    .panel
+                    .link_writes
+                    .entry(key.clone())
+                    .or_default()
+                    .adding
+            },
             move |cx| {
-                let calls: Vec<_> = lines
-                    .into_iter()
-                    .map(|text| {
+                // One at a time: the server files them in the order the calls arrive.
+                cx.spawn(async move |_, cx| {
+                    let mut known = true;
+                    for text in lines {
                         let args = AddLinkArgs {
-                            task_id: task_id.clone(),
+                            task_id: sent.clone(),
                             text,
                         };
-                        client::call(bridge::ADE_TASK_SERVICE_ADD_LINK, (args,), cx)
-                    })
-                    .collect();
-                async move {
-                    let mut known = true;
-                    for call in calls {
+                        let call = cx.update(|cx| {
+                            client::call(bridge::ADE_TASK_SERVICE_ADD_LINK, (args,), cx)
+                        });
                         known &= call.await?.filed == "known";
                     }
                     Ok(known)
-                }
+                })
             },
             move |known, this, cx| {
                 refetch(cx);
+                if this.panel.links.task != task_id {
+                    return;
+                }
                 this.panel.links.known = known;
                 let Some(input) = this.panel.links.add.as_ref().map(|a| a.input.clone()) else {
                     return;
@@ -517,9 +546,18 @@ impl PlanView {
         if self.panel.links.archived {
             return;
         }
-        self.panel.links.writing.run(
+        let key = self.panel.links.task.clone();
+        let writes = self.panel.link_writes.entry(key.clone()).or_default();
+        writes.writing.run(
             cx,
-            |this: &mut Self| &mut this.panel.links.writing,
+            move |this: &mut Self| {
+                &mut this
+                    .panel
+                    .link_writes
+                    .entry(key.clone())
+                    .or_default()
+                    .writing
+            },
             work,
             |(), _, cx| refetch(cx),
         );
@@ -603,13 +641,20 @@ impl PlanView {
     }
 
     /// Files a found link as a main link, as a paste would.
-    fn promote(&mut self, item: &LinkItem, window: &mut Window, cx: &mut Context<Self>) {
-        let line = if item.title.is_empty() || item.title == item.url {
+    fn promote(&mut self, item: &LinkItem, cx: &mut Context<Self>) {
+        let text = if item.title.is_empty() || item.title == item.url {
             item.url.clone()
         } else {
             format!("{} {}", item.title, item.url)
         };
-        self.file_line(&line, window, cx);
+        let args = AddLinkArgs {
+            task_id: self.panel.links.task.clone(),
+            text,
+        };
+        self.write_links(cx, move |cx| {
+            let call = client::call(bridge::ADE_TASK_SERVICE_ADD_LINK, (args,), cx);
+            async move { call.await.map(drop) }
+        });
     }
 
     fn dismiss(&mut self, item: &LinkItem, cx: &mut Context<Self>) {
@@ -663,7 +708,8 @@ impl PlanView {
                 div().text_color(colours::WARN.hsla()).children(lines),
             )
         });
-        let failed = links.writing.error().map(|error| {
+        let writes = self.panel.link_writes.get(&links.task);
+        let failed = writes.and_then(|w| w.writing.error()).map(|error| {
             mark(
                 "ade-links-error",
                 div().child(inline_state(InlineKind::Error).child(text(error.to_string()))),
@@ -911,7 +957,8 @@ impl PlanView {
                     .child(text(words)),
             )
         });
-        let error = links.adding.error().map(|error| {
+        let writes = self.panel.link_writes.get(&links.task);
+        let error = writes.and_then(|w| w.adding.error()).map(|error| {
             mark(
                 "ade-links-paste-error",
                 div()
@@ -1118,10 +1165,10 @@ impl PlanView {
         let changes = !self.panel.links.archived;
         if changes && item.origin == Origin::Found {
             let label = t(cx, space::ADE_LINKS_FOUND_PROMOTE_TOOLTIP, &[]);
-            row = row.child(button("ade-links-card-promote", "add", label).on_press(act(
-                |this, item, window, cx| this.promote(item, window, cx),
-                cx,
-            )));
+            row = row.child(
+                button("ade-links-card-promote", "add", label)
+                    .on_press(act(|this, item, _, cx| this.promote(item, cx), cx)),
+            );
             let label = t(cx, common::ACTION_DISMISS_LABEL, &[]);
             row = row.child(
                 button("ade-links-card-dismiss", "eye-closed", label)

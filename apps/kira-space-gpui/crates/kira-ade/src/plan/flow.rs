@@ -1,5 +1,6 @@
 //! What Send does for each kind of question, and the turns it waits on.
 
+use kira_core::view::agent_start::{PREPARE_RETRY, is_preparing};
 use kira_core::view::toasts::toast_error;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -24,9 +25,6 @@ use kira_wire::bridge;
 use kira_wire::harness::{AgentEvent, EventKind};
 
 use super::PlanView;
-
-/// How often a launch refused during a worktree's setup asks again.
-const SETUP_RETRY: std::time::Duration = std::time::Duration::from_secs(2);
 
 type Flow = AsyncWindowContext;
 
@@ -169,7 +167,7 @@ impl PlanView {
             return;
         };
         asking.waiting_setup = true;
-        let timer = cx.background_executor().timer(SETUP_RETRY);
+        let timer = cx.background_executor().timer(PREPARE_RETRY);
         let window = self.window;
         cx.spawn(async move |this, cx| {
             timer.await;
@@ -360,7 +358,7 @@ impl PlanView {
                 })
                 .map_err(gone)?;
                 let (sent, count) = (turns.len(), targets.len());
-                this.update(cx, |_, cx| {
+                this.update(cx, |this, cx| {
                     let line = t(
                         cx,
                         space::ADE_FLOW_ARCHIVE_PARTIAL_ERROR,
@@ -370,7 +368,8 @@ impl PlanView {
                             ("error", Arg::Text(error)),
                         ],
                     );
-                    toast_error(id, line, cx);
+                    toast_error(id, line.clone(), cx);
+                    this.task_error(task_id, line, cx);
                 })
                 .map_err(gone)?;
                 return Ok(());
@@ -566,8 +565,7 @@ async fn deliver(
         .map_err(gone)?
         .await
         .map_err(|error| {
-            // The code leads the shown form.
-            if error.to_string().starts_with("E_PREPARING:") {
+            if is_preparing(&error) {
                 Failure::Preparing(error_text(&error))
             } else {
                 Failure::Message(error_text(&error))
