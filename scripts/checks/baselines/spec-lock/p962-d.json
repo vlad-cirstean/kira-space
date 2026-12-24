@@ -53,6 +53,12 @@
       "old": null,
       "new": "7f004f4b30d0552824b8ab2d36381d1fc69e35e2",
       "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
+      "new": "b68a5bce620243643c783fc32fd8d64e0feff638",
+      "reason": "grid-cell-selected also reaches a console result grid's cells, which carry their own mark"
     }
   ]
 }
