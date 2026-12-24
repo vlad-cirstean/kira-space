@@ -243,3 +243,11 @@ Carried to P961 and later:
 - Repo workspace closing (`repos.follow`) and tab rail colour and badge hooks have no production caller yet.
 - No clean quit route on Linux: closing the last window minimises it, and no quit key or menu exists.
 - W items in `plans/P960.md` "Left for later phases".
+
+### P961: Wave 1 (Open)
+
+Built, reviewed, gated on Linux. Not Done: short items in `plans/P961-red.md`.
+H2: GPUI suite 783 passed, 1,733 pending (2,516). Look compare grid and console: 613 values, 0 differ. Close flush with the real
+app: a module change was written by the close press alone. Grid draw p50 at 1,000,000 rows 8 to 13 ms (P953: 10 to 16 ms).
+Fixed in H2: most icons drew blank (default asset bundle, unmapped codicon names); square icon buttons drew their labels.
+Not run: Mac-only checks, 22 WebKit failures (P963).
