@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { GPUI_TAG } from '../../scripts/checks/webTag';
 
 // Titles of tests with a real-millisecond wall-clock assertion. `ui-timing` selects exactly these;
 // `ui` excludes them, so nothing runs twice.
@@ -27,7 +28,7 @@ export default defineConfig({
         'studio/slick-grid-layers.spec.ts',
         'ade-v2-retention.spec.ts',
       ],
-      grepInvert: wallClockBudgetTitles,
+      grepInvert: [wallClockBudgetTitles, GPUI_TAG],
       use: { browserName: 'webkit' },
       fullyParallel: true,
       workers: '100%',
