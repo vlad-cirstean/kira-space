@@ -1,5 +1,5 @@
 {
-  "base": "aa722f1ea8b3c43d23688d83556f0e2f998f2e10",
+  "base": "66fb0639d9864e794c0133ea6f70f32d3ddeb08f",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -88,7 +88,6 @@
     "ade-v2-task-files-window.spec.ts › contract: a window booted with the target shows its task and branch row": 1,
     "ade-v2-task-files-window.spec.ts › contract: the header icon opens the task Files window once": 1,
     "ade-v2-task-files-window.spec.ts › the title bar follows the task window structure": 1,
-    "ade-v2-task-flow.spec.ts › estimate: set, change and clear at any time": 1,
     "ade-v2-task-menu.spec.ts › Shift+F10 on the card head and the panel More button open it": 1,
     "ade-v2-task-panel.spec.ts › Main groups links under Tickets, Pull requests and Other": 1,
     "ade-v2-task-panel.spec.ts › Main tab rows share one grid": 1,
