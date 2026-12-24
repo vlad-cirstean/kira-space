@@ -4270,6 +4270,7 @@ dependencies = [
  "async-channel",
  "gpui",
  "hmac 0.12.1",
+ "jiff 1.1.1",
  "kira-backend",
  "kira-core",
  "kira-i18n",

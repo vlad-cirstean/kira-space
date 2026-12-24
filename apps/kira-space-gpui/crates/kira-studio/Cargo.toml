@@ -9,6 +9,7 @@ sqlformat.workspace = true
 regex.workspace = true
 sha2.workspace = true
 hmac.workspace = true
+jiff.workspace = true
 unicode-segmentation.workspace = true
 async-channel.workspace = true
 gpui.workspace = true

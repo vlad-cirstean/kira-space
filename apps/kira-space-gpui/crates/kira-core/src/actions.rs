@@ -9,6 +9,7 @@ use kira_i18n::messages::catalog::common;
 
 use crate::commands::{Registration, Shared, hold, holder};
 use crate::log;
+use crate::tabs::repo::Reveal;
 use crate::text::t;
 use crate::view::toasts::toast_error;
 
@@ -39,6 +40,43 @@ pub struct OpenRepo {
     pub repo_id: String,
 }
 
+/// Opens a file, at a line when `reveal` holds one. An empty `repo_id` means `path` is a path on
+/// this machine, else it is relative to the repository. Served by the git slice.
+pub struct OpenFile {
+    pub repo_id: String,
+    pub path: String,
+    pub reveal: Option<Reveal>,
+}
+
+/// Opens the review of a branch of a repository. Served by the git slice.
+pub struct OpenReview {
+    pub repo_id: String,
+    pub branch: String,
+}
+
+/// Opens the environment editor, on a collection's variables when one is named. Served by the api
+/// slice.
+pub struct OpenEnvironments {
+    pub collection_id: Option<String>,
+}
+
+/// Shows a script run. Served by the operations slice.
+pub struct OpenRun {
+    pub run_id: String,
+    /// Titles the tab while the run is not loaded.
+    pub label: String,
+}
+
+/// Brings a terminal tab to the front, in whichever workspace holds it. Served by the shell.
+pub struct RevealTerminal {
+    pub terminal_id: String,
+}
+
+/// Shows a connection in the project tree. Served by the connections slice.
+pub struct OpenConnection {
+    pub connection_id: String,
+}
+
 /// Runs an operation of the log again.
 pub struct RerunOperation {
     pub op_id: String,
@@ -65,6 +103,24 @@ impl Action for OpenTask {
 }
 impl Action for OpenRepo {
     const NAME: &'static str = "openRepo";
+}
+impl Action for OpenFile {
+    const NAME: &'static str = "openFile";
+}
+impl Action for OpenReview {
+    const NAME: &'static str = "openReview";
+}
+impl Action for OpenEnvironments {
+    const NAME: &'static str = "openEnvironments";
+}
+impl Action for OpenRun {
+    const NAME: &'static str = "openRun";
+}
+impl Action for RevealTerminal {
+    const NAME: &'static str = "revealTerminal";
+}
+impl Action for OpenConnection {
+    const NAME: &'static str = "openConnection";
 }
 impl Action for RerunOperation {
     const NAME: &'static str = "rerunOperation";
