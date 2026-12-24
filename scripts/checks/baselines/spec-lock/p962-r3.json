@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewHunkDiff.ts",
+      "old": "52c1dc3c8303f5a82b61a80c8e3ea6062813d8c5",
+      "new": "8ae613fbcc43971911626ea9d109cfcf3907e47e",
+      "reason": "review git fixture answers repo.open as Go does, never null"
+    }
+  ]
+}
