@@ -8,17 +8,16 @@ use kira_core::text::t;
 use kira_editor::{Editor, EditorOptions};
 use kira_i18n::messages::catalog::studio;
 use kira_i18n::{Arg, format};
-use kira_studio::api::request::{BodyMode, default_content_type};
-use kira_studio::api::template::query_escape;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
-use kira_wire::model::{ResponseHistoryRequest, ResponseHistorySnapshot};
+use kira_wire::model::ResponseHistorySnapshot;
 
 use super::view::HttpView;
+use crate::raw_text;
 
 /// The stored body cap the backend applies.
 const STORED_CAP: f64 = 256.0 * 1024.0;
@@ -46,39 +45,10 @@ impl Raw {
             response: editor(response),
         }
     }
-}
 
-/// A stored entry's request as HTTP/1.1 text; `formdata` and `file` are never stored.
-fn stored_request(request: &ResponseHistoryRequest) -> String {
-    let mut lines = vec![format!("{} {} HTTP/1.1", request.method, request.url)];
-    lines.extend(
-        request
-            .headers
-            .iter()
-            .map(|h| format!("{}: {}", h.name, h.value)),
-    );
-    let body = &request.body;
-    let mode: BodyMode = serde_json::from_value(body.mode.clone().into()).unwrap_or(BodyMode::None);
-    let content_type = default_content_type(mode, &body.code_language);
-    let typed = request
-        .headers
-        .iter()
-        .any(|h| h.name.trim().eq_ignore_ascii_case("content-type"));
-    if mode != BodyMode::None && !content_type.is_empty() && !typed {
-        lines.push(format!("Content-Type: {content_type}"));
+    pub(super) fn editors(&self) -> Vec<Entity<Editor>> {
+        vec![self.request.clone(), self.response.clone()]
     }
-    let text = match mode {
-        BodyMode::Raw => body.raw.clone(),
-        BodyMode::Code => body.code.clone(),
-        BodyMode::Urlencoded => body
-            .url_encoded
-            .iter()
-            .map(|f| format!("{}={}", query_escape(&f.name), query_escape(&f.value)))
-            .collect::<Vec<_>>()
-            .join("&"),
-        _ => String::new(),
-    };
-    format!("{}\n\n{text}", lines.join("\n"))
 }
 
 fn stored_response(response: &Response) -> String {
@@ -187,7 +157,7 @@ impl HttpView {
                     ));
                 }
                 (
-                    stored_request(&s.request),
+                    raw_text::generate_stored(&s.request),
                     stored_response(response),
                     caption_of(&s.entry.method, &s.entry.url, cx),
                 )

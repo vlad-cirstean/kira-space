@@ -4,12 +4,12 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    Render, StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
-use kira_core::shortcuts::{ShortcutId, chord};
+use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
 use kira_core::view::overlays::open_menu;
@@ -31,7 +31,6 @@ use kira_ui::{icon, style::KiraStyle as _};
 
 use super::view::HttpView;
 use super::{is_private, set_private};
-use kira_studio::api::request::HttpState;
 
 const PANE_HEIGHT: f32 = 260.0;
 const PANE_RANGE: (f32, f32) = (120.0, 800.0);
@@ -47,6 +46,16 @@ fn row() -> gpui::Div {
         .h(px(lengths::BAR_H))
         .border_b_1()
         .border_color(colours::BORDER.hsla())
+}
+
+/// A button press that runs `run` on the view.
+pub(super) fn pressed(
+    view: WeakEntity<HttpView>,
+    run: fn(&mut HttpView, &mut Window, &mut Context<HttpView>),
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    move |window, cx| {
+        view.update(cx, |view, cx| run(view, window, cx)).ok();
+    }
 }
 
 impl HttpView {
@@ -68,6 +77,8 @@ impl HttpView {
             key(ShortcutId::ViewRefresh, |view, _, cx| view.send(cx)),
             key(ShortcutId::FormSave, Self::save),
             key(ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
+            key(ShortcutId::ApiEditRaw, Self::edit_raw),
+            key(ShortcutId::ViewFind, Self::toggle_find),
         ];
     }
 
@@ -171,13 +182,8 @@ impl HttpView {
                 .size(ButtonSize::KiraIcon)
                 .tooltip(tooltip_card(label))
         };
-        let view = cx.entity().downgrade();
-        let press = |run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
-            let view = view.clone();
-            move |window: &mut Window, cx: &mut App| {
-                view.update(cx, |view, cx| run(view, window, cx)).ok();
-            }
-        };
+        let view = cx.weak_entity();
+        let press = |run| pressed(view.clone(), run);
         let running = self.run.running;
         let mut bar = row()
             .child(
@@ -239,6 +245,7 @@ impl HttpView {
                 )
                 .on_press(press(Self::copy_as_curl)),
             )
+            .child(self.edit_raw_button(press(Self::edit_raw), cx))
             .child(
                 button("http-incognito-toggle", "eye-closed", t(cx, tip, &[]))
                     .name(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
@@ -246,6 +253,28 @@ impl HttpView {
                     .on_press(press(|view, _, cx| view.toggle_incognito(cx))),
             )
             .into_any_element()
+    }
+
+    fn edit_raw_button(
+        &self,
+        press: impl Fn(&mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> impl gpui::IntoElement {
+        let editable = crate::raw_text::editable(self.state.body_mode);
+        let title = t(cx, studio::API_EDIT_RAW_TITLE, &[]);
+        let tip = if editable {
+            title.clone()
+        } else {
+            t(cx, studio::HTTP_EDIT_RAW_UNAVAILABLE_TOOLTIP, &[])
+        };
+        action_button("http-edit-raw")
+            .icon("code")
+            .name(title)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
+            .disabled(!editable)
+            .tooltip(tooltip_card(tip).shortcut(chord(ShortcutId::ApiEditRaw, cx)))
+            .on_press(press)
     }
 
     fn toggle_incognito(&mut self, cx: &mut Context<Self>) {
@@ -316,7 +345,7 @@ impl HttpView {
                     ),
                 ),
             ),
-            ("body", counted(t(cx, body_label(state), &[]), body)),
+            ("body", counted(t(cx, common::BODY_LABEL, &[]), body)),
             (
                 "settings",
                 counted(
@@ -449,7 +478,6 @@ impl HttpView {
         let colour = crate::row::method_colour(&method).hsla();
         let view = cx.weak_entity();
         action_button("http-method-select")
-            .label(method.clone())
             .content(div().text_color(colour).child(text(method.clone())))
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
@@ -698,6 +726,7 @@ impl Render for HttpView {
         // A row measured at its narrowest would otherwise wrap a label letter by letter.
         let mut root = div()
             .whitespace_nowrap()
+            .key_context(Scope::View.key_context().unwrap_or_default())
             .flex()
             .flex_col()
             .size_full()
@@ -709,17 +738,6 @@ impl Render for HttpView {
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));
         mark("http-request-view", root)
-    }
-}
-
-/// The body segment names what it sends when that is not a table.
-fn body_label(state: &HttpState) -> kira_i18n::message::Message {
-    match state.body_mode {
-        BodyMode::Raw => studio::HTTP_PANE_BODY_RAW_LABEL,
-        BodyMode::Code if state.code_language == "json" => studio::HTTP_PANE_BODY_JSON_LABEL,
-        BodyMode::Code => studio::HTTP_PANE_BODY_CODE_LABEL,
-        BodyMode::File if state.binary_file.is_some() => studio::HTTP_PANE_BODY_FILE_LABEL,
-        _ => common::BODY_LABEL,
     }
 }
 

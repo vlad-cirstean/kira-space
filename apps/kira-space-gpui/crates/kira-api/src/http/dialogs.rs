@@ -5,9 +5,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyView, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, WeakEntity, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, ClipboardItem, Context, Entity,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
@@ -40,11 +40,11 @@ use kira_wire::model::VariableScope;
 
 use super::send::{Resolved, resolve_request};
 use super::view::HttpView;
-use crate::curl::{ParsedCurl, WarningKind, parse_curl, to_curl};
+use crate::curl::{CurlWarning, ParsedCurl, WarningKind, parse_curl, to_curl};
 use crate::environments::{Revealed, Revealer, VariableKey, reveal};
 use crate::tabs;
 
-const PREVIEW_DELAY_MS: u64 = 250;
+pub(super) const PREVIEW_DELAY_MS: u64 = 250;
 
 /// The open request dialog, whichever of the four it is.
 pub(crate) struct RequestDialog {
@@ -81,7 +81,7 @@ pub(crate) fn host_of(key: &str, window: &mut Window, cx: &mut App) -> Entity<Ho
     host
 }
 
-fn show<V: Render>(
+pub(super) fn show<V: Render>(
     key: &str,
     build: impl FnOnce(Frame, &mut Window, &mut Context<V>) -> V,
     window: &mut Window,
@@ -110,20 +110,20 @@ fn show<V: Render>(
 }
 
 #[derive(Clone)]
-struct Frame {
+pub(super) struct Frame {
     host: WeakEntity<Host>,
     top: Rc<Cell<bool>>,
 }
 
 impl Frame {
-    fn close(&self, window: &mut Window, cx: &mut App) {
+    pub(super) fn close(&self, window: &mut Window, cx: &mut App) {
         let host = self.host.clone();
         window.defer(cx, move |window, cx| {
             host.update(cx, |host, cx| host.close(window, cx)).ok();
         });
     }
 
-    fn dialog<V: 'static>(
+    pub(super) fn dialog<V: 'static>(
         &self,
         testid: &'static str,
         title: String,
@@ -453,6 +453,21 @@ fn warning_kind(kind: WarningKind) -> String {
         .unwrap_or_default()
 }
 
+pub(super) fn warning_list(
+    testid: &'static str,
+    row: &'static str,
+    warnings: &[CurlWarning],
+    cx: &App,
+) -> AnyElement {
+    let rows = warnings.iter().map(|w| {
+        let message = t(cx, w.message, &w.params);
+        mark(row, div().child(text(message)))
+            .data("kind", warning_kind(w.kind))
+            .role(gpui::Role::ListItem, "")
+    });
+    mark(testid, div().flex().flex_col().children(rows)).into_any_element()
+}
+
 struct ImportDialog {
     frame: Frame,
     tabs: Entity<TabsStore>,
@@ -537,15 +552,11 @@ impl Render for ImportDialog {
                         .child(text(summary(&parsed, cx))),
                 ));
                 if !parsed.warnings.is_empty() {
-                    let rows = parsed.warnings.iter().map(|w| {
-                        let message = t(cx, w.message, &w.params);
-                        mark("import-curl-warning", div().child(text(message)))
-                            .data("kind", warning_kind(w.kind))
-                            .role(gpui::Role::ListItem, "")
-                    });
-                    view = view.body(mark(
+                    view = view.body(warning_list(
                         "import-curl-warnings",
-                        div().flex().flex_col().children(rows),
+                        "import-curl-warning",
+                        &parsed.warnings,
+                        cx,
                     ));
                 }
             }

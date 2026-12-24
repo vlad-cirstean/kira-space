@@ -157,3 +157,10 @@ we apply ours.
 - Operations rows for automation runs; a row-height parameter on `tree_scope`; a shared move-to-collection menu
   builder; the config-file dialog shell and draft logic in a shared crate.
 - Automations is off the chapter until F3/F4 are whole.
+
+## From D4
+
+- `kira-editor`: paint find matches without a "current" one (the Raw pane's second document shows one too), and a
+  public helper for the find-bar labels (clone between `kira-api/src/http/find.rs` and `find_panel.rs`).
+- `kira-ui`/`kira-testhost`: HTTP request table cells paint text no mark records; they look about one character wide
+  (inferred, not measured). `http-raw.spec.ts` "the editor" fails on it and is not in the pending list.

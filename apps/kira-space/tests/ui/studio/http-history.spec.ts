@@ -214,7 +214,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
@@ -346,7 +346,7 @@ test('Http history — compare two responses', async ({ relaunch }) => {
 
   const mergeHost = page.locator('[data-testid="http-diff-merge"]');
   await expect(mergeHost.locator(part('diff-editor'))).toBeVisible({ timeout: 10_000 });
-  const diffText = await diffEditorText(mergeHost);
+  const diffText = await diffEditorText(mergeHost.locator(part('diff-editor')));
   expect(diffText.original).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
   expect(diffText.modified).toBe('{\n  "id": 1,\n  "name": "Ada",\n  "active": true\n}');
 });
