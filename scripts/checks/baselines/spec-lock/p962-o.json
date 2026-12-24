@@ -155,6 +155,18 @@
       "old": "c9f50118df81c270590aa2f12904794bf5389279",
       "new": "995aa82f1a11c71bb8bcd92d4a45e99689866753",
       "reason": "hosts spec reads data-host-state (the mark layer refuses data-state) and mocks askStopAll"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync-repos.spec.ts",
+      "old": "ec5d1a2470b90e3c49bf63ac04e26f14fc7724d0",
+      "new": "ba27e7b59854cbc889e5b9b08a7f703ee88b48f4",
+      "reason": "config sync specs mock openReview, closeReview and dismiss, which the GPUI driver refuses unmocked"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync.spec.ts",
+      "old": "34c343ba223c11ccc6a83bf100f586f7ebc1a3d0",
+      "new": "e8c1a2db343b45f8cab8a8c790bf304f1cacbce7",
+      "reason": "config sync specs mock openReview, closeReview and dismiss, which the GPUI driver refuses unmocked"
     }
   ]
 }
