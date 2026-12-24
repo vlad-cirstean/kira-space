@@ -1,5 +1,5 @@
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, SharedString, Window, div, px};
+use gpui::{AnyElement, App, Context, div, px};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
 use kira_i18n::format::count_float;
@@ -11,26 +11,12 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
+use crate::paged::{next_button, press, stop_button, toggle_find, tool_button};
 use crate::pager;
 use crate::run_state::run_state;
 use crate::view::{counted, say, say_with};
 
-fn button(id: &'static str, icon: &'static str, label: SharedString) -> ActionButton {
-    action_button(id)
-        .icon(icon)
-        .variant(ButtonVariant::Toolbar)
-        .tooltip(tooltip_card(label))
-}
-
 impl StreamView {
-    pub(super) fn press(
-        cx: &mut Context<Self>,
-        run: fn(&mut Self, &mut Window, &mut Context<Self>),
-    ) -> impl Fn(&mut Window, &mut App) + 'static {
-        let view = cx.entity();
-        move |window, cx| view.update(cx, |view, cx| run(view, window, cx))
-    }
-
     /// Messages on this page, and the last count.
     fn status_line(&self, cx: &App) -> String {
         let rows = self.shown.as_ref().map_or(0, |p| p.row_count);
@@ -87,7 +73,7 @@ impl StreamView {
             .variant(ButtonVariant::DialogPrimary)
             .tooltip(tooltip_card(tip))
             .disabled(blocked)
-            .on_press(Self::press(cx, Self::poll))
+            .on_press(press(cx, Self::poll))
     }
 
     fn write_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -101,9 +87,9 @@ impl StreamView {
                 studio::STREAM_PRODUCE_LABEL
             };
             let tip = lost.clone().unwrap_or_else(|| say(label, cx));
-            let add = button("stream-add-message", "add", tip)
+            let add = tool_button("stream-add-message", "add", tip)
                 .disabled(stale)
-                .on_press(Self::press(cx, Self::toggle_compose));
+                .on_press(press(cx, Self::toggle_compose));
             items.push(add.into_any_element());
         }
         if self.can("canDelete", cx) {
@@ -114,9 +100,9 @@ impl StreamView {
                 studio::STREAM_SELECT_FIRST_TOOLTIP
             };
             let tip = lost.unwrap_or_else(|| say(label, cx));
-            let delete = button("stream-delete-message", "trash", tip)
+            let delete = tool_button("stream-delete-message", "trash", tip)
                 .disabled(!selected || stale || self.writing)
-                .on_press(Self::press(cx, Self::delete_message));
+                .on_press(press(cx, Self::delete_message));
             items.push(delete.into_any_element());
         }
         items
@@ -125,24 +111,15 @@ impl StreamView {
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let loading = self.state.status == Status::Loading;
         let batch = self.batch();
-        let refresh = button(
+        let refresh = tool_button(
             "stream-refresh",
             "refresh",
             say(common::ACTION_REFRESH_LABEL, cx),
         )
         .shortcut(chord(ShortcutId::ViewRefresh, cx))
         .disabled(batch)
-        .on_press(Self::press(cx, |view, _, cx| view.refresh(cx)));
-        let mut stop = button(
-            "stream-stop",
-            "debug-stop",
-            say(common::ACTION_STOP_LABEL, cx),
-        )
-        .disabled(!loading)
-        .on_press(Self::press(cx, |view, _, cx| view.stop(cx)));
-        if loading {
-            stop = stop.tone(Tone::Error);
-        }
+        .on_press(press(cx, |view, _, cx| view.refresh(cx)));
+        let stop = stop_button("stream-stop", loading, cx);
         let failed = self.state.count_error.as_ref().map(ToString::to_string);
         let count_label = match &failed {
             Some(error) => say_with(
@@ -153,8 +130,8 @@ impl StreamView {
             .into(),
             None => say(studio::STREAM_COUNT_LABEL, cx),
         };
-        let mut count = button("stream-count", "symbol-number", count_label)
-            .on_press(Self::press(cx, |view, _, cx| view.count(cx)));
+        let mut count = tool_button("stream-count", "symbol-number", count_label)
+            .on_press(press(cx, |view, _, cx| view.count(cx)));
         if failed.is_some() {
             count = count.tone(Tone::Error);
         }
@@ -177,24 +154,23 @@ impl StreamView {
             }
             bar = bar.child(self.poll_button(cx));
         } else {
-            let next = button(
+            let next = next_button(
                 "stream-next",
-                "arrow-right",
-                say(common::ACTION_NEXT_PAGE_LABEL, cx),
-            )
-            .disabled(!self.state.has_more)
-            .on_press(Self::press(cx, |view, _, cx| view.next_page(cx)));
+                self.state.has_more,
+                |view, _, cx| view.next_page(cx),
+                cx,
+            );
             bar = bar.child(next);
         }
         bar = bar.children(self.write_buttons(cx));
-        let search = button(
+        let search = tool_button(
             "stream-search-toggle",
             "search",
             say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
         )
         .pressed(self.find.open)
         .shortcut(chord(ShortcutId::ViewFind, cx))
-        .on_press(Self::press(cx, Self::toggle_find));
+        .on_press(press(cx, toggle_find));
         let max = self.caps["maxPageSize"].as_i64();
         bar = bar
             .child(pager::separator())
@@ -207,7 +183,12 @@ impl StreamView {
             ))
             .child(pager::separator())
             .child(search)
-            .child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
+            .child(run_state(
+                &self.tab_id,
+                &self.chrome.tr,
+                &mut self.chrome.tick,
+                cx,
+            ));
         mark("stream-toolbar", bar).into_any_element()
     }
 }

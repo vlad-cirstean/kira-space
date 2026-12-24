@@ -3,7 +3,6 @@
 use gpui::prelude::*;
 use gpui::{Context, Empty, Entity, Subscription, Task, Window, div};
 use gpui_component::input::InputState;
-use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::confirm::ask_discard;
 use kira_core::view::layers::{HostLayers, LayerSlot};
@@ -291,20 +290,14 @@ impl UploadDialog {
         let (connection_id, container) = (&self.upload.connection_id, &self.upload.container);
         committed::announce(connection_id, container, cx);
         let bucket = container.split('/').next().unwrap_or(container);
-        let tab = OpenTab {
-            kind: crate::keyvalue::KIND.to_owned(),
-            connection_id: Some(connection_id.clone()),
-            path: format!("{bucket}/object:{}", encode_component(key)),
-            state: kira_wire::Json::Null,
-            workspace_id: None,
-            reuse: false,
-            preview: false,
-            preview_cohort: false,
-            replace: None,
-        };
-        self.tabs.update(cx, |tabs, cx| {
-            tabs.open(tab, cx);
-        });
+        let path = format!("{bucket}/object:{}", encode_component(key));
+        crate::view::open_tab(
+            &self.tabs,
+            crate::keyvalue::KIND.to_owned(),
+            connection_id.clone(),
+            path,
+            cx,
+        );
         self.uploads.update(cx, Uploads::close);
     }
 }

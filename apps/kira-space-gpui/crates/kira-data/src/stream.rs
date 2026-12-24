@@ -9,33 +9,23 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{
-    AnyElement, App, Context, Entity, FocusHandle, SharedString, Subscription, Task, Window, div,
-};
+use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
 use gpui_component::input::InputState;
-use kira_core::clock::Clock;
-use kira_core::commands::Registration;
 use kira_core::dialogs::confirm::{Question, Tone};
-use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
 use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
-use kira_core::tabs::{TabIcon, TabKind};
-use kira_i18n::Translator;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{format, studio};
 use kira_query::client;
 use kira_studio::Connections;
-use kira_studio::data::{self, Read};
+use kira_studio::data::Read;
 use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, StreamPage};
 use kira_studio::search::Scan;
-use kira_studio::tree::reveal_menu;
-use kira_studio::view_op::{Failed, Move, PagedState, Status};
+use kira_studio::view_op::{Move, PagedState, Status};
 use kira_ui::controls::{AlertVariant, alert, badge};
 use kira_ui::list::ListHandle;
-use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TreeDescribeArgs};
@@ -45,6 +35,7 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::keyvalue::value_column;
+use crate::paged::{self, Chrome, NodeKind, PageHost, list_find, page_fields};
 use crate::pager::{page_size_of, sizes_up_to};
 use crate::run_state::observe_ops;
 use crate::view::{self, counted, patch_tab, say, say_with};
@@ -54,8 +45,6 @@ pub(crate) const KIND: &str = "stream";
 /// The hide time a read-only queue poll may ask for, and what it starts at.
 const VISIBILITY: std::ops::RangeInclusive<i64> = 1..=43_200;
 const DEFAULT_VISIBILITY: i64 = 1;
-
-pub(crate) struct StreamKind;
 
 fn state_of(stored: &Json, page_size: i64) -> Json {
     let kept = |key: &str, empty: Json| stored.get(key).cloned().unwrap_or(empty);
@@ -77,36 +66,12 @@ fn visibility_of(state: &Json) -> i64 {
         .unwrap_or(DEFAULT_VISIBILITY)
 }
 
-impl TabKind for StreamKind {
-    fn kind(&self) -> &'static str {
-        KIND
-    }
-
-    fn parse(&self, stored: Json) -> Option<Json> {
-        let size = page_size_of(&stored, 100);
-        Some(state_of(&stored, size))
-    }
-
-    fn default_state(&self) -> Json {
-        state_of(&Json::Null, 100)
-    }
-
-    fn duplicate(&self, tab: &TabRecord) -> Json {
-        state_of(&tab.state, page_size_of(&tab.state, 100))
-    }
-
-    view::node_tab_methods!();
-
-    fn drop_resources(&self, _: &str, _: &mut App) {}
-
-    fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
-        TabIcon::Named("broadcast".into())
-    }
-
-    fn module(&self) -> Option<&'static str> {
-        Some("studio")
-    }
-}
+pub(crate) const TAB: NodeKind = NodeKind {
+    kind: KIND,
+    icon: "broadcast",
+    parse: |state| state_of(state, page_size_of(state, 100)),
+    duplicate: |state| state_of(state, page_size_of(state, 100)),
+};
 
 pub(crate) struct StreamView {
     tab_id: String,
@@ -141,14 +106,7 @@ pub(crate) struct StreamView {
     find: Find,
     cell_panel: Entity<CellPanel>,
     layout: Entity<LayoutStore>,
-    reconnecting: bool,
-    refresh_key: Option<Registration>,
-    find_key: Option<Registration>,
-    loading: Option<Task<()>>,
-    counting: Option<Task<()>>,
-    tr: Translator,
-    tick: Option<Interval>,
-    root_focus: FocusHandle,
+    chrome: Chrome,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -220,14 +178,7 @@ impl StreamView {
             find,
             cell_panel,
             layout,
-            reconnecting: false,
-            refresh_key: None,
-            find_key: None,
-            loading: None,
-            counting: None,
-            tr: Translator::new(Clock::locale(cx).clone()),
-            tick: None,
-            root_focus: cx.focus_handle(),
+            chrome: Chrome::new(cx),
             _subscriptions: subscriptions,
         };
         view.load_if_due(cx);
@@ -269,20 +220,6 @@ impl StreamView {
         }
     }
 
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        self.take_caps(cx);
-        let idle = self.state.status == Status::Idle;
-        if idle
-            && !self.batch()
-            && self.shown.is_none()
-            && self.loading.is_none()
-            && view::connected(&self.connection_id, cx)
-        {
-            self.load(Move::to(0, self.page_size), cx);
-        }
-        cx.notify();
-    }
-
     /// A read-only queue poll carries its hide time; every other read the browse filter.
     fn read_filter(&self, cx: &mut App) -> Option<String> {
         if self.batch() && self.read_only(cx) {
@@ -307,16 +244,9 @@ impl StreamView {
             page_size: self.page_size,
             cursor: to.cursor,
         };
-        let reply = data::read(&read, cx);
-        self.loading = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                view.landed(&op_id, reply, cx);
-                view.loading = None;
-            })
-            .ok();
-        }));
-        cx.notify();
+        self.send_read(&read, cx, move |view, reply, cx| {
+            view.landed(&op_id, reply, cx)
+        });
     }
 
     fn landed(&mut self, op_id: &str, reply: Result<Page, EngineError>, cx: &mut Context<Self>) {
@@ -331,18 +261,10 @@ impl StreamView {
                 }
                 None
             }
-            Ok(other) => Some(EngineError {
-                code: String::new(),
-                message: format!("unexpected {} page", other.kind()),
-                details: None,
-            }),
+            Ok(other) => Some(paged::unexpected(&other)),
             Err(error) => Some(error),
         };
-        if let Some(error) = error
-            && self.state.fail(op_id, error) == Failed::Superseded
-        {
-            return;
-        }
+        self.settle(op_id, error);
         cx.notify();
     }
 
@@ -378,16 +300,10 @@ impl StreamView {
 
     /// Drops the cached page, then reads: a second poll would otherwise get the first's.
     fn fetch(&mut self, cx: &mut Context<Self>) {
-        let dropped = data::invalidate(&self.connection_id, &self.path, None, cx);
-        cx.spawn(async move |this, cx| {
-            // A failed invalidation shows as the read's own error, or not at all.
-            dropped.await.ok();
-            this.update(cx, |view, cx| {
-                view.load(Move::to(0, view.page_size), cx);
-            })
-            .ok();
-        })
-        .detach();
+        let path = self.path.clone();
+        self.invalidated(&path, cx, |view, cx| {
+            view.load(Move::to(0, view.page_size), cx);
+        });
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
@@ -517,70 +433,19 @@ impl StreamView {
     }
 
     fn count(&mut self, cx: &mut Context<Self>) {
-        let (stamp, refresh) = self.state.begin_count();
         let filter = self.filter_row.applied.encode();
-        let reply = data::count(
-            &self.tab_id,
-            &self.connection_id,
-            &self.path,
-            filter.as_deref(),
-            refresh,
-            cx,
-        );
-        self.counting = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                view.state.apply_count(stamp, reply);
-                view.counting = None;
-                cx.notify();
-            })
-            .ok();
-        }));
-        cx.notify();
-    }
-
-    fn stop(&mut self, cx: &mut Context<Self>) {
-        if let Some(op_id) = self.state.op_id.clone() {
-            data::cancel(&op_id, cx);
-        }
+        let (tab_id, path) = (self.tab_id.clone(), self.path.clone());
+        self.send_count(&tab_id, &path, filter.as_deref(), cx);
     }
 
     /// Back to nothing read.
     fn drop_page(&mut self) {
-        self.loading = None;
+        self.chrome.loading = None;
         self.state = PagedState::default();
         self.shown = None;
         self.polled = false;
         self.selected = None;
         self.column = None;
-    }
-
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection_id.clone();
-        view::reconnect(
-            &id,
-            |view| &mut view.reconnecting,
-            Self::reconnected,
-            self,
-            cx,
-        );
-    }
-
-    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
-        match result {
-            Ok(()) => {
-                self.drop_page();
-                self.load_if_due(cx);
-            }
-            Err(error) => {
-                self.state.status = Status::Error;
-                self.state.error = Some(EngineError {
-                    code: String::new(),
-                    message: error,
-                    details: None,
-                });
-            }
-        }
     }
 
     /// The clicked value as the cell editor describes it.
@@ -610,18 +475,10 @@ impl StreamView {
         Some(cell)
     }
 
-    fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.find.open {
-            find::close(self, window, cx);
-        } else {
-            find::open(self, window, cx);
-        }
-    }
-
     /// The page rows drawn: all of them, or what the search leaves.
     fn drawn_rows(&self) -> Vec<usize> {
         let count = self.shown.as_ref().map_or(0, |p| p.row_count);
-        self.find.filtered().unwrap_or_else(|| (0..count).collect())
+        self.find.drawn(count)
     }
 
     fn head(&self, cx: &mut App) -> AnyElement {
@@ -674,20 +531,12 @@ impl StreamView {
     }
 
     fn errors(&self) -> impl Iterator<Item = gpui::Div> {
-        let read = self
-            .state
-            .error
-            .as_ref()
-            .filter(|_| self.state.status == Status::Error);
-        [
+        let failed = self.state.status == Status::Error;
+        let read = self.state.error.as_ref().filter(|_| failed);
+        paged::error_strips([
             ("stream-error", read.map(|e| e.message.clone())),
             ("stream-action-error", self.action_error.clone()),
-        ]
-        .into_iter()
-        .filter_map(|(testid, message)| {
-            let strip = alert(AlertVariant::Error).strip(true).child(text(message?));
-            Some(div().child(mark(testid, strip)))
-        })
+        ])
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -697,7 +546,7 @@ impl StreamView {
                 "stream-stale",
                 "stream-stale-reconnect",
                 studio::COMMON_RECONNECT_AND_LOAD_LABEL,
-                self.reconnecting,
+                self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
             ));
@@ -709,7 +558,7 @@ impl StreamView {
         let main = if !view::connected(&self.connection_id, cx) && self.shown.is_none() {
             let panel = view::disconnected_panel(
                 "stream-reconnect-load",
-                self.reconnecting,
+                self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
             );
@@ -722,6 +571,28 @@ impl StreamView {
             .child(div().flex_1().min_h_0().child(main))
             .children(self.compose_popover(cx));
         celleditor::dock(body.into_any_element(), &self.cell_panel, &self.layout, cx)
+    }
+}
+
+impl PageHost for StreamView {
+    page_fields!();
+
+    fn forget_page(&mut self) {
+        self.drop_page();
+    }
+
+    fn load_if_due(&mut self, cx: &mut Context<Self>) {
+        self.take_caps(cx);
+        let idle = self.state.status == Status::Idle;
+        if idle
+            && !self.batch()
+            && self.shown.is_none()
+            && self.chrome.loading.is_none()
+            && view::connected(&self.connection_id, cx)
+        {
+            self.load(Move::to(0, self.page_size), cx);
+        }
+        cx.notify();
     }
 }
 
@@ -743,41 +614,21 @@ impl FindHost for StreamView {
         }
     }
 
-    fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)> {
-        Some((row, column))
-    }
-
-    fn find_reveal(&mut self, row: usize, _column: usize, cx: &mut Context<Self>) {
-        self.list.reveal(row.to_string());
-        cx.notify();
-    }
-
-    fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        self.root_focus.clone().focus(window, cx);
-    }
-
-    fn find_redraw(&mut self, _keep: bool, cx: &mut Context<Self>) {
-        cx.notify();
-    }
+    list_find!();
 }
 
 impl Render for StreamView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.find_key = Some(view::command(
-            ShortcutId::ViewFind,
-            Self::toggle_find,
-            window,
-            cx,
-        ));
-        self.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
+        paged::keys(
+            self,
+            true,
             |view: &mut Self, _, cx| view.refresh(cx),
             window,
             cx,
-        ));
+        );
         let root = div()
             .key_context("KiraView")
-            .track_focus(&self.root_focus)
+            .track_focus(&self.chrome.root_focus)
             .flex()
             .flex_col()
             .size_full()

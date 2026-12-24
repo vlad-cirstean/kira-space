@@ -17,6 +17,7 @@ mod find;
 mod grid;
 mod keyvalue;
 mod objects;
+mod paged;
 mod pager;
 mod run_state;
 mod saved_row;
@@ -70,9 +71,9 @@ impl Slice for DataSlice {
             Rc::new(console::ConsoleKind),
             Rc::new(definition::DefinitionKind),
             Rc::new(documents::DocumentKind),
-            Rc::new(keyvalue::KeyValueKind),
+            Rc::new(keyvalue::TAB),
             Rc::new(browse::BrowseKind),
-            Rc::new(stream::StreamKind),
+            Rc::new(stream::TAB),
         ]
     }
 

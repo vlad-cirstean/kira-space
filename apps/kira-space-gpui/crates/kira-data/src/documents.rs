@@ -10,11 +10,10 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, AnyWindowHandle, App, Context, Entity, FocusHandle, Pixels, Point, ScrollStrategy,
-    SharedString, Subscription, Task, Window, div,
+    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, ScrollStrategy, SharedString,
+    Subscription, Window, div,
 };
 use gpui_component::input::InputState;
-use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::settings::SettingsStore;
@@ -22,22 +21,20 @@ use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_core::view::overlays::open_menu;
-use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
-use kira_studio::data::{self, Read, Scope};
+use kira_studio::data::Read;
 use kira_studio::document;
 use kira_studio::engine::EngineError;
 use kira_studio::page::{DocumentPage, Page, Strategy};
 use kira_studio::search::Scan;
 use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
-use kira_studio::view_op::{Failed, Move, PagedState, Status};
+use kira_studio::view_op::{Move, PagedState, Status};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
 use kira_ui::overlay::tooltip_card;
-use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::model::{SortSpec, TabRecord};
@@ -47,6 +44,7 @@ use crate::doc_list::{self, Doc, DocList, ListState};
 use crate::documents::edit::EDITOR_HEIGHT;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
+use crate::paged::{self, Chrome, PageHost, page_fields};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
@@ -157,16 +155,7 @@ pub(crate) struct DocumentView {
     save_key: Option<Registration>,
     jump: Entity<InputState>,
     filters: tools::Filters,
-    reconnecting: bool,
-    refresh_key: Option<Registration>,
-    find_key: Option<Registration>,
-    /// Dropping it stops waiting for the reply.
-    loading: Option<Task<()>>,
-    counting: Option<Task<()>>,
-    tr: Translator,
-    /// Takes the focus of a click on nothing focusable, so a filter box blurs.
-    root_focus: FocusHandle,
-    tick: Option<Interval>,
+    chrome: Chrome,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -252,14 +241,7 @@ impl DocumentView {
             save_key: None,
             jump,
             filters,
-            reconnecting: false,
-            refresh_key: None,
-            find_key: None,
-            loading: None,
-            counting: None,
-            tr: Translator::new(Clock::locale(cx).clone()),
-            root_focus: cx.focus_handle(),
-            tick: None,
+            chrome: Chrome::new(cx),
             _subscriptions: subscriptions,
         };
         sync_jump(&view, window, cx);
@@ -274,14 +256,6 @@ impl DocumentView {
     /// The shown page no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
         self.shown.is_some() && !self.connected(cx)
-    }
-
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        let idle = self.state.status == Status::Idle;
-        if idle && self.shown.is_none() && self.loading.is_none() && self.connected(cx) {
-            self.load(Move::to(self.page_index, self.page_size), cx);
-        }
-        cx.notify();
     }
 
     /// The find filter the engine reads; a blank one finds everything.
@@ -304,16 +278,9 @@ impl DocumentView {
             page_size: self.page_size,
             cursor: to.cursor,
         };
-        let reply = data::read(&read, cx);
-        self.loading = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                view.landed(&op_id, before, reply, cx);
-                view.loading = None;
-            })
-            .ok();
-        }));
-        cx.notify();
+        self.send_read(&read, cx, move |view, reply, cx| {
+            view.landed(&op_id, before, reply, cx);
+        });
     }
 
     fn landed(
@@ -337,16 +304,10 @@ impl DocumentView {
                 }
                 None
             }
-            Ok(other) => Some(EngineError {
-                code: String::new(),
-                message: format!("unexpected {} page", other.kind()),
-                details: None,
-            }),
+            Ok(other) => Some(paged::unexpected(&other)),
             Err(error) => Some(error),
         };
-        if let Some(error) = error
-            && self.state.fail(op_id, error) != Failed::Superseded
-        {
+        if self.settle(op_id, error) {
             // The page still shown is the one before.
             self.page_index = before;
         }
@@ -399,73 +360,16 @@ impl DocumentView {
     }
 
     fn count(&mut self, cx: &mut Context<Self>) {
-        let (stamp, refresh) = self.state.begin_count();
         let filter = self.filter();
-        let reply = data::count(
-            &self.tab_id,
-            &self.connection_id,
-            &self.path,
-            filter.as_deref(),
-            refresh,
-            cx,
-        );
-        self.counting = Some(cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                view.state.apply_count(stamp, reply);
-                view.counting = None;
-                cx.notify();
-            })
-            .ok();
-        }));
-        cx.notify();
+        let (tab_id, path) = (self.tab_id.clone(), self.path.clone());
+        self.send_count(&tab_id, &path, filter.as_deref(), cx);
     }
 
     /// Drops the cached results of this collection, then reads the page again.
     fn refresh(&mut self, cx: &mut Context<Self>) {
         let at = Move::to(self.page_index, self.page_size);
-        let dropped = data::invalidate(&self.connection_id, &self.path, None::<Scope>, cx);
-        cx.spawn(async move |this, cx| {
-            // A failed invalidation shows as the read's own error, or not at all.
-            dropped.await.ok();
-            this.update(cx, |view, cx| view.load(at, cx)).ok();
-        })
-        .detach();
-    }
-
-    fn stop(&mut self, cx: &mut Context<Self>) {
-        if let Some(op_id) = self.state.op_id.clone() {
-            data::cancel(&op_id, cx);
-        }
-    }
-
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection_id.clone();
-        view::reconnect(
-            &id,
-            |view| &mut view.reconnecting,
-            Self::reconnected,
-            self,
-            cx,
-        );
-    }
-
-    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
-        match result {
-            Ok(()) => {
-                self.state.status = Status::Idle;
-                self.shown = None;
-                self.load_if_due(cx);
-            }
-            Err(error) => {
-                self.state.status = Status::Error;
-                self.state.error = Some(EngineError {
-                    code: String::new(),
-                    message: error,
-                    details: None,
-                });
-            }
-        }
+        let path = self.path.clone();
+        self.invalidated(&path, cx, move |view, cx| view.load(at, cx));
     }
 
     fn save_closed(&self, cx: &mut Context<Self>) {
@@ -505,15 +409,23 @@ impl DocumentView {
     /// The page rows drawn: all of them, or what the search leaves.
     fn drawn_rows(&self) -> Vec<usize> {
         let count = self.shown.as_ref().map_or(0, |s| s.docs.len());
-        self.find.filtered().unwrap_or_else(|| (0..count).collect())
+        self.find.drawn(count)
+    }
+}
+
+impl PageHost for DocumentView {
+    page_fields!();
+
+    fn forget_page(&mut self) {
+        self.shown = None;
     }
 
-    fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.find.open {
-            find::close(self, window, cx);
-        } else {
-            find::open(self, window, cx);
+    fn load_if_due(&mut self, cx: &mut Context<Self>) {
+        let idle = self.state.status == Status::Idle;
+        if idle && self.shown.is_none() && self.chrome.loading.is_none() && self.connected(cx) {
+            self.load(Move::to(self.page_index, self.page_size), cx);
         }
+        cx.notify();
     }
 }
 
@@ -727,8 +639,8 @@ impl Paged for DocumentView {
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
-        self.refresh_key = Some(view::command(
+        self.chrome.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
+        self.chrome.refresh_key = Some(view::command(
             ShortcutId::ViewRefresh,
             |view: &mut Self, _, cx| view.refresh(cx),
             window,
@@ -749,7 +661,7 @@ impl Render for DocumentView {
         });
         let mut root = div()
             .key_context("KiraView")
-            .track_focus(&self.root_focus)
+            .track_focus(&self.chrome.root_focus)
             .relative()
             .flex()
             .flex_col()
@@ -764,7 +676,7 @@ impl Render for DocumentView {
                 "document-stale",
                 "document-stale-reconnect",
                 studio::COMMON_RECONNECT_AND_LOAD_LABEL,
-                self.reconnecting,
+                self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
             ));
@@ -784,7 +696,7 @@ impl Render for DocumentView {
         let body = if !self.connected(cx) && self.shown.is_none() {
             let panel = view::disconnected_panel(
                 "document-reconnect-load",
-                self.reconnecting,
+                self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
             );

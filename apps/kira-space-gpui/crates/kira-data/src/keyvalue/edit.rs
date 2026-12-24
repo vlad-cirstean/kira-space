@@ -22,6 +22,7 @@ use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::KeyValuePane;
+use crate::paged::save_button;
 use crate::view::{self, confirm, row_values, say, say_with};
 use crate::{committed, objects};
 
@@ -560,13 +561,9 @@ impl KeyValuePane {
                     .on_press(move |_, cx| cancel.update(cx, Self::close_draft)),
             )
             .child(
-                action_button(save_id)
-                    .label(say(common::ACTION_SAVE_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
-                    .disabled(self.saving)
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| save(view, window, cx));
-                    }),
+                save_button(save_id, self.saving, cx).on_press(move |window, cx| {
+                    view.update(cx, |view, cx| save(view, window, cx));
+                }),
             );
         let body = div().flex().flex_col().gap_1().p_2().child(buttons);
         Some(popover.child(body).into_any_element())
@@ -584,13 +581,11 @@ impl KeyValuePane {
             None => say(studio::KEY_VALUE_OBJECT_EDIT_PENDING_STATUS, cx).into(),
         };
         let view = cx.entity();
-        let save = action_button("keyvalue-object-edit-save")
-            .label(say(common::ACTION_SAVE_LABEL, cx))
-            .variant(ButtonVariant::Toolbar)
-            .disabled(self.saving)
-            .on_press(move |window, cx| {
+        let save = save_button("keyvalue-object-edit-save", self.saving, cx).on_press(
+            move |window, cx| {
                 view.update(cx, |view, cx| view.save_object(false, window, cx));
-            });
+            },
+        );
         let note = mark("keyvalue-object-edit-note", div().child(text(message)));
         let strip = alert(kira_ui::controls::AlertVariant::Warn)
             .strip(true)

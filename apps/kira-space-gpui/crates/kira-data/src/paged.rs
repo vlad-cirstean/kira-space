@@ -1,0 +1,404 @@
+//! What the views that show one engine page at a time share: reading, counting, reconnecting,
+//! their toolbar buttons and their row list.
+
+use std::rc::Rc;
+
+use gpui::prelude::*;
+use gpui::{AnyElement, App, Context, Entity, FocusHandle, SharedString, Task, Window, div};
+use kira_core::clock::Clock;
+use kira_core::commands::Registration;
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::shortcuts::ShortcutId;
+use kira_core::tabs::{TabIcon, TabKind};
+use kira_core::view::overlays::open_menu;
+use kira_core::view::tree_panel::row_height;
+use kira_i18n::Translator;
+use kira_i18n::messages::catalog::common;
+use kira_studio::data::{self, Read, Scope};
+use kira_studio::engine::EngineError;
+use kira_studio::page::Page;
+use kira_studio::tree::reveal_menu;
+use kira_studio::view_op::{Failed, PagedState, Status};
+use kira_ui::controls::{ActionButton, AlertVariant, ButtonVariant, Tone, action_button, alert};
+use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
+use kira_ui::overlay::tooltip_card;
+use kira_ui::timer::Interval;
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::Json;
+use kira_wire::model::TabRecord;
+
+use crate::find::{self, FindHost};
+use crate::view;
+
+/// What every page view holds besides its page.
+pub(crate) struct Chrome {
+    pub refresh_key: Option<Registration>,
+    pub find_key: Option<Registration>,
+    /// Dropping it stops waiting for the reply.
+    pub loading: Option<Task<()>>,
+    counting: Option<Task<()>>,
+    pub reconnecting: bool,
+    pub tr: Translator,
+    pub tick: Option<Interval>,
+    /// Takes the focus of a click on nothing focusable, so a filter box blurs.
+    pub root_focus: FocusHandle,
+}
+
+impl Chrome {
+    pub(crate) fn new(cx: &mut App) -> Self {
+        Self {
+            refresh_key: None,
+            find_key: None,
+            loading: None,
+            counting: None,
+            reconnecting: false,
+            tr: Translator::new(Clock::locale(cx).clone()),
+            tick: None,
+            root_focus: cx.focus_handle(),
+        }
+    }
+}
+
+/// The find and refresh shortcuts of a view, held while it draws as a tab.
+pub(crate) fn keys<H: FindHost + PageHost>(
+    view: &mut H,
+    tab: bool,
+    refresh: fn(&mut H, &mut Window, &mut Context<H>),
+    window: &mut Window,
+    cx: &mut Context<H>,
+) {
+    let find = tab.then(|| view::command(ShortcutId::ViewFind, toggle_find, window, cx));
+    let refresh = tab.then(|| view::command(ShortcutId::ViewRefresh, refresh, window, cx));
+    let chrome = view.chrome();
+    chrome.find_key = find;
+    chrome.refresh_key = refresh;
+}
+
+/// The fields a [`PageHost`] keeps, under their own names.
+macro_rules! page_fields {
+    () => {
+        fn connection(&self) -> &str {
+            &self.connection_id
+        }
+
+        fn paged_state(&mut self) -> &mut kira_studio::view_op::PagedState {
+            &mut self.state
+        }
+
+        fn chrome(&mut self) -> &mut crate::paged::Chrome {
+            &mut self.chrome
+        }
+    };
+}
+pub(crate) use page_fields;
+
+/// A page reply of a kind the view does not show.
+pub(crate) fn unexpected(page: &Page) -> EngineError {
+    EngineError {
+        code: String::new(),
+        message: format!("unexpected {} page", page.kind()),
+        details: None,
+    }
+}
+
+pub(crate) trait PageHost: Sized + 'static {
+    fn connection(&self) -> &str;
+    fn paged_state(&mut self) -> &mut PagedState;
+    fn chrome(&mut self) -> &mut Chrome;
+    /// Lets go of the page shown, so a new session reads again.
+    fn forget_page(&mut self);
+    fn load_if_due(&mut self, cx: &mut Context<Self>);
+
+    /// Sends `read` and hands its reply to `landed`.
+    fn send_read(
+        &mut self,
+        read: &Read,
+        cx: &mut Context<Self>,
+        landed: impl FnOnce(&mut Self, Result<Page, EngineError>, &mut Context<Self>) + 'static,
+    ) {
+        let reply = data::read(read, cx);
+        self.chrome().loading = Some(cx.spawn(async move |this, cx| {
+            let reply = reply.await;
+            this.update(cx, |view, cx| {
+                landed(view, reply, cx);
+                view.chrome().loading = None;
+            })
+            .ok();
+        }));
+        cx.notify();
+    }
+
+    fn send_count(
+        &mut self,
+        tab_id: &str,
+        path: &str,
+        filter: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        let (stamp, refresh) = self.paged_state().begin_count();
+        let connection = self.connection().to_owned();
+        let reply = data::count(tab_id, &connection, path, filter, refresh, cx);
+        self.chrome().counting = Some(cx.spawn(async move |this, cx| {
+            let reply = reply.await;
+            this.update(cx, |view, cx| {
+                view.paged_state().apply_count(stamp, reply);
+                view.chrome().counting = None;
+                cx.notify();
+            })
+            .ok();
+        }));
+        cx.notify();
+    }
+
+    /// Records a failed read. `true`: the page still shown is the one before.
+    fn settle(&mut self, op_id: &str, error: Option<EngineError>) -> bool {
+        error.is_some_and(|error| self.paged_state().fail(op_id, error) != Failed::Superseded)
+    }
+
+    fn stop(&mut self, cx: &mut Context<Self>) {
+        if let Some(op_id) = self.paged_state().op_id.clone() {
+            data::cancel(&op_id, cx);
+        }
+    }
+
+    /// Drops the cached results of `path`, then runs `next`.
+    fn invalidated(
+        &mut self,
+        path: &str,
+        cx: &mut Context<Self>,
+        next: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+    ) {
+        let dropped = data::invalidate(self.connection(), path, None::<Scope>, cx);
+        cx.spawn(async move |this, cx| {
+            // A failed invalidation shows as the read's own error, or not at all.
+            dropped.await.ok();
+            this.update(cx, next).ok();
+        })
+        .detach();
+    }
+
+    fn reconnect(&mut self, cx: &mut Context<Self>) {
+        let id = self.connection().to_owned();
+        view::reconnect(&id, reconnecting::<Self>, Self::reconnected, self, cx);
+    }
+
+    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
+        match result {
+            Ok(()) => {
+                self.paged_state().status = Status::Idle;
+                self.forget_page();
+                self.load_if_due(cx);
+            }
+            Err(error) => {
+                let state = self.paged_state();
+                state.status = Status::Error;
+                state.error = Some(EngineError {
+                    code: String::new(),
+                    message: error,
+                    details: None,
+                });
+            }
+        }
+    }
+}
+
+fn reconnecting<H: PageHost>(view: &mut H) -> &mut bool {
+    &mut view.chrome().reconnecting
+}
+
+/// A toolbar button that shows its `label` as a tooltip.
+pub(crate) fn tool_button(
+    id: &'static str,
+    icon: &'static str,
+    label: SharedString,
+) -> ActionButton {
+    action_button(id)
+        .icon(icon)
+        .variant(ButtonVariant::Toolbar)
+        .tooltip(tooltip_card(label))
+}
+
+/// Runs `run` on the view of `cx` when a control is pressed.
+pub(crate) fn press<V: 'static>(
+    cx: &mut Context<V>,
+    run: fn(&mut V, &mut Window, &mut Context<V>),
+) -> impl Fn(&mut Window, &mut App) + 'static + use<V> {
+    let view = cx.entity();
+    move |window, cx| view.update(cx, |view, cx| run(view, window, cx))
+}
+
+pub(crate) fn toggle_find<H: FindHost>(view: &mut H, window: &mut Window, cx: &mut Context<H>) {
+    if view.find().open {
+        find::close(view, window, cx);
+    } else {
+        find::open(view, window, cx);
+    }
+}
+
+/// What the row list of a page view does with a row of the page.
+pub(crate) struct RowActs<V> {
+    pub draw: fn(&V, usize, bool, &Entity<V>, &App) -> AnyElement,
+    pub select: fn(&mut V, usize, &mut Context<V>),
+    pub menu: fn(&V, usize, &App) -> Vec<MenuItem>,
+}
+
+/// The virtual list over the `drawn` page rows.
+pub(crate) fn row_list<V: 'static>(
+    id: &'static str,
+    testid: &'static str,
+    drawn: Vec<usize>,
+    handle: &ListHandle,
+    acts: RowActs<V>,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let drawn = Rc::new(drawn);
+    let rows: Vec<ListRow> = drawn
+        .iter()
+        .map(|row| ListRow::new(row.to_string(), testid))
+        .collect();
+    let view = cx.entity();
+    let render = {
+        let (view, drawn) = (view.clone(), drawn.clone());
+        move |row: RowCtx, _: &mut Window, cx: &mut App| {
+            (acts.draw)(view.read(cx), drawn[row.index], row.active, &view, cx)
+        }
+    };
+    let select = {
+        let (view, drawn) = (view.clone(), drawn.clone());
+        move |index: usize, _: &mut Window, cx: &mut App| {
+            view.update(cx, |view, cx| (acts.select)(view, drawn[index], cx));
+        }
+    };
+    let menu = move |index: usize, at, window: &mut Window, cx: &mut App| {
+        let items = (acts.menu)(view.read(cx), drawn[index], cx);
+        open_menu(window, at, items, cx);
+    };
+    virtual_list(id, rows, row_height(cx), render)
+        .handle(handle)
+        .on_select(select)
+        .on_menu(menu)
+        .into_any_element()
+}
+
+/// The Stop button of a toolbar, red while a read runs.
+pub(crate) fn stop_button<H: PageHost>(
+    id: &'static str,
+    loading: bool,
+    cx: &mut Context<H>,
+) -> ActionButton {
+    let label = view::say(common::ACTION_STOP_LABEL, cx);
+    let stop = tool_button(id, "debug-stop", label)
+        .disabled(!loading)
+        .on_press(press(cx, |view: &mut H, _, cx| view.stop(cx)));
+    if loading {
+        stop.tone(Tone::Error)
+    } else {
+        stop
+    }
+}
+
+/// The error strips under a toolbar, for the messages there are.
+pub(crate) fn error_strips<const N: usize>(
+    errors: [(&'static str, Option<String>); N],
+) -> impl Iterator<Item = gpui::Div> {
+    errors.into_iter().filter_map(|(testid, message)| {
+        let strip = alert(AlertVariant::Error).strip(true).child(text(message?));
+        Some(div().child(mark(testid, strip)))
+    })
+}
+
+/// The find methods of a view whose rows are a [`row_list`], searched cell by cell.
+macro_rules! list_find {
+    () => {
+        fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)> {
+            Some((row, column))
+        }
+
+        fn find_reveal(&mut self, row: usize, _: usize, cx: &mut Context<Self>) {
+            self.list.reveal(row.to_string());
+            cx.notify();
+        }
+
+        fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+            self.chrome.root_focus.clone().focus(window, cx);
+        }
+
+        fn find_redraw(&mut self, _: bool, cx: &mut Context<Self>) {
+            cx.notify();
+        }
+    };
+}
+pub(crate) use list_find;
+
+/// The tab kind of a tree node read a page at a time.
+pub(crate) struct NodeKind {
+    pub kind: &'static str,
+    pub icon: &'static str,
+    /// The saved state from what was stored; `Null` gives the default.
+    pub parse: fn(&Json) -> Json,
+    /// The state of a copy of the tab, back at page one.
+    pub duplicate: fn(&Json) -> Json,
+}
+
+impl TabKind for NodeKind {
+    fn kind(&self) -> &'static str {
+        self.kind
+    }
+
+    fn parse(&self, stored: Json) -> Option<Json> {
+        Some((self.parse)(&stored))
+    }
+
+    fn default_state(&self) -> Json {
+        (self.parse)(&Json::Null)
+    }
+
+    fn duplicate(&self, tab: &TabRecord) -> Json {
+        (self.duplicate)(&tab.state)
+    }
+
+    view::node_tab_methods!();
+
+    fn drop_resources(&self, _: &str, _: &mut App) {}
+
+    fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
+        TabIcon::Named(self.icon.into())
+    }
+
+    fn module(&self) -> Option<&'static str> {
+        Some("studio")
+    }
+}
+
+/// A match cell, tinted for the find bar.
+pub(crate) fn found(element: gpui::Div, matched: Option<bool>) -> gpui::Div {
+    match matched {
+        Some(true) => element
+            .bg(colours::SEARCH_MATCH_CURRENT.hsla())
+            .text_color(colours::BG.hsla()),
+        Some(false) => element.bg(kira_ui::search_match()),
+        None => element,
+    }
+}
+
+/// The next-page button of a toolbar.
+pub(crate) fn next_button<H: PageHost>(
+    id: &'static str,
+    has_more: bool,
+    next: fn(&mut H, &mut Window, &mut Context<H>),
+    cx: &mut Context<H>,
+) -> ActionButton {
+    let label = view::say(common::ACTION_NEXT_PAGE_LABEL, cx);
+    tool_button(id, "arrow-right", label)
+        .disabled(!has_more)
+        .on_press(press(cx, next))
+}
+
+/// A Save button that waits while a save runs.
+pub(crate) fn save_button(id: &'static str, saving: bool, cx: &App) -> ActionButton {
+    action_button(id)
+        .label(view::say(common::ACTION_SAVE_LABEL, cx))
+        .variant(ButtonVariant::Toolbar)
+        .disabled(saving)
+}

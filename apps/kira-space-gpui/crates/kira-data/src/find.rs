@@ -136,6 +136,11 @@ impl Find {
     }
 
     /// The page rows the grid shows, when the search filters them.
+    /// The rows of a `count`-row page to draw: all of them, or what the search leaves.
+    pub(crate) fn drawn(&self, count: usize) -> Vec<usize> {
+        self.filtered().unwrap_or_else(|| (0..count).collect())
+    }
+
     pub(crate) fn filtered(&self) -> Option<Vec<usize>> {
         let scan = self.scan.as_ref().filter(|_| self.filter_rows)?.borrow();
         scan.done.then(|| scan.rows.clone())

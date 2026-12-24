@@ -1,20 +1,17 @@
 //! The field and value rows of the shown page.
 
-use std::rc::Rc;
-
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Pixels, Point, Role, SharedString, Window, div, px};
-use kira_core::view::overlays::open_menu;
-use kira_core::view::tree_panel::row_height;
+use gpui::{AnyElement, App, Context, Role, SharedString, div, px};
+use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
-use kira_ui::list::{ListRow, virtual_list};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
 use crate::find;
+use crate::paged::{RowActs, found, row_list};
 use crate::view::{copy_item, say};
 
 const GUTTER: f32 = 40.0;
@@ -81,24 +78,13 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
 }
 
 impl KeyValuePane {
-    /// The text of a match cell, tinted for the find bar.
-    fn found(&self, element: gpui::Div, row: usize, column: usize) -> gpui::Div {
-        match self.find.matched_cell(row, column) {
-            Some(true) => element
-                .bg(colours::SEARCH_MATCH_CURRENT.hsla())
-                .text_color(colours::BG.hsla()),
-            Some(false) => element.bg(kira_ui::search_match()),
-            None => element,
-        }
-    }
-
     fn row(&self, at: usize, active: bool, cx: &App) -> AnyElement {
         let Some(page) = &self.shown else {
             return div().into_any_element();
         };
         let line = |chunk: &Chunk| shown_text(&chunk.text(at));
-        let field = self.found(cell(Some(FIELD)), at, 0);
-        let value = self.found(cell(None), at, 1);
+        let field = found(cell(Some(FIELD)), self.find.matched_cell(at, 0));
+        let value = found(cell(None), self.find.matched_cell(at, 1));
         let mut value = value.child(mark(
             "keyvalue-value",
             div().child(text(line(&page.values))),
@@ -126,15 +112,9 @@ impl KeyValuePane {
             .into_any_element()
     }
 
-    fn open_row_menu(
-        &mut self,
-        row: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn row_menu(&self, row: usize, cx: &App) -> Vec<MenuItem> {
         let Some(page) = self.shown.clone() else {
-            return;
+            return Vec::new();
         };
         let field = copy_item(
             "copy-field",
@@ -153,50 +133,25 @@ impl KeyValuePane {
             move || page.values.text(row).into_owned(),
             cx,
         );
-        open_menu(window, at, vec![field, value], cx);
+        vec![field, value]
     }
 
     pub(super) fn table(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut table = div().flex().flex_col().size_full();
         table = table.child(header(self.shown.as_deref(), cx));
-        let drawn = Rc::new(self.drawn_rows());
+        let drawn = self.drawn_rows();
         let loaded = self.shown.as_ref().map_or(0, |p| p.row_count);
         let body = if loaded == 0 {
             self.loading_panel(cx)
         } else if drawn.is_empty() {
             find::no_matches::<Self>(cx)
         } else {
-            let rows: Vec<ListRow> = drawn
-                .iter()
-                .map(|row| ListRow::new(row.to_string(), "keyvalue-row"))
-                .collect();
-            let view = cx.entity();
-            let render = {
-                let (view, drawn) = (view.clone(), drawn.clone());
-                move |row: kira_ui::list::RowCtx, _: &mut Window, cx: &mut App| {
-                    let at = drawn[row.index];
-                    view.read(cx).row(at, row.active, cx)
-                }
+            let acts = RowActs {
+                draw: |view: &Self, at, active, _, cx| view.row(at, active, cx),
+                select: Self::select_row,
+                menu: Self::row_menu,
             };
-            let select = {
-                let (view, drawn) = (view.clone(), drawn.clone());
-                move |index: usize, _: &mut Window, cx: &mut App| {
-                    let row = drawn[index];
-                    view.update(cx, |view, cx| view.select_row(row, cx));
-                }
-            };
-            let menu = {
-                let drawn = drawn.clone();
-                move |index: usize, at, window: &mut Window, cx: &mut App| {
-                    let row = drawn[index];
-                    view.update(cx, |view, cx| view.open_row_menu(row, at, window, cx));
-                }
-            };
-            virtual_list("keyvalue-rows", rows, row_height(cx), render)
-                .handle(&self.list)
-                .on_select(select)
-                .on_menu(menu)
-                .into_any_element()
+            row_list("keyvalue-rows", "keyvalue-row", drawn, &self.list, acts, cx)
         };
         let list = div().flex_1().min_h_0().child(body);
         let list = mark("keyvalue-list", list);

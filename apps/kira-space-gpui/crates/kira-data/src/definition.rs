@@ -12,7 +12,7 @@ use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
-use kira_core::tabs::{OpenTab, TabIcon, TabKind};
+use kira_core::tabs::{TabIcon, TabKind};
 use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
@@ -287,20 +287,14 @@ impl DefinitionView {
     }
 
     fn open_console(&mut self, cx: &mut Context<Self>) {
-        let tab = OpenTab {
-            kind: "console".to_owned(),
-            connection_id: Some(self.connection_id.clone()),
-            path: console_defaults::console_path(&self.connection_id, &self.path, cx),
-            state: Json::Null,
-            workspace_id: None,
-            reuse: false,
-            preview: false,
-            preview_cohort: false,
-            replace: None,
-        };
-        self.tabs.update(cx, |tabs, cx| {
-            tabs.open(tab, cx);
-        });
+        let path = console_defaults::console_path(&self.connection_id, &self.path, cx);
+        crate::view::open_tab(
+            &self.tabs,
+            "console".to_owned(),
+            self.connection_id.clone(),
+            path,
+            cx,
+        );
     }
 
     fn head(&self, cx: &App) -> AnyElement {

@@ -10,6 +10,7 @@ use kira_core::dialogs::confirm::{Choice, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
+use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
@@ -25,6 +26,7 @@ use kira_studio::path;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
+use kira_wire::Json;
 use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
 
@@ -390,4 +392,28 @@ pub(crate) fn copy_item(
         cx.write_to_clipboard(ClipboardItem::new_string(value()));
         announce(said.clone(), cx);
     })
+}
+
+/// Opens a tab of `kind` on a connection, or goes to the open one.
+pub(crate) fn open_tab(
+    tabs: &Entity<TabsStore>,
+    kind: String,
+    connection_id: String,
+    path: String,
+    cx: &mut App,
+) {
+    let tab = OpenTab {
+        kind,
+        connection_id: Some(connection_id),
+        path,
+        state: Json::Null,
+        workspace_id: None,
+        reuse: false,
+        preview: false,
+        preview_cohort: false,
+        replace: None,
+    };
+    tabs.update(cx, |tabs, cx| {
+        tabs.open(tab, cx);
+    });
 }

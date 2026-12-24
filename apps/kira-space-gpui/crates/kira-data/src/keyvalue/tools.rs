@@ -1,7 +1,7 @@
 //! The pane's badge line, toolbar and the tab's refresh and stop bar.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, SharedString, Window, div, px};
+use gpui::{AnyElement, App, Context, Window, div, px};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_i18n::Arg;
@@ -10,11 +10,11 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
-use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge};
-use kira_ui::overlay::tooltip_card;
+use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
+use crate::paged::{next_button, press, stop_button, toggle_find, tool_button};
 use crate::pager;
 use crate::run_state::run_state;
 use crate::view::{say, say_with};
@@ -31,17 +31,6 @@ pub(super) fn type_name(kind: RedisType) -> &'static str {
     }
 }
 
-fn button(
-    id: &'static str,
-    icon: &'static str,
-    label: SharedString,
-) -> kira_ui::controls::ActionButton {
-    action_button(id)
-        .icon(icon)
-        .variant(ButtonVariant::Toolbar)
-        .tooltip(tooltip_card(label))
-}
-
 fn row() -> gpui::Div {
     div()
         .flex_none()
@@ -53,37 +42,25 @@ fn row() -> gpui::Div {
 }
 
 impl KeyValuePane {
-    fn press(
-        cx: &mut Context<Self>,
-        run: fn(&mut Self, &mut Window, &mut Context<Self>),
-    ) -> impl Fn(&mut Window, &mut App) + 'static {
-        let view = cx.entity();
-        move |window, cx| view.update(cx, |view, cx| run(view, window, cx))
-    }
-
     pub(super) fn chrome_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let loading = self.state.status == Status::Loading;
-        let refresh = button(
+        let refresh = tool_button(
             "keyvalue-refresh",
             "refresh",
             say(common::ACTION_REFRESH_LABEL, cx),
         )
         .shortcut(chord(ShortcutId::ViewRefresh, cx))
-        .on_press(Self::press(cx, |view, _, cx| view.refresh(cx)));
-        let mut stop = button(
-            "keyvalue-stop",
-            "debug-stop",
-            say(common::ACTION_STOP_LABEL, cx),
-        )
-        .disabled(!loading)
-        .on_press(Self::press(cx, |view, _, cx| view.stop(cx)));
-        if loading {
-            stop = stop.tone(Tone::Error);
-        }
+        .on_press(press(cx, |view, _, cx| view.refresh(cx)));
+        let stop = stop_button("keyvalue-stop", loading, cx);
         row()
             .child(refresh)
             .child(stop)
-            .child(run_state(&self.host.view_key, &self.tr, &mut self.tick, cx))
+            .child(run_state(
+                &self.host.view_key,
+                &self.chrome.tr,
+                &mut self.chrome.tick,
+                cx,
+            ))
             .into_any_element()
     }
 
@@ -98,7 +75,7 @@ impl KeyValuePane {
             let label = match page.ttl_ms {
                 None => say(studio::KEY_VALUE_NO_EXPIRY_STATUS, cx).to_string(),
                 Some(ms) => {
-                    let time = compact_duration(&self.tr, ms, true);
+                    let time = compact_duration(&self.chrome.tr, ms, true);
                     let args = [("time", Arg::from(time.as_str()))];
                     say_with(common::EXPIRES_STATUS, &args, cx)
                 }
@@ -181,9 +158,9 @@ impl KeyValuePane {
         items
             .into_iter()
             .map(|(id, icon, label, off, run)| {
-                button(id, icon, off.clone().unwrap_or(label))
+                tool_button(id, icon, off.clone().unwrap_or(label))
                     .disabled(off.is_some())
-                    .on_press(Self::press(cx, run))
+                    .on_press(press(cx, run))
                     .into_any_element()
             })
             .collect()
@@ -228,24 +205,23 @@ impl KeyValuePane {
         let mut bar = row();
         if paged {
             bar = bar.child(
-                button(
+                tool_button(
                     "keyvalue-prev",
                     "arrow-left",
                     say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
                 )
                 .disabled(self.page_index == 0 || !offset)
-                .on_press(Self::press(cx, |view, _, cx| view.previous_page(cx))),
+                .on_press(press(cx, |view, _, cx| view.previous_page(cx))),
             );
         }
         bar = bar.child(status);
         if paged {
-            let next = button(
+            let next = next_button(
                 "keyvalue-next",
-                "arrow-right",
-                say(common::ACTION_NEXT_PAGE_LABEL, cx),
-            )
-            .disabled(!self.state.has_more)
-            .on_press(Self::press(cx, |view, _, cx| view.next_page(cx)));
+                self.state.has_more,
+                |view, _, cx| view.next_page(cx),
+                cx,
+            );
             bar = bar
                 .child(next)
                 .child(pager::separator())
@@ -257,20 +233,20 @@ impl KeyValuePane {
                 ))
                 .child(pager::separator());
         }
-        let count = button(
+        let count = tool_button(
             "keyvalue-count",
             "symbol-number",
             say(studio::DOCUMENTS_COUNT_RUN_ARIA, cx),
         )
-        .on_press(Self::press(cx, |view, _, cx| view.count(cx)));
-        let search = button(
+        .on_press(press(cx, |view, _, cx| view.count(cx)));
+        let search = tool_button(
             "keyvalue-search",
             "search",
             say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
         )
         .pressed(self.find.open)
         .shortcut(chord(ShortcutId::ViewFind, cx))
-        .on_press(Self::press(cx, Self::toggle_find));
+        .on_press(press(cx, toggle_find));
         bar = bar.child(count).child(pager::separator());
         for write in self.writes(cx) {
             bar = bar.child(write);

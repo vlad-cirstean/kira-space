@@ -1,14 +1,10 @@
-use std::rc::Rc;
-
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, DragMoveEvent, Empty, Pixels, Point, Role, Window, div, px};
-use kira_core::view::overlays::open_menu;
-use kira_core::view::tree_panel::row_height;
+use gpui::{AnyElement, App, Context, DragMoveEvent, Empty, Role, div, px};
+use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{badge, empty_state};
-use kira_ui::list::{ListRow, virtual_list};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use serde_json::json;
@@ -16,6 +12,7 @@ use serde_json::json;
 use super::StreamView;
 use crate::find;
 use crate::keyvalue::{cell, shown_text};
+use crate::paged::{RowActs, found, row_list};
 use crate::view::{copy_item, say, say_with};
 
 pub(super) const COLUMNS: usize = 5;
@@ -161,13 +158,7 @@ impl StreamView {
             }
         }
         let element = cell((at < COLUMNS - 1).then(|| self.width(at)));
-        let element = match self.find.matched_cell(row, at) {
-            Some(true) => element
-                .bg(colours::SEARCH_MATCH_CURRENT.hsla())
-                .text_color(colours::BG.hsla()),
-            Some(false) => element.bg(kira_ui::search_match()),
-            None => element,
-        };
+        let element = found(element, self.find.matched_cell(row, at));
         element
             .when(empty && name == "key", |el| {
                 el.italic().text_color(colours::FG_SUBTLE.hsla())
@@ -215,15 +206,9 @@ impl StreamView {
         cx.notify();
     }
 
-    fn open_row_menu(
-        &mut self,
-        row: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn row_menu(&self, row: usize, cx: &App) -> Vec<MenuItem> {
         let Some(page) = self.shown.clone() else {
-            return;
+            return Vec::new();
         };
         let mut items = Vec::new();
         if !page.keys.is_null(row) {
@@ -253,7 +238,7 @@ impl StreamView {
             move || row_json(&page, row),
             cx,
         ));
-        open_menu(window, at, items, cx);
+        items
     }
 
     /// What stands in for the rows: nothing read yet, or nothing there.
@@ -281,37 +266,16 @@ impl StreamView {
         if self.shown.as_ref().is_none_or(|p| p.row_count == 0) {
             return self.no_rows(cx);
         }
-        let drawn = Rc::new(self.drawn_rows());
+        let drawn = self.drawn_rows();
         if drawn.is_empty() {
             return find::no_matches::<Self>(cx);
         }
-        let rows: Vec<ListRow> = drawn
-            .iter()
-            .map(|row| ListRow::new(row.to_string(), "stream-row"))
-            .collect();
-        let view = cx.entity();
-        let render = {
-            let (view, drawn) = (view.clone(), drawn.clone());
-            move |row: kira_ui::list::RowCtx, _: &mut Window, cx: &mut App| {
-                let at = drawn[row.index];
-                view.read(cx).row(at, row.active, &view, cx)
-            }
+        let acts = RowActs {
+            draw: Self::row,
+            select: Self::select_row,
+            menu: Self::row_menu,
         };
-        let select = {
-            let (view, drawn) = (view.clone(), drawn.clone());
-            move |index: usize, _: &mut Window, cx: &mut App| {
-                let row = drawn[index];
-                view.update(cx, |view, cx| view.select_row(row, cx));
-            }
-        };
-        let menu = move |index: usize, at, window: &mut Window, cx: &mut App| {
-            let row = drawn[index];
-            view.update(cx, |view, cx| view.open_row_menu(row, at, window, cx));
-        };
-        let list = virtual_list("stream-rows", rows, row_height(cx), render)
-            .handle(&self.list)
-            .on_select(select)
-            .on_menu(menu);
+        let list = row_list("stream-rows", "stream-row", drawn, &self.list, acts, cx);
         let list = mark("virtual-list", div().flex_1().min_h_0().child(list));
         div()
             .id("stream-table")

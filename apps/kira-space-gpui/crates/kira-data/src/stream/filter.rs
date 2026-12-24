@@ -22,6 +22,7 @@ use kira_wire::model::SavedQuery;
 use serde_json::json;
 
 use super::StreamView;
+use crate::paged::press;
 use crate::saved_row::{Acts, saved_row};
 use crate::view::{counted, say, say_with};
 
@@ -410,7 +411,7 @@ impl StreamView {
             .icon("history")
             .name(say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx))
             .variant(ButtonVariant::Toolbar)
-            .on_press(Self::press(cx, |view, window, cx| {
+            .on_press(press(cx, |view, window, cx| {
                 view.filter_row.history_at = Some(window.mouse_position());
                 cx.notify();
             }));
@@ -418,12 +419,12 @@ impl StreamView {
             .icon("filter")
             .label(self.partition_label(cx))
             .variant(ButtonVariant::Toolbar)
-            .on_press(Self::press(cx, Self::open_partitions));
+            .on_press(press(cx, Self::open_partitions));
         let clear = action_button("stream-filter-clear")
             .icon("clear-all")
             .label(say(common::ACTION_CLEAR_LABEL, cx))
             .variant(ButtonVariant::Toolbar)
-            .on_press(Self::press(cx, Self::clear_filter));
+            .on_press(press(cx, Self::clear_filter));
         let offset = form_input("stream-filter-offset", &row.offset);
         let since = form_input("stream-filter-timestamp", &row.since).invalid(row.invalid_since);
         let mut bar = div()

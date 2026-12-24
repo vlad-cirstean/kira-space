@@ -22,6 +22,7 @@ use kira_wire::model::SortSpec;
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
 use crate::filter_history::{self, HistoryHost as _};
+use crate::paged::{PageHost as _, toggle_find};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
 use crate::view::{self, node_kind_label, say, say_with};
@@ -359,10 +360,15 @@ impl DocumentView {
                     say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
                 )
                 .pressed(self.find.open)
-                .on_press(press(|view, window, cx| view.toggle_find(window, cx))),
+                .on_press(press(toggle_find)),
             )
             .child(div().flex_1())
-            .child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
+            .child(run_state(
+                &self.tab_id,
+                &self.chrome.tr,
+                &mut self.chrome.tick,
+                cx,
+            ));
         mark("document-toolbar", bar).into_any_element()
     }
 
