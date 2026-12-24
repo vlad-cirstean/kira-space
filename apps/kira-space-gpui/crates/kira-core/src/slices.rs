@@ -16,6 +16,7 @@ use crate::mode::MODES;
 use crate::tabs::TabKind;
 use crate::view::palette::PaletteCommand;
 use crate::view::window_boot::WindowStores;
+use crate::windows::WindowRole;
 use crate::workspace::RepoRelease;
 
 /// The window a hook builds for.
@@ -23,6 +24,12 @@ use crate::workspace::RepoRelease;
 pub struct SliceWindow {
     pub key: String,
     pub stores: WindowStores,
+}
+
+impl SliceWindow {
+    pub fn role(&self, cx: &App) -> WindowRole {
+        self.stores.tabs.read(cx).window().role
+    }
 }
 
 /// Builds one view of a window. Called once per window, at first show.
@@ -169,6 +176,17 @@ pub trait Slice {
         Vec::new()
     }
 
+    /// The whole body of a window whose role is not the main one, in place of the workbench:
+    /// its title bar, content and footer. `None` for a role it does not draw.
+    fn window_content(
+        &self,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Option<AnyView> {
+        None
+    }
+
     /// Asked each time the palette opens.
     fn palette_commands(&self, _win: &SliceWindow, _cx: &mut App) -> Vec<PaletteCommand> {
         Vec::new()
@@ -246,6 +264,18 @@ impl Slices {
             .iter()
             .flat_map(|slice| slice.window_hosts(win, window, cx))
             .collect()
+    }
+
+    /// The first slice that draws the window's role gives its body.
+    pub fn window_content(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
+        self.0
+            .iter()
+            .find_map(|slice| slice.window_content(win, window, cx))
     }
 
     pub fn palette_commands(&self, win: &SliceWindow, cx: &mut App) -> Vec<PaletteCommand> {

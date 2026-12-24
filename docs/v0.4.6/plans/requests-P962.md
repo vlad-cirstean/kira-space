@@ -31,3 +31,8 @@ Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
 - Failed save, `kira_ui::controls`: `save_error(prefix,message).variant(..).conflict(refresh,on_refresh,overwrite,on_overwrite).action(el)`.
 - Markdown, `kira_markdown`: `Markdown::new(prefix,description,Flavour::{Proof,Reading},Fit::{Pane,Content})`, `set_text(text,window,cx)`, `scroll()`, events `MarkdownEvent::{Ready,Scrolled}`; `Diagram::new(prefix,source,description,fit,window,cx)`, event `DiagramReady`.
 - Approval card parts, `kira_core::view::approval`: `detail_row(label,value)`, `boxed(testid,div)`, `tone_colour(Tone)`; `kira_editor::FittedCode::new(testid,language,value,label,window,cx)`, `.element(cx)`.
+
+- Secondary window content: `kira_core::slices::Slice::window_content(&self, win, window, cx) -> Option<AnyView>`
+  replaces the workbench in a window whose role is not `Main`; `SliceWindow::role(cx)` says which. The view draws its
+  own title bar and footer, under the window's layers. The test host opens the app under `ade-review-window`,
+  `ade-files-window`, `opened-files-window` and `config-sync-window`; proof and capture open it as `app`.

@@ -204,7 +204,7 @@ impl ViewContext {
         });
         let name = open.view.clone();
         let legacy = !blank && name == "grid";
-        let whole_app = !blank && name == "app";
+        let whole_app = !blank && views::is_window(&name);
         let window = cx.open_window(size(px(open.width), px(open.height)), |window, cx| {
             let view = (!blank)
                 .then(|| views::build(&name, open.args, window, cx))
