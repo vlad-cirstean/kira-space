@@ -870,6 +870,18 @@ fn container_menu(container: &Container, store: &Entity<Docker>, cx: &App) -> Ve
         !running,
     );
     let logs_entry = entry("logs", t(cx, common::TAB_LOGS_LABEL, &[]), "output", false);
+    let terminal = {
+        let (store, id) = (store.clone(), container.id.clone());
+        move |cx: &mut App| {
+            store.update(cx, |s, cx| s.open_container(&id, DetailTab::Terminal, cx));
+        }
+    };
+    let terminal_entry = entry(
+        "terminal",
+        t(cx, common::ACTION_OPEN_TERMINAL_LABEL, &[]),
+        "terminal",
+        !running,
+    );
     let copy_id = entry(
         "copy-id",
         t(cx, common::ACTION_COPY_ID_LABEL, &[]),
@@ -893,6 +905,7 @@ fn container_menu(container: &Container, store: &Entity<Docker>, cx: &App) -> Ve
         MenuItem::item(restart, act(Action::Restart)),
         MenuItem::Separator,
         MenuItem::item(logs_entry, logs),
+        MenuItem::item(terminal_entry, terminal),
         MenuItem::Separator,
         MenuItem::item(copy_id, copy(container.id.clone())),
         MenuItem::item(copy_name, copy(container.name.clone())),
