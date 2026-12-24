@@ -3,7 +3,8 @@ import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { appNow, lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -27,7 +28,8 @@ export interface Options {
 // Automation runs in the Operations panel. Backend half: termflow TestScriptRunNonZeroExit stores
 // the failed run and output tail.
 export function registerOpsScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const script = contract('automations', 'CustomScriptsService.Create#failed', {
     schema: customScriptSchema,
@@ -154,8 +156,8 @@ export function registerOpsScenarios(env: Env, options: Options): void {
     await openOps(page);
     const now = await appNow(page);
     const at = { createdAt: now, startedAt: now };
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-r', 'running', at));
-    await emitWailsEvent(
+    await emitComplete(page, IPC.scriptRunsChanged, run('run-r', 'running', at));
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run('run-w', 'waiting', { ...at, startedAt: null }),
@@ -182,7 +184,7 @@ export function registerOpsScenarios(env: Env, options: Options): void {
     await ops(page).getByRole('button', { name: 'Clear' }).click();
     await expect(opRow(page, failed.id)).toHaveCount(0);
     const now = await appNow(page);
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run('run-late', 'failed', { createdAt: now + 60_000, startedAt: now + 60_000 }),
@@ -226,8 +228,8 @@ export function registerOpsScenarios(env: Env, options: Options): void {
     const rows = page.locator('[data-testid="runs-section"] [data-testid="run-row"]');
     await expect(page.locator('[data-testid="runs-empty"]')).toBeVisible();
     await expect(rows).toHaveCount(0);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-r', 'running'));
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-w', 'waiting', { startedAt: null }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('run-r', 'running'));
+    await emitComplete(page, IPC.scriptRunsChanged, run('run-w', 'waiting', { startedAt: null }));
     await expect(rows).toHaveCount(2);
     await expect(page.locator('[data-testid="runs-empty"]')).toHaveCount(0);
   });

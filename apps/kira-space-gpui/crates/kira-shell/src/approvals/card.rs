@@ -23,6 +23,7 @@ use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_wire::approvals::Item;
 
+use super::exec::glyph;
 use super::{Approvals, seconds_left};
 
 pub(super) fn kind_of(item: &Item, cx: &App) -> Option<Rc<dyn ApprovalKind>> {
@@ -44,15 +45,6 @@ pub(super) fn requester(item: &Item, cx: &App) -> String {
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join(" · ")
-}
-
-fn glyph(tone: Tone) -> &'static str {
-    match tone {
-        Tone::Neutral => "info",
-        Tone::Ok => "pass",
-        Tone::Caution | Tone::Warn => "warning",
-        Tone::Error => "error",
-    }
 }
 
 /// The status colour of a verdict's hue.

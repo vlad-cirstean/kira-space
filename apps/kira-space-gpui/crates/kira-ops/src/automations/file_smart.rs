@@ -139,18 +139,21 @@ impl FileDialog {
                 .ok();
             }
         });
-        let budget = at(&self.model, &["smart", "max_budget_usd"])
-            .and_then(Json::as_f64)
-            .map(|v| v.to_string())
+        let cap_value = at(&self.model, &["smart", "max_budget_usd"]).and_then(Json::as_f64);
+        // Text that means the model's number stays as typed, so "0." can go on to "0.5".
+        let budget = self
+            .boxes
+            .text("smart-budget", cx)
+            .filter(|typed| typed.trim().parse::<f64>().ok() == cap_value)
+            .or_else(|| cap_value.map(|v| v.to_string()))
             .unwrap_or_default();
         let no_cap = flag_at(&self.model, &["smart", "no_cost_cap"]);
         let budget_state = self.line(
             "smart-budget",
             &budget,
             Box::new(|this, next, cx| {
-                if let Ok(value) = next.trim().parse::<f64>() {
-                    this.set_smart("max_budget_usd", Some(number(value)), cx);
-                }
+                let value = next.trim().parse::<f64>().ok().map(number);
+                this.set_smart("max_budget_usd", value, cx);
             }),
             window,
             cx,

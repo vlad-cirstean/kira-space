@@ -17,6 +17,7 @@ use kira_wire::channels::SCRIPT_RUNS_CHANGED;
 use kira_wire::scriptruns::{ListArgs, Run, Trigger};
 
 use crate::clock::Clock;
+use crate::persisted::Persisted;
 use crate::stores::Shared;
 use crate::tabs::kinds::RunState;
 use crate::text::t;
@@ -105,6 +106,23 @@ impl RunList {
     pub fn state_of(&self, run_id: &str, cx: &App) -> Option<RunState> {
         let run = self.runs(cx).find(|run| run.id == run_id)?;
         RunState::of(&run.state)
+    }
+}
+
+const SEEN_KEY: &str = "kira.automations.seenRuns";
+const SEEN_LIMIT: usize = 200;
+
+/// Records that the person has opened run `id`: an ended run not listed still wants a look.
+pub fn mark_seen(id: &str, cx: &App) {
+    let mut seen: Vec<String> = Persisted::read(SEEN_KEY, cx).unwrap_or_default();
+    if seen.iter().any(|held| held == id) {
+        return;
+    }
+    seen.push(id.to_owned());
+    let over = seen.len().saturating_sub(SEEN_LIMIT);
+    seen.drain(..over);
+    if let Err(error) = Persisted::write(SEEN_KEY, &seen, cx) {
+        crate::log::warn("runs", "cannot save the seen runs", Some(&error));
     }
 }
 

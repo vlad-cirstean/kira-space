@@ -23,6 +23,7 @@ use kira_ui::tokens::{colours, lengths};
 use crate::behaviour::action::AsyncAction;
 use crate::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use crate::text::t;
+use crate::view::dialog_host::guarded;
 use crate::view::overlays::OverlayRegistry;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +63,8 @@ pub struct ConfigSecrets {
     value: Entity<InputState>,
     visible: bool,
     action: AsyncAction,
+    /// Closing a typed value asks first.
+    guard: bool,
     _subscription: Subscription,
 }
 
@@ -83,8 +86,15 @@ impl ConfigSecrets {
             value,
             visible: false,
             action: AsyncAction::default(),
+            guard: false,
             _subscription: subscription,
         }
+    }
+
+    #[must_use]
+    pub fn guard_discard(mut self) -> Self {
+        self.guard = true;
+        self
     }
 
     pub fn show(&mut self, list: SecretList, cx: &mut Context<Self>) {
@@ -220,7 +230,7 @@ impl ConfigSecrets {
     }
 
     fn entry(&self, name: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        SecretEntry {
+        let view = SecretEntry {
             prefix: self.prefix,
             name,
             input: &self.value,
@@ -233,6 +243,15 @@ impl ConfigSecrets {
             |this| &mut this.visible,
             |this, window, cx| this.open(None, window, cx),
             Self::submit,
+            cx,
+        );
+        if !self.guard {
+            return view;
+        }
+        let dirty = !self.value.read(cx).value().is_empty();
+        guarded(
+            view.dirty(dirty),
+            |this, window, cx| this.open(None, window, cx),
             cx,
         )
     }

@@ -8,7 +8,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::scriptruns::Preview;
 
-const MASKED: &str = "••••••";
+const MASKED: &str = "••••••••";
 
 /// `words` with each variable's value, or name, shown as a chip.
 pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {

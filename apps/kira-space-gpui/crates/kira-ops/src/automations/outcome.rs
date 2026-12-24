@@ -20,11 +20,14 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, ResumeCommandArgs, Run};
+use kira_wire::scripts::CustomScript;
 
 use super::data::Automations;
 use super::dialogs::RunRequest;
 use super::flow::{self, TabKey, Win};
 use super::run_report;
+
+const TAIL_LINES: usize = 40;
 
 pub(crate) struct RunResult {
     win: Win,
@@ -37,6 +40,8 @@ pub(crate) struct RunResult {
     rerun_error: Option<String>,
     resume_error: Option<String>,
     resuming: bool,
+    /// The terminal whose last lines Copy for agent adds.
+    terminal: Option<String>,
 }
 
 impl RunResult {
@@ -50,7 +55,13 @@ impl RunResult {
             rerun_error: None,
             resume_error: None,
             resuming: false,
+            terminal: None,
         }
+    }
+
+    pub(crate) fn tailing(mut self, terminal_id: String) -> Self {
+        self.terminal = Some(terminal_id);
+        self
     }
 
     /// The run shown; the owner calls it as the run list changes.
@@ -109,28 +120,7 @@ impl RunResult {
             cx.notify();
             return;
         };
-        let mut request = RunRequest {
-            task_id: run.task_id.clone(),
-            branch_id: if run.task_id.is_empty() {
-                String::new()
-            } else {
-                run.branch_id.clone()
-            },
-            ..RunRequest::script(&script.id)
-        };
-        for param in script.params.iter().filter(|p| !p.secret) {
-            let Some(was) = run.params.iter().find(|p| p.name == param.name) else {
-                continue;
-            };
-            let values = if param.r#type == "multiselect" {
-                was.value.split('\n').map(str::to_owned).collect()
-            } else if was.value.is_empty() {
-                Vec::new()
-            } else {
-                vec![was.value.clone()]
-            };
-            request.prefill.insert(param.name.clone(), values);
-        }
+        let request = rerun_request(&script, run);
         let task = flow::run_script(&self.win, &script, request, cx);
         cx.spawn(async move |this, cx| {
             if let Err(error) = task.await {
@@ -258,6 +248,7 @@ impl RunResult {
         }
         let mut buttons = div().flex().gap(px(lengths::S_2));
         let report = run.clone();
+        let terminal = self.terminal.clone();
         buttons = buttons.child(
             action_button("run-copy")
                 .icon("copy")
@@ -265,7 +256,11 @@ impl RunResult {
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
                 .on_press(move |_, cx| {
-                    let body = run_report(&report, "", cx);
+                    let tail = terminal
+                        .as_deref()
+                        .map(|id| kira_terminal::tail_text(id, TAIL_LINES, cx))
+                        .unwrap_or_default();
+                    let body = run_report(&report, &tail, cx);
                     cx.write_to_clipboard(ClipboardItem::new_string(body));
                     announce(t(cx, msg::RUN_REPORT_COPIED_ANNOUNCE, &[]), cx);
                 }),
@@ -343,4 +338,31 @@ impl Render for RunResult {
             None => gpui::Empty.into_any_element(),
         }
     }
+}
+
+/// The request that runs `script` again with `run`'s non-secret parameters.
+pub(super) fn rerun_request(script: &CustomScript, run: &Run) -> RunRequest {
+    let mut request = RunRequest {
+        task_id: run.task_id.clone(),
+        branch_id: if run.task_id.is_empty() {
+            String::new()
+        } else {
+            run.branch_id.clone()
+        },
+        ..RunRequest::script(&script.id)
+    };
+    for param in script.params.iter().filter(|p| !p.secret) {
+        let Some(was) = run.params.iter().find(|p| p.name == param.name) else {
+            continue;
+        };
+        let values = if param.r#type == "multiselect" {
+            was.value.split('\n').map(str::to_owned).collect()
+        } else if was.value.is_empty() {
+            Vec::new()
+        } else {
+            vec![was.value.clone()]
+        };
+        request.prefill.insert(param.name.clone(), values);
+    }
+    request
 }

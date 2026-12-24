@@ -83,7 +83,6 @@ impl KeptPane {
     }
 
     fn save(&mut self, value: i64, cx: &mut Context<Self>) {
-        self.shown = Some(value);
         let patch = SettingsPatch {
             db_mcp: Some(DbMcpPatch {
                 kept_retention_minutes: Some(value),

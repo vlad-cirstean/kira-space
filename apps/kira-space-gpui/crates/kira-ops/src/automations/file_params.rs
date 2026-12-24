@@ -525,8 +525,9 @@ impl FileDialog {
             None => {
                 let hint = t(cx, msg::FILE_SECRETS_HINT, &[]);
                 let write = secret_write(id);
-                let section =
-                    cx.new(|cx| ConfigSecrets::new("run-secret", hint, write, window, cx));
+                let section = cx.new(|cx| {
+                    ConfigSecrets::new("run-secret", hint, write, window, cx).guard_discard()
+                });
                 self.saved_section = Some(section.clone());
                 section
             }

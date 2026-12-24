@@ -32,7 +32,7 @@ use kira_wire::scripts::CustomScript;
 use super::data::Automations;
 use super::dialogs::Dialogs;
 use super::flow::{TabKey, Win, open_run};
-use super::host::{Slot, close};
+use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
 use super::preview::run_preview;
 
@@ -280,9 +280,11 @@ impl ScheduleConfirm {
         self.accepting = true;
         self.error = None;
         cx.notify();
-        cx.spawn(async move |this, cx| {
+        // Held until the answer: closing the dialog must not lose what follows.
+        let held = cx.entity();
+        cx.spawn(async move |_, cx| {
             let result = call.wait().await;
-            this.update(cx, |this, cx| {
+            held.update(cx, |this, cx| {
                 this.accepting = false;
                 match result {
                     Ok(started) => {
@@ -297,13 +299,18 @@ impl ScheduleConfirm {
                     }
                     Err(error) => {
                         this.error = Some(error_text(&error));
+                        if let Source::Now(script_id) = &this.source
+                            && Dialogs::of(&this.win.key, cx).read(cx).run_now.as_ref()
+                                != Some(script_id)
+                        {
+                            lost(error_text(&error), cx);
+                        }
                         this.previewed = None;
                         this.ask_preview(cx);
                     }
                 }
                 cx.notify();
-            })
-            .ok();
+            });
         })
         .detach();
     }
@@ -322,17 +329,18 @@ impl ScheduleConfirm {
         self.declining = true;
         self.error = None;
         cx.notify();
-        cx.spawn(async move |this, cx| {
+        // Held until the answer: closing the dialog must not lose what follows.
+        let held = cx.entity();
+        cx.spawn(async move |_, cx| {
             let result = call.wait().await;
-            this.update(cx, |this, cx| {
+            held.update(cx, |this, cx| {
                 this.declining = false;
                 match result {
                     Ok(()) => (this.hide)(cx),
                     Err(error) => this.error = Some(error_text(&error)),
                 }
                 cx.notify();
-            })
-            .ok();
+            });
         })
         .detach();
     }
