@@ -1583,7 +1583,7 @@
     "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "3dc20553af208d8f473146697de81e09e5a373c6",
     "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts": "8e31cf424b0230b2ab7f4e4f8949383ec8efc37c",
     "apps/kira-space/tests/ui/studio/grid-record-safety.spec.ts": "e4aef1ac3c3ff93d5daa6d133c45a88de7dc87a0",
-    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "74a96e3a6f1c681a4008ca694e4b873971721e90",
+    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "72c102590c8f121886fc0e365c5d7104c67fbb80",
     "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts": "fa439007785019b3d137310988eb9e7c71dd9109",
     "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts": "9532f2046909e1dfec848d621f804a9ed7169e12",
     "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts": "0b1234d15e9d689ad4a96b159d0c85ca3e49a2ff",
@@ -3107,6 +3107,12 @@
       "old": "df8478f87265208250ace8dcbdb529017deb8763",
       "new": "3d4f789635ae6852cef23b82640f1a538e638b60",
       "reason": "one shared staged-edit setup"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts",
+      "old": "74a96e3a6f1c681a4008ca694e4b873971721e90",
+      "new": "72c102590c8f121886fc0e365c5d7104c67fbb80",
+      "reason": "shared console and rollback steps for the staged-close scenarios"
     }
   ]
 }
