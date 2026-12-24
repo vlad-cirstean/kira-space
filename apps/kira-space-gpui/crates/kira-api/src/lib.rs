@@ -2,11 +2,9 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use async_channel as _;
-use kira_editor as _;
-use serde as _;
-use url as _;
 
 pub mod curl;
+mod environments;
 mod menu;
 mod ops;
 mod panel;
@@ -18,9 +16,12 @@ mod tabs;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Entity, Window};
+use kira_core::commands::Registration;
 use kira_core::per_window::PerWindow;
-use kira_core::slices::{ModuleDef, Slice, SliceWindow};
+use kira_core::slices::{ModuleDef, Slice, SliceWindow, StatusItem, StatusSide};
+use kira_core::tabs::TabKind;
 use kira_i18n::messages::catalog::studio;
+use kira_wire::model::TabRecord;
 
 use crate::panel::CollectionsPanel;
 
@@ -45,6 +46,40 @@ impl Slice for ApiSlice {
         "api"
     }
 
+    fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
+        vec![Rc::new(environments::EnvironmentsKind)]
+    }
+
+    fn register_commands(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Registration> {
+        vec![environments::register(win, window, cx)]
+    }
+
+    fn tab_view(
+        &self,
+        tab: &TabRecord,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
+        (tab.kind == environments::KIND).then(|| environments::tab_view(win, window, cx).into())
+    }
+
+    fn status_items(&self) -> Vec<StatusItem> {
+        vec![StatusItem {
+            side: StatusSide::Right,
+            order: 70,
+            view: Rc::new(|win, window, cx| {
+                cx.new(|cx| environments::StatusView::new(win, window, cx))
+                    .into()
+            }),
+        }]
+    }
+
     fn modules(&self) -> Vec<ModuleDef> {
         let mut module = ModuleDef::new("api", studio::MODE_API_LABEL, "globe");
         module.panel = Some(Rc::new(
@@ -64,6 +99,6 @@ impl Slice for ApiSlice {
     /// Made with the window, so the module's chords hold with the side bar closed.
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         panel_of(win, window, cx);
-        Vec::new()
+        vec![environments::dialog_host(win, window, cx).into()]
     }
 }

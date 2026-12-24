@@ -47,6 +47,7 @@ use kira_wire::bridge::{
 use kira_wire::channels::MENU_IMPORT_POSTMAN;
 use kira_wire::model::CollectionItem;
 
+use crate::environments::ConfigProblems;
 use crate::menu::{self, Ctx};
 use crate::row::{self, DraggedRows, RowView};
 use crate::{report, tabs};
@@ -83,6 +84,7 @@ pub(crate) struct CollectionsPanel {
     mode: Entity<ModeStore>,
     window: AnyWindowHandle,
     search: Entity<InputState>,
+    problems: Entity<ConfigProblems>,
     show_search: bool,
     debounce: Debounce<Self>,
     /// Lower-cased and trimmed.
@@ -160,6 +162,7 @@ impl CollectionsPanel {
             report: None,
             export_warning: None,
             error: None,
+            problems: cx.new(|cx| ConfigProblems::new(win, window, cx)),
             chords: Vec::new(),
             _subscriptions: subscriptions,
         };
@@ -333,6 +336,18 @@ impl CollectionsPanel {
             .filter(|r| self.selection.contains(&r.key))
             .cloned()
             .collect()
+    }
+
+    /// Shows the matches of `query`, as typing it in the search box does.
+    pub(crate) fn search_for(
+        &mut self,
+        query: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_query(&query, cx);
+        self.search
+            .update(cx, |search, cx| search.set_value(query, window, cx));
     }
 
     pub(crate) fn ask_delete(&mut self, rows: &[Picked], cx: &mut Context<Self>) {
@@ -767,7 +782,7 @@ impl CollectionsPanel {
                         .child(mark("collections-empty", div().size_full().child(state))),
                 );
             }
-            return column.into_any_element();
+            return column.child(self.problems.clone()).into_any_element();
         }
         let mut column = column;
         if self.show_search {
@@ -796,7 +811,7 @@ impl CollectionsPanel {
             let list = self.tree_list(window, cx);
             column = column.child(div().flex_1().min_h_0().child(list));
         }
-        column.into_any_element()
+        column.child(self.problems.clone()).into_any_element()
     }
 
     fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
