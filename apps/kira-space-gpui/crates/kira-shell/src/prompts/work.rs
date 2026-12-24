@@ -253,12 +253,10 @@ impl Render for StopWorkPrompt {
         let something = counts.is_some_and(|c| c.iter().sum::<i64>() > 0);
         let (stop_host, dismiss_host) = (self.host.clone(), self.host.clone());
         let stop = move |cx: &mut App| {
-            something.then(|| {
-                let args = (WorkHostArgs {
-                    host: stop_host.clone(),
-                },);
-                client::call(WORK_SERVICE_STOP_ALL, args, cx)
-            })
+            let args = (WorkHostArgs {
+                host: stop_host.clone(),
+            },);
+            Some(client::call(WORK_SERVICE_STOP_ALL, args, cx))
         };
         let dismiss = move |cx: &mut App| {
             let args = (WorkHostArgs {
@@ -269,6 +267,7 @@ impl Render for StopWorkPrompt {
         let label = t(cx, common::ACTION_STOP_ALL_LABEL, &[]);
         let act: fn(&mut Self) -> &mut Act = |v| &mut v.act;
         asks(title, message, label, &self.act, &self.top, cx)
+            .disabled(!something)
             .on_confirm(press(act, stop, cx))
             .on_cancel(press(act, dismiss, cx))
     }

@@ -49,6 +49,7 @@ pub struct Confirm {
     close_label: SharedString,
     tone: Tone,
     pending: bool,
+    disabled: bool,
     error: SharedString,
     top: bool,
     inline: bool,
@@ -77,6 +78,7 @@ pub fn confirm(
         close_label: close_label.into(),
         tone: Tone::Danger,
         pending: false,
+        disabled: false,
         error: SharedString::default(),
         top: true,
         inline: false,
@@ -92,6 +94,8 @@ pub fn confirm(
 setters!(Confirm {
     tone: val(Tone),
     pending: val(bool),
+    /// Only the confirm button: there is nothing to confirm yet.
+    disabled: val(bool),
     /// A failure of the confirmed work, shown inline.
     error: text,
     top: val(bool),
@@ -224,10 +228,10 @@ impl RenderOnce for Confirm {
                 ButtonVariant::DialogPrimary
             },
             pending: self.pending,
-            disabled: false,
+            disabled: self.disabled,
             focus_key: None,
             focus: Some(confirm_focus),
-            on_click: unless(self.pending, self.on_confirm),
+            on_click: unless(self.pending || self.disabled, self.on_confirm),
         }))
     }
 }
