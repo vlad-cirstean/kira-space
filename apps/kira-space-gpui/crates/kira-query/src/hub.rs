@@ -122,10 +122,15 @@ pub fn subscribe<T: DeserializeOwned + 'static>(
     let hub = cx.global::<HubHandle>().0.clone();
     cx.subscribe(&hub, move |_, event: &Event, cx| {
         if event.channel == channel.name() {
+            let payload = kira_wire::decode(event.payload.clone());
+            if let Err(error) = &payload {
+                // Most handlers drop a refused event. `kira_core::log` is above this crate.
+                eprintln!("warn [events] {} refused: {error}", channel.name());
+            }
             let push = Push {
                 window: event.window.clone(),
                 focused: event.focused,
-                payload: kira_wire::decode(event.payload.clone()),
+                payload,
             };
             handler(push, cx);
         }

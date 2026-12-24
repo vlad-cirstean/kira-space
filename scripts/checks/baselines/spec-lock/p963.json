@@ -1,0 +1,34 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "9a986bf25343db5436c592d6085537eab1eecf87",
+      "new": "82c34a0044f5c1cc5a112f1372a61625b30d9f0d",
+      "reason": "mock data only: give the git mocks values Go can send"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "29d33470c5bcee9696dd9eca24a0a805e4cb3042",
+      "new": "0507cf89c1b2af18ceb2e50897a99bff1a8aefb3",
+      "reason": "mock data only: give the git mocks values Go can send"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-rewalk.spec.ts",
+      "old": "4bd103c0c58835b88166cdc2183583b27fb69b64",
+      "new": "3e645936d09f319d4eb3e241e8ddedaf29e102ee",
+      "reason": "mock data only: give the git mocks values Go can send"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts",
+      "old": "db68fdb71146a220a4c78eb5329c0906dab39969",
+      "new": "964e75afc8c7670bc733e9d8547fa7a4f0877ba5",
+      "reason": "mock data only: give the git mocks values Go can send"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "c6579c1ea1ca949a7103cf6e332484150ba4489f",
+      "new": "a9a49ec8da9977e169fae944222bbab0bca14cb9",
+      "reason": "mock data only: give the git mocks values Go can send"
+    }
+  ]
+}

@@ -32,8 +32,8 @@ type input struct {
 	// hostCalls are the calls to the shell, hostReports the other host-lane values.
 	hostCalls   []hostcall.Method
 	hostReports []any
-	// streams names the JSON structs of the two stream protocols as "package/path.Name".
-	streams []string
+	// streams names the JSON structs of the two stream protocols.
+	streams []streamType
 	// exprs are the type expressions the contract table names.
 	exprs []string
 	// patterns are the packages to load.
@@ -94,16 +94,16 @@ func generate(in input) (*output, error) {
 		return nil, err
 	}
 	for _, s := range in.streams {
-		cut := strings.LastIndexByte(s, '.')
-		t, err := u.lookup(s[:cut], s[cut+1:])
+		cut := strings.LastIndexByte(s.name, '.')
+		t, err := u.lookup(s.name[:cut], s.name[cut+1:])
 		if err != nil {
 			return nil, err
 		}
-		r, err := u.rust(t, s[cut+1:])
+		r, err := u.rust(t, s.name[cut+1:])
 		if err != nil {
 			return nil, err
 		}
-		g.streams = append(g.streams, message{name: shortName(s), dir: streamDirection(s), typ: r})
+		g.streams = append(g.streams, message{name: shortName(s.name), dir: s.dir, typ: r})
 	}
 	exprs := map[string]*rtype{}
 	for _, e := range in.exprs {
@@ -150,6 +150,9 @@ func (g *generator) markSent() {
 		}
 	}
 }
+
+// streamType is a stream struct as "package/path.Name" and who reads it.
+type streamType struct{ name, dir string }
 
 // message is one host report or stream struct, sent in one direction.
 type message struct {

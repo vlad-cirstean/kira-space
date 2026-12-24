@@ -66,7 +66,6 @@ export const MAIN_REFS = {
 export const BASE_RESULTS = {
   'repo.open': PORT_REPO_OPEN,
   'refs.list': MAIN_REFS,
-  'graph.refresh': {},
   'graph.status': { loaded: 0, remaining: 0, exhausted: true },
 };
 
@@ -411,7 +410,7 @@ export const REVIEW_RESULTS = {
       reviewFile(REVIEW_FILE_FULL, 'full'),
     ],
   },
-  'review.mark': {},
+  'review.mark': { review: reviewFile(REVIEW_FILE_FULL, 'full').review },
   'review.markMany': { results: [] },
   'review.removed.list': { entries: [] },
   'review.removed.dismiss': { dismissed: 0 },
