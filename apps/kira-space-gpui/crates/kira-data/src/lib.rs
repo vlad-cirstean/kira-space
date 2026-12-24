@@ -21,6 +21,7 @@ mod objects;
 mod paged;
 mod pager;
 mod proof;
+mod result_grid;
 mod run_state;
 mod saved_row;
 mod stream;

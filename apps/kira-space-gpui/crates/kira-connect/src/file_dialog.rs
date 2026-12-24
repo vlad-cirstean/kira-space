@@ -14,9 +14,7 @@ use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_editor::{
-    Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
-};
+use kira_editor::{Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, Severity};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
@@ -238,12 +236,8 @@ impl FileDialog {
                 },
             ));
         }
-        let options = EditorOptions {
-            language: EditorLanguage::Yaml,
-            label: t(cx, studio::CONNECTIONS_FILE_FIELD_ARIA, &[]).into(),
-            ..EditorOptions::default()
-        };
-        let editor = Editor::new(options, String::new(), window, cx);
+        let label = t(cx, studio::CONNECTIONS_FILE_FIELD_ARIA, &[]).into();
+        let editor = Editor::empty(EditorLanguage::Yaml, label, window, cx);
         subscriptions.push(
             cx.subscribe(&editor, |this, editor, event: &EditorEvent, cx| {
                 if *event == EditorEvent::Changed {

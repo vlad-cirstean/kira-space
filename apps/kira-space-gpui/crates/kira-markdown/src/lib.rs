@@ -5,6 +5,7 @@ mod diagram;
 mod render;
 mod sanitize;
 mod source;
+mod stated;
 mod view;
 
 pub use diagram::{Diagram, DiagramReady};

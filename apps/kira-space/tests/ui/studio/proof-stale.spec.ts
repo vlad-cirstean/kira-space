@@ -51,7 +51,7 @@ test('contract: an accepted edit marks the open window stale and Reload shows th
 
   await emitWailsEvent(page, IPC.proofChanged, changedEvent());
   const marker = page.locator('[data-testid="proof-centre"] [data-testid="proof-stale"]');
-  await expect(marker).toHaveAttribute('data-state', 'changed');
+  await expect(marker).toHaveAttribute('data-stale', 'changed');
   expect(calls(control, IPC.proofSession)).toHaveLength(2);
   expect(calls(control, IPC.proofStep)).toHaveLength(1);
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual(['#1 rows']);
@@ -97,7 +97,7 @@ test('a deleted proof shows the deleted marker without Reload', async ({ relaunc
   await stepsReady(page);
 
   await emitWailsEvent(page, IPC.proofChanged, deletedEvent());
-  await expect(strip(page)).toHaveAttribute('data-state', 'removed');
+  await expect(strip(page)).toHaveAttribute('data-stale', 'removed');
   await expect(page.locator('[data-testid="proof-stale-reload"]')).toHaveCount(0);
 });
 
@@ -121,5 +121,5 @@ test('Reload is off while a screenshot runs', async ({ relaunch, uiServer }) => 
 
   control.release(IPC.proofOpenShotFolder);
   await expect(reload).toBeEnabled({ timeout: CAPTURE_MS });
-  await expect(strip(page)).toHaveAttribute('data-state', 'changed');
+  await expect(strip(page)).toHaveAttribute('data-stale', 'changed');
 });
