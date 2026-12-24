@@ -8,6 +8,8 @@ mod element;
 #[cfg(feature = "record")]
 mod fade;
 #[cfg(feature = "record")]
+mod field;
+#[cfg(feature = "record")]
 pub mod record;
 #[cfg(feature = "record")]
 mod text;
@@ -36,6 +38,20 @@ pub fn painted(run: &str) {
     record::note(run);
     #[cfg(not(feature = "record"))]
     let _ = run;
+}
+
+/// Records the value or placeholder `state`'s input paints, for the look compare. Goes after the
+/// input, inside its box.
+pub fn field_text<M: gpui_base::input::InputModeKind>(
+    state: &gpui::Entity<gpui_base::input::InputBaseState<M>>,
+) -> gpui::AnyElement {
+    #[cfg(feature = "record")]
+    return field::field_text(state);
+    #[cfg(not(feature = "record"))]
+    {
+        let _ = state;
+        gpui::Empty.into_any_element()
+    }
 }
 
 /// What only a widget of this crate may state, each value from the field that drives the widget.

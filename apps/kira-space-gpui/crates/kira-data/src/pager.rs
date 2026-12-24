@@ -215,7 +215,10 @@ pub(crate) fn pager<V: Paged>(
         .child(
             mark(
                 id("pager-page-input"),
-                div().w(px(56.0)).child(Input::new(input)),
+                div()
+                    .w(px(56.0))
+                    .child(Input::new(input))
+                    .child(kira_ui::mark::field_text(input)),
             )
             .text_input(value),
         )

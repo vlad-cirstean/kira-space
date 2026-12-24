@@ -87,10 +87,12 @@ pub struct TextNode {
     pub clip: Option<Bounds<Pixels>>,
     /// What is painted stops short of `text`.
     pub truncated: bool,
-    /// Byte ranges of `text`, each with its colour.
-    pub runs: Vec<(std::ops::Range<usize>, Hsla)>,
+    /// Byte ranges of `text`, each with its colour and the weight a highlight gives it.
+    pub runs: Vec<(std::ops::Range<usize>, Hsla, Option<f32>)>,
     /// Repeats part of a sibling's text, so that a mark over a range reads it; only that mark does.
     pub echo: bool,
+    /// What a text field shows. A spec reads it as the field's value, never as content.
+    pub field: bool,
     pub font: Option<Font>,
     /// Left edge and width of the glyphs, which may be narrower than `bounds`; `None` for a text
     /// of several lines.

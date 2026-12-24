@@ -13,6 +13,10 @@ export interface TextRun {
   start: number;
   end: number;
   color: string;
+  /** Where a part of the text is set differently from `font`. */
+  weight?: number;
+  size?: number;
+  family?: string;
 }
 
 export interface TextNode {
@@ -24,6 +28,10 @@ export interface TextNode {
   runs?: TextRun[];
   /** Repeats part of a sibling's text, for the mark over that range. */
   echo?: boolean;
+  /** What a text field shows: the field's value, never content a spec reads. */
+  field?: boolean;
+  /** Web only: fills of unnamed elements between the mark and this text, outermost first. */
+  veil?: string[];
   font?: { size: number; weight: number; family: string };
   /** Where the glyphs are, which `box` may be wider than; absent for several lines. */
   ink?: { x: number; w: number };
@@ -47,6 +55,12 @@ export interface MarkNode {
   clip: Rect | null;
   background?: string;
   border?: string;
+  /** What is painted behind the mark; only a look run has it. */
+  under?: string;
+  /** Web only: fills of unnamed elements between the parent mark and this one. */
+  veil?: string[];
+  /** Left out of the compare, as a picture's `mask` leaves it out. */
+  masked?: boolean;
   /** One corner radius, or top left, top right, bottom right, bottom left. */
   radius?: number | number[];
   /** What an icon paints with; only a mark with one has it. */
