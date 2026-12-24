@@ -26,7 +26,13 @@ const preview = {
   token: 'tok-1',
   commit: SHA,
 };
-const applied = contract('config-sync', 'ConfigSyncService.Apply');
+const applied = {
+  ...contract<{ applied: number; blocked: number; kept: number }>(
+    'config-sync',
+    'ConfigSyncService.Apply',
+  ),
+  backup: '',
+};
 
 const withStatus = (over: Partial<Status> = {}): ControlSnapshot[] => [
   { channel: IPC.configSyncStatus, response: { ...status, ...over } },
