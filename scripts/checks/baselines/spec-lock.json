@@ -3185,6 +3185,12 @@
       "old": "f3031c0793d006c8a047bcfa1bd6f4d1d8d4527e",
       "new": "9f15fd007c58acdeff4b6cef8e4f87c06cf78702",
       "reason": "feat: discard question and layered dialog cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "9f15fd007c58acdeff4b6cef8e4f87c06cf78702",
+      "new": "b09e4dab6207560cb6e84c3e926b47ab66fe34a7",
+      "reason": "feat: refused delete and partial archive cases"
     }
   ]
 }

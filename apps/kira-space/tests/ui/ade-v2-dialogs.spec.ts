@@ -2,6 +2,7 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
+  adeFixture,
   emitAgentEvent,
   emitAgentSessions,
   openBranchRow,
@@ -272,4 +273,64 @@ test('an approval over the dialog takes Escape and leaves it open', async ({ rel
   await page.keyboard.press('Shift+Escape');
   await expect(page.locator(t('approvals-dialog'))).toHaveCount(0);
   await expect(page.locator(t('ade-dialog'))).toBeVisible();
+});
+
+const atRisk = (branchId: string) => ({
+  branchId,
+  worktree: `~/kira-space-wts/web-app/${branchId}`,
+  dirty: [{ code: 'M', path: 'src/a.ts' }],
+  unmerged: 1,
+  blocked: '',
+  dirtyToken: `tok-${branchId}`,
+});
+
+async function openArchiveFromCard(page: UiPage): Promise<void> {
+  await page
+    .locator(`[data-testid="ade-card"][data-task-id="T_auth"] [data-testid="ade-card-head"]`)
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Archive' }).click();
+}
+
+test('a refused Delete anyway is told after its dialog closed', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskArchiveRisk,
+      response: { taskId: 'T_auth', branches: [atRisk('b_auth')] },
+    },
+    {
+      channel: IPC.adeTaskArchiveTask,
+      error: { code: 'E_CHANGED', message: 'the worktree changed since it was read' },
+    },
+  ]);
+  await openArchiveFromCard(page);
+  await page.locator(t('ade-dialog-delete')).click();
+  await expect(page.locator(t('ade-dialog'))).toHaveCount(0);
+  await expect(page.getByText('the worktree changed since it was read')).toBeVisible();
+});
+
+test('a partly sent archive stops instead of sending the first branch again', async ({
+  relaunch,
+}) => {
+  const message = 'Save it.';
+  const { window: page, control } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskArchiveRisk,
+      response: { taskId: 'T_auth', branches: [atRisk('b_auth'), atRisk('b_authui')] },
+    },
+    {
+      channel: IPC.adeTaskStartBranch,
+      args: { branchId: 'b_authui', message },
+      error: { code: 'E_PREPARING', message: 'setup still runs' },
+    },
+  ]);
+  await openArchiveFromCard(page);
+  await page.locator(t('ade-dialog-message')).fill(message);
+  await page.locator(t('ade-dialog-send')).click();
+  await expect(page.locator(t('ade-dialog'))).toHaveCount(0);
+  await expect(page.getByText('setup still runs')).toBeVisible();
+  // Longer than the retry after a running setup.
+  await new Promise((done) => setTimeout(done, 2500));
+  // b_auth has a running session; b_authui needs a new one.
+  expect(calls(control, IPC.adeTaskSend)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
 });
