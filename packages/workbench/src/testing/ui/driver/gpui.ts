@@ -1141,11 +1141,16 @@ class GpuiKeyboard {
 
   async down(key: string): Promise<void> {
     if (key in MODIFIERS) this.held.add(key);
-    else await this.press(key);
+    else await this.half(key, 'down');
   }
 
   async up(key: string): Promise<void> {
-    this.held.delete(key);
+    if (key in MODIFIERS) this.held.delete(key);
+    else await this.half(key, 'up');
+  }
+
+  private async half(key: string, phase: 'down' | 'up'): Promise<void> {
+    await this.session.input('key', { key: chordOf(key, this.held), phase });
   }
 }
 

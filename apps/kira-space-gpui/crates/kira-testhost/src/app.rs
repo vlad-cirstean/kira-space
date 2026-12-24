@@ -1,7 +1,7 @@
 //! One app context: a view in a test window, its fake backend and what it has told the driver.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -11,10 +11,10 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, IntoElement,
-    KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, ModifiersChangedEvent, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, PlatformTextSystem, Point,
-    Render, ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher, TouchPhase, Window, div,
-    point, px, size,
+    KeyDownEvent, KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, ModifiersChangedEvent,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput,
+    PlatformTextSystem, Point, Render, ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher,
+    TouchPhase, Window, div, point, px, size,
 };
 use gpui_component::Root;
 use harness::{hook, keys};
@@ -31,7 +31,7 @@ use serde_json::{Value, json};
 use crate::faults;
 use crate::legacy;
 use crate::protocol::{
-    Button, Call, Command, Error, ErrorKind, MouseKind, Open, Reply, StreamEvent,
+    Button, Call, Command, Error, ErrorKind, MouseKind, Open, Phase, Reply, StreamEvent,
 };
 use crate::shaped::{self, Recording, Shaped};
 use crate::tree::{self, Target};
@@ -140,6 +140,8 @@ pub(crate) struct ViewContext {
     storage: Rc<MemoryStorage>,
     /// The mouse button held down.
     pressed: Option<MouseButton>,
+    /// The keys down and not yet up, so a second down of one repeats it.
+    keys_down: BTreeSet<String>,
     before_view: LeakDetectorSnapshot,
     /// The whole app, whose stores live in globals.
     whole_app: bool,
@@ -221,6 +223,7 @@ impl ViewContext {
             fake,
             storage,
             pressed: None,
+            keys_down: BTreeSet::new(),
             before_view,
             whole_app,
             legacy,
@@ -274,8 +277,17 @@ impl ViewContext {
         })
     }
 
-    /// Down and up: GPUI clicks a focused element when `enter` or `space` is released.
-    fn press(&mut self, keystroke: Keystroke) -> Result<bool, Error> {
+    /// Down and up: GPUI clicks a focused element when `enter` or `space` is released. A `phase`
+    /// sends one half.
+    fn press(&mut self, keystroke: Keystroke, phase: Option<Phase>) -> Result<bool, Error> {
+        let is_held = match phase {
+            Some(Phase::Down) => !self.keys_down.insert(keystroke.key.clone()),
+            Some(Phase::Up) => {
+                self.keys_down.remove(&keystroke.key);
+                false
+            }
+            None => false,
+        };
         self.with_window(|window, app| {
             // A real keyboard reports its modifiers going down and up around the key.
             let held = keystroke.modifiers;
@@ -285,16 +297,32 @@ impl ViewContext {
                     capslock: Default::default(),
                 })
             };
-            if held.modified() {
+            if held.modified() && !is_held && !matches!(phase, Some(Phase::Up)) {
                 window.dispatch_event(changed(held), app);
             }
             let release = KeyUpEvent {
                 keystroke: keystroke.clone(),
             };
-            let handled = window.dispatch_keystroke(keystroke, app);
-            window.dispatch_event(PlatformInput::KeyUp(release), app);
-            if held.modified() {
-                window.dispatch_event(changed(Modifiers::default()), app);
+            let handled = match phase {
+                Some(Phase::Up) => false,
+                // A repeat types no text: only the key event says it is held.
+                _ if is_held => {
+                    let repeat = KeyDownEvent {
+                        keystroke,
+                        is_held,
+                        prefer_character_input: false,
+                    };
+                    !window
+                        .dispatch_event(PlatformInput::KeyDown(repeat), app)
+                        .propagate
+                }
+                _ => window.dispatch_keystroke(keystroke, app),
+            };
+            if !matches!(phase, Some(Phase::Down)) {
+                window.dispatch_event(PlatformInput::KeyUp(release), app);
+                if held.modified() {
+                    window.dispatch_event(changed(Modifiers::default()), app);
+                }
             }
             handled
         })
@@ -336,16 +364,16 @@ impl ViewContext {
                 Ok(None)
             }
             Command::Hit { node, x, y } => self.hit(node, point(px(x), px(y))),
-            Command::Key { key } => {
+            Command::Key { key, phase } => {
                 let stroke = keys::keystroke(&secondary(&key))
                     .map_err(|error| Error::bad(format!("{error:#}")))?;
-                let handled = self.press(stroke)?;
+                let handled = self.press(stroke, phase)?;
                 Ok(Some(json!({ "handled": handled })))
             }
             Command::Text { text } => {
                 let steps = keys::text(&text).map_err(|error| Error::bad(format!("{error:#}")))?;
                 for (_, stroke) in steps {
-                    self.press(stroke)?;
+                    self.press(stroke, None)?;
                     self.settle()?;
                 }
                 Ok(None)

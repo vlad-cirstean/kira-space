@@ -8,6 +8,13 @@ use serde_json::Value;
 
 use crate::faults::Fault;
 
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Phase {
+    Down,
+    Up,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(tag = "cmd", rename_all = "lowercase")]
 pub(crate) enum Command {
@@ -41,6 +48,8 @@ pub(crate) enum Command {
     },
     Key {
         key: String,
+        /// One half of a press; both halves when absent.
+        phase: Option<Phase>,
     },
     Text {
         text: String,

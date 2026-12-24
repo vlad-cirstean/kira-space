@@ -903,11 +903,11 @@
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
     "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "c7f9db842f687f711d89068258dd4de6857d8ea3",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "07dc17b2c0678049038563ada4a7e33fa51060e7",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
-    "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "3085df3637d713a12431b07b873d93c1740008e9",
+    "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "134b37e7f973c49244757dc7a94eaec69df93e88",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "185581e9a79cc0ee730e754680ff14950f96bec1",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "65318a7cf0312a78ce1f7a311102e6db06fea82a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
@@ -1788,7 +1788,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "93b36c53e3c4b203705daf9afa6adb1a7afc56ec",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "dfcb4755af4aee9854a1959882665ea3f30a054f",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "8116aed2c728825f00214a1b429b5047a2ca1952",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
@@ -3113,6 +3113,24 @@
       "old": "74a96e3a6f1c681a4008ca694e4b873971721e90",
       "new": "72c102590c8f121886fc0e365c5d7104c67fbb80",
       "reason": "shared console and rollback steps for the staged-close scenarios"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
+      "new": "07dc17b2c0678049038563ada4a7e33fa51060e7",
+      "reason": "keyboard.down and up send one half of a press on the GPUI host"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "3085df3637d713a12431b07b873d93c1740008e9",
+      "new": "134b37e7f973c49244757dc7a94eaec69df93e88",
+      "reason": "keyboard.down and up send one half of a press on the GPUI host"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "93b36c53e3c4b203705daf9afa6adb1a7afc56ec",
+      "new": "dfcb4755af4aee9854a1959882665ea3f30a054f",
+      "reason": "keyboard.down and up send one half of a press on the GPUI host"
     }
   ]
 }
