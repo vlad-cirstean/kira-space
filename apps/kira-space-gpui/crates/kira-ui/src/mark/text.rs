@@ -152,6 +152,7 @@ impl Element for MarkedText {
         }
         // The whole string, as a browser holds it under `text-overflow: ellipsis`.
         record::text(TextNode {
+            truncated: shown.as_str() != self.content.as_ref(),
             runs,
             text: self.content.to_string(),
             bounds,

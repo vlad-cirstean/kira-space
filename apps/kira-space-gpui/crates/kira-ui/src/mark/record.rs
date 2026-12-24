@@ -85,6 +85,8 @@ pub struct TextNode {
     pub text: String,
     pub bounds: Bounds<Pixels>,
     pub clip: Option<Bounds<Pixels>>,
+    /// What is painted stops short of `text`.
+    pub truncated: bool,
     /// Byte ranges of `text`, each with its colour.
     pub runs: Vec<(std::ops::Range<usize>, Hsla)>,
 }

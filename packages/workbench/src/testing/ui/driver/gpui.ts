@@ -4,7 +4,14 @@
 import type { Element } from 'domhandler';
 import type { CallAnswer, CallMatcher } from './calls.ts';
 import { httpReplyOf, missingSnapshotAnswer } from './calls.ts';
-import { HostFailure, type MarkNode, type Reply, type StreamEvent, type TestHost } from './host.ts';
+import {
+  HostFailure,
+  type MarkNode,
+  type Reply,
+  type StreamEvent,
+  type TestHost,
+  type TextNode,
+} from './host.ts';
 import { createRealm, createTimers, type MockSocket, type Realm, type Timers } from './realm.ts';
 import {
   checkOptions,
@@ -126,6 +133,23 @@ const excerpt = (doc: Doc): string => {
   walk(doc.root, 0);
   return lines.slice(0, 60).join('\n');
 };
+
+/** The content size of a box that does not scroll, as a browser reports it: how far its content
+ * reaches. A leaf whose text is cut reports one pixel over, the natural width being unknown. */
+function overflowOf(mark: MarkNode): { left: number; top: number; width: number; height: number } {
+  let right = mark.box.x + mark.box.w;
+  let bottom = mark.box.y + mark.box.h;
+  const visit = (node: MarkNode | TextNode) => {
+    right = Math.max(right, node.box.x + node.box.w);
+    bottom = Math.max(bottom, node.box.y + node.box.h);
+    if ('n' in node) node.children?.forEach(visit);
+  };
+  mark.children?.forEach(visit);
+  const leaf = mark.children?.every((child) => !('n' in child)) ?? false;
+  const cut = leaf && (mark.children ?? []).some((c) => !('n' in c) && c.truncated);
+  if (cut) right = Math.max(right, mark.box.x + mark.box.w + 1);
+  return { left: 0, top: 0, width: right - mark.box.x, height: bottom - mark.box.y };
+}
 
 export class GpuiSession {
   readonly page: GpuiPage;
@@ -474,8 +498,11 @@ export class GpuiSession {
       style: async (target, property) => styleOf((await locator(target).one()).mark, property),
       scrollRead: async (target) => {
         const { mark } = await locator(target).one();
-        if (!mark.scroll) throw new Error(`${locator(target)} does not scroll`);
-        return { ...mark.scroll, clientWidth: mark.box.w, clientHeight: mark.box.h };
+        return {
+          ...(mark.scroll ?? overflowOf(mark)),
+          clientWidth: mark.box.w,
+          clientHeight: mark.box.h,
+        };
       },
       scrollTo: (target, to) => locator(target).scrollTo(to),
       // Advances are taken as equal, which holds for the monospace editor text this is for.

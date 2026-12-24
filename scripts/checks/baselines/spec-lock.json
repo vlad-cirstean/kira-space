@@ -909,15 +909,15 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "134b37e7f973c49244757dc7a94eaec69df93e88",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "185581e9a79cc0ee730e754680ff14950f96bec1",
-    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "96a8b8d8574dc1e5a0483788bd8d5a16ed643f17",
+    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "c014c78625587c97ce7935305e965f4dffe1a82e",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "acf613fe68837aa8df781f1aa8eabdb74eb17612",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "268431a3ebb3c4491dffab423d9d7fec1b202bda",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "2e2c919bdb576de68e526e0ebb73e50f684c3194",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "2499110adebdaf8c3832a37fc4d53be78f650aff",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "5f1d639ff8107b68a9403a4e365b7badbe66cd36",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
     "apps/kira-space/tests/contract/ade-adhoc.json": "1151d8c16fbafdf55e4b8dbf448ed563ba7396f2",
@@ -1790,9 +1790,9 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "dfcb4755af4aee9854a1959882665ea3f30a054f",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "cd9fdce7f20e6aea084315ed82f751c6f9c5fca1",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
-    "packages/workbench/src/testing/ui/driver/host.ts": "2e6778ee66db9377857197af8e7b112bf97e32dd",
+    "packages/workbench/src/testing/ui/driver/host.ts": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
@@ -3367,6 +3367,36 @@
       "old": "6cdee81161b122bd75d622f137abd23b57ddfc0b",
       "new": "4aaf7ad64ce6029ac47b476a4b90451b0bc26976",
       "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "96a8b8d8574dc1e5a0483788bd8d5a16ed643f17",
+      "new": "c014c78625587c97ce7935305e965f4dffe1a82e",
+      "reason": "scrollRead reports overflow of a box that does not scroll; marks report cut text"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "2e2c919bdb576de68e526e0ebb73e50f684c3194",
+      "new": "2499110adebdaf8c3832a37fc4d53be78f650aff",
+      "reason": "scrollRead reports overflow of a box that does not scroll; marks report cut text"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
+      "new": "5f1d639ff8107b68a9403a4e365b7badbe66cd36",
+      "reason": "scrollRead reports overflow of a box that does not scroll; marks report cut text"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "dfcb4755af4aee9854a1959882665ea3f30a054f",
+      "new": "cd9fdce7f20e6aea084315ed82f751c6f9c5fca1",
+      "reason": "scrollRead reports overflow of a box that does not scroll; marks report cut text"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "2e6778ee66db9377857197af8e7b112bf97e32dd",
+      "new": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
+      "reason": "scrollRead reports overflow of a box that does not scroll; marks report cut text"
     }
   ]
 }

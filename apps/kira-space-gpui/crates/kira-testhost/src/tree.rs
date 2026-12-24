@@ -256,6 +256,7 @@ fn text_json(text: &TextNode) -> Value {
         "box": rect(text.bounds),
         "clip": text.clip.map_or(Value::Null, rect),
         "runs": runs,
+        "truncated": text.truncated,
     })
 }
 

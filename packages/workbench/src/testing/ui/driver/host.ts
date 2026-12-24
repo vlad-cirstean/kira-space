@@ -19,6 +19,8 @@ export interface TextNode {
   text: string;
   box: Rect;
   clip: Rect | null;
+  /** What is painted stops short of `text`. */
+  truncated?: boolean;
   runs?: TextRun[];
 }
 
