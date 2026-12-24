@@ -18,6 +18,7 @@ type Env = ScenarioEnv<
   | 'scriptRunsRestoreDismiss'
   | 'scriptRunsRestoreState'
   | 'terminalOpen'
+  | 'terminalResize'
 >;
 
 export interface Options {
@@ -68,6 +69,7 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
   const base = (...offers: unknown[]): ControlSnapshot[] => [
     ...options.extraBase,
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    { channel: IPC.terminalResize, response: null },
     {
       channel: IPC.terminalClaim,
       error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
