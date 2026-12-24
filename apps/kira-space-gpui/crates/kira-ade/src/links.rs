@@ -350,6 +350,8 @@ impl PlanView {
         };
         let count = keys.len();
         let stroke = &event.keystroke;
+        // An archived task's links take no change.
+        let changes = !self.panel.links.archived;
         let target = match stroke.key.as_str() {
             "down" if stroke.modifiers.alt => {
                 self.open_card(&key, None, cx);
@@ -367,17 +369,17 @@ impl PlanView {
                 self.open_card(&key, None, cx);
                 None
             }
-            "f2" if editable(&item) => {
+            "f2" if changes && editable(&item) => {
                 self.open_card(&key, None, cx);
                 self.edit_link(&item, window, cx);
                 None
             }
-            "delete" | "backspace" if editable(&item) => {
+            "delete" | "backspace" if changes && editable(&item) => {
                 self.panel.links.focus_after = Some((at, key));
                 self.commit_link(&item, String::new(), cx);
                 None
             }
-            "v" if stroke.modifiers.control || stroke.modifiers.platform => {
+            "v" if changes && (stroke.modifiers.control || stroke.modifiers.platform) => {
                 if let Some(pasted) = cx.read_from_clipboard().and_then(|c| c.text())
                     && !pasted.trim().is_empty()
                 {
@@ -453,7 +455,7 @@ impl PlanView {
             .filter(|line| !line.is_empty())
             .map(str::to_owned)
             .collect();
-        if lines.is_empty() || self.panel.links.adding.pending() {
+        if self.panel.links.archived || lines.is_empty() || self.panel.links.adding.pending() {
             return;
         }
         if let Some(add) = &self.panel.links.add {
@@ -512,6 +514,9 @@ impl PlanView {
     where
         F: Future<Output = Result<(), kira_query::client::CallError>> + 'static,
     {
+        if self.panel.links.archived {
+            return;
+        }
         self.panel.links.writing.run(
             cx,
             |this: &mut Self| &mut this.panel.links.writing,
