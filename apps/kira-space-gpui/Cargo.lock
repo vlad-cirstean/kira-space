@@ -3982,7 +3982,6 @@ dependencies = [
  "kira-studio",
  "kira-ui",
  "kira-wire",
- "serde_json",
 ]
 
 [[package]]
