@@ -191,12 +191,11 @@ impl RepoList {
     /// The top-level repositories, the hidden ones on request.
     fn shown(&self, cx: &App) -> Vec<CodeRepo> {
         let query = self.search.read(cx).value().trim().to_lowercase();
-        let heads = self.heads.read(cx);
-        self.repos
-            .read(cx)
+        let repos = self.repos.read(cx);
+        repos
             .records
             .iter()
-            .filter(|r| !heads.is_nested(&r.id))
+            .filter(|r| !repos.is_nested(&r.id))
             .filter(|r| self.show_hidden || !r.hidden)
             .filter(|r| !self.searching || r.name.to_lowercase().contains(&query))
             .cloned()
@@ -204,12 +203,11 @@ impl RepoList {
     }
 
     fn has_hidden(&self, cx: &App) -> bool {
-        let heads = self.heads.read(cx);
-        self.repos
-            .read(cx)
+        let repos = self.repos.read(cx);
+        repos
             .records
             .iter()
-            .any(|r| r.hidden && !heads.is_nested(&r.id))
+            .any(|r| r.hidden && !repos.is_nested(&r.id))
     }
 
     fn drop_closed(&mut self, cx: &App) {
@@ -331,11 +329,10 @@ impl RepoList {
             this.update(cx, |this, cx| match imported {
                 Ok(repo) => {
                     let id = repo.id.clone();
-                    if !main {
-                        this.heads
-                            .update(cx, |heads, cx| heads.note_nested(id.clone(), cx));
-                    }
                     this.repos.update(cx, |repos, cx| {
+                        if !main {
+                            repos.note_parent(id.clone(), parent.clone());
+                        }
                         repos.upsert(repo);
                         cx.notify();
                     });

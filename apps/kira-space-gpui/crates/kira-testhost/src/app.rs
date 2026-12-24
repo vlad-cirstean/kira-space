@@ -425,6 +425,11 @@ impl ViewContext {
                 }
             }),
             Command::Focus { node } => self.focus(node),
+            Command::Blur {} => {
+                self.with_window(|window, cx| window.blur(cx))?;
+                self.settle()?;
+                Ok(None)
+            }
             Command::PseudoLocale {} => {
                 self.cx.update(|cx| {
                     let locale = Clock::locale(cx).clone();

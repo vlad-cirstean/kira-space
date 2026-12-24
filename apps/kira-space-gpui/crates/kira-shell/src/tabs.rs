@@ -26,8 +26,9 @@ impl SpaceTabHooks for Hooks {
 
     fn repo_colour(&self, repo_id: &str, cx: &App) -> Option<SharedString> {
         let repos = Shared::<CodeRepos>::try_get(cx)?;
-        let colour = repos.read(cx).record(repo_id)?.color.clone();
-        Some(colour.into())
+        let repos = repos.read(cx);
+        repos.record(repo_id)?;
+        Some(repos.anchor_color_of(repo_id).to_owned().into())
     }
 
     fn session_status(&self, tab_id: &str, cx: &App) -> Option<(Status, Option<i64>)> {

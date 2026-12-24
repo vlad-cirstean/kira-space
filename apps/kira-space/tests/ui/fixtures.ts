@@ -123,7 +123,7 @@ export const probeTest = createUiFixtures<{ control: ControlMockHandle }, Relaun
 export type * from '@workbench/testing/ui/driver/api';
 export { expect } from '@workbench/testing/ui/driver/expect';
 export { codicon, part } from '@workbench/testing/ui/driver/parts';
-export { clipboard, scroll, settle, style } from '@workbench/testing/ui/driver/web';
+export { blurFocused, clipboard, scroll, settle, style } from '@workbench/testing/ui/driver/web';
 export {
   ancestorByClass,
   type CDPSession,
