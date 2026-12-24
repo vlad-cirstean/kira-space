@@ -100,6 +100,8 @@ pub struct ChangedFiles {
     embedded: Option<SharedString>,
     /// By path; rows carry a reviewed box while this is set.
     reviewed: Option<Rc<HashMap<String, Attention>>>,
+    /// Each row's state, while the files are under review.
+    row_states: Option<Rc<[Attention]>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -144,6 +146,7 @@ impl ChangedFiles {
             parent,
             embedded: None,
             reviewed: None,
+            row_states: None,
             _subscriptions: subscriptions,
         }
     }
@@ -160,6 +163,7 @@ impl ChangedFiles {
     pub fn set_reviewed(&mut self, states: HashMap<String, Attention>, cx: &mut Context<Self>) {
         if self.reviewed.as_deref() != Some(&states) {
             self.reviewed = Some(Rc::new(states));
+            self.read_states();
             cx.notify();
         }
     }
@@ -303,7 +307,35 @@ impl ChangedFiles {
         .into();
         self.list_rows = Rc::new(self.rows.iter().map(|row| self.list_row(row)).collect());
         self.locate_selected();
+        self.read_states();
         cx.notify();
+    }
+
+    /// A folder reads over every file under it, shown or not.
+    fn read_states(&mut self) {
+        let Some(states) = &self.reviewed else {
+            return;
+        };
+        let state = |path: &str| states.get(path).copied().unwrap_or_default();
+        // Per folder: whether all its files are reviewed, and whether all are unreviewed.
+        let mut folders: HashMap<&str, (bool, bool)> = HashMap::new();
+        for file in self.files.iter() {
+            let own = state(&file.path);
+            for (at, _) in file.path.match_indices('/') {
+                let folder = folders.entry(&file.path[..at]).or_insert((true, true));
+                folder.0 &= own == Attention::Reviewed;
+                folder.1 &= own == Attention::Unreviewed;
+            }
+        }
+        let read = |row: &Row| match row {
+            Row::File { file, .. } => state(&self.files[*file].path),
+            Row::Dir { path, .. } => match folders.get(path.as_str()) {
+                Some((true, _)) | None => Attention::Reviewed,
+                Some((_, true)) => Attention::Unreviewed,
+                Some(_) => Attention::Partial,
+            },
+        };
+        self.row_states = Some(self.rows.iter().map(read).collect());
     }
 
     fn list_row(&self, row: &Row) -> ListRow {
@@ -394,35 +426,6 @@ impl ChangedFiles {
         }
     }
 
-    /// One reviewed box per row, while the files are under review.
-    fn checks(&self, cx: &App) -> Option<Rc<Vec<Check>>> {
-        let states = self.reviewed.as_ref()?;
-        let check = |row: &Row| {
-            let under = self.under(row);
-            let state = |p: &String| states.get(p).copied().unwrap_or_default();
-            let state = match under.as_slice() {
-                [one] if matches!(row, Row::File { .. }) => state(one),
-                many if many.iter().all(|p| state(p) == Attention::Reviewed) => Attention::Reviewed,
-                many if many.iter().all(|p| state(p) == Attention::Unreviewed) => {
-                    Attention::Unreviewed
-                }
-                _ => Attention::Partial,
-            };
-            let label = match (row, state) {
-                (Row::Dir { .. }, Attention::Reviewed) => common::MARK_FOLDER_UNREVIEWED_TOOLTIP,
-                (Row::Dir { .. }, _) => common::MARK_FOLDER_REVIEWED_TOOLTIP,
-                (_, Attention::Changed) => git::REVIEW_MARK_AGAIN_TOOLTIP,
-                (_, Attention::Unreviewed) => common::MARK_REVIEWED_TOOLTIP,
-                _ => common::MARK_UNREVIEWED_TOOLTIP,
-            };
-            Check {
-                state,
-                label: t(cx, label, &[]).into(),
-            }
-        };
-        Some(Rc::new(self.rows.iter().map(check).collect()))
-    }
-
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let weak = cx.weak_entity();
         let toggle = list_mode_toggle(
@@ -464,6 +467,21 @@ impl ChangedFiles {
                     )))
                     .child(toggle),
             )
+    }
+}
+
+/// The reviewed box of one drawn row.
+fn check(row: &Row, state: Attention, cx: &App) -> Check {
+    let label = match (row, state) {
+        (Row::Dir { .. }, Attention::Reviewed) => common::MARK_FOLDER_UNREVIEWED_TOOLTIP,
+        (Row::Dir { .. }, _) => common::MARK_FOLDER_REVIEWED_TOOLTIP,
+        (_, Attention::Changed) => git::REVIEW_MARK_AGAIN_TOOLTIP,
+        (_, Attention::Unreviewed) => common::MARK_REVIEWED_TOOLTIP,
+        _ => common::MARK_UNREVIEWED_TOOLTIP,
+    };
+    Check {
+        state,
+        label: t(cx, label, &[]).into(),
     }
 }
 
@@ -574,7 +592,7 @@ impl Render for ChangedFiles {
         sync_placeholder(&self.filter, placeholder.into(), window, cx);
         let flat = self.mode == FileListMode::Flat;
         let (files, rows) = (self.files.clone(), self.rows.clone());
-        let checks = self.checks(cx);
+        let states = self.row_states.clone();
         let label = if flat {
             git::FILE_TREE_LIST_ARIA
         } else {
@@ -589,7 +607,8 @@ impl Render for ChangedFiles {
                 rows: self.list_rows.clone(),
                 item: Rc::new(move |at, cx| {
                     let mut out = item(&files, &rows[at], flat, cx);
-                    out.check = checks.as_ref().and_then(|c| c.get(at).cloned());
+                    let state = states.as_ref().and_then(|s| s.get(at).copied());
+                    out.check = state.map(|state| check(&rows[at], state, cx));
                     out
                 }),
                 selected: self.selected_at,
