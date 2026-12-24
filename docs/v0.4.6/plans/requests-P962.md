@@ -141,3 +141,48 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - `count-rows`, `count-documents`: open the tab, then `kira_studio::tab_requests::request(tab_id, TabRequest::Count, cx)`. The data view takes it; the documents view does with A3.
 - `saved-filters`: `Tree::load_saved_queries(connection_id, path, cx)` before the menu opens, `Tree::saved_queries(connection_id, path)` for its rows; a pick opens the data tab and requests `TabRequest::Apply { filter, sort }` from the entry's `FilterBody`. Touching the entry's use time (`QUERIES_SERVICE_TOUCH`) stays with the caller.
 - S3 bucket upload menu item: open, comes with A4, which builds the upload dialog.
+
+## Helper slices C1 and F1, served by O
+
+- C1 `FormCheckbox`: done, the mark has `data-slot="checkbox"`.
+- C1 sticky tree rows: built. `virtual_list(..).sticky(kira_ui::list::STICKY_MAX_ROWS, render)`; the
+  host's `render(index, ..)` marks the row `tree-sticky-row` with `data-path` and `data-depth`.
+  `kira-connect` has to call it (owner C).
+- C1 `config_form.rs` and the config-file dialog draft logic: not on the chapter tip, only on the
+  held C1 branch. O moves them to `kira-core` as soon as C1 is merged.
+- F1 restore dialog: done. `kira_core::restore::{restore_dialog, RestoreDialog, Sheet, Picks,
+  Confirmed}`, the web `RestoreDialog.vue` contract.
+- F1 activate-only callback: already there. With `on_move` set, `on_select` runs on click, Space and
+  Enter (Enter goes to `on_open` when set), never on arrows.
+- F1 `log_lines`: done, filter matches are `text-mark` marks. `Text::mark_ranges` marks chosen ranges.
+
+## Stream B, B2 part 1
+
+- To A (`kira-editor`): put the `editor-blame` mark on the painted annotation (the file view adds a hidden one now); a host entry
+  in the context menu, for "Open blame commit in graph" (Shift+F10 only now); a public `open_find`; Go, TypeScript and the other web languages in `EditorLanguage`.
+- To O: the opened-files window content blocks the `opened-*` specs and most `repo-file-*` ones. `primitives.md` row "File view
+  (GPUI)", owner `kira-review` (`FileView`, `FileIo`, `LineBlame`).
+
+- C1 `expectHighlighted`: done. The editor's line probe carries the highlighter's colours per line,
+  and the helper reads them without a browser. It checks the language and theme, not painted pixels
+  (the library exposes none). No spec calling it reaches its screen yet, so it has not run in one.
+
+## Lane A rows, served by O
+
+`primitives.md` has rows for `kira_studio::celleditor`, `kira-data` `CellPanel`/`dock`,
+`console_defaults` and `tab_requests`.
+
+## Stream B, where lane B stands (wrapped up on the token limit)
+
+- Done: B1; AB-8 to AB-18; B2 file view, blame, diff and multi-diff tabs, `git-start`.
+- Left in B2: nothing to build in `kira-git` or `kira-review` except what waits on others below. B3, B4, B5 not started.
+- To A (`kira-editor` `DiffView`): `diff-original` and `diff-modified` marks with editor lines, a cursor (blame and Go to file at
+  the line), inline and side-by-side modes, next and previous change, a whole-line removed tint on `Editor` for a deleted file.
+  Until then diffs have no blame, layout toggle or change steps.
+- To the ADE slice: a way to open the repositories view; `git-start-import` only switches to the ADE module now.
+- `repo-workspace` specs (B4) that fail on an unmocked `RepoOpen`: the GPUI repository list reads each branch and the driver
+  rejects the unmocked call.
+- Open: `lint:rules` fails on the chapter tip for spec-lock rows of `kira-testhost`, `kira-ui` and workbench driver files; no
+  stream B file.
+- Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
+  (working branch) diff rereads, on window focus.

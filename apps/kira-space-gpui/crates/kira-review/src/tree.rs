@@ -99,7 +99,7 @@ pub struct FileRows {
     pub label: SharedString,
     pub tree: bool,
     /// One per row, keyed by path, with depth and folder state for the arrow keys.
-    pub rows: Vec<ListRow>,
+    pub rows: Rc<Vec<ListRow>>,
     /// The row at an index, read only for the rows in view.
     pub item: ItemAt,
     pub selected: Option<usize>,
@@ -117,22 +117,18 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         handle,
     } = spec;
     let prefix = testid.clone();
-    let folders: Rc<[Option<bool>]> = rows
-        .iter()
-        .map(|row| row.has_children.then_some(row.expanded))
-        .collect();
+    let folders = rows.clone();
     let draw = item.clone();
     let list = virtual_list(
         format!("{testid}-list"),
         rows,
         px(lengths::ROW_HEIGHT),
         move |at, _, cx| {
-            row(
-                &prefix,
-                draw(at.index, cx),
-                tree,
-                selected == Some(at.index),
-            )
+            let shown = Shown {
+                selected: selected == Some(at.index),
+                active: at.active && at.focused,
+            };
+            row(&prefix, draw(at.index, cx), tree, shown)
         },
     )
     .handle(&handle)
@@ -141,19 +137,22 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         let (on_event, folders) = (on_event.clone(), folders.clone());
         move |at: usize, window: &mut Window, cx: &mut App| {
             on_event(TreeEvent::Select(at), window, cx);
-            if let Some(Some(expanded)) = folders.get(at) {
-                on_event(TreeEvent::Toggle(at, !expanded), window, cx);
+            if let Some(row) = folders.get(at).filter(|row| row.has_children) {
+                on_event(TreeEvent::Toggle(at, !row.expanded), window, cx);
             }
         }
     };
     let moved = on_event.clone();
     let open = {
         let (on_event, folders) = (on_event.clone(), folders.clone());
-        move |at: usize, window: &mut Window, cx: &mut App| match folders.get(at) {
+        move |at: usize, window: &mut Window, cx: &mut App| match folders
+            .get(at)
+            .filter(|row| row.has_children)
+        {
             // A double click already toggled twice; only Enter still has to.
-            Some(Some(expanded)) => {
+            Some(row) => {
                 if window.last_input_was_keyboard() {
-                    on_event(TreeEvent::Toggle(at, !expanded), window, cx);
+                    on_event(TreeEvent::Toggle(at, !row.expanded), window, cx);
                 }
             }
             _ => on_event(TreeEvent::Open(at), window, cx),
@@ -179,7 +178,15 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         .child(list)
 }
 
-fn row(testid: &SharedString, item: Item, tree: bool, selected: bool) -> AnyElement {
+/// How a row stands out: chosen, or where the keyboard is.
+#[derive(Clone, Copy)]
+struct Shown {
+    selected: bool,
+    active: bool,
+}
+
+fn row(testid: &SharedString, item: Item, tree: bool, shown: Shown) -> AnyElement {
+    let Shown { selected, active } = shown;
     let role = if tree {
         Role::TreeItem
     } else {
@@ -210,6 +217,8 @@ fn row(testid: &SharedString, item: Item, tree: bool, selected: bool) -> AnyElem
         .cursor_pointer();
     let body = if selected {
         body.bg(colours::SELECT.hsla())
+    } else if active {
+        body.bg(colours::BG_ELEVATED.hsla())
     } else {
         body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
     };

@@ -1,5 +1,7 @@
 //! What a restart cut, as the rows a restore dialog or banner offers.
 
+mod dialog;
+
 use std::collections::HashMap;
 
 use gpui::App;
@@ -9,6 +11,8 @@ use kira_wire::docker::RestoreState;
 use kira_wire::scriptruns::{RestoreItem, Trigger};
 
 use crate::text::t;
+
+pub use dialog::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RowState {

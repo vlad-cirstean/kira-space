@@ -1,0 +1,987 @@
+//! The read-only and editable view of one text file: repository, local and task files differ only
+//! in their [`FileIo`], their edit mode and their testid prefix.
+
+use std::rc::Rc;
+
+use gpui::{
+    AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
+    Subscription, Window, div,
+};
+use kira_core::behaviour::action::is_conflict;
+use kira_core::clock::Clock;
+use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
+use kira_core::stores::Shared;
+use kira_core::tabs::buffers::{FileBuffers, FileDropped};
+use kira_core::text::{t, toggle_items};
+use kira_core::view::confirm::ask_discard;
+use kira_core::view::overlays;
+use kira_core::work::blame::{BlameLine, clamp_subject};
+use kira_core::work::file_edit::{EditConflict, FileEdit};
+use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::{Translator, format};
+use kira_markdown::{Fit, Flavour, Markdown};
+use kira_query::client::CallError;
+use kira_query::error::error_text;
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state, save_error,
+};
+use kira_ui::forms::toggle_group;
+use kira_ui::mark::{mark, text};
+use kira_ui::style::sr_only;
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::codeworkspace::{EditContent, FileContent};
+
+use crate::blame::{BlameSource, LineBlame};
+use crate::file_io::FileIo;
+use crate::language::language;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    ReadOnly,
+    /// Read only until the Edit button.
+    Toggle,
+    /// Writable from the first read.
+    Always,
+}
+
+#[derive(Clone, Debug)]
+pub struct FileSpec {
+    pub tab_id: String,
+    pub path: String,
+    /// `repo-file` yields `repo-file-editor`, `repo-file-edit` and so on.
+    pub prefix: &'static str,
+    pub mode: Mode,
+    pub reading: bool,
+    pub reveal_line: Option<i64>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum FileViewEvent {
+    /// An edit began: a preview tab holding the draft must stay.
+    Promote,
+    Reading(bool),
+    /// The caret moved to this line, from 1.
+    Cursor(u32),
+    /// The editor was built, anew after a mode change.
+    Editor,
+}
+
+enum Phase {
+    Loading,
+    Shown,
+    Binary,
+    TooLarge,
+    Missing,
+    Failed(SharedString),
+}
+
+/// Shows a commit, by id, in its repository's graph.
+pub type Reveal = Rc<dyn Fn(&str, &mut gpui::App)>;
+
+pub struct FileView {
+    spec: FileSpec,
+    io: Rc<dyn FileIo>,
+    phase: Phase,
+    editor: Option<Entity<Editor>>,
+    editor_events: Option<Subscription>,
+    markdown: Option<Entity<Markdown>>,
+    /// The text the buffer was last synced with: the disk's.
+    saved: SharedString,
+    edit: Entity<FileEdit>,
+    seen_discard: u64,
+    reading: bool,
+    read_only: bool,
+    not_utf8: bool,
+    saving: bool,
+    busy: bool,
+    error: Option<SharedString>,
+    reveal_line: Option<i64>,
+    line: u32,
+    /// What blames the saved text; dropped while the buffer differs from it.
+    blame_source: Option<Rc<dyn BlameSource>>,
+    blame: Option<(Entity<LineBlame>, Subscription)>,
+    annotation: Option<SharedString>,
+    reveal_commit: Option<Reveal>,
+    translator: Translator,
+    save_key: Option<Registration>,
+    _subscriptions: [Subscription; 3],
+}
+
+impl EventEmitter<FileViewEvent> for FileView {}
+
+/// The edit sessions of the window's files.
+pub fn file_edit(cx: &mut gpui::App) -> Entity<FileEdit> {
+    if let Some(held) = Shared::<FileEdit>::try_get(cx) {
+        return held;
+    }
+    let store = cx.new(|_| FileEdit::default());
+    Shared::install(store.clone(), cx);
+    // A closed tab takes its session with it.
+    let sessions = store.clone();
+    let buffers = FileBuffers::shared(cx);
+    cx.subscribe(&buffers, move |_, dropped: &FileDropped, cx| {
+        sessions.update(cx, |edit, _| edit.end(&dropped.0));
+    })
+    .detach();
+    store
+}
+
+/// The byte offset where line `line`, counted from 1, starts.
+fn line_start(text: &str, line: i64) -> usize {
+    let skip = usize::try_from(line.saturating_sub(1)).unwrap_or(0);
+    text.split_inclusive('\n').take(skip).map(str::len).sum()
+}
+
+impl FileView {
+    pub fn new(
+        spec: FileSpec,
+        io: Rc<dyn FileIo>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let edit = file_edit(cx);
+        let activation = cx.observe_window_activation(window, |this, window, cx| {
+            if window.is_window_active() && this.editing(cx) {
+                this.check_disk(window, cx);
+            }
+        });
+        let discard = cx.observe_in(&edit, window, Self::follow_discard);
+        let settings = SettingsStore::observe(cx);
+        let mut view = Self {
+            reading: spec.reading,
+            reveal_line: spec.reveal_line,
+            seen_discard: edit.read(cx).discard_gen,
+            spec,
+            io,
+            phase: Phase::Loading,
+            editor: None,
+            editor_events: None,
+            markdown: None,
+            saved: SharedString::default(),
+            edit,
+            read_only: false,
+            not_utf8: false,
+            saving: false,
+            busy: false,
+            error: None,
+            line: 1,
+            blame_source: None,
+            blame: None,
+            annotation: None,
+            reveal_commit: None,
+            translator: Translator::new(Clock::locale(cx).clone()),
+            save_key: None,
+            _subscriptions: [activation, discard, settings],
+        };
+        view.load(window, cx);
+        view
+    }
+
+    /// Blames the caret's line with `source`, for the file as last saved.
+    /// `reveal` shows a commit in its graph.
+    pub fn set_blame_source(
+        &mut self,
+        source: Rc<dyn BlameSource>,
+        reveal: Reveal,
+        cx: &mut Context<Self>,
+    ) {
+        self.blame_source = Some(source);
+        self.reveal_commit = Some(reveal);
+        self.sync_blame(cx);
+    }
+
+    /// Blame runs for a clean, read buffer while the setting is on.
+    fn sync_blame(&mut self, cx: &mut Context<Self>) {
+        let wanted = matches!(self.phase, Phase::Shown)
+            && !self.editing(cx)
+            && SettingsStore::get(cx).appearance.inline_blame;
+        match (&self.blame_source, wanted) {
+            (Some(source), true) if self.blame.is_none() => {
+                let (source, line) = (source.clone(), self.line);
+                let blame = cx.new(|cx| LineBlame::new(source, line, cx));
+                let shown = cx.observe(&blame, |this, _, cx| this.paint_blame(cx));
+                self.blame = Some((blame, shown));
+            }
+            (_, false) => self.blame = None,
+            _ => {}
+        }
+        self.paint_blame(cx);
+    }
+
+    fn paint_blame(&mut self, cx: &mut Context<Self>) {
+        self.annotation = self
+            .blame
+            .as_ref()
+            .and_then(|(blame, _)| self.annotate(blame.read(cx).shown(), cx))
+            .map(Into::into);
+        if let Some(editor) = &self.editor {
+            let text = self.annotation.clone();
+            editor.update(cx, |editor, cx| editor.set_blame(text, cx));
+        }
+        cx.notify();
+    }
+
+    fn blame_menu(&self, at: Point<Pixels>, window: &Window, cx: &mut gpui::App) {
+        let Some((blame, _)) = &self.blame else {
+            return;
+        };
+        let (BlameLine::Resolved { sha, .. }, Some(reveal)) =
+            (blame.read(cx).shown(), &self.reveal_commit)
+        else {
+            return;
+        };
+        let (sha, reveal) = (sha.clone(), reveal.clone());
+        let entry = Entry {
+            id: "blame-reveal".into(),
+            label: t(cx, space::REPO_BLAME_OPEN_IN_GRAPH_LABEL, &[]).into(),
+            ..Entry::default()
+        };
+        let items = vec![MenuItem::item(entry, move |cx| reveal(&sha, cx))];
+        overlays::open_menu(window, at, items, cx);
+    }
+
+    /// `<author>, <age> · <subject>`.
+    fn annotate(&self, shown: &BlameLine, cx: &gpui::App) -> Option<String> {
+        match shown {
+            BlameLine::None => None,
+            BlameLine::Uncommitted { .. } => Some(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[])),
+            BlameLine::Resolved {
+                author,
+                author_time_seconds,
+                summary,
+                ..
+            } => {
+                let now = Clock::now(cx).as_millisecond();
+                let age = format::age_compact(&self.translator, *author_time_seconds, now);
+                let subject = clamp_subject(summary);
+                Some(if subject.is_empty() {
+                    t(
+                        cx,
+                        common::COMMA_PAIR_LABEL,
+                        &[("first", author.as_str().into()), ("second", age.into())],
+                    )
+                } else {
+                    t(
+                        cx,
+                        space::REPO_BLAME_LINE_LABEL,
+                        &[
+                            ("author", author.as_str().into()),
+                            ("when", age.into()),
+                            ("subject", subject.into()),
+                        ],
+                    )
+                })
+            }
+        }
+    }
+
+    pub fn editor(&self) -> Option<&Entity<Editor>> {
+        self.editor.as_ref()
+    }
+
+    pub fn editing(&self, cx: &gpui::App) -> bool {
+        self.edit.read(cx).is_editing(&self.spec.tab_id)
+    }
+
+    fn dirty(&self, cx: &gpui::App) -> bool {
+        self.edit.read(cx).is_dirty(&self.spec.tab_id)
+    }
+
+    /// Puts the caret on `line`, now or when the text arrives.
+    pub fn reveal(&mut self, line: i64, window: &mut Window, cx: &mut Context<Self>) {
+        match &self.editor {
+            Some(editor) => {
+                editor.update(cx, |editor, cx| {
+                    let at = line_start(&editor.text(cx), line);
+                    editor.set_selection(at..at, cx);
+                    editor.focus(window, cx);
+                });
+            }
+            None => self.reveal_line = Some(line),
+        }
+    }
+
+    fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let read = self.io.read(cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = read.await;
+            this.update_in(cx, |this, window, cx| this.loaded(answer, window, cx))
+                .ok();
+        })
+        .detach();
+    }
+
+    fn loaded(
+        &mut self,
+        answer: Result<FileContent, CallError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let content = match answer {
+            Ok(content) => content,
+            Err(error) => {
+                self.phase = Phase::Failed(error_text(&error).into());
+                cx.notify();
+                return;
+            }
+        };
+        self.phase = match content.kind.as_str() {
+            "binary" => Phase::Binary,
+            "tooLarge" => Phase::TooLarge,
+            "missing" => Phase::Missing,
+            _ => Phase::Shown,
+        };
+        if !matches!(self.phase, Phase::Shown) {
+            cx.notify();
+            return;
+        }
+        self.read_only = content.read_only;
+        self.not_utf8 = content.not_utf8;
+        self.saved = content.text.clone().into();
+        let writable = self.spec.mode == Mode::Always && !content.read_only && !content.not_utf8;
+        self.build_editor(self.saved.clone(), !writable, window, cx);
+        if writable {
+            let hash = content.stat.map(|stat| stat.hash).unwrap_or_default();
+            let id = self.spec.tab_id.clone();
+            self.edit.update(cx, |edit, cx| {
+                edit.begin(&id, hash, 0);
+                cx.notify();
+            });
+        }
+        if let Some(line) = self.reveal_line.take() {
+            self.reveal(line, window, cx);
+        }
+        self.sync_blame(cx);
+        self.show_markdown(window, cx);
+        cx.notify();
+    }
+
+    /// The editor is kept, so the caret and the scroll stay.
+    fn set_writable(&mut self, writable: bool, cx: &mut Context<Self>) {
+        if let Some(editor) = &self.editor {
+            editor.update(cx, |editor, cx| editor.set_readonly(!writable, cx));
+        }
+    }
+
+    fn build_editor(
+        &mut self,
+        text: SharedString,
+        readonly: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let options = EditorOptions {
+            language: language(&self.spec.path),
+            label: self.spec.path.clone().into(),
+            readonly,
+            flush: true,
+            soft_wrap: false,
+            auto_close: false,
+        };
+        let editor = Editor::new(options, text, window, cx);
+        self.editor_events = Some(cx.subscribe(&editor, Self::on_editor));
+        self.editor = Some(editor);
+        // A new editor shows no annotation until painted.
+        self.paint_blame(cx);
+        cx.emit(FileViewEvent::Editor);
+    }
+
+    fn on_editor(&mut self, editor: Entity<Editor>, event: &EditorEvent, cx: &mut Context<Self>) {
+        match event {
+            EditorEvent::Changed => {
+                let dirty = editor.read(cx).text(cx) != self.saved;
+                if dirty && !self.dirty(cx) {
+                    cx.emit(FileViewEvent::Promote);
+                }
+                self.set_dirty(dirty, cx);
+            }
+            EditorEvent::Cursor(offset) => {
+                let text = editor.read(cx).text(cx);
+                let before = &text.as_bytes()[..(*offset).min(text.len())];
+                let line = before.iter().filter(|b| **b == b'\n').count() + 1;
+                self.line = u32::try_from(line).unwrap_or(u32::MAX);
+                if let Some((blame, _)) = &self.blame {
+                    let line = self.line;
+                    blame.update(cx, |blame, cx| blame.at(line, cx));
+                }
+                cx.emit(FileViewEvent::Cursor(self.line));
+            }
+            EditorEvent::Focus | EditorEvent::Blur => {}
+        }
+    }
+
+    fn set_dirty(&mut self, dirty: bool, cx: &mut Context<Self>) {
+        let id = self.spec.tab_id.clone();
+        self.edit.update(cx, |edit, cx| {
+            edit.set_dirty(&id, dirty);
+            cx.notify();
+        });
+        FileBuffers::shared(cx).update(cx, |buffers, cx| buffers.set_dirty(&id, dirty, cx));
+        if dirty {
+            self.blame = None;
+            self.paint_blame(cx);
+        } else if self.spec.mode == Mode::Always {
+            self.sync_blame(cx);
+        }
+        cx.notify();
+    }
+
+    fn set_conflict(&mut self, conflict: Option<EditConflict>, cx: &mut Context<Self>) {
+        let id = self.spec.tab_id.clone();
+        self.edit.update(cx, |edit, cx| {
+            edit.set_conflict(&id, conflict);
+            cx.notify();
+        });
+        cx.notify();
+    }
+
+    /// Replaces the buffer with `text` as the new clean, saved state.
+    fn sync(&mut self, text: String, hash: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.saved = text.into();
+        if let Some(editor) = &self.editor {
+            let text = self.saved.clone();
+            editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
+        }
+        let id = self.spec.tab_id.clone();
+        self.edit.update(cx, |edit, cx| {
+            edit.mark_saved(&id, hash, 0);
+            cx.notify();
+        });
+        self.set_dirty(false, cx);
+        self.show_markdown(window, cx);
+    }
+
+    fn fail(&mut self, message: String, cx: &mut Context<Self>) {
+        self.error = Some(message.into());
+        cx.notify();
+    }
+
+    fn refusal(&self, content: &EditContent, cx: &gpui::App) -> String {
+        let message = match content.kind.as_str() {
+            "readOnly" => common::STATE_READ_ONLY_STATUS,
+            "notUtf8" => space::REPO_FILE_NOT_UTF8_ERROR,
+            "binary" => space::REPO_VIEW_BINARY_PREVIEW_EMPTY,
+            "tooLarge" => space::REPO_VIEW_TOO_LARGE_PREVIEW_EMPTY,
+            _ => space::REPO_VIEW_MISSING_EMPTY,
+        };
+        t(cx, message, &[])
+    }
+
+    /// Reads the file for editing and hands the answer to `then`.
+    fn read_fresh(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, EditContent, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        self.busy = true;
+        let read = self.io.read_for_edit(cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = read.await;
+            this.update_in(cx, |this, window, cx| {
+                this.busy = false;
+                match answer {
+                    Ok(content) => then(this, content, window, cx),
+                    Err(error) => this.fail(error_text(&error), cx),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.error = None;
+        if self.busy || self.editing(cx) {
+            return;
+        }
+        self.read_fresh(window, cx, |this, fresh, window, cx| {
+            if fresh.kind != "found" {
+                let message = this.refusal(&fresh, cx);
+                this.fail(message, cx);
+                return;
+            }
+            this.saved = fresh.text.into();
+            if this.reading {
+                this.set_reading(false, window, cx);
+            }
+            cx.emit(FileViewEvent::Promote);
+            let id = this.spec.tab_id.clone();
+            this.edit.update(cx, |edit, cx| {
+                edit.begin(&id, fresh.hash, 0);
+                cx.notify();
+            });
+            this.sync_blame(cx);
+            this.set_writable(true, cx);
+            if let Some(editor) = &this.editor {
+                editor.update(cx, |editor, cx| editor.focus(window, cx));
+            }
+        });
+    }
+
+    fn leave(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let id = self.spec.tab_id.clone();
+        self.set_dirty(false, cx);
+        self.edit.update(cx, |edit, cx| {
+            edit.end(&id);
+            cx.notify();
+        });
+        if self.spec.mode == Mode::Toggle {
+            self.set_writable(false, cx);
+        }
+        self.sync_blame(cx);
+        self.show_markdown(window, cx);
+    }
+
+    fn done(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.editing(cx) {
+            return;
+        }
+        if !self.dirty(cx) {
+            self.leave(window, cx);
+            return;
+        }
+        let view = cx.weak_entity();
+        let handle = window.window_handle();
+        ask_discard(window, cx, move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |this, cx| this.discard(window, cx)).ok();
+                })
+                .ok();
+        });
+    }
+
+    fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.read_disk(window, cx, |this, fresh, window, cx| {
+            this.sync(fresh.text, fresh.hash, window, cx);
+            this.leave(window, cx);
+        });
+    }
+
+    fn gone(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave(window, cx);
+        self.editor = None;
+        self.editor_events = None;
+        self.phase = Phase::Missing;
+        cx.notify();
+    }
+
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.persist(false, window, cx);
+    }
+
+    fn persist(&mut self, force: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(editor) = self.editor.clone() else {
+            return;
+        };
+        let session = self.edit.read(cx).session(&self.spec.tab_id);
+        let Some((base, dirty)) = session.map(|s| (s.base_hash.clone(), s.dirty)) else {
+            return;
+        };
+        if self.saving || (!force && !dirty) {
+            return;
+        }
+        let written = editor.read(cx).text(cx);
+        self.error = None;
+        self.saving = true;
+        let write = self.io.write(written.to_string(), base, cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = write.await;
+            this.update_in(cx, |this, window, cx| {
+                this.saving = false;
+                match answer {
+                    Ok(hash) => this.wrote(written, hash, window, cx),
+                    Err(error) if is_conflict(&error) => {
+                        this.read_fresh(window, cx, |this, fresh, _, cx| {
+                            let conflict = if fresh.kind == "missing" {
+                                EditConflict::Gone
+                            } else {
+                                EditConflict::Changed
+                            };
+                            this.set_conflict(Some(conflict), cx);
+                        })
+                    }
+                    Err(error) => this.fail(error_text(&error), cx),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn wrote(
+        &mut self,
+        written: SharedString,
+        hash: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.saved = written;
+        let id = self.spec.tab_id.clone();
+        self.edit.update(cx, |edit, cx| {
+            edit.mark_saved(&id, hash, 0);
+            cx.notify();
+        });
+        // The user may have typed while the write ran.
+        let typed = self
+            .editor
+            .as_ref()
+            .is_some_and(|editor| editor.read(cx).text(cx) != self.saved);
+        self.set_dirty(typed, cx);
+        self.show_markdown(window, cx);
+    }
+
+    /// Takes the file's current hash as the new base, then saves over it.
+    fn overwrite(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.read_fresh(window, cx, |this, fresh, window, cx| {
+            if fresh.kind != "found" && fresh.kind != "missing" {
+                let message = this.refusal(&fresh, cx);
+                this.fail(message, cx);
+                return;
+            }
+            let id = this.spec.tab_id.clone();
+            this.edit.update(cx, |edit, cx| {
+                edit.mark_saved(&id, fresh.hash, 0);
+                cx.notify();
+            });
+            this.persist(true, window, cx);
+        });
+    }
+
+    /// Discards the buffer for the file on disk, staying in edit mode.
+    fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.read_disk(window, cx, |this, fresh, window, cx| {
+            this.error = None;
+            this.sync(fresh.text, fresh.hash, window, cx);
+        });
+    }
+
+    /// A fresh read for `found`; a gone file leaves the editor, any other refusal shows.
+    fn read_disk(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        found: impl FnOnce(&mut Self, EditContent, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        self.read_fresh(window, cx, |this, fresh, window, cx| {
+            match fresh.kind.as_str() {
+                "found" => found(this, fresh, window, cx),
+                "missing" => this.gone(window, cx),
+                _ => {
+                    let message = this.refusal(&fresh, cx);
+                    this.fail(message, cx);
+                }
+            }
+        });
+    }
+
+    /// The file may have changed under the editor: a clean buffer follows the disk, a dirty one
+    /// raises the conflict now, not at Save.
+    fn check_disk(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.read_fresh(window, cx, |this, fresh, window, cx| {
+            let session = this.edit.read(cx).session(&this.spec.tab_id);
+            let Some((base, dirty)) = session.map(|s| (s.base_hash.clone(), s.dirty)) else {
+                return;
+            };
+            match fresh.kind.as_str() {
+                "missing" if this.spec.mode == Mode::Always && !dirty => this.gone(window, cx),
+                "missing" => this.set_conflict(Some(EditConflict::Gone), cx),
+                "found" if fresh.hash == base => {}
+                "found" if !dirty => this.sync(fresh.text, fresh.hash, window, cx),
+                _ => this.set_conflict(Some(EditConflict::Changed), cx),
+            }
+        });
+    }
+
+    /// A window close that discards hides the page, which keeps its drafts: drop them now.
+    fn follow_discard(
+        &mut self,
+        edit: Entity<FileEdit>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let generation = edit.read(cx).discard_gen;
+        if generation != self.seen_discard {
+            self.seen_discard = generation;
+            if self.dirty(cx) {
+                self.discard(window, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    fn is_markdown(&self) -> bool {
+        language(&self.spec.path) == EditorLanguage::Markdown
+    }
+
+    fn set_reading(&mut self, reading: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.reading == reading {
+            return;
+        }
+        self.reading = reading;
+        self.show_markdown(window, cx);
+        cx.emit(FileViewEvent::Reading(reading));
+        cx.notify();
+    }
+
+    fn show_markdown(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.reading || !self.is_markdown() {
+            return;
+        }
+        let (prefix, path) = (self.spec.prefix, self.spec.path.clone());
+        let markdown = self
+            .markdown
+            .get_or_insert_with(|| {
+                cx.new(|_| Markdown::new(prefix, path, Flavour::Reading, Fit::Pane))
+            })
+            .clone();
+        let text = self.saved.clone();
+        markdown.update(cx, |markdown, cx| markdown.set_text(text, window, cx));
+    }
+
+    fn toolbar(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let editing = self.editing(cx);
+        let prefix = self.spec.prefix;
+        let can_edit = self.spec.mode == Mode::Toggle;
+        let markdown = self.is_markdown() && !(can_edit && editing);
+        if !markdown && !can_edit {
+            return None;
+        }
+        let mut bar = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(gpui::px(lengths::S_4))
+            .px(gpui::px(lengths::S_4))
+            .py(gpui::px(lengths::S_2))
+            .border_b_1()
+            .border_color(colours::BORDER.hsla());
+        if markdown {
+            let view = cx.entity();
+            let items = toggle_items(
+                &[
+                    ("source", common::FIELD_SOURCE_LABEL),
+                    ("reading", space::REPO_VIEW_READING_LABEL),
+                ],
+                cx,
+            );
+            let shown = if self.reading { "reading" } else { "source" };
+            let toggle = toggle_group(format!("{prefix}-view"), items, vec![shown.into()])
+                .on_change(move |selected, window, cx| {
+                    let reading = selected.iter().any(|value| value.as_ref() == "reading");
+                    view.update(cx, |this, cx| this.set_reading(reading, window, cx));
+                });
+            bar = bar.child(mark(format!("{prefix}-view-toggle"), div().child(toggle)));
+        }
+        if can_edit {
+            bar = bar
+                .child(div().flex_1())
+                .children(self.edit_buttons(editing, cx));
+        }
+        Some(bar)
+    }
+
+    fn edit_buttons(&self, editing: bool, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+        let prefix = self.spec.prefix;
+        let press = |cx: &Context<Self>, run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
+            let view = cx.entity();
+            move |window: &mut Window, cx: &mut gpui::App| {
+                view.update(cx, |this, cx| run(this, window, cx));
+            }
+        };
+        let button = |name: &str| {
+            action_button(format!("{prefix}-{name}"))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+        };
+        if !editing {
+            let edit = button("edit")
+                .icon("edit")
+                .label(t(cx, common::ACTION_EDIT_LABEL, &[]))
+                .disabled(self.busy)
+                .on_press(press(cx, Self::enter));
+            return vec![edit.into_any_element()];
+        }
+        let dirty = self.dirty(cx);
+        let mut buttons = Vec::new();
+        if dirty {
+            let modified = badge(format!("{prefix}-modified")).label(t(
+                cx,
+                common::STATE_UNSAVED_CHANGES_STATUS,
+                &[],
+            ));
+            buttons.push(modified.into_any_element());
+        }
+        let save = button("save")
+            .icon("save")
+            .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+            .shortcut(chord(ShortcutId::FormSave, cx))
+            .disabled(!dirty)
+            .pending(self.saving)
+            .on_press(press(cx, Self::save));
+        buttons.push(save.into_any_element());
+        let done = button("done")
+            .icon("check")
+            .label(t(cx, common::DONE_STATUS, &[]))
+            .disabled(self.saving || self.busy)
+            .on_press(press(cx, Self::done));
+        buttons.push(done.into_any_element());
+        buttons
+    }
+
+    fn strips(&self, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+        let prefix = self.spec.prefix;
+        let mut strips = Vec::new();
+        let conflict = self
+            .edit
+            .read(cx)
+            .session(&self.spec.tab_id)
+            .and_then(|s| s.conflict);
+        if let Some(conflict) = conflict {
+            let body = match conflict {
+                EditConflict::Gone => space::REPO_FILE_DELETED_ON_DISK_BODY,
+                EditConflict::Changed => space::REPO_FILE_CHANGED_ON_DISK_BODY,
+            };
+            let (reload, overwrite) = (cx.entity(), cx.entity());
+            let strip = save_error(prefix, t(cx, body, &[]))
+                .variant(AlertVariant::Warn)
+                .conflict(
+                    t(cx, common::ACTION_REFRESH_LABEL, &[]),
+                    move |window, cx| reload.update(cx, |this, cx| this.reload(window, cx)),
+                    t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
+                    move |window, cx| overwrite.update(cx, |this, cx| this.overwrite(window, cx)),
+                );
+            strips.push(strip.into_any_element());
+        }
+        if let Some(error) = &self.error {
+            let alert = alert(AlertVariant::Error)
+                .strip(true)
+                .child(text(error.clone()));
+            strips
+                .push(mark(format!("{prefix}-edit-error"), div().child(alert)).into_any_element());
+        }
+        if self.spec.mode == Mode::Always && self.dirty(cx) && conflict.is_none() {
+            let view = cx.entity();
+            let save = action_button(format!("{prefix}-save"))
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::Kira)
+                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+                .shortcut(chord(ShortcutId::FormSave, cx))
+                .pending(self.saving)
+                .on_press(move |window, cx| view.update(cx, |this, cx| this.save(window, cx)));
+            let banner = div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(text(t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[])))
+                .child(save);
+            let alert = alert(AlertVariant::Info)
+                .strip(true)
+                .icon("circle-filled")
+                .child(banner);
+            strips.push(mark(format!("{prefix}-unsaved"), div().child(alert)).into_any_element());
+        }
+        for (shown, id, message) in [
+            (self.read_only, "read-only", common::STATE_READ_ONLY_STATUS),
+            (self.not_utf8, "not-utf8", space::REPO_FILE_NOT_UTF8_ERROR),
+        ] {
+            if shown && self.spec.mode == Mode::Always {
+                let alert = alert(AlertVariant::Info)
+                    .strip(true)
+                    .child(text(t(cx, message, &[])));
+                strips.push(mark(format!("{prefix}-{id}"), div().child(alert)).into_any_element());
+            }
+        }
+        strips
+    }
+
+    fn unavailable(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let (icon, title, description) = match &self.phase {
+            Phase::Binary => ("file-binary", space::REPO_VIEW_BINARY_PREVIEW_EMPTY, None),
+            Phase::TooLarge => ("warning", space::REPO_VIEW_TOO_LARGE_PREVIEW_EMPTY, None),
+            Phase::Missing => ("warning", space::REPO_VIEW_MISSING_EMPTY, None),
+            Phase::Failed(error) => (
+                "warning",
+                space::REPO_VIEW_OPEN_FILE_FAILED_ERROR,
+                Some(error.clone()),
+            ),
+            Phase::Loading | Phase::Shown => ("warning", space::REPO_VIEW_MISSING_EMPTY, None),
+        };
+        let mut state = empty_state(t(cx, title, &[])).icon(icon).fill(true);
+        if let Some(description) = description {
+            state = state.description(description);
+        }
+        state.into_any_element()
+    }
+}
+
+impl Render for FileView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let save = cx.entity().downgrade();
+        // Only the drawn tab renders, so it is the one that holds the key.
+        self.save_key = self.editing(cx).then(|| {
+            Commands::register(
+                window,
+                ShortcutId::FormSave,
+                move |window, cx| {
+                    save.update(cx, |view, cx| view.save(window, cx)).ok();
+                },
+                cx,
+            )
+        });
+        let root = div()
+            .id("file-view")
+            .key_context(KeyScope::View.key_context().unwrap_or_default())
+            .flex()
+            .flex_col()
+            .size_full()
+            .overflow_hidden()
+            .bg(colours::BG.hsla());
+        if !matches!(self.phase, Phase::Loading | Phase::Shown) {
+            return root.child(self.unavailable(cx));
+        }
+        let prefix = self.spec.prefix;
+        let root = root.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "f10" && event.keystroke.modifiers.shift {
+                this.blame_menu(window.mouse_position(), window, cx);
+            }
+        }));
+        let annotation = self
+            .annotation
+            .clone()
+            .map(|text| mark("editor-blame", sr_only(text)));
+        let body = match (&self.markdown, &self.editor) {
+            (Some(markdown), _) if self.reading && self.is_markdown() => {
+                Some(markdown.clone().into_any_element())
+            }
+            (_, Some(editor)) => Some(
+                mark(
+                    format!("{prefix}-editor"),
+                    div()
+                        .relative()
+                        .size_full()
+                        .child(editor.clone())
+                        .children(annotation),
+                )
+                .into_any_element(),
+            ),
+            _ => None,
+        };
+        root.children(self.toolbar(cx))
+            .children(self.strips(cx))
+            .child(div().flex_1().min_h_0().children(body))
+    }
+}

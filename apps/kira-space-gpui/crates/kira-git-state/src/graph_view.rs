@@ -92,6 +92,10 @@ struct Built {
     layout: LayoutStore,
 }
 
+fn rows_in(chunk: &crate::store::PackedChunk) -> u32 {
+    chunk.to.saturating_sub(chunk.from)
+}
+
 pub struct GraphView {
     window: Entity<GitWindow>,
     streams: Entity<Streams<GraphPlane>>,
@@ -297,8 +301,28 @@ impl GraphView {
                             exhausted: page.chunk.exhausted,
                             source: page.chunk.source,
                         };
-                        let applied =
-                            this.update(cx, |this, cx| this.apply(walk, page.rows.as_ref(), cx));
+                        // A page appended to a shared store copies it: here, off the UI thread.
+                        let Ok(shared) = this.update(cx, |this, _| {
+                            this.hold(page.rows.as_ref().map_or(0, rows_in));
+                            this.packed.shared_store()
+                        }) else {
+                            return;
+                        };
+                        let copy = match &shared {
+                            Some(shared) => {
+                                let shared = shared.clone();
+                                let copy =
+                                    cx.background_spawn(async move { Arc::new((*shared).clone()) });
+                                Some(copy.await)
+                            }
+                            None => None,
+                        };
+                        let applied = this.update(cx, |this, cx| {
+                            if let (Some(of), Some(copy)) = (&shared, copy) {
+                                this.packed.adopt(of, copy);
+                            }
+                            this.apply(walk, page.rows.as_ref(), cx)
+                        });
                         match applied {
                             Ok(true) => request.send(credit_message(request.id())),
                             _ => return,
@@ -324,7 +348,7 @@ impl GraphView {
         rows: Option<&crate::store::PackedChunk>,
         cx: &mut Context<Self>,
     ) -> bool {
-        self.hold(rows.map_or(0, |rows| rows.to.saturating_sub(rows.from)));
+        self.hold(rows.map_or(0, rows_in));
         match self.packed.apply(walk, rows) {
             Applied::Corrupted => {
                 log::warn("graphView", "a page did not fit; walking from row 0", None);

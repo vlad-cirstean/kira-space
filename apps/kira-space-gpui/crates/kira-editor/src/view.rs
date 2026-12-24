@@ -393,17 +393,18 @@ impl Editor {
     }
 
     /// One unseen box per visible line with its text, for specs: the library paints the lines
-    /// itself and records none. A release build draws none.
+    /// itself and records none. Each carries the colours the highlighter gives that line alone,
+    /// which is what a spec can read of them. A release build draws none.
     fn line_probe(&self) -> impl IntoElement {
         let state = self.state.clone();
         let (matches, current) = (self.walk.matches.clone(), self.walk.current);
         let problems = self.problems.clone();
+        let language = self.options.language;
         canvas(
             move |_, window, cx| {
                 let font = cx.theme().mono_font_family.clone();
                 let size = cx.theme().mono_font_size;
-                let state = state.read(cx);
-                let text = state.text();
+                let text = state.read(cx).text().clone();
                 let mut shown = Vec::new();
                 // The library sizes its gutter by shaping each digit alone, and checks the font
                 // is monospace by setting each printable character between a W and an i.
@@ -412,26 +413,28 @@ impl Editor {
                 kira_ui::mark::painted(&pitch);
                 for row in 0..text.lines_len() {
                     let start = text.line_start_offset(row);
-                    let Some(at) = state.range_to_bounds(&(start..start)) else {
+                    let Some(at) = state.read(cx).range_to_bounds(&(start..start)) else {
                         if shown.is_empty() {
                             continue;
                         }
                         break;
                     };
                     let line = text.slice_line(row).to_string();
+                    let colours = language.highlights(&line, cx);
                     let line = div()
                         .font_family(font.clone())
                         .text_size(size)
                         .whitespace_nowrap()
                         .h(at.size.height)
                         .text_color(kira_ui::mark::unseen())
-                        .child(kira_ui::mark::text(line));
+                        .opacity(0.)
+                        .child(kira_ui::mark::text(line).highlights(colours));
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
                     // The gutter's number, which the library paints too.
                     kira_ui::mark::painted(&(row + 1).to_string());
                 }
                 for (at, range) in matches.iter().enumerate() {
-                    let Some(found) = state.range_to_bounds(range) else {
+                    let Some(found) = state.read(cx).range_to_bounds(range) else {
                         continue;
                     };
                     let area = || div().w(found.size.width).h(found.size.height);
@@ -440,7 +443,7 @@ impl Editor {
                     shown.push((found.origin, found_mark.into_any_element()));
                 }
                 for (range, severity) in &problems {
-                    let Some(found) = state.range_to_bounds(range) else {
+                    let Some(found) = state.read(cx).range_to_bounds(range) else {
                         continue;
                     };
                     let id = match severity {
@@ -579,6 +582,11 @@ impl Editor {
         });
     }
 
+    /// Whether the editor's own find bar is open: it takes Escape.
+    pub fn is_find_open(&self) -> bool {
+        self.panel.is_some()
+    }
+
     pub fn focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.update(cx, |state, cx| state.focus(window, cx));
     }
@@ -608,7 +616,10 @@ impl Editor {
             EditorLanguage::Sql => Some("--"),
             EditorLanguage::Json | EditorLanguage::JavaScript | EditorLanguage::Mongo => Some("//"),
             EditorLanguage::Yaml => Some("#"),
-            EditorLanguage::Text | EditorLanguage::Markdown | EditorLanguage::Redis => None,
+            EditorLanguage::Xml
+            | EditorLanguage::Text
+            | EditorLanguage::Markdown
+            | EditorLanguage::Redis => None,
         }
     }
 

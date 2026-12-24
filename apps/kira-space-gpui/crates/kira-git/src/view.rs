@@ -95,7 +95,9 @@ pub(crate) struct RepoGraphView {
     /// The commit of the top row drawn.
     top_sha: Option<String>,
     /// Held at the top while an automatic refresh swaps the rows.
-    anchor: Option<String>,
+    anchor: Option<(String, Pixels)>,
+    /// A commit to centre once its collapsed group is laid out open.
+    centre_wanted: Option<u32>,
     loading_from: Option<(Loading, u32)>,
     live: String,
     /// The transport answered its first call.
@@ -178,6 +180,12 @@ impl RepoGraphView {
                 cx.observe(&settings, |_, _, cx| cx.notify()),
                 cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
+                // Behind another tab the graph holds its refreshes until it shows again.
+                cx.observe(&tabs, |this: &mut Self, tabs, cx| {
+                    let shown = tabs.read(cx).active_id(&this.code_repo_id) == Some(&this.tab_id);
+                    let graph = this.session.read(cx).graph.clone();
+                    graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
+                }),
             ];
             let search = session.read(cx).search.clone();
             let query = SearchQuery {
@@ -260,6 +268,7 @@ impl RepoGraphView {
                 pending_quiet: false,
                 top_sha: None,
                 anchor: None,
+                centre_wanted: None,
                 loading_from: None,
                 live: String::new(),
                 connected: false,
@@ -440,10 +449,12 @@ impl RepoGraphView {
             .clone()
             .or_else(|| self.selection.sha().map(str::to_owned));
         let mut selected = false;
+        // The walk runs ahead of the rows laid out, so it is over only once the load is idle.
+        let complete = exhausted && loading == Loading::Idle;
         if let Some(sha) = sha {
             selected = self.selection.select_sha(graph.store(), &sha);
             // A swapped-in store may hold it only in a later page.
-            if !selected && !exhausted && self.pending_sha.is_none() {
+            if !selected && !complete && self.pending_sha.is_none() {
                 self.pending_sha = Some(sha);
                 self.pending_quiet = true;
             }
@@ -457,7 +468,7 @@ impl RepoGraphView {
             .pending_scroll
             .filter(|row| *row < plan.store_len() || (rows > 0 && loading == Loading::Idle))
             .map(|row| plan.containing_display_row(row.min(plan.store_len().saturating_sub(1))));
-        if self.pending_sha.is_some() && (selected || exhausted) {
+        if self.pending_sha.is_some() && (selected || complete) {
             self.pending_sha = None;
             let quiet = std::mem::take(&mut self.pending_quiet);
             if kept_scroll.is_none()
@@ -468,6 +479,12 @@ impl RepoGraphView {
                     .scroll_to_item(row as usize, ScrollStrategy::Center);
             }
         }
+        let laid_out = self.centre_wanted.and_then(|row| plan.display_row_of(row));
+        if let Some(row) = laid_out {
+            self.centre_wanted = None;
+            self.scroll
+                .scroll_to_item(row as usize, ScrollStrategy::Center);
+        }
         if let Some(row) = kept_scroll {
             self.pending_scroll = None;
             self.align_top(row, cx);
@@ -476,10 +493,10 @@ impl RepoGraphView {
         let loads = matches!(loading, Loading::LoadingMore | Loading::Refreshing);
         if loads && self.loading_from.is_none() {
             self.loading_from = Some((loading, rows));
-            self.anchor = self
-                .top_sha
-                .clone()
-                .filter(|_| auto && loading == Loading::Refreshing);
+            let top = self.top_sha.clone();
+            self.anchor = top
+                .filter(|_| auto && loading == Loading::Refreshing)
+                .and_then(|sha| self.row_top(&sha, cx).map(|top| (sha, top)));
         } else if loading == Loading::Idle
             && let Some((what, before)) = self.loading_from.take()
         {
@@ -498,12 +515,15 @@ impl RepoGraphView {
             }
         }
         // Rows that arrive above must not move the ones being read.
-        if let Some(sha) = &self.anchor {
-            let graph = self.session.read(cx).graph.read(cx);
-            if let Some(row) = graph.store().row_of_sha(sha) {
-                let row = graph.order().plan().containing_display_row(row);
-                self.align_top(row, cx);
-            }
+        if let Some((sha, was)) = self.anchor.clone()
+            && let Some(top) = self.row_top(&sha, cx)
+            && top != was
+        {
+            // By what the row moved, so a row cut by the top edge stays cut.
+            let offset = self.scroll.offset();
+            self.scroll
+                .set_offset(point(offset.x, offset.y - (top - was)));
+            self.anchor = Some((sha, top));
         }
         if loading == Loading::Idle {
             self.anchor = None;
@@ -514,16 +534,28 @@ impl RepoGraphView {
     /// Puts `row` at the top edge. The list's `ScrollStrategy::Top` leaves a row already in view
     /// where it is.
     fn align_top(&mut self, row: u32, cx: &mut Context<Self>) {
-        let sizes = self.row_sizes(cx);
-        let above = sizes.iter().take(row as usize);
-        let top = above.fold(px(0.), |sum, size| sum + size.height);
+        let top = self.top_of(row, cx);
         let x = self.scroll.offset().x;
         self.scroll.set_offset(point(x, -top));
     }
 
+    fn top_of(&mut self, row: u32, cx: &mut Context<Self>) -> Pixels {
+        let sizes = self.row_sizes(cx);
+        let above = sizes.iter().take(row as usize);
+        above.fold(px(0.), |sum, size| sum + size.height)
+    }
+
+    /// Where the row holding `sha` starts.
+    fn row_top(&mut self, sha: &str, cx: &mut Context<Self>) -> Option<Pixels> {
+        let graph = self.session.read(cx).graph.read(cx);
+        let row = graph.store().row_of_sha(sha)?;
+        let row = graph.order().plan().containing_display_row(row);
+        Some(self.top_of(row, cx))
+    }
+
     /// Keeps the top row's commit, saved so a restart opens where the reader was.
     pub(crate) fn note_top(&mut self, row: u32, cx: &mut Context<Self>) {
-        if self.pending_scroll.is_some() || self.anchor.is_some() {
+        if self.pending_scroll.is_some() {
             return;
         }
         let graph = self.session.read(cx).graph.read(cx);
@@ -532,7 +564,12 @@ impl RepoGraphView {
             return;
         }
         let top = plan.entry(row).store_row;
-        self.top_sha = Some(graph.store().sha(top));
+        let sha = graph.store().sha(top);
+        self.top_sha = Some(sha.clone());
+        // The reader scrolled during a refresh: hold on to what is now at the top.
+        if self.anchor.is_some() {
+            self.anchor = self.row_top(&sha, cx).map(|top| (sha, top));
+        }
         if self.view.scroll_row != top {
             self.view.scroll_row = top;
             let view = cx.weak_entity();
@@ -606,9 +643,14 @@ impl RepoGraphView {
             let key = plan.group_key(plan.containing_display_row(row)).to_owned();
             graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&key), cx));
         }
-        let display = graph.read(cx).order().plan().containing_display_row(row);
-        self.scroll
-            .scroll_to_item(display as usize, ScrollStrategy::Center);
+        // A large history lays out later, and the group is still closed until then.
+        let plan = graph.read(cx).order().plan();
+        match plan.display_row_of(row) {
+            Some(display) => self
+                .scroll
+                .scroll_to_item(display as usize, ScrollStrategy::Center),
+            None => self.centre_wanted = Some(row),
+        }
     }
 
     pub(crate) fn persist(&mut self, cx: &mut Context<Self>) {
@@ -631,7 +673,9 @@ impl RepoGraphView {
         let sha = self.view.selected_sha.clone();
         let detail = self.session.read(cx).detail.clone();
         detail.update(cx, |detail, cx| {
-            if detail.sha() != sha.as_deref() {
+            // The same commit again retries a read that failed.
+            let failed = detail.error().is_some() && detail.detail().is_none();
+            if detail.sha() != sha.as_deref() || failed {
                 detail.select(sha, cx);
             }
         });
@@ -1149,7 +1193,16 @@ impl RepoGraphView {
         let view = cx.weak_entity();
         let detail = SplitPane::new(mark(
             "detail-region",
-            div().size_full().child(self.pane.clone()),
+            div()
+                .size_full()
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "escape" {
+                        this.set_detail_open(false, cx);
+                        window.focus(&this.focus, cx);
+                        cx.stop_propagation();
+                    }
+                }))
+                .child(self.pane.clone()),
         ))
         .size(self.view.detail_width)
         .range(MIN_DETAIL_WIDTH, MAX_DETAIL_WIDTH)

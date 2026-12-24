@@ -23,6 +23,18 @@
       "old": "0eb7c13f4697bb26c1e57bee953f5b387e3688e8",
       "new": "ce427a1dcb35a951fb8b4a07421cf5dd254f33fc",
       "reason": "cell editor specs read pending and read-only from GPUI marks; the shadow stays web only; the host skips the soft wrapper's width probes of long lines"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs",
+      "old": "61edf713829ac0848885a36a1362990dd18df259",
+      "new": "ba9d6867473064c4c0dff42c8c9207ebf2159124",
+      "reason": "the host no longer excuses any substring of a long shown line: the soft wrapper's probes are matched by tiling the line from its start"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "475f369837c0859a36cd3d5b64b3dc9c2ae22b7a",
+      "new": "bb882a1059c40f2bf6ba54d13053a6f1f775a5c8",
+      "reason": "the host no longer excuses any substring of a long shown line: the soft wrapper's probes are matched by tiling the line from its start"
     }
   ]
 }
