@@ -36,7 +36,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::overlay::tooltip::{tooltip, tooltip_card, tooltip_of};
-use kira_ui::style::{FocusRing as _, revealed};
+use kira_ui::style::{FocusRing as _, faded};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{
@@ -972,7 +972,13 @@ impl Render for Statement {
                 .iter()
                 .enumerate()
                 .map(|(at, (placeholder, name, held))| {
-                    let value = format!("{{{{plain.{name}}}}} · {}", type_label(held, cx));
+                    let bound = format!("{{{{plain.{name}}}}}");
+                    let mark_end = bound.len();
+                    let value = format!("{bound} · {}", type_label(held, cx));
+                    let marked = gpui::HighlightStyle {
+                        background_color: Some(colours::SELECT.hsla()),
+                        ..Default::default()
+                    };
                     div()
                         .flex()
                         .gap(px(lengths::S_3))
@@ -986,7 +992,11 @@ impl Render for Statement {
                         ))
                         .child(mark(
                             format!("db-approval-param-{at}-value"),
-                            div().min_w_0().child(text(value)),
+                            div().min_w_0().child(
+                                text(value)
+                                    .highlights([(0..mark_end, marked)])
+                                    .mark_highlights("text-mark"),
+                            ),
                         ))
                 });
             column = column.child(mark(
@@ -2576,6 +2586,8 @@ struct Preview {
     widths: Vec<f32>,
     measured: Vec<f32>,
     hover: Option<(usize, usize)>,
+    /// The row under the pointer.
+    over: Option<usize>,
     /// The cell whose full value is open.
     shown: Option<(usize, usize)>,
     /// For the popover to anchor on.
@@ -2647,6 +2659,7 @@ impl Preview {
             measured: widths.clone(),
             widths,
             hover: None,
+            over: None,
             shown: None,
             bounds: Rc::default(),
             drag_from: None,
@@ -2916,7 +2929,6 @@ impl Preview {
                 .filter(|col| cells[*col].is_some())
                 .unwrap_or(state.cursor)
         });
-        let group = format!("db-mcp-preview-row-{at}");
         let me = cx.weak_entity();
         let label = if open {
             studio::DB_MCP_PREVIEW_ROW_COLLAPSE_TOOLTIP
@@ -2937,11 +2949,9 @@ impl Preview {
                 cx.stop_propagation();
                 me.update(cx, |this, cx| this.toggle_row(at, cx)).ok();
             });
-        let toggle = if open || state.toggle.is_focused(window) {
-            div().child(toggle)
-        } else {
-            revealed(div().child(toggle), group.clone())
-        };
+        // Faded by state, not by a group hover: a mark records only its own alpha.
+        let shown = open || state.toggle.is_focused(window) || self.over == Some(at);
+        let toggle = faded(div().child(toggle), if shown { 1.0 } else { 0.0 });
         let grip = div()
             .id("db-mcp-preview-row-grip")
             .absolute()
@@ -2996,7 +3006,6 @@ impl Preview {
             .collect();
         let row = div()
             .id(("db-mcp-preview-row", at))
-            .group(group)
             .flex()
             .min_h(px(ROW))
             .border_b_1()
@@ -3009,8 +3018,13 @@ impl Preview {
             .on_hover(cx.listener(move |this, over: &bool, _, cx| {
                 if !*over && this.hover.is_some_and(|(row, _)| row == at) && this.shown.is_none() {
                     this.hover = None;
-                    cx.notify();
                 }
+                if *over {
+                    this.over = Some(at);
+                } else if this.over == Some(at) {
+                    this.over = None;
+                }
+                cx.notify();
             }))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 // A key on the row's own controls is theirs.
