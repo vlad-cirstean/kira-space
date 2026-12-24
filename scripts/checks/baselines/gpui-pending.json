@@ -1090,7 +1090,6 @@
     "studio/docker-restore.spec.ts › a rejected Restore call shows its error in the dialog": 1,
     "studio/docker-restore.spec.ts › the banner text and Review button never overlap, wide or narrow": 1,
     "studio/docker-restore.spec.ts › unchecking the project row drops both members from the call": 1,
-    "studio/document-edit.spec.ts › copying a document from a projected read copies only the projected fields": 1,
     "studio/e2e-approvals-sessions.spec.ts › contract: answering stays on the picked session and shows its next card": 1,
     "studio/e2e-approvals-sessions.spec.ts › contract: same-folder sessions get distinct tab labels": 1,
     "studio/e2e-approvals-sessions.spec.ts › contract: the dialog groups the cards by agent session and denies one group at a time": 1,
