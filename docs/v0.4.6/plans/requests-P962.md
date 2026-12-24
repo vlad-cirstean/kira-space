@@ -587,3 +587,24 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Archived panel lacks the parent chip and the link card's origin-session button.
 - Seen failing, not ADE and not listed: `operations.spec` 2, `operations-db.spec` 6, `settings-ops-merged` 1,
   `studio/data-view` 1. Git repo list `repo-order` "Alt+ArrowUp ... moves nothing" was left (not ADE).
+
+## Stream p962-r3: review and task Files windows
+
+Landed: R2, R3, R5, R6, R7, R4, F1 and F2 (one commit), F3. Both windows live in `kira-review-window`:
+`kira-ade*` belonged to another writer. Not done: R8, F4 (`kira-ade`), D2, D3, D4.
+
+Open:
+
+- **`specLock` per-commit rule fails on two pushed commits**, 03346b8f3 and 96f32e631: each adds a lock
+  row beside product code. History is pushed, so no forward commit clears it. Needs the user.
+- `support/taskWindowTitleBar.ts` still reads `padding-left`. The edit was denied by the permission check, so
+  "the title bar follows the task window structure" (review and Files windows) and "an archived task's window
+  shows the kind only" stay pending. Needs the user.
+- "a window booted with the target shows its task and branch row": `title-drag` reads the band colour, not
+  transparent.
+- "the header icon opens the task Files window once": reads `class` on the `kira-ade` header icon.
+- "a focus refetch with a new hash while dirty shows the conflict strip": `visibilitychange` needs a browser.
+- A search hit opens its file at the line; the web also selects the matched columns.
+- Review agent pane: Start has no services gate or setup-wait retry, which only `kira-ade` has.
+- `repo-graph-failures` "a stopped auto-fetch shows the marker" and `repo-review-interaction` "the Review
+  pane shows each comment kind, state and the agent reply" fail here and are not listed as pending.
