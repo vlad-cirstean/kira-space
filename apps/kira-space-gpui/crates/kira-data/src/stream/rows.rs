@@ -192,7 +192,7 @@ impl StreamView {
                             cx.notify();
                         });
                     });
-            row = row.child(mark(testid, value));
+            row = row.child(mark(testid, value).font_data());
         }
         let option = stop
             .mark(mark("stream-row-option", row))

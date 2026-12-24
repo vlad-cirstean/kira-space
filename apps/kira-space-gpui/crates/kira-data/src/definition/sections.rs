@@ -18,6 +18,7 @@ use kira_studio::tab_requests::{self, TabRequest};
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
+use kira_ui::mark::Mark;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
@@ -38,6 +39,11 @@ fn cell(width: f32) -> Div {
 
 fn grow() -> Div {
     div().flex_1().min_w_0().truncate()
+}
+
+/// A cell of data rather than copy.
+fn data_cell(cell: Div) -> Mark<Div> {
+    mark("definition-data", cell).font_data()
 }
 
 fn line() -> Div {
@@ -188,12 +194,12 @@ impl DefinitionView {
                 "definition-property:{}:{}",
                 section_of.title, row.name
             ))
-            .child(
+            .child(data_cell(
                 cell(NAME_W)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(row.name.clone())),
-            )
-            .child(grow().child(text(row.value.clone())))
+            ))
+            .child(data_cell(grow().child(text(row.value.clone()))))
             .child(
                 grow()
                     .text_color(colours::FG_SUBTLE.hsla())
@@ -265,9 +271,11 @@ impl DefinitionView {
                     cell(NAME_W).child(text(name.clone())),
                 ))
                 .child(cell(KEY_W).children(key))
-                .child(cell(TYPE_W).child(kind))
-                .child(cell(NULL_W).child(text(say(nullable, cx))))
-                .child(grow().child(text(column.default_expr.clone().unwrap_or_default())))
+                .child(data_cell(cell(TYPE_W).child(kind)))
+                .child(data_cell(cell(NULL_W).child(text(say(nullable, cx)))))
+                .child(data_cell(
+                    grow().child(text(column.default_expr.clone().unwrap_or_default())),
+                ))
                 .child(grow().child(text(column.comment.clone().unwrap_or_default())))
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.selected_column = Some(pressed.clone());
@@ -320,8 +328,12 @@ impl DefinitionView {
             let line = table_row(format!("definition-index:{}", index.name))
                 .child(cell(NAME_W).child(text(index.name.clone())))
                 .child(cell(NULL_W).children(chip))
-                .child(cell(NULL_W).child(text(index.method.clone().unwrap_or_default())))
-                .child(grow().child(text(format!("({})", index.columns.join(", ")))));
+                .child(data_cell(
+                    cell(NULL_W).child(text(index.method.clone().unwrap_or_default())),
+                ))
+                .child(data_cell(
+                    grow().child(text(format!("({})", index.columns.join(", ")))),
+                ));
             body =
                 body.child(mark("definition-row", line).role(gpui::Role::Row, index.name.clone()));
         }
@@ -377,7 +389,7 @@ impl DefinitionView {
             let line = table_row(format!("definition-constraint:{id}"))
                 .child(cell(NAME_W).child(text(row.name.clone())))
                 .child(cell(NULL_W).child(kind))
-                .child(grow().child(text(row.detail.clone())))
+                .child(data_cell(grow().child(text(row.detail.clone()))))
                 .child(cell(NAME_W).children(table));
             body = body.child(mark("definition-row", line).role(gpui::Role::Row, row.name.clone()));
         }
@@ -413,7 +425,7 @@ impl DefinitionView {
         });
         for (testid, value) in chips.into_iter().flatten() {
             if let Some(value) = value {
-                heading = heading.child(badge(testid).label(value));
+                heading = heading.child(data_cell(div().child(badge(testid).label(value))));
             }
         }
         let mut body = body.child(heading);
@@ -439,8 +451,10 @@ impl DefinitionView {
                         .label(say(common::REQUIRED_LABEL, cx))
                     });
                     let line = table_row(format!("definition-field:{}", field.name))
-                        .child(cell(NAME_W).child(text(field.name.clone())))
-                        .child(cell(TYPE_W).child(text(field.bson_type.unwrap_or_default())))
+                        .child(data_cell(cell(NAME_W).child(text(field.name.clone()))))
+                        .child(data_cell(
+                            cell(TYPE_W).child(text(field.bson_type.unwrap_or_default())),
+                        ))
                         .child(cell(NULL_W).children(chip))
                         .child(grow().child(text(field.description.unwrap_or_default())));
                     body =

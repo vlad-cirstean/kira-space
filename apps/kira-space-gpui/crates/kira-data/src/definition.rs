@@ -497,7 +497,7 @@ impl Render for DefinitionView {
         if let Some(error) = &self.error {
             let strip = alert(AlertVariant::Error)
                 .strip(true)
-                .child(text(error.clone()));
+                .child(mark("definition-data", div().child(text(error.clone()))).font_data());
             root = root.child(mark("definition-error", strip));
         }
         let notes = self.loaded.as_ref().map(|l| l.definition.notes.clone());
