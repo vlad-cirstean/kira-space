@@ -11,6 +11,18 @@
       "old": "3a757cc88e715c5542de2bbdd00117639a14a423",
       "new": "c90a45430d5bd3b650ae643e8bc8f026505e8cc8",
       "reason": "spec lock split into per-stream files, ids read from the tree; pending list conflict resolver"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "3840e42d519439c9758e5d4b335df3732646096b",
+      "new": "d3634ca26d5af02758925ed426ffde4c482562ac",
+      "reason": "test host opens the app under each content window name"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs",
+      "old": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
+      "new": "217e3b705383e8ee3800728de79217cff2bf9362",
+      "reason": "test host opens the app under each content window name"
     }
   ]
 }
