@@ -40,6 +40,7 @@ function base(
   extra: readonly { channel: string; response?: unknown }[] = [],
 ) {
   return [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: list() },
     { channel: IPC.customScriptsFile, response: file('read') },
     { channel: IPC.customScriptsForm, response: formResponse },
@@ -260,6 +261,7 @@ test('contract: a run started by an agent reads Agent run in Operations', async 
   };
   const { window: page } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
       { channel: IPC.scriptRunsList, response: [running] },
     ],

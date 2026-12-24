@@ -4,7 +4,7 @@ use kira_core::view::toasts::toast_error;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{AsyncWindowContext, Context, WeakEntity, Window, WindowId};
+use gpui::{App, AsyncWindowContext, Context, WeakEntity, Window, WindowId};
 use kira_ade_state::dialog::{Kind, NEW_SESSION, Spec, resolved_choice};
 use kira_ade_state::turn::{Hook, Outcome, Watch};
 use kira_core::terminals::registry::Status;
@@ -15,6 +15,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_wire::adewire::Launch as AgentLaunch;
 use kira_wire::adewire::{
     AskArgs, BeginMergeArgs, BranchArgs, RecordMergeArgs, SendArgs, SetBranchBaseArgs,
     StartBranchArgs,
@@ -451,6 +452,21 @@ fn follow_archive(
     .detach();
 }
 
+/// Starts the agent terminal a launch describes.
+pub(crate) fn open_agent_terminal(launch: &AgentLaunch, window_key: &str, cx: &mut App) {
+    let terminal = Launch {
+        tab_id: launch.terminal_id.clone(),
+        cwd: launch.cwd.clone(),
+        cols: 80,
+        rows: 24,
+        window_key: window_key.to_string(),
+        command: launch.command.clone(),
+        launch_kind: "agent".to_string(),
+        ..Launch::default()
+    };
+    TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
+}
+
 /// Sends `message` to the chosen session, or starts one for it.
 async fn deliver(
     this: &WeakEntity<PlanView>,
@@ -505,16 +521,6 @@ async fn deliver(
             let turn = this.arm(launch.terminal_id.clone(), false);
             let store = TerminalStore::shared(cx);
             let tab_id = launch.terminal_id.clone();
-            let terminal = Launch {
-                tab_id: tab_id.clone(),
-                cwd: launch.cwd.clone(),
-                cols: 80,
-                rows: 24,
-                window_key: this.window_key.clone(),
-                command: launch.command.clone(),
-                launch_kind: "agent".to_string(),
-                ..Launch::default()
-            };
             let done = started.clone();
             let watched = tab_id.clone();
             let watching = cx.observe(&store, move |_, store, cx| {
@@ -527,7 +533,7 @@ async fn deliver(
                     done.finish();
                 }
             });
-            store.update(cx, |store, cx| store.open(terminal, cx));
+            open_agent_terminal(&launch, &this.window_key, cx);
             (turn, store, watching)
         })
         .map_err(gone)?;

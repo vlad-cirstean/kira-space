@@ -288,6 +288,8 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.codeWorkspaceListRepos, response: REPO_RECORDS },
     { channel: IPC.adeTaskBoard, response: adeFixture('board') },
     { channel: IPC.approvalsList, response: [] },
+    { channel: IPC.terminalClaim, error: { code: 'E_CONTRACT', message: 'nothing to claim' } },
+    { channel: IPC.terminalResize, response: null },
     { channel: IPC.adeTaskHistory, response: adeFixture('history') },
     { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
     { channel: IPC.gitHostProviders, response: adeFixture('host-providers') },

@@ -5,7 +5,7 @@
 use gpui::{
     AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
 };
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
@@ -53,11 +53,6 @@ fn blank_input(item: &Item, this: &Approvals, cx: &App) -> Option<String> {
         .into_iter()
         .find(|(name, _)| !view.has_input(&item.id, name))
         .map(|(_, label)| label.to_string())
-}
-
-fn chord(id: ShortcutId) -> String {
-    let mac = cfg!(target_os = "macos");
-    id.binding().chord_for(mac).text(mac)
 }
 
 impl Approvals {
@@ -202,7 +197,7 @@ impl Approvals {
         let (me, id) = (cx.weak_entity(), current.id.clone());
         let deny = action_button(format!("approval-deny-{}", current.id))
             .label(deny_words.unwrap_or_else(|| t(cx, common::ACTION_DENY_LABEL, &[]).into()))
-            .shortcut(chord(ShortcutId::PromptDeny))
+            .shortcut(chord(ShortcutId::PromptDeny, cx))
             .variant(ButtonVariant::DialogDeny)
             .size(ButtonSize::KiraLg)
             .pending(busy)
@@ -211,8 +206,7 @@ impl Approvals {
                 me.update(cx, |this, cx| this.answer(vec![id], false, cx))
                     .ok();
             });
-        row = row.children(option);
-        let mut actions = div().flex().gap(px(lengths::S_2)).child(deny);
+        let mut buttons = div().flex().gap(px(lengths::S_2)).child(deny);
         if self.approvable(current, cx) {
             let blank = blank_input(current, self, cx);
             let (me, id) = (cx.weak_entity(), current.id.clone());
@@ -221,7 +215,7 @@ impl Approvals {
                     approve_words
                         .unwrap_or_else(|| t(cx, common::ACTION_APPROVE_LABEL, &[]).into()),
                 )
-                .shortcut(chord(ShortcutId::FormSubmit))
+                .shortcut(chord(ShortcutId::FormSubmit, cx))
                 .variant(ButtonVariant::DialogApprove)
                 .size(ButtonSize::KiraLg)
                 .pending(busy)
@@ -239,8 +233,14 @@ impl Approvals {
                 );
                 approve = approve.tooltip(tooltip_card(tip));
             }
-            actions = actions.child(approve);
+            buttons = buttons.child(approve);
         }
+        let actions = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_3))
+            .children(option)
+            .child(buttons);
         row = row
             .child(div().flex_1())
             .child(mark("approval-actions", actions));

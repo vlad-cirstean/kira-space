@@ -192,7 +192,7 @@ impl PlanView {
     /// Raises the window that holds the session; with none, the task is selected here.
     fn focus_asking(&mut self, task_id: String, session_id: String, cx: &mut Context<Self>) {
         let args = FocusSessionArgs {
-            session_id,
+            session_id: session_id.clone(),
             task_id: task_id.clone(),
         };
         self.opening.run(
@@ -204,6 +204,7 @@ impl PlanView {
             },
             move |shown, this, cx| {
                 if !shown {
+                    this.panel.show_session(&task_id, &session_id);
                     this.selected = Some(task_id);
                     cx.notify();
                 }

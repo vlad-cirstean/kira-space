@@ -13,6 +13,7 @@ mod ops;
 mod panel;
 mod plan;
 mod repos;
+mod sessions;
 mod status;
 mod text;
 
@@ -27,7 +28,8 @@ use kira_i18n::messages::catalog::common;
 /// The task each window's board has selected, and one asked of it from outside.
 #[derive(Default)]
 pub struct BoardTasks {
-    asked: HashMap<String, String>,
+    /// A task per window, with the session of it to bring up.
+    asked: HashMap<String, (String, Option<String>)>,
     shown: HashMap<String, String>,
 }
 
@@ -38,7 +40,14 @@ impl BoardTasks {
     pub fn ask(window_key: String, task_id: String, cx: &mut App) {
         cx.default_global::<Self>()
             .asked
-            .insert(window_key, task_id);
+            .insert(window_key, (task_id, None));
+    }
+
+    /// [`Self::ask`], on the Sessions tab with `session_id` picked.
+    fn ask_session(window_key: String, task_id: String, session_id: String, cx: &mut App) {
+        cx.default_global::<Self>()
+            .asked
+            .insert(window_key, (task_id, Some(session_id)));
     }
 
     pub fn shown(cx: &App) -> HashMap<String, String> {

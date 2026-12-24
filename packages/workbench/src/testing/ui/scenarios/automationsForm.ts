@@ -12,6 +12,7 @@ type Env = ScenarioEnv<
   | 'customScriptsFile'
   | 'customScriptsForm'
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsSaveFile'
   | 'customScriptsSetSecrets'
 >;
@@ -53,6 +54,7 @@ export function registerFormScenarios(env: Env, options: Options): void {
     const read = file('read');
     return [
       ...options.extraBase,
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: list() },
       { channel: IPC.customScriptsFile, response: read },
       { channel: IPC.customScriptsForm, args: formArgs('read'), response: form('read') },
@@ -124,6 +126,12 @@ export function registerFormScenarios(env: Env, options: Options): void {
       control: base([
         { channel: IPC.customScriptsForm, args: formArgs('rename'), response: form('renamed') },
         { channel: IPC.customScriptsSaveFile, response: file('saved') },
+        // The saved answer differs from the sent text, so the form reads it again.
+        {
+          channel: IPC.customScriptsForm,
+          args: { file: 'ship.yaml', text: file('saved').text, edits: [] },
+          response: form('edited'),
+        },
       ]),
     });
     await openDialog(page);
@@ -158,6 +166,7 @@ export function registerFormScenarios(env: Env, options: Options): void {
     const { window: page, control } = await relaunch({
       control: [
         ...options.extraBase,
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: list() },
         { channel: IPC.customScriptsFile, response: saved },
         {

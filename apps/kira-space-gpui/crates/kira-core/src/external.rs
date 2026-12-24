@@ -2,9 +2,12 @@
 
 use gpui::App;
 use kira_backend::Call;
+use kira_i18n::messages::catalog::common;
 use kira_wire::bridge::{LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs};
 
+use crate::announce::announce;
 use crate::log;
+use crate::text::t;
 
 /// True for an `http` or `https` URL, the only kind that leaves the app.
 pub fn is_web_url(url: &str) -> bool {
@@ -35,6 +38,21 @@ pub fn open_url(url: &str, cx: &App) -> bool {
     let call = call(url, cx);
     log::fire(call, "openExternal", "cannot open the link", cx);
     true
+}
+
+/// Opens `url`; a failure is also announced.
+pub fn open_announced(url: &str, cx: &mut App) {
+    let call = call(url, cx);
+    cx.spawn(async move |cx| {
+        if let Err(error) = call.wait().await {
+            log::warn("openExternal", "cannot open the link", Some(&error));
+            cx.update(|cx| {
+                let said = t(cx, common::ERROR_OPEN_LINK_ANNOUNCE, &[]);
+                announce(said, cx);
+            });
+        }
+    })
+    .detach();
 }
 
 #[cfg(test)]

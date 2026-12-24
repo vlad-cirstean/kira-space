@@ -9,6 +9,7 @@ type Env = ScenarioEnv<
   | 'customScriptsChanged'
   | 'customScriptsDeleteCollection'
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsMove'
   | 'customScriptsRenameCollection'
 >;
@@ -48,6 +49,7 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
 
   const control = [
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: SNAPSHOT },
     { channel: IPC.customScriptsMove },
     { channel: IPC.customScriptsRenameCollection },

@@ -31,10 +31,10 @@ export const PARTS = {
   'grid-sort-asc': { web: '.slick-sort-indicator-asc', mark: 'grid-sort-asc' },
   'grid-sort-desc': { web: '.slick-sort-indicator-desc', mark: 'grid-sort-desc' },
   'grid-null': { web: '.cell-null', mark: 'grid-null' },
+  // A console result grid marks its cells apart from a data grid's.
   'grid-cell-selected': {
     web: '.kira-cell-selected',
-    mark: 'grid-cell',
-    attr: '[data-selected="true"]',
+    attr: ':is([data-testid="grid-cell"], [data-testid="console-result-cell"])[data-selected="true"]',
   },
   'grid-cell-date': {
     web: '.kira-cell-date',

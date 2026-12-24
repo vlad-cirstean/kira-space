@@ -333,9 +333,15 @@ fn draw_row<V: RestoreDialog>(
         });
     // An id per row keeps the two checkboxes' focus apart.
     let body = div().id(("restore-row", index)).child(body);
+    let availability = match row.state {
+        RowState::Ready => "ready",
+        RowState::Waiting => "waiting",
+        RowState::Unavailable => "unavailable",
+    };
     mark("restore-row", body)
         .data("id", row.id.clone())
         .data("status", row.status.clone())
+        .data("availability", availability)
         .into_any_element()
 }
 
@@ -403,6 +409,7 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
                 mark("restore-row", line)
                     .data("id", row.id.clone())
                     .data("status", row.status.clone())
+                    .data("availability", "unavailable")
             }))
     });
     let head = action_button("restore-unavailable-toggle")

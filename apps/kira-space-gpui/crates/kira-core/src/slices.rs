@@ -20,6 +20,7 @@ use crate::commands::Registration;
 use crate::dialogs::context_menu::MenuItem;
 use crate::mode::MODES;
 use crate::tabs::TabKind;
+use crate::tabs::store::TabsStore;
 use crate::view::palette::PaletteCommand;
 use crate::view::window_boot::WindowStores;
 use crate::windows::WindowRole;
@@ -41,7 +42,7 @@ impl SliceWindow {
 /// Builds one view of a window. Called once per window, at first show.
 pub type ViewFactory = Rc<dyn Fn(&SliceWindow, &mut Window, &mut App) -> AnyView>;
 
-pub type NewTabMenu = Rc<dyn Fn(&mut App) -> Vec<MenuItem>>;
+pub type NewTabMenu = Rc<dyn Fn(&Entity<TabsStore>, &mut App) -> Vec<MenuItem>>;
 
 /// A prompt the backend routed to this window, as its slice draws it.
 pub struct RoutedPrompt {
@@ -50,6 +51,8 @@ pub struct RoutedPrompt {
     pub top: Rc<Cell<bool>>,
     /// Hides the prompt in this window.
     pub hide: Rc<dyn Fn(&mut App)>,
+    /// Prompts waiting behind this one; read each draw.
+    pub more: Rc<Cell<usize>>,
 }
 
 pub type PromptFactory = Rc<dyn Fn(RoutedPrompt, &mut Window, &mut App) -> AnyView>;

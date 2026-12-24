@@ -13,6 +13,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, format};
 use kira_query::client::{self, Keep};
+use kira_query::hub;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
@@ -21,6 +22,7 @@ use kira_ui::overlay::tooltip_card;
 use kira_wire::NoArgs;
 use kira_wire::adewire::{FocusSessionArgs, Session, SessionsResult};
 use kira_wire::bridge::{ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS};
+use kira_wire::channels::ADETASK_OPEN_SESSION;
 
 use crate::BoardTasks;
 use crate::text::keyed;
@@ -45,6 +47,14 @@ impl AgentsItem {
             hooks
         });
         let mut subscriptions = vec![cx.observe(&hooks, |_, _, cx| cx.notify())];
+        // Here, as this item lives in every window before its board is first shown.
+        let (mode, window_key) = (win.stores.mode.clone(), win.key.clone());
+        subscriptions.push(hub::subscribe(ADETASK_OPEN_SESSION, cx, move |push, cx| {
+            if let Ok(event) = push.payload {
+                mode.update(cx, |mode, cx| mode.set_mode("ade", cx));
+                BoardTasks::ask_session(window_key.clone(), event.task_id, event.session_id, cx);
+            }
+        }));
         subscriptions.extend(sessions.as_ref().map(|query| query.observe(cx)));
         Self {
             sessions,
@@ -85,11 +95,11 @@ fn open(session: &Session, mode: &Entity<ModeStore>, window_key: String, cx: &mu
         },),
         cx,
     );
-    let task_id = session.task_id.clone();
+    let (task_id, session_id) = (session.task_id.clone(), session.id.clone());
     cx.spawn(async move |cx| match call.wait().await {
         Ok(true) => {}
         Ok(false) => {
-            cx.update(|cx| BoardTasks::ask(window_key, task_id, cx));
+            cx.update(|cx| BoardTasks::ask_session(window_key, task_id, session_id, cx));
         }
         Err(error) => kira_core::log::warn("ade", "cannot focus the session", Some(&error)),
     })

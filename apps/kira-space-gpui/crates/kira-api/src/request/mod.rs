@@ -34,6 +34,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 use kira_wire::Json;
+use kira_wire::bridge::COLLECTIONS_SERVICE_LIST;
 use kira_wire::model::TabRecord;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -205,7 +206,7 @@ pub(crate) fn settle_write<V: RequestView, R: DeserializeOwned + 'static>(
             Ok(_) => {
                 stored(view, cx);
                 view.clear_error();
-                client::invalidate(&Prefix::service("CollectionsService"), cx);
+                client::invalidate(&Prefix::method(COLLECTIONS_SERVICE_LIST), cx);
                 cx.notify();
                 None
             }

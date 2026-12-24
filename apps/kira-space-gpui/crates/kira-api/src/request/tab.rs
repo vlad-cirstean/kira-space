@@ -496,10 +496,22 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         let request = self.core().state.saved();
         let expect = (!force).then(|| self.core().seen_saved.clone()).flatten();
         let expect_name = (!force).then_some(held);
-        let call = self.write_call(item_id, name, request.clone(), expect, expect_name, cx);
+        let call = self.write_call(
+            item_id.clone(),
+            name,
+            request.clone(),
+            expect,
+            expect_name,
+            cx,
+        );
         settle_write(
             call,
-            |view: &mut Self, cx| {
+            move |view: &mut Self, cx| {
+                // The sent draft is the stored row now: no reread to wait for.
+                let args = CollectionsItemArgs { item_id };
+                if let Ok(key) = Key::new(<Self::Draft as Draft>::GET_SAVED, &(args,)) {
+                    client::set(&key, request.clone(), cx);
+                }
                 view.core_mut().seen_saved = Some(request);
                 view.publish(cx);
             },

@@ -31,6 +31,7 @@ use crate::links::Links;
 use crate::plan::PlanView;
 use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::model::{Card, PlanModel};
+use crate::sessions::Sessions;
 
 const MIN_WIDTH: f32 = 340.;
 const MIN_PAGE: f32 = 360.;
@@ -78,6 +79,7 @@ pub(crate) enum PanelTab {
     #[default]
     Main,
     Activity,
+    Sessions,
 }
 
 #[derive(Default)]
@@ -95,6 +97,16 @@ pub(crate) struct Panel {
     attaching: String,
     pub(crate) links: Links,
     pub(crate) forward: Forward,
+    pub(crate) sessions: Sessions,
+}
+
+impl Panel {
+    /// Puts `task_id` on its Sessions tab with `session_id`, its terminal taking the keyboard.
+    pub(crate) fn show_session(&mut self, task_id: &str, session_id: &str) {
+        self.tabs.insert(task_id.to_string(), PanelTab::Sessions);
+        self.sessions.pick(task_id, session_id);
+        self.sessions.request_focus(task_id);
+    }
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -190,6 +202,9 @@ impl PlanView {
             self.keep_activity_scroll(&task.id);
             self.ensure_activity(&task.id, window, cx);
         }
+        if self.panel_tab(&task.id) == PanelTab::Sessions {
+            self.ensure_sessions(&task.id, window, cx);
+        }
         self.ensure_forward(&task.id, cx);
     }
 
@@ -241,20 +256,32 @@ impl PlanView {
         let selected = match self.panel_tab(&task_id) {
             PanelTab::Main => "main",
             PanelTab::Activity => "activity",
+            PanelTab::Sessions => "sessions",
         };
+        let live = self
+            .sessions(cx)
+            .iter()
+            .filter(|s| s.task_id == task_id && s.state == "running")
+            .count();
         let specs = vec![
             TabSpec::new("main", t(cx, common::MAIN_LABEL, &[])).testid("ade-panel-tab-main"),
             TabSpec::new("activity", t(cx, common::ACTIVITY_LABEL, &[]))
                 .testid("ade-panel-tab-activity"),
+            TabSpec::new("sessions", t(cx, space::COMMON_SESSIONS_LABEL, &[]))
+                .testid("ade-panel-tab-sessions")
+                .count(live),
         ];
         let view = cx.weak_entity();
         let row = tabs("ade-panel-tabs", specs, selected).on_select(move |id, _, cx| {
-            let tab = if id == "activity" {
-                PanelTab::Activity
-            } else {
-                PanelTab::Main
+            let tab = match id {
+                "activity" => PanelTab::Activity,
+                "sessions" => PanelTab::Sessions,
+                _ => PanelTab::Main,
             };
             view.update(cx, |this, cx| {
+                if tab == PanelTab::Sessions {
+                    this.panel.sessions.request_focus(&task_id);
+                }
                 this.panel.tabs.insert(task_id.clone(), tab);
                 cx.notify();
             })
@@ -320,6 +347,7 @@ impl PlanView {
                 let body = task.map(|task| match self.panel_tab(&task.id) {
                     PanelTab::Main => self.main_tab(&task, cx).into_any_element(),
                     PanelTab::Activity => self.activity_tab(&task.id, window, cx),
+                    PanelTab::Sessions => self.sessions_tab(&task.id, cx).into_any_element(),
                 });
                 div()
                     .flex()
@@ -406,8 +434,15 @@ impl PlanView {
                     .py_1()
                     .children(self.unattached(&card.task_id, board.as_ref(), cx))
                     .when_some(review, |el, note| el.child(note))
-                    .children(self.forward_bar(cx)),
+                    .children(self.forward_bar(cx))
+                    .children(self.action_error(&card.task_id)),
             )
+    }
+
+    fn action_error(&self, task_id: &str) -> Option<AnyElement> {
+        let error = self.panel.sessions.action_error(task_id)?;
+        let body = div().child(alert(AlertVariant::Error).child(text(error.clone())));
+        Some(mark("ade-panel-action-error", body).into_any_element())
     }
 
     /// Worktrees found in the task's repos that may be its own; the person picks.
