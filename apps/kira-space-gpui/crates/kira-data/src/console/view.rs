@@ -167,7 +167,15 @@ impl ConsoleView {
             ..EditorOptions::default()
         };
         let typed = state["text"].as_str().unwrap_or_default().to_owned();
+        let fresh = typed.is_empty();
         let editor = Editor::new(options, typed, window, cx);
+        if fresh {
+            // Deferred: the menu that opened the tab hands focus back first.
+            let editor = editor.clone();
+            window.defer(cx, move |window, cx| {
+                editor.update(cx, |editor, cx| editor.focus(window, cx));
+            });
+        }
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)).with_marks(GridMarks::CONSOLE_RESULT));
         let find = Find::new(window, cx);
         let tree = Tree::shared(cx);
@@ -623,5 +631,50 @@ impl Render for ConsoleView {
             root = root.child(self.results(cx));
         }
         mark("console-view", root).data("path", self.path.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use kira_backend::Backend as _;
+    use kira_backend::fake::Fake;
+    use kira_core::clock::Clock;
+    use kira_core::tabs::store::TabsStore;
+    use kira_core::windows::{FlushBarriers, WindowIdentity, WindowRole};
+    use kira_query::{client, hub};
+
+    use super::*;
+
+    #[gpui::test]
+    fn a_new_console_takes_the_keyboard(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        fake.answer_later();
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            client::install(fake.clone(), cx);
+            hub::install(fake.events(), cx);
+            Clock::install_system(cx);
+            FlushBarriers::install(cx);
+            Commands::install(cx);
+        });
+        let tab = TabRecord {
+            id: "console-1".into(),
+            connection_id: Some("c1".into()),
+            path: "c1".into(),
+            kind: KIND.into(),
+            state: Json::Null,
+            order: 0,
+            active: true,
+            workspace_id: None,
+        };
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            let identity = WindowIdentity::new("w1", WindowRole::Main);
+            let tabs = cx.new(|cx| TabsStore::new(identity, Vec::new(), cx));
+            ConsoleView::new(&tab, tabs, window, cx)
+        });
+        cx.run_until_parked();
+        cx.simulate_input("select 1");
+        assert_eq!(view.read_with(cx, |view, cx| view.typed(cx)), "select 1");
     }
 }
