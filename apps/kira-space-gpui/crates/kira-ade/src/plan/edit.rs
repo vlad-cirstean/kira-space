@@ -294,7 +294,7 @@ impl PlanView {
 
     /// The board shows the new estimate before the write answers; the read after it corrects it.
     fn show_estimate(&self, task_id: &str, value: &str, cx: &Context<Self>) {
-        let Some(mut board) = self.board(cx) else {
+        let Some(mut board) = self.board(cx).map(|board| (*board).clone()) else {
             return;
         };
         if let Some(task) = board.tasks.iter_mut().find(|t| t.id == task_id) {

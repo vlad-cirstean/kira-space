@@ -28,9 +28,13 @@ impl ServiceNames for PlanView {
     }
 
     fn branch_name(&self, branch_id: &str, cx: &Context<Self>) -> Option<String> {
-        self.board(cx)
-            .and_then(|board| board.branches.into_iter().find(|b| b.id == branch_id))
-            .map(|branch| branch.name)
+        self.board(cx).and_then(|board| {
+            board
+                .branches
+                .iter()
+                .find(|b| b.id == branch_id)
+                .map(|b| b.name.clone())
+        })
     }
 
     fn repo_name(&self, code_repo_id: &str, cx: &Context<Self>) -> String {

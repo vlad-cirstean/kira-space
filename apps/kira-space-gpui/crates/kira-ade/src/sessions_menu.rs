@@ -354,11 +354,8 @@ impl PlanView {
             .map(|b| b.name)
             .or_else(|| {
                 let board = self.board(cx)?;
-                let found = board
-                    .branches
-                    .into_iter()
-                    .find(|b| b.id == session.branch_id);
-                found.map(|b| b.name)
+                let found = board.branches.iter().find(|b| b.id == session.branch_id);
+                found.map(|b| b.name.clone())
             })
             .unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
         let kind = activity_kind(session);

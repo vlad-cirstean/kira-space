@@ -1,6 +1,7 @@
 //! One cached answer as a view reads it.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui::{App, Context, Subscription};
 use kira_backend::CallError;
@@ -66,6 +67,11 @@ where
             loading: state.is_loading,
             refreshing: state.is_validating,
         }
+    }
+
+    /// The answer itself, for a reader that keeps it past `cx` without copying it.
+    pub fn shared(&self, cx: &App) -> Option<Arc<R>> {
+        self.inner.read(cx).data.clone()
     }
 
     /// Renders `V` again on every change.

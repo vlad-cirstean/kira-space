@@ -302,8 +302,9 @@ impl PlanView {
     fn board_branch(&self, branch_id: &str, cx: &Context<Self>) -> Option<Branch> {
         self.board(cx)?
             .branches
-            .into_iter()
+            .iter()
             .find(|b| b.id == branch_id)
+            .cloned()
     }
 
     /// The edit menu of a branch row.

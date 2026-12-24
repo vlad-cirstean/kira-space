@@ -296,10 +296,13 @@ impl PlanView {
 
     /// Change request URLs of the task's own branches: stored rows with these are its own.
     fn own_urls(&self, task: &TaskRecord, cx: &Context<Self>) -> Vec<String> {
-        let requests = self.change_requests(cx);
+        let read = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.change_requests.shared(cx));
         task.branch_ids
             .iter()
-            .filter_map(|id| requests.get(id).map(|r| r.url.clone()))
+            .filter_map(|id| read.as_ref()?.branches.get(id).map(|r| r.url.clone()))
             .filter(|url| !url.is_empty())
             .collect()
     }

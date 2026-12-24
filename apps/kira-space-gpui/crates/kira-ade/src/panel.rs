@@ -162,7 +162,7 @@ impl PlanView {
         let placeholder = SharedString::from(card.default_title.clone());
         let Some(task) = self
             .board(cx)
-            .and_then(|board| board.tasks.into_iter().find(|task| task.id == task_id))
+            .and_then(|board| board.tasks.iter().find(|task| task.id == task_id).cloned())
         else {
             return;
         };
@@ -423,9 +423,13 @@ impl PlanView {
         let card = model.and_then(|model| self.selected_card(model));
         let body = match (model, card) {
             (_, Some(card)) => {
-                let task = self
-                    .board(cx)
-                    .and_then(|board| board.tasks.into_iter().find(|task| task.id == card.task_id));
+                let task = self.board(cx).and_then(|board| {
+                    board
+                        .tasks
+                        .iter()
+                        .find(|task| task.id == card.task_id)
+                        .cloned()
+                });
                 let body = task.map(|task| match self.panel_tab(&task.id) {
                     PanelTab::Main => self.main_tab(&task, card, cx).into_any_element(),
                     PanelTab::Activity => self.activity_tab(&task.id, window, cx),
@@ -538,7 +542,7 @@ impl PlanView {
                     .px_3()
                     .py_1()
                     .children(runs)
-                    .children(self.unattached(&card.task_id, board.as_ref(), cx))
+                    .children(self.unattached(&card.task_id, board.as_deref(), cx))
                     .when_some(review, |el, note| el.child(note))
                     .children(self.forward_bar(cx))
                     .children(self.action_error(&card.task_id)),

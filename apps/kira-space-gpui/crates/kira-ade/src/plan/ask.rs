@@ -1,6 +1,7 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
@@ -31,9 +32,9 @@ use kira_wire::bridge;
 use kira_wire::llmprompts::{PreviewArgs, PromptPreview};
 use serde_json::{Value, json};
 
-use super::PlanView;
 use super::add::{combobox_labels, watched};
 use super::model::repo_label;
+use super::{PlanView, Repos};
 use crate::services::ensure_services;
 use crate::text::count;
 
@@ -68,8 +69,8 @@ pub(super) struct Asking {
 
 /// What the dialog reads of the board, borrowed for one draw or one send.
 struct Facts {
-    board: Board,
-    repos: Vec<kira_wire::adewire::Repo>,
+    board: Arc<Board>,
+    repos: Repos,
 }
 
 impl Facts {
@@ -150,8 +151,13 @@ impl PlanView {
     ) {
         let task_id = self
             .board(cx)
-            .and_then(|board| board.branches.into_iter().find(|b| b.id == branch_id))
-            .map(|branch| branch.task_id)
+            .and_then(|board| {
+                board
+                    .branches
+                    .iter()
+                    .find(|b| b.id == branch_id)
+                    .map(|b| b.task_id.clone())
+            })
             .unwrap_or_default();
         let branch_id = branch_id.to_string();
         cx.spawn_in(window, async move |this, cx| {
