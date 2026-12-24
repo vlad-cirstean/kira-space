@@ -14,20 +14,26 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_studio::api::request::{ResponsePane, ResponseView};
 use kira_studio::beautify::{self, Mode};
-use kira_ui::controls::{AlertVariant, alert, empty_state};
+use kira_studio::environments::matrix::history_at;
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
 use kira_ui::forms::{ToggleItem, search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
 
+use super::history::History;
 use super::pane::segmented;
+use super::raw::Raw;
+use super::status::status_chip;
 use super::view::HttpView;
 
 pub(super) struct ResponseArea {
     body: Entity<Editor>,
     filter: Entity<InputState>,
-    /// The response and view the editor last took, by send number.
-    shown: Option<(u64, ResponseView)>,
+    pub(super) history: History,
+    pub(super) raw: Raw,
+    /// What the body editor last took: send number, view and viewed entry.
+    shown: Option<(u64, ResponseView, Option<String>)>,
     sends: u64,
     _subscription: Subscription,
 }
@@ -55,6 +61,8 @@ impl ResponseArea {
             }
         });
         Self {
+            history: History::new(window, cx),
+            raw: Raw::new(window, cx),
             body,
             filter,
             shown: None,
@@ -81,24 +89,30 @@ fn pretty(body: &str) -> Option<(EditorLanguage, String)> {
 impl HttpView {
     pub(super) fn show_response(&mut self, cx: &mut Context<Self>) {
         self.response.sends += 1;
+        self.response.history.viewing = None;
         cx.notify();
     }
 
     fn sync_body(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let want = (self.response.sends, self.state.response_view);
-        if self.response.shown == Some(want) {
+        let want = (
+            self.response.sends,
+            self.state.response_view,
+            self.response.history.viewing_id().map(str::to_owned),
+        );
+        if self.response.shown.as_ref() == Some(&want) {
             return;
         }
-        let Some(response) = &self.run.response else {
+        let Some(response) = self.shown_response() else {
             return;
         };
+        let view = want.1;
         self.response.shown = Some(want);
         let formatted = pretty(&response.body);
         let language = formatted
             .as_ref()
             .map_or(EditorLanguage::Text, |(language, _)| *language);
         let text = match formatted {
-            Some((_, text)) if want.1 == ResponseView::Pretty => text,
+            Some((_, text)) if view == ResponseView::Pretty => text,
             _ => response.body.clone(),
         };
         self.response.body.update(cx, |editor, cx| {
@@ -108,12 +122,6 @@ impl HttpView {
     }
 
     fn status_row(&self, response: &Response, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let tone = if response.status < 400 { "ok" } else { "err" };
-        let colour = if response.status < 400 {
-            colours::OK
-        } else {
-            colours::ERROR
-        };
         let translator = Translator::new(Clock::locale(cx).clone());
         let elapsed = format::duration(&translator, response.elapsed_ms as f64);
         let status = format!("{} {}", response.status, response.status_text);
@@ -150,12 +158,7 @@ impl HttpView {
             .ok();
         });
         vec![
-            mark(
-                "http-status",
-                div().text_color(colour.hsla()).child(text(status)),
-            )
-            .data("tone", tone)
-            .into_any_element(),
+            status_chip("http-status", response.status, status, cx),
             div().flex_1().into_any_element(),
             mark(
                 "http-elapsed",
@@ -181,10 +184,13 @@ impl HttpView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.sync_body(window, cx);
-        let response = self.run.response.clone();
+        self.sync_history(self.response.sends, cx);
+        let response = self.shown_response();
         let pane = match self.state.response_pane {
+            ResponsePane::Body => "body",
             ResponsePane::Headers => "headers",
-            _ => "body",
+            ResponsePane::History => "history",
+            ResponsePane::Raw => "raw",
         };
         let view = cx.weak_entity();
         let panes = segmented(
@@ -193,13 +199,16 @@ impl HttpView {
             vec![
                 ("body", t(cx, common::BODY_LABEL, &[])),
                 ("headers", t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[])),
+                ("history", t(cx, common::MODULE_HISTORY_LABEL, &[])),
+                ("raw", t(cx, common::RAW_LABEL, &[])),
             ],
             pane,
             move |value, window, cx| {
-                let next = if value == "headers" {
-                    ResponsePane::Headers
-                } else {
-                    ResponsePane::Body
+                let next = match value {
+                    "headers" => ResponsePane::Headers,
+                    "history" => ResponsePane::History,
+                    "raw" => ResponsePane::Raw,
+                    _ => ResponsePane::Body,
                 };
                 view.update(cx, |view, cx| {
                     view.change(window, cx, |state| state.response_pane = next);
@@ -229,6 +238,7 @@ impl HttpView {
             ));
         }
         column = column.child(bar);
+        column = column.children(self.history_notes(cx));
         if let Some(response) = &response {
             if response.body_truncated {
                 let size = format::bytes(response.body_bytes as f64);
@@ -263,10 +273,12 @@ impl HttpView {
                 .into_any_element()
         };
         let content = match (&response, pane) {
+            (_, "history") => self.history_pane(cx),
+            (_, "raw") => self.raw_pane(window, cx),
             (None, "headers") => {
                 mark("http-response-headers", div().child(empty())).into_any_element()
             }
-            (None, _) => empty(),
+            (None, _) => self.empty_body(cx),
             (Some(response), "headers") => self.response_headers(response, cx),
             (Some(response), _) if response.body_encoding == "base64" => {
                 let size = format::bytes(response.body_bytes as f64);
@@ -292,6 +304,104 @@ impl HttpView {
         };
         column = column.child(div().flex_1().min_h_0().child(content));
         mark("http-response-pane", column).into_any_element()
+    }
+
+    /// The viewed history entry's response, else the live one.
+    fn shown_response(&self) -> Option<Response> {
+        match &self.response.history.viewing {
+            Some(snapshot) => Some(snapshot.response.clone()),
+            None => self.run.response.clone(),
+        }
+    }
+
+    fn empty_body(&self, cx: &mut Context<Self>) -> AnyElement {
+        let mut empty =
+            empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[])).icon("arrow-right");
+        let count = self.response.history.entries.len();
+        if count > 0 {
+            let args = [("count", Arg::from(count as i64))];
+            let view = cx.weak_entity();
+            empty = empty.child(
+                action_button("http-history-hint")
+                    .label(t(cx, studio::HTTP_RESPONSE_VIEW_HISTORY_LABEL, &args))
+                    .variant(ButtonVariant::Link)
+                    .on_press(move |window, cx| {
+                        view.update(cx, |view, cx| {
+                            view.change(window, cx, |state| {
+                                state.response_pane = ResponsePane::History;
+                            });
+                        })
+                        .ok();
+                    }),
+            );
+        }
+        empty.into_any_element()
+    }
+
+    /// What a viewed history entry says about itself.
+    fn history_notes(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(snapshot) = &self.response.history.viewing else {
+            return Vec::new();
+        };
+        let note = |testid: &'static str, variant: AlertVariant, message: String| {
+            mark(testid, div().child(alert(variant).child(text(message)))).into_any_element()
+        };
+        let time = format::clock_time(history_at(&snapshot.entry.sent_at), &Clock::zone(cx))
+            .unwrap_or_default();
+        let args = [
+            ("time", Arg::from(time)),
+            ("method", Arg::from(snapshot.entry.method.as_str())),
+            ("url", Arg::from(snapshot.entry.url.as_str())),
+        ];
+        let viewing = t(cx, studio::HTTP_RESPONSE_VIEWING_STATUS, &args);
+        let back = if self.run.response.is_some() {
+            t(cx, studio::GRPC_RESPONSE_BACK_TO_LATEST_LABEL, &[])
+        } else {
+            t(cx, common::ACTION_CLOSE_LABEL, &[])
+        };
+        let view = cx.weak_entity();
+        let button = action_button("http-history-back")
+            .label(back)
+            .variant(ButtonVariant::Link)
+            .on_press(move |_, cx| {
+                view.update(cx, |view, cx| view.back_to_latest(cx)).ok();
+            });
+        let mut notes = vec![
+            div()
+                .flex()
+                .items_center()
+                .child(div().flex_1().min_w_0().child(note(
+                    "http-history-band",
+                    AlertVariant::Info,
+                    viewing,
+                )))
+                .child(button)
+                .into_any_element(),
+        ];
+        let size = format::bytes(snapshot.response.body_bytes as f64);
+        if snapshot.body_storage_truncated {
+            let args = [("size", Arg::from(format::bytes(256.0 * 1024.0)))];
+            let message = t(cx, studio::HTTP_RESPONSE_BODY_KEPT_DESCRIPTION, &args);
+            notes.push(note("http-history-truncated", AlertVariant::Info, message));
+        }
+        if snapshot.request_fields_elided {
+            let message = t(cx, studio::HTTP_HISTORY_FIELDS_ELIDED_DESCRIPTION, &[]);
+            notes.push(note(
+                "http-history-fields-elided",
+                AlertVariant::Info,
+                message,
+            ));
+        }
+        if !snapshot.body_stored {
+            let args = [("size", Arg::from(size))];
+            let message = t(cx, studio::HTTP_RESPONSE_BINARY_NOT_KEPT_DESCRIPTION, &args);
+            notes.push(note(
+                "http-history-binary-note",
+                AlertVariant::Info,
+                message,
+            ));
+        }
+        notes
     }
 
     fn response_headers(&self, response: &Response, cx: &mut Context<Self>) -> AnyElement {
