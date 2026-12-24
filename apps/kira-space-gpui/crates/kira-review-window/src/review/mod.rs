@@ -1,8 +1,12 @@
 //! The review window of one branch: header, the files to read, this window's diff tabs and the
 //! agent.
 
+mod actions;
 mod header;
 mod panes;
+mod removed;
+mod route;
+mod sync;
 mod working;
 
 use std::rc::Rc;
@@ -21,6 +25,8 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_core::view::tab_views::TabViews;
 use kira_core::view::tabs::TabStripView;
 use kira_core::work::review_pane::{FileOrigin, ReviewPane, ReviewPaneRef, ReviewPaneSlot};
+use kira_git_state::client::GitWindow;
+use kira_git_state::review_removed::{self, ReviewRemoved};
 use kira_query::client;
 use kira_query::hub;
 use kira_query::key::Prefix;
@@ -35,8 +41,11 @@ struct Body {
     pane: Rc<dyn ReviewPane>,
     strip: Entity<TabStripView>,
     uncommitted: Entity<working::Uncommitted>,
+    removed: Entity<removed::Removed>,
+    sync: Entity<sync::SyncStrip>,
+    actions: Entity<actions::Actions>,
     _listed: Subscription,
-    _marked: Subscription,
+    _marked: [Subscription; 2],
 }
 
 pub(crate) struct ReviewWindow {
@@ -56,6 +65,8 @@ impl ReviewWindow {
         let target = queries::review_target(&win.key, cx).ok();
         let board = queries::board(cx).ok();
         let repos = queries::repos(cx).ok();
+        let tabs = win.stores.tabs.entity_id();
+        cx.on_release(move |_, cx| route::clear(tabs, cx)).detach();
         let mut subscriptions = vec![
             cx.observe(&win.stores.tabs, |this, _, cx| this.follow(cx)),
             cx.observe_window_activation(window, |this, window, cx| {
@@ -65,6 +76,9 @@ impl ReviewWindow {
                     // A missed watcher event heals when the window comes back.
                     body.pane.refresh(cx);
                     working::Uncommitted::read_again(cx);
+                    sync::read_again(cx);
+                    let removed = body.removed.read(cx).state();
+                    removed.update(cx, |removed, cx| removed.reload(cx));
                 }
             }),
         ];
@@ -144,7 +158,7 @@ impl ReviewWindow {
                 window_key: self.win.key.clone(),
                 code_repo_id: target.code_repo_id.clone(),
                 git_repo_id: target.git_repo_id.clone(),
-                root,
+                root: root.clone(),
                 branch: target.branch.clone(),
                 base: target.base.clone(),
                 tabs: stores.tabs.clone(),
@@ -177,18 +191,52 @@ impl ReviewWindow {
                 cx,
             )
         });
-        let marked = cx.observe(&uncommitted, |_, _, cx| cx.notify());
+        let removed = self.removed(&target, root, cx);
+        let marked = [
+            cx.observe(&uncommitted, |_, _, cx| cx.notify()),
+            // Uncommitted edits move reviewed lines too.
+            cx.subscribe(&uncommitted, |this, _, _: &working::Moved, cx| {
+                let Some(body) = &this.body else {
+                    return;
+                };
+                let removed = body.removed.read(cx).state();
+                removed.update(cx, |removed, cx| removed.reload_soon(cx));
+            }),
+        ];
+        let sync = cx.new(|cx| sync::SyncStrip::new(target.clone(), cx));
+        let actions = cx.new(|_| actions::Actions::new(target.branch_id.clone()));
+        route::set(self.win.stores.tabs.entity_id(), &target, cx);
         self.tabs = TabViews::default();
         self.body = Some(Body {
             target,
             pane,
             strip,
             uncommitted,
+            removed,
+            sync,
+            actions,
             _listed: listed,
             _marked: marked,
         });
         self.read_board(cx);
         self.follow(cx);
+    }
+
+    fn removed(
+        &self,
+        target: &ReviewWindowTarget,
+        root: String,
+        cx: &mut Context<Self>,
+    ) -> Entity<removed::Removed> {
+        let window = GitWindow::of(&self.win.key, cx);
+        let asked = review_removed::Target {
+            root,
+            repo_id: target.git_repo_id.clone(),
+            branch: target.branch.clone(),
+            base: target.base.clone(),
+        };
+        let state = cx.new(|cx| ReviewRemoved::new(window, asked, cx));
+        cx.new(|cx| removed::Removed::new(state, cx))
     }
 
     /// The list follows the centre: this branch's active diff tab moves the list cursor.
@@ -230,14 +278,24 @@ impl ReviewWindow {
         let body = self.body.as_ref()?;
         let (target, pane, strip) = (body.target.clone(), body.pane.clone(), body.strip.clone());
         let uncommitted = body.uncommitted.clone();
+        let (removed, sync, actions) = (
+            body.removed.clone(),
+            body.sync.clone(),
+            body.actions.clone(),
+        );
         let face = self.face(&target, cx);
         let hue = face.as_ref().map(|(_, hue)| *hue);
         strip.update(cx, |strip, cx| strip.rail(hue, cx));
         let part = uncommitted.read(cx);
         let (refusal, dirty) = (part.refusal(cx), part.file_count());
-        let header = header::header(self, &target, face, dirty, cx);
+        let header = header::header(self, &target, face, dirty, sync, actions, cx);
         let centre = self.centre_view(window, cx);
-        let panes = panes::panes(pane.view(), refusal, strip.into(), centre, window, cx);
+        let left = panes::Left {
+            files: pane.view(),
+            banner: refusal,
+            below: removed.into(),
+        };
+        let panes = panes::panes(left, strip.into(), centre, window, cx);
         Some(
             div()
                 .flex()

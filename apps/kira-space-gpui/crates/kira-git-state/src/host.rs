@@ -1,6 +1,10 @@
 //! What the graph asks of the app around it: editor tabs, links and the kept review session.
 
-use gpui::{App, Entity, Task};
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{App, Entity, EntityId, Global, Task};
+use kira_backend::Call;
 use kira_core::external;
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::tabs::repo::{DiffOpen, OpenRepoFile, Reveal, Revisions};
@@ -8,6 +12,7 @@ use kira_core::tabs::state::ReviewRef;
 use kira_core::tabs::store::TabsStore;
 use kira_query::client;
 use kira_wire::bridge::{self, OpenChangeRequestUrlArgs};
+use kira_wire::gitsession::GoToTarget;
 use kira_wire::porcelain::CommitDetail;
 use kira_wire::{Json, gitrpc};
 use serde_json::json;
@@ -53,6 +58,32 @@ fn revisions(base: Option<&str>, sha: &str) -> Revisions {
         left_label: base.map_or_else(|| "empty tree".to_owned(), short),
         right_label: short(sha),
     }
+}
+
+type Resolve = Box<dyn Fn(&str, &str, &App) -> Call<GoToTarget>>;
+type OpenLive = Box<dyn Fn(&str, i64, &App) -> Call<bool>>;
+
+/// Where "go to file" resolves and opens a repository's files when the surface showing them owns
+/// that: a review window resolves in its branch's worktree and opens the Files window.
+pub struct GoToRoute {
+    pub git_repo_id: String,
+    pub resolve: Resolve,
+    pub open_live: OpenLive,
+}
+
+/// By the tab store the surface opens into, so two windows keep their own.
+#[derive(Default)]
+struct GoToRoutes(HashMap<EntityId, Rc<GoToRoute>>);
+
+impl Global for GoToRoutes {}
+
+/// Sets or, with `None`, clears the route of the surface whose tabs are `tabs`.
+pub fn route_go_to_file(tabs: EntityId, route: Option<GoToRoute>, cx: &mut App) {
+    let routes = &mut cx.default_global::<GoToRoutes>().0;
+    match route {
+        Some(route) => routes.insert(tabs, Rc::new(route)),
+        None => routes.remove(&tabs),
+    };
 }
 
 /// One repository's side of the app: its git calls and its workspace's tabs.
@@ -201,18 +232,31 @@ impl Host {
         line: i64,
         cx: &mut App,
     ) -> Task<Result<GoneTo, String>> {
-        let params = gitrpc::FileGoToTargetParams {
-            repo_id: self.repo_id.clone(),
-            rev: rev.to_owned(),
-            path: path.to_owned(),
+        let route = cx
+            .try_global::<GoToRoutes>()
+            .and_then(|all| all.0.get(&self.tabs.entity_id()))
+            .filter(|route| route.git_repo_id == self.repo_id)
+            .cloned();
+        let target = match &route {
+            Some(route) => {
+                let call = (route.resolve)(rev, path, cx);
+                cx.background_executor().spawn(call.wait())
+            }
+            None => {
+                let params = gitrpc::FileGoToTargetParams {
+                    repo_id: self.repo_id.clone(),
+                    rev: rev.to_owned(),
+                    path: path.to_owned(),
+                };
+                request!(
+                    self.window,
+                    GIT_SERVICE_FILE_GO_TO_TARGET,
+                    GitFileGoToTargetArgs,
+                    params,
+                    cx
+                )
+            }
         };
-        let target = request!(
-            self.window,
-            GIT_SERVICE_FILE_GO_TO_TARGET,
-            GitFileGoToTargetArgs,
-            params,
-            cx
-        );
         let (host, path) = (self.clone(), path.to_owned());
         cx.spawn(async move |cx| {
             let target = target.await.map_err(|error| error.to_string())?;
@@ -233,7 +277,13 @@ impl Host {
             Ok(match target.kind.as_str() {
                 "live" => {
                     let line = map_line_across_diff(&target.hunks, line, DiffSide::Old);
-                    cx.update(|cx| open(&path, line, None, cx));
+                    match route {
+                        Some(route) => {
+                            let call = cx.update(|cx| (route.open_live)(&path, line, cx));
+                            call.await.map_err(|error| error.to_string())?;
+                        }
+                        None => cx.update(|cx| open(&path, line, None, cx)),
+                    }
                     GoneTo::Live { line }
                 }
                 "historical" => {

@@ -6,7 +6,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, Subscription, Task,
+    AnyElement, App, Context, Entity, EventEmitter, IntoElement as _, ParentElement as _,
+    Subscription, Task,
 };
 use kira_core::behaviour::action::is_conflict;
 use kira_core::tabs::store::TabsStore;
@@ -37,6 +38,11 @@ const SETTLE: Duration = Duration::from_millis(300);
 const STAMP_PERIOD: Duration = Duration::from_millis(1500);
 const REFUSED_FOR: Duration = Duration::from_millis(6000);
 const MAX_STAMP_PATHS: usize = 5000;
+
+/// The uncommitted list changed on disk or in its marks.
+pub(crate) struct Moved;
+
+impl EventEmitter<Moved> for Uncommitted {}
 
 pub(crate) struct Uncommitted {
     target: ReviewWindowTarget,
@@ -169,6 +175,9 @@ impl Uncommitted {
         let section = listed.then(|| self.section(&data, cx));
         self.shown = Some(data);
         self.pane.set_working(section, cx);
+        if !first {
+            cx.emit(Moved);
+        }
         if new_promotion {
             self.promoted(promoted, cx);
         }

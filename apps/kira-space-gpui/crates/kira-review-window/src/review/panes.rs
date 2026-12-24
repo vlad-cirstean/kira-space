@@ -37,9 +37,15 @@ fn keep(key: &str, width: f32, shown: f32, cx: &App) {
     }
 }
 
+/// What the left pane stacks.
+pub(super) struct Left {
+    pub(super) files: AnyView,
+    pub(super) banner: Option<AnyElement>,
+    pub(super) below: AnyView,
+}
+
 pub(super) fn panes(
-    files: AnyView,
-    banner: Option<AnyElement>,
+    left_parts: Left,
     strip: AnyView,
     centre: Option<AnyView>,
     window: &mut Window,
@@ -63,10 +69,25 @@ pub(super) fn panes(
     };
     let left_pane = mark(
         "ade-review-left",
-        frame().children(banner).child(mark(
-            "ade-review-files",
-            div().flex_1().min_h_0().flex().flex_col().child(files),
-        )),
+        frame()
+            .children(left_parts.banner)
+            .child(mark(
+                "ade-review-files",
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .flex_col()
+                    .child(left_parts.files),
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .max_h(gpui::relative(0.4))
+                    .child(left_parts.below),
+            ),
     );
     let body = match centre {
         Some(view) => view.into_any_element(),

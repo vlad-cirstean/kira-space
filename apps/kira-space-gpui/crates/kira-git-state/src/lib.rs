@@ -25,6 +25,7 @@ pub mod review;
 pub mod review_comments;
 pub mod review_files;
 pub mod review_ranges;
+pub mod review_removed;
 pub mod review_repaint;
 #[cfg(test)]
 mod review_tests;
