@@ -1,10 +1,6 @@
 // The look of the web app against GPUI, from the dumps one spec writes on each driver (`look` of
-// `packages/workbench/src/testing/ui/look.ts`):
+// `packages/workbench/src/testing/ui/look.ts`; the run is in the workspace README):
 //
-//   export KIRA_LOOK=$PWD/node_modules/.cache/kira-look   # add KIRA_LOOK_PICTURES=1 for PNGs
-//   bun run build:test
-//   bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
-//   sh scripts/test-ui-gpui.sh --project=look
 //   bun apps/kira-space-gpui/specs/look/compare.ts [--only <state regex>] [--pictures] [--dir <dir>]
 //
 // Writes `report.md` there and exits 1 when a value differs without a row in `accepted.ts`, or a row
