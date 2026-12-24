@@ -186,3 +186,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   stream B file.
 - Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
   (working branch) diff rereads, on window focus.
+
+## Owner answers, D1 rest, D2 and F2 (O)
+
+- D `DialogHost`: built, `kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close}`;
+  `schema_dialog` uses it. D may land with its 3 clone pairs, then moves `kira-api` onto it.
+- D1 new-tab menu: built. `ModuleDef::new_tab = Some(Rc::new(|cx| vec![MenuItem..]))` drops the menu
+  under the tab strip's "+" (`MenuItem::action(Entry::new("new-request", ..), shortcut, false, run)`).
+- D3 option groups: `form_select` takes a `SelectState<SearchableVec<SelectGroup<_>>>` as it is.
+  State the labels for specs with `Listed { options: &names, groups: &labels }`; a group mark has
+  role `group` and reads as attribute `label`.
+- F2 `base64` in `kira-ops`: granted to F2. `base64.workspace = true` in `crates/kira-ops/Cargo.toml`
+  and its `"base64 0.22.1",` line in `Cargo.lock`, in the commit that first uses it (added unused it
+  fails `cargo-shear`).

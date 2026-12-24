@@ -12,6 +12,7 @@ use kira_wire::model::{SettingsPatch, TabRecord};
 use crate::approvals::ApprovalKind;
 use crate::boot::BootStep;
 use crate::commands::Registration;
+use crate::dialogs::context_menu::MenuItem;
 use crate::mode::MODES;
 use crate::tabs::TabKind;
 use crate::view::palette::PaletteCommand;
@@ -35,6 +36,8 @@ impl SliceWindow {
 /// Builds one view of a window. Called once per window, at first show.
 pub type ViewFactory = Rc<dyn Fn(&SliceWindow, &mut Window, &mut App) -> AnyView>;
 
+pub type NewTabMenu = Rc<dyn Fn(&mut App) -> Vec<MenuItem>>;
+
 /// One module of the workbench.
 #[derive(Clone)]
 pub struct ModuleDef {
@@ -50,6 +53,8 @@ pub struct ModuleDef {
     pub start: Option<ViewFactory>,
     /// Replaces the tabs and the start view.
     pub main: Option<ViewFactory>,
+    /// The items the tab strip's "+" drops down; without them it is a terminal or absent.
+    pub new_tab: Option<NewTabMenu>,
 }
 
 impl ModuleDef {
@@ -63,6 +68,7 @@ impl ModuleDef {
             panel: None,
             start: None,
             main: None,
+            new_tab: None,
         }
     }
 }

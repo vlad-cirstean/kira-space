@@ -1,14 +1,17 @@
-//! The tab strip's "+": a terminal at the slot's folder. Git repositories and Automations have it.
+//! The tab strip's "+": a module's menu, else a terminal at the slot's folder, which Git
+//! repositories and Automations have.
 
-use gpui::{App, Entity, IntoElement, ParentElement as _, Styled as _, div, px};
+use gpui::{AnyElement, App, Entity, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use kira_i18n::messages::catalog::{automations, common, space};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::mark;
-use kira_ui::overlay::tooltip_card;
+use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::tokens::lengths;
 
+use super::overlays::open_menu;
 use crate::repos::CodeRepos;
 use crate::shortcuts::{ShortcutId, chord};
+use crate::slices::{Contributions, NewTabMenu};
 use crate::stores::Shared;
 use crate::tabs::repo::OpenTerminal;
 use crate::tabs::store::TabsStore;
@@ -69,7 +72,15 @@ pub(super) fn button(
     tabs: &Entity<TabsStore>,
     workspace: &Entity<WorkspaceStore>,
     cx: &mut App,
-) -> Option<impl IntoElement + use<>> {
+) -> Option<AnyElement> {
+    if let Some(menu) = module_menu(slot, cx) {
+        let label = t(cx, common::TAB_NEW_LABEL, &[]);
+        let add = plus(label.clone(), tooltip_card(label)).on_press(move |window, cx| {
+            let items = menu(cx);
+            open_menu(window, window.mouse_position(), items, cx);
+        });
+        return Some(actions(add));
+    }
     let target = target(slot, cx)?;
     let card = if target.repo.is_some() {
         let tip = t(cx, space::REPO_NEW_TERMINAL_TOOLTIP, &[]);
@@ -80,15 +91,29 @@ pub(super) fn button(
         tooltip_card(t(cx, common::NEW_TERMINAL_LABEL, &[]))
     };
     let (tabs, workspace) = (tabs.clone(), workspace.clone());
-    let add = action_button("tab-strip-new")
-        .name(t(cx, common::NEW_TERMINAL_LABEL, &[]))
+    let add = plus(t(cx, common::NEW_TERMINAL_LABEL, &[]), card)
+        .disabled(target.cwd.is_empty())
+        .on_press(move |_, cx| target.open(&tabs, &workspace, cx));
+    Some(actions(add))
+}
+
+fn module_menu(slot: &str, cx: &App) -> Option<NewTabMenu> {
+    let added = cx.try_global::<Contributions>()?;
+    let module = added.modules.iter().find(|m| m.mode == slot)?;
+    module.new_tab.clone()
+}
+
+fn plus(name: String, card: TooltipCard) -> ActionButton {
+    action_button("tab-strip-new")
+        .name(name)
         .icon("add")
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Title)
-        .disabled(target.cwd.is_empty())
         .tooltip(card)
-        .on_press(move |_, cx| target.open(&tabs, &workspace, cx));
-    Some(mark(
+}
+
+fn actions(button: ActionButton) -> AnyElement {
+    mark(
         "tab-strip-actions",
         div()
             .flex()
@@ -96,6 +121,7 @@ pub(super) fn button(
             .items_center()
             .h_full()
             .px(px(lengths::S_1))
-            .child(add),
-    ))
+            .child(button),
+    )
+    .into_any_element()
 }
