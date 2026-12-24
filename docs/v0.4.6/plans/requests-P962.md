@@ -223,3 +223,14 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   `buildinfo` default). The packaging script must export it for the cargo build.
 - P967-2: done. A launch error still goes to stderr, then opens a window with the boot failure view
   and a "Quit Kira Space" button; the process ends with the same exit code.
+
+## Owner answers, C3 (O)
+
+- `ApprovalKind::footer_option(item, view, cx)`: built, drawn left in the dialog footer. `db.query`
+  and `exec.run` draw "Review result" with it; `db.exemption` returns `review_option(item, view,
+  false, cx)` from `approvals/kinds.rs`.
+- `query_body`: not moved (it rests on the shell's exec filter block). C may edit
+  `kira-shell/src/approvals/kinds.rs` (additive) to register `db.exemption` and `db.response` and
+  reuse `QueryBody` and `review_option`.
+- `approvals/kinds.rs` uses `mcp::Enforcement::message`. `primitives.md` rows added for
+  `connections/mcp.rs` and `mask/review.rs`. `kira-data` `grid/privacy.rs` stays lane A's.
