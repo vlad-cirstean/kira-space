@@ -1662,7 +1662,7 @@
     "apps/kira-space/tests/ui/studio/support/engineFixture.ts": "5205f94068e5cfefdd4cfb71e90297c3a7b31ac3",
     "apps/kira-space/tests/ui/studio/support/execPane.ts": "7207164979d2962ea4b06596c8ede07f226844c3",
     "apps/kira-space/tests/ui/studio/support/explainContract.ts": "71f8421272100e65d2e319e028adaca345830fd2",
-    "apps/kira-space/tests/ui/studio/support/grid.ts": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
+    "apps/kira-space/tests/ui/studio/support/grid.ts": "a28ab791e34a944ee4593bc3ed4ff321a0bb95cb",
     "apps/kira-space/tests/ui/studio/support/gutterScenarios.ts": "215dfb895836222aafe0d8f395f413581dee671b",
     "apps/kira-space/tests/ui/studio/support/keptTimes.ts": "e2dd1b64cbc90d049fd6412305946515e8ce7e24",
     "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts": "958e3aa6d31c46213d183e1e0ef0bf90e5abd0b5",
@@ -2870,6 +2870,12 @@
       "old": null,
       "new": "5098aefd61ed332faebf2af4b20bffb69f53d774",
       "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/grid.ts",
+      "old": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
+      "new": "a28ab791e34a944ee4593bc3ed4ff321a0bb95cb",
+      "reason": "grid specs: the gutter helper finds insert rows, which are rows on the web too"
     }
   ]
 }

@@ -20,7 +20,8 @@ export async function cellText(page: UiPage, row: number, column: string): Promi
 
 export function gutterCell(page: UiPage, row: number): UiLocator {
   return page.locator(
-    `[data-testid="data-grid"] ${part('grid-row')}[data-row="${row}"] [data-testid="grid-gutter-cell"]`,
+    // An insert row is a row too, under its own test id.
+    `[data-testid="data-grid"] [data-testid^="grid-row"][data-row="${row}"] [data-testid="grid-gutter-cell"]`,
   );
 }
 
