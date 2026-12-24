@@ -99,4 +99,7 @@ var samples = map[key]any{
 		Bounds: &appstorage.WindowBounds{X: 10, Y: 20, Width: 800, Height: 600}, Accelerator: "CmdOrCtrl+Shift+K",
 	},
 	{hostFile, "hostcall.CloseAnswer", dirToGo}: hostcall.CloseAnswer{Action: hostcall.CloseHide},
+	{hostFile, "hostcall.OsEvent", dirToGo}: hostcall.OsEvent{
+		Event: hostcall.OsFilesOpened, ID: "n1", Paths: []string{"/work/notes.txt"},
+	},
 }
