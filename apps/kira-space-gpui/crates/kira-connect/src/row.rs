@@ -1,8 +1,9 @@
 //! One row of the project tree.
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px,
+    AnyElement, App, AppContext as _, Div, DragMoveEvent, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
@@ -12,9 +13,11 @@ use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::tree::{RowShell, matched_text, row_shell};
 
+use crate::drag::{DraggedConnection, DropAt};
 use crate::engines::by_kind;
 use crate::panel::ProjectPanel;
 
@@ -27,6 +30,12 @@ pub(crate) struct Under {
     pub(crate) status: String,
     /// The error of a failed connect, else the server version.
     pub(crate) status_detail: Option<String>,
+    /// The connection's file has an error; the row keeps its last valid name and colour.
+    pub(crate) unreadable: bool,
+    /// The row can be picked up to reorder.
+    pub(crate) draggable: bool,
+    /// The drop line of a drag over this row: after it, else before.
+    pub(crate) drop_after: Option<bool>,
 }
 
 fn node_icon(row: &TreeRow) -> &'static str {
@@ -129,15 +138,30 @@ fn column_type_icon(data_type: &str) -> &'static str {
     }
 }
 
-/// The plural name of a folder's kind. `function` folders hold procedures too on MariaDB and MySQL.
+/// The plural name of a kind. `function` holds procedures too on MariaDB and MySQL.
 pub(crate) fn group_label(kind: &str, engine: &str, cx: &App) -> String {
     let message = match kind {
+        "connection" => common::MODULE_CONNECTIONS_LABEL,
+        "database" => studio::PROJECT_GROUP_DATABASE_LABEL,
+        "schema" => studio::PROJECT_GROUP_SCHEMA_LABEL,
+        "table" => studio::PROJECT_GROUP_TABLE_LABEL,
         "view" => studio::PROJECT_GROUP_VIEW_LABEL,
         "matview" => studio::PROJECT_GROUP_MATVIEW_LABEL,
         "sequence" => studio::PROJECT_GROUP_SEQUENCE_LABEL,
         "function" if matches!(engine, "mariadb" | "mysql") => studio::PROJECT_GROUP_ROUTINE_LABEL,
         "function" => studio::PROJECT_GROUP_FUNCTION_LABEL,
-        _ => studio::PROJECT_GROUP_CONSUMER_GROUP_LABEL,
+        "column" => studio::COMMON_COLUMNS_LABEL,
+        "collection" => studio::API_COLLECTIONS_TITLE,
+        "namespace" => studio::PROJECT_GROUP_NAMESPACE_LABEL,
+        "key" => studio::BROWSE_LIST_ARIA,
+        "topic" => studio::PROJECT_GROUP_TOPIC_LABEL,
+        "partition" => studio::PROJECT_GROUP_PARTITION_LABEL,
+        "consumerGroup" => studio::PROJECT_GROUP_CONSUMER_GROUP_LABEL,
+        "queue" => studio::PROJECT_GROUP_QUEUE_LABEL,
+        "bucket" => studio::PROJECT_GROUP_BUCKET_LABEL,
+        "prefix" => studio::PROJECT_GROUP_PREFIX_LABEL,
+        "object" => studio::PROJECT_FILTERS_DIALOG_OBJECTS_HEADING_LABEL,
+        _ => return kind.to_owned(),
     };
     t(cx, message, &[])
 }
@@ -209,6 +233,62 @@ fn meta(value: &str) -> gpui::Div {
         .child(text(value.to_owned()))
 }
 
+/// Every row watches the drag, so a child row takes the line away; only a connection shows one.
+fn drag_target(
+    mut el: Stateful<Div>,
+    row: &TreeRow,
+    name: &str,
+    draggable: bool,
+    panel: &WeakEntity<ProjectPanel>,
+) -> Stateful<Div> {
+    let target = (row.kind == "connection").then(|| row.connection_id.clone());
+    if draggable && let Some(id) = &target {
+        let dragged = DraggedConnection {
+            id: id.clone(),
+            name: SharedString::from(name.to_owned()),
+        };
+        el = el.on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
+    }
+    let (watch, dropped) = (panel.clone(), panel.clone());
+    el.on_drag_move(move |event: &DragMoveEvent<DraggedConnection>, _, cx| {
+        let (bounds, at) = (event.bounds, event.event.position);
+        if !bounds.contains(&at) {
+            if let Some(id) = &target {
+                watch.update(cx, |panel, cx| panel.leave(id, cx)).ok();
+            }
+            return;
+        }
+        let dragged = event.drag(cx).id.clone();
+        let drop = target
+            .clone()
+            .filter(|id| *id != dragged)
+            .map(|connection_id| DropAt {
+                connection_id,
+                after: at.y > bounds.center().y,
+            });
+        watch.update(cx, |panel, cx| panel.hover(drop, cx)).ok();
+    })
+    .on_drop(move |dragged: &DraggedConnection, _, cx| {
+        let id = dragged.id.clone();
+        dropped.update(cx, |panel, cx| panel.reorder(&id, cx)).ok();
+    })
+}
+
+fn problem(cx: &App) -> impl IntoElement {
+    let why = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+    mark(
+        "tree-connection-problem",
+        div()
+            .id("tree-connection-problem")
+            .flex()
+            .flex_none()
+            .text_color(colours::ERROR.hsla())
+            .tooltip(tooltip(why.clone(), None))
+            .child(icon("error").size(13.0))
+            .child(sr_only(why)),
+    )
+}
+
 pub(crate) fn render(
     row: &TreeRow,
     under: &Under,
@@ -243,6 +323,17 @@ pub(crate) fn render(
         weak.update(cx, |panel, cx| panel.toggle(&key, window, cx))
             .ok();
     });
+    el = drag_target(el, row, &name, under.draggable, panel);
+    if let Some(after) = under.drop_after {
+        let line = div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .h(px(2.0))
+            .bg(colours::ACCENT.hsla());
+        let line = if after { line.bottom_0() } else { line.top_0() };
+        el = el.child(mark("tree-drop-indicator", line));
+    }
     if connection {
         el = el.child(status(under));
         if let Some(engine) = by_kind(&under.engine) {
@@ -272,6 +363,9 @@ pub(crate) fn render(
             .truncate()
             .child(matched_text(&name, query)),
     ));
+    if connection && under.unreadable {
+        el = el.child(problem(cx));
+    }
     if !row.badges.is_empty() {
         el = el.child(
             div()

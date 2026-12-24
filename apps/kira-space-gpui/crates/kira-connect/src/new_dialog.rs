@@ -1,12 +1,12 @@
 //! New connection: pick an engine, name it; the file is written with engine defaults. Everything
 //! else is edited in the file, which opens next.
 
-use crate::dialogs::Layered;
-use gpui::prelude::FluentBuilder as _;
+use std::rc::Rc;
+
+use crate::dialogs::{Layered, frame};
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Toggled, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -15,19 +15,16 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{field, form_input, search_field};
-use kira_ui::icon::icon;
+use kira_ui::forms::{field, form_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
-use kira_wire::bridge::{
-    CONNECTIONS_SERVICE_CREATE, FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs,
-};
+use kira_ui::overlay::DialogSize;
+use kira_ui::tokens::lengths;
+use kira_wire::bridge::CONNECTIONS_SERVICE_CREATE;
 use kira_wire::connections::Input;
 use kira_wire::model::McpReview;
 
 use crate::dialogs::Dialogs;
-use crate::engines::{ENGINES, by_kind, is_aws, is_file};
+use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is_aws, is_file};
 
 pub(crate) struct NewDialog {
     dialogs: Entity<Dialogs>,
@@ -131,123 +128,28 @@ impl NewDialog {
     }
 
     fn browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let filter = |name: String, extensions: &[&str]| FileFilter {
-            name,
-            extensions: extensions.iter().map(|&e| e.to_owned()).collect(),
-        };
-        let args = FilesChooseOpenArgs {
-            filters: vec![
-                filter(
-                    t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_SQLITE_FILTER_LABEL,
-                        &[],
-                    ),
-                    &["sqlite", "sqlite3", "db", "db3"],
-                ),
-                filter(t(cx, studio::COMMON_ALL_FILES_LABEL, &[]), &["*"]),
-            ],
-            title: t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_DATABASE_PICKER_TITLE,
-                &[],
-            ),
-        };
-        let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update_in(cx, |this, window, cx| match result {
-                Ok(chosen) => {
-                    if let Some(file) = chosen.file.filter(|_| !chosen.canceled) {
-                        this.database
-                            .update(cx, |i, cx| i.set_value(file.path, window, cx));
-                    }
-                }
-                Err(error) => {
-                    this.create.fail(error);
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
+        choose_sqlite(window, cx, |this, chosen, window, cx| match chosen {
+            Ok(path) => this
+                .database
+                .update(cx, |i, cx| i.set_value(path, window, cx)),
+            Err(error) => {
+                this.create.fail(error);
+                cx.notify();
+            }
+        });
     }
 
     fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let query = Self::value(&self.search, cx).to_lowercase();
-        let search_label = t(
-            cx,
-            studio::PROJECT_CONNECTION_DIALOG_ENGINE_SEARCH_PLACEHOLDER,
-            &[],
-        );
-        let cards = ENGINES
-            .iter()
-            .filter(|e| e.label.to_lowercase().contains(&query))
-            .map(|engine| {
-                let checked = engine.kind == self.kind;
-                let kind = engine.kind;
-                mark(
-                    format!("connection-kind-{kind}"),
-                    div()
-                        .id(kind)
-                        .role(Role::RadioButton)
-                        .aria_toggled(if checked {
-                            Toggled::True
-                        } else {
-                            Toggled::False
-                        })
-                        .aria_label(engine.label)
-                        .tab_index(0)
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_2))
-                        .p(px(lengths::S_3))
-                        .border_1()
-                        .rounded(px(lengths::S_2))
-                        .border_color(if checked {
-                            colours::FG.hsla()
-                        } else {
-                            colours::BORDER.hsla()
-                        })
-                        .when(checked, |el| el.bg(colours::SELECT.hsla()))
-                        .hover(|el| el.bg(colours::BG_INPUT.hsla()))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.kind = kind;
-                            this.details = true;
-                            cx.notify();
-                        }))
-                        .child(mark(
-                            "kind-icon",
-                            div()
-                                .size(px(16.0))
-                                .text_color(engine.accent.hsla())
-                                .child(icon("database").size(16.0)),
-                        ))
-                        .child(text(engine.label)),
-                )
-                .data("slot", "radio-group-card")
-            });
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
-            .child(search_field(
-                "connection-engine-search",
-                &self.search,
-                search_label,
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
-            ))
-            .child(mark(
-                "connection-kind",
-                div()
-                    .id("connection-kind")
-                    .role(Role::RadioGroup)
-                    .grid()
-                    .grid_cols(3)
-                    .gap(px(lengths::S_2))
-                    .children(cards),
-            ))
-            .into_any_element()
+        let this = cx.entity().downgrade();
+        let pick: Pick = Rc::new(move |kind, _, cx| {
+            this.update(cx, |this, cx| {
+                this.kind = kind;
+                this.details = true;
+                cx.notify();
+            })
+            .ok();
+        });
+        engine_grid(&self.search, self.kind, &pick, cx).into_any_element()
     }
 
     fn details(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -264,22 +166,14 @@ impl NewDialog {
             );
             let browse = cx.listener(|this, _: &(), window, cx| this.browse(window, cx));
             view = view.child(
-                field(label.clone()).child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_1))
-                        .child(div().flex_1().min_w_0().child(
-                            form_input("new-connection-database", &self.database).label(label),
-                        ))
-                        .child(
-                            action_button("new-connection-browse")
-                                .label(t(cx, studio::COMMON_BROWSE_LABEL, &[]))
-                                .variant(ButtonVariant::Dialog)
-                                .size(ButtonSize::KiraLg)
-                                .on_press(move |window, cx| browse(&(), window, cx)),
-                        ),
-                ),
+                field(label.clone()).child(database_row(
+                    form_input("new-connection-database", &self.database).label(label),
+                    action_button("new-connection-browse")
+                        .label(t(cx, studio::COMMON_BROWSE_LABEL, &[]))
+                        .variant(ButtonVariant::Dialog)
+                        .size(ButtonSize::KiraLg)
+                        .on_press(move |window, cx| browse(&(), window, cx)),
+                )),
             );
         }
         if let Some(error) = self.create.error() {
@@ -322,17 +216,13 @@ impl Render for NewDialog {
             let dialogs = self.dialogs.clone();
             move |_: &mut Window, cx: &mut gpui::App| dialogs.update(cx, |d, cx| d.close_new(cx))
         };
-        let mut view = dialog(
-            "new-connection-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Xxl)
-        .fixed_height(true)
-        .dirty(dirty)
-        .top(self.top)
-        .on_close(close)
-        .body(body);
+        let mut view = frame("new-connection-dialog", title, cx)
+            .size(DialogSize::Xxl)
+            .fixed_height(true)
+            .dirty(dirty)
+            .top(self.top)
+            .on_close(close)
+            .body(body);
         if self.details {
             let back = cx.listener(|this, _: &(), _, cx| {
                 this.details = false;

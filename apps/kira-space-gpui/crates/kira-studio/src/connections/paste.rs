@@ -2,6 +2,7 @@
 //! A port of the web parser. Passwords are held as [`Secret`]; nothing here logs, and a note or a
 //! label never carries a pasted value.
 
+use crate::sql::is_space;
 use std::fmt;
 use std::sync::LazyLock;
 
@@ -281,7 +282,7 @@ struct Hit {
 /// separator.
 fn valid_hit(line: &str, hit: &Hit) -> bool {
     let before = &line[..hit.index];
-    if before.trim().is_empty() {
+    if before.trim_matches(is_space).is_empty() {
         return true;
     }
     if before.trim_end_matches([' ', '\t']).ends_with([';', ','])
@@ -355,8 +356,14 @@ fn scan_line(line: &str, out: &mut Vec<Raw>) {
             (value, !terminated)
         } else {
             let end = next_hit(line, hit.value_start).map_or(line.len(), |next| next.index);
-            let value = line.get(hit.value_start..end).unwrap_or_default().trim();
-            let value = value.strip_suffix([';', ',']).unwrap_or(value).trim();
+            let value = line
+                .get(hit.value_start..end)
+                .unwrap_or_default()
+                .trim_matches(is_space);
+            let value = value
+                .strip_suffix([';', ','])
+                .unwrap_or(value)
+                .trim_matches(is_space);
             at = end.max(hit.value_start);
             (value.to_owned(), false)
         };
@@ -400,7 +407,7 @@ fn normalise(text: &str) -> Vec<String> {
         " ",
     );
     text.split('\n')
-        .map(str::trim)
+        .map(|part| part.trim_matches(is_space))
         .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("//"))
         .map(|l| {
             let end = SET_PREFIX
@@ -464,7 +471,10 @@ impl Build<'_> {
     fn add_host(&mut self, raw: &str, guessed: bool, label: &Result<String, Message>) {
         let mut value = raw;
         if self.kind == "kafka" && value.contains(',') {
-            let mut parts = value.split(',').map(str::trim).filter(|p| !p.is_empty());
+            let mut parts = value
+                .split(',')
+                .map(|p| p.trim_matches(is_space))
+                .filter(|p| !p.is_empty());
             value = parts.next().unwrap_or_default();
             if parts.next().is_some() {
                 self.note(
@@ -626,7 +636,7 @@ pub fn parse(text: &str, kind: &str) -> Paste {
         match client_of(line) {
             Some((prefix, rest, client)) => {
                 if !prefix.is_empty() {
-                    scan_line(prefix.trim(), &mut raws);
+                    scan_line(prefix.trim_matches(is_space), &mut raws);
                 }
                 scan_cli(rest, client, &mut raws);
             }

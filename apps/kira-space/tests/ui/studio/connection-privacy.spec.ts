@@ -1,6 +1,7 @@
 import { applyVisible } from '@shared/domain/mask';
 import { expect, studioTest as test } from '../fixtures';
-import { openPrivacyTab, type Page } from './support/privacyTab';
+import { lastEdits } from './support/connectionForm';
+import { openPrivacy, openPrivacyTab, type Page, pickKind } from './support/privacyTab';
 
 // The connection Privacy tab: a rule masks its column name in every table. Backend half: dbmcpflow
 // TestDbMcpMaskRuleMatchesEveryTable.
@@ -22,7 +23,7 @@ test('contract: a rule naming another table still masks the column in every tabl
   });
   await showAll(page);
   for (const ref of ['notes.secret', 'other.secret']) {
-    await expect(row(page, ref)).toHaveAttribute('data-state', 'masked');
+    await expect(row(page, ref)).toHaveAttribute('data-review-state', 'masked');
     await expect(
       row(page, ref).locator('[data-testid="connection-privacy-review-state"]'),
     ).toHaveText('Masked · email');
@@ -53,13 +54,16 @@ test('with MCP off the overview says no agent reads the connection', async ({ re
 test('adding a rule shows what the agent sees; a repeated name is refused', async ({
   relaunch,
 }) => {
-  const page = await openPrivacyTab(relaunch);
+  const { page, control } = await openPrivacy(relaunch);
   await expect(page.locator('[data-testid="mask-rule-add-table"]')).toHaveCount(0);
   const column = page.locator('[data-testid="mask-rule-add-column"]');
-  await page.locator('[data-testid="mask-rule-add-kind"]').selectOption('email');
+  await pickKind(page, 'email');
   await column.fill('email');
   await page.locator('[data-testid="mask-rule-add"]').click();
   await expect(page.locator(rules)).toHaveCount(1);
+  await expect
+    .poll(() => lastEdits(control)?.find((e) => e.startsWith('masks=')))
+    .toContain('"column":"email"');
   const masked = applyVisible(
     { kind: 'email', keepHint: true, correlate: true },
     'jane.doe@example.com',
@@ -87,19 +91,19 @@ test('review rows: Mask as adds a rule, Allow and Undo flip the state, Allow all
     .click();
   await page.locator('[data-testid="mask-kind-menu-name"]').click();
   await expect(page.locator(rules)).toHaveCount(1);
-  await expect(row(page, 'notes.body')).toHaveAttribute('data-state', 'masked');
+  await expect(row(page, 'notes.body')).toHaveAttribute('data-review-state', 'masked');
 
   await row(page, 'notes.secret')
     .locator('[data-testid="connection-privacy-review-allow"]')
     .click();
-  await expect(row(page, 'notes.secret')).toHaveAttribute('data-state', 'reviewed');
+  await expect(row(page, 'notes.secret')).toHaveAttribute('data-review-state', 'reviewed');
   await expect(row(page, 'notes.secret')).toContainText('Allowed');
   await row(page, 'notes.secret').locator('[data-testid="connection-privacy-review-undo"]').click();
-  await expect(row(page, 'notes.secret')).toHaveAttribute('data-state', 'pending');
+  await expect(row(page, 'notes.secret')).toHaveAttribute('data-review-state', 'pending');
 
   await page.locator('[data-testid="connection-privacy-review-allow-all"]').click();
   await expect(status(page)).toContainText('Every column is masked or allowed');
-  await expect(row(page, 'other.secret')).toHaveAttribute('data-state', 'reviewed');
+  await expect(row(page, 'other.secret')).toHaveAttribute('data-review-state', 'reviewed');
 });
 
 test('the enforcement notes are collapsed until opened', async ({ relaunch }) => {
