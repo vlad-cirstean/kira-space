@@ -10,6 +10,7 @@ mod exec_value;
 mod kinds;
 mod panels;
 mod response;
+mod script;
 
 pub(crate) use kinds::{KeptRow, kinds};
 
