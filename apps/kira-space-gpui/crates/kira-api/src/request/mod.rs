@@ -353,8 +353,9 @@ impl<D: RequestDoc> TabKind for RequestKind<D> {
         Some(cx.spawn(async move |_| closed.recv().await.unwrap_or(false)))
     }
 
+    // `drop_resources` leaves the private mark: windows share it, and the sender of a move drops
+    // its copy around the time the receiver marks its own. Ids are never reused.
     fn drop_resources(&self, tab_id: &str, cx: &mut App) {
-        set_private(tab_id, false);
         if !cx.has_global::<Shared>() {
             return;
         }
@@ -373,6 +374,10 @@ impl<D: RequestDoc> TabKind for RequestKind<D> {
 
     fn persisted(&self, tab: &TabRecord) -> bool {
         !is_private(&tab.id)
+    }
+
+    fn received(&self, tab_id: &str, incognito: bool) {
+        set_private(tab_id, incognito);
     }
 
     fn incognito(&self, tab_id: &str, _: &App) -> bool {
