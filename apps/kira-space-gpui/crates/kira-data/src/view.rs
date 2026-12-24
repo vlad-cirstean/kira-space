@@ -2,8 +2,10 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, SharedString,
-    Styled as _, div, px,
+    Styled as _, Window, div, px,
 };
+use kira_core::commands::{Commands, Registration};
+use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
@@ -14,7 +16,10 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
 use kira_studio::glossary::{Described, describe};
 use kira_studio::path;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
+};
+
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
@@ -29,6 +34,77 @@ pub(crate) fn patch_tab(
     tabs.update(cx, |tabs, cx| {
         tabs.patch_tab_state(tab_id, kind, patch, true, cx);
     });
+}
+
+/// The menu, title and rail colour every tab of a tree node shares, inside its `TabKind`.
+macro_rules! node_tab_methods {
+    () => {
+        fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
+            reveal_menu(tab, cx)
+        }
+
+        fn title(&self, tab: &TabRecord, _cx: &App) -> SharedString {
+            kira_studio::path::tail(&tab.path)
+                .map_or_else(|| tab.path.clone(), |(_, name)| name)
+                .into()
+        }
+
+        fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
+            let all = Shared::<Connections>::try_get(cx)?;
+            let id = tab.connection_id.as_deref()?;
+            let colour = all.read(cx).record(id)?.color.clone();
+            (colour != "none").then(|| colour.into())
+        }
+    };
+}
+pub(crate) use node_tab_methods;
+
+/// Reconnects a view's connection with its `busy` flag up, then hands it the outcome.
+pub(crate) fn reconnect<V: 'static>(
+    connection_id: &str,
+    busy: fn(&mut V) -> &mut bool,
+    then: fn(&mut V, Result<(), String>, &mut Context<V>),
+    view: &mut V,
+    cx: &mut Context<V>,
+) {
+    *busy(view) = true;
+    connect(connection_id, cx, move |view, result, cx| {
+        *busy(view) = false;
+        then(view, result, cx);
+    });
+}
+
+/// Runs `run` on the view for the shortcut `id` while the registration is held.
+pub(crate) fn command<V: 'static>(
+    id: ShortcutId,
+    run: fn(&mut V, &mut Window, &mut Context<V>),
+    window: &Window,
+    cx: &mut Context<V>,
+) -> Registration {
+    let view = cx.entity().downgrade();
+    let handler = move |window: &mut Window, cx: &mut App| {
+        view.update(cx, |view, cx| run(view, window, cx)).ok();
+    };
+    Commands::register(window, id, handler, cx)
+}
+
+/// What a disconnected view with nothing to show offers.
+pub(crate) fn disconnected_panel<V: 'static>(
+    load_testid: &'static str,
+    pending: bool,
+    reconnect: fn(&mut V, &mut Context<V>),
+    cx: &mut Context<V>,
+) -> EmptyState {
+    let view = cx.entity();
+    let load = action_button(load_testid)
+        .label(say(studio::COMMON_RECONNECT_AND_LOAD_LABEL, cx))
+        .variant(ButtonVariant::DialogPrimary)
+        .size(ButtonSize::default())
+        .pending(pending)
+        .on_press(move |_, cx| view.update(cx, reconnect));
+    empty_state(say(studio::COMMON_DISCONNECTED_EMPTY, cx))
+        .icon("plug")
+        .child(load)
 }
 
 /// Connects, hands the outcome to the view and redraws it.

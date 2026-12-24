@@ -11,14 +11,23 @@ use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
 
 use crate::view::{say, say_with};
 
-#[derive(Default)]
 pub(crate) struct TextFind {
+    editor: Entity<Editor>,
     /// The query field, while the bar is open.
     input: Option<(Entity<InputState>, Subscription)>,
     options: FindOptions,
 }
 
 impl TextFind {
+    /// A closed bar over `editor`.
+    pub(crate) fn new(editor: Entity<Editor>) -> Self {
+        Self {
+            editor,
+            input: None,
+            options: FindOptions::default(),
+        }
+    }
+
     pub(crate) fn is_open(&self) -> bool {
         self.input.is_some()
     }
@@ -27,7 +36,6 @@ impl TextFind {
 pub(crate) trait TextFindHost: Sized + 'static {
     fn text_find(&self) -> &TextFind;
     fn text_find_mut(&mut self) -> &mut TextFind;
-    fn found_in(&self) -> Entity<Editor>;
     /// The bar closed: the host takes the focus back.
     fn find_closed(&mut self, window: &mut Window, cx: &mut Context<Self>);
 }
@@ -49,7 +57,9 @@ pub(crate) fn discard<H: TextFindHost>(host: &mut H, cx: &mut Context<H>) -> boo
     if host.text_find_mut().input.take().is_none() {
         return false;
     }
-    host.found_in()
+    host.text_find()
+        .editor
+        .clone()
         .update(cx, |editor, cx| editor.clear_find(cx));
     cx.notify();
     true
@@ -73,13 +83,17 @@ pub(crate) fn search<H: TextFindHost>(host: &mut H, cx: &mut Context<H>) {
         whole_word: find.options.whole_word,
         regex: find.options.regex,
     };
-    host.found_in()
+    host.text_find()
+        .editor
+        .clone()
         .update(cx, |editor, cx| editor.find(query, cx));
     cx.notify();
 }
 
 fn step<H: TextFindHost>(host: &mut H, forward: bool, cx: &mut Context<H>) {
-    host.found_in()
+    host.text_find()
+        .editor
+        .clone()
         .update(cx, |editor, cx| editor.find_step(forward, cx));
     cx.notify();
 }
@@ -87,7 +101,7 @@ fn step<H: TextFindHost>(host: &mut H, forward: bool, cx: &mut Context<H>) {
 pub(crate) fn bar<H: TextFindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyElement> {
     let find = host.text_find();
     let (input, _) = find.input.as_ref()?;
-    let counter = host.found_in().read(cx).find_counter();
+    let counter = host.text_find().editor.read(cx).find_counter();
     let counter = counter
         .split_once('/')
         .map_or_else(String::new, |(value, total)| {

@@ -9,7 +9,7 @@ use kira_core::announce::announce;
 use kira_core::behaviour::query::matches_query;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::definition::{self, ConstraintRow};
 use kira_studio::glossary::column_type_icon;
@@ -170,11 +170,7 @@ impl DefinitionView {
                 ask(TabRequest::Sort),
             ),
         ];
-        if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
-            overlays
-                .menu
-                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
-        }
+        open_menu(window, at, items, cx);
         cx.notify();
     }
 

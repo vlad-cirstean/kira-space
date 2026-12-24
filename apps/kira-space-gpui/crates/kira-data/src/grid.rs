@@ -24,7 +24,7 @@ use gpui::prelude::*;
 use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
-use kira_core::commands::{Commands, Registration};
+use kira_core::commands::Registration;
 use kira_core::layout::LayoutStore;
 use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
@@ -42,9 +42,7 @@ use kira_studio::page::{Page, TabularPage};
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::{Failed, Move, PagedState, Status, text_sort_terms};
 use kira_studio::{Connections, path};
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
-};
+use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
@@ -122,15 +120,7 @@ impl TabKind for DataKind {
         state_of(page_size_of(&tab.state, 100), 0)
     }
 
-    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
-        reveal_menu(tab, cx)
-    }
-
-    fn title(&self, tab: &TabRecord, _cx: &App) -> SharedString {
-        path::tail(&tab.path)
-            .map_or_else(|| tab.path.clone(), |(_, name)| name)
-            .into()
-    }
+    view::node_tab_methods!();
 
     fn icon(&self, tab: &TabRecord, _cx: &App) -> TabIcon {
         TabIcon::Named(match path::tail(&tab.path) {
@@ -138,13 +128,6 @@ impl TabKind for DataKind {
             Some(("matview", _)) => "symbol-structure".into(),
             _ => "table".into(),
         })
-    }
-
-    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
-        let all = Shared::<Connections>::try_get(cx)?;
-        let id = tab.connection_id.as_deref()?;
-        let colour = all.read(cx).record(id)?.color.clone();
-        (colour != "none").then(|| colour.into())
     }
 
     fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
@@ -721,25 +704,32 @@ impl DataView {
     }
 
     fn reconnect(&mut self, cx: &mut Context<Self>) {
-        self.reconnecting = true;
-        view::connect(&self.connection_id, cx, |view: &mut Self, result, cx| {
-            view.reconnecting = false;
-            match result {
-                Ok(()) => {
-                    view.state.status = Status::Idle;
-                    view.rows = None;
-                    view.load_if_due(cx);
-                }
-                Err(error) => {
-                    view.state.status = Status::Error;
-                    view.state.error = Some(EngineError {
-                        code: String::new(),
-                        message: error,
-                        details: None,
-                    });
-                }
+        let id = self.connection_id.clone();
+        view::reconnect(
+            &id,
+            |view| &mut view.reconnecting,
+            Self::reconnected,
+            self,
+            cx,
+        );
+    }
+
+    fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
+        match result {
+            Ok(()) => {
+                self.state.status = Status::Idle;
+                self.rows = None;
+                self.load_if_due(cx);
             }
-        });
+            Err(error) => {
+                self.state.status = Status::Error;
+                self.state.error = Some(EngineError {
+                    code: String::new(),
+                    message: error,
+                    details: None,
+                });
+            }
+        }
     }
 
     fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -772,16 +762,8 @@ impl DataView {
     }
 
     fn disconnected(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = cx.entity();
-        let load = action_button("reconnect-load")
-            .label(say(studio::COMMON_RECONNECT_AND_LOAD_LABEL, cx))
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::default())
-            .pending(self.reconnecting)
-            .on_press(move |_, cx| view.update(cx, |view, cx| view.reconnect(cx)));
-        let panel = empty_state(say(studio::COMMON_DISCONNECTED_EMPTY, cx))
-            .icon("plug")
-            .child(load);
+        let panel =
+            view::disconnected_panel("reconnect-load", self.reconnecting, Self::reconnect, cx);
         mark("reconnect-panel", div().size_full().child(panel))
     }
 }
@@ -789,35 +771,20 @@ impl DataView {
 impl Render for DataView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        let view = cx.entity().downgrade();
-        let find = cx.entity().downgrade();
-        self.find_key = Some(Commands::register(
-            window,
-            ShortcutId::ViewFind,
-            move |window, cx| {
-                find.update(cx, |view, cx| find::open(view, window, cx))
-                    .ok();
-            },
-            cx,
-        ));
-        let columns = cx.entity().downgrade();
-        self.columns_key = Some(Commands::register(
-            window,
+        self.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
+        self.columns_key = Some(view::command(
             ShortcutId::DataFilterColumns,
-            move |window, cx| {
+            |view: &mut Self, window, cx| {
                 let at = window.mouse_position();
-                columns
-                    .update(cx, |view, cx| view.open_columns(at, window, cx))
-                    .ok();
+                view.open_columns(at, window, cx);
             },
+            window,
             cx,
         ));
-        self.refresh_key = Some(Commands::register(
-            window,
+        self.refresh_key = Some(view::command(
             ShortcutId::ViewRefresh,
-            move |_, cx| {
-                view.update(cx, |view, cx| view.refresh(cx)).ok();
-            },
+            |view: &mut Self, _, cx| view.refresh(cx),
+            window,
             cx,
         ));
         let mut root = div()

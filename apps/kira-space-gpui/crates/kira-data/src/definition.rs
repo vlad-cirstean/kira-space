@@ -9,7 +9,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
-use kira_core::commands::{Commands, Registration};
+use kira_core::commands::Registration;
 use kira_core::oplog::OpLog;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
@@ -21,7 +21,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::{Connections, console_defaults, definition, path};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
 use kira_ui::forms::{ToggleItem, search_field, toggle_group};
 use kira_ui::overlay::tooltip_card;
@@ -66,25 +66,10 @@ impl TabKind for DefinitionKind {
         json!({ "pane": pane_of(&tab.state) })
     }
 
-    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
-        reveal_menu(tab, cx)
-    }
-
-    fn title(&self, tab: &TabRecord, _cx: &App) -> SharedString {
-        path::tail(&tab.path)
-            .map_or_else(|| tab.path.clone(), |(_, name)| name)
-            .into()
-    }
+    view::node_tab_methods!();
 
     fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
         TabIcon::Named("code".into())
-    }
-
-    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
-        let all = Shared::<Connections>::try_get(cx)?;
-        let id = tab.connection_id.as_deref()?;
-        let colour = all.read(cx).record(id)?.color.clone();
-        (colour != "none").then(|| colour.into())
     }
 
     fn drop_resources(&self, _tab_id: &str, _cx: &mut App) {}
@@ -159,6 +144,7 @@ impl DefinitionView {
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
             subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
         }
+        let find = TextFind::new(source.clone());
         let mut view = Self {
             tab_id: tab.id.clone(),
             connection_id: tab.connection_id.clone().unwrap_or_default(),
@@ -173,7 +159,7 @@ impl DefinitionView {
             filter,
             source,
             document: None,
-            find: TextFind::default(),
+            find,
             selected_column: None,
             scroll: ScrollHandle::new(),
             tr: Translator::new(Clock::locale(cx).clone()),
@@ -258,14 +244,12 @@ impl DefinitionView {
     }
 
     fn reconnect(&mut self, cx: &mut Context<Self>) {
-        self.reconnecting = true;
-        view::connect(&self.connection_id, cx, |view: &mut Self, result, cx| {
-            view.reconnecting = false;
-            match result {
-                Ok(()) => view.load(false, cx),
-                Err(error) => view.error = Some(error),
-            }
-        });
+        let id = self.connection_id.clone();
+        let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
+            Ok(()) => view.load(false, cx),
+            Err(error) => view.error = Some(error),
+        };
+        view::reconnect(&id, |view| &mut view.reconnecting, after, self, cx);
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
@@ -488,10 +472,6 @@ impl TextFindHost for DefinitionView {
         &mut self.find
     }
 
-    fn found_in(&self) -> Entity<Editor> {
-        self.source.clone()
-    }
-
     /// Closing the source's bar closes the search.
     fn find_closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search_open = false;
@@ -503,23 +483,16 @@ impl TextFindHost for DefinitionView {
 impl Render for DefinitionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
-        let view = cx.entity().downgrade();
-        let find = view.clone();
-        self.refresh_key = Some(Commands::register(
-            window,
+        self.refresh_key = Some(view::command(
             ShortcutId::ViewRefresh,
-            move |_, cx| {
-                view.update(cx, |view, cx| view.refresh(cx)).ok();
-            },
+            |view: &mut Self, _, cx| view.refresh(cx),
+            window,
             cx,
         ));
-        self.find_key = Some(Commands::register(
-            window,
+        self.find_key = Some(view::command(
             ShortcutId::ViewFind,
-            move |window, cx| {
-                find.update(cx, |view, cx| view.toggle_search(window, cx))
-                    .ok();
-            },
+            Self::toggle_search,
+            window,
             cx,
         ));
         if let Some(document) = self.document.take() {
@@ -570,16 +543,12 @@ impl Render for DefinitionView {
             ));
         }
         if !connected && self.loaded.is_none() {
-            let view = cx.entity();
-            let load = action_button("definition-reconnect-load")
-                .label(say(studio::COMMON_RECONNECT_AND_LOAD_LABEL, cx))
-                .variant(ButtonVariant::DialogPrimary)
-                .size(ButtonSize::default())
-                .pending(self.reconnecting)
-                .on_press(move |_, cx| view.update(cx, |view, cx| view.reconnect(cx)));
-            let panel = empty_state(say(studio::COMMON_DISCONNECTED_EMPTY, cx))
-                .icon("plug")
-                .child(load);
+            let panel = view::disconnected_panel(
+                "definition-reconnect-load",
+                self.reconnecting,
+                Self::reconnect,
+                cx,
+            );
             root = root.child(mark("definition-reconnect", div().flex_1().child(panel)));
         } else {
             root = root.child(self.body(cx)).children(text_find::bar(self, cx));

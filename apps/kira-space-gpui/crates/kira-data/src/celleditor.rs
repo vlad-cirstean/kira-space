@@ -316,6 +316,7 @@ impl CellPanel {
         ];
         // A format picked in any panel holds for this one too.
         subscriptions.push(cx.observe_global_in::<Overrides>(window, Self::reformat));
+        let find = TextFind::new(main.clone());
         Self {
             tab_id,
             viewer,
@@ -332,7 +333,7 @@ impl CellPanel {
             decoded_for: None,
             diff: None,
             diff_open: false,
-            find: TextFind::default(),
+            find,
             time,
             generating: None,
             body,
@@ -646,10 +647,6 @@ impl TextFindHost for CellPanel {
 
     fn text_find_mut(&mut self) -> &mut TextFind {
         &mut self.find
-    }
-
-    fn found_in(&self) -> Entity<Editor> {
-        self.editor.clone()
     }
 
     fn find_closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
