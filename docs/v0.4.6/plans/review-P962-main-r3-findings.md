@@ -148,7 +148,7 @@ Fix: call `ReviewView::select_file` (`review_pane.rs:102`) with the comment's or
   the base override. Fix: add the button.
 - **M26.** `kira-git/src/review.rs:462`. The base picker lists branches only. The web also offers the
   suggested bases and says why the base was chosen.
-- **M27.** `kira-git/src/review_commits.rs:173`, `:417`. Opening a file or all changes drops the
+- **M27.** `kira-git/src/review_commits.rs:127`, `:417`. Opening a file or all changes drops the
   error. The other panes announce it. Fix: announce it here too.
 - **M28.** `kira-git/src/review_commits.rs:177`. `bodies` walks every loaded commit and allocates its
   sha per render. Fix: walk only the expanded commits.
