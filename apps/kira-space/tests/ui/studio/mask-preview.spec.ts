@@ -1,7 +1,9 @@
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { clipboard, expect, settle, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { emitWailsEvent } from '../support/mockRuntime';
+import { installClipboardShim } from './support/clipboard';
 import { connectFirst } from './support/connect';
 import { connectAndExpandControl, readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
@@ -278,4 +280,89 @@ test('grid mask preview — turns itself back off when the correlation key fetch
   await expectCellMasked(page, gridCell(page, 0, 'email'), false);
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-write');
   await expect(page.locator('[data-testid="data-action-error"]')).toBeVisible();
+});
+
+const ID_FIELDS = {
+  tableName: '*',
+  columnName: 'id',
+  kind: 'text' as const,
+  keepHint: true,
+  correlate: true,
+};
+
+/** Opens customers with the preview on, its email column marked. */
+async function openMasked(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
+  await connectFirst(page, 'Mask Preview DB');
+  await expandRow(page, '');
+  await expandRow(page, DB_PATH);
+  await expandRow(page, APP_PATH);
+  await (await findRow(page, CUSTOMERS_PATH)).dblclick();
+  await expect(gridCell(page, 0, 'email')).toHaveText('maria.gonzalez@acme.example');
+  await markColumn(page, 'email', 'mask-email');
+  await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
+}
+
+async function markColumn(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+  column: string,
+  item: string,
+): Promise<void> {
+  await page.click(`[data-testid="grid-header-cell"][data-column="${column}"]`, {
+    button: 'right',
+  });
+  await page.locator('[data-testid="menu-item-mark-pii"]').hover();
+  await page.click(`[data-testid="menu-item-${item}"]`);
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
+}
+
+test('grid mask preview — a rule that cannot be saved leaves the masks on', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: [
+      ...maskPreviewControl({ response: '' }),
+      {
+        channel: IPC.maskRulesUpsert,
+        args: { connectionId: CONNECTION_ID, fields: ID_FIELDS },
+        error: { code: 'E_INTERNAL', message: 'backend busy' },
+      },
+    ],
+    stream: PORT,
+  });
+  await openMasked(page);
+
+  await markColumn(page, 'id', 'mask-text');
+  await settle(page, 'nothing may happen: the failed call must not unmask within this window', 300);
+  await expect(page.locator('[data-testid="toolbar-mask-preview"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
+});
+
+test('grid mask preview — a rule added in another window masks the column it names', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: maskPreviewControl({ response: '' }),
+    stream: PORT,
+  });
+  await installClipboardShim(page);
+  await openMasked(page);
+  await expect(gridCell(page, 0, 'id')).toHaveText('1');
+
+  await emitWailsEvent(page, IPC.maskRulesChanged, {
+    connectionId: CONNECTION_ID,
+    rules: [
+      EMAIL_RULE,
+      { ...EMAIL_RULE, ...ID_FIELDS, id: 'rule-id-1', kind: 'redact', keepHint: false },
+    ],
+    keyRegenerated: false,
+  });
+
+  await expect(gridCell(page, 0, 'id')).not.toHaveText('1');
+  const shown = await gridCell(page, 0, 'id').innerText();
+  await gridCell(page, 0, 'id').click({ button: 'right' });
+  await page.click('[data-testid="menu-item-copy"]');
+  await expect.poll(() => clipboard.read(page)).toBe(shown);
 });

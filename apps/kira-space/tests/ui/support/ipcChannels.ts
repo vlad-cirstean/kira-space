@@ -394,6 +394,7 @@ export const IPC = {
   connectionsDisconnect: 'kira:connections:disconnect',
   connectionsStates: 'kira:connections:states',
   maskRulesList: 'kira:maskRules:list',
+  maskRulesChanged: 'kira:maskRules:changed',
   maskRulesUpsert: 'kira:maskRules:upsert',
   maskRulesDelete: 'kira:maskRules:delete',
   maskRulesRegenerateKey: 'kira:maskRules:regenerateKey',

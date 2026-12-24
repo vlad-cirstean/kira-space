@@ -4,7 +4,7 @@ import { domClick, expect, part, settle, studioTest as test } from '../fixtures'
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { readSnapshot } from './support/engineFixture';
-import { gridCell } from './support/grid';
+import { gridCell, gutterCell, insertRow } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
   COMPOSITE_PK_PATH,
@@ -104,6 +104,52 @@ test('an inline edit open at Commit is part of the commit', async ({ relaunch })
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0, {
     timeout: 15_000,
   });
+});
+
+test('a row duplicated while a commit is in flight is refused, not staged then dropped', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: CONTROL,
+    stream: portFor([FIRST_UPDATE], 'tenant 1 / entity 2'),
+  });
+  await openGrid(page);
+
+  await gridCell(page, 0, 'name').dblclick();
+  await page.locator('[data-testid="grid-cell-input"]').fill('committed value');
+  await page.keyboard.press('Enter');
+  await page.click('[data-testid="toolbar-commit-changes"]');
+  await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
+
+  await gutterCell(page, 1).click();
+  await page.keyboard.press('ControlOrMeta+D');
+  await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeDisabled();
+  await expect(insertRow(page)).toHaveCount(0);
+});
+
+test('a page read started over the commit reload still ends the commit', async ({ relaunch }) => {
+  const port = portFor([FIRST_UPDATE], 'tenant 1 / entity 2');
+  const reload = port[port.length - 1];
+  const { window: page, stream } = await relaunch({
+    control: CONTROL,
+    stream: [...port.slice(0, -1), { ...reload, delayMs: 2000 }],
+  });
+  await openGrid(page);
+  const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
+
+  await gridCell(page, 0, 'name').dblclick();
+  await page.locator('[data-testid="grid-cell-input"]').fill('committed value');
+  await page.keyboard.press('Enter');
+  await page.click('[data-testid="toolbar-commit-changes"]');
+  // The reload after the commit is on the wire: F5 reads over it.
+  await expect.poll(reads, { timeout: 15_000 }).toBe(2);
+  await gridCell(page, 2, 'name').click();
+  await page.keyboard.press('F5');
+
+  // Add row stays off while a commit is pending.
+  await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeEnabled({ timeout: 15_000 });
+  await gridCell(page, 1, 'name').dblclick();
+  await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(1);
 });
 
 test('a dock edit made while a commit is in flight is refused, not staged then dropped', async ({
