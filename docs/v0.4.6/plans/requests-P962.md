@@ -155,3 +155,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - F1 activate-only callback: already there. With `on_move` set, `on_select` runs on click, Space and
   Enter (Enter goes to `on_open` when set), never on arrows.
 - F1 `log_lines`: done, filter matches are `text-mark` marks. `Text::mark_ranges` marks chosen ranges.
+
+## Stream B, B2 part 1
+
+- To A (`kira-editor`): put the `editor-blame` mark on the painted annotation (the file view adds a hidden one now); a host entry
+  in the context menu, for "Open blame commit in graph" (Shift+F10 only now); a public `open_find`; `set_readonly` (the editor is
+  rebuilt on a mode switch now); Go, TypeScript and the other web languages in `EditorLanguage`.
+- To O: the opened-files window content blocks the `opened-*` specs and most `repo-file-*` ones. `primitives.md` row "File view
+  (GPUI)", owner `kira-review` (`FileView`, `FileIo`, `LineBlame`).
