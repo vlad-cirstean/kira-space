@@ -74,6 +74,16 @@ impl PaletteQuery {
     }
 
     /// The typed text.
+    /// The placeholder is set once; a render passes the current locale's.
+    pub fn sync_placeholder<T>(
+        &self,
+        placeholder: SharedString,
+        window: &mut Window,
+        cx: &mut Context<T>,
+    ) {
+        crate::forms::sync_placeholder(&self.0, placeholder, window, cx);
+    }
+
     pub fn text(&self, cx: &App) -> SharedString {
         self.0.read(cx).value()
     }
@@ -104,6 +114,7 @@ pub struct Palette {
     items: Vec<PaletteItem>,
     empty_label: SharedString,
     close_label: SharedString,
+    title: SharedString,
     input_label: SharedString,
     top: bool,
     inline: bool,
@@ -121,6 +132,7 @@ pub fn palette(
         items,
         empty_label: empty_label.into(),
         close_label: SharedString::default(),
+        title: SharedString::default(),
         input_label: SharedString::default(),
         top: true,
         inline: false,
@@ -130,6 +142,8 @@ pub fn palette(
 }
 
 setters!(Palette {
+    /// The dialog's name; nothing draws it.
+    title: text,
     /// The accessible name of the query field.
     input_label: text,
     top: val(bool),
@@ -292,7 +306,7 @@ impl RenderOnce for Palette {
             .child(list);
         let body = mark("command", command).data("slot", "command");
         let input_focus = self.query.read(cx).presentation().focus_handle().clone();
-        let mut dlg = dialog(ID, "", self.close_label)
+        let mut dlg = dialog(ID, self.title, self.close_label)
             .headerless()
             .flush_body()
             .width(WIDTH)

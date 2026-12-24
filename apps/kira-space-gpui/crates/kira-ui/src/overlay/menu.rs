@@ -899,11 +899,12 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
     let label = div()
         .flex_1()
         .min_w_0()
-        .child(
+        .child(mark(
+            "menu-label",
             div()
                 .truncated(Truncate::End)
                 .child(text(row.label.clone())),
-        )
+        ))
         .when_some(row.detail.clone(), |el, detail| {
             el.child(
                 div()

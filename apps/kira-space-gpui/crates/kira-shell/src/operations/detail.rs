@@ -537,7 +537,9 @@ impl OpsPanel {
 }
 
 impl Render for OpsPanel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let placeholder = t(cx, common::ACTION_FILTER_LABEL, &[]);
+        kira_ui::forms::sync_placeholder(&self.filter, placeholder.into(), window, cx);
         self.arrange(cx);
         let toolbar = self.toolbar(cx);
         let (hydrated, filtered) = self.log.as_ref().map_or((false, false), |log| {

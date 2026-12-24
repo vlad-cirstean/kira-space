@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div};
-use kira_i18n::messages::catalog::space;
+use kira_i18n::messages::catalog::{space, theme};
 use kira_ui::overlay::{self, PaletteItem, PaletteQuery};
 use kira_ui::picker::{PickerOption, rank_options};
 
@@ -173,7 +173,9 @@ impl PaletteHost {
 }
 
 impl Render for PaletteHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let placeholder = t(cx, space::SHORTCUTS_PALETTE_PLACEHOLDER, &[]);
+        self.query.sync_placeholder(placeholder.into(), window, cx);
         let model = self.palette.read(cx);
         if !model.is_open() {
             return div().into_any_element();
@@ -185,6 +187,7 @@ impl Render for PaletteHost {
             items,
             t(cx, space::SHORTCUTS_PALETTE_EMPTY, &[]),
         )
+        .title(t(cx, theme::COMMAND_DIALOG_TITLE, &[]))
         .input_label(t(cx, space::SHORTCUTS_PALETTE_PLACEHOLDER, &[]))
         .top(self.slot.is_top(&self.layers, cx))
         .on_run(move |id, _, cx| run.update(cx, |palette, cx| palette.choose(id, cx)))

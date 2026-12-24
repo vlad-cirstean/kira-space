@@ -31,7 +31,7 @@ use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::setters::setters;
-use crate::style::{KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize, sr_only};
 use crate::tokens::{lengths, numbers};
 
 /// Dialog widths in px: `sm` 400 up to `2xl` 900; `full` fills the window less a margin.
@@ -167,7 +167,7 @@ impl Dialog {
         self
     }
 
-    /// No header: no title and no X. The command palette.
+    /// No header: no X, and a title only a screen reader meets. The command palette.
     #[must_use]
     pub fn headerless(mut self) -> Self {
         self.header = false;
@@ -369,6 +369,16 @@ impl RenderOnce for Dialog {
                 }
             })
             .when(self.header, |el| el.child(header))
+            .when(!self.header && !self.title.is_empty(), |el| {
+                el.child(
+                    mark(
+                        format!("{}-title", self.testid),
+                        sr_only(self.title.clone()),
+                    )
+                    .data("slot", "dialog-title")
+                    .heading(2),
+                )
+            })
             .child(
                 mark(
                     "dialog-body",
