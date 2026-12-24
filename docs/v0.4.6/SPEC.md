@@ -13,7 +13,7 @@ The owner reviews the result first and decides. Overrides the "Chapter end" and 
 chapter. Work and push on `chapter/v0.4.6` only. Never touch `main`.
 
 Owner request 2026-12-22, after the PoC (`plans/gpui-findings.md` said no-go; owner overrides): migrate the desktop
-frontend to GPUI in this chapter. Plan: `plans/gpui-migration-plan.md`; phases P957 to P970 are its M1 to M13, in order.
+frontend to GPUI in this chapter. Plan: `plans/gpui-migration-plan.md`; phases P957 to P971 are its M1 to M13, in order, plus P969 (CI).
 Binding decisions, where they differ from the plan's defaults the line here wins:
 - Existing Playwright UI specs run against web and GPUI; web-only waits stay in the web adapter; specs that need no
   rendering run headless in-process.
@@ -75,8 +75,9 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
 | P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
-| P969: Docs, primitives, guards | Plan M12 (5.8). | Open |
-| P970: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. | Open |
+| P969: CI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. | Open |
+| P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
+| P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. | Open |
 
 ## Results
 

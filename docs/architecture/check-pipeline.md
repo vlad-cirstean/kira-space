@@ -10,21 +10,24 @@ A check runs where its input is final, or where a late catch costs more than the
 | Point | Runs | Not here |
 |---|---|---|
 | Edit loop | `cargo.sh check -p <crate>`, touched typecheck project | clippy |
-| Commit (fast gate) | rustfmt of touched crates, `biome check --staged`, `conventions`, `docs` | clippy, cargo-shear, other rules, typecheck |
+| Commit (fast gate) | rustfmt of touched crates, `biome check --staged` | every rule check, clippy, cargo-shear, typecheck |
 | Stream end, once | `cargo.sh lint` for own crates, own tests and specs, touched typecheck project, `lint:rules` when TS, Vue or CSS changed | dependents, whole workspace, `lint:all`, `rust-check` |
 | Join, once per wave | `cargo.sh check --workspace --all-targets --all-features --locked`, `lint:rules`, typecheck when two streams touched TS | clippy, tests, `lint:all` |
 | Wave gate, once, after the fixer | `rust-check`, `lint:all`, `lint:dup`, typecheck, Go lint and tests of changed packages, the wave's tier A specs, boot | a separate gate at join or landing |
-| Push (heavy gate) | branch-name check, then the same members over the pushed range, from stamps | a second real run on the same content |
+| Phase end, once | `bun run check:phase <phase start commit>`: every `lint:rules` member, golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, Go tests of changed packages, `rust-check` of touched crates | a second real run on the same content |
+| Push (light gate) | branch-name and clean-tree guards, `go build`, typecheck of changed code, rustfmt, crate rules, cargo-shear, `conventions`, `deps`, `skips`, `lint:dup` | lint, tests, dead code, clippy |
 | Heavy batch, phase freeze | everything, stamps ignored, plus `test:unit` and the batch table's suites | - |
-| CI, when a PR exists | macOS compile, shards, container matrix, audits | - |
+| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS), dead code, cycles, licences | Rust, nested golangci |
 
-- `conventions` stays at commit: the spec lock's "commit harness changes alone" rule reads the staged list, so only a commit
-  sees it. A commit made with `--no-verify` meets every other check at push.
+- `scripts/phase-check.sh` holds no check of its own: it calls `lint-rules.ts`, `lint-all.ts`, `stamped.ts` and `rust-check.sh`.
+- Its `base` argument scopes Go tests, nested lint and Rust; without it the merge base with `origin/main`.
+- The spec lock's "commit harness changes alone" rule reads the staged list. No hook runs `conventions` at commit, so it
+  fires only when `lint:rules` runs with files staged.
 - With no review in a wave, the wave gate follows the join and the combination check is dropped.
 - Clippy uses the gate's flags (`--locked --all-targets --all-features`); other feature flags make cargo build a second variant.
 - Shared target dir keeps member artefacts apart per worktree: joining in the main checkout each time avoids a full rebuild.
 - One gate at a time, through `scripts/build-gate.sh batch`: two at once slow each other.
-- CI runs no Rust check; local gates are the only net for Rust until a PR exists.
+- CI runs no Rust check; `check:phase` is the only full net for Rust.
 
 ## Stamps
 
@@ -47,8 +50,8 @@ A member with a green receipt for the same digest is skipped, wherever the recei
   change itself and the rule would pass. Without it: `HEAD` at commit, PR merge base in CI.
 - Phase freeze and heavy batches run full mode: it catches a wrong key.
 
-Stamped: `lint:all` and `lint:rules` members; under `stamped.ts` in pre-push: golangci, `go test`, typecheck, `lint:dup`,
-`rust-check`. Unstamped: `go build`.
+Stamped: `lint:all` and `lint:rules` members; under `stamped.ts`: nested golangci and `go test` (`check:phase`), typecheck
+and `lint:dup` (pre-push), `rust-check` (both). Unstamped: `go build`.
 
 ## Not done
 

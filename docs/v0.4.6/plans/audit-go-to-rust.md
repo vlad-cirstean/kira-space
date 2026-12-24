@@ -321,11 +321,11 @@ Only group 5 is defensible, and only after P968.
 
 | Placement | Effect on numbers |
 |---|---|
-| New phase after P960 | P961 to P970 become P962 to P970: `SPEC.md` rows at lines 70 to 78, and the range in line 16. References: `HANDOVER.md:38`, `P959.md:163,390,392,402`, `P960.md:13,141,243,245,256,259,374`, `gpui-migration-plan.md:591`, `gpui-review-strategy.md:6,209,210,211` |
-| New phase after P964 | P965 to P970 become P966 to P970: `SPEC.md` lines 73 to 78 and 16. References: `P960.md:243` (P967), `gpui-review-strategy.md:6,210,211` |
+| New phase after P960 | P961 to P971 become P962 to P971: `SPEC.md` rows at lines 70 to 78, and the range in line 16. References: `HANDOVER.md:38`, `P959.md:163,390,392,402`, `P960.md:13,141,243,245,256,259,374`, `gpui-migration-plan.md:591`, `gpui-review-strategy.md:6,209,210,211` |
+| New phase after P964 | P965 to P971 become P966 to P971: `SPEC.md` lines 73 to 78 and 16. References: `P960.md:243` (P967), `gpui-review-strategy.md:6,210,211` |
 | "P968 Part 2" | No number shifts. An agent may split a phase this way. New scope still needs the owner's yes |
 
-`SPEC.md:16` also says P957 to P970 are M1 to M13. A new phase breaks that mapping; a Part 2 does not. Comments in P960's stream branches may cite numbers too.
+`SPEC.md:16` also says P957 to P971 are M1 to M13. A new phase breaks that mapping; a Part 2 does not. Comments in P960's stream branches may cite numbers too.
 
 **Risk to the P961 and P962 streams.** Six writers share `kira-app/src/slices.rs`, `en.json` and `gpui-pending.json`. `kira-ui`, `kira-core`, `kira-query` and
 `Cargo.lock` are frozen after P960. A backend move beside them would touch the lock (new crates), `kira-wire` (every stream rebuilds), `start.rs` and maybe `channels.rs`.

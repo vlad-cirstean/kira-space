@@ -25,8 +25,8 @@ Set by reading the code after the fix commits.
 | E-4 to E-9 | fixed: 95354e424, a4ee9bccf |
 | X-1, X-3, X-4, X-5 | fixed: b3569d67e, 7a48a6ede, 09661ad51 |
 | X-2 | fixed for the three holders named first (370ef8602); `kira-data/src/lib.rs` `Windows` still never drops an entry, P966 |
-| T-1 | open, P969: a lone character still passes when a recorded line holds it |
-| T-2 | open, P969: the host still runs the clock 5 s before the leak check |
+| T-1 | open, P970: a lone character still passes when a recorded line holds it |
+| T-2 | open, P970: the host still runs the clock 5 s before the leak check |
 | T-3 | Run all is pressed by `hidden-tab-chords`; no spec presses Format, P966 |
 
 ## Fix order

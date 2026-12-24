@@ -100,8 +100,8 @@ saving real tokens, not performing a style.
 ## Streams
 
 - Independent work runs as named streams (Stream A, Stream B, …), each in its own git worktree off
-  same base commit. Pre-commit `conventions` check reads whole tree, so a shared checkout fails
-  writers' commits on each other's half-done edits.
+  same base commit. Tree-wide checks read the whole tree, so a shared checkout fails
+  writers' runs on each other's half-done edits.
 - Keep 3 persistent worktrees, `../wt-1` to `../wt-3`. Each writer or fixer takes a free one on a
   new branch. Reuse needs the earlier work landed and the worktree clean; never discard unlanded
   work. Persistent paths keep installed dependencies, code index and file times. Add worktrees only
@@ -167,9 +167,10 @@ resume from disk alone.
 Each check runs once per content, as late as safe. Where each runs, stamp rule and digest:
 `docs/architecture/check-pipeline.md`. Hook and stamp usage: `docs/DEV_ENVIRONMENT.md`.
 
-- Commit is the fast gate: format, staged lint, whole-repo `conventions` and `docs`. Push, join
-  and wave gate are the heavy gate: clippy, cargo-shear, every `lint:rules` member, typecheck, Go
-  checks, run from stamps. A check with a green stamp for the same content never reruns.
+- Hooks are light: commit formats and lints staged files, push builds, typechecks and runs a few
+  cheap checks. A check with a green stamp for the same content never reruns.
+- Lint, dead code, tests and the other checks the hooks leave out run in one phase check command,
+  at each phase end. It must be green before the phase is marked Done. CI is the net after it.
 - Opus planner: names own crates, own tests and extra wave-gate items. Never lists gates per step.
 - Sonnet writer: `check` while writing. Commit per group. Stream-end set once (own-crate clippy,
   own tests and specs, touched typecheck, `lint:rules` when TS, Vue or CSS changed), then handover

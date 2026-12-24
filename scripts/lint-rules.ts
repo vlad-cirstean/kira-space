@@ -5,9 +5,9 @@
  *
  * bun scripts/lint-rules.ts [--full] [member...]
  *
- * The pre-commit hook runs `conventions docs` (fast, whole-repo); the pre-push hook and CI run
- * every member. `reads` lists what a member can read; `scripts/` is an input of each, so a
- * changed check always reruns.
+ * The pre-push hook runs `conventions deps skips`; `bun run check:phase` and CI run every member.
+ * `reads` lists what a member can read; `scripts/` is an input of each, so a changed check always
+ * reruns.
  */
 import { GENERATED, isFull, type Member, runSet } from './lintStamp';
 

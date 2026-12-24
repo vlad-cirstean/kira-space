@@ -1,7 +1,6 @@
 #!/bin/sh
-# Fast gate: rustfmt, biome on the staged files, and the whole-repo conventions and docs checks
-# (stamped, so an unchanged tree skips them). Clippy, cargo-shear, the other rule checks and the
-# typechecks run in pre-push.
+# Fast gate: rustfmt and biome on the staged files. Pre-push runs the light checks, `bun run
+# check:phase` the rest.
 set -e
 
 if [ ! -d node_modules ]; then
@@ -23,9 +22,4 @@ if is_full "$FILES"; then
   bunx biome check . --no-errors-on-unmatched
 else
   bunx biome check --staged --no-errors-on-unmatched
-fi
-if any "$FILES" '\.(ts|mts|vue|css|astro|js|go|rs)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
-  bun scripts/lint-rules.ts conventions docs
-elif any "$FILES" '\.(md|mdx)$'; then
-  bun scripts/lint-rules.ts docs
 fi

@@ -396,7 +396,7 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
   throwaway `Locate` patch.
 - **A fresh or reused worktree needs `bun run setup` before typecheck, unit tests, knip or a push.**
   Bindings are gitignored; a stale set (e.g. a removed `SetAgentAware`, a new `DockerService`) breaks
-  `typecheck`, `test:unit` and the pre-push `lint:dead` (knip reports unlisted `@bindings/*`). Run
+  `typecheck`, `test:unit` and `check:phase`'s `lint:dead` (knip reports unlisted `@bindings/*`). Run
   `bash scripts/setup.sh` in the worktree you push from, in a fresh worktree and after adding a bound
   service, then push again if the hook failed on missing bindings.
 - **The ADE v2 flows need no `Locate` patch** (P148 live run): seed `code_repos`, `windows('main')` and
@@ -516,10 +516,10 @@ popup never shows there. Call `openMainWindow(kira)` (`@workbench/testing/e2eRea
 
 ## Real `claude` tests
 
-Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-commit or pre-push.
+Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, hooks or `check:phase`.
 
 - Own Go module: `apps/kira-space/tests/claude/` (Studio's tests merged in at P537). Opt-in by absence:
-  `go test ./...`, `lint:go`, CI and hooks stop at the nested `go.mod`; pre-push lints a changed nested module
+  `go test ./...`, `lint:go`, CI and hooks stop at the nested `go.mod`; `check:phase` lints a changed nested module
   by `cd`-ing into it (`nested_go_mods` in `scripts/hook-scope.sh`), never tests it. No build tag, no env flag. Never add
   a root `go.work`: workspace mode pulls the modules into `./...`. After a Wails or Go bump run
   `go mod tidy` in the module.
@@ -650,19 +650,28 @@ A member whose inputs are unchanged since its last green run is skipped, with a 
 tracked and untracked-unignored files the member can read, its command and the install (lockfile, Bun version); the receipt is one file per digest
 in `<git common dir>/kira-stamps/<member>/` (`KIRA_STAMP_DIR` moves it), shared by every worktree, and is written after a green run only when the run left the inputs unchanged. A red run leaves `<digest>.log`; receipts older than 14 days go. Git-ignored inputs (`frontend/bindings`, `dist`, `dist-mobile`) are hashed by content for the members that read them. A red member keeps its old
 stamp. `lint:all:full`, `--full`, `KIRA_LINT_FULL=1` and any `CI` run every member and write no stamps. Phase freezes
-and heavy batches (H1 to H6) use the full mode. The pre-push hook runs under stamps too: its lint, dead-code, licence
-members through `lint-all.ts`, its scoped commands (golangci, `go test`, typecheck, `lint:dup`, `rust-check`) through
-`scripts/stamped.ts`, whose command string is part of the digest, so a scoped run never stands for a wider one.
+and heavy batches (H1 to H6) use the full mode. The pre-push hook and `bun run check:phase` run under stamps too:
+fixed members through `lint-all.ts` and `lint-rules.ts`, scoped commands (nested golangci, `go test`, typecheck,
+`lint:dup`, `rust-check`) through `scripts/stamped.ts`, whose command string is part of the digest, so a scoped run
+never stands for a wider one.
 
-Hooks split by cost. Pre-commit, the fast gate: rustfmt of touched crates, `biome check --staged` (all files when
-config changed) and the `conventions` and `docs` members of `lint:rules`. Pre-push, the heavy gate over the pushed
-range: every `lint:rules` member, typecheck of each touched project, clippy and cargo-shear (`rust-check.sh`), plus
-the Go and dead-code checks. `bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared
-`scripts/lintStamp.ts`); a stamp also hashes the index blob of each file, so a staged edit always reruns its members, and
-the spec lock and pending list at HEAD for the history rules. Pre-push refuses a dirty tree or a pushed commit that is not HEAD, and sets `KIRA_CHECK_BASE` to the remote tip (the
-merge base with `origin/main` for a new branch): the spec-lock append-only and pending-list rules compare with it, not with
-HEAD. A join passes the chapter tip the same way; without it the base is HEAD (commit) or the PR merge base (CI).
-`KIRA_LINT_FULL=1` or `--full` skips every stamp. A commit made with `--no-verify` is still checked at push.
+Hooks are light. Pre-commit: rustfmt of touched crates and `biome check --staged` (all files when config changed).
+Pre-push, over the pushed range: `go build`, typecheck of each touched project, rustfmt, crate rules and cargo-shear
+(`rust-check.sh --light`), the `conventions`, `deps` and `skips` rules, and `lint:dup`. Pre-push refuses a dirty tree or a
+pushed commit that is not HEAD.
+
+`bun run check:phase [base]` (`scripts/phase-check.sh`) runs what the hooks leave out, at each phase end: every
+`lint:rules` member, `lint:go`, `lint:dead`, `lint:dead:go`, `lint:cycles`, `lint:licenses`, golangci-lint of changed
+nested modules, `go test` of changed packages (not the container ones) and `rust-check` of touched crates
+(`--generated` when only Go or `.fbs` files changed). `base` is the phase's start commit; default is the merge base with
+`origin/main`. It needs what the hooks need (`scripts/prepare-worktree.sh`) and compiles, so run it through
+`build-gate.sh batch` when other writers build.
+
+`bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared `scripts/lintStamp.ts`); a stamp also
+hashes the index blob of each file, so a staged edit always reruns its members, and the spec lock and pending list at HEAD
+for the history rules. Pre-push and `check:phase` set `KIRA_CHECK_BASE` (the remote tip, or `base`): the spec-lock
+append-only and pending-list rules compare with it, not with HEAD. A join passes the chapter tip the same way; without it
+the base is HEAD or the PR merge base (CI). `KIRA_LINT_FULL=1` or `--full` skips every stamp.
 
 ## Codebase checks: `scripts/checks/` (P838)
 
@@ -673,12 +682,12 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
 
 - `lint:skips`: hard-fail forms (`.only`, `.fixme`, `.todo`, `xit`/`fit`, `test.skip('title', fn)`);
   ratchets runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK per file. In
-  `lint:rules` (pre-commit, PR CI). 0.4s.
+  `lint:rules` (pre-push, `check:phase`, PR CI). 0.4s.
 - `lint:deps`: dependency-cruiser 18.9.0, rules in `.dependency-cruiser.json` (replaced Biome's 12
   `noRestrictedImports` overrides: path-resolved, so aliases and `.vue` count). One `cruise()` per
   tsconfig (web, mobile, site), key `<rule>:<from>-><to>`. Also bans DB drivers and Node core in
   the renderer and runtime binding imports outside `bridge/` seams; an unresolvable import fails.
-  In `lint:rules` (pre-commit, PR CI). About 4.5s.
+  In `lint:rules` (pre-push, `check:phase`, PR CI). About 4.5s.
 - `lint:cycles`: same wrapper, rule `no-circular` ignoring type-only edges, plus the tests and
   scripts tsconfig. Key is the cycle, rotated to its smallest module. The generated shadcn-vue
   `components/ui/*` barrel cycles are exempt by rule. Pre-push when TS or Vue changed; PR CI;
@@ -771,7 +780,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   `--dry-run` prints the choice; one-app change saves about 17 min). UI suites run in PR CI, not as a full local run.
   Re-run failures with
   `playwright test --last-failed`; `--only-changed=<ref>` selects spec and support files only, since app code is a
-  built bundle. Hooks run no UI test: pre-commit is the fast gate (below), pre-push builds, lints, typechecks and tests only changed packages.
+  built bundle. Hooks run no UI test.
   Timing report: `PLAYWRIGHT_JSON_OUTPUT_NAME=out.json playwright test ... --reporter=json`, then
   `bun scripts/ui-timings.ts <label> out.json` (per-project table, slowest files and tests).
   `sh scripts/prepare-ui-tests.sh` also installs the chromium headless shell `ipc-frontend` needs.
@@ -784,7 +793,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   Kill the loops after. Count failures out of runs and compare with the same run at the base commit.
   Never answer a load failure with a longer wait or a retry; find what the step waits on.
 - **`golangci-lint` refuses parallel instances** (two runs fail on the lock). Run it alone. On a lock error
-  wait 60 s and retry. This covers `bun run lint:go`, `lint:claude` and the pre-push hook.
+  wait 60 s and retry. This covers `bun run lint:go`, `lint:claude` and `check:phase`.
 - **`bun run lint:go` needs `bun run build:mobile` once per checkout** (`main.go` embeds
   `frontend/dist-mobile`; absent, typecheck of the Go module fails).
 - **`ui-timing` needs an idle machine** (load below ~1, nothing else running). It is out of `bun run test:ui`
@@ -879,8 +888,7 @@ environment: it corrupts the baseline. Baselines re-recorded in this container (
 ## `golangci-lint` / `knip` — code-quality tooling in this environment (P94)
 
 See `git show bd0c224688d9:docs/v1.8/plans/P94-code-quality-tooling.md` for what these tools check and why
-the pass split. Here: the container quirk that blocked two prior attempts, and the pre-commit/
-pre-push design.
+the pass split. Here: the container quirk that blocked two prior attempts, and where the two run.
 
 - **The preinstalled `/usr/local/bin/golangci-lint` (2.5.0, built with go1.25.1) refuses this repo**
   outright: `go.mod` pins `go 1.27.5`, and golangci-lint's config loader rejects targeting a Go
@@ -907,16 +915,9 @@ pre-push design.
   everywhere, including CI — `actions/setup-go` with `go-version-file: go.mod` already makes 1.27.5
   the runner's default toolchain there, so a plain `go install` in CI already builds correctly; the
   `GOTOOLCHAIN` pin in the script is belt-and-braces so the same one command works locally too.
-- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s; `lint:skips` adds 0.4s, `lint:deps` 4.5s) — golangci-lint and knip
-  are deliberately not in it. `golangci-lint`'s cost is bimodal: ~1s warm, but minutes on a cold Go
-  build cache (fresh clone, dependency bump, toolchain change) — a per-commit hook with a multi-
-  minute p99 gets routed around with `--no-verify`, which `docs/WORKING_AGREEMENT.md` forbids as a
-  way of finishing.
-  `knip` is a whole-graph analysis; gating it per commit punishes a normal, legible multi-commit
-  refactor (deleting a consumer in one commit, adding its replacement in the next). Both instead run
-  in the `.githooks/pre-push` hook (`go build ./...`, `bun run lint:go`, `bun run lint:dead`, ~30s
-  warm) — push is
-  when work leaves the machine, the same boundary CI defends — and in CI's `checks` job.
+- **No hook runs `golangci-lint` or `knip`.** `golangci-lint` takes minutes on a cold Go build cache (fresh clone,
+  dependency bump, toolchain change), and a slow hook gets routed around with `--no-verify`, which
+  `docs/WORKING_AGREEMENT.md` forbids as a way of finishing. Both run in `bun run check:phase` and in CI.
 - **`typecheck:*` run `--incremental`** (P215) with one `tsBuildInfoFile` per project under
   `node_modules/.cache/tsbuildinfo` (gitignored). Delete that directory to force a cold check.
 - **`bun run audit:ui [--channel c1..c7] [--out <file>]`** (P674): UI uniformity audit, seven heuristic
@@ -1171,8 +1172,8 @@ and then start a long-lived binary directly, never `cargo run`. Without `flock` 
 
 `bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
 the generated wire code. Named crates limit format, clippy and tests to them and their dependents. `bun run lint:rust`
-skips tests and generated code. Pre-commit runs only `rust-check.sh --fmt` for touched crates; pre-push runs `rust-check`, and only
-`rust-check.sh --generated` when Go or `.fbs` files change without a crate.
+skips tests and generated code. Pre-commit runs only `rust-check.sh --fmt` for touched crates, pre-push
+`rust-check.sh --light` (format, crate rules, cargo-shear), `check:phase` the whole `rust-check`.
 
 Unused dependencies need `cargo-shear` as well as the `unused_dependencies` lint: the lint stays silent about an
 unused dependency that another dependency also pulls in. `scripts/install-cargo-shear.sh` builds the pinned version

@@ -3,7 +3,7 @@
 Status: adopted by owner 2026-12-22. Section 8 edits applied to plan and `SPEC.md`. P957 predates it; no change to P957.
 
 Question: how to review a migration this big, and are the tests enough? Read-only analysis at `aa09d597b`; no plan, `SPEC.md` or
-code changed. Labels: counted, measured, source (read in code or docs), estimate, not tested. M1 to M13 are P957 to P970.
+code changed. Labels: counted, measured, source (read in code or docs), estimate, not tested. M1 to M13 are P957 to P971.
 
 **Answer: tests alone are not enough, and one review at the end comes too late.** Protect the specs first, because they judge
 everything after. Then review in small packets while the waves run, deepest where a miss costs most. Add no heavy test run.
@@ -208,7 +208,7 @@ Plan `gpui-migration-plan.md`:
 - P960: "Full review before the freeze."
 - P961, P962, P964: "Rolling packet review; no important finding open at the heavy batch" (P964: "at phase end").
 - P966: "Review of sampled packets."
-- P970: replace "one round" with "one delta round".
+- P971: replace "one round" with "one delta round".
 
 `WORKING_AGREEMENT.md` says one reviewer, whole diff, one base, after the last phase. This departs from it for this chapter only.
 Owner adopted it on 2026-12-22; the file itself needs no edit.

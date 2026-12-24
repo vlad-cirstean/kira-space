@@ -1,9 +1,17 @@
 #!/bin/sh
-# hook-scope.sh — shared by .githooks/pre-commit and pre-push. Sourced, not run. CI runs
-# everything but the Rust checks.
+# hook-scope.sh — shared by .githooks/pre-commit, pre-push and phase-check.sh. Sourced, not run.
 
 # Paths whose change can affect every check.
 FULL_RE='(^|/)(package\.json|tsconfig[^/]*\.json|vite[^/]*\.(ts|js|mts)|bun\.lock|bunfig\.toml|biome\.json|\.dependency-cruiser\.json|knip\.json|go\.mod|go\.sum|\.golangci\.yml)$|^(\.githooks|\.github|scripts)/'
+
+# Inputs of the stamped calls of pre-push and phase-check.sh.
+NO_NATIVE='\.(go|rs)$|(^|/)(go\.(mod|sum)|Cargo\.(toml|lock))$'
+NO_DOCS='^(docs|site)/'
+BINDINGS=apps/kira-space/frontend/bindings
+GO_BUNDLES="--ignored apps/kira-space/frontend/dist --ignored apps/kira-space/frontend/dist-mobile"
+stamped() { bun scripts/stamped.ts "$@"; }
+# shellcheck disable=SC2086
+rust_stamped() { stamped rust --skips "$NO_DOCS" --rust --go --installed $GO_BUNDLES -- "sh scripts/rust-check.sh $*"; }
 
 is_full() {
   printf '%s\n' "$1" | grep -Eq "$FULL_RE"

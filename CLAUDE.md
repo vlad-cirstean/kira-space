@@ -32,6 +32,8 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
   predate this rule and stay as shipped, never renumbered.
 - Full test runs (Go, typecheck, lint, site and package tests, flow tests, UI suites) run only in CI.
   No full run before a push; implementers run targeted checks only.
+- Phase check: `bun run check:phase <phase start commit>`, at each phase end, green before the row is
+  marked Done. It runs what the git hooks leave out (`docs/architecture/check-pipeline.md`).
 
 ## Minor bumps drop legacy code
 
@@ -170,7 +172,8 @@ owning package or library, guard family in `scripts/dedup/families.ts`, when to 
   (`docs/WORKING_AGREEMENT.md` reuse-search bullets).
 - A commit that adds a shared seam adds its `primitives.md` row, and its `families.ts` entry where
   a pattern can express a hand-rolled copy, in the same commit.
-- `bun site/scripts/check-docs.ts` (pre-commit, `lint:rules`) fails on a row whose owner path,
+- `bun site/scripts/check-docs.ts` (`lint:rules`, `check:phase`
+  and CI) fails on a row whose owner path,
   package or library is gone, an unknown family id, or a `families.ts` family with a library or
   owner path and no row.
 

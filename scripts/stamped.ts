@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * One command under a stamp, output streamed. For the pre-push calls that take a changed-package
- * list and so are no fixed member of `lint-all.ts` or `lint-rules.ts`.
+ * One command under a stamp, output streamed. For the pre-push and phase-check.sh calls that take
+ * a changed-package list and so are no fixed member of `lint-all.ts` or `lint-rules.ts`.
  *
  * bun scripts/stamped.ts <name> [--reads RE | --skips RE] [--installed] [--go] [--rust]
  *   [--history] [--ignored DIR]... [--full] -- '<command>'
