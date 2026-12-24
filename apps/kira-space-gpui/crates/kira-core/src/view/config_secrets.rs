@@ -328,13 +328,13 @@ impl Render for ConfigSecrets {
         for row in self.list.rows.clone() {
             section = section.child(self.row(&row, cx));
         }
-        if self.target.is_none() {
-            if let Some(error) = self.action.error() {
-                section = section.child(mark(
-                    format!("{prefix}-error"),
-                    alert(AlertVariant::Error).child(text(error.to_owned())),
-                ));
-            }
+        if self.target.is_none()
+            && let Some(error) = self.action.error()
+        {
+            section = section.child(mark(
+                format!("{prefix}-error"),
+                alert(AlertVariant::Error).child(text(error.to_owned())),
+            ));
         }
         if let Some(name) = self.target.clone() {
             section = section.child(self.entry(&name, cx));
