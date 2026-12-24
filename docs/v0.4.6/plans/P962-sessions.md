@@ -105,3 +105,5 @@ Open items only. Main removes an order once it is done; git keeps the history.
   the delete-connection confirm leaks its entity at teardown.
 - (main) Full GPUI run on e4d9bbb7e: 1575 passed, 8 failed. Yours: `approvals-one-at-a-time.spec.ts:18`,
   `module-actions.spec.ts:193` (Docker), `studio/http-raw.spec.ts:169`. The other five are main's.
+- (main) Run your third agent now: start P967 (`P967.md`) beside F3/F4 and the D/C leftovers. It depends on neither.
+  Say in your status file what each of the three is doing.
