@@ -405,11 +405,7 @@ impl ProjectPanel {
                 row
             })
             .collect();
-        let height = match SettingsStore::get(cx).appearance.row_density.as_str() {
-            "compact" => Density::Compact,
-            _ => Density::Comfortable,
-        }
-        .row_height();
+        let height = row_height(cx);
 
         let unreadable: HashSet<String> = self
             .files
@@ -665,4 +661,13 @@ impl Render for ProjectPanel {
             )
             .children(popover)
     }
+}
+
+/// One row of a list at the user's density.
+pub(crate) fn row_height(cx: &App) -> Pixels {
+    match SettingsStore::get(cx).appearance.row_density.as_str() {
+        "compact" => Density::Compact,
+        _ => Density::Comfortable,
+    }
+    .row_height()
 }

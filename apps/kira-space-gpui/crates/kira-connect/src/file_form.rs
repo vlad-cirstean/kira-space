@@ -74,7 +74,7 @@ fn min_version(kind: &str) -> Option<Message> {
     })
 }
 
-fn note(testid: &str, body: String) -> impl IntoElement {
+pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
     mark(
         testid.to_owned(),
         div()
@@ -83,7 +83,14 @@ fn note(testid: &str, body: String) -> impl IntoElement {
     )
 }
 
-fn failure(testid: &str, body: String) -> impl IntoElement {
+/// A muted line a spec need not find.
+pub(crate) fn hint(body: String) -> impl IntoElement {
+    div()
+        .text_color(colours::FG_SUBTLE.hsla())
+        .child(text(body))
+}
+
+pub(crate) fn failure(testid: &str, body: String) -> impl IntoElement {
     mark(
         testid.to_owned(),
         div().text_color(colours::ERROR.hsla()).child(text(body)),
@@ -224,6 +231,8 @@ impl FileDialog {
             body = body.child(match self.section {
                 Section::Advanced => self.advanced(cx),
                 Section::Preconnect => self.preconnect(cx),
+                Section::Mcp => self.mcp(cx),
+                Section::Privacy => self.privacy(cx),
                 _ => self.general(cx),
             });
         }
@@ -253,6 +262,8 @@ impl FileDialog {
                     studio::PROJECT_CONNECTION_DIALOG_TAB_PRECONNECT_LABEL,
                     &[],
                 ),
+                Section::Mcp => t(cx, common::MCP_LABEL, &[]),
+                Section::Privacy => t(cx, studio::PROJECT_CONNECTION_DIALOG_TAB_PRIVACY_LABEL, &[]),
                 Section::Yaml => t(cx, common::YAML_LABEL, &[]),
             };
             let this = cx.entity().downgrade();
@@ -809,7 +820,7 @@ impl FileDialog {
     }
 
     /// A checkbox of one boolean leaf, with what it does.
-    fn check(
+    pub(crate) fn check(
         &self,
         testid: &'static str,
         label: Message,
@@ -831,11 +842,7 @@ impl FileDialog {
                             .ok();
                     }),
             )
-            .child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(cx, description, &[]))),
-            )
+            .child(hint(t(cx, description, &[])))
             .into_any_element()
     }
 

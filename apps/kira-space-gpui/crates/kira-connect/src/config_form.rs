@@ -85,7 +85,11 @@ pub(crate) const CONNECTION_LEAVES: &[Leaf] = &[
     leaf(&["mcp", "review", "ddl"], Str("inherit")),
     leaf(&["mcp", "review", "masked"], Str("inherit")),
     leaf(&["mcp", "statement_timeout_sec"], Int(10)),
+    // `[]` allows no table; a missing list allows every table.
+    leaf(&["mcp", "tables"], Never),
     optional(&["masks"]),
+    mapping(&["mask_review"]),
+    leaf(&["mask_review", "columns"], Never),
 ];
 
 fn get<'a>(root: &'a Json, path: &[&str]) -> Option<&'a Json> {

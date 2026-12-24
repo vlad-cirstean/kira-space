@@ -14,15 +14,20 @@ mod file_form;
 mod file_secrets;
 mod filter_tree;
 mod filters_dialog;
+mod mask_review;
+mod mcp_tab;
+mod mcp_tables;
 mod menu;
 mod new_dialog;
 mod paint;
 mod panel;
 mod paste_panel;
+mod privacy_tab;
 mod recent;
 mod row;
 mod start;
 mod uri;
+mod virtual_box;
 
 use std::rc::Rc;
 

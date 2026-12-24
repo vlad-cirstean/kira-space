@@ -1,4 +1,5 @@
 import { applyVisible } from '@shared/domain/mask';
+import { onWeb } from '@workbench/testing/ui/driver/web';
 import { expect, studioTest as test } from '../fixtures';
 import { openPrivacyTab, type Page } from './support/privacyTab';
 
@@ -13,6 +14,19 @@ const status = (page: Page) => page.locator('[data-testid="connection-privacy-re
 const showAll = (page: Page) =>
   page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
 
+/** The web states the kind with a native select, GPUI with a menu button. */
+async function pickKind(page: Page, kind: string) {
+  const picker = page.locator('[data-testid="mask-rule-add-kind"]');
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+    await picker.selectOption(kind);
+  });
+  if (web) return;
+  await picker.click();
+  await page.locator(`[data-testid="mask-kind-menu-${kind}"]`).click();
+}
+
 test('contract: a rule naming another table still masks the column in every table', async ({
   relaunch,
 }) => {
@@ -22,7 +36,7 @@ test('contract: a rule naming another table still masks the column in every tabl
   });
   await showAll(page);
   for (const ref of ['notes.secret', 'other.secret']) {
-    await expect(row(page, ref)).toHaveAttribute('data-state', 'masked');
+    await expect(row(page, ref)).toHaveAttribute('data-review-state', 'masked');
     await expect(
       row(page, ref).locator('[data-testid="connection-privacy-review-state"]'),
     ).toHaveText('Masked · email');
@@ -56,7 +70,7 @@ test('adding a rule shows what the agent sees; a repeated name is refused', asyn
   const page = await openPrivacyTab(relaunch);
   await expect(page.locator('[data-testid="mask-rule-add-table"]')).toHaveCount(0);
   const column = page.locator('[data-testid="mask-rule-add-column"]');
-  await page.locator('[data-testid="mask-rule-add-kind"]').selectOption('email');
+  await pickKind(page, 'email');
   await column.fill('email');
   await page.locator('[data-testid="mask-rule-add"]').click();
   await expect(page.locator(rules)).toHaveCount(1);
@@ -87,19 +101,19 @@ test('review rows: Mask as adds a rule, Allow and Undo flip the state, Allow all
     .click();
   await page.locator('[data-testid="mask-kind-menu-name"]').click();
   await expect(page.locator(rules)).toHaveCount(1);
-  await expect(row(page, 'notes.body')).toHaveAttribute('data-state', 'masked');
+  await expect(row(page, 'notes.body')).toHaveAttribute('data-review-state', 'masked');
 
   await row(page, 'notes.secret')
     .locator('[data-testid="connection-privacy-review-allow"]')
     .click();
-  await expect(row(page, 'notes.secret')).toHaveAttribute('data-state', 'reviewed');
+  await expect(row(page, 'notes.secret')).toHaveAttribute('data-review-state', 'reviewed');
   await expect(row(page, 'notes.secret')).toContainText('Allowed');
   await row(page, 'notes.secret').locator('[data-testid="connection-privacy-review-undo"]').click();
-  await expect(row(page, 'notes.secret')).toHaveAttribute('data-state', 'pending');
+  await expect(row(page, 'notes.secret')).toHaveAttribute('data-review-state', 'pending');
 
   await page.locator('[data-testid="connection-privacy-review-allow-all"]').click();
   await expect(status(page)).toContainText('Every column is masked or allowed');
-  await expect(row(page, 'other.secret')).toHaveAttribute('data-state', 'reviewed');
+  await expect(row(page, 'other.secret')).toHaveAttribute('data-review-state', 'reviewed');
 });
 
 test('the enforcement notes are collapsed until opened', async ({ relaunch }) => {

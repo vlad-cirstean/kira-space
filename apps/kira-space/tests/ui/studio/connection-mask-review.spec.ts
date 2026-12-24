@@ -80,15 +80,15 @@ test('contract: rows show masked, reviewed and needs-review states from the draf
   await page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
   await expect(page.locator(rows)).toHaveCount(all.length);
   await expect(page.locator(`${rows}[data-ref="notes.id"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'reviewed',
   );
   await expect(page.locator(`${rows}[data-ref="notes.body"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'masked',
   );
   await expect(page.locator(`${rows}[data-ref="notes.secret"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'pending',
   );
   await expect(action(page, 'notes.body', 'allow')).toHaveCount(0);
@@ -120,7 +120,7 @@ test('Allow reviews one column; Allow all waiting reviews the rest', async ({ re
   );
   await page.locator('[data-testid="connection-privacy-review-filter-all"]').click();
   await expect(page.locator(`${rows}[data-ref="notes.secret"]`)).toHaveAttribute(
-    'data-state',
+    'data-review-state',
     'reviewed',
   );
 });

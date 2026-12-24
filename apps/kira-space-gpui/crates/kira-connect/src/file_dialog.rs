@@ -10,14 +10,17 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
+use kira_studio::connections::mcp::TIMEOUT_DEFAULT;
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge::{
@@ -33,6 +36,8 @@ use kira_wire::connfiles::{FileDetail, View};
 use crate::config_form::{CONNECTION_LEAVES, covers, diff};
 use crate::dialogs::{Dialogs, Layered};
 use crate::file_secrets::{SecretField, SecretKind, secret_name};
+use crate::mcp_tables::TablesView;
+use crate::privacy_tab::PrivacyView;
 
 /// How long a form or text change rests before the server reads it.
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
@@ -42,17 +47,28 @@ pub(crate) enum Section {
     General,
     Advanced,
     Preconnect,
+    Mcp,
+    Privacy,
     Yaml,
 }
 
 impl Section {
-    pub(crate) const ALL: [Self; 4] = [Self::General, Self::Advanced, Self::Preconnect, Self::Yaml];
+    pub(crate) const ALL: [Self; 6] = [
+        Self::General,
+        Self::Advanced,
+        Self::Preconnect,
+        Self::Mcp,
+        Self::Privacy,
+        Self::Yaml,
+    ];
 
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::General => "general",
             Self::Advanced => "advanced",
             Self::Preconnect => "preconnect",
+            Self::Mcp => "mcp",
+            Self::Privacy => "privacy",
             Self::Yaml => "yaml",
         }
     }
@@ -79,6 +95,8 @@ impl Section {
                 "/explain_threshold_rows",
             ],
             Self::Preconnect => &["/preconnect"],
+            Self::Mcp => &["/mcp"],
+            Self::Privacy => &["/masks"],
             Self::Yaml => &[],
         }
     }
@@ -95,6 +113,8 @@ pub(crate) struct Inputs {
     pub(crate) throttle: Entity<InputState>,
     pub(crate) delay: Entity<InputState>,
     pub(crate) command: Entity<TextareaState>,
+    pub(crate) timeout: Entity<InputState>,
+    pub(crate) description: Entity<TextareaState>,
 }
 
 #[derive(Clone, Copy)]
@@ -107,6 +127,7 @@ enum Typed {
     Threshold,
     Throttle,
     Delay,
+    Timeout,
 }
 
 /// What the model says, as typed.
@@ -127,7 +148,7 @@ pub(crate) struct Form {
 
 pub(crate) struct FileDialog {
     dialogs: Entity<Dialogs>,
-    connections: Entity<Connections>,
+    pub(crate) connections: Entity<Connections>,
     pub(crate) confirm: Option<Entity<ConfirmDialog>>,
     pub(crate) file: String,
     query: Option<Query<FileDetail>>,
@@ -148,6 +169,8 @@ pub(crate) struct FileDialog {
     pub(crate) password: SecretField,
     pub(crate) uri: SecretField,
     pub(crate) editor: Entity<Editor>,
+    pub(crate) tables: TablesView,
+    pub(crate) privacy: PrivacyView,
     /// The text the editor and the draft last agreed on.
     in_editor: String,
     /// Save waits for the form's edits to reach the text.
@@ -213,6 +236,8 @@ impl FileDialog {
         subscriptions.push(cx.observe_self(|this, cx| this.follow(cx)));
         let search = cx.new(|cx| InputState::new(window, cx));
         subscriptions.push(cx.observe(&search, |_, _, cx| cx.notify()));
+        let tables = TablesView::new(&mut subscriptions, window, cx);
+        let privacy = PrivacyView::new(&mut subscriptions, window, cx);
         let mut dialog = Self {
             dialogs,
             connections: Connections::shared(cx),
@@ -232,6 +257,8 @@ impl FileDialog {
             password,
             uri,
             editor,
+            tables,
+            privacy,
             in_editor: String::new(),
             save_after_apply: false,
             flush: AsyncAction::default(),
@@ -276,6 +303,7 @@ impl FileDialog {
             input(Typed::Throttle),
             input(Typed::Delay),
         );
+        let timeout = input(Typed::Timeout);
         let command = cx.new(|cx| TextareaState::new(window, cx));
         subscriptions.push(
             cx.subscribe(&command, |this, state, event: &InputEvent, cx| {
@@ -285,7 +313,18 @@ impl FileDialog {
                 }
             }),
         );
+        let description = cx.new(|cx| TextareaState::new(window, cx));
+        subscriptions.push(
+            cx.subscribe(&description, |this, state, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let value = state.read(cx).value();
+                    this.set_description(&value, cx);
+                }
+            }),
+        );
         Inputs {
+            timeout,
+            description,
             name,
             host,
             port,
@@ -358,7 +397,7 @@ impl FileDialog {
         })
     }
 
-    fn leaf_of(&self, path: &[&str]) -> Option<&Json> {
+    pub(crate) fn leaf_of(&self, path: &[&str]) -> Option<&Json> {
         path.iter()
             .try_fold(&self.form.model, |at, key| at.get(*key))
     }
@@ -373,8 +412,12 @@ impl FileDialog {
         self.leaf_of(path).and_then(Json::as_f64)
     }
 
+    pub(crate) fn optional_flag(&self, path: &[&str]) -> Option<bool> {
+        self.leaf_of(path).and_then(Json::as_bool)
+    }
+
     pub(crate) fn flag_of(&self, path: &[&str]) -> bool {
-        self.leaf_of(path).and_then(Json::as_bool).unwrap_or(false)
+        self.optional_flag(path).unwrap_or(false)
     }
 
     pub(crate) fn pointer_error(&self, pointer: &str) -> Option<&str> {
@@ -729,37 +772,41 @@ impl FileDialog {
         );
     }
 
-    pub(crate) fn ask_delete(&mut self, cx: &mut Context<Self>) {
+    /// Asks, then runs `then` on a yes.
+    pub(crate) fn confirm_then(
+        &mut self,
+        question: Question,
+        then: fn(&mut Self, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) {
         let Some(dialog) = self.confirm.clone() else {
             return;
-        };
-        let name = self.name(cx);
-        let question = Question {
-            title: t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]),
-            message: format!(
-                "{} {}",
-                t(
-                    cx,
-                    studio::PROJECT_DELETE_CONNECTION_CONFIRM_BODY,
-                    &[("name", name.into())]
-                ),
-                t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])
-            ),
-            confirm_label: t(cx, common::ACTION_DELETE_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
         };
         let this = cx.entity().downgrade();
         let answer = move |choice: Choice, cx: &mut gpui::App| {
             if choice == Choice::Confirm {
                 // The confirm dialog is mid-update here.
                 cx.defer(move |cx| {
-                    this.update(cx, |this, cx| this.delete(cx)).ok();
+                    this.update(cx, then).ok();
                 });
             }
         };
         dialog.update(cx, |d, cx| d.ask(question, answer, cx));
+    }
+
+    pub(crate) fn ask_delete(&mut self, cx: &mut Context<Self>) {
+        let name = self.name(cx);
+        let body = t(
+            cx,
+            studio::PROJECT_DELETE_CONNECTION_CONFIRM_BODY,
+            &[("name", name.into())],
+        );
+        let question = danger_question(
+            t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]),
+            format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
+            t(cx, common::ACTION_DELETE_LABEL, &[]),
+        );
+        self.confirm_then(question, Self::delete, cx);
     }
 
     fn delete(&mut self, cx: &mut Context<Self>) {
@@ -824,6 +871,15 @@ impl FileDialog {
                 &["explain_threshold_rows"],
                 value.trim().parse::<i64>().ok().map(Json::from),
             ),
+            Typed::Timeout => {
+                let value = value.trim().parse::<f64>().unwrap_or(TIMEOUT_DEFAULT);
+                let next = if value.fract() == 0.0 && value.abs() < 9e15 {
+                    Json::from(value as i64)
+                } else {
+                    Json::from(value)
+                };
+                (&["mcp", "statement_timeout_sec"], Some(next))
+            }
             Typed::Delay => {
                 if self.form.model.get("preconnect").is_none() {
                     return;
@@ -865,6 +921,11 @@ impl FileDialog {
         cx.notify();
     }
 
+    fn set_description(&mut self, value: &str, cx: &mut Context<Self>) {
+        let value: String = value.chars().take(1000).collect();
+        self.set_leaf(&["mcp", "description"], Some(value.into()), cx);
+    }
+
     fn set_command(&mut self, value: &str, cx: &mut Context<Self>) {
         if value.trim().is_empty() {
             self.set_leaf(&["preconnect"], None, cx);
@@ -892,12 +953,13 @@ impl FileDialog {
         for kind in SecretKind::ALL {
             self.placeholder_secret(kind, window, cx);
         }
+        self.placeholder_threshold(window, cx);
         if !std::mem::take(&mut self.form.stale) {
             return;
         }
         let number = |v: Option<f64>| v.filter(|n| *n != 0.0).map(|n| n.to_string());
         let inputs = &self.inputs;
-        let values: [(Entity<InputState>, String); 8] = [
+        let values: [(Entity<InputState>, String); 9] = [
             (inputs.name.clone(), self.text_of(&["name"]).to_owned()),
             (inputs.host.clone(), self.text_of(&["host"]).to_owned()),
             (
@@ -928,18 +990,29 @@ impl FileDialog {
                     .unwrap_or(0.0)
                     .to_string(),
             ),
+            (inputs.timeout.clone(), self.timeout_value().to_string()),
         ];
         for (input, value) in values {
             if input.read(cx).value() != value.as_str() {
                 input.update(cx, |input, cx| input.set_value(value, window, cx));
             }
         }
-        let command = self.text_of(&["preconnect", "command"]).to_owned();
-        if self.inputs.command.read(cx).value() != command.as_str() {
-            self.inputs
-                .command
-                .update(cx, |input, cx| input.set_value(command, window, cx));
+        for (area, path) in [
+            (&self.inputs.command, ["preconnect", "command"]),
+            (&self.inputs.description, ["mcp", "description"]),
+        ] {
+            let value = self.text_of(&path).to_owned();
+            if area.read(cx).value() != value.as_str() {
+                area.update(cx, |area, cx| area.set_value(value, window, cx));
+            }
         }
+    }
+
+    /// An unset threshold shows the app's default.
+    fn placeholder_threshold(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rows = SettingsStore::get(cx).advanced.expensive_query_rows;
+        let placeholder: SharedString = count(&system_locale(), rows).into();
+        set_placeholder(&self.inputs.threshold, placeholder, window, cx);
     }
 
     /// An empty input says whether a value is already saved.
@@ -954,12 +1027,7 @@ impl FileDialog {
         } else {
             SharedString::default()
         };
-        let input = self.secret_ref(kind).input.clone();
-        if *input.read(cx).presentation().placeholder() != placeholder {
-            input.update(cx, |input, cx| {
-                input.set_placeholder(placeholder, window, cx)
-            });
-        }
+        set_placeholder(&self.secret_ref(kind).input, placeholder, window, cx);
     }
 
     /// The YAML tab shows the draft, which form edits change.
@@ -975,6 +1043,30 @@ impl FileDialog {
             self.editor
                 .update(cx, |editor, cx| editor.set_text(text, window, cx));
         }
+    }
+}
+
+fn set_placeholder(
+    input: &Entity<InputState>,
+    placeholder: SharedString,
+    window: &mut Window,
+    cx: &mut Context<FileDialog>,
+) {
+    if *input.read(cx).presentation().placeholder() != placeholder {
+        input.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, window, cx)
+        });
+    }
+}
+
+pub(crate) fn danger_question(title: String, message: String, confirm_label: String) -> Question {
+    Question {
+        title,
+        message,
+        confirm_label,
+        tone: Tone::Danger,
+        secondary_label: String::new(),
+        run: None,
     }
 }
 
