@@ -489,6 +489,7 @@ impl PlanView {
             .as_ref()
             .filter(|(id, _)| *id == card.task_id)
             .map(|(_, field)| field.clone());
+        let runs = self.automations_block(&card.task_id, cx);
         let head = div()
             .id("ade-panel-head-body")
             .flex()
@@ -526,6 +527,7 @@ impl PlanView {
                     .gap_1()
                     .px_3()
                     .py_1()
+                    .children(runs)
                     .children(self.unattached(&card.task_id, board.as_ref(), cx))
                     .when_some(review, |el, note| el.child(note))
                     .children(self.forward_bar(cx))

@@ -7,6 +7,7 @@ mod activity;
 mod agents;
 mod approvals;
 mod archived;
+mod automations;
 mod confirm;
 mod forward;
 mod header;

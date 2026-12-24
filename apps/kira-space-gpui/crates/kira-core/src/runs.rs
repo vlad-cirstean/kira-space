@@ -112,9 +112,14 @@ impl RunList {
 const SEEN_KEY: &str = "kira.automations.seenRuns";
 const SEEN_LIMIT: usize = 200;
 
+/// The runs the person has opened.
+pub fn seen_runs(cx: &App) -> Vec<String> {
+    Persisted::read(SEEN_KEY, cx).unwrap_or_default()
+}
+
 /// Records that the person has opened run `id`: an ended run not listed still wants a look.
 pub fn mark_seen(id: &str, cx: &App) {
-    let mut seen: Vec<String> = Persisted::read(SEEN_KEY, cx).unwrap_or_default();
+    let mut seen = seen_runs(cx);
     if seen.iter().any(|held| held == id) {
         return;
     }

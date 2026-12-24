@@ -30,6 +30,7 @@ pub(crate) mod tip;
 use add::{AddForm, CardAdd};
 use drag::PlanDrag;
 use edit::Estimating;
+use kira_core::runs::RunList;
 use kira_core::view::toasts::toast_error;
 use later::ShelfDrag;
 use shell::Capture;
@@ -190,6 +191,8 @@ pub(crate) struct PlanView {
     show_history: bool,
     scroll: ScrollHandle,
     refresh: AsyncAction,
+    /// The automation row whose outcome is open.
+    pub(crate) expanded_run: Option<String>,
     drag: PlanDrag,
     jump: jump::Jump,
     /// The open agent dialog, and how many were opened before it.
@@ -306,6 +309,8 @@ impl PlanView {
             Shared::<MobileTerminals>::try_get(cx)
                 .map(|phones| cx.observe(&phones, |_, _, cx| cx.notify())),
         );
+        let runs = RunList::shared(cx);
+        subscriptions.push(cx.observe(&runs, |_, _, cx| cx.notify()));
         let hosts = HostList::shared(cx);
         subscriptions.push(cx.observe(&hosts, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe_in(&mode, window, |this, mode, window, cx| {
@@ -314,6 +319,7 @@ impl PlanView {
         }));
         let mut view = Self {
             new_chord: None,
+            expanded_run: None,
             tab: Tab::Plan,
             repos_page: None,
             agents_page: None,

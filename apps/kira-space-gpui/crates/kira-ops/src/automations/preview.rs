@@ -7,7 +7,7 @@ use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_ui::controls::{AlertVariant, alert};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::{Mark, mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::scriptruns::Preview;
 
@@ -53,7 +53,13 @@ pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {
         if at > 0 {
             line = line.child(text(rest[..at].to_owned()));
         }
-        line = line.child(var_chip(name, value));
+        // A branch reads as the web's branch chip.
+        let chip = var_mark(name, value);
+        line = line.child(if name == "branch" {
+            chip.data("chip", "branch").into_any_element()
+        } else {
+            chip.into_any_element()
+        });
         rest = &rest[at + value.len()..];
     }
     if !rest.is_empty() {
@@ -63,13 +69,15 @@ pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {
 }
 
 pub(crate) fn var_chip(name: &str, value: &str) -> AnyElement {
+    var_mark(name, value).into_any_element()
+}
+
+fn var_mark(name: &str, value: &str) -> Mark<gpui::Div> {
     let chip = div()
         .px(px(lengths::S_1))
         .text_color(colours::INFO.hsla())
         .child(text(value.to_owned()));
-    mark("var-chip", chip)
-        .data("var", name.to_owned())
-        .into_any_element()
+    mark("var-chip", chip).data("var", name.to_owned())
 }
 
 pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElement {

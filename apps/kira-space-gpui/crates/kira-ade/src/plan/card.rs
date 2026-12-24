@@ -116,6 +116,7 @@ impl PlanView {
             .children((!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)))
             .children(self.sandbox_chip(&card.task_id, cx))
             .children(self.op_chip(&card.task_id, cx))
+            .children(self.automation_chip(&card.task_id, cx))
             .children(
                 card.parent
                     .as_ref()
