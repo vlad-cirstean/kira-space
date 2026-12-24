@@ -381,6 +381,7 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		}
 	}
 	missing := map[string][]string{}
+	written := 0
 	for _, k := range all {
 		if only != nil && !slices.Contains(only, k.name) {
 			continue
@@ -397,6 +398,7 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 			files[k.file][k.name] = map[string]any{}
 		}
 		files[k.file][k.name][k.dir] = c.value
+		written++
 	}
 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -436,7 +438,7 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		slices.Sort(names)
 		t.Logf("no value, direction %s (%d): %s", dir, len(names), strings.Join(names, " "))
 	}
-	t.Logf("wrote %d files, %d messages and directions, %d without a value", len(files), len(all)-total, total)
+	t.Logf("wrote %d files, %d messages and directions, %d without a value", len(files), written, total)
 }
 
 func readFile(t *testing.T, path string) file {
