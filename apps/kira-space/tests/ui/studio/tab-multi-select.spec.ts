@@ -262,18 +262,17 @@ test('two live Runs terminals move together; a refused move releases both', asyn
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({
-    control: setup(
-      [],
-      [
-        TERMINAL_OPEN,
-        { channel: IPC.terminalHold, response: hold },
-        { channel: IPC.terminalRelease, response: null },
-        {
-          channel: IPC.tabsMove,
-          error: { code: 'E_CONTRACT', message: 'terminal is already moving' },
-        },
-      ],
-    ),
+    // One snapshot for the move, so the first call gets the refusal on every host.
+    control: [
+      ...setup([]).filter((s) => s.channel !== IPC.tabsMove),
+      TERMINAL_OPEN,
+      { channel: IPC.terminalHold, response: hold },
+      { channel: IPC.terminalRelease, response: null },
+      {
+        channel: IPC.tabsMove,
+        error: { code: 'E_CONTRACT', message: 'terminal is already moving' },
+      },
+    ],
   });
   await modeTab(page, 'automations').click();
   const first = await openTerminal(page);

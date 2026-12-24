@@ -1,5 +1,6 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import type { ControlSnapshot } from '../../ipc/support/types';
+import { installGitStreamMock } from './gitStreamMock';
 import { IPC } from './ipcChannels';
 import { repoRowById } from './repoRows';
 
@@ -23,6 +24,8 @@ export function repoTerminalControl(...extra: ControlSnapshot[]): ControlSnapsho
 }
 
 export async function openRepoTerminal(page: UiPage): Promise<void> {
+  // Opening the repository opens its graph, which asks for git.
+  await installGitStreamMock(page, TERMINAL_REPO.repoId);
   await repoRowById(page, TERMINAL_REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
 }

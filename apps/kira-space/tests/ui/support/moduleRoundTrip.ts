@@ -16,7 +16,7 @@ const READY: Record<ModuleMode, string> = {
 export async function switchModule(page: UiPage, mode: ModuleMode): Promise<void> {
   const tab = page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
   await tab.click();
-  await expect(tab).toHaveClass(/is-active/);
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator(`[data-testid="${READY[mode]}"]`).first()).toBeVisible();
 }
 

@@ -1,5 +1,6 @@
 import { expect, filesTest, part, test, type UiPage } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -161,6 +162,8 @@ test('New in Git opens a terminal tab at the active repository root', async ({ r
       { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
     ],
   });
+  // Opening the repository opens its graph, which asks for git.
+  await installGitStreamMock(page, REPO.repoId);
   await page.locator(`${panel('repo-row')}[data-repo-id="${REPO.id}"]`).click();
   await emitWailsEvent(page, IPC.new, undefined);
   await expect(page.locator(part('terminal-rows'))).toBeVisible();

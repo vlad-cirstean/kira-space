@@ -25,6 +25,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   if (node.attrs?.['data-current'] === 'true') attribs['aria-current'] = 'true';
   if (node.attrs?.['data-busy'] === 'true') attribs['aria-busy'] = 'true';
+  const keys = node.attrs?.['data-keyshortcuts'];
+  if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
   if (active) attribs['aria-activedescendant'] = active;
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
@@ -48,6 +50,7 @@ const ATTRIBUTES = new Set([
   'aria-invalid',
   'aria-current',
   'aria-busy',
+  'aria-keyshortcuts',
   'disabled',
   'aria-label',
   'aria-selected',

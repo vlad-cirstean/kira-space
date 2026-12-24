@@ -1399,7 +1399,7 @@
     "apps/kira-space/tests/ui/list-keyboard-git.spec.ts": "c8cf358d78f23a1bfaa11824fe142ca9642d1b92",
     "apps/kira-space/tests/ui/list-keyboard.spec.ts": "07443265cbfae38a5ee75cbc0633157bada1b1c2",
     "apps/kira-space/tests/ui/mobile-access.spec.ts": "289581478f38c25dfa1519677ab9661a78036f2b",
-    "apps/kira-space/tests/ui/module-actions.spec.ts": "c23ab52cf63760fb50a347dc9c9d06f851b7e88d",
+    "apps/kira-space/tests/ui/module-actions.spec.ts": "5c1b50498d162ebfa57ee60627e797d6788d9add",
     "apps/kira-space/tests/ui/module-state.spec.ts": "f034ecdfcb538efce837f1871b4066e8da7daf17",
     "apps/kira-space/tests/ui/modules.spec.ts": "04201c12c2008334b3268702829dc438a51a51ad",
     "apps/kira-space/tests/ui/network-offline.spec.ts": "59fb2c518cd1ca3b4ea193794bacff36393b32bd",
@@ -1691,7 +1691,7 @@
     "apps/kira-space/tests/ui/studio/support/wideTable.ts": "63230c5e69bd0549d234eccf5870c301b583c459",
     "apps/kira-space/tests/ui/studio/support/wireOps.ts": "a209ea1d6ea6d304c1b04055af4c7bac16249b6e",
     "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts": "6f305f4c90d958ba8b59e067447e6b4cfcc9764b",
-    "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts": "ffb7679728331c944f9cac8130c60437047cc36e",
+    "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts": "89b1de5d33b9c807e4ef2eca10e90cb1507b9a10",
     "apps/kira-space/tests/ui/studio/tab-switch-retention.spec.ts": "20dff9f8eff594388163a266d0707290eef463a2",
     "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts": "08cf1f7d7301cb80a50605752ebf2ee43aa59206",
     "apps/kira-space/tests/ui/studio/tabs.spec.ts": "7bf08b85caa5facbc510173b4c6f35d315b009c9",
@@ -1728,13 +1728,13 @@
     "apps/kira-space/tests/ui/support/links.ts": "f927d60a91b68baf161b1f31274b3d418063cb65",
     "apps/kira-space/tests/ui/support/logSpecs.ts": "9e3f43dd1bbcf586c631244da3f5afa4809f3127",
     "apps/kira-space/tests/ui/support/mockRuntime.ts": "c3c9624b04bd136448dd5a39c32a0eb0ca7e8800",
-    "apps/kira-space/tests/ui/support/moduleRoundTrip.ts": "e1a8cdaba07676dd9a13c0b69f611b933af783e2",
+    "apps/kira-space/tests/ui/support/moduleRoundTrip.ts": "999a1802b71cf6695f263858bb37a95db81d31da",
     "apps/kira-space/tests/ui/support/pageErrors.ts": "47397bb12389f17180231016fd6319b730d5ed70",
     "apps/kira-space/tests/ui/support/panelFind.ts": "8e8bcb8811df594842ec14b4fb16a70b1328812d",
     "apps/kira-space/tests/ui/support/radioKeys.ts": "b0badccf37418debcfc120e307d8c3022629e290",
     "apps/kira-space/tests/ui/support/repoFiles.ts": "c8173a1f03d5761187b101ce7eeed0a034172caa",
     "apps/kira-space/tests/ui/support/repoRows.ts": "fa4bc0526039033b3ec949cbc0e91e06ff047e0e",
-    "apps/kira-space/tests/ui/support/repoTerminal.ts": "5199e901b20ea7611960b9606c2fd58a50148260",
+    "apps/kira-space/tests/ui/support/repoTerminal.ts": "f160f0eae7f6ca11b0d7d5fc585ed24f8aab817b",
     "apps/kira-space/tests/ui/support/reviewHunkDiff.ts": "9954ed92b773a5d1b43788304b1e8a502b9c6784",
     "apps/kira-space/tests/ui/support/reviewWindow.ts": "7fba4767352ec58e158baec4f010bae76ffb8f4b",
     "apps/kira-space/tests/ui/support/scroll.ts": "893fc27f6ead671d43ccc398157084a71d166e27",
@@ -1744,7 +1744,7 @@
     "apps/kira-space/tests/ui/support/toggleGroup.ts": "fa6ec6dfd86c37dec58af7228b1a17e9d95318d6",
     "apps/kira-space/tests/ui/support/types.ts": "64ab3ca1b60ec56ec09c46fb48e1c03f85590f1c",
     "apps/kira-space/tests/ui/tabs-scope-db.spec.ts": "ebcd3a22586e71832a50c2c7aec7090e95970e9a",
-    "apps/kira-space/tests/ui/terminal-file-links.spec.ts": "daf339d25c16986a5c65c55c65c9b319cb64008c",
+    "apps/kira-space/tests/ui/terminal-file-links.spec.ts": "a0200f73afdb5d6421b7a84c28d5c6c1d6065e98",
     "apps/kira-space/tests/ui/terminal-links.spec.ts": "6982707b67d5177549b1598683d4791dec1bab63",
     "apps/kira-space/tests/ui/terminal-paste.spec.ts": "035da465b13bdb98c14fadf7a9ab7d42b8b6f013",
     "apps/kira-space/tests/ui/toast-placement.spec.ts": "e0761a89e9409d390d97d1da5a7b96ecf72dc44f",
@@ -1796,7 +1796,7 @@
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "6cdee81161b122bd75d622f137abd23b57ddfc0b",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "4aaf7ad64ce6029ac47b476a4b90451b0bc26976",
     "packages/workbench/src/testing/ui/driver/style.ts": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -3331,6 +3331,42 @@
       "old": null,
       "new": "90a66e74b45ea8abdd40f96d5554dbb2262e849d",
       "reason": "add menu flush: the padding reads move to a web-only support helper, which GPUI marks cannot answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "c23ab52cf63760fb50a347dc9c9d06f851b7e88d",
+      "new": "5c1b50498d162ebfa57ee60627e797d6788d9add",
+      "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts",
+      "old": "ffb7679728331c944f9cac8130c60437047cc36e",
+      "new": "89b1de5d33b9c807e4ef2eca10e90cb1507b9a10",
+      "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/moduleRoundTrip.ts",
+      "old": "e1a8cdaba07676dd9a13c0b69f611b933af783e2",
+      "new": "999a1802b71cf6695f263858bb37a95db81d31da",
+      "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/repoTerminal.ts",
+      "old": "5199e901b20ea7611960b9606c2fd58a50148260",
+      "new": "f160f0eae7f6ca11b0d7d5fc585ed24f8aab817b",
+      "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "daf339d25c16986a5c65c55c65c9b319cb64008c",
+      "new": "a0200f73afdb5d6421b7a84c28d5c6c1d6065e98",
+      "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "6cdee81161b122bd75d622f137abd23b57ddfc0b",
+      "new": "4aaf7ad64ce6029ac47b476a4b90451b0bc26976",
+      "reason": "git mocks where a repository opens, aria-pressed for a mode tab, one move snapshot, link column from the pty width, keyshortcuts attribute"
     }
   ]
 }

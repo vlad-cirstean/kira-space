@@ -1,5 +1,6 @@
 import { expect, filesTest, part, test, type UiLocator, type UiPage, webEval } from './fixtures';
 import { contract } from './support/contract';
+import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -51,6 +52,7 @@ const BASE: ControlSnapshot[] = [
 ];
 
 async function printLine(page: UiPage, line: string): Promise<string> {
+  await installGitStreamMock(page, REPO.repoId);
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
   await expect(page.locator(part('terminal-rows'))).toBeVisible();
@@ -66,34 +68,23 @@ async function printLine(page: UiPage, line: string): Promise<string> {
   return terminalId ?? '';
 }
 
-/** Pointer position, inside `row`, over the middle of the first occurrence of `needle`. */
-async function over(row: UiLocator, needle: string): Promise<{ x: number; y: number }> {
-  const point = await webEval(
-    row,
-    (el, text) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      const nodes: Text[] = [];
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
-      const all = nodes.map((n) => n.data).join('');
-      const mid = all.indexOf(text) + Math.floor(text.length / 2);
-      let seen = 0;
-      for (const node of nodes) {
-        if (mid < seen + node.data.length) {
-          const range = document.createRange();
-          range.setStart(node, mid - seen);
-          range.setEnd(node, mid - seen + 1);
-          const r = range.getBoundingClientRect();
-          const box = el.getBoundingClientRect();
-          return { x: r.left - box.left + r.width / 2, y: box.height / 2 };
-        }
-        seen += node.data.length;
-      }
-      return null;
-    },
-    needle,
-  );
-  if (!point) throw new Error(`${needle} not on the row`);
-  return point;
+/** Pointer position, inside `row`, over the middle of the first occurrence of `needle`. A terminal
+ * is a monospace grid, so the column gives it. */
+async function over(
+  row: UiLocator,
+  needle: string,
+  control: { log(): { channel: string; args?: unknown }[] },
+): Promise<{ x: number; y: number }> {
+  const text = (await row.textContent()) ?? '';
+  const col = text.indexOf(needle) + Math.floor(needle.length / 2);
+  if (!text.includes(needle)) throw new Error(`${needle} not on the row`);
+  const sized = control
+    .log()
+    .filter((e) => e.channel === IPC.terminalResize || e.channel === IPC.terminalOpen);
+  const { cols } = (sized[sized.length - 1] as { args: unknown }).args as { cols: number };
+  const box = await row.boundingBox();
+  if (!box) throw new Error('the row has no box');
+  return { x: ((col + 0.5) * box.width) / cols, y: box.height / 2 };
 }
 
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
@@ -107,7 +98,7 @@ test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a h
   const terminalId = await printLine(page, LINE);
   const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -137,7 +128,7 @@ test('contract: right-click on a file path offers Open and Copy path, opening no
   await printLine(page, LINE);
   const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -149,12 +140,12 @@ test('contract: right-click on a file path offers Open and Copy path, opening no
 });
 
 test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: BASE });
+  const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
   const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -169,7 +160,7 @@ test('contract: Open from the menu opens the path at its line and column', async
   const terminalId = await printLine(page, LINE);
   const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -197,7 +188,7 @@ test('contract: right-click away from a link shows no menu; Cmd+right-click open
     .click({ position: { x: 300, y: 200 }, button: 'right', force: true });
   await expect(menu(page)).toBeHidden();
 
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
   await row.click({ position: at, button: 'right', modifiers: ['Meta'], force: true });
@@ -211,7 +202,7 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
   const row = page.locator(part('terminal-row'), { hasText: 'last.go' });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
-  const at = await over(row, 'last.go');
+  const at = await over(row, 'last.go', control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -237,7 +228,7 @@ test('contract: a quoted path with a space links and opens', async ({ relaunch }
   await printLine(page, 'edited "My Docs/a.ts" today');
   const row = page.locator(part('terminal-row'), { hasText: 'My Docs/a.ts' });
   await expect(row).toBeVisible();
-  const at = await over(row, 'My Docs/a.ts');
+  const at = await over(row, 'My Docs/a.ts', control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -256,7 +247,7 @@ test('contract: a path that is not a file is not a link', async ({ relaunch }) =
   await expect(row).toBeVisible();
 
   for (const name of ['missing.go', ' src ']) {
-    const at = await over(row, name);
+    const at = await over(row, name, control);
     await row.hover({ position: at, force: true });
     await expect
       .poll(() => calls(control, IPC.openedFilesTerminalResolve).length)
@@ -273,7 +264,7 @@ test('contract: a web link on the same line still opens in the browser', async (
   await printLine(page, `${url} ${PATHS[0]}`);
   const row = page.locator(part('terminal-row'), { hasText: url });
   await expect(row).toBeVisible();
-  const at = await over(row, url);
+  const at = await over(row, url, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toContainText(url);
@@ -295,7 +286,7 @@ test('contract: a file gone by click time announces the error', async ({ relaunc
   await printLine(page, LINE);
   const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, PATHS[0] ?? '');
+  const at = await over(row, PATHS[0] ?? '', control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
