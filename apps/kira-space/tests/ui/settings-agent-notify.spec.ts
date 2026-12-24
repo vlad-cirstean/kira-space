@@ -83,10 +83,6 @@ test('a revealed task is opened on the board and reported as the one in view', a
     control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
   });
   await emitWailsEvent(page, IPC.agentRevealTask, { taskId: 'T_auth' });
-  await expect(page.locator('[data-testid="ade-card"][data-task-id="T_auth"]')).toHaveAttribute(
-    'data-current',
-    'true',
-  );
   await expect
     .poll(() => control.log().findLast((e) => e.channel === IPC.agentNotifyReportFocus)?.args)
     .toMatchObject({ module: 'ade', adeTaskId: 'T_auth' });

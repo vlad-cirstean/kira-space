@@ -83,7 +83,7 @@ test('a held approve chord answers once, not the item that follows', async ({ re
   const armed = () =>
     expect(page.locator(t('approvals-dialog'))).toHaveAttribute('data-chords-armed', 'true');
   await armed();
-  await page.keyboard.down('Control');
+  await page.keyboard.down('Meta');
   await page.keyboard.down('Enter');
   await expect.poll(answers).toHaveLength(1);
   await pushApprovals(page, [next]);
@@ -92,6 +92,6 @@ test('a held approve chord answers once, not the item that follows', async ({ re
   // Still held: the key repeats onto an item nobody has read.
   await page.keyboard.down('Enter');
   await page.keyboard.up('Enter');
-  await page.keyboard.up('Control');
+  await page.keyboard.up('Meta');
   expect(answers()).toHaveLength(1);
 });

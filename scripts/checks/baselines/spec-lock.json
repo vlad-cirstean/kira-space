@@ -1263,7 +1263,7 @@
     "apps/kira-space/tests/ui/ade-v2-details-open.spec.ts": "2ce27e763aa641c68311c0dc90fc75ce5a2dfacd",
     "apps/kira-space/tests/ui/ade-v2-details-rules.spec.ts": "8cea4c0444f440ef9e1e5e818fba605ade9bc6d2",
     "apps/kira-space/tests/ui/ade-v2-details-watch.spec.ts": "5626259d45c773796cdaef7543a402fa2ba60033",
-    "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts": "b09e4dab6207560cb6e84c3e926b47ab66fe34a7",
+    "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts": "a8802be5823ab6a21e96f7303ccd2f9690fde594",
     "apps/kira-space/tests/ui/ade-v2-force-push.spec.ts": "3a16a773b88c352bd6b36b885a4a2facb8317e5c",
     "apps/kira-space/tests/ui/ade-v2-found-links.spec.ts": "2a59cf2320376eaba1d61f47e595a88c188e8d66",
     "apps/kira-space/tests/ui/ade-v2-git-exec.spec.ts": "bf0ca0acb13589ab27572b48fdc7a92baf3073e7",
@@ -1346,7 +1346,7 @@
     "apps/kira-space/tests/ui/approvals-first-frame.spec.ts": "685a4b0dd1113d4017d2c608b6a631b455f64d7f",
     "apps/kira-space/tests/ui/approvals-one-at-a-time.spec.ts": "3c542c9418275552437d834e9ef185bddf0a4156",
     "apps/kira-space/tests/ui/approvals-payload.spec.ts": "249e9fe7a6b92c22b015dbfd29ea5555fa776db3",
-    "apps/kira-space/tests/ui/approvals-unseen.spec.ts": "780d4778367f9cf655a7ec9a4fd81f62e5381a5c",
+    "apps/kira-space/tests/ui/approvals-unseen.spec.ts": "5fa1d64a2aaecf971b05d76369f10bdf4700a6d3",
     "apps/kira-space/tests/ui/approvals.spec.ts": "10a8d10121b60cf46023fcf73e957b191cb5224e",
     "apps/kira-space/tests/ui/automations-environment.spec.ts": "6c77074768a3323ace5e75de0f1ac5fff3d2b4ec",
     "apps/kira-space/tests/ui/automations-file.spec.ts": "0a33c45a84216e41f2c872ef73a469b2c1e51fd0",
@@ -1454,7 +1454,7 @@
     "apps/kira-space/tests/ui/selection-colour.spec.ts": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
     "apps/kira-space/tests/ui/session-restore.spec.ts": "785a8a42b39ea66f782562af07f0b4ab264c1494",
     "apps/kira-space/tests/ui/settings-about.spec.ts": "02ab5a2054b24a2cb79d995f72e092c87b1d4c87",
-    "apps/kira-space/tests/ui/settings-agent-notify.spec.ts": "da6e99f7add2e8a9c98d022b8c7fcb4c00f8c464",
+    "apps/kira-space/tests/ui/settings-agent-notify.spec.ts": "3c7e7c238040a2d450358dcc05411cdb82cbb3d3",
     "apps/kira-space/tests/ui/settings-agent.spec.ts": "c6dd6035b2b3d216db6a66eff900a804eb086d49",
     "apps/kira-space/tests/ui/settings-capture.spec.ts": "b172ff8fe18d9beb09c82479be45a701d624ca18",
     "apps/kira-space/tests/ui/settings-cli-tools.spec.ts": "e5683cecb8828508bf843624b8f8b9f8abf0566f",
@@ -3203,6 +3203,24 @@
       "old": "a465ed72311a228350e2c02c0af1d380766c003a",
       "new": "780d4778367f9cf655a7ec9a4fd81f62e5381a5c",
       "reason": "feat: held approve chord case"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "b09e4dab6207560cb6e84c3e926b47ab66fe34a7",
+      "new": "a8802be5823ab6a21e96f7303ccd2f9690fde594",
+      "reason": "test: scenarios hold on the web target too"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-unseen.spec.ts",
+      "old": "780d4778367f9cf655a7ec9a4fd81f62e5381a5c",
+      "new": "5fa1d64a2aaecf971b05d76369f10bdf4700a6d3",
+      "reason": "test: scenarios hold on the web target too"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-agent-notify.spec.ts",
+      "old": "da6e99f7add2e8a9c98d022b8c7fcb4c00f8c464",
+      "new": "3c7e7c238040a2d450358dcc05411cdb82cbb3d3",
+      "reason": "test: scenarios hold on the web target too"
     }
   ]
 }

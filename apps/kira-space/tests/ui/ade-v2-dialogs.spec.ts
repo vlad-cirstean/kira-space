@@ -305,7 +305,7 @@ test('a refused Delete anyway is told after its dialog closed', async ({ relaunc
   await openArchiveFromCard(page);
   await page.locator(t('ade-dialog-delete')).click();
   await expect(page.locator(t('ade-dialog'))).toHaveCount(0);
-  await expect(page.getByText('the worktree changed since it was read')).toBeVisible();
+  await expect(page.getByText('the worktree changed since it was read').first()).toBeVisible();
 });
 
 test('a partly sent archive stops instead of sending the first branch again', async ({
