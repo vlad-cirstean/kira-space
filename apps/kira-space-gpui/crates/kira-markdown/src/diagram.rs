@@ -13,11 +13,12 @@ use kira_editor::{Editor, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::empty_state;
-use kira_ui::mark::mark;
+use kira_ui::mark::{RECORDING, mark};
 use kira_ui::tokens::lengths;
 
 use crate::Fit;
 use crate::render::{self, Failure};
+use crate::stated::Shapes;
 
 const MAX_ERROR_CHARS: usize = 500;
 /// The source of a failed diagram takes this height inside a `Fit::Content` document.
@@ -28,8 +29,8 @@ pub struct DiagramReady;
 
 enum State {
     Loading,
-    /// The picture and the screen scale it was rastered for.
-    Drawn(Arc<RenderImage>, f32),
+    /// The picture, the screen scale it was rastered for, and what a recording build states.
+    Drawn(Arc<RenderImage>, f32, Shapes),
     Failed {
         message: SharedString,
         source: Entity<Editor>,
@@ -77,14 +78,19 @@ impl Diagram {
             let tree = svgs
                 .parse_svg(svg.as_bytes())
                 .map_err(|e| Failure::Invalid(e.into()))?;
+            let shapes = match RECORDING {
+                true => Shapes::read(&svg),
+                false => Shapes::default(),
+            };
             svgs.render_parsed(&tree, scale)
+                .map(|image| (image, shapes))
                 .map_err(|e| Failure::Invalid(e.into()))
         });
         let _draw = cx.spawn_in(window, async move |this, cx| {
             let drawn = task.await;
             this.update_in(cx, |this, window, cx| {
                 this.state = match drawn {
-                    Ok(image) => State::Drawn(image, rastered),
+                    Ok((image, shapes)) => State::Drawn(image, rastered, shapes),
                     Err(failure) => failed(failure, &source, window, cx),
                 };
                 cx.emit(DiagramReady);
@@ -140,7 +146,7 @@ impl Render for Diagram {
         };
         let body: AnyElement = match &self.state {
             State::Loading => div().into_any_element(),
-            State::Drawn(image, scale) => {
+            State::Drawn(image, scale, shapes) => {
                 let size = image.size(0);
                 let picture = img(ImageSource::Render(image.clone()))
                     .flex_none()
@@ -152,7 +158,9 @@ impl Render for Diagram {
                     .w_full()
                     .py(px(lengths::S_3))
                     .overflow_x_scroll()
-                    .child(picture);
+                    .relative()
+                    .child(mark("diagram-svg", div().flex_none().child(picture)))
+                    .children(RECORDING.then(|| shapes.element()));
                 mark(format!("{prefix}-diagram"), scroller)
                     .role(Role::Figure, region(cx))
                     .data("diagram-type", self.kind.clone())

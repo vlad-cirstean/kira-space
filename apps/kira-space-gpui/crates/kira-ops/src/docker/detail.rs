@@ -23,6 +23,7 @@ use kira_wire::docker::ContainerDetail;
 
 use super::common::{action_label, date_time, icon_button, instant_ms, muted, section};
 use super::edit_view::EditView;
+use super::exec::exec_pane;
 use super::logs::LogsView;
 use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
@@ -52,6 +53,7 @@ fn tab_key(tab: DetailTab) -> &'static str {
     match tab {
         DetailTab::Overview => "overview",
         DetailTab::Logs => "logs",
+        DetailTab::Terminal => "terminal",
         DetailTab::Stats => "stats",
         DetailTab::Inspect => "inspect",
         DetailTab::Edit => "edit",
@@ -215,10 +217,11 @@ impl ContainerView {
             .into_any_element()
     }
 
-    fn tabs(&self, tab: DetailTab, cx: &mut Context<Self>) -> AnyElement {
-        const TABS: [(DetailTab, &str); 5] = [
+    fn tabs(&self, tab: DetailTab, running: bool, cx: &mut Context<Self>) -> AnyElement {
+        const TABS: [(DetailTab, &str); 6] = [
             (DetailTab::Overview, "info"),
             (DetailTab::Logs, "output"),
+            (DetailTab::Terminal, "terminal"),
             (DetailTab::Stats, "graph"),
             (DetailTab::Inspect, "json"),
             (DetailTab::Edit, "edit"),
@@ -229,6 +232,7 @@ impl ContainerView {
                 let label = match tab {
                     DetailTab::Overview => common::TAB_OVERVIEW_LABEL,
                     DetailTab::Logs => common::TAB_LOGS_LABEL,
+                    DetailTab::Terminal => common::MODULE_TERMINAL_LABEL,
                     DetailTab::Stats => docker::TAB_STATS_LABEL,
                     DetailTab::Inspect => docker::TAB_INSPECT_LABEL,
                     DetailTab::Edit => common::ACTION_EDIT_LABEL,
@@ -250,6 +254,8 @@ impl ContainerView {
                     items,
                     vec![SharedString::new_static(tab_key(tab))],
                 )
+                // A stopped container has no shell.
+                .disabled_values((!running).then(|| tab_key(DetailTab::Terminal).into()))
                 .on_change(move |values, _, cx| {
                     let Some(&(tab, _)) = TABS
                         .iter()
@@ -506,6 +512,7 @@ impl ContainerView {
                 let running = detail.container.state == "running";
                 stats_pane(&self.store, &self.id, running, window, cx)
             }
+            DetailTab::Terminal => exec_pane(&self.store, &self.id, cx),
             DetailTab::Edit => {
                 let (store, id) = (self.store.clone(), self.id.clone());
                 self.edit
@@ -593,8 +600,16 @@ impl Render for ContainerView {
             )
             .into_any_element();
         };
+        let running = detail.container.state == "running";
+        let tab = if tab == DetailTab::Terminal && !running {
+            self.store
+                .update(cx, |s, cx| s.set_tab(DetailTab::Overview, cx));
+            DetailTab::Overview
+        } else {
+            tab
+        };
         let header = self.header(&detail, cx);
-        let tabs = self.tabs(tab, cx);
+        let tabs = self.tabs(tab, running, cx);
         let content = self.content(&detail, tab, window, cx);
         mark(
             "docker-container-detail",

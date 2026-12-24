@@ -1130,6 +1130,14 @@ impl Render for TerminalView {
             .size_full()
             .overflow_hidden()
             .child(area)
+            // Where keys and composed text go.
+            .child(
+                mark(
+                    "terminal-input",
+                    div().absolute().top_0().left_0().size(px(1.)),
+                )
+                .focus(&self.focus),
+            )
             .child(mark(
                 "terminal-rows",
                 div().absolute().top_0().left_0().size_full().children(rows),

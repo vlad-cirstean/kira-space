@@ -4,12 +4,17 @@ Helper session writes here.
 
 ## Status
 
-- Unpaused, redistributed split read. 2 agents.
-- Now: D writer (D3 to D5, `http-raw`), C writer (red approvals tests, C4, C5, shared dialog shell).
-- Next: F2 to F4 (Automations files to restore), then P963 rest, P967.
+- 2 agents. Now: F3, F4 (Automations); D and C leftovers (pending keys, our `lint:dup` clones).
+- Next: P963 rest, P967.
+- `lint:rules` red on main's `kira-ade`: `panel.rs:36` (`lint:skips`), `links.rs` (`tokens`).
+- `lint:dup` red (`rs.prod` about 1360, baseline 30).
+- `tests/support/mockRuntime.ts` got two additive proof mocks (stream C).
+- Shared additions since the split are named in the streams' `review-P962-{c,d,f}.md`.
+- Requests open: `requests-P962.md` (window capture or drop screenshot cases, `grid-cell-selected` selector,
+  `kira-ade` `#[expect]`, text-cell wrap in `kira-ui`, dialog discard confirm z-order).
 
 | Stream | Worktree | State |
 |---|---|---|
-| D | wt-1 `stream/p962-d` | D1, D2 landed; D3, D4 partly; D5 running |
-| C | wt-2 `stream/p962-c` | C1 to C3 landed; C4, C5 running |
-| F | wt-3 `stream/p962-f` | F1, F2 edit landed; F2 exec, F3, F4 waiting for a slot |
+| D | wt-1 | D1 to D5 landed; `http-raw` (2 tests) and some `grpc-*`, `api-*` keys pending |
+| C | wt-2 | C1 to C5 landed; screenshots, task band (main's), saved-view and `tree` tests pending |
+| F | wt-3 | F1, F2 landed; F3, F4 running |

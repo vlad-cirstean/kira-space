@@ -1,6 +1,7 @@
 //! The proof window: one closed proof, its steps as tabs, and whether it changed since.
 
 mod page;
+mod saved;
 mod step;
 
 use gpui::{
@@ -12,6 +13,7 @@ use kira_backend::CallError;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::{Question, Run};
+use kira_core::layout::LayoutStore;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -31,11 +33,12 @@ use kira_wire::channels::PROOF_CHANGED;
 use kira_wire::proof::Detail;
 
 use crate::view::say;
+use saved::ViewStates;
 use step::StepView;
 
 pub(crate) fn window_content(win: &SliceWindow, cx: &mut App) -> AnyView {
-    let key = win.key.clone();
-    cx.new(|cx| ProofWindow::new(key, cx)).into()
+    let (key, layout) = (win.key.clone(), win.stores.layout.clone());
+    cx.new(|cx| ProofWindow::new(key, layout, cx)).into()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -51,13 +54,16 @@ struct ProofWindow {
     /// The chosen step's number; `None` follows the first.
     chosen: Option<i64>,
     step: Option<(i64, i64, Entity<StepView>)>,
+    /// The saved views of the shown revision.
+    states: Option<(i64, Entity<ViewStates>)>,
+    layout: Entity<LayoutStore>,
     stale: Option<Stale>,
     action: AsyncAction,
     _changed: Subscription,
 }
 
 impl ProofWindow {
-    fn new(window_key: String, cx: &mut Context<Self>) -> Self {
+    fn new(window_key: String, layout: Entity<LayoutStore>, cx: &mut Context<Self>) -> Self {
         let call = client::call(
             PROOF_SERVICE_WINDOW_TARGET,
             (ProofWindowKeyArgs { key: window_key },),
@@ -81,6 +87,8 @@ impl ProofWindow {
             session: None,
             chosen: None,
             step: None,
+            states: None,
+            layout,
             stale: None,
             action: AsyncAction::default(),
             _changed: changed,
@@ -154,6 +162,7 @@ impl ProofWindow {
     fn reload(&mut self, cx: &mut Context<Self>) {
         self.stale = None;
         self.step = None;
+        self.states = None;
         self.load(cx);
         cx.notify();
     }
@@ -303,11 +312,16 @@ impl ProofWindow {
             );
         }
         mark("proof-stale", strip)
-            .data("state", state)
+            .data("stale", state)
             .into_any_element()
     }
 
-    fn centre(&mut self, detail: Option<&Detail>, cx: &mut Context<Self>) -> AnyElement {
+    fn centre(
+        &mut self,
+        detail: Option<&Detail>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let mut column = div().flex_1().min_h_0().flex().flex_col();
         if let Some(stale) = self.stale {
             column = column.child(self.stale_strip(stale, cx));
@@ -381,7 +395,14 @@ impl ProofWindow {
                 .is_none_or(|(r, o, _)| (*r, *o) != (rev, ordinal))
             {
                 let session = detail.id.clone();
-                let step = cx.new(|cx| StepView::new(&session, rev, ordinal, cx));
+                let states = match &self.states {
+                    Some((of, states)) if *of == rev => states.clone(),
+                    _ => ViewStates::load(&session, rev, cx),
+                };
+                self.states = Some((rev, states.clone()));
+                let layout = self.layout.clone();
+                let step =
+                    cx.new(|cx| StepView::new(&session, rev, ordinal, states, layout, window, cx));
                 self.step = Some((rev, ordinal, step));
             }
             if let Some((_, _, step)) = &self.step {
@@ -394,10 +415,10 @@ impl ProofWindow {
 }
 
 impl Render for ProofWindow {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let detail = self.detail().cloned();
         let header = self.header(detail.as_ref(), cx);
-        let centre = self.centre(detail.as_ref(), cx);
+        let centre = self.centre(detail.as_ref(), window, cx);
         let column = div()
             .size_full()
             .flex()

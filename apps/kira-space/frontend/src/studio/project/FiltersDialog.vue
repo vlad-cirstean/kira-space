@@ -235,7 +235,7 @@ const connectionName = computed(
               :key="row.kind"
               class="flex items-center cursor-default gap-1 h-6.5"
               :data-testid="`filter-kind-row-${row.kind}`"
-              :data-state="row.hidden ? 'off' : 'on'"
+              :data-check="row.hidden ? 'off' : 'on'"
             >
               <Checkbox
                 :model-value="!row.hidden"
@@ -273,7 +273,7 @@ const connectionName = computed(
               class="flex items-center cursor-default gap-1 h-6.5"
               data-testid="filter-object-row"
               :data-path="row.path"
-              :data-state="row.state"
+              :data-check="row.state"
               :style="rowIndent(row.depth)"
             >
               <TreeTwisty

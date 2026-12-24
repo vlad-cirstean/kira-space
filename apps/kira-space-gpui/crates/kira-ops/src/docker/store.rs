@@ -20,13 +20,14 @@ use kira_wire::bridge as b;
 use kira_wire::channels as w;
 use kira_wire::docker::{
     Container, ContainerDetail, ContainerSize, ContextInfo, DiskUsage, EditSpec, IdArgs, Image,
-    InspectArgs, InspectResult, ListArgs, Network, StatsArgs, StatsSample, Status, StatusArgs,
-    UseContextArgs, Volume, WindowArgs,
+    InspectArgs, InspectResult, ListArgs, Network, RestoreState, StatsArgs, StatsSample, Status,
+    StatusArgs, UseContextArgs, Volume, WindowArgs,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use super::edit_store::Edits;
+use super::exec::Execs;
 
 const SECTION_KEY: &str = "kira.docker.section";
 const SHOW_STOPPED_KEY: &str = "kira.docker.showStopped";
@@ -98,6 +99,7 @@ pub(super) enum DetailTab {
     #[default]
     Overview,
     Logs,
+    Terminal,
     Stats,
     Inspect,
     Edit,
@@ -202,6 +204,10 @@ pub(super) struct Docker {
     sizes: HashMap<String, Measured<ContainerSize>>,
     pub(super) disk: Measured<DiskUsage>,
     pub(super) edits: Edits,
+    pub(super) execs: Execs,
+    restore: Option<Read<RestoreState>>,
+    /// The restore dialog is asked for.
+    pub(super) reviewing: bool,
     edit_spec: Option<(String, Read<EditSpec>)>,
     /// The engine `disk` was read for.
     disk_scope: String,
@@ -273,6 +279,9 @@ impl Docker {
             sizes: HashMap::new(),
             disk: Measured::default(),
             edits: Edits::default(),
+            execs: Execs::default(),
+            restore: None,
+            reviewing: false,
             edit_spec: None,
             disk_scope: String::new(),
             busy: HashSet::new(),
@@ -303,7 +312,9 @@ impl Docker {
         if on {
             let args = (StatusArgs::default(),);
             self.status = read(b::DOCKER_SERVICE_STATUS, &args, cx);
+            self.restore = read(b::DOCKER_SERVICE_RESTORE_STATE, &[(); 0], cx);
         } else {
+            self.restore = None;
             self.drop_reads();
             self.status = None;
             self.poll = None;
@@ -325,6 +336,17 @@ impl Docker {
 
     pub(super) fn status<'a>(&'a self, cx: &'a App) -> Option<&'a Status> {
         self.status.as_ref()?.query.state(cx).data
+    }
+
+    /// The containers a restart stopped, while their restore is still offered.
+    pub(super) fn restore_offer<'a>(&'a self, cx: &'a App) -> Option<&'a RestoreState> {
+        let state = self.restore.as_ref()?.query.state(cx).data?;
+        (state.state == "pending").then_some(state)
+    }
+
+    pub(super) fn review_restore(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.reviewing = on;
+        cx.notify();
     }
 
     pub(super) fn ready(&self, cx: &App) -> bool {

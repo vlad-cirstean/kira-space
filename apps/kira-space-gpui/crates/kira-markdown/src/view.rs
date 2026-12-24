@@ -19,6 +19,7 @@ use kira_ui::tokens::{colours, lengths};
 
 use crate::diagram::{Diagram, DiagramReady};
 use crate::source::{self, Block};
+use crate::stated;
 use crate::{Fit, Flavour};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -178,8 +179,8 @@ impl Markdown {
     }
 }
 
-/// A text view records no text, so a recording build also states it, unseen.
-fn block_box(view: AnyElement, text: &str) -> AnyElement {
+/// A text view records no text, so a recording build also states it, unseen, with its tables.
+fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
     let block = div().relative().w_full().flex_none().child(view);
     if !RECORDING {
         return block.into_any_element();
@@ -192,7 +193,10 @@ fn block_box(view: AnyElement, text: &str) -> AnyElement {
         .overflow_hidden()
         .text_color(unseen())
         .child(kira_ui::mark::text(source::plain(text)));
-    block.child(said).into_any_element()
+    block
+        .child(said)
+        .children(tables.and_then(stated::tables))
+        .into_any_element()
 }
 
 impl Render for Markdown {
@@ -205,7 +209,7 @@ impl Render for Markdown {
                 Shown::Prose(text) => {
                     let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
                     let view = self.view(TextView::markdown(id, text.clone()), cx);
-                    block_box(view, text)
+                    block_box(view, text, Some(text))
                 }
                 Shown::Document { state, plain, .. } => {
                     let this = cx.entity().downgrade();
@@ -213,7 +217,7 @@ impl Render for Markdown {
                         this.update(cx, |this, cx| this.scroll_to(line, cx)).ok();
                     });
                     let view = self.view(view, cx);
-                    block_box(view, plain)
+                    block_box(view, plain, None)
                 }
                 Shown::Diagram(diagram) => div()
                     .w_full()

@@ -31,6 +31,7 @@ use super::common::{
     RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, origin_icon, row_body,
     row_height,
 };
+use super::restore::restore_banner;
 use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
 use super::unavailable::connection_state;
 use super::{
@@ -920,6 +921,9 @@ impl Render for DockerPanel {
                         t(cx, common::ACTION_CLOSE_LABEL, &[]),
                     ),
                 ));
+            }
+            if let Some(offer) = self.store.read(cx).restore_offer(cx) {
+                body = body.child(restore_banner(&self.store, offer, cx));
             }
             // A long language makes the switch wider than the panel: it scrolls sideways.
             let switch = div()
