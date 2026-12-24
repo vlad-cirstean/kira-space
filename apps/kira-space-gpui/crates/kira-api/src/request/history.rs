@@ -1,10 +1,13 @@
 //! A request's history list: the recorded sends, one of which can be viewed. Each protocol gives
 //! its calls, its texts and its rows.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Div, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement as _, KeyDownEvent, ParentElement as _, Stateful, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::text::t;
@@ -19,6 +22,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
 use kira_ui::forms::search_field;
+use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::{colours, lengths};
@@ -31,6 +35,7 @@ const PER_SCOPE_LIMIT: usize = 30;
 
 /// A recorded entry, as the list reads it.
 pub(crate) trait Recorded: DeserializeOwned + 'static {
+    fn id(&self) -> &str;
     /// The stored time of the send.
     fn at(&self) -> &str;
 }
@@ -48,10 +53,14 @@ pub(crate) struct HistoryList<E, S> {
     read: Option<(String, u64)>,
     filter: Entity<InputState>,
     pub error: Option<String>,
+    /// A focus handle per entry id, so the arrows can move between rows.
+    focus: HashMap<String, FocusHandle>,
+    /// The entry in the tab order.
+    stop: RefCell<Option<String>>,
     _subscription: Subscription,
 }
 
-impl<E, S: Snapshot> HistoryList<E, S> {
+impl<E: Recorded, S: Snapshot> HistoryList<E, S> {
     pub(crate) fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         let (filter, subscription) =
             filter_input(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, window, cx);
@@ -61,12 +70,35 @@ impl<E, S: Snapshot> HistoryList<E, S> {
             read: None,
             filter,
             error: None,
+            focus: HashMap::new(),
+            stop: RefCell::new(None),
             _subscription: subscription,
         }
     }
 
     pub(crate) fn viewing_id(&self) -> Option<&str> {
         self.viewing.as_ref().map(Snapshot::entry_id)
+    }
+
+    fn keep_focus(&mut self, cx: &mut App) {
+        let mut held = std::mem::take(&mut self.focus);
+        self.focus = self
+            .entries
+            .iter()
+            .map(|(e, _)| {
+                let id = e.id();
+                let handle = held.remove(id).unwrap_or_else(|| cx.focus_handle());
+                (id.to_owned(), handle)
+            })
+            .collect();
+    }
+
+    /// Keeps the stop on a shown entry, the first when it left.
+    fn settle_stop(&self, shown: &[String]) {
+        let mut stop = self.stop.borrow_mut();
+        if !stop.as_ref().is_some_and(|id| shown.contains(id)) {
+            *stop = shown.first().cloned();
+        }
     }
 }
 
@@ -119,6 +151,8 @@ pub(crate) trait HistoryHost: RequestView {
     /// Brings the viewed entry on screen.
     fn reveal_viewed(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn entries_read(&mut self) {}
+    /// Whether the history pane is the one on screen.
+    fn history_shown(&self) -> bool;
     fn matches(entry: &Self::Entry, when: &str, query: &str) -> bool;
     fn history_rows(
         &self,
@@ -138,6 +172,9 @@ pub(crate) trait HistoryHost: RequestView {
 
     /// Reads the list once per request and recorded send.
     fn follow_history(&mut self, sends: u64, cx: &mut Context<Self>) {
+        if !self.history_shown() {
+            return;
+        }
         let want = (self.scope_of().0, sends);
         if self.history().read.as_ref() == Some(&want) {
             return;
@@ -161,6 +198,7 @@ pub(crate) trait HistoryHost: RequestView {
                                 (e, cx.new(|cx| RelativeTime::new(at, cx)))
                             })
                             .collect();
+                        view.history_mut().keep_focus(cx);
                         view.entries_read();
                     }
                     Err(error) => view.history_mut().error = Some(error_text(&error)),
@@ -324,6 +362,8 @@ pub(crate) trait HistoryHost: RequestView {
             let empty = empty_state(t(cx, common::STATE_NO_MATCHES_EMPTY, &[])).icon("search");
             column = column.child(mark(ids.filter_empty, div().child(empty)));
         }
+        let order: Vec<String> = shown.iter().map(|(e, _)| e.id().to_owned()).collect();
+        history.settle_stop(&order);
         let rows = self.history_rows(shown, cx);
         column = column.child(
             div()
@@ -331,6 +371,9 @@ pub(crate) trait HistoryHost: RequestView {
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
+                .on_key_down(cx.listener(move |view, event, window, cx| {
+                    view.history_key(&order, event, window, cx);
+                }))
                 .children(rows),
         );
         column = column.children(cap_note(
@@ -340,6 +383,46 @@ pub(crate) trait HistoryHost: RequestView {
             cx,
         ));
         mark(ids.list, column).into_any_element()
+    }
+
+    /// Arrows, Home and End move between the shown entries; Enter views the focused one.
+    fn history_key(
+        &mut self,
+        ids: &[String],
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let history = self.history();
+        let focused = ids
+            .iter()
+            .position(|id| history.focus.get(id).is_some_and(|h| h.is_focused(window)));
+        let Some(at) = focused else {
+            return;
+        };
+        let key = event.keystroke.key.as_str();
+        if key == "enter" {
+            self.view_entry(ids[at].clone(), window, cx);
+            cx.stop_propagation();
+            return;
+        }
+        let rows: Vec<NavRow> = ids
+            .iter()
+            .map(|_| NavRow {
+                disabled: false,
+                depth: 0,
+                has_children: false,
+                expanded: false,
+            })
+            .collect();
+        if let NavAction::Move(to) = navigate(&rows, Some(at), key, false) {
+            if let Some(handle) = history.focus.get(&ids[to]) {
+                handle.focus(window, cx);
+            }
+            history.stop.replace(Some(ids[to].clone()));
+            cx.stop_propagation();
+            cx.notify();
+        }
     }
 
     /// The delete button of the row for entry `id`.
@@ -367,14 +450,27 @@ pub(crate) trait HistoryHost: RequestView {
         let selected = self.history().viewing_id() == Some(id);
         let view = cx.weak_entity();
         let id = id.to_owned();
+        let pick = id.clone();
         let mut row = row.cursor_pointer().on_click(move |_, window, cx| {
-            view.update(cx, |view, cx| view.view_entry(id.clone(), window, cx))
+            view.update(cx, |view, cx| view.view_entry(pick.clone(), window, cx))
                 .ok();
         });
         if selected {
             row = row.bg(colours::SELECT.hsla());
         }
-        mark(Self::IDS.row, row)
+        let history = self.history();
+        let stop = history.stop.borrow().as_deref() == Some(id.as_str());
+        let mut marked = mark(Self::IDS.row, {
+            match history.focus.get(&id) {
+                Some(handle) => row.track_focus(&handle.clone().tab_stop(stop).tab_index(0)),
+                None => row,
+            }
+        });
+        if let Some(handle) = history.focus.get(&id) {
+            marked = marked.focus(handle);
+        }
+        marked
+            .data("tabindex", if stop { "0" } else { "-1" })
             .data("selected", if selected { "true" } else { "false" })
             .into_any_element()
     }

@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, KeyDownEvent,
+    AnyElement, App, Context, Empty, Entity, InteractiveElement as _, IntoElement, KeyDownEvent,
     ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
     div, px,
 };
@@ -28,7 +28,7 @@ use kira_studio::Connections;
 use kira_studio::objects::Uploads;
 use kira_studio::tree::{Tree, TreeRow};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
-use kira_ui::list::{ListHandle, ListRow, RowCtx};
+use kira_ui::list::{ListHandle, ListRow, RowCtx, STICKY_MAX_ROWS};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::panel::panel;
@@ -43,7 +43,11 @@ use crate::drag::DropAt;
 use crate::menu::{self, Ctx};
 use crate::row::{self, Under};
 
+/// Draws the row at an index of the shown rows, or its pinned copy.
+type DrawRow = Rc<dyn Fn(usize, bool, &mut App) -> AnyElement>;
+
 pub(crate) struct ProjectPanel {
+    draw: Option<DrawRow>,
     ctx: Ctx,
     mode: Entity<ModeStore>,
     search: SearchField<Self>,
@@ -110,6 +114,7 @@ impl ProjectPanel {
             list: ListHandle::new(),
             files,
             rows: Rc::default(),
+            draw: None,
             error: None,
             new_chord: None,
             import_chord: None,
@@ -334,10 +339,12 @@ impl ProjectPanel {
         let drop = self.drop.clone().filter(|_| cx.has_active_drag());
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());
-        let row = {
+        let draw: DrawRow = {
             let selected = selected.clone();
-            move |at: RowCtx, _: &mut Window, cx: &mut App| {
-                let row = &rows[at.index];
+            Rc::new(move |index: usize, pinned: bool, cx: &mut App| {
+                let Some(row) = rows.get(index) else {
+                    return Empty.into_any_element();
+                };
                 let mut under = Self::under(connections.read(cx), &unreadable, row);
                 under.draggable = draggable;
                 under.drop_after = drop
@@ -345,9 +352,11 @@ impl ProjectPanel {
                     .filter(|d| row.kind == "connection" && d.connection_id == row.connection_id)
                     .map(|d| d.after);
                 let on = selected.as_deref() == Some(row.key.as_str());
-                row::render(row, &under, &query, on, &weak, cx)
-            }
+                row::render(row, &under, &query, on, &weak, pinned, cx)
+            })
         };
+        self.draw = Some(draw.clone());
+        let row = move |at: RowCtx, _: &mut Window, cx: &mut App| draw(at.index, false, cx);
         let mut view = tree_scope("tree-list", list_rows, row, self, cx)
             .capture_key_down(cx.listener(Self::cancel_drag));
         if shown.incomplete {
@@ -417,6 +426,18 @@ fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec
 }
 
 impl TreePanel for ProjectPanel {
+    const STICKY: usize = STICKY_MAX_ROWS;
+
+    fn sticky_row(&mut self, index: usize, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let row = self.draw.as_ref().map(|draw| draw(index, true, cx));
+        // Its own id scope: the row's ids repeat those of the row in the list.
+        div()
+            .id("tree-pinned")
+            .size_full()
+            .children(row)
+            .into_any_element()
+    }
+
     fn list(&self) -> &ListHandle {
         &self.list
     }

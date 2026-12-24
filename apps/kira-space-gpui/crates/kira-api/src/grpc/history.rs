@@ -36,6 +36,10 @@ pub(super) fn pairs(rows: &[SavedGrpcMetaRow]) -> Vec<(String, String)> {
 }
 
 impl Recorded for GrpcCallHistoryEntry {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
     fn at(&self) -> &str {
         &self.called_at
     }
@@ -102,6 +106,10 @@ impl HistoryHost for GrpcView {
 
     fn delete_call(id: String, cx: &App) -> client::Call<()> {
         client::call(GRPC_HISTORY_SERVICE_DELETE, (GrpcHistoryIdArgs { id },), cx)
+    }
+
+    fn history_shown(&self) -> bool {
+        self.core.state.response_pane == ResponsePane::History
     }
 
     fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {

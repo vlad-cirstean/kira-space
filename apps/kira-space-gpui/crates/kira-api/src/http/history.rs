@@ -33,6 +33,10 @@ use crate::request::{
 pub(super) type History = HistoryList<ResponseHistoryEntry, ResponseHistorySnapshot>;
 
 impl Recorded for ResponseHistoryEntry {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
     fn at(&self) -> &str {
         &self.sent_at
     }
@@ -105,6 +109,10 @@ impl HistoryHost for HttpView {
 
     fn reveal_viewed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.change(window, cx, |state| state.response_pane = ResponsePane::Body);
+    }
+
+    fn history_shown(&self) -> bool {
+        self.core.state.response_pane == ResponsePane::History
     }
 
     fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {

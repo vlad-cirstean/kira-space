@@ -205,6 +205,7 @@ pub(crate) fn render(
     query: &str,
     selected: bool,
     panel: &WeakEntity<ProjectPanel>,
+    pinned: bool,
     cx: &App,
 ) -> AnyElement {
     let connection = row.kind == "connection";
@@ -304,7 +305,12 @@ pub(crate) fn render(
     } else if let Some(detail) = &row.detail {
         el = el.child(meta(detail).ml_auto().min_w_0().truncate());
     }
-    let mut marked = mark("tree-row", el)
+    let testid = if pinned {
+        "tree-sticky-row"
+    } else {
+        "tree-row"
+    };
+    let mut marked = mark(testid, el)
         .data("path", row.path.clone())
         .data("kind", row.kind.clone())
         .data(
@@ -319,6 +325,9 @@ pub(crate) fn render(
         marked = marked
             .data("connection-id", row.connection_id.clone())
             .data("status", under.status.clone());
+    }
+    if pinned {
+        marked = marked.data("depth", row.depth.to_string());
     }
     marked.into_any_element()
 }
