@@ -3,11 +3,12 @@
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime};
 
+use super::status::TaskTag;
 use gpui::App;
 use kira_ade_state::activity::{ActivityKind, activity_kind};
 use kira_ade_state::board::calendar::{LATER, iso_to_days, offset_to_iso};
 use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
-use kira_ade_state::board::needs::{NeedsInput, WaitKind, needs_you, status_kinds};
+use kira_ade_state::board::needs::{NeedsInput, NeedsItem, WaitKind, needs_you, status_kinds};
 use kira_ade_state::board::order::Entry;
 use kira_ade_state::board::order::is_work_kind;
 use kira_ade_state::board::shelf::{Shelf, shelf_ids};
@@ -72,6 +73,11 @@ pub(super) struct Card {
     pub(super) parked: bool,
     pub(super) hue: Hue,
     pub(super) chips: Vec<WaitKind>,
+    /// Every wait of the task, most urgent first.
+    pub(super) waits: Vec<NeedsItem>,
+    pub(super) waiting_on: String,
+    pub(super) tag: Option<TaskTag>,
+    pub(super) owner: String,
     pub(super) more_chips: usize,
     pub(super) rows: Vec<BranchLine>,
     pub(super) hidden_rows: usize,
@@ -376,6 +382,10 @@ impl Cards<'_> {
             hue: task.map_or(Hue::Grey, |task| task_hue(task.color)),
             chips,
             more_chips,
+            waits: waits.unwrap_or_default().to_vec(),
+            waiting_on: task.map_or_else(String::new, |task| task.waiting_on.clone()),
+            tag: task.and_then(|task| TaskTag::of(&task.kind, task.done)),
+            owner: task.map_or_else(String::new, |task| task.owner.clone()),
             rows,
             hidden_rows,
         })

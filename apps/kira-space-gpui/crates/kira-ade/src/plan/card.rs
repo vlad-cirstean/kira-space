@@ -2,14 +2,12 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
+    AnyElement, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
-use kira_ade_state::board::needs::{WaitKind, WaitTone};
 use kira_core::text::t;
-use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{BadgeVariant, badge};
+use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
@@ -21,7 +19,6 @@ use super::fold::FoldToggle;
 use super::model::{Card, more_label};
 use super::row;
 use super::said;
-use crate::text::keyed;
 
 impl PlanView {
     pub(super) fn card(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -113,6 +110,7 @@ impl PlanView {
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(card.meta.clone())),
             ))
+            .children(card.tag.map(|tag| tag.draw(card, cx)))
             .children(self.op_chip(&card.task_id, cx))
             .child(self.estimate_chip(card, cx));
         let key_task = task_id.clone();
@@ -172,39 +170,6 @@ impl PlanView {
         mark("ade-card-head", head)
     }
 
-    /// The step, the wait chips, and the untracked badge of a parked task.
-    pub(super) fn status_cell(&self, card: &Card, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
-            let testid = if i == 0 {
-                "ade-task-status"
-            } else {
-                "ade-task-status-extra"
-            };
-            chip(testid, *kind, cx)
-        });
-        let cell = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_1()
-            .when(!card.step.is_empty(), |cell| {
-                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
-            })
-            .children(chips)
-            .when(card.chips.is_empty() && card.parked, |cell| {
-                cell.child(
-                    badge("ade-task-status")
-                        .attr("kind", "parked")
-                        .attr("tone", "")
-                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                )
-            })
-            .when(card.more_chips > 0, |cell| {
-                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
-            });
-        mark("ade-status-cell", cell)
-    }
-
     /// The title, or the field that renames it; a double-click opens the field.
     pub(super) fn card_title(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         if let Some((task_id, Some(field))) = &self.renaming
@@ -236,19 +201,6 @@ impl PlanView {
 pub(super) const HEAD_GROUP: &str = "ade-card-head";
 /// Where the menu opens from the keyboard.
 pub(super) const HEAD_MENU_X: f32 = 48.;
-
-fn chip(testid: &'static str, kind: WaitKind, cx: &App) -> impl IntoElement + use<> {
-    let (variant, tone) = match kind.tone() {
-        WaitTone::Error => (BadgeVariant::Error, "error"),
-        WaitTone::Warn => (BadgeVariant::Warn, "warn"),
-        WaitTone::Info => (BadgeVariant::Info, "info"),
-    };
-    badge(testid)
-        .variant(variant)
-        .attr("kind", kind.name())
-        .attr("tone", tone)
-        .label(keyed(kind.label_key(), cx))
-}
 
 type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
 

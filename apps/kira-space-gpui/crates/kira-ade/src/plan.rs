@@ -21,6 +21,7 @@ mod row;
 mod rowact;
 mod said;
 mod shell;
+mod status;
 mod tip;
 
 use add::{AddForm, CardAdd};
@@ -129,6 +130,8 @@ pub(crate) struct PlanView {
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
     estimate: AsyncAction,
+    /// The session a question chip is opening.
+    opening: AsyncAction,
     /// Asked by the card menu; the next draw opens it.
     pending_estimate: Option<String>,
     /// Where the card menu last opened.
@@ -247,6 +250,7 @@ impl PlanView {
             renaming: None,
             estimating: None,
             estimate: AsyncAction::default(),
+            opening: AsyncAction::default(),
             pending_estimate: None,
             menu_at: Point::default(),
             refresh: AsyncAction::default(),

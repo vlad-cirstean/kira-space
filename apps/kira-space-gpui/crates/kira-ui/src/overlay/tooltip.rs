@@ -248,7 +248,7 @@ pub(crate) fn focus_tipped(
 }
 
 /// `tooltip` for a card with a shortcut chip or details already set.
-pub(crate) fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     move |window, cx| {
         let card = card.clone();
         gpui_component::tooltip::Tooltip::element(move |_, _| card.clone().unframed())

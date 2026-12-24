@@ -262,7 +262,7 @@ impl BranchLine {
     }
 }
 
-fn tone_colour(tone: Tone) -> Colour {
+pub(super) fn tone_colour(tone: Tone) -> Colour {
     match tone {
         Tone::Red => colours::ERROR,
         Tone::Amber => colours::WARN,

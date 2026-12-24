@@ -41,4 +41,4 @@ pub use palette::{Palette, PaletteItem, PaletteQuery, palette};
 pub use popover::{PointPopover, point_popover};
 pub use prompt::{TextPrompt, text_prompt};
 pub use toast::{Toast, ToastData, ToastKind, ToastQueue, toast};
-pub use tooltip::{TooltipCard, tooltip, tooltip_card};
+pub use tooltip::{TooltipCard, tooltip, tooltip_card, tooltip_of};
