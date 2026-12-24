@@ -6,7 +6,6 @@ mod names;
 mod redis;
 mod run;
 mod schema_dialog;
-mod shell;
 mod view;
 
 pub use language::{ConsoleLanguage, MongoNames, ddl_from_columns, format_console};

@@ -1,6 +1,8 @@
 //! Mongo shell literals: validate and reindent. Literals keep their source text, so nothing is
 //! re-serialised; a constructor call is one opaque literal.
 
+use super::Mode;
+
 /// Deeper than any real argument.
 const MAX_DEPTH: usize = 200;
 
@@ -25,8 +27,7 @@ impl<'a> Scan<'a> {
     }
 
     fn skip_space(&mut self) {
-        let rest = &self.text[self.at..];
-        self.at += rest.len() - rest.trim_start().len();
+        self.run(|b| b" \t\n\r".contains(&b));
     }
 
     fn eat(&mut self, byte: u8) -> bool {
@@ -154,7 +155,7 @@ impl<'a> Scan<'a> {
 }
 
 /// Past the closing quote of the string starting at `start`; `\` escapes.
-pub(super) fn string_end(text: &str, start: usize) -> Option<usize> {
+pub fn string_end(text: &str, start: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let quote = *bytes.get(start)?;
     let mut i = start + 1;
@@ -183,18 +184,16 @@ fn parse(text: &str) -> Result<Value<'_>, Failed> {
     }
 }
 
-/// The offset shown to a person, in UTF-16 units as the web counts.
-pub(super) fn shown_offset(text: &str, byte: usize) -> i64 {
-    let head = text.get(..byte).unwrap_or(text);
-    head.encode_utf16().count() as i64
-}
-
-pub(super) fn check(text: &str) -> Result<(), Failed> {
+pub fn check(text: &str) -> Result<(), Failed> {
     parse(text).map(drop)
 }
 
-fn render(value: &Value<'_>, depth: usize, out: &mut String) {
-    let pad = |out: &mut String, depth: usize| {
+fn render(value: &Value<'_>, mode: Mode, depth: usize, out: &mut String) {
+    let line = |out: &mut String, depth: usize| {
+        if mode == Mode::Compact {
+            return;
+        }
+        out.push('\n');
         for _ in 0..depth {
             out.push_str("  ");
         }
@@ -206,8 +205,10 @@ fn render(value: &Value<'_>, depth: usize, out: &mut String) {
     };
     out.push(open);
     for i in 0..len {
-        out.push_str(if i == 0 { "\n" } else { ",\n" });
-        pad(out, depth + 1);
+        if i > 0 {
+            out.push(',');
+        }
+        line(out, depth + 1);
         match value {
             Value::Object(members) => {
                 let (key, member) = &members[i];
@@ -217,24 +218,26 @@ fn render(value: &Value<'_>, depth: usize, out: &mut String) {
                     .and_then(|k| k.strip_suffix(['"', '\'']))
                     .unwrap_or(key);
                 out.push_str(&serde_json::Value::from(bare).to_string());
-                out.push_str(": ");
-                render(member, depth + 1, out);
+                out.push_str(match mode {
+                    Mode::Indented => ": ",
+                    Mode::Compact => ":",
+                });
+                render(member, mode, depth + 1, out);
             }
-            Value::Array(items) => render(&items[i], depth + 1, out),
+            Value::Array(items) => render(&items[i], mode, depth + 1, out),
             Value::Literal(_) => {}
         }
     }
     if len > 0 {
-        out.push('\n');
-        pad(out, depth);
+        line(out, depth);
     }
     out.push(close);
 }
 
-/// `text` reindented by two spaces.
-pub(super) fn beautify(text: &str) -> Result<String, Failed> {
+/// The byte offset where the text stops reading, when it does.
+pub(super) fn reindent(text: &str, mode: Mode) -> Result<String, Failed> {
     let value = parse(text)?;
     let mut out = String::new();
-    render(&value, 0, &mut out);
+    render(&value, mode, 0, &mut out);
     Ok(out)
 }

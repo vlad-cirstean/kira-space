@@ -4,7 +4,7 @@ use kira_editor::{Completion, CompletionKind, Completions};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::sql::Problem;
 
-use super::shell;
+use kira_studio::beautify::shell;
 
 /// The command and its arity, which is what nobody remembers.
 const COMMANDS: &[(&str, &str)] = &[

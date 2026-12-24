@@ -2,9 +2,8 @@
 
 use kira_editor::{Completion, CompletionKind, Completions};
 use kira_i18n::messages::catalog::{shared, studio};
+use kira_studio::beautify::{self, Mode, shell};
 use kira_studio::sql::{LexOptions, Problem, Reason, Statement, split_statements};
-
-use super::shell;
 
 const METHODS: &[&str] = &[
     "find",
@@ -270,7 +269,7 @@ fn statement_problems(text: &str) -> Vec<Problem> {
     let close = closing_paren(text, call.open);
     for (at, argument) in arguments(text, call.open + 1, close) {
         if let Err(failed) = shell::check(argument) {
-            let offset = shell::shown_offset(argument, failed);
+            let offset = beautify::shown_offset(argument, failed);
             return vec![
                 Problem::error(
                     at..at + argument.len(),
@@ -324,15 +323,7 @@ pub(super) fn format_statement(statement: &str) -> Result<String, Reason> {
     }
     let args = arguments(statement, call.open + 1, close)
         .into_iter()
-        .map(|(_, raw)| {
-            shell::beautify(raw).map_err(|failed| Reason {
-                message: studio::BEAUTIFY_INVALID_DOCUMENT_ERROR,
-                params: vec![(
-                    "offset",
-                    shell::shown_offset(raw, failed).to_string().as_str().into(),
-                )],
-            })
-        })
+        .map(|(_, raw)| beautify::shell(raw, Mode::Indented))
         .collect::<Result<Vec<_>, _>>()?;
     let head = format!("db.{}.{}", call.collection, call.method);
     Ok(match args.as_slice() {
