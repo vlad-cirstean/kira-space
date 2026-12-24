@@ -1,27 +1,21 @@
-use std::sync::Arc;
-
 use gpui::{AppContext as _, TestAppContext};
-use kira_backend::Backend;
 use kira_backend::fake::Fake;
 use kira_backend::message::WireError;
-use kira_query::client;
-use kira_wire::{Empty, bridge};
+use kira_wire::bridge;
 
 use super::*;
+use crate::testing;
 
 #[gpui::test]
 async fn files_follow_the_selection(cx: &mut TestAppContext) {
     let fake = Fake::new();
-    let backend: Arc<dyn Backend> = fake.clone();
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
     fake.on(bridge::GIT_SERVICE_WORKING_DETAIL, |_| {
         Ok(gitrpc::WorkingDetailResult {
             files: vec![FileChange::default()],
         })
     });
     let working = cx.update(|cx| {
-        client::install(backend, cx);
-        let window = GitWindow::of("w1", cx);
+        let window = testing::window(&fake, cx);
         cx.new(|cx| {
             let mut working = Working::new(window, cx);
             working.set_repo_id(Some("/r".into()));
