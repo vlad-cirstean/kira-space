@@ -128,7 +128,7 @@ fn twisty(
 pub fn matched_text(name: &str, query: &str) -> Text {
     let lower = name.to_lowercase();
     let style = HighlightStyle {
-        background_color: Some(colours::SELECT.hsla()),
+        background_color: Some(crate::search_match()),
         ..HighlightStyle::default()
     };
     // Lower-casing may change byte lengths; then nothing is marked rather than the wrong bytes.

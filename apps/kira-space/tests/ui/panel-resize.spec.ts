@@ -108,7 +108,7 @@ test.describe('ade panel handle', () => {
       const handle = page.locator('[data-testid="ade-panel-resize-handle"]');
       await expect(handle).toBeVisible();
       await release(page, await center(handle), 'x');
-      await expect(handle).not.toHaveAttribute('data-state', 'drag');
+      await expectIdle(page, handle);
       const before = await handle.getAttribute('aria-valuenow');
       const at = await center(handle);
       await page.mouse.move(at.x - 100, at.y, { steps: 4 });

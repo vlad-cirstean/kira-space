@@ -165,7 +165,7 @@ test('contract: git and file panes of a host task are read-only; a blocked op sh
     `${named} is offline. Read-only.`,
   );
   const op = page.locator(t('host-op'));
-  await expect(op).toHaveAttribute('data-state', 'blocked');
+  await expect(op).toHaveAttribute('data-run-state', 'blocked');
   await expect(op).toContainText('push');
   await expect(page.locator(t('host-op-queued'))).toHaveText('Queued while offline');
   await expect(page.locator(t('host-op-reason'))).toContainText('non-fast-forward');

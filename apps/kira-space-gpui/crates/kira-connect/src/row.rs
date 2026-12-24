@@ -266,14 +266,17 @@ pub(crate) fn render(
     }
     let query = if row.matched { query } else { "" };
     // The name keeps its width: what follows it gives way first.
-    el = el.child(mark(
-        "tree-label",
-        div()
-            .flex_none()
-            .max_w_full()
-            .truncate()
-            .child(matched_text(&name, query)),
-    ));
+    el = el.child(
+        mark(
+            "tree-label",
+            div()
+                .flex_none()
+                .max_w_full()
+                .truncate()
+                .child(matched_text(&name, query).mark_highlights("text-mark")),
+        )
+        .data("slot", "highlighted-text"),
+    );
     if connection && under.unreadable {
         el = el.child(problem(cx));
     }
