@@ -34,7 +34,8 @@ impl Render for ConfirmHost {
             state.title().to_owned(),
             state.message().to_owned(),
             state.confirm_label().to_owned(),
-            t(cx, common::ACTION_CANCEL_LABEL, &[]),
+            // No Cancel button, as the web: the X and Escape cancel.
+            "",
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
         .tone(match state.tone() {
