@@ -99,38 +99,40 @@ fn run(
             may
         }
     });
-    gpui_platform::application()
+    let application = gpui_platform::application()
         .with_assets(gpui_kit_assets::AllAssets)
-        .with_quit_mode(QuitMode::Explicit)
-        .run(move |cx: &mut App| {
-            setup(cx);
-            // Held for the app's life: after sleep the clock goes back to wall time.
-            Clock::watch_drift(cx).detach();
-            let storage = FileStorage::open(settings, cx);
-            cx.set_global(Persisted(Rc::new(storage)));
-            // Fonts and theme: kira-ui's, from the first widgets on.
-            kira_app::start(backend.clone(), cx);
+        .with_quit_mode(QuitMode::Explicit);
+    kira_app::os_events::hook_launch(&application, backend.clone());
+    application.run(move |cx: &mut App| {
+        setup(cx);
+        // Held for the app's life: after sleep the clock goes back to wall time.
+        Clock::watch_drift(cx).detach();
+        let storage = FileStorage::open(settings, cx);
+        cx.set_global(Persisted(Rc::new(storage)));
+        // Fonts and theme: kira-ui's, from the first widgets on.
+        kira_app::start(backend.clone(), cx);
+        kira_app::os_events::watch(backend.clone(), cx);
 
-            // Host calls reach the UI thread here, and `app.exit` ends the loop.
-            cx.spawn(async move |cx| {
-                while let Ok(job) = ui_jobs.recv().await {
-                    cx.update(|cx| job(cx));
-                }
-            })
-            .detach();
-            watch_backend(lifecycle.clone(), cx);
-            // The save is written before the process ends: the backend's flush handshake of each
-            // window has finished by the time `app.exit` arrives.
-            // On macOS nothing after `run` happens, so the backend ends here.
-            cx.on_app_quit(move |cx| {
-                Persisted::flush(cx);
-                // Blocks before it returns: GPUI's time cap covers the future only.
-                backend.shutdown();
-                exit_inside_loop(lifecycle.code.load(Ordering::SeqCst));
-                async {}
-            })
-            .detach();
-        });
+        // Host calls reach the UI thread here, and `app.exit` ends the loop.
+        cx.spawn(async move |cx| {
+            while let Ok(job) = ui_jobs.recv().await {
+                cx.update(|cx| job(cx));
+            }
+        })
+        .detach();
+        watch_backend(lifecycle.clone(), cx);
+        // The save is written before the process ends: the backend's flush handshake of each
+        // window has finished by the time `app.exit` arrives.
+        // On macOS nothing after `run` happens, so the backend ends here.
+        cx.on_app_quit(move |cx| {
+            Persisted::flush(cx);
+            // Blocks before it returns: GPUI's time cap covers the future only.
+            backend.shutdown();
+            exit_inside_loop(lifecycle.code.load(Ordering::SeqCst));
+            async {}
+        })
+        .detach();
+    });
 }
 
 /// The relay gave up: the app says why, stays until the user leaves and ends with a failure code.

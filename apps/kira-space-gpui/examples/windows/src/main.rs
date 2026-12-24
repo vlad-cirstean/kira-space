@@ -2,7 +2,6 @@
 //! state shared between windows and a global shortcut that opens the popup.
 //! Usage: windows [--send-chord]
 
-mod shortcut;
 #[cfg(target_os = "linux")]
 mod xtest;
 
@@ -21,11 +20,16 @@ use harness::{
     Tokens,
     hook::{self, Node},
 };
+use kira_app::shortcut;
 
 actions!(
     windows_spike,
     [Increment, ShowDialog, OpenSecond, OpenPopup, ClosePopup]
 );
+
+/// The app's default capture chord (`model.DefaultCaptureHotkey`), and another to replace it with.
+const CHORD: &str = "CmdOrCtrl+Shift+K";
+const OTHER_CHORD: &str = "CmdOrCtrl+Shift+J";
 
 const POPUP_CONTEXT: &str = "Popup";
 
@@ -49,6 +53,30 @@ fn increment(cx: &mut App) {
         s.count += 1;
         cx.notify();
     });
+}
+
+fn show_shortcut(status: String, cx: &mut App) {
+    println!("{status}");
+    state(cx).update(cx, |s, cx| {
+        s.shortcut = status.into();
+        cx.notify();
+    });
+}
+
+fn register_chord(chord: &str, cx: &mut App) {
+    let status = match shortcut::register(chord, cx) {
+        Ok(()) => format!("shortcut {chord} registered"),
+        Err(e) => format!("shortcut {chord} failed: {e:#}"),
+    };
+    show_shortcut(status, cx);
+}
+
+fn unregister_chord(chord: &str, cx: &mut App) {
+    let status = match shortcut::unregister(chord, cx) {
+        Ok(()) => format!("shortcut {chord} released"),
+        Err(e) => format!("shortcut {chord} failed: {e:#}"),
+    };
+    show_shortcut(status, cx);
 }
 
 fn label(cx: &App, id: &'static str, text: String) -> impl IntoElement + use<> {
@@ -208,6 +236,20 @@ impl Render for Main {
                         window.dispatch_action(ShowDialog.boxed_clone(), cx)
                     })),
             )
+            .child(
+                div()
+                    .flex()
+                    .gap_2()
+                    .child(button("btn-chord", "Register", |_, cx| {
+                        register_chord(CHORD, cx)
+                    }))
+                    .child(button("btn-chord-other", "Replace", |_, cx| {
+                        register_chord(OTHER_CHORD, cx)
+                    }))
+                    .child(button("btn-chord-release", "Release", |_, cx| {
+                        unregister_chord(CHORD, cx)
+                    })),
+            )
             .child(area)
     }
 }
@@ -291,22 +333,21 @@ fn build_main(window: &mut Window, cx: &mut App) -> Entity<Main> {
     cx.bind_keys([KeyBinding::new("escape", ClosePopup, Some(POPUP_CONTEXT))]);
     set_menus(cx);
 
-    let status: SharedString = match shortcut::register(cx, |cx| {
-        state(cx).update(cx, |s, cx| {
-            s.fired += 1;
-            cx.notify();
-        });
-        open_popup(cx);
-    }) {
-        Ok(()) => format!("shortcut {} registered", shortcut::CHORD).into(),
-        Err(e) => format!("shortcut {} failed: {e:#}", shortcut::CHORD).into(),
-    };
-    println!("{status}");
+    shortcut::install(
+        |_, cx| {
+            state(cx).update(cx, |s, cx| {
+                s.fired += 1;
+                cx.notify();
+            });
+            open_popup(cx);
+        },
+        cx,
+    );
+    register_chord(CHORD, cx);
     // A test types the chord from another process, which needs the display's name.
     if let Ok(display) = std::env::var("DISPLAY") {
         println!("display: {display}");
     }
-    shared.update(cx, |s, _| s.shortcut = status);
 
     let focus = cx.focus_handle();
     focus.focus(window, cx);

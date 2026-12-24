@@ -3995,6 +3995,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "async-channel",
+ "global-hotkey",
  "gpui",
  "gpui-component",
  "gpui-kit-assets",
@@ -4020,6 +4021,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "raw-window-handle",
  "serde_json",
+ "url",
 ]
 
 [[package]]
@@ -9173,11 +9175,10 @@ name = "windows"
 version = "0.0.0"
 dependencies = [
  "anyhow",
- "async-channel",
- "global-hotkey",
  "gpui",
  "gpui-component",
  "harness",
+ "kira-app",
  "x11rb",
 ]
 

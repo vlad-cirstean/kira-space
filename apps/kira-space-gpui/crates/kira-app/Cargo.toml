@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 async-channel.workspace = true
+global-hotkey.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true
 gpui-kit-assets.workspace = true
@@ -27,6 +28,7 @@ kira-review.workspace = true
 kira-ui.workspace = true
 kira-shell.workspace = true
 kira-wire.workspace = true
+url.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true

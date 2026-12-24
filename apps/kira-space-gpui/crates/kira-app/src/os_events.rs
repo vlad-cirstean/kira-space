@@ -1,0 +1,111 @@
+//! What the system tells the app, passed on to the backend, and what the app tells the system back.
+//! The only place that sets these hooks; the UI specs' host sets none.
+
+use std::sync::Arc;
+
+use gpui::{App, Application, SystemNotification};
+use kira_backend::Backend;
+use kira_core::view::PRODUCT;
+use kira_wire::hostcall::{Notification, OsEvent, OsEventKind, WindowEvent, WindowState};
+
+use crate::{platform, shortcut, window};
+
+/// The bundle's `CFBundleIdentifier`.
+const IDENTIFIER: &str = "com.kirathecat.kira-space";
+
+/// The hooks GPUI takes before `run`: the system sends both while the app launches.
+pub fn hook_launch(application: &Application, backend: Arc<dyn Backend>) {
+    let opened = backend.clone();
+    application.on_open_urls(move |urls| {
+        let paths = file_paths(&urls);
+        if !paths.is_empty() {
+            opened.report_os(OsEvent {
+                event: OsEventKind::FILES_OPENED,
+                paths,
+                ..OsEvent::default()
+            });
+        }
+    });
+    application.on_reopen(move |cx| {
+        if !window::reopen(cx) {
+            backend.report_os(OsEvent {
+                event: OsEventKind::REOPEN,
+                ..OsEvent::default()
+            });
+        }
+    });
+}
+
+/// The rest, from the running app: wake, notification clicks and the global shortcut.
+pub fn watch(backend: Arc<dyn Backend>, cx: &mut App) {
+    cx.set_app_identity(IDENTIFIER, PRODUCT);
+    let woke = backend.clone();
+    cx.on_system_wake(move |_| {
+        woke.report_os(OsEvent {
+            event: OsEventKind::WAKE,
+            ..OsEvent::default()
+        });
+    })
+    .detach();
+    let clicked = backend.clone();
+    cx.on_system_notification_response(move |response, _| {
+        clicked.report_os(OsEvent {
+            event: OsEventKind::NOTIFICATION_CLICK,
+            id: response.tag.to_string(),
+            ..OsEvent::default()
+        });
+    });
+    shortcut::install(
+        move |accelerator, _| {
+            backend.report_window(WindowState {
+                event: WindowEvent::SHORTCUT,
+                accelerator: accelerator.to_owned(),
+                ..WindowState::default()
+            });
+        },
+        cx,
+    );
+}
+
+/// Posts a note whose click comes back with its id. False where the system would drop it unseen.
+/// GPUI has no field for the thread, so notes are not grouped.
+pub fn show_notification(note: Notification, cx: &mut App) -> bool {
+    if !platform::notifies() {
+        return false;
+    }
+    cx.show_system_notification(SystemNotification {
+        tag: note.id.into(),
+        title: note.title.into(),
+        body: note.body.into(),
+        actions: Vec::new(),
+    });
+    true
+}
+
+/// The paths of the `file://` URLs; other URLs name nothing to open.
+fn file_paths(urls: &[String]) -> Vec<String> {
+    urls.iter()
+        .filter_map(|url| url::Url::parse(url).ok())
+        .filter(|url| url.scheme() == "file")
+        .filter_map(|url| url.to_file_path().ok())
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_file_urls_become_paths() {
+        let urls = [
+            "file:///work/a%20b/c%23.go",
+            "https://example.com/x",
+            "file://elsewhere/share",
+            "not a url",
+            "file:///tmp/%C3%A9",
+        ]
+        .map(String::from);
+        assert_eq!(file_paths(&urls), ["/work/a b/c#.go", "/tmp/é"]);
+    }
+}

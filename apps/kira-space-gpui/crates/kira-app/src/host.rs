@@ -15,7 +15,7 @@ use kira_wire::hostcall::{
     WindowKeyArgs, WindowOpenArgs, WindowResult, WindowTitleArgs,
 };
 
-use kira_app::window;
+use kira_app::{os_events, shortcut, window};
 
 use crate::lifecycle::Lifecycle;
 
@@ -118,6 +118,13 @@ fn bad_request(message: &str) -> WireError {
     error_of(codes::BAD_REQUEST, &message)
 }
 
+fn chord_answer(done: anyhow::Result<()>) -> HostResult<Empty> {
+    match done {
+        Ok(()) => Ok(Empty::default()),
+        Err(error) => Err(error_of(codes::INTERNAL, &error)),
+    }
+}
+
 fn path_text(path: &std::path::Path) -> String {
     path.to_string_lossy().into_owned()
 }
@@ -137,19 +144,6 @@ fn image_format(path: &std::path::Path) -> Option<ImageFormat> {
         "tif" | "tiff" => ImageFormat::Tiff,
         _ => return None,
     })
-}
-
-macro_rules! unavailable {
-    ($($name:ident($args:ident) -> $result:ident;)*) => {
-        $(
-            fn $name(&self, _: $args) -> HostResult<$result> {
-                Err(error_of(
-                    codes::UNAVAILABLE,
-                    &concat!(stringify!($name), " is not available in this build"),
-                ))
-            }
-        )*
-    };
 }
 
 impl HostCalls for Host {
@@ -273,11 +267,36 @@ impl HostCalls for Host {
         })
     }
 
-    unavailable! {
-        shortcut_register(ShortcutArgs) -> Empty;
-        shortcut_unregister(ShortcutArgs) -> Empty;
-        notify_show(Notification) -> Empty;
-        notify_clear(NotifyClearArgs) -> Empty;
+    fn shortcut_register(&self, args: ShortcutArgs) -> HostResult<Empty> {
+        self.ask(move |cx, reply| {
+            reply.send(chord_answer(shortcut::register(&args.accelerator, cx)));
+        })
+    }
+
+    fn shortcut_unregister(&self, args: ShortcutArgs) -> HostResult<Empty> {
+        self.ask(move |cx, reply| {
+            reply.send(chord_answer(shortcut::unregister(&args.accelerator, cx)));
+        })
+    }
+
+    fn notify_show(&self, note: Notification) -> HostResult<Empty> {
+        self.ask(move |cx, reply| {
+            reply.send(if os_events::show_notification(note, cx) {
+                Ok(Empty::default())
+            } else {
+                Err(error_of(
+                    codes::UNAVAILABLE,
+                    &"notifications need the app bundle",
+                ))
+            });
+        })
+    }
+
+    fn notify_clear(&self, args: NotifyClearArgs) -> HostResult<Empty> {
+        self.ask(move |cx, reply| {
+            cx.dismiss_system_notification(&args.id).detach();
+            reply.send(Ok(Empty::default()));
+        })
     }
 
     fn app_exit(&self, _: Empty) -> HostResult<Empty> {
