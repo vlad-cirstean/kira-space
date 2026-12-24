@@ -9,7 +9,7 @@ use gpui::{
     Subscription, Window,
 };
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, workbench};
+use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_ui::panel::{TabItem, TabTint, TornOff, tab_strip};
 use kira_wire::bridge::TabDrop;
 use kira_wire::model::TabRecord;
@@ -58,6 +58,10 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
                 TabIcon::Named(name) => item.icon(name),
                 TabIcon::File(path) => item.file_icon(path),
             };
+            if kind.incognito(&tab.id, cx) {
+                let tooltip = t(cx, studio::TAB_INCOGNITO_TOOLTIP, &[]);
+                return item.badge("eye-closed", tooltip);
+            }
             match kind.badge(tab, cx) {
                 Some(badge) => item.badge(badge.icon, badge.tooltip),
                 None => item,
@@ -265,6 +269,9 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
             },
         ),
     ];
+    if let Some(MenuItem::Item { entry, .. }) = items.last_mut() {
+        entry.icon = Some("files".into());
+    }
     if let Some(MenuItem::Item { shortcut, .. }) = items.first_mut() {
         *shortcut = Some(ShortcutId::TabClose);
     }
