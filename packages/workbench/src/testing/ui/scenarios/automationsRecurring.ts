@@ -9,6 +9,7 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'promptsMainWindow'
   | 'scriptRunsChanged'
   | 'scriptRunsConfirmAccept'
@@ -133,6 +134,7 @@ export function registerRecurringScenarios(
 
   const BASE: ControlSnapshot[] = [
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.scriptRunsNextFires, response: FIRES },
@@ -283,6 +285,7 @@ export function registerRecurringScenarios(
     );
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
         { channel: IPC.scriptRunsResolveDir, response: preview.dir },
         { channel: IPC.scriptRunsNextFires, response: FIRES },
@@ -342,6 +345,7 @@ export function registerRecurringScenarios(
     );
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
         { channel: IPC.scriptRunsResolveDir, response: preview.dir },
         { channel: IPC.scriptRunsNextFires, response: FIRES },

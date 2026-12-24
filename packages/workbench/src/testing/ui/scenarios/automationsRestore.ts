@@ -10,6 +10,7 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'terminalClaim'
   | 'scriptRunsList'
   | 'scriptRunsReadLog'
   | 'scriptRunsRestore'
@@ -65,6 +66,10 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
   const base = (...offers: unknown[]): ControlSnapshot[] => [
     ...options.extraBase,
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
     { channel: IPC.scriptRunsList, response: [] },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
     {

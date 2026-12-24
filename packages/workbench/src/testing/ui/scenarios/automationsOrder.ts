@@ -5,7 +5,10 @@ import type { ScenarioEnv } from './env';
 import { customScript, scriptCollection } from './scriptFixtures';
 
 type Env = ScenarioEnv<
-  'customScriptsList' | 'customScriptsReorder' | 'customScriptsReorderCollections'
+  | 'customScriptsList'
+  | 'scriptRunsRestoreState'
+  | 'customScriptsReorder'
+  | 'customScriptsReorderCollections'
 >;
 
 export interface Options {
@@ -47,7 +50,11 @@ export function registerOrderScenarios(env: Env, options: Options): void {
     channel: IPC.customScriptsList,
     response: SNAPSHOT,
   };
-  const BASE = [...options.extraBase, LIST];
+  const BASE = [
+    ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+    LIST,
+  ];
   async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();

@@ -59,6 +59,120 @@
       "old": "5c1b50498d162ebfa57ee60627e797d6788d9add",
       "new": "6d8a383caccbd77ba50058c676c8b2de5a75fd19",
       "reason": "Docker mode reads its engine status on both clients; only the web run tolerates an unmocked read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-environment.spec.ts",
+      "old": "6c77074768a3323ace5e75de0f1ac5fff3d2b4ec",
+      "new": "47506b449738256ff1b49a8af077737ce7203ffa",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-file.spec.ts",
+      "old": "0a33c45a84216e41f2c872ef73a469b2c1e51fd0",
+      "new": "3fde07c5725d09c4bfbe803f80c7cb3eeae786d3",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "51d27a8192bdfbca10cf069acedba0c803ec35c7",
+      "new": "1ccb36a2fde41a9a375b64710b7024933da9e58a",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-module.spec.ts",
+      "old": "f93585c0366ccde76db73889702bf544a8cff290",
+      "new": "ce3f6cbc835f57521b3555e45048c3b6ada6ef70",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-runs-layout.spec.ts",
+      "old": "809f108018cd3bb8872675a1ea7a685c5b5ff5b6",
+      "new": "7e6742773f2f476eb411bf369595615ae29cd06c",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-scripts.spec.ts",
+      "old": "54b210489121f2ec4011dc912adf1a0a8bd7cbd0",
+      "new": "1cad94dec82c0b9583aaf81f2f1130625c436b6c",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "84eb10a4f9d37a83dd45353d819defaed2d8f7e8",
+      "new": "7545d0e42c98c669dc577ee9f0e0f183f6f4483c",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsFile.ts",
+      "old": "ccd4680b9c6685ca45d3a46aeed725cdf3481631",
+      "new": "83f8ee0d324c6c1da4bf4b7871dcfa4d2e281464",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsForm.ts",
+      "old": "3213c0b62ea496e0f046e521ef3cce973f8422c0",
+      "new": "4e3edb86bb378390a20bd8618b3fbf90b7579af2",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsLifecycle.ts",
+      "old": "c16aa236ba64bbb959b67eca9fd2bd25b9b50ff2",
+      "new": "ee5b9eb0ca002443b9e54c25a0b57c11b97a6fe0",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOps.ts",
+      "old": "49577d0a3438b715a7dc253dba9f743228484498",
+      "new": "1adc7708eadeaf2065c479a26242508a515919e6",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOrder.ts",
+      "old": "911c705d7128100d8f1b8576b6d4dd85fabfa006",
+      "new": "0d436c9eb4fadf7add5f1a95543ce3ca6d01d135",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "ecec11d82288022e65c8f27bd1979d66d1b8402d",
+      "new": "e33c1d90e5a87dcca402cc60a599c65757b44b7b",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "3dc30d6f77586c7616fdf10159b1fc7cc48f6743",
+      "new": "635b78e4981713f77068a0780f3e90c1b163420a",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsResume.ts",
+      "old": "1d2392bb2b729cf3b17501a899199a3623771319",
+      "new": "9d465ac0481fb64cf54627967ef4a03d6594d5ad",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "f885114d9e6983801e0471438bb9a99d46eefdd7",
+      "new": "ba37eb188b1c0586a4ca745f7e093bbad32063bb",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSecrets.ts",
+      "old": "7078b4319d430ff30d2c0c39e78073937aa41f1e",
+      "new": "1271f1015687ac3973ffe047f255e3150dba48cb",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "2bbde14749fdd70a442154b5a9c57020484c8c51",
+      "new": "ad6101783920a1fd497a7c3c7887840ede77ec56",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsTabs.ts",
+      "old": "19258f3729274f0451addd020aa569843aaad7ad",
+      "new": "646e039cf23750639f223097f1905cbd910e3d87",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
     }
   ]
 }

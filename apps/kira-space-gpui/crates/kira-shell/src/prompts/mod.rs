@@ -2,7 +2,6 @@
 //! shows the oldest (or the revealed one), holds it back while the user types, and lets
 //! Shift+Escape hide it here.
 
-mod chord;
 mod git_credential;
 mod pairing;
 mod typing;
@@ -30,8 +29,8 @@ use kira_wire::bridge::PROMPTS_SERVICE_LIST;
 use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
 
-pub(crate) use chord::chorded;
-pub(crate) use typing::{Typing, in_text_surface, toast};
+pub(crate) use kira_core::view::chord::chorded;
+pub(crate) use typing::{Typing, toast};
 
 use crate::approvals::Approvals;
 
@@ -203,6 +202,7 @@ impl PromptHost {
                 prompt: head,
                 top,
                 hide: Rc::new(hide),
+                more: self.more.clone(),
             };
             view(routed, window, cx)
         } else if head.kind == Kind::GIT_CREDENTIAL {

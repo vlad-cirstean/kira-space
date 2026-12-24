@@ -8,7 +8,9 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsFile'
+  | 'customScriptsForm'
   | 'customScriptsSetSecrets'
   | 'scriptRunsNextFires'
   | 'scriptRunsPreview'
@@ -86,6 +88,7 @@ export function registerSecretScenarios(env: Env): void {
   const base = (saved: string[], storage = ON): ControlSnapshot[] => [
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000] },
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     {
       channel: IPC.customScriptsList,
       response: { collections: [], scripts: [script(saved)], secretStorage: storage },
@@ -103,6 +106,7 @@ export function registerSecretScenarios(env: Env): void {
         editable: true,
       },
     },
+    { channel: IPC.customScriptsForm, response: { text: 'name: x\n', value: null, problem: null } },
   ];
   const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
 

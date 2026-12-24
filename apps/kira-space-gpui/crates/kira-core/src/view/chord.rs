@@ -6,7 +6,15 @@ use gpui::{
     ModifiersChangedEvent, Window,
 };
 
-use super::in_text_surface;
+/// Key contexts whose focus counts as typing.
+const TEXT_SURFACES: [&str; 2] = ["Input", "Terminal"];
+
+pub fn in_text_surface(window: &Window) -> bool {
+    window
+        .context_stack()
+        .iter()
+        .any(|context| TEXT_SURFACES.iter().any(|name| context.contains(name)))
+}
 
 /// A chord answered and its key not seen released. One keyboard, so one for the app: the next
 /// prompt may be another view.
@@ -34,7 +42,7 @@ fn release(cx: &mut App) {
 }
 
 /// Answers the prompt drawn under `root` by its chords.
-pub(crate) fn chorded(root: Div, answer: impl Fn(bool, &mut Window, &mut App) + 'static) -> Div {
+pub fn chorded(root: Div, answer: impl Fn(bool, &mut Window, &mut App) + 'static) -> Div {
     root.on_key_down(move |event: &KeyDownEvent, window, cx| {
         let Some(approve) = answers(&event.keystroke, cx) else {
             return;

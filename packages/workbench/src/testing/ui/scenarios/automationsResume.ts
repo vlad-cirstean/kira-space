@@ -7,6 +7,8 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'terminalClaim'
+  | 'scriptRunsRestoreState'
   | 'scriptRunsChanged'
   | 'scriptRunsPreview'
   | 'scriptRunsReadLog'
@@ -35,6 +37,7 @@ export function registerResumeScenarios(env: Env): void {
   }
 
   const base = (runId: string) => [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
     {
       channel: IPC.scriptRunsPreview,
@@ -43,6 +46,10 @@ export function registerResumeScenarios(env: Env): void {
     { channel: IPC.scriptRunsStart, response: { runId, terminal: null } },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
   ];
 
   test('contract: an interrupted smart run resumes into a new run tab', async ({ relaunch }) => {

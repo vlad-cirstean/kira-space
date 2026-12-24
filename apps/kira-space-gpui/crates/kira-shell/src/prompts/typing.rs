@@ -12,15 +12,7 @@ use kira_ui::mark::mark;
 use kira_ui::overlay::surface::Surface as _;
 use kira_ui::tokens::lengths;
 
-/// Key contexts whose focus counts as typing.
-const TEXT_SURFACES: [&str; 2] = ["Input", "Terminal"];
-
-pub(crate) fn in_text_surface(window: &Window) -> bool {
-    window
-        .context_stack()
-        .iter()
-        .any(|context| TEXT_SURFACES.iter().any(|name| context.contains(name)))
-}
+use kira_core::view::chord::in_text_surface;
 
 /// One surface's gate. The owner re-renders when the quiet time ends.
 pub(crate) struct Typing {
