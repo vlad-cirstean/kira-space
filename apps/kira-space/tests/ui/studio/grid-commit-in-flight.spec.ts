@@ -122,9 +122,10 @@ test('a row duplicated while a commit is in flight is refused, not staged then d
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
 
   await gutterCell(page, 1).click();
-  await page.keyboard.press('ControlOrMeta+D');
+  await page.keyboard.press('ControlOrMeta+d');
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeDisabled();
-  await expect(insertRow(page)).toHaveCount(0);
+  await settle(page, 'nothing may happen: no new row may appear while the commit is out', 300);
+  await expect(insertRow(page)).toHaveCount(0, { timeout: 500 });
 });
 
 test('a page read started over the commit reload still ends the commit', async ({ relaunch }) => {
