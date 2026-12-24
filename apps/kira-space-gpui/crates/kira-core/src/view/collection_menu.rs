@@ -10,6 +10,7 @@ use crate::text::t;
 
 type Move = Rc<dyn Fn(Option<String>, &mut App)>;
 type CanMove = Rc<dyn Fn(Option<&str>) -> bool>;
+type New = Rc<dyn Fn(&mut App)>;
 
 pub struct MoveToCollection {
     /// Every collection, as id and name.
@@ -22,7 +23,7 @@ pub struct MoveToCollection {
     pub can_move: CanMove,
     pub on_move: Move,
     /// The "new collection" row, where the tree offers one.
-    pub on_new: Option<Rc<dyn Fn(&mut App)>>,
+    pub on_new: Option<New>,
 }
 
 pub fn move_to_collection(spec: MoveToCollection, cx: &App) -> MenuItem {

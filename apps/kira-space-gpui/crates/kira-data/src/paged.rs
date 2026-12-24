@@ -251,7 +251,12 @@ pub(crate) trait PageHost: Sized + 'static {
 pub(crate) trait TurnedPages: PageHost {
     fn page_index(&mut self) -> &mut i64;
     /// Takes the page `op_id` asked for; one of another kind comes back.
-    fn show_page(&mut self, op_id: &str, page: Page, cx: &mut Context<Self>) -> Result<(), Page>;
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>>;
     fn save_view(&mut self, cx: &mut Context<Self>);
 
     /// Sends `read`; `before` is the page index it leaves.

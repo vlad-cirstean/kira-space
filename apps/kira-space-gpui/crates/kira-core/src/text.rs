@@ -3,8 +3,10 @@
 use gpui::{App, Global, SharedString};
 use kira_i18n::format::Locale;
 use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::common;
 use kira_i18n::{Arg, Translator};
 use kira_ui::forms::ToggleItem;
+use kira_ui::picker::ComboboxLabels;
 
 struct Text(Translator);
 
@@ -57,4 +59,11 @@ pub fn set_message_defaults(defaults: Vec<(String, Arg)>, cx: &mut App) {
 /// The catalog text of `message` in the app's locale, parameters filled in.
 pub fn t(cx: &App, message: Message, params: &[(&str, Arg)]) -> String {
     cx.global::<Text>().0.t(message, params)
+}
+/// The texts every picker's own controls share.
+pub fn picker_labels(cx: &App) -> ComboboxLabels {
+    ComboboxLabels::new(
+        t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
+        t(cx, common::PICKER_CURRENT_LABEL, &[]),
+    )
 }

@@ -152,7 +152,7 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
     }
 
     /// [`Self::save`] over one bridge call; `landed` takes its answer in and gives the new hash.
-    pub fn save_call<V: 'static, R: 'static>(
+    pub fn save_call<V: 'static, R>(
         &mut self,
         cx: &mut Context<V>,
         select: fn(&mut V) -> &mut Self,
@@ -161,7 +161,7 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
         done: impl FnOnce(&mut V, &mut Context<V>) + 'static,
     ) -> bool
     where
-        R: DeserializeOwned,
+        R: DeserializeOwned + 'static,
     {
         let app = cx.to_async();
         let write = move |text, base_hash| async move {

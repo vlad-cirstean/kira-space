@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, ClipboardItem, Context, Pixels, Point, Window, div};
+use gpui::{AnyElement, App, ClipboardItem, Context, Pixels, Point, Window, div};
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
@@ -32,20 +32,8 @@ impl ConsoleView {
     pub(super) fn document_result(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let count = self.documents().map_or(0, |d| d.docs.len());
         let rows = self.document_rows();
-        let body = if count == 0 {
-            empty_state(say(studio::COMMON_NO_ROWS_EMPTY, cx))
-                .icon("table")
-                .fill(true)
-                .into_any_element()
-        } else if rows.is_empty() {
-            let empty = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
-                .icon("search")
-                .fill(true);
-            mark("console-no-matching-rows", div().size_full().child(empty)).into_any_element()
-        } else {
-            doc_list::list(self, rows, cx)
-        };
-        mark("console-result-grid", div().size_full().child(body)).into_any_element()
+        let body = no_rows(count, &rows, cx).unwrap_or_else(|| doc_list::list(self, rows, cx));
+        in_grid(body)
     }
 
     pub(super) fn open_all_documents(&mut self, open: bool, cx: &mut Context<Self>) {
@@ -152,4 +140,25 @@ impl DocList for ConsoleView {
         open_menu(window, at, items, cx);
         cx.notify();
     }
+}
+
+/// What a result shows instead of its rows: none at all, or none the search leaves.
+pub(super) fn no_rows(count: usize, rows: &[usize], cx: &App) -> Option<AnyElement> {
+    if count == 0 {
+        let empty = empty_state(say(studio::COMMON_NO_ROWS_EMPTY, cx))
+            .icon("table")
+            .fill(true);
+        return Some(empty.into_any_element());
+    }
+    if !rows.is_empty() {
+        return None;
+    }
+    let empty = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
+        .icon("search")
+        .fill(true);
+    Some(mark("console-no-matching-rows", div().size_full().child(empty)).into_any_element())
+}
+
+pub(super) fn in_grid(body: AnyElement) -> AnyElement {
+    mark("console-result-grid", div().size_full().child(body)).into_any_element()
 }

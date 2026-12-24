@@ -163,7 +163,7 @@ impl SaveFooter {
                     .disabled(!self.can_save)
                     .pending(self.saving)
                     .on_press(move |_, cx| {
-                        on_save.update(cx, |view, cx| save(view, cx)).ok();
+                        on_save.update(cx, save).ok();
                     }),
             )
     }
