@@ -233,6 +233,18 @@
       "old": "d96a99eb3df972fd186593b887f074380c48d3f2",
       "new": "618bd52749100cc9d70150615c144ca3afd6b8ec",
       "reason": "UI mocks state required wire fields; row missing from that change"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/scrollbars.spec.ts",
+      "old": "5e027db5abdc9a64503898c78861f05a9045c13f",
+      "new": "468db9195f845f0ada8741de0bacf313684a1785",
+      "reason": "scrollbars: a run without a DOM shows the two scroller behaviours on the data grid, the browser probes are unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/scrollbars.ts",
+      "old": "6189cb297396538b4c997a8ff62f215ec2befb0e",
+      "new": "e6404c6a42d6abd1a982c3bdaff27c84936df3c2",
+      "reason": "scrollbars: a run without a DOM shows the two scroller behaviours on the data grid, the browser probes are unchanged"
     }
   ]
 }

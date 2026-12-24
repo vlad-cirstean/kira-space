@@ -2,8 +2,9 @@
 //! pixel offset would not.
 
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, Pixels,
-    Point, Styled as _, div, px,
+    AnyElement, Context, DispatchPhase, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Styled as _, WeakEntity, Window,
+    div, px,
 };
 use kira_ui::mark;
 use kira_ui::tokens::colours;
@@ -13,6 +14,21 @@ use crate::view::{GUTTER, GridView, row_height};
 
 const WIDTH: f64 = 8.0;
 const MIN_THUMB: f64 = 24.0;
+
+/// A held thumb follows the pointer and the release anywhere in the window.
+pub(crate) fn follow(grid: WeakEntity<GridView>, window: &mut Window) {
+    let moving = grid.clone();
+    window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+        if phase == DispatchPhase::Bubble {
+            moving.update(cx, |grid, cx| grid.moved(event, cx)).ok();
+        }
+    });
+    window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+        if phase == DispatchPhase::Bubble && event.button == MouseButton::Left {
+            grid.update(cx, |grid, cx| grid.released(cx)).ok();
+        }
+    });
+}
 
 /// A thumb held: the pointer position and the scroll position when it was taken.
 #[derive(Clone, Copy)]
@@ -88,6 +104,7 @@ impl GridView {
                             grid.left
                         },
                     });
+                    cx.notify();
                 }),
             )
     }
