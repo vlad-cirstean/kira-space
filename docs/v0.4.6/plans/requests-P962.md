@@ -277,3 +277,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Exec approvals are in. Still pending: 12 specs need the "Studio MCP exec" settings pane (no P962 slice lists it),
   3 assert web classes (`toHaveClass`, `.font-data`), 1 needs editor kept-range marks, 1 needs the kept-variables pane.
 - `lint:rules` `conventions` is red at `apps/kira-space/cmd/wirerecord/docker_test.go:52` (N23). Go owner's.
+
+## Lane A, documents view (A3 part)
+
+- To O, done in lane: `kira-ui` `forms::input` draws the prefix through `mark::text` (a spec failed on the unrecorded
+  text).
+- To O, done in lane: `kira-studio` declares `serde_json` `preserve_order` itself; `celleditor::iso_utc` is public.
+- To O: `primitives.md` rows for `kira_studio::document` (EJSON tree and shell text) and `kira-data` `pager` (page
+  controls), `committed` (sibling-tab reload), `view::{on_view, detail, menu_item}`.
