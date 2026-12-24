@@ -3,6 +3,7 @@
 pub mod headers;
 pub mod order;
 pub mod reference;
+pub mod tree;
 
 /// The methods a request tab offers.
 pub const HTTP_METHODS: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
