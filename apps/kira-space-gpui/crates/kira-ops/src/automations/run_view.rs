@@ -5,6 +5,7 @@ use gpui::{
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
     div, px,
 };
+use gpui::{App, Div};
 use kira_core::clock::Clock;
 use kira_core::log::fire;
 use kira_core::slices::SliceWindow;
@@ -20,6 +21,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge as b;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::ClaimArgs;
+use kira_wire::scriptruns::Run as ScriptRun;
 use kira_wire::scriptruns::{IdArgs, Run};
 
 use super::data::Automations;
@@ -98,19 +100,8 @@ impl RunView {
             .gap(px(lengths::S_4))
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(mark(
-                "run-status",
-                badge("run-status-badge")
-                    .variant(state_variant(&run.state))
-                    .label(t(cx, state_label(&run.state), &[])),
-            ))
-            .child(mark(
-                "run-elapsed",
-                div().child(text(kira_core::runs::elapsed_text(
-                    run,
-                    Clock::now(cx).as_millisecond(),
-                ))),
-            ));
+            .child(status_mark(run, cx))
+            .child(elapsed_mark(div(), run, cx));
         if smart {
             meta = meta.child(text(run.model.clone()));
         }
@@ -275,4 +266,20 @@ impl Render for RunView {
         )
         .into_any_element()
     }
+}
+
+/// The badge of a run's state.
+pub(super) fn status_mark(run: &ScriptRun, cx: &App) -> impl IntoElement + use<> {
+    mark(
+        "run-status",
+        badge("run-status-badge")
+            .variant(state_variant(&run.state))
+            .label(t(cx, state_label(&run.state), &[])),
+    )
+}
+
+/// How long the run has taken, in `base`.
+pub(super) fn elapsed_mark(base: Div, run: &ScriptRun, cx: &App) -> impl IntoElement + use<> {
+    let elapsed = kira_core::runs::elapsed_text(run, Clock::now(cx).as_millisecond());
+    mark("run-elapsed", base.child(text(elapsed)))
 }

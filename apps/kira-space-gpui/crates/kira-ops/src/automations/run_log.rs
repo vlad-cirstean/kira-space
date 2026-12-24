@@ -116,3 +116,18 @@ impl Render for RunLog {
         )
     }
 }
+
+/// A log's follow switch, kept in the flag `flag` picks.
+pub(crate) fn follow_into<V: 'static>(
+    flag: fn(&mut V) -> &mut bool,
+    cx: &Context<V>,
+) -> impl Fn(bool, &mut Window, &mut App) + 'static {
+    let weak = cx.weak_entity();
+    move |follow, _, cx| {
+        weak.update(cx, |this, cx| {
+            *flag(this) = follow;
+            cx.notify();
+        })
+        .ok();
+    }
+}

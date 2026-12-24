@@ -54,6 +54,23 @@ impl BodyMode {
     }
 }
 
+impl FieldKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::File => "file",
+        }
+    }
+
+    pub fn parse(name: &str) -> Self {
+        if name == "file" {
+            Self::File
+        } else {
+            Self::Text
+        }
+    }
+}
+
 pub const CODE_LANGUAGES: [&str; 4] = ["javascript", "json", "html", "xml"];
 
 pub fn code_content_type(language: &str) -> &'static str {
@@ -321,10 +338,7 @@ impl HttpState {
                 .filter(|f| mode == BodyMode::Formdata && f.enabled && !f.name.trim().is_empty())
                 .map(|f| httpclient::FormField {
                     name: f.name.clone(),
-                    kind: match f.kind {
-                        FieldKind::Text => "text".to_owned(),
-                        FieldKind::File => "file".to_owned(),
-                    },
+                    kind: f.kind.name().to_owned(),
                     value: f.value.clone(),
                     path: f.path.clone(),
                     content_type: f.content_type.clone(),
@@ -387,10 +401,7 @@ impl HttpState {
                 .iter()
                 .map(|f| SavedFormField {
                     name: f.name.clone(),
-                    kind: match f.kind {
-                        FieldKind::Text => "text".to_owned(),
-                        FieldKind::File => "file".to_owned(),
-                    },
+                    kind: f.kind.name().to_owned(),
                     value: f.value.clone(),
                     path: f.path.clone(),
                     file_name: f.file_name.clone(),
@@ -435,11 +446,7 @@ impl HttpState {
             .iter()
             .map(|f| FormRow {
                 name: f.name.clone(),
-                kind: if f.kind == "file" {
-                    FieldKind::File
-                } else {
-                    FieldKind::Text
-                },
+                kind: FieldKind::parse(&f.kind),
                 value: f.value.clone(),
                 path: f.path.clone(),
                 file_name: f.file_name.clone(),

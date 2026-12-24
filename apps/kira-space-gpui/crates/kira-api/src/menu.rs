@@ -91,13 +91,13 @@ fn move_menu(
                     .update(cx, |panel, cx| panel.move_to_collection(&moved, id, cx))
                     .ok();
             }),
-            on_new: Rc::new(move |cx| {
+            on_new: Some(Rc::new(move |cx| {
                 other
                     .update(cx, |panel, cx| {
                         panel.move_to_new_collection(fresh.to_vec(), cx);
                     })
                     .ok();
-            }),
+            })),
         },
         cx,
     )

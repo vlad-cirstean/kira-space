@@ -9,7 +9,6 @@ use gpui::{
 };
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
 use kira_core::tabs::repo::TerminalLaunch;
-use kira_core::terminals::registry::Status;
 use kira_core::terminals::{Launch, TerminalStore};
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
@@ -222,18 +221,7 @@ impl RestoreSheet {
         }
         let store = TerminalStore::shared(cx);
         let store = store.read(cx);
-        let mut failed = Vec::new();
-        self.starting.retain(|(run, tab)| {
-            let Some(session) = store.session(tab) else {
-                return false;
-            };
-            if session.status == Status::Failed {
-                failed.push((run.clone(), session.error.clone().unwrap_or_default()));
-                return false;
-            }
-            session.status == Status::Starting && session.shell.is_empty()
-        });
-        self.errors.extend(failed);
+        self.errors.extend(store.take_failed(&mut self.starting));
         if !self.starting.is_empty() {
             return;
         }
