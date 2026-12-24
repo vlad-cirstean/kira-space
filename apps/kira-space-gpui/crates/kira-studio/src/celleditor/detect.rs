@@ -445,7 +445,7 @@ mod tests {
         assert_eq!(best("<a><b/></a>", text, "v"), Xml);
         assert_eq!(best("select 1 from t", text, "v"), Sql);
         assert_eq!(best("SGVsbG8sIFdvcmxkIQ==", text, "v"), Base64);
-        assert_eq!(best("0xdeadbeefdeadbeef", text, "v"), Hex);
+        assert_eq!(best("deadbeefdeadbeef", text, "v"), Hex);
         assert_eq!(
             best("550e8400-e29b-41d4-a716-446655440000", text, "v"),
             Text

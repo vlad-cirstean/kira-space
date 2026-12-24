@@ -2,6 +2,9 @@
 //! An answer runs once the dialog's update ended, so it may ask the next question.
 
 use gpui::{App, Context, Task};
+use kira_i18n::messages::catalog::common;
+
+use crate::text::t;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tone {
@@ -30,6 +33,20 @@ pub struct Question {
     /// A second button beside confirm (Discard beside Save). Empty: none.
     pub secondary_label: String,
     pub run: Option<Run>,
+}
+
+impl Question {
+    /// Asks before deleting: a red confirm button that reads Delete.
+    pub fn delete(title: String, message: String, cx: &App) -> Self {
+        Self {
+            title,
+            message,
+            confirm_label: t(cx, common::ACTION_DELETE_LABEL, &[]),
+            tone: Tone::Danger,
+            secondary_label: String::new(),
+            run: None,
+        }
+    }
 }
 
 type Answer = Box<dyn FnOnce(Choice, &mut App)>;

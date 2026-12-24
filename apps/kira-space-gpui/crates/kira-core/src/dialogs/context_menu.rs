@@ -30,6 +30,20 @@ pub struct Entry {
 }
 
 impl Entry {
+    /// An enabled entry with a codicon.
+    pub fn new(
+        id: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: &'static str,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            icon: Some(SharedString::new_static(icon)),
+            ..Self::default()
+        }
+    }
+
     pub fn test_id(&self) -> String {
         self.test_id
             .as_ref()
@@ -84,6 +98,21 @@ pub enum MenuItem {
 }
 
 impl MenuItem {
+    /// An item that prints `shortcut`, red when `danger`.
+    pub fn action(
+        entry: Entry,
+        shortcut: Option<ShortcutId>,
+        danger: bool,
+        run: impl Fn(&mut App) + 'static,
+    ) -> Self {
+        Self::Item {
+            entry,
+            danger,
+            shortcut,
+            run: Rc::new(run),
+        }
+    }
+
     pub fn item(entry: Entry, run: impl Fn(&mut App) + 'static) -> Self {
         Self::Item {
             entry,

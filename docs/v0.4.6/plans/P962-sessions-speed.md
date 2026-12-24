@@ -15,3 +15,11 @@ For every session (main, helper, wire). Written by main only.
 - Never compile while timed tests run. Under 5 GB free disk, `cargo clean -p` the workspace crates when nothing
   compiles; never `go clean -cache` or a full clean.
 - Plan the next item while the current one is in fix or validation, not during its implementation.
+
+## Keeping the message files small
+
+- `## Orders` and the requests files hold open items only. Their writer deletes an entry once it is done and both
+  sides have seen it (git keeps the history); a status file is rewritten, never appended to.
+- A check reads only what changed since the last one (`git diff <last seen>..origin/chapter/v0.4.6 -- <files>`).
+- Answer in one line per item. Detail goes in the plan or findings file, linked by name.
+- A file past 100 lines gets pruned by its writer at the next check.

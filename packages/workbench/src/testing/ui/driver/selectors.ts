@@ -79,9 +79,9 @@ export function documentOf(tree: MarkNode): Doc {
     const element = new Element('mark', attribsOf(node));
     marks.set(element, node);
     positions.set(element, next++);
-    const children = (node.children ?? []).map((child) =>
-      isText(child) ? new Text(child.text) : build(child),
-    );
+    const children = (node.children ?? [])
+      .filter((child) => !isText(child) || !child.echo)
+      .map((child) => (isText(child) ? new Text(child.text) : build(child)));
     for (let i = 0; i < children.length; i++) {
       children[i].parent = element;
       children[i].prev = children[i - 1] ?? null;
@@ -101,15 +101,15 @@ export function documentOf(tree: MarkNode): Doc {
 export const elementsOf = (element: Element): Element[] =>
   element.children.filter((child): child is Element => child instanceof Element);
 
-function textNodes(node: MarkNode, into: TextNode[]): TextNode[] {
+function textNodes(node: MarkNode, into: TextNode[], own: boolean): TextNode[] {
   for (const child of node.children ?? []) {
-    if (isText(child)) into.push(child);
-    else textNodes(child, into);
+    if (!isText(child)) textNodes(child, into, false);
+    else if (own || !child.echo) into.push(child);
   }
   return into;
 }
 
-export const textsOf = (node: MarkNode): TextNode[] => textNodes(node, []);
+export const textsOf = (node: MarkNode): TextNode[] => textNodes(node, [], true);
 
 export const textContent = (node: MarkNode): string =>
   textsOf(node)

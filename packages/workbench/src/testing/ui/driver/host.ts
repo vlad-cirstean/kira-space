@@ -22,6 +22,8 @@ export interface TextNode {
   /** What is painted stops short of `text`. */
   truncated?: boolean;
   runs?: TextRun[];
+  /** Repeats part of a sibling's text, for the mark over that range. */
+  echo?: boolean;
 }
 
 export interface MarkNode {
