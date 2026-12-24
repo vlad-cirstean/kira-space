@@ -73,6 +73,21 @@ export const until = async <T>(
   }
 };
 
+/** A new git repository at `root` with `text` committed as `file`. */
+export const committedRepo = (root: string, file: string, text: string): string => {
+  mkdirSync(root);
+  writeFileSync(join(root, file), text);
+  const author = ['-c', 'user.name=spec', '-c', 'user.email=spec@example.invalid'];
+  for (const args of [
+    ['init', '-q'],
+    ['add', file],
+    [...author, 'commit', '-qm', 'a'],
+  ]) {
+    execFileSync('git', ['-C', root, ...args]);
+  }
+  return root;
+};
+
 /** One X server with a window manager and one built backend, shared by the tests of a file. */
 export class Stage {
   private constructor(

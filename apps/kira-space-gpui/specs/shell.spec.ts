@@ -3,10 +3,19 @@
 
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type App, find, type Node, rows, sleep, textOf, until, useStage } from './desktop';
+import {
+  type App,
+  committedRepo,
+  find,
+  type Node,
+  rows,
+  sleep,
+  textOf,
+  until,
+  useStage,
+} from './desktop';
 
 let app: App;
 const stage = useStage(() => app);
@@ -350,27 +359,11 @@ test('a killed backend leaves windows and edits, ends the terminal and answers a
   await answers();
 }, 120_000);
 
-/** A repository with one committed file `a.ts`, imported into the app. */
-const importedRepo = async (): Promise<string> => {
-  const root = join(app.home, 'demo-repo');
-  mkdirSync(root);
-  writeFileSync(join(root, 'a.ts'), 'hello\n');
-  const author = ['-c', 'user.name=spec', '-c', 'user.email=spec@example.invalid'];
-  for (const args of [
-    ['init', '-q'],
-    ['add', 'a.ts'],
-    [...author, 'commit', '-qm', 'a'],
-  ]) {
-    execFileSync('git', ['-C', root, ...args]);
-  }
-  await call('CodeWorkspaceService.ImportRepo', { path: root });
-  return root;
-};
-
 test('a restarted backend keeps unsaved edits of a repository file and is read again', async () => {
   app = await stage().launch();
   await app.waitFor('workbench-shell', 0);
-  const root = await importedRepo();
+  const root = committedRepo(join(app.home, 'demo-repo'), 'a.ts', 'hello\n');
+  await call('CodeWorkspaceService.ImportRepo', { path: root });
   await call('OpenedFilesService.TerminalOpen', {
     terminalId: 'none',
     fallbackCwd: root,

@@ -139,7 +139,8 @@ test('less: search, scroll by keys and wheel', async () => {
   await app.type('/NEEDLE', 0);
   await app.key('enter', 0);
   await top('line 300 NEEDLE');
-  // How far one notch scrolls is the system's; one down and two up end as far above as it was below.
+  // How far one notch scrolls is the system's; one down and two up end as far above as it was
+  // below.
   const [x, y] = await cellPoint(cols, 10, 5);
   await app.send('wheel', { window: 0, x, y, dx: 0, dy: 40 });
   const down = await until('wheel down', topLine, (line) => line > 300);
