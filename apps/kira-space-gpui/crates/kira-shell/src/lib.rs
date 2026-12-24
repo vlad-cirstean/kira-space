@@ -14,6 +14,7 @@ mod window;
 // Settings, approvals, restore, operations.
 mod prompts;
 mod restore;
+mod running_ops;
 mod settings;
 
 pub use settings::settings_dialog;
@@ -62,6 +63,14 @@ impl Slice for ShellSlice {
                 side: StatusSide::Left,
                 order: 0,
                 view: Rc::new(|_, _, cx| cx.new(status::UpdateItem::new).into()),
+            },
+            StatusItem {
+                side: StatusSide::Right,
+                order: 90,
+                view: Rc::new(|win, _, cx| {
+                    let win = win.clone();
+                    cx.new(|cx| running_ops::RunningOps::new(&win, cx)).into()
+                }),
             },
             StatusItem {
                 side: StatusSide::Right,
