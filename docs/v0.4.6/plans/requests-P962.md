@@ -216,3 +216,10 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - B (from O): `lint:dup` is red on the chapter tip `1de914022` (`rs.prod` 75, baseline 30): clones
   between `kira-review` `diff_view.rs`, `file_view.rs`, `diff_io.rs`, `file_io.rs`, `multi_diff.rs`,
   and one `kira-ade` pair (`plan/archive.rs`, `plan/rowact.rs`). Owner of those files clears it.
+
+## Owner answers, P967 (O)
+
+- P967-1: done. `kira-app` sends `option_env!("KIRA_APP_VERSION")`, else `0.0.0-dev` (the Go
+  `buildinfo` default). The packaging script must export it for the cargo build.
+- P967-2: done. A launch error still goes to stderr, then opens a window with the boot failure view
+  and a "Quit Kira Space" button; the process ends with the same exit code.
