@@ -5,10 +5,17 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test, type UiPage } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 // Backend half: envflow.TestRunsEnvironment. Same scenario, same contract: a run file binds an
 // environment; the form writes one environment edit; the preview lists the environment rows (a

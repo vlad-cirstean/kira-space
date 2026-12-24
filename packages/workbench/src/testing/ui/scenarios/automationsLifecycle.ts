@@ -1,7 +1,8 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { settle } from '@workbench/testing/ui/driver/web';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 import { customScript, scriptCollection } from './scriptFixtures';
 
@@ -43,7 +44,8 @@ const calls = (control: { log(): { channel: string; args?: unknown }[] }, channe
 
 // Run collections are names in run files. Backend half: termflow TestRunsLifecycle.
 export function registerLifecycleScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
   const args = (name: string) =>
     contract<object>('runs-lifecycle', `args:CustomScriptsService.${name}`);
 
@@ -117,7 +119,7 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
       .toEqual({ ...args('Move'), id: 'a1', collection: 'New collection', beforeId: null });
 
     // The file change returns as a snapshot; the new collection then shows its name field.
-    await emitWailsEvent(page, IPC.customScriptsChanged, {
+    await emitComplete(page, IPC.customScriptsChanged, {
       ...SNAPSHOT,
       collections: [...SNAPSHOT.collections, scriptCollection('New collection', 2)],
       scripts: [

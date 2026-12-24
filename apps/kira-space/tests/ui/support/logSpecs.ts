@@ -8,7 +8,6 @@ import { IPC } from './ipcChannels';
 export const longLog = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
     seq: i + 1,
-    at: 1_000 + i,
     stream: 'stdout',
     text: `${i === 0 ? '\u001b[32mfirst\u001b[0m' : `line ${i + 1}`} of the log\n`,
   }));

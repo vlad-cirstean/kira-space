@@ -6,6 +6,7 @@ import {
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -28,7 +29,8 @@ export interface Options {
 // The Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
 // TestRunsRestore.
 export function registerRestoreScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const state = () =>
     contract('runs-restore', 'ScriptRunsService.RestoreState#pending', {
