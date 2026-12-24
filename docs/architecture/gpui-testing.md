@@ -175,12 +175,15 @@ bug or a recorded divergence (`docs/v0.4.6/handover/V2.md`), never a looser asse
 - A test only a browser can run carries Playwright's `tag: '@web'`, never `@web` in its title. A spec takes web-only
   helpers (`testing/ui/webOnly.ts`) from its fixtures import. The raw hatches (`webEval`, `webEvalAll`,
   `cdpSession`, `webRoute`, `webInitScript`) sit in a helper or an `@web` test, never in an untagged test body.
-- `scripts/checks/specLock.ts` holds the blob id of each spec and of the files that decide what a spec proves
-  (`baselines/spec-lock.json`). Without that file nothing is locked; `--write` locks the first time, `--row
-  "<reason>"` records a later change. Rows are append-only and their commit holds only locked files.
+- `scripts/checks/specLock.ts` locks each spec and the files that decide what a spec proves by git blob id. One
+  lock file per stream, `baselines/spec-lock/<stream>.json`; `p961.json` also holds the first ids. The rows of all
+  files must lead each path from its first id to its id in the tree, so two streams changing one spec from the same
+  id fail. Without lock files nothing is locked; `--write` locks the first time, `--row <stream> "<reason>"` records
+  a later change. Rows are append-only per file and their commit holds only locked files.
 - `bun scripts/checks/gpuiPending.ts <report.json> [--update] [--full]` compares a Playwright JSON report with
   `baselines/gpui-pending.json`. A key is `<file under tests/ui> › <describe titles> › <title>`. The list only
-  shrinks; `--full` also drops keys the run did not reach.
+  shrinks; `--full` also drops keys the run did not reach. On a merge or rebase conflict run `--resolve`: it
+  keeps the keys both sides list. Never edit the conflict by hand.
 
 ## TypeScript driver
 

@@ -21,7 +21,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkBase, LOCK_PATH, PENDING_PATH } from './checks/specLock';
+import { checkBase, LEGACY_LOCK_PATH, LOCK_PATH, PENDING_PATH } from './checks/specLock';
 import { git, ROOT, runCmd } from './dedup/config';
 
 export interface Member {
@@ -86,7 +86,7 @@ async function blobIds(paths: string[]): Promise<string[]> {
   return out.trim().split('\n');
 }
 
-const HISTORY_FILES = [LOCK_PATH, PENDING_PATH];
+const HISTORY_FILES = [LOCK_PATH, LEGACY_LOCK_PATH, PENDING_PATH];
 
 /** What the history rules read: the lock files at the check base and the staged names. */
 function historyState(): string {

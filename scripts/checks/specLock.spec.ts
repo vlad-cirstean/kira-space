@@ -1,26 +1,22 @@
 import { describe, expect, test } from 'bun:test';
-import { pendingAfter, reportMetrics, unlistedAdditions } from './gpuiPending';
+import { pendingAfter, reportMetrics, resolved, unlistedAdditions } from './gpuiPending';
 import { countWebOnly, LOCK_PATH, type LockState, lockViolations, type SpecLock } from './specLock';
 
 const FILE = 'apps/kira-space/tests/ui/a.spec.ts';
-const head: SpecLock = {
-  webOnly: 2,
-  initial: { [FILE]: 'old' },
-  files: { [FILE]: 'old' },
-  rows: [],
-};
-const moved: SpecLock = {
-  webOnly: 2,
-  initial: { [FILE]: 'old' },
-  files: { [FILE]: 'new' },
-  rows: [{ path: FILE, old: 'old', new: 'new', reason: 'driver gap' }],
-};
+const row = (old: string, next: string, reason = 'driver gap') => ({
+  path: FILE,
+  old,
+  new: next,
+  reason,
+});
+const head: SpecLock = { p961: { webOnly: 2, initial: { [FILE]: 'old' }, rows: [] } };
+const moved: SpecLock = { ...head, a: { rows: [row('old', 'new')] } };
 const state = (part: Partial<LockState>): LockState => ({
   lock: moved,
   head,
   current: { [FILE]: 'new' },
   webOnly: 2,
-  staged: [LOCK_PATH, FILE],
+  staged: [`${LOCK_PATH}/a.json`, FILE],
   ...part,
 });
 
@@ -30,15 +26,39 @@ describe('spec lock', () => {
     expect(lockViolations(state({ lock: null, head: null }))).toEqual([]);
   });
 
+  test('rows of one path chain across stream files in any order', () => {
+    const lock = { ...head, a: { rows: [row('mid', 'new')] }, b: { rows: [row('old', 'mid')] } };
+    expect(lockViolations(state({ lock }))).toEqual([]);
+  });
+
   test.each<[string, Partial<LockState>]>([
     ['a changed byte without a row', { lock: head }],
     ['a new locked file', { current: { [FILE]: 'new', [`${FILE}x`]: 'z' } }],
-    ['a moved id without a row', { lock: { ...moved, rows: [] } }],
-    ['an empty reason', { lock: { ...moved, rows: [{ ...moved.rows[0]!, reason: ' ' }] } }],
-    ['app code beside a row', { staged: [LOCK_PATH, FILE, 'apps/kira-space/main.go'] }],
+    [
+      'two streams changing one file from one id',
+      {
+        lock: { ...moved, b: { rows: [row('old', 'other')] } },
+      },
+    ],
+    ['an empty reason', { lock: { ...head, a: { rows: [row('old', 'new', ' ')] } } }],
+    ['app code beside a row', { staged: [`${LOCK_PATH}/a.json`, 'apps/kira-space/main.go'] }],
     ['more @web tests', { webOnly: 3 }],
-    ['a row that skips an id, with no HEAD', { head: null, lock: { ...moved, initial: {} } }],
-    ['a rewritten id with no row and no HEAD', { head: null, lock: { ...moved, rows: [] } }],
+    ['@web back above a drop', { lock: { ...moved, a: { ...moved.a!, webOnlyDropped: 1 } } }],
+    [
+      'a row that skips an id, with no HEAD',
+      {
+        head: null,
+        lock: { ...head, a: { rows: [row('mid', 'new')] } },
+      },
+    ],
+    ['a removed row', { head: moved, lock: head, current: { [FILE]: 'old' } }],
+    [
+      'rewritten first ids',
+      {
+        lock: { p961: { webOnly: 2, initial: { [FILE]: 'new' }, rows: [] } },
+      },
+    ],
+    ['a second file with first ids', { lock: { ...moved, a: { ...moved.a!, initial: {} } } }],
     ['a deleted lock', { lock: null }],
   ])('catches %s', (_name, part) => {
     expect(lockViolations(state(part))).not.toEqual([]);
@@ -83,6 +103,10 @@ describe('pending list', () => {
       'b.spec.ts › x',
     ]);
     expect(Object.keys(pendingAfter(listed, run, true))).toEqual(['a.spec.ts › grid › fails']);
+  });
+
+  test('a conflict keeps only the keys both sides list', () => {
+    expect(resolved({ a: 1, b: 1 }, { b: 1, c: 1 })).toEqual({ b: 1 });
   });
 
   test('a new key needs a row naming it or the count for its file', () => {
