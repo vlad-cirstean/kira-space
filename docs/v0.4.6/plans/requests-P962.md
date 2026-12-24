@@ -563,3 +563,6 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Stale mocks fail the boot on GPUI: `preconnectDelaySec` (`ipc/sqs` fixture, `sqs-poll-visibility`), `workspaceId`
   (`grpc-request`, `http-request` D16 and header cases).
 - `console-large-result` huge cells passes at load 4 to 11: 393 ms load, 443 ms scroll, of 500 ms.
+- P963-10 done (`lint:crates` green). P963-11: gallery and `icon` tests pass;
+  `working::tests::files_follow_the_selection` still fails, as its setup installs the client but not the hub
+  (`testing::window` does both). The fix is in the test, so it is left for whoever may change it.
