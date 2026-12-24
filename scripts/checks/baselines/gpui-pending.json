@@ -1,5 +1,5 @@
 {
-  "base": "16d2094c71c16781875471d24384ef5a77d7e907",
+  "base": "3c5b38c125a09788fa445c726b574abaf95d181e",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -799,8 +799,6 @@
     "list-keyboard.spec.ts › task file search results — arrows, Enter on a file header and Home/End": 1,
     "list-keyboard.spec.ts › task file tree — Enter on a file opens it in the viewer": 1,
     "list-keyboard.spec.ts › task file tree — arrows, Home/End, Left/Right parent and child, Shift+F10 menu and focus return": 1,
-    "module-actions.spec.ts › Environments in API opens the Variables tab": 1,
-    "module-actions.spec.ts › Import in API picks Postman files; in Databases it scans a DataGrip project": 1,
     "module-actions.spec.ts › New in API opens an HTTP request tab; New Alternate opens a gRPC one": 1,
     "module-actions.spec.ts › New in Automations creates a script and opens its file; New Alternate a smart one": 1,
     "module-actions.spec.ts › New in Automations with the project panel hidden shows the panel and creates the script": 1,
@@ -1294,8 +1292,6 @@
     "studio/view-connection-drop.spec.ts › a restored stream tab shows the reconnect gate without the stale strip": 1,
     "studio/view-connection-drop.spec.ts › an sqs stream locks Send and Delete after a drop and keeps the polled messages": 1,
     "studio/view-connection-drop.spec.ts › console results stay selectable after a drop and a new run clears the strip": 1,
-    "tabs-scope-db.spec.ts › a new terminal tab sends a v7 terminalId": 1,
-    "tabs-scope-db.spec.ts › a refused tab save keeps the strip and the next save retries": 1,
     "terminal-file-links.spec.ts › contract: a local file opens at its line": 1,
     "terminal-file-links.spec.ts › contract: the opened window places the cursor": 1,
     "toast-placement.spec.ts › a narrow window keeps the toast under the title bar and inside the viewport": 1,
