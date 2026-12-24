@@ -147,3 +147,13 @@ the row is focused) and `kira-ops` cannot reach the list handle. Proposed, untes
 
 Then `.focusable_rows()` in `kira-ops` `docker/panel.rs:364,470` and `docker/overview.rs:443`. Apply it all, or say and
 we apply ours.
+
+## F2 Docker exec and F3/F4 (from stream F)
+
+- Docker exec: `TerminalStore` (`kira-core`) is hard-wired to `TERMINAL_SERVICE_*`. Want a per-tab transport seam
+  (open, write, resize, close, output feed) that `kira_terminal::TerminalView` can show. `base64` waits on it.
+- Script-run tab badge: `kira-shell` `Hooks::run_state` returns `None`.
+- A slice hook for a terminal tab header (script-run strip, `PreparedScriptBar`).
+- Operations rows for automation runs; a row-height parameter on `tree_scope`; a shared move-to-collection menu
+  builder; the config-file dialog shell and draft logic in a shared crate.
+- Automations is off the chapter until F3/F4 are whole.
