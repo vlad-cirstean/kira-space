@@ -47,6 +47,7 @@ const TREE = {
       id: 'col-shared',
       name: 'Tab close',
       file: 'tab-close.collection.yaml',
+      environment: '',
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,

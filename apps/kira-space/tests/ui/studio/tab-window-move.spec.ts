@@ -241,11 +241,17 @@ async function openRunsTerminal(page: UiPage): Promise<string> {
   return id;
 }
 
+const RUNS_RESTORE: ControlSnapshot = {
+  channel: IPC.scriptRunsRestoreState,
+  response: { items: [] },
+};
+
 const termMove = (extra: ControlSnapshot[]): ControlSnapshot[] => [
   { channel: IPC.tabsCapabilities, response: dragOnly },
   { channel: IPC.tabsTargets, response: TARGETS },
   TERMINAL_OPEN,
   { channel: IPC.terminalResize, response: null },
+  RUNS_RESTORE,
   ...extra,
 ];
 
@@ -441,6 +447,7 @@ test('a script-run tab moves by menu without terminal calls and arrives as a run
   const { window: page, control } = await relaunch({
     control: [
       { channel: IPC.tabsList, response: [runTab('sr1')] },
+      RUNS_RESTORE,
       { channel: IPC.tabsCapabilities, response: noDrag },
       { channel: IPC.tabsTargets, response: TARGETS },
       { channel: IPC.tabsMove, response: moved },

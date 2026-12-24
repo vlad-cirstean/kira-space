@@ -71,9 +71,7 @@ impl ApprovalsView {
         if value.trim().is_empty() {
             item.remove(name);
         } else {
-            let mut secret = Secret::default();
-            secret.set(value);
-            item.insert(name.to_owned(), secret);
+            item.insert(name.to_owned(), value.into());
         }
     }
 

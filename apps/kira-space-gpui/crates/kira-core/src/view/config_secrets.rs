@@ -25,6 +25,7 @@ use crate::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use crate::text::t;
 use crate::view::dialog_host::guarded;
 use crate::view::overlays::OverlayRegistry;
+use crate::work::git_credential::Secret;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SecretRow {
@@ -44,7 +45,7 @@ pub struct SecretList {
 
 /// One write the section asks of its owner.
 pub enum SecretChange {
-    Set { name: String, value: String },
+    Set { name: String, value: Secret },
     Delete { name: String },
 }
 
@@ -116,7 +117,7 @@ impl ConfigSecrets {
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let value = self.value.read(cx).value().to_string();
+        let value = Secret::from(self.value.read(cx).value().to_string());
         let Some(name) = self.target.clone().filter(|_| !value.is_empty()) else {
             return;
         };

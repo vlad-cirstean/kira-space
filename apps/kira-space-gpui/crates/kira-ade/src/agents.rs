@@ -93,9 +93,12 @@ fn put_context(view: agentctx::View, cx: &mut App) {
 fn secret_write() -> SecretWrite {
     Rc::new(|change, cx| {
         let call = match change {
-            SecretChange::Set { name, value } => client::call(
+            SecretChange::Set { name, mut value } => client::call(
                 bridge::AGENT_SETTINGS_SERVICE_SET_SECRET,
-                (agentcfg::SetSecretArgs { name, value },),
+                (agentcfg::SetSecretArgs {
+                    name,
+                    value: value.take(),
+                },),
                 cx,
             ),
             SecretChange::Delete { name } => client::call(

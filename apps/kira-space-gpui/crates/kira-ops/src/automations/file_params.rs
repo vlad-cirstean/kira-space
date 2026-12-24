@@ -569,7 +569,7 @@ fn type_group(
 fn secret_write(id: String) -> SecretWrite {
     Rc::new(move |change, cx| {
         let (name, value) = match change {
-            SecretChange::Set { name, value } => (name, Some(value)),
+            SecretChange::Set { name, mut value } => (name, Some(value.take())),
             SecretChange::Delete { name } => (name, None),
         };
         let args = SetSecretsArgs {
