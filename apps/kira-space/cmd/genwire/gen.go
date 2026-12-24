@@ -99,9 +99,11 @@ func generate(in input) (*output, error) {
 		if err != nil {
 			return nil, err
 		}
-		if _, err := u.rust(t, s[cut+1:]); err != nil {
+		r, err := u.rust(t, s[cut+1:])
+		if err != nil {
 			return nil, err
 		}
+		g.streams = append(g.streams, message{name: shortName(s), dir: streamDirection(s), typ: r})
 	}
 	exprs := map[string]*rtype{}
 	for _, e := range in.exprs {
@@ -123,6 +125,16 @@ type generator struct {
 	methods map[string][]methodConst
 	events  []methodConst
 	bound   []methodConst
+	// hosts, reports and streams are kept for the registry's recorded values.
+	hosts   []methodConst
+	reports []message
+	streams []message
+}
+
+// message is one host report or stream struct, sent in one direction.
+type message struct {
+	name, dir string
+	typ       *rtype
 }
 
 func (g *generator) rust(t reflect.Type, path string) (*rtype, error) {
@@ -192,9 +204,12 @@ func serviceInstance(services []application.Service, name string) any {
 func (g *generator) hostCalls(calls []hostcall.Method, reports []any) error {
 	const mod = "hostcall"
 	for _, v := range reports {
-		if _, err := g.rust(reflect.TypeOf(v), mod+" report"); err != nil {
+		t := reflect.TypeOf(v)
+		r, err := g.rust(t, mod+" report")
+		if err != nil {
 			return err
 		}
+		g.reports = append(g.reports, message{name: shortName(t.PkgPath() + "." + t.Name()), dir: "toGo", typ: r})
 	}
 	for _, m := range calls {
 		args, err := g.rust(reflect.TypeOf(m.Args), m.Name+" args")
@@ -207,6 +222,7 @@ func (g *generator) hostCalls(calls []hostcall.Method, reports []any) error {
 		}
 		c := methodConst{name: screaming(m.Name), wire: m.Name, args: []*rtype{args}, result: result}
 		g.methods[mod] = append(g.methods[mod], c)
+		g.hosts = append(g.hosts, c)
 	}
 	return nil
 }
@@ -305,6 +321,7 @@ func (g *generator) registry(exprs map[string]*rtype) string {
 	for _, e := range slices.Sorted(maps.Keys(exprs)) {
 		fmt.Fprintf(&types, "    (%q, %s),\n", e, decoder(exprs[e]))
 	}
+	recorded := g.recorded(m)
 	var out strings.Builder
 	out.WriteString(header + "\n")
 	for _, u := range sortedKeys(m.std) {
@@ -320,9 +337,74 @@ func (g *generator) registry(exprs map[string]*rtype) string {
 	out.WriteString("\nuse super::{Decoder, rt};\n\n")
 	fmt.Fprintf(&out, "pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[\n%s];\n\n", methods.String())
 	fmt.Fprintf(&out, "pub(super) const CHANNELS: &[(&str, Decoder)] = &[\n%s];\n\n", channels.String())
-	fmt.Fprintf(&out, "pub(super) const TYPES: &[(&str, Decoder)] = &[\n%s];\n", types.String())
+	fmt.Fprintf(&out, "pub(super) const TYPES: &[(&str, Decoder)] = &[\n%s];\n\n", types.String())
+	out.WriteString("/// Every message and direction that carries data: recorded file, name, direction, decoder.\n")
+	fmt.Fprintf(&out, "pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[\n%s];\n", recorded)
 	return out.String()
 }
+
+// recorded lists the rows of RECORDED, in the layout cmd/wirerecord writes.
+func (g *generator) recorded(m *module) string {
+	var out strings.Builder
+	row := func(file, name, dir, expr string) {
+		fmt.Fprintf(&out, "    (%q, %q, %q, rt::<%s>),\n", file, name, dir, expr)
+	}
+	for _, c := range g.bound {
+		service, _, _ := strings.Cut(c.wire, ".")
+		if len(c.args) > 0 {
+			// The recorded arguments are the whole array, so one argument is a tuple of one.
+			parts := make([]string, len(c.args))
+			for i, a := range c.args {
+				parts[i] = m.expr(a)
+			}
+			tuple := strings.Join(parts, ", ")
+			if len(parts) == 1 {
+				tuple += ","
+			}
+			row(service+".json", c.wire, "args", "("+tuple+")")
+		}
+		// An empty struct result is still a value Go sends.
+		if c.result != nil {
+			row(service+".json", c.wire, "result", m.expr(c.result))
+		}
+	}
+	for _, c := range g.events {
+		if carries(c.result) {
+			row("events.json", c.wire, "payload", m.expr(c.result))
+		}
+	}
+	for _, c := range g.hosts {
+		if carries(c.args[0]) {
+			row("host.json", c.wire, "args", m.expr(c.args[0]))
+		}
+		if carries(c.result) {
+			row("host.json", c.wire, "result", m.expr(c.result))
+		}
+	}
+	for _, r := range g.reports {
+		row("host.json", r.name, r.dir, m.expr(r.typ))
+	}
+	for _, s := range g.streams {
+		row("streams.json", s.name, s.dir, m.expr(s.typ))
+	}
+	return out.String()
+}
+
+// carries says whether a payload or host message holds anything: an empty struct does not.
+func carries(t *rtype) bool {
+	switch {
+	case t == nil:
+		return false
+	case t.kind == kindCrate:
+		return t.name != "Empty"
+	case t.kind == kindDecl && t.decl.kind == declStruct:
+		return len(t.decl.fields) > 0
+	}
+	return true
+}
+
+// shortName is "package.Type" of a "path/package.Type" key.
+func shortName(key string) string { return key[strings.LastIndexByte(key, '/')+1:] }
 
 // rustfmt formats one file with the workspace's pinned toolchain.
 func rustfmt(workspace, source string) (string, error) {

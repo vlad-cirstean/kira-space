@@ -1,6 +1,9 @@
 //! Every value the Go flow tests store under `apps/kira-space/tests/contract` decodes strictly
 //! into a wire type and encodes back to itself. The key names the type: a row of
 //! `contract-types.json` for the file and key, or the key alone, else the key's prefix.
+//!
+//! The same holds for `testdata/recorded`, which must have a value of every method, event, host
+//! call and stream message in each direction that carries data.
 
 mod registry;
 
@@ -13,6 +16,9 @@ use serde_json::Value;
 
 const CONTRACTS: &str = "../../../kira-space/tests/contract";
 const TABLE: &str = "../../../kira-space/cmd/genwire/testdata/contract-types.json";
+const RECORDED: &str = "testdata/recorded";
+const RECORD: &str =
+    "KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord";
 
 type Decoder = fn(&Value) -> Result<Value, String>;
 
@@ -225,6 +231,64 @@ fn contracts_round_trip() {
     assert!(
         failures.is_empty(),
         "{} failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+/// Name to direction to value, as one recorded file holds them.
+type Recorded = BTreeMap<String, BTreeMap<String, Value>>;
+
+#[test]
+fn every_message_has_a_recorded_value_that_round_trips() {
+    let strict = cfg!(feature = "strict");
+    assert!(strict, "run with `--features kira-wire/strict`");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(RECORDED);
+    let mut files = BTreeMap::<String, Recorded>::new();
+    for entry in std::fs::read_dir(&root).expect("recorded directory") {
+        let path = entry.expect("recorded directory").path();
+        if path.extension().is_none_or(|e| e != "json") {
+            continue;
+        }
+        let file = path.file_name().unwrap_or_default().to_string_lossy();
+        let text = std::fs::read_to_string(&path).expect("recorded file");
+        files.insert(
+            file.into_owned(),
+            serde_json::from_str(&text).expect("recorded file"),
+        );
+    }
+
+    let mut failures = Vec::new();
+    for &(file, name, direction, decoder) in registry::RECORDED {
+        let value = files
+            .get_mut(file)
+            .and_then(|recorded| recorded.get_mut(name))
+            .and_then(|directions| directions.remove(direction));
+        let Some(want) = value else {
+            failures.push(format!("{name} {direction}: no recorded value in {file}"));
+            continue;
+        };
+        match decoder(&want) {
+            Err(error) => failures.push(format!("{name} {direction}: {error}")),
+            Ok(got) => {
+                if let Some(at) = difference(&want, &got, false) {
+                    failures.push(format!("{name} {direction}: {at}"));
+                }
+            }
+        }
+    }
+    for (file, recorded) in &files {
+        for (name, directions) in recorded {
+            for direction in directions.keys() {
+                failures.push(format!(
+                    "{name} {direction}: recorded in {file}, but no such message"
+                ));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failures, re-record with `{RECORD}`:\n{}",
         failures.len(),
         failures.join("\n")
     );
