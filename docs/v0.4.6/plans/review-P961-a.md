@@ -46,16 +46,20 @@ Specs: 47 of 61 pass and left `gpui-pending.json`. The 14 left:
 - `grid-copy-menu` (1): console results must use `GridMarks::CONSOLE_RESULT` (stream B).
 - `grid-staged-close` (3): console close confirmation (stream B).
 - `tab-filter-state` (4): stream, browse, definition and HTTP views, other view kinds, wave 2.
-- `interaction` (1): menu separator mark needs `data-slot` (kira-ui).
+- `interaction` (1): tab menu close item prints no shortcut (kira-core); tree `Mod+C` copies
+  nothing (kira-connect). The grid steps pass through line 830.
 - `mutations` (1): `DiffView` paints text no mark records (kira-editor). Passes to the end with the
   diff hidden.
-- `op-ids` (1): v7 operation ids (kira-core) and a status-bar operations widget.
-- `row-coloring` (1): `SettingsStore` must apply the `Set` reply (kira-core).
+- `op-ids` (1): status-bar operations widget.
+- `row-coloring` (1): the settings dialog drops the `Set` reply (kira-shell).
 
 Review targets: `kira-data/src/grid/{edit,dirty,preview,run_state}.rs`, `kira-studio/src/{pending,
 mask,search}.rs`, `kira-grid/src/clipboard.rs` (no masked value may reach the clipboard).
 
 Spec changes: web-only reads are in `tests/ui/studio/support/webOnly.ts`, each with a lock row.
+
+The cell editor draws `gpui-component`'s `Textarea` itself: `form_textarea` is at least 64 px,
+taller than a row.
 
 Differences from web: scrollbar is hand-drawn (`gpui-component` takes `f32`); a restored tab loads
 as soon as its connection is up; filter by value is off on masked columns; Escape in column search
@@ -67,7 +71,5 @@ Open:
   console's row source and redraw, so one writer should change both.
 - `rs.prod` clones with `console/` (four pairs in `kira-data`) and `examples/grid` (three pairs in
   `kira-grid/src/clipboard.rs`).
-- `lint -p` of the stream's crates stops on `kira-ui/src/panel/split.rs:132`
-  (`too_many_arguments`, from `951011c73`). Clean with that one warning allowed locally.
 - `lint:rules` reds in `kira-shell`: `skips` and `tokens`.
 
