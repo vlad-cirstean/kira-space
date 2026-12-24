@@ -68,6 +68,13 @@ Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
   timestamp re-encoding in its own spelling, value generators). A1. After the merge.
 - `kira_editor::Editor::set_placeholder` answers the placeholder item above. On `stream/p962-a` (f30e71440),
   not merged yet.
+- Made (tiny, additive): `kira_ui::panel::split_panes` dividers take Home and End to the range ends, as the web's
+  resize handle does. `54fff7934`.
+- Made (locked harness): the test host skips strings that are pieces of a shown line of 80 bytes or more
+  (`kira_ui::mark::record::cuts_long_line`). gpui-base 1.1.0 fails its monospace check at 12px on Linux (one exact
+  float comparison), so it shapes pieces of long soft-wrapped lines that it never draws. Lock row `p962-a`.
+- Request, owner O: the `kira_studio::celleditor` row above also covers the dock: `kira-data` `celleditor`
+  (`CellPanel`, `dock`), fed a `Selected` by a grid or a result view.
 
 ## Seams changed by O1
 
