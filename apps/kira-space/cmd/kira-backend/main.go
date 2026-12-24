@@ -76,8 +76,16 @@ func run() int {
 	wired.StartMobile()
 
 	handlers, windows := bind(boot, wired, server)
+	// A restarted backend's shell already has the windows: register them before any report is
+	// handled, or a close in between would skip the unsaved prompt.
+	restarted := slices.Contains(os.Args[1:], restartedFlag)
+	if restarted {
+		openFirstWindows(boot, windows, true)
+	}
 	server.Serve(handlers)
-	openFirstWindows(boot, windows, slices.Contains(os.Args[1:], restartedFlag))
+	if !restarted {
+		openFirstWindows(boot, windows, false)
+	}
 
 	err = server.Run(sidecar.Lifetime{
 		Quit: quit, Signals: signals,

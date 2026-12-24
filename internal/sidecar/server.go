@@ -30,7 +30,8 @@ type Options struct {
 	Version string
 }
 
-// Handlers answer what the shell sends. Calls, streams, window reports and OS events wait for Serve.
+// Handlers answer what the shell sends. Calls, streams, window reports and OS events wait for
+// Serve.
 type Handlers struct {
 	Bindings *Bindings
 	// Streams serves one open stream per call; returning closes it.

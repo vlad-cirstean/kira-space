@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -10,7 +11,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
+
+// shellStub answers every host call: the shell already has the windows.
+type shellStub struct{}
+
+func (shellStub) Call(context.Context, string, any, any) error { return nil }
 
 // A backend that replaces a crashed one keeps the rows of windows never restored after a quit.
 func TestFirstWindowsAfterRestart(t *testing.T) {
@@ -45,6 +54,24 @@ func TestFirstWindowsAfterRestart(t *testing.T) {
 			t.Fatalf("restarted: %v lacks %s", got, key)
 		}
 	}
+	// The backend registers what it listed, so a kept window with an unsaved file holds its close.
+	windows := hostadapter.NewWindows(hostadapter.WindowsDeps{Host: shellStub{}, Lifecycle: shell.Lifecycle{
+		Windows: app.W.Windows, CloseFlush: app.W.CloseFlush, Quitter: app.W.Quitter,
+		Terminal: app.W.TermRegistry, Repo: repos.Windows, Ephemeral: boot.Ephemeral,
+	}})
+	for _, r := range boot.FirstWindows(true) {
+		windows.Open(hostcall.WindowNormal, shell.ToWindowRecord(r.Key, r.Order, r.Bounds))
+	}
+	for _, key := range want {
+		app.W.CloseFlush.SetUnsaved(key, 1)
+		var answer any
+		windows.Report(hostcall.WindowState{Event: hostcall.WindowClosing, Key: key}, func(v any) { answer = v })
+		if answer != (hostcall.CloseAnswer{Action: hostcall.CloseHeld}) {
+			t.Fatalf("close of %s answered %+v, want held", key, answer)
+		}
+		app.W.CloseFlush.Drop(key)
+	}
+
 	got = listed(false)
 	for _, key := range want {
 		if slices.Contains(got, key) {
