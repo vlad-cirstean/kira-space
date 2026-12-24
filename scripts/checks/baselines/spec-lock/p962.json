@@ -47,6 +47,12 @@
       "old": "1ed7d5f90c7f25fcba4a6701d2fe7b83736f43aa",
       "new": "f4d000c7861423ed329cc827ad923fbb29ca672b",
       "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "86af2aeecbfb4a53dc8bbeb267d6d324f5b46e42",
+      "new": "599de9fc1f08ca371817830c18fd39af60a74318",
+      "reason": "blame the modified caret line by clicking a drawn line and stepping down: neither app needs a click past the last line"
     }
   ]
 }
