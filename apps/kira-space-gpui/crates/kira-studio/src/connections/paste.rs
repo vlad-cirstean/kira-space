@@ -2,6 +2,7 @@
 //! A port of the web parser. Passwords are held as [`Secret`]; nothing here logs, and a note or a
 //! label never carries a pasted value.
 
+use std::fmt;
 use std::sync::LazyLock;
 
 use kira_core::work::git_credential::Secret;
@@ -37,10 +38,19 @@ pub enum Label<'a> {
     Named(Message),
 }
 
-#[derive(Debug)]
 pub enum Value {
     Plain(String),
     Hidden(Secret),
+}
+
+/// Hides both variants: a plain value can be a mistyped password.
+impl fmt::Debug for Value {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Plain(_) => "Plain(..)",
+            Self::Hidden(_) => "Hidden(..)",
+        })
+    }
 }
 
 #[derive(Debug)]

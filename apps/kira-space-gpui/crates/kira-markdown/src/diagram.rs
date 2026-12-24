@@ -28,7 +28,8 @@ pub struct DiagramReady;
 
 enum State {
     Loading,
-    Drawn(Arc<RenderImage>),
+    /// The picture and the screen scale it was rastered for.
+    Drawn(Arc<RenderImage>, f32),
     Failed {
         message: SharedString,
         source: Entity<Editor>,
@@ -68,7 +69,8 @@ impl Diagram {
             .into();
         let svgs = cx.svg_renderer();
         // GPUI draws an SVG at twice the size asked for.
-        let scale = SvgSize::ScaleFactor(window.scale_factor() / 2.0);
+        let rastered = window.scale_factor();
+        let scale = SvgSize::ScaleFactor(rastered / 2.0);
         let text = source.clone();
         let task = cx.background_spawn(async move {
             let svg = render::svg(&text)?;
@@ -82,7 +84,7 @@ impl Diagram {
             let drawn = task.await;
             this.update_in(cx, |this, window, cx| {
                 this.state = match drawn {
-                    Ok(image) => State::Drawn(image),
+                    Ok(image) => State::Drawn(image, rastered),
                     Err(failure) => failed(failure, &source, window, cx),
                 };
                 cx.emit(DiagramReady);
@@ -130,7 +132,7 @@ fn failed(
 }
 
 impl Render for Diagram {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let prefix = &self.prefix;
         let region = |cx: &Context<Self>| {
             let params = [("description", Arg::from(self.description.to_string()))];
@@ -138,9 +140,8 @@ impl Render for Diagram {
         };
         let body: AnyElement = match &self.state {
             State::Loading => div().into_any_element(),
-            State::Drawn(image) => {
+            State::Drawn(image, scale) => {
                 let size = image.size(0);
-                let scale = window.scale_factor();
                 let picture = img(ImageSource::Render(image.clone()))
                     .flex_none()
                     .w(px(i32::from(size.width) as f32 / scale))

@@ -8,6 +8,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
 use kira_git_state::notice::stash_label;
 use kira_git_state::ops::CheckoutMode;
@@ -186,8 +187,8 @@ impl RefsPopover {
     /// Head first, then checked out branches, then newest; tags by name; stashes by index.
     fn lists(&self, cx: &App) -> Lists {
         let session = self.session.read(cx);
-        let needle = self.filter.read(cx).value().trim().to_lowercase();
-        let has = |value: &str| value.to_lowercase().contains(&needle);
+        let needle = Needle::new(&self.filter.read(cx).value());
+        let has = |value: &str| needle.matches(value);
         let listed = session.refs.read(cx).listed();
         let kept = |rows: &[RefRow]| -> Vec<RefRow> {
             rows.iter()
