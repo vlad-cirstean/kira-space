@@ -9,29 +9,26 @@ use gpui::{
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
-use kira_core::behaviour::draft::{GuardedDraft, Source};
-use kira_core::commands::{Commands, Registration};
-use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
+use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
 };
-use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_editor::{EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::CallError;
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, save_error,
-};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::{agentcfg, agentctx, bridge};
 
 use crate::confirm::ask_discard;
+use crate::draft_editor::{DraftEditor, DraftPane, form_scope};
 use crate::plan::shell::tab_button;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -145,12 +142,8 @@ fn secret_write() -> SecretWrite {
 
 struct FilePane {
     file: File,
-    draft: GuardedDraft<String>,
-    editor: Entity<Editor>,
-    /// The text the editor holds, so that only a draft that moved is written into it.
-    in_editor: String,
+    doc: DraftEditor,
     language: &'static str,
-    save_key: Option<Registration>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -194,24 +187,10 @@ impl FilePane {
             label: t(cx, label, &[]).into(),
             ..EditorOptions::default()
         };
-        let editor = Editor::new(options, String::new(), window, cx);
-        subscriptions.push(cx.subscribe(
-            &editor,
-            |this: &mut Self, editor, event: &EditorEvent, cx| {
-                if *event == EditorEvent::Changed {
-                    this.in_editor = editor.read(cx).text(cx).to_string();
-                    this.draft.edit(this.in_editor.clone());
-                    cx.notify();
-                }
-            },
-        ));
         Self {
             file,
-            draft: GuardedDraft::new(String::new()),
-            editor,
-            in_editor: String::new(),
+            doc: DraftEditor::new(options, window, cx),
             language: language.id(),
-            save_key: None,
             _subscriptions: subscriptions,
         }
     }
@@ -224,44 +203,11 @@ impl FilePane {
     }
 
     fn over(&self, view: &FileView) -> bool {
-        self.draft.draft().len() > view.max_bytes
+        self.doc.draft.draft().len() > view.max_bytes
     }
 
     fn can_save(&self, cx: &App) -> bool {
-        self.draft.can_save() && self.view(cx).is_some_and(|v| !self.over(&v))
-    }
-
-    fn save(&mut self, cx: &mut Context<Self>) {
-        if !self.can_save(cx) {
-            return;
-        }
-        match &self.file {
-            File::Context(_) => {
-                let method = bridge::AGENT_CONTEXT_SERVICE_SAVE;
-                let text = self.draft.draft().clone();
-                self.write(
-                    cx,
-                    move |base_hash, cx| {
-                        client::call(method, (agentctx::SaveArgs { text, base_hash },), cx).wait()
-                    },
-                    |v| v.hash.clone(),
-                    put_context,
-                );
-            }
-            File::Settings { .. } => {
-                let method = bridge::AGENT_SETTINGS_SERVICE_SAVE;
-                let text = self.draft.draft().clone();
-                self.write(
-                    cx,
-                    move |base_hash, cx| {
-                        client::call(method, (agentcfg::SaveArgs { text, base_hash },), cx).wait()
-                    },
-                    |v| v.hash.clone(),
-                    put_settings,
-                );
-            }
-        }
-        cx.notify();
+        self.doc.draft.can_save() && self.view(cx).is_some_and(|v| !self.over(&v))
     }
 
     fn write<T: 'static, F>(
@@ -276,11 +222,11 @@ impl FilePane {
         let written: Rc<std::cell::RefCell<Option<T>>> = Default::default();
         let kept = written.clone();
         // The base hash is the draft's own, handed to the call when it is made.
-        let base = self.draft.base_hash().to_owned();
+        let base = self.doc.draft.base_hash().to_owned();
         let call = send(base, cx);
-        self.draft.save(
+        self.doc.draft.save(
             cx,
-            |this| &mut this.draft,
+            |this| &mut this.doc.draft,
             move |_, _| async move {
                 call.await.map(|view| {
                     let next = hash(&view);
@@ -296,40 +242,12 @@ impl FilePane {
         );
     }
 
-    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text
-    /// replaces it.
-    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
-        let call = match &self.file {
-            File::Context(_) => reread!(bridge::AGENT_CONTEXT_SERVICE_GET, put_context, cx),
-            File::Settings { .. } => {
-                reread!(bridge::AGENT_SETTINGS_SERVICE_GET, put_settings, cx)
-            }
-        };
-        cx.spawn(async move |this, cx| {
-            let result = call.await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(source) if keep => {
-                        this.draft.clear_error();
-                        this.draft.overwrite(&source);
-                        this.save(cx);
-                    }
-                    Ok(source) => this.draft.reset_to(Some(&source)),
-                    Err(error) => kira_core::log::warn("ade", "agent file reload", Some(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-
     fn discard(&mut self, cx: &mut Context<Self>) {
         let source = self.view(cx).map(|v| Source {
             value: v.text,
             hash: v.hash,
         });
-        self.draft.reset_to(source.as_ref());
+        self.doc.draft.reset_to(source.as_ref());
         cx.notify();
     }
 
@@ -346,7 +264,7 @@ impl FilePane {
                 cx,
                 space::ADE_AGENT_FILE_SIZE_STATUS,
                 &[
-                    ("used", Arg::Text(self.draft.draft().len().to_string())),
+                    ("used", Arg::Text(self.doc.draft.draft().len().to_string())),
                     ("max", Arg::Text(view.max_bytes.to_string())),
                 ],
             )
@@ -362,7 +280,7 @@ impl FilePane {
             .label(t(cx, common::ACTION_DISCARD_LABEL, &[]))
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
-            .disabled(!self.draft.dirty())
+            .disabled(!self.doc.draft.dirty())
             .on_press({
                 let this = this.clone();
                 move |_, cx| this.update(cx, |this, cx| this.discard(cx))
@@ -372,7 +290,7 @@ impl FilePane {
             .variant(ButtonVariant::DialogPrimary)
             .size(ButtonSize::Kira)
             .disabled(!self.can_save(cx))
-            .pending(self.draft.saving())
+            .pending(self.doc.draft.saving())
             .on_press(move |_, cx| this.update(cx, |this, cx| this.save(cx)));
         let row = div()
             .flex()
@@ -574,30 +492,79 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
     column
 }
 
+impl DraftPane for FilePane {
+    fn doc(&mut self) -> &mut DraftEditor {
+        &mut self.doc
+    }
+
+    fn save(&mut self, cx: &mut Context<Self>) {
+        if !self.can_save(cx) {
+            return;
+        }
+        match &self.file {
+            File::Context(_) => {
+                let method = bridge::AGENT_CONTEXT_SERVICE_SAVE;
+                let text = self.doc.draft.draft().clone();
+                self.write(
+                    cx,
+                    move |base_hash, cx| {
+                        client::call(method, (agentctx::SaveArgs { text, base_hash },), cx).wait()
+                    },
+                    |v| v.hash.clone(),
+                    put_context,
+                );
+            }
+            File::Settings { .. } => {
+                let method = bridge::AGENT_SETTINGS_SERVICE_SAVE;
+                let text = self.doc.draft.draft().clone();
+                self.write(
+                    cx,
+                    move |base_hash, cx| {
+                        client::call(method, (agentcfg::SaveArgs { text, base_hash },), cx).wait()
+                    },
+                    |v| v.hash.clone(),
+                    put_settings,
+                );
+            }
+        }
+        cx.notify();
+    }
+
+    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
+        let call = match &self.file {
+            File::Context(_) => reread!(bridge::AGENT_CONTEXT_SERVICE_GET, put_context, cx),
+            File::Settings { .. } => {
+                reread!(bridge::AGENT_SETTINGS_SERVICE_GET, put_settings, cx)
+            }
+        };
+        cx.spawn(async move |this, cx| {
+            let result = call.await;
+            this.update(cx, |this, cx| {
+                match result {
+                    Ok(source) if keep => {
+                        this.doc.draft.clear_error();
+                        this.doc.draft.overwrite(&source);
+                        this.save(cx);
+                    }
+                    Ok(source) => this.doc.draft.reset_to(Some(&source)),
+                    Err(error) => kira_core::log::warn("ade", "agent file reload", Some(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
 impl Render for FilePane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = self.view(cx);
-        if let Some(view) = &view {
-            self.draft.follow(Some(&Source {
-                value: view.text.clone(),
-                hash: view.hash.clone(),
-            }));
-            if *self.draft.draft() != self.in_editor {
-                self.in_editor.clone_from(self.draft.draft());
-                let draft = self.in_editor.clone();
-                self.editor
-                    .update(cx, |editor, cx| editor.set_text(draft, window, cx));
-            }
-        }
-        let save = cx.entity().downgrade();
-        self.save_key = Some(Commands::register(
-            window,
-            ShortcutId::FormSave,
-            move |_, cx| {
-                save.update(cx, |this, cx| this.save(cx)).ok();
-            },
-            cx,
-        ));
+        let source = view.as_ref().map(|view| Source {
+            value: view.text.clone(),
+            hash: view.hash.clone(),
+        });
+        self.doc.follow(source.as_ref(), window, cx);
         let prefix = self.prefix();
         let mut left = div().flex().flex_col().flex_1().min_w_0().gap_3();
         let mut aside = None;
@@ -606,25 +573,12 @@ impl Render for FilePane {
             if view.editable {
                 let text = mark(
                     format!("{prefix}-text"),
-                    div().h(px(256.0)).child(self.editor.clone()),
+                    div().h(px(256.0)).child(self.doc.editor.clone()),
                 )
                 .data("language", self.language);
                 left = left.child(text).child(self.save_bar(view, cx));
             }
-            if let Some(error) = self.draft.save_error() {
-                let mut alert = save_error(prefix, error.to_owned());
-                if self.draft.conflict() {
-                    let this = cx.entity();
-                    let other = this.clone();
-                    alert = alert.conflict(
-                        t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                        move |_, cx| this.update(cx, |this, cx| this.reload(false, cx)),
-                        t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                        move |_, cx| other.update(cx, |this, cx| this.reload(true, cx)),
-                    );
-                }
-                left = left.child(alert);
-            }
+            left = left.children(self.doc.failure(prefix, cx));
         }
         if let File::Settings {
             query,
@@ -663,16 +617,7 @@ impl Render for FilePane {
             .gap(px(lengths::S_5))
             .child(left)
             .children(aside);
-        let context = [KeyScope::View, KeyScope::Form]
-            .iter()
-            .filter_map(|scope| scope.key_context())
-            .collect::<Vec<_>>()
-            .join(" ");
-        div()
-            .key_context(context.as_str())
-            .flex_1()
-            .min_h_0()
-            .child(mark(prefix, body))
+        form_scope().flex_1().min_h_0().child(mark(prefix, body))
     }
 }
 
@@ -699,7 +644,7 @@ impl AgentsPage {
         let dirty = self
             .pane
             .as_ref()
-            .is_some_and(|(_, pane)| pane.read(cx).draft.dirty());
+            .is_some_and(|(_, pane)| pane.read(cx).doc.draft.dirty());
         if !dirty {
             then(self, cx);
             return;
