@@ -151,8 +151,6 @@ pub(crate) trait HistoryHost: RequestView {
     /// Brings the viewed entry on screen.
     fn reveal_viewed(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn entries_read(&mut self) {}
-    /// Whether the history pane is the one on screen.
-    fn history_shown(&self) -> bool;
     fn matches(entry: &Self::Entry, when: &str, query: &str) -> bool;
     fn history_rows(
         &self,
@@ -172,9 +170,6 @@ pub(crate) trait HistoryHost: RequestView {
 
     /// Reads the list once per request and recorded send.
     fn follow_history(&mut self, sends: u64, cx: &mut Context<Self>) {
-        if !self.history_shown() {
-            return;
-        }
         let want = (self.scope_of().0, sends);
         if self.history().read.as_ref() == Some(&want) {
             return;

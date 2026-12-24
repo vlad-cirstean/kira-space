@@ -108,10 +108,6 @@ impl HistoryHost for GrpcView {
         client::call(GRPC_HISTORY_SERVICE_DELETE, (GrpcHistoryIdArgs { id },), cx)
     }
 
-    fn history_shown(&self) -> bool {
-        self.core.state.response_pane == ResponsePane::History
-    }
-
     fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.change(window, cx, |state| {
             state.response_pane = ResponsePane::History
