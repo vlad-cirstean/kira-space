@@ -1,5 +1,5 @@
 {
-  "base": "0ba708db3aa08150d2877bb956a30d76357b557c",
+  "base": "0c706c2427236b50a1d08fc6affad73fffa840c0",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -92,7 +92,6 @@
     "ade-v2-notes.spec.ts › editing the user's own note uses the same editor and sends UpdateHandover": 1,
     "ade-v2-notes.spec.ts › the Add popover notes field is the rich editor and CreateTask carries its Markdown": 1,
     "ade-v2-notes.spec.ts › the composer draft survives a switch to the Sessions tab and back": 1,
-    "ade-v2-orchestrator.spec.ts › orchestrator card groups children and child links to parent": 1,
     "ade-v2-panel-tabs.spec.ts › contract: Main holds the links, Activity holds notes, proof and timeline": 1,
     "ade-v2-panel.spec.ts › a note typed in the composer is sent once, as AddNote": 1,
     "ade-v2-panel.spec.ts › agent-made branches carry a sparkle": 1,

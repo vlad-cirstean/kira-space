@@ -26,6 +26,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, format, space};
 use kira_wire::adewire::{
     Board, ChangeRequest, ChangeRequestsResult, HistoryEntry, Plan, Repo, Session,
+    Task as TaskRecord,
 };
 
 use kira_ui::controls::Hue;
@@ -85,6 +86,11 @@ pub(crate) struct Card {
     pub(super) hidden_rows: usize,
     /// Every branch of the task in stack order, folded ones included.
     pub(crate) row_ids: Vec<String>,
+    pub(crate) parent: Option<ParentLine>,
+    /// Live child tasks; a task with any is an orchestrator.
+    pub(crate) children: Vec<ChildLine>,
+    /// Archived child tasks: id and title.
+    pub(crate) archived_children: Vec<(String, String)>,
 }
 
 pub(super) struct SpanLine {
@@ -108,6 +114,20 @@ pub(super) struct Overflow {
     pub(super) note: String,
     pub(super) label: String,
     pub(super) to: i64,
+}
+
+/// The task a card's task was split from.
+pub(crate) struct ParentLine {
+    pub(crate) id: String,
+    pub(crate) title: String,
+    pub(crate) archived: bool,
+}
+
+pub(crate) struct ChildLine {
+    pub(crate) id: String,
+    pub(crate) title: String,
+    pub(crate) step: String,
+    pub(crate) done: bool,
 }
 
 pub(super) struct BandModel {
@@ -383,6 +403,9 @@ impl Cards<'_> {
         }
         let own = || self.inputs.sessions.iter().filter(|s| s.task_id == task_id);
         Some(Card {
+            parent: task.and_then(|task| self.parent_line(task, cx)),
+            children: self.child_lines(task_id, cx),
+            archived_children: self.archived_child_lines(task_id),
             sessions: task_sessions_of(own()),
             last_said: last_said_of(own()).map(|s| s.last_message.clone()),
             task_id: task_id.to_string(),
@@ -419,6 +442,57 @@ impl Cards<'_> {
             hidden_rows,
             row_ids,
         })
+    }
+
+    /// A parent off the board is archived.
+    fn parent_line(&self, task: &TaskRecord, cx: &App) -> Option<ParentLine> {
+        if task.parent_id.is_empty() {
+            return None;
+        }
+        if self
+            .timeline
+            .graph
+            .by_task
+            .contains_key(task.parent_id.as_str())
+        {
+            return Some(ParentLine {
+                id: task.parent_id.clone(),
+                title: self.title(&task.parent_id, cx),
+                archived: false,
+            });
+        }
+        let title = if task.parent_title.is_empty() {
+            t(cx, space::ADE_BOARD_NEW_TASK_LABEL, &[])
+        } else {
+            task.parent_title.clone()
+        };
+        Some(ParentLine {
+            id: task.parent_id.clone(),
+            title,
+            archived: task.parent_archived,
+        })
+    }
+
+    /// Live children, in board order; a task with any is an orchestrator.
+    fn child_lines(&self, task_id: &str, cx: &App) -> Vec<ChildLine> {
+        let tasks = self.inputs.board.tasks.iter();
+        tasks
+            .filter(|task| task.parent_id == task_id)
+            .map(|task| ChildLine {
+                id: task.id.clone(),
+                title: self.title(&task.id, cx),
+                step: task.step.clone(),
+                done: task.done,
+            })
+            .collect()
+    }
+
+    fn archived_child_lines(&self, task_id: &str) -> Vec<(String, String)> {
+        let history = self.inputs.history.iter();
+        history
+            .filter(|entry| entry.parent_id == task_id)
+            .map(|entry| (entry.task_id.clone(), entry.title.clone()))
+            .collect()
     }
 
     fn shelf(&self, shelf: Shelf, cx: &App) -> Vec<Card> {

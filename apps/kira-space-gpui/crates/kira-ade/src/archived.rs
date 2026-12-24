@@ -20,6 +20,8 @@ use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
 use kira_wire::bridge;
 
 use crate::panel::PanelTab;
+use crate::plan::family::parent_chip;
+use crate::plan::model::ParentLine;
 use crate::plan::{PlanView, Tab, watched};
 
 #[derive(Default)]
@@ -184,6 +186,16 @@ impl PlanView {
                         .child(icon("watch")),
                 )
             }));
+        let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
+            id: task.parent_id.clone(),
+            title: task.parent_title.clone(),
+            archived: task.parent_archived,
+        });
+        let chips = chips.children(
+            parent
+                .as_ref()
+                .map(|parent| parent_chip("archived", parent, false, cx)),
+        );
         let muted = |line: String| div().text_color(colours::FG_MUTED.hsla()).child(text(line));
         let error = self.panel.archived.restoring.error().map(|error| {
             mark(
