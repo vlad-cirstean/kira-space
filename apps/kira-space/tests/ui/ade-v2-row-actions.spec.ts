@@ -81,7 +81,7 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   await expect(field).toHaveCount(0);
   await page.locator(card('T_notif')).click({ button: 'right', position: { x: 60, y: 30 } });
   await page.locator(item('ade-task-estimate')).click();
-  await expect(page.locator(t('ade-estimate-num'))).toBeVisible();
+  await expect(field).toBeVisible();
 });
 
 // Backend half: adeflow panelforward_test.go, ids_test.go (Title).
