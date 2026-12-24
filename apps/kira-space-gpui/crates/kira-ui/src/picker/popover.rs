@@ -128,6 +128,7 @@ impl RenderOnce for PickerPopover {
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
             .disabled(self.disabled)
+            .control_height()
             .child(text(self.label));
         if let Some(detail) = self.detail {
             trigger = trigger.child(
