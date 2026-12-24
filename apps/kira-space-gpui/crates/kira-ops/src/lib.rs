@@ -13,6 +13,7 @@ use serde_json as _;
 
 use kira_core::slices::Slice;
 
+pub mod automations;
 pub mod docker;
 
 pub struct OpsSlice;
