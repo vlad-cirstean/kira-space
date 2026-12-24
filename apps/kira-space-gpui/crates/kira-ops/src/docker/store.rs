@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, Subscription, Task};
+use gpui::{App, Context, Entity, Subscription};
 use kira_core::mode::ModeStore;
 use kira_core::per_window::PerWindow;
 use kira_core::persisted::Persisted;
@@ -13,7 +13,7 @@ use kira_query::error::error_text;
 use kira_query::hub;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::timer::Debounce;
+use kira_ui::timer::{Debounce, Interval};
 use kira_wire::Method;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
@@ -148,7 +148,7 @@ pub(super) struct Docker {
     disk_scope: String,
     pub(super) busy: HashSet<String>,
     pub(super) errors: HashMap<String, String>,
-    poll: Option<Task<()>>,
+    poll: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -342,16 +342,8 @@ impl Docker {
         if !down {
             self.poll = None;
         } else if self.poll.is_none() {
-            self.poll = Some(cx.spawn(async move |this, cx| {
-                loop {
-                    cx.background_executor().timer(POLL).await;
-                    let alive = this.update(cx, |_, cx| {
-                        client::invalidate(&Prefix::named("DockerService.Status"), cx);
-                    });
-                    if alive.is_err() {
-                        break;
-                    }
-                }
+            self.poll = Some(Interval::new(POLL, cx, |_, cx| {
+                client::invalidate(&Prefix::named("DockerService.Status"), cx);
             }));
         }
     }
@@ -434,20 +426,7 @@ impl Docker {
             (StatusArgs { refresh: true },),
             cx,
         );
-        cx.spawn(async move |_, cx| {
-            let result = call.wait().await;
-            cx.update(|cx| {
-                if let (Ok(status), Ok(key)) = (
-                    result,
-                    Key::new(b::DOCKER_SERVICE_STATUS, &(StatusArgs::default(),)),
-                ) {
-                    client::set(&key, status, cx);
-                } else {
-                    Self::reread(cx);
-                }
-            });
-        })
-        .detach();
+        Self::take_status(call, false, cx);
     }
 
     pub(super) fn use_context(&mut self, name: String, cx: &mut Context<Self>) {
@@ -456,16 +435,25 @@ impl Docker {
             (UseContextArgs { name },),
             cx,
         );
+        Self::take_status(call, true, cx);
+    }
+
+    /// Caches the status `call` answers with; re-reads the rest when asked, or when it failed.
+    fn take_status(call: client::Call<Status>, reread: bool, cx: &mut Context<Self>) {
         cx.spawn(async move |_, cx| {
             let result = call.wait().await;
             cx.update(|cx| {
-                if let (Ok(status), Ok(key)) = (
-                    result,
-                    Key::new(b::DOCKER_SERVICE_STATUS, &(StatusArgs::default(),)),
-                ) {
-                    client::set(&key, status, cx);
+                let key = Key::new(b::DOCKER_SERVICE_STATUS, &(StatusArgs::default(),));
+                let taken = match (result, key) {
+                    (Ok(status), Ok(key)) => {
+                        client::set(&key, status, cx);
+                        true
+                    }
+                    _ => false,
+                };
+                if reread || !taken {
+                    Self::reread(cx);
                 }
-                Self::reread(cx);
             });
         })
         .detach();

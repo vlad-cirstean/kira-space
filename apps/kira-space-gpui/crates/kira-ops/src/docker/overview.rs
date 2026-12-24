@@ -5,10 +5,9 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Render, SharedString, Styled as _, Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, Window, div, px,
 };
-use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::format::{bytes, display_value, percent};
 use kira_i18n::messages::catalog::{common, docker};
@@ -19,13 +18,13 @@ use kira_ui::controls::{
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{Density, KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
 use super::common::{
-    Measurement, RowFocus, action_label, endpoint_chip, icon_button, measured_section, muted,
-    section, sparkline, usage_bar,
+    Measurement, RowCtl, RowFocus, action_label, endpoint_chip, icon_button, measured_section,
+    muted, row_body, row_height, section, sparkline, usage_bar,
 };
 use super::detail::scroller;
 use super::store::{Action, DetailTab, Docker, Section};
@@ -409,10 +408,12 @@ impl OverviewView {
                 table_row(
                     container,
                     stats.get(&container.id),
-                    busy.contains(&container.id),
                     stop,
-                    &row_focus,
-                    &store,
+                    RowCtl {
+                        busy: busy.contains(&container.id),
+                        focus: &row_focus,
+                        store: &store,
+                    },
                     cx,
                 )
             }
@@ -472,24 +473,15 @@ const CPU_W: f32 = 96.0;
 const MEM_W: f32 = 112.0;
 const ACTIONS_W: f32 = 64.0;
 
-fn row_height(cx: &App) -> Pixels {
-    match SettingsStore::get(cx).appearance.row_density.as_str() {
-        "compact" => Density::Compact,
-        _ => Density::Comfortable,
-    }
-    .double_row_height()
-}
-
 #[allow(clippy::too_many_arguments)]
 fn table_row(
     container: &Container,
     sample: Option<&StatsSample>,
-    busy: bool,
     stop: bool,
-    focus: &gpui::FocusHandle,
-    store: &Entity<Docker>,
+    ctl: RowCtl,
     cx: &mut App,
 ) -> AnyElement {
+    let RowCtl { busy, focus, store } = ctl;
     let running = container.state == "running";
     let id = container.id.clone();
     let trailing = if busy {
@@ -561,12 +553,7 @@ fn table_row(
         .when(!container.compose_project.is_empty(), |el| {
             el.child(muted(container.compose_project.clone()))
         });
-    let body = div()
-        .id(SharedString::from(container.id.clone()))
-        .track_focus(focus)
-        .size_full()
-        .flex()
-        .items_center()
+    let body = row_body(container.id.clone(), focus)
         .gap(px(lengths::S_4))
         .px(px(lengths::S_4))
         .child(div().w(px(8.0)).flex_none().child(status_dot(

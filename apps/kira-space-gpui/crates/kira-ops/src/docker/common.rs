@@ -13,6 +13,7 @@ use gpui::{
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
+use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::relative::RelativeTime;
@@ -24,7 +25,7 @@ use kira_ui::controls::{
 use kira_ui::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::{Density, KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::{Container, Status};
 
@@ -35,6 +36,39 @@ pub(super) fn tip(
     text: impl Into<SharedString>,
 ) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView {
     tooltip(text, None)
+}
+
+/// The height of a two-line row, by the Appearance setting.
+pub(super) fn row_height(cx: &App) -> Pixels {
+    match SettingsStore::get(cx).appearance.row_density.as_str() {
+        "compact" => Density::Compact,
+        _ => Density::Comfortable,
+    }
+    .double_row_height()
+}
+
+pub(super) fn group_key(project: &str) -> String {
+    format!("g:{project}")
+}
+
+/// What a container's row needs besides the container.
+pub(super) struct RowCtl<'a> {
+    pub busy: bool,
+    pub focus: &'a FocusHandle,
+    pub store: &'a Entity<Docker>,
+}
+
+/// The line of a list row that holds the keyboard.
+pub(super) fn row_body(
+    id: impl Into<SharedString>,
+    focus: &FocusHandle,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id.into())
+        .track_focus(focus)
+        .size_full()
+        .flex()
+        .items_center()
 }
 
 /// An icon button with a tooltip naming it.

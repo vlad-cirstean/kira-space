@@ -10,7 +10,6 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::settings::SettingsStore;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
@@ -24,11 +23,14 @@ use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
-use kira_ui::style::{Density, KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::{Container, Image, Network, Volume};
 
-use super::common::{RowFocus, action_label, endpoint_chip, icon_button, origin_icon};
+use super::common::{
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, origin_icon, row_body,
+    row_height,
+};
 use super::store::{Action, DetailTab, Docker, Kind, Section, Selection};
 use super::unavailable::connection_state;
 use super::{
@@ -62,14 +64,6 @@ impl PanelSearch for DockerPanel {
     fn typed(&mut self, _: &str, cx: &mut Context<Self>) {
         cx.notify();
     }
-}
-
-fn row_height(cx: &App) -> Pixels {
-    match SettingsStore::get(cx).appearance.row_density.as_str() {
-        "compact" => Density::Compact,
-        _ => Density::Comfortable,
-    }
-    .double_row_height()
 }
 
 impl DockerPanel {
@@ -252,10 +246,9 @@ impl DockerPanel {
             show_stopped: docker_store.show_stopped,
             collapsed: &docker_store.collapsed,
         };
-        let rows: Vec<Row> = container_rows(all, &filter)
-            .into_iter()
-            .map(Row::from)
-            .collect();
+        let built = container_rows(all, &filter);
+        let keys: Rc<Vec<String>> = Rc::new(built.iter().map(ContainerRow::key).collect());
+        let rows: Vec<Row> = built.into_iter().map(Row::from).collect();
         if rows.is_empty() {
             let (title, hint) = container_empty(!all.is_empty(), &filter);
             return list_empty("vm", t(cx, title, &[]), Some(t(cx, hint, &[])));
@@ -269,8 +262,9 @@ impl DockerPanel {
         let rows: Rc<Vec<Row>> = Rc::new(rows);
         let list_rows: Vec<ListRow> = rows
             .iter()
-            .map(|row| {
-                let mut out = ListRow::new(row.key(), "docker-row");
+            .zip(keys.iter())
+            .map(|(row, key)| {
+                let mut out = ListRow::new(key.clone(), "docker-row");
                 match row {
                     Row::Group { open, .. } => {
                         out.has_children = true;
@@ -291,10 +285,10 @@ impl DockerPanel {
                 (rows.clone(), store.clone(), focus.clone(), handle.clone());
             move |at: RowCtx, window: &mut Window, cx: &mut App| {
                 let row = &rows[at.index];
-                let key = row.key();
-                let row_focus = focus.handle(&key, cx);
+                let key = &keys[at.index];
+                let row_focus = focus.handle(key, cx);
                 if row_focus.is_focused(window) && !at.active {
-                    handle.set_active(key);
+                    handle.set_active(key.clone());
                     window.on_next_frame(|window, _| window.refresh());
                 }
                 match row {
@@ -310,9 +304,11 @@ impl DockerPanel {
                         container,
                         *grouped,
                         selected.as_deref() == Some(container.id.as_str()),
-                        busy.contains(&container.id),
-                        &row_focus,
-                        &store,
+                        RowCtl {
+                            busy: busy.contains(&container.id),
+                            focus: &row_focus,
+                            store: &store,
+                        },
                         cx,
                     ),
                 }
@@ -575,15 +571,6 @@ impl From<ContainerRow<'_>> for Row {
     }
 }
 
-impl Row {
-    fn key(&self) -> String {
-        match self {
-            Self::Group { project, .. } => format!("g:{project}"),
-            Self::Container { container, .. } => container.id.clone(),
-        }
-    }
-}
-
 struct Resource {
     id: String,
     title: String,
@@ -688,12 +675,7 @@ fn group_row(
             })
     };
     let sample = members.first();
-    let body = div()
-        .id(SharedString::from(format!("g:{project}")))
-        .track_focus(focus)
-        .size_full()
-        .flex()
-        .items_center()
+    let body = row_body(group_key(project), focus)
         .gap(px(lengths::S_2))
         .px(px(lengths::S_2))
         .child(toggle)
@@ -739,15 +721,13 @@ fn container_row(
     container: &Container,
     grouped: bool,
     selected: bool,
-    busy: bool,
-    focus: &gpui::FocusHandle,
-    store: &Entity<Docker>,
+    ctl: RowCtl,
     cx: &mut App,
 ) -> AnyElement {
+    let RowCtl { busy, focus, store } = ctl;
     let running = container.state == "running";
-    let id = container.id.clone();
     let act = |action: Action| {
-        let (store, id) = (store.clone(), id.clone());
+        let (store, id) = (store.clone(), container.id.clone());
         move |_: &mut Window, cx: &mut App| {
             cx.stop_propagation();
             store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));
@@ -815,12 +795,7 @@ fn container_row(
                 div().flex_none().child(text(ports)),
             ))
         });
-    let body = div()
-        .id(SharedString::from(container.id.clone()))
-        .track_focus(focus)
-        .size_full()
-        .flex()
-        .items_center()
+    let body = row_body(container.id.clone(), focus)
         .gap(px(lengths::S_2))
         .pl(px(if grouped { lengths::S_6 } else { lengths::S_3 }))
         .pr(px(lengths::S_2))

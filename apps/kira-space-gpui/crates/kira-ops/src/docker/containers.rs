@@ -10,6 +10,8 @@ use kira_wire::docker::Container;
 
 use crate::matches_query;
 
+use super::common::group_key;
+
 pub struct ContainerFilter<'a> {
     pub query: &'a str,
     pub show_stopped: bool,
@@ -46,7 +48,7 @@ pub enum ContainerRow<'a> {
 impl ContainerRow<'_> {
     pub fn key(&self) -> String {
         match self {
-            Self::Group { project, .. } => format!("g:{project}"),
+            Self::Group { project, .. } => group_key(project),
             Self::Container { container, .. } => container.id.clone(),
         }
     }
