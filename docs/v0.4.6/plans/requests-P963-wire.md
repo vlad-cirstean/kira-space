@@ -36,3 +36,6 @@ here. P963 is not complete until it lands.
 - P963-3. `primitives.md` row "strict request decode", owner `internal/jsonx` (`Strict`, `KeyChecker`, `Reason`), no guard family.
 - P961-2. `cargo test -p kira-gallery --lib` `coverage::every_public_widget_has_a_gallery_entry` fails: no gallery
   entry for `tree::matched_text`, `tree::row_shell` (`crates/kira-gallery/src/coverage.rs:113`).
+- P961-3. `highlight::tests::the_bundled_sql_query_still_has_the_captures_renamed` fails: `@field is gone`
+  (`crates/kira-editor/src/highlight.rs:196`), tip `af92e94e2`. All other Rust tests pass except P961-2;
+  generated wire code is current.
