@@ -1405,7 +1405,7 @@
     "apps/kira-space/tests/ui/opened-file-edit.spec.ts": "11f4a95bcd2d18517c8862cf9636ea3940a39f73",
     "apps/kira-space/tests/ui/opened-files.spec.ts": "1b684315b43eea3bcc43a9d91ff0e31579bd1bf4",
     "apps/kira-space/tests/ui/operations-db.spec.ts": "b06abcc8423385b0a22809858dcd105feb41f7d7",
-    "apps/kira-space/tests/ui/operations.spec.ts": "84d55bb7193022bfc8b1aa1f17239480296799ce",
+    "apps/kira-space/tests/ui/operations.spec.ts": "66164189d492f74fec7782a772e91955d793fb94",
     "apps/kira-space/tests/ui/ops-git-hook.spec.ts": "9fef35b5f88159492b96ede5803e1dc721aafe51",
     "apps/kira-space/tests/ui/panel-find.spec.ts": "56083b83d82bda502593b0b133d86693b2dee954",
     "apps/kira-space/tests/ui/panel-resize.spec.ts": "8a5ad078f73c48a7df0e8f4b6d77c04de37652c2",
@@ -1451,7 +1451,7 @@
     "apps/kira-space/tests/ui/script-reattach.spec.ts": "03f2a6e499dd754926e735c7e4f1dce36121b952",
     "apps/kira-space/tests/ui/scrollbars.spec.ts": "5e027db5abdc9a64503898c78861f05a9045c13f",
     "apps/kira-space/tests/ui/selection-colour.spec.ts": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
-    "apps/kira-space/tests/ui/session-restore.spec.ts": "053f56943dc8920accdc618eaeb153bdfea4c3ff",
+    "apps/kira-space/tests/ui/session-restore.spec.ts": "ac10a3fda6e5cce1046f4e48e2a9d057b922b417",
     "apps/kira-space/tests/ui/settings-about.spec.ts": "02ab5a2054b24a2cb79d995f72e092c87b1d4c87",
     "apps/kira-space/tests/ui/settings-agent-notify.spec.ts": "c5e2c78e898ee73684fc0d43c88411f7f90daeae",
     "apps/kira-space/tests/ui/settings-agent.spec.ts": "c6dd6035b2b3d216db6a66eff900a804eb086d49",
@@ -2882,6 +2882,18 @@
       "old": "7c72e4307fd6745d4cba06b24c452db723ce6ec2",
       "new": "5c415fc704f418c2cc22fd4c1e0937d8c16a1e05",
       "reason": "settings apply-on-save reads the live row height from a tree row and pressed state from aria-pressed, and pushes settings:changed as the backend does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "84d55bb7193022bfc8b1aa1f17239480296799ce",
+      "new": "66164189d492f74fec7782a772e91955d793fb94",
+      "reason": "session restore reads checked state as both targets expose it, and the expanded-op specs open a dock tall enough for a virtualised list"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/session-restore.spec.ts",
+      "old": "053f56943dc8920accdc618eaeb153bdfea4c3ff",
+      "new": "ac10a3fda6e5cce1046f4e48e2a9d057b922b417",
+      "reason": "session restore reads checked state as both targets expose it, and the expanded-op specs open a dock tall enough for a virtualised list"
     }
   ]
 }

@@ -109,11 +109,8 @@ test('contract: the dialog opens at launch with Scripts, Docker and Agents and t
   await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('4 of 4 selected');
 
   for (const a of state.agents) {
-    await expect(check(page, a.id)).toHaveAttribute('data-state', 'checked');
-    await expect(option(page, a.id)).toHaveAttribute(
-      'data-state',
-      a.continueDefault ? 'checked' : 'unchecked',
-    );
+    await expect(check(page, a.id)).toBeChecked();
+    await expect(option(page, a.id)).toBeChecked({ checked: a.continueDefault });
   }
   await expect(page.locator('[data-testid="restore-dismiss"]')).toHaveCount(0);
   expect(calls(control, IPC.sessionRestoreClaim)).toHaveLength(1);
@@ -143,12 +140,12 @@ test('unchecking Resume unchecks and disables Continue; a required Continue stay
   });
   await expect(dialog(page)).toBeVisible();
 
-  await expect(option(page, required.id)).toHaveAttribute('data-state', 'checked');
+  await expect(option(page, required.id)).toBeChecked();
   await expect(option(page, required.id)).toBeDisabled();
   await expect(option(page, busy.id)).toBeEnabled();
 
   await check(page, busy.id).click();
-  await expect(option(page, busy.id)).toHaveAttribute('data-state', 'unchecked');
+  await expect(option(page, busy.id)).not.toBeChecked();
   await expect(option(page, busy.id)).toBeDisabled();
   await check(page, busy.id).click();
   await expect(option(page, busy.id)).toBeEnabled();

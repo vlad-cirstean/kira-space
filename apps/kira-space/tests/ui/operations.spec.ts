@@ -1,3 +1,4 @@
+import { defaultLayout } from '@shared/domain/layout';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import {
   clipboardWrites,
@@ -165,11 +166,24 @@ test('cancel shows only on a running cancellable row and sends its id', async ({
     .toEqual([{ channel: IPC.opsCancel, args: { opId: 'op-fetch' } }]);
 });
 
+// Tall enough to lay out expanded ops: a virtualised list holds only the rows in view.
+const TALL_SIZES = { ...defaultLayout.panel, operations: { height: 500 } };
+const TALL = {
+  channel: IPC.layoutGetAll,
+  response: {
+    ...defaultLayout,
+    modes: Object.fromEntries(
+      ['ade', 'automations', 'studio', 'api', 'docker', 'git'].map((mode) => [mode, TALL_SIZES]),
+    ),
+  },
+};
+
 async function openDock(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   records: Record<string, unknown>[],
+  extra: ControlSnapshot[] = [],
 ) {
-  const CONTROL: ControlSnapshot[] = [{ channel: IPC.opsRecent, response: records }];
+  const CONTROL: ControlSnapshot[] = [{ channel: IPC.opsRecent, response: records }, ...extra];
   const launched = await relaunch({ control: CONTROL });
   await launched.window.click('[data-testid="toggle-operations-panel"]');
   return launched;
@@ -241,7 +255,7 @@ test('an expanded op lists its steps, with the stderr of a failed one', async ({
       },
     ],
   };
-  const { window } = await openDock(relaunch, [failing]);
+  const { window } = await openDock(relaunch, [failing], [TALL]);
   await window.locator('[data-testid="op-row"]').first().click();
   const lines = window.locator('[data-testid="op-detail-line"]');
   await expect(lines.first()).toContainText('git ');
@@ -269,7 +283,8 @@ test('an expanded failed op keeps the newlines of its error and stderr, and seve
       },
     ],
   });
-  const { window } = await openDock(relaunch, [failing, opRecord({ id: 'op-other' })]);
+  const records = [failing, opRecord({ id: 'op-other' })];
+  const { window } = await openDock(relaunch, records, [TALL]);
   await window.locator('[data-testid="op-row"][data-op-id="op-multi"]').click();
   await window.locator('[data-op-id="op-other"]').click();
   await expect(window.locator('[data-testid="op-detail"]')).toHaveCount(2);
