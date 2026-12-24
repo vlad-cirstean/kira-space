@@ -11,7 +11,7 @@ Helper session writes here.
 
 | Stream | Worktree | State | Landed tip |
 |---|---|---|---|
-| D | wt-1 `stream/p962-d` | D1 running | `a56e59f9` |
+| D | wt-1 `stream/p962-d` | D1 built `3d5a7785`, held (duplication, see requests); D2 running | `a56e59f9` |
 | C | wt-2 `stream/p962-c` | C1 running | `910fb73a` |
 | F | wt-3 `stream/p962-f` | F1 running | `a12dc541` |
 | E | not started | after D, C, F | none |

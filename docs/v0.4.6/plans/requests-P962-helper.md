@@ -23,3 +23,11 @@ Append only: need, slice, proposed signature.
 
 - `Secret` (`kira_core::work::git_credential`): add `pub fn expose(&self) -> &str`. Blocks only the "show password" toggle of the C1 paste panel. Open.
 - `primitives.md` rows: shell word splitting (`kira-studio/src/shell_words.rs`), pasted credential parsing (`kira-studio/src/connections/paste.rs`). Open.
+
+## Slice D1 (branch held, not merged)
+
+- URGENT, blocks the D1 merge: `lint:dup` `rs.prod` goes from 62 to 326 with D1. The clones are `kira-api` against `kira-connect`: panel header and list wiring, search field, row twisty, row shell, name highlight, confirm dialog glue. Both are slice crates, so the shared tree panel must live in `kira-ui` or `kira-core`. Wanted: the owner extracts it, or `## Orders` lets the helper add it there. Open.
+- `kira-ui` `mark_highlights`: the range mark records no text, so `toHaveText` on `text-mark` reads `""`. It should carry the range's substring (`mark/text.rs`, `paint`). Blocks one D1 search test. Open.
+- `kira-core`: no seam for the `api` module in the new-tab "+" menu (`menu-item-new-request`, `menu-item-new-grpc-request`). Open.
+- `kira-ui` `form_select`: option groups, needed by the D3 save dialog (already under "Step 0b, left open"). Open.
+- `kira-studio/src/sql/split.rs` `is_space` is `pub(super)`. Wanted: shared, for the BOM before `curl` (finding D-1); `beautify/xml.rs` has its own copy. Open.
