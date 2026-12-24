@@ -1,9 +1,9 @@
 //! One row of the collections tree.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, DragMoveEvent, Entity, HighlightStyle,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
+    AnyElement, App, AppContext as _, Context, DragMoveEvent, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _,
+    WeakEntity, Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
@@ -16,12 +16,10 @@ use kira_ui::overlay::tooltip;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::faded;
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::tree::{RowShell, matched_text, row_shell};
 
 use crate::panel::CollectionsPanel;
 
-/// Row indent: depth 0 lines up with the panel header.
-const INDENT: f32 = 14.0;
-const INDENT_BASE: f32 = 6.0;
 const METHOD_W: f32 = 56.0;
 
 /// What a row drag carries; the panel holds the rest.
@@ -70,68 +68,6 @@ pub(crate) struct RowView<'a> {
     pub(crate) drop: Option<Zone>,
     pub(crate) query: &'a str,
     pub(crate) rename: Option<&'a Entity<InlineEdit>>,
-}
-
-fn twisty(row: &Row, panel: &WeakEntity<CollectionsPanel>, cx: &App) -> AnyElement {
-    // A leaf keeps the column, so names stay aligned.
-    if !row.has_children {
-        return div().flex_none().size(px(14.0)).into_any_element();
-    }
-    let name = if row.expanded {
-        common::ACTION_COLLAPSE_LABEL
-    } else {
-        common::ACTION_EXPAND_LABEL
-    };
-    let (panel, key) = (panel.clone(), row.key.clone());
-    mark(
-        "tree-twisty",
-        div()
-            .id(SharedString::from(format!("twisty:{key}")))
-            .role(Role::Button)
-            .aria_label(t(cx, name, &[]))
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(px(14.0))
-            .text_color(colours::FG_MUTED.hsla())
-            .on_click(move |_, _, cx| {
-                cx.stop_propagation();
-                panel.update(cx, |panel, cx| panel.toggle(&key, cx)).ok();
-            })
-            .child(
-                icon(if row.expanded {
-                    "chevron-down"
-                } else {
-                    "chevron-right"
-                })
-                .size(13.0),
-            ),
-    )
-    .into_any_element()
-}
-
-/// The name, its matched substrings marked.
-fn name_text(name: &str, query: &str) -> impl IntoElement {
-    let lower = name.to_lowercase();
-    let style = HighlightStyle {
-        background_color: Some(colours::SELECT.hsla()),
-        ..HighlightStyle::default()
-    };
-    // Lower-casing may change byte lengths; then nothing is marked rather than the wrong bytes.
-    let ranges: Vec<_> = if query.is_empty() || lower.len() != name.len() {
-        Vec::new()
-    } else {
-        lower
-            .match_indices(query)
-            .map(|(at, hit)| at..at + hit.len())
-            .filter(|r| name.is_char_boundary(r.start) && name.is_char_boundary(r.end))
-            .map(|r| (r, style))
-            .collect()
-    };
-    text(SharedString::from(name.to_owned()))
-        .highlights(ranges)
-        .mark_highlights("text-mark")
 }
 
 /// A collection is a library, a folder flips open, a request is named by its method.
@@ -193,37 +129,35 @@ pub(crate) fn render(
     panel: &WeakEntity<CollectionsPanel>,
     cx: &App,
 ) -> AnyElement {
-    let mut el = div()
-        .id(SharedString::from(format!("row:{}", row.key)))
-        .role(Role::TreeItem)
-        .aria_level(row.depth + 1)
-        .aria_selected(view.selected)
-        .aria_label(SharedString::from(row.name.clone()))
-        .relative()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_1))
-        .size_full()
-        .pl(px(INDENT_BASE + INDENT * row.depth as f32))
-        .pr(px(INDENT_BASE))
-        .whitespace_nowrap()
-        .overflow_hidden();
-    if row.has_children {
-        el = el.aria_expanded(row.expanded);
-    }
-    el = if view.drop == Some(Zone::Into) {
-        el.bg(colours::BG_INPUT.hsla())
-            .border_1()
-            .border_color(colours::FG.hsla())
-    } else if view.selected {
-        el.bg(colours::SELECT.hsla())
-    } else {
-        el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
+    let shell = RowShell {
+        key: row.key.clone().into(),
+        label: row.name.clone().into(),
+        depth: row.depth,
+        has_children: row.has_children,
+        expanded: row.expanded,
+        loading: false,
+        selected: view.selected,
+        band: None,
     };
+    let twisty = if row.expanded {
+        t(cx, common::ACTION_COLLAPSE_LABEL, &[])
+    } else {
+        t(cx, common::ACTION_EXPAND_LABEL, &[])
+    };
+    let (weak, key) = (panel.clone(), row.key.clone());
+    let mut el = row_shell(&shell, twisty, move |_, cx| {
+        weak.update(cx, |panel, cx| panel.toggle(&key, cx)).ok();
+    });
+    if view.drop == Some(Zone::Into) {
+        el = el
+            .bg(colours::BG_INPUT.hsla())
+            .border_1()
+            .border_color(colours::FG.hsla());
+    }
     if let Some(zone @ (Zone::Before | Zone::After)) = view.drop {
         el = el.child(indicator(zone));
     }
-    el = el.child(twisty(row, panel, cx)).child(lead(row, cx));
+    el = el.child(lead(row, cx));
     el = match view.rename {
         // A click in the field must not reach the row, which would take the focus and end the edit.
         Some(editor) => el.child(
@@ -247,7 +181,7 @@ pub(crate) fn render(
                     .min_w_0()
                     .truncate()
                     .tooltip(tooltip(tip, None))
-                    .child(name_text(&row.name, query)),
+                    .child(matched_text(&row.name, query).mark_highlights("text-mark")),
             )
         }
     };

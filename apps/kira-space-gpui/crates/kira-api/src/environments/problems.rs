@@ -10,7 +10,6 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_studio::environments::environment_name;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
@@ -28,7 +27,7 @@ pub(crate) struct ConfigProblems {
 
 fn named(file: &ApiConfigFile) -> String {
     if file.name.is_empty() {
-        environment_name(&file.file)
+        kira_studio::environments::environment_name(&file.file)
     } else {
         file.name.clone()
     }

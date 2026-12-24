@@ -12,7 +12,6 @@ use kira_core::dialogs::confirm::Tone;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::text::t;
-use kira_core::view::hue::hue;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
@@ -758,7 +757,9 @@ impl EnvironmentsView {
                     let chip = div()
                         .truncate()
                         .border_b_2()
-                        .when_some(hue(&owner.color), |chip, c| chip.border_color(c.hsla()))
+                        .when_some(kira_core::view::hue::hue(&owner.color), |chip, c| {
+                            chip.border_color(c.hsla())
+                        })
                         .child(mark("matrix-col-name", text(owner.name.clone())));
                     cell = cell.child(chip);
                     if active {

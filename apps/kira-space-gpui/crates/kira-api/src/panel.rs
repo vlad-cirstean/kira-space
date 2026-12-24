@@ -2,25 +2,23 @@
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render,
-    SharedString, Styled as _, Subscription, Task, Window, div, px,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString,
+    Styled as _, Subscription, Task, Window, div,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{MenuItem, run_shortcut};
 use kira_core::mode::ModeStore;
 use kira_core::persisted::Persisted;
-use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::{Scope, Shortcut, ShortcutId, chord};
-use kira_core::slices::SliceWindow;
+use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays::{OverlayRegistry, open_menu};
+use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
 use kira_query::error::error_text;
@@ -31,15 +29,11 @@ use kira_studio::api::order::{
     Edge, Picked, RowKind, Target, Zone, collection_order_for, placement_for, topmost, zone_for,
 };
 use kira_studio::api::tree::{Row, Selection, rows};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, disclosure, empty_state};
-use kira_ui::forms::{InlineEdit, search_field};
-use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::controls::{disclosure, empty_state};
+use kira_ui::forms::InlineEdit;
+use kira_ui::list::{ListHandle, ListRow, RowCtx};
 use kira_ui::mark::mark;
-use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
-use kira_ui::style::Density;
-use kira_ui::timer::Debounce;
-use kira_ui::tokens::lengths;
 use kira_wire::bridge::{
     COLLECTIONS_SERVICE_LIST, CollectionSummary, CollectionsMoveItemsArgs, CollectionsTree,
     ImportResult,
@@ -52,7 +46,6 @@ use crate::menu::{self, Ctx};
 use crate::row::{self, DraggedRows, RowView};
 use crate::{report, tabs};
 
-const SEARCH_DEBOUNCE: Duration = Duration::from_millis(150);
 const EXPANDED_KEY: &str = "kira.api.expanded";
 
 enum Dragging {
@@ -88,10 +81,8 @@ pub(crate) struct CollectionsPanel {
     pub(crate) tabs: Entity<TabsStore>,
     mode: Entity<ModeStore>,
     window: AnyWindowHandle,
-    search: Entity<InputState>,
+    search: SearchField<Self>,
     problems: Entity<ConfigProblems>,
-    show_search: bool,
-    debounce: Debounce<Self>,
     /// Lower-cased and trimmed.
     query: String,
     tree: Option<Query<CollectionsTree>>,
@@ -118,9 +109,18 @@ pub(crate) struct CollectionsPanel {
 }
 
 impl CollectionsPanel {
-    pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(
+        win: &kira_core::slices::SliceWindow,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let handle = window.window_handle();
-        let search = cx.new(|cx| InputState::new(window, cx));
+        let (search, typed) = SearchField::new(
+            window,
+            cx,
+            |panel: &mut Self| &mut panel.search,
+            |panel, query, cx| panel.set_query(query, cx),
+        );
         let tree = Key::new(COLLECTIONS_SERVICE_LIST, &[(); 0])
             .ok()
             .map(|key| Query::new(&key, Keep::WhileOpen, cx));
@@ -129,14 +129,7 @@ impl CollectionsPanel {
             cx.observe_in(&mode, window, |this, _, window, cx| {
                 this.hold_chords(window, cx);
             }),
-            cx.subscribe(&search, |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.debounce.call(cx, |this, cx| {
-                        let value = this.search.read(cx).value().to_string();
-                        this.set_query(&value, cx);
-                    });
-                }
-            }),
+            typed,
         ];
         let watch = cx.new(|cx| TreeWatch {
             _subscription: tree.as_ref().map(|q| q.observe(cx)),
@@ -166,8 +159,6 @@ impl CollectionsPanel {
             mode,
             window: handle,
             search,
-            show_search: false,
-            debounce: Debounce::new(SEARCH_DEBOUNCE),
             query: String::new(),
             tree,
             expanded,
@@ -317,42 +308,9 @@ impl CollectionsPanel {
         }
     }
 
-    fn open(&mut self, key: &str, cx: &mut Context<Self>) {
-        let Some(row) = self.row(key).cloned() else {
-            return;
-        };
-        if row.kind == RowKind::Request {
-            self.open_request(&row, cx);
-        } else {
-            self.toggle(key, cx);
-        }
-    }
-
     pub(crate) fn begin_rename(&mut self, key: String, cx: &mut Context<Self>) {
         self.selection.only(&key);
         self.renaming = Some((key, None));
-        cx.notify();
-    }
-
-    fn select(&mut self, key: &str, window: &Window, cx: &mut Context<Self>) {
-        let mods = window.modifiers();
-        if mods.shift {
-            let order: Vec<&str> = self.rows.iter().map(|r| r.key.as_str()).collect();
-            self.selection.extend(key, &order, mods.secondary(cx));
-        } else if mods.secondary(cx) {
-            self.selection.toggle(key);
-        } else {
-            self.selection.only(key);
-        }
-        // A rename still waiting for its row is given up once another row is picked.
-        if matches!(self.renaming, Some((_, None))) {
-            self.renaming = None;
-        }
-        self.listed_focus = self.selection.focus().map(str::to_owned);
-        // A toggle can leave the focus on a row other than the one pressed.
-        if let Some(focus) = &self.listed_focus {
-            self.list.set_active(SharedString::from(focus.clone()));
-        }
         cx.notify();
     }
 
@@ -378,11 +336,14 @@ impl CollectionsPanel {
     ) {
         self.set_query(&query, cx);
         self.search
+            .input
             .update(cx, |search, cx| search.set_value(query, window, cx));
     }
 
     pub(crate) fn ask_delete(&mut self, rows: &[Picked], cx: &mut Context<Self>) {
-        let Some(dialog) = OverlayRegistry::of(self.window.window_id(), cx).map(|o| o.confirm)
+        let Some(dialog) =
+            kira_core::view::overlays::OverlayRegistry::of(self.window.window_id(), cx)
+                .map(|o| o.confirm)
         else {
             return;
         };
@@ -409,56 +370,6 @@ impl CollectionsPanel {
             panel: cx.weak_entity(),
             window: self.window,
         }
-    }
-
-    fn open_row_menu(
-        &mut self,
-        key: &str,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !(self.selection.contains(key) && self.selection.len() > 1) {
-            self.selection.only(key);
-            self.listed_focus = Some(key.to_owned());
-        }
-        let items = self.menu_for(key, cx);
-        open_menu(window, at, items, cx);
-        cx.notify();
-    }
-
-    fn chord(&mut self, chord: &Shortcut, _: &mut Window, cx: &mut Context<Self>) {
-        if self.editing() {
-            cx.propagate();
-            return;
-        }
-        if chord.id == ShortcutId::TreeSelectAll {
-            let order: Vec<&str> = self.rows.iter().map(|r| r.key.as_str()).collect();
-            self.selection.all(&order);
-            cx.notify();
-            return;
-        }
-        let Some(key) = self.selection.focus().map(str::to_owned) else {
-            cx.propagate();
-            return;
-        };
-        if chord.id == ShortcutId::TreeOpen {
-            self.open(&key, cx);
-            return;
-        }
-        let items = self.menu_for(&key, cx);
-        let id = chord.id;
-        let bound = items
-            .iter()
-            .any(|item| matches!(item, MenuItem::Item { shortcut, .. } if *shortcut == Some(id)));
-        if !bound {
-            cx.propagate();
-            return;
-        }
-        // A menu row updates this panel, which is leased until the action returns.
-        cx.defer(move |cx| {
-            run_shortcut(&items, id, cx);
-        });
     }
 
     /// Shift+arrows extend; Escape drops a drag, else the extra rows.
@@ -665,13 +576,12 @@ impl CollectionsPanel {
         }
         self.list_rows = next
             .iter()
-            .map(|r| {
-                let mut row = ListRow::new(r.key.clone(), "collection-row");
-                row.label = Some(r.name.clone().into());
-                row.depth = r.depth;
-                row.has_children = r.has_children;
-                row.expanded = r.expanded;
-                row
+            .map(|r| ListRow {
+                label: Some(r.name.clone().into()),
+                depth: r.depth,
+                has_children: r.has_children,
+                expanded: r.expanded,
+                ..ListRow::new(r.key.clone(), "collection-row")
             })
             .collect();
         self.rows = Rc::new(next);
@@ -728,11 +638,6 @@ impl CollectionsPanel {
 
     fn tree_list(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.rename_editor(window, cx);
-        let height = match SettingsStore::get(cx).appearance.row_density.as_str() {
-            "compact" => Density::Compact,
-            _ => Density::Comfortable,
-        }
-        .row_height();
         let weak = cx.weak_entity();
         let selected = self.selection.clone();
         let drop = self
@@ -746,62 +651,30 @@ impl CollectionsPanel {
             .as_ref()
             .and_then(|(key, editor)| Some((key.clone(), editor.clone()?)));
         let (rows, query, panel) = (self.rows.clone(), self.query.clone(), weak.clone());
-        let list = virtual_list(
-            "virtual-list",
-            self.list_rows.clone(),
-            height,
-            move |at, _, cx| {
-                let row = &rows[at.index];
-                let view = RowView {
-                    selected: selected.contains(&row.key),
-                    dragged: dragging && selected.contains(&row.key),
-                    drop: drop.as_ref().filter(|d| d.0 == row.key).map(|d| d.1),
-                    query: &query,
-                    rename: renaming.as_ref().filter(|r| r.0 == row.key).map(|r| &r.1),
-                };
-                row::render(row, &view, &panel, cx)
-            },
-        );
-        let keyed = |f: fn(&mut Self, &str, &mut Window, &mut Context<Self>)| {
-            let (weak, rows) = (weak.clone(), self.rows.clone());
-            move |index: usize, window: &mut Window, cx: &mut App| {
-                if let Some(row) = rows.get(index) {
-                    weak.update(cx, |this, cx| f(this, &row.key, window, cx))
-                        .ok();
-                }
-            }
+        let row_view = move |at: RowCtx, _: &mut Window, cx: &mut App| {
+            let row = &rows[at.index];
+            let view = RowView {
+                selected: selected.contains(&row.key),
+                dragged: dragging && selected.contains(&row.key),
+                drop: drop.as_ref().filter(|d| d.0 == row.key).map(|d| d.1),
+                query: &query,
+                rename: renaming.as_ref().filter(|r| r.0 == row.key).map(|r| &r.1),
+            };
+            row::render(row, &view, &panel, cx)
         };
-        let select = keyed(|this, key, window, cx| this.select(key, window, cx));
-        let open = keyed(|this, key, _, cx| this.open(key, cx));
-        let toggle = {
-            let (weak, rows) = (weak.clone(), self.rows.clone());
-            move |index: usize, expand: bool, _: &mut Window, cx: &mut App| {
-                let Some(row) = rows.get(index) else { return };
-                weak.update(cx, |this, cx| {
-                    // By the flag: a search draws a row open that the stored set does not hold.
-                    if expand {
-                        this.expand(&row.key, cx);
-                    } else {
-                        this.collapse(&row.key, cx);
+        tree_scope("virtual-list", self.list_rows.clone(), row_view, self, cx)
+            .on_key_down(cx.listener(Self::key_down))
+            .on_drag_move::<DraggedRows>(cx.listener(
+                |this, event: &gpui::DragMoveEvent<DraggedRows>, _, cx| {
+                    // Outside every row there is nowhere to drop.
+                    if !event.bounds.contains(&event.event.position)
+                        && let Some(drag) = &mut this.drag
+                        && drag.drop.take().is_some()
+                    {
+                        cx.notify();
                     }
-                })
-                .ok();
-            }
-        };
-        let menu = {
-            let (weak, rows) = (weak.clone(), self.rows.clone());
-            move |index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
-                if let Some(row) = rows.get(index) {
-                    weak.update(cx, |this, cx| this.open_row_menu(&row.key, at, window, cx))
-                        .ok();
-                }
-            }
-        };
-        list.handle(&self.list)
-            .on_select(select)
-            .on_open(open)
-            .on_toggle(toggle)
-            .on_menu(menu)
+                },
+            ))
             .into_any_element()
     }
 
@@ -830,16 +703,8 @@ impl CollectionsPanel {
             return column.child(self.problems.clone()).into_any_element();
         }
         let mut column = column;
-        if self.show_search {
-            column = column.child(mark(
-                "collections-search-group",
-                div().p(px(lengths::S_2)).child(search_field(
-                    "tree-search",
-                    &self.search,
-                    t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                    t(cx, common::ACTION_CLOSE_LABEL, &[]),
-                )),
-            ));
+        if let Some(field) = self.search.field("tree-search", cx) {
+            column = column.child(mark("collections-search-group", div().child(field)));
         }
         column = column.children(strips);
         let toggle = cx.listener(|this, open: &bool, _, cx| {
@@ -853,44 +718,96 @@ impl CollectionsPanel {
                 .on_toggle(move |open, window, cx| toggle(&open, window, cx)),
         );
         if self.section_open {
-            let tree = self.tree(window, cx);
+            let tree = self.tree_list(window, cx);
             column = column.child(div().flex_1().min_h_0().child(tree));
         }
         column.child(self.problems.clone()).into_any_element()
     }
+}
 
-    /// The list with its chords, keys and background menu.
-    fn tree(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let list = self.tree_list(window, cx);
-        div()
-            .key_context(Scope::Tree.key_context().unwrap_or_default())
-            .size_full()
-            .on_action(cx.listener(Self::chord))
-            .on_key_down(cx.listener(Self::key_down))
-            .on_drag_move::<DraggedRows>(cx.listener(
-                |this, event: &gpui::DragMoveEvent<DraggedRows>, _, cx| {
-                    // Outside every row there is nowhere to drop.
-                    if !event.bounds.contains(&event.event.position)
-                        && let Some(drag) = &mut this.drag
-                        && drag.drop.take().is_some()
-                    {
-                        cx.notify();
-                    }
-                },
-            ))
-            .child(mark(
-                "tree-background",
-                div()
-                    .size_full()
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
-                            this.background_menu(event.position, window, cx);
-                        }),
-                    )
-                    .child(list),
-            ))
-            .into_any_element()
+impl PanelSearch for CollectionsPanel {
+    fn search_input(&self) -> &Entity<InputState> {
+        &self.search.input
+    }
+
+    fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.collections(cx).is_empty() {
+            return false;
+        }
+        self.search.shown = true;
+        true
+    }
+
+    fn typed(&mut self, value: &str, cx: &mut Context<Self>) {
+        self.set_query(value, cx);
+    }
+}
+
+impl TreePanel for CollectionsPanel {
+    fn list(&self) -> &ListHandle {
+        &self.list
+    }
+
+    fn key_at(&self, index: usize) -> Option<SharedString> {
+        self.rows.get(index).map(|r| r.key.clone().into())
+    }
+
+    fn select(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let mods = window.modifiers();
+        if mods.shift {
+            let order: Vec<&str> = self.rows.iter().map(|r| r.key.as_str()).collect();
+            self.selection.extend(key, &order, mods.secondary(cx));
+        } else if mods.secondary(cx) {
+            self.selection.toggle(key);
+        } else {
+            self.selection.only(key);
+        }
+        // A rename still waiting for its row is given up once another row is picked.
+        if matches!(self.renaming, Some((_, None))) {
+            self.renaming = None;
+        }
+        self.listed_focus = self.selection.focus().map(str::to_owned);
+        // A toggle can leave the focus on a row other than the one pressed.
+        if let Some(focus) = &self.listed_focus {
+            self.list.set_active(SharedString::from(focus.clone()));
+        }
+        cx.notify();
+    }
+
+    fn open(&mut self, key: &str, _: &mut Window, cx: &mut Context<Self>) {
+        let Some(row) = self.row(key).cloned() else {
+            return;
+        };
+        if row.kind == RowKind::Request {
+            self.open_request(&row, cx);
+        } else {
+            self.toggle(key, cx);
+        }
+    }
+
+    fn set_open(&mut self, key: &str, open: bool, _: &mut Window, cx: &mut Context<Self>) {
+        // By the flag: a search draws a row open that the stored set does not hold.
+        if open {
+            self.expand(key, cx);
+        } else {
+            self.collapse(key, cx);
+        }
+    }
+
+    fn row_menu(
+        &mut self,
+        key: &str,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !(self.selection.contains(key) && self.selection.len() > 1) {
+            self.selection.only(key);
+            self.listed_focus = Some(key.to_owned());
+        }
+        let items = self.menu_for(key, cx);
+        open_menu(window, at, items, cx);
+        cx.notify();
     }
 
     fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
@@ -898,42 +815,38 @@ impl CollectionsPanel {
         open_menu(window, at, items, cx);
     }
 
-    fn header_button(
-        &self,
-        id: &'static str,
-        icon: &'static str,
-        label: String,
-        shortcut: Option<ShortcutId>,
-        cx: &App,
-    ) -> kira_ui::controls::ActionButton {
-        let mut card = tooltip_card(label.clone());
-        if let Some(shortcut) = shortcut {
-            card = card.shortcut(chord(shortcut, cx));
+    fn chord(&mut self, chord: &Shortcut, window: &mut Window, cx: &mut Context<Self>) {
+        if self.editing() {
+            cx.propagate();
+            return;
         }
-        action_button(id)
-            .icon(icon)
-            .label(label)
-            .tooltip(card)
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::KiraIcon)
-    }
-}
-
-impl PanelSearch for CollectionsPanel {
-    fn search_input(&self) -> &Entity<InputState> {
-        &self.search
-    }
-
-    fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.collections(cx).is_empty() {
-            return false;
+        if chord.id == ShortcutId::TreeSelectAll {
+            let order: Vec<&str> = self.rows.iter().map(|r| r.key.as_str()).collect();
+            self.selection.all(&order);
+            cx.notify();
+            return;
         }
-        self.show_search = true;
-        true
-    }
-
-    fn typed(&mut self, value: &str, cx: &mut Context<Self>) {
-        self.set_query(value, cx);
+        let Some(key) = self.selection.focus().map(str::to_owned) else {
+            cx.propagate();
+            return;
+        };
+        if chord.id == ShortcutId::TreeOpen {
+            self.open(&key, window, cx);
+            return;
+        }
+        let items = self.menu_for(&key, cx);
+        let id = chord.id;
+        let bound = items
+            .iter()
+            .any(|item| matches!(item, MenuItem::Item { shortcut, .. } if *shortcut == Some(id)));
+        if !bound {
+            cx.propagate();
+            return;
+        }
+        // A menu row updates this panel, which is leased until the action returns.
+        cx.defer(move |cx| {
+            run_shortcut(&items, id, cx);
+        });
     }
 }
 
@@ -944,77 +857,55 @@ impl Render for CollectionsPanel {
         }
         self.refresh_rows(cx);
         let toggle = cx.listener(|this, _: &(), window, cx| {
-            this.show_search = !this.show_search && !this.collections(cx).is_empty();
-            if this.show_search {
-                this.search
-                    .read(cx)
-                    .presentation()
-                    .focus_handle()
-                    .clone()
-                    .focus(window, cx);
-            } else {
-                this.search.update(cx, |s, cx| s.set_value("", window, cx));
+            let searchable = !this.collections(cx).is_empty();
+            this.search.toggle(searchable, window, cx);
+            if !this.search.shown {
                 this.set_query("", cx);
             }
             cx.notify();
         });
-        let search_label = if self.show_search {
-            t(cx, common::ACTION_HIDE_SEARCH_LABEL, &[])
-        } else {
-            t(cx, common::ACTION_SEARCH_LABEL, &[])
-        };
+        let search_button = self.search.button(cx);
         let tabs = self.tabs.clone();
-        let new_request = self
-            .header_button(
-                "new-request",
-                "add",
-                t(cx, studio::API_COMMON_NEW_REQUEST_LABEL, &[]),
-                Some(ShortcutId::AppNew),
-                cx,
-            )
-            .on_press(move |_, cx| tabs::open(&tabs, tabs::HTTP, kira_wire::Json::Null, cx));
+        let new_request = header_button(
+            "new-request",
+            "add",
+            t(cx, studio::API_COMMON_NEW_REQUEST_LABEL, &[]),
+            Some(ShortcutId::AppNew),
+            cx,
+        )
+        .on_press(move |_, cx| tabs::open(&tabs, tabs::HTTP, kira_wire::Json::Null, cx));
         let weak = cx.weak_entity();
-        let new_collection = self
-            .header_button(
-                "new-collection",
-                "new-folder",
-                t(cx, common::NEW_COLLECTION_LABEL, &[]),
-                None,
-                cx,
-            )
-            .on_press(move |_, cx| {
-                weak.update(cx, |this, cx| this.create_collection(cx)).ok();
-            });
+        let new_collection = header_button(
+            "new-collection",
+            "new-folder",
+            t(cx, common::NEW_COLLECTION_LABEL, &[]),
+            None,
+            cx,
+        )
+        .on_press(move |_, cx| {
+            weak.update(cx, |this, cx| this.create_collection(cx)).ok();
+        });
         let handle = self.window;
-        let environments = self
-            .header_button(
-                "api-environments",
-                "server-environment",
-                t(cx, studio::API_COMMON_ENVIRONMENTS_LABEL, &[]),
-                Some(ShortcutId::AppEnvironments),
-                cx,
-            )
-            .on_press(move |_, cx| {
-                let open = kira_core::actions::OpenEnvironments {
-                    collection_id: None,
-                };
-                kira_core::actions::Actions::run(open, handle, cx);
-            });
+        let environments = header_button(
+            "api-environments",
+            "server-environment",
+            t(cx, studio::API_COMMON_ENVIRONMENTS_LABEL, &[]),
+            Some(ShortcutId::AppEnvironments),
+            cx,
+        )
+        .on_press(move |_, cx| {
+            let open = kira_core::actions::OpenEnvironments {
+                collection_id: None,
+            };
+            kira_core::actions::Actions::run(open, handle, cx);
+        });
         let body = self.body(window, cx);
         panel_search(div().size_full(), cx).child(
             panel(
                 "collections-panel",
                 t(cx, studio::API_COLLECTIONS_TITLE, &[]),
             )
-            .action(
-                action_button("toggle-search")
-                    .icon("search")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::KiraIcon)
-                    .pressed(self.show_search)
-                    .label(search_label)
-                    .on_press(move |window, cx| toggle(&(), window, cx)),
-            )
+            .action(search_button.on_press(move |window, cx| toggle(&(), window, cx)))
             .action(new_request)
             .action(new_collection)
             .action(environments)

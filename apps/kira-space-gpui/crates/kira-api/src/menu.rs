@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, WeakEntity};
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::announce::announce;
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
+use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
@@ -36,40 +36,21 @@ impl Ctx {
         run: impl Fn(&mut CollectionsPanel, &mut gpui::Context<CollectionsPanel>) + 'static,
     ) -> MenuItem {
         let panel = self.panel.clone();
-        MenuItem::Item {
-            entry: entry(id, label, icon),
-            danger,
-            shortcut,
-            run: Rc::new(move |cx: &mut App| {
-                panel.update(cx, |panel, cx| run(panel, cx)).ok();
-            }),
-        }
+        let entry = Entry::new(id.to_owned(), label, icon);
+        MenuItem::action(entry, shortcut, danger, move |cx| {
+            panel.update(cx, |panel, cx| run(panel, cx)).ok();
+        })
     }
 
     fn environments(&self, collection_id: Option<String>, id: &str, cx: &App) -> MenuItem {
         let window = self.window;
-        MenuItem::Item {
-            entry: entry(
-                id,
-                t(cx, common::MODULE_VARIABLES_LABEL, &[]),
-                "variable-group",
-            ),
-            danger: false,
-            shortcut: (id == "environments").then_some(ShortcutId::AppEnvironments),
-            run: Rc::new(move |cx: &mut App| {
-                let collection_id = collection_id.clone();
-                Actions::run(OpenEnvironments { collection_id }, window, cx);
-            }),
-        }
-    }
-}
-
-fn entry(id: &str, label: String, icon: &'static str) -> Entry {
-    Entry {
-        id: id.to_owned().into(),
-        label: label.into(),
-        icon: Some(icon.into()),
-        ..Entry::default()
+        let label = t(cx, common::MODULE_VARIABLES_LABEL, &[]);
+        let entry = Entry::new(id.to_owned(), label, "variable-group");
+        let shortcut = (id == "environments").then_some(ShortcutId::AppEnvironments);
+        MenuItem::action(entry, shortcut, false, move |cx| {
+            let collection_id = collection_id.clone();
+            Actions::run(OpenEnvironments { collection_id }, window, cx);
+        })
     }
 }
 
@@ -94,8 +75,8 @@ fn move_menu(
                 .zip(roots)
                 .all(|(r, root)| r.collection_id == c.id && *root);
             let (panel, rows, id) = (ctx.panel.clone(), rows.clone(), c.id.clone());
-            let mut entry = entry(
-                &format!("move-to-{}", c.id),
+            let mut entry = Entry::new(
+                format!("move-to-{}", c.id),
                 c.name.clone(),
                 "folder-library",
             );
@@ -116,7 +97,7 @@ fn move_menu(
         .collect();
     let fresh = rows.clone();
     MenuItem::Submenu {
-        entry: entry(
+        entry: Entry::new(
             "move-to-collection",
             t(cx, workbench::COLLECTION_MENU_MOVE_LABEL, &[]),
             "folder-library",
@@ -413,14 +394,7 @@ pub(crate) fn confirm_delete(
         ]);
         (title, message)
     };
-    let question = Question {
-        title,
-        message,
-        confirm_label: t(cx, common::ACTION_DELETE_LABEL, &[]),
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    };
+    let question = Question::delete(title, message, cx);
     dialog.update(cx, |dialog, cx| {
         dialog.ask(
             question,
