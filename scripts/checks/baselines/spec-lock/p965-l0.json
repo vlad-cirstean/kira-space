@@ -191,6 +191,18 @@
       "old": null,
       "new": "cfb291b06d280c3c31bbe14e285a52821a24bd7f",
       "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "dd621a497e12433eb501d7b3866a53f2ca084036",
+      "new": "d9b102c504b5feedcc3dc38a08271eba75f73522",
+      "reason": "test colours from tokens, no colour literal in the look dump"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": "05d257db912c01dff1701a00c291033c75e48955",
+      "new": "a2bd7e9a0e67fb1af73a343350f51511cea5b0d6",
+      "reason": "test colours from tokens, no colour literal in the look dump"
     }
   ]
 }
