@@ -51,6 +51,7 @@ test('contract: the task screen shows Main sections, then Activity with notes be
   }
   await expectStackedInOrder(
     ACTIVITY.phone.map((id) => page.locator(`${t('task-activity')} ${t(id)}`)),
+    (box) => expect(box).toBeVisible(),
   );
 });
 

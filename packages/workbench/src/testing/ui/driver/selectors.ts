@@ -40,6 +40,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   const current = node.attrs?.['data-current'];
   if (current === 'true' || current === 'step') attribs['aria-current'] = current;
   if (node.attrs?.['data-busy'] === 'true') attribs['aria-busy'] = 'true';
+  if (node.attrs?.['data-href']) attribs.href = node.attrs['data-href'];
   // Only an input's kind is the web's `type`; other marks use `data-type` for their own values.
   const type = node.attrs?.['data-type'];
   if (type === 'password' || type === 'text') attribs.type = type;
@@ -73,6 +74,7 @@ const ATTRIBUTES = new Set([
   'aria-invalid',
   'aria-current',
   'aria-busy',
+  'href',
   'aria-keyshortcuts',
   'disabled',
   'label',
