@@ -109,3 +109,20 @@ raw-window-handle, objc2, objc2-app-kit, objc2-foundation (from b9dca7bc31, dd08
 
 75 failing and not pending. gpui-pending 452 to 450; most left: studio 155, ade 142, repo 36, copy 15, consistency 14.
 Owners: ade-* main; repo-*, git-* git-screens writer; operations helper?. `ade-v2-task-files.spec.ts` 20, `ade-v2-proof-chain.spec.ts` 12, `ade-v2-db-audit.spec.ts` 8, `ade-v2-last-said.spec.ts` 5, `terminal-links.spec.ts` 5, `ade-v2-task-file-edit.spec.ts` 4, `ade-v2-timeline.spec.ts` 4, `ade-v2-details-list.spec.ts` 3, `list-keyboard.spec.ts` 3, `ade-v2-details-autoupdate.spec.ts` 2, `ade-v2-details-open.spec.ts` 1, `ade-v2-last-said-layout.spec.ts` 1, `config-sync.spec.ts` 1, `copy-coverage.spec.ts` 1, `repo-graph-failures.spec.ts` 1, `repo-review-interaction.spec.ts` 1, `scrollbars.spec.ts` 1, `studio/http-raw.spec.ts` 1, `widgets/forms.spec.ts` 1
+
+## Fix pass, `wt-3` (2026-12-24)
+
+Taken: UI harness only, `packages/workbench/src/testing/ui/scenarios/terminalLinks.ts`,
+`apps/kira-space/tests/ui/config-sync.spec.ts`, their spec-lock rows. No crate taken.
+
+Left for the owner (held areas), by failure:
+
+- main, `kira-shell`: `copy-coverage.spec.ts` DB MCP approval dialog. `approvals/dialog.rs` names the chord chip
+  `approval-chord-approve`, so the `-shortcut` data rule misses it and "Ctrl+Enter" reads as chrome.
+- main, `kira-ui`: `widgets/forms.spec.ts:7`, `gallery/forms.rs:566` sets "Placeholder", web says "Name".
+- main, `kira-ui`: `scrollbars.spec.ts` nested scroller. The scenario injects a DOM probe and has no GPUI branch;
+  it needs a nested scroller surface in the gallery, then a branch in `scenarios/scrollbars.ts`.
+- helper, `kira-api`: `studio/http-raw.spec.ts:169`, "Added" text with no mark (`http/edit_raw.rs` view).
+- main: `repo-graph-failures.spec.ts`, `repo-review-interaction.spec.ts` (`repo-*`), all `ade-v2-*`.
+
+Pass now with no change: `list-keyboard`, `studio/data-view`, `studio/panel-size-per-module`.
