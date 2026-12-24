@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -523,5 +524,40 @@ func TestShellLeavingTearsDownOnce(t *testing.T) {
 	}
 	if want := "shutdown second first"; strings.Join(log, " ") != want {
 		t.Fatalf("teardown %v, want %s", log, want)
+	}
+}
+
+// OS events sent before boot is done wait for Serve and arrive in order; an unknown one is dropped.
+func TestOsEventsWaitForServe(t *testing.T) {
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	srv := sidecar.NewServer(sidecar.Options{In: inR, Out: outW, Schema: "s", Version: "v"})
+	srv.Start()
+	sh := &shellEnd{t: t, w: inW, r: bufio.NewReader(outR), partial: map[[2]uint64][]byte{}}
+	t.Cleanup(func() {
+		_ = inW.Close()
+		_ = outR.Close()
+		srv.Close()
+	})
+	sh.send(sidecar.LaneControl, 0, `{"t":"hello","protocol":1,"schema":"s","app":"v"}`)
+	sh.next()
+	sh.send(sidecar.LaneControl, 0, `{"t":"os","event":"filesOpened","paths":["/work/a.go"]}`)
+	sh.send(sidecar.LaneControl, 0, `{"t":"os","event":"sleep"}`)
+	sh.send(sidecar.LaneControl, 0, `{"t":"os","event":"wake"}`)
+
+	events := make(chan hostcall.OsEvent, 4)
+	srv.Serve(sidecar.Handlers{Os: func(e hostcall.OsEvent) { events <- e }})
+	for _, want := range []hostcall.OsEvent{
+		{Event: hostcall.OsFilesOpened, Paths: []string{"/work/a.go"}},
+		{Event: hostcall.OsWake},
+	} {
+		select {
+		case got := <-events:
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("event %+v, want %+v", got, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("no event, want %+v", want)
+		}
 	}
 }

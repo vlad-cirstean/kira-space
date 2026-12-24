@@ -113,6 +113,7 @@ impl PlanView {
                 .iter()
                 .any(|task| Some(task.id.as_str()) == self.selected.as_deref())
         });
+        let held = held || self.archived_id(cx).is_some();
         if !held && let Some(first) = model.bands.iter().flat_map(|band| &band.cards).next() {
             self.selected = Some(first.task_id.clone());
         }

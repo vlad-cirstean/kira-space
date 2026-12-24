@@ -118,11 +118,18 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 }
 
 // FirstWindows drops the never-restored rows a previous run left and returns the stored windows,
-// creating the first one on an empty store.
-func (b *Boot) FirstWindows() []model.WindowRecord {
-	b.purgeReviewWindows()
-	b.purgeKeyedWindows()
-	records, err := b.Repos.Windows.List()
+// creating the first one on an empty store. restarted keeps those rows: the shell outlived a
+// crashed backend, so their windows are still open.
+func (b *Boot) FirstWindows(restarted bool) []model.WindowRecord {
+	if !restarted {
+		b.purgeReviewWindows()
+		b.purgeKeyedWindows()
+	}
+	list := b.Repos.Windows.List
+	if restarted {
+		list = b.Repos.Windows.ListAll
+	}
+	records, err := list()
 	if err != nil {
 		b.Reporter.Fatal(startupfail.StepWindowList, err)
 	}

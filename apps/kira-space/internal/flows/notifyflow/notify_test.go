@@ -247,7 +247,7 @@ func TestClickRevealsTerminal(t *testing.T) {
 	stop(t, app, "tab-1", cwd, "x")
 	n := sink.only(t)
 	mark := app.Events.Mark()
-	app.W.AgentNotify.Click(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	app.W.NotificationClick(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
 
 	if got := app.WindowMgr.Focused; len(got) != 1 || got[0] != window {
 		t.Fatalf("focused windows = %v, want [%s]", got, window)
@@ -280,7 +280,7 @@ func TestClickRevealsAdeSession(t *testing.T) {
 	n := finished[0]
 
 	mark := app.Events.Mark()
-	app.W.AgentNotify.Click(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "recordId": n.RecordID})
+	app.W.NotificationClick(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "recordId": n.RecordID})
 	evs := app.Events.Since(mark, adewire.ChannelOpenSession)
 	if len(evs) != 1 || evs[0].Window != window {
 		t.Fatalf("open-session events = %+v, want one addressed to %s", evs, window)
@@ -294,7 +294,7 @@ func TestClickRevealsTask(t *testing.T) {
 	task, _ := adeTask(t, app)
 	n := agentnotify.Note{TaskID: task.ID, WindowKey: window, Kind: agentnotify.KindFinished}
 	mark := app.Events.Mark()
-	app.W.AgentNotify.Click(map[string]any{"taskId": n.TaskID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	app.W.NotificationClick(map[string]any{"taskId": n.TaskID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealTask)
 	if len(evs) != 1 || evs[0].Window != window {
 		t.Fatalf("reveal events = %+v, want one addressed to %s", evs, window)
@@ -430,7 +430,7 @@ func TestClickRevealsScriptRun(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return len(sink.all()) > 0 })
 	n := sink.only(t)
 	mark := app.Events.Mark()
-	app.W.AgentNotify.Click(map[string]any{"scriptRunId": n.ScriptRunID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	app.W.NotificationClick(map[string]any{"scriptRunId": n.ScriptRunID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealScriptRun)
 	if len(evs) != 1 || evs[0].Window != window {
 		t.Fatalf("reveal events = %+v, want one addressed to %s", evs, window)
@@ -614,7 +614,7 @@ func TestClickFocusesOwningWindow(t *testing.T) {
 		t.Fatalf("note = %+v, want tab-other in %s", n, other)
 	}
 	mark := app.Events.Mark()
-	app.W.AgentNotify.Click(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	app.W.NotificationClick(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
 	if got := app.WindowMgr.Focused; len(got) != 1 || got[0] != other {
 		t.Fatalf("focused windows = %v, want [%s]", got, other)
 	}

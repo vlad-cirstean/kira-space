@@ -29,7 +29,7 @@ use super::PlanView;
 const NOTE: Duration = Duration::from_millis(1500);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Tab {
+pub(crate) enum Tab {
     Later,
     Plan,
     Repos,

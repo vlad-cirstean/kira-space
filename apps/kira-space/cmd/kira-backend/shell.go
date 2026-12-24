@@ -29,7 +29,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 		Repos:  boot.Repos, DB: boot.DB, Cipher: boot.Cipher,
 		Authorizer: localauth.New(time.Now, localauth.Evaluate, localauth.Available),
 		Emitter:    server.Events(), Browser: desktop, FileOpener: desktop, TaskRevealer: desktop,
-		Editor: editorlaunch.VSCode{}, ImageClipboard: hostadapter.Clipboard{Host: server},
+		Editor: editorlaunch.VSCode{}, ImageClipboard: imageClipboard(server),
 		Dialogs: appshell.NewDialogs(hostadapter.Dialogs{Host: server}), Locator: appboot.PlatformLocator(),
 		KeepAwakeDriver: keepawake.NewPlatformDriver(), MobileAssets: frontend.MobileAssets(),
 		FileHandlers: filehandlers.NewRegistry(),
@@ -37,11 +37,12 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 }
 
 // bind gives wired its window manager over the shell and returns what answers the shell.
+// Window reports and OS events come on one goroutine, in the order the shell sent them.
 func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sidecar.Handlers, *hostadapter.Windows) {
 	services := wired.Bound()
 	bindings := sidecar.NewBindings(services)
 
-	notifier := hostadapter.Notifier{Host: server}
+	notifier := hostadapter.NewNotifier(server)
 	wired.AgentNotify.SetSink(agentnotify.SinkFor(notifier))
 	wired.Prompts.SetSink(notifier)
 
@@ -86,14 +87,15 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sid
 		Clipboard: hostadapter.Clipboard{Host: server}.Text,
 		Shortcuts: shortcuts,
 	})
-	wired.SetReopen(func() {
+	reopen := func() {
 		if len(wired.Windows.Keys()) > 0 {
 			return
 		}
 		if rec, ok := shell.ReopenRecord(repo); ok {
 			windows.Open(hostcall.WindowNormal, rec)
 		}
-	})
+	}
+	wired.SetReopen(reopen)
 
 	return sidecar.Handlers{
 		Bindings: bindings,
@@ -104,12 +106,42 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sid
 			},
 		},
 		Window: windows.Report,
+		Os:     osEvents(wired, notifier, reopen),
 		Quit:   wired.Quitter.RequestQuit,
 	}, windows
 }
 
-func openFirstWindows(boot *appboot.Boot, windows *hostadapter.Windows) {
-	for _, rec := range boot.FirstWindows() {
+// osEvents answers the OS messages the shell passes on.
+func osEvents(wired *appwire.Wired, notifier *hostadapter.Notifier, reopen func()) func(hostcall.OsEvent) {
+	return func(e hostcall.OsEvent) {
+		switch e.Event {
+		case hostcall.OsNotificationClick:
+			sent, ok := notifier.Data(e.ID)
+			if !ok {
+				wired.RaiseWindow()
+				return
+			}
+			data := make(map[string]any, len(sent))
+			for k, v := range sent {
+				data[k] = v
+			}
+			wired.NotificationClick(data)
+		case hostcall.OsFilesOpened:
+			for _, path := range e.Paths {
+				wired.OpenedFiles.Add(path)
+			}
+		case hostcall.OsWake:
+			bridge.KeepAwakeSystemDidWake(wired.KeepAwake)
+		case hostcall.OsReopen:
+			reopen()
+		}
+	}
+}
+
+// openFirstWindows asks for every stored window. A restarted backend's shell still has them, and
+// answers each with its bounds instead of opening it.
+func openFirstWindows(boot *appboot.Boot, windows *hostadapter.Windows, restarted bool) {
+	for _, rec := range boot.FirstWindows(restarted) {
 		windows.Open(hostcall.WindowNormal, shell.ToWindowRecord(rec.Key, rec.Order, rec.Bounds))
 	}
 }

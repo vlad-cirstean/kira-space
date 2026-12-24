@@ -17,9 +17,11 @@ const (
 	tClose  = "close"
 	tWindow = "window"
 	tQuit   = "quit"
+	tOs     = "os"
 )
 
-// inbound is every field a peer message may carry except a window report's, which is decoded whole.
+// inbound is every field a peer message may carry except a window report's and an OS event's, which
+// are decoded whole.
 type inbound struct {
 	T        string          `json:"t"`
 	Protocol int             `json:"protocol"`
@@ -36,6 +38,12 @@ type inbound struct {
 type windowMessage struct {
 	T string `json:"t"`
 	hostcall.WindowState
+}
+
+// osMessage is a whole OS event.
+type osMessage struct {
+	T string `json:"t"`
+	hostcall.OsEvent
 }
 
 type helloMessage struct {

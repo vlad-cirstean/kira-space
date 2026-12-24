@@ -385,6 +385,12 @@ impl PlanView {
         let running = self.running_sessions(task_id, cx);
         let current = self.picked_session(task_id, &running);
         let mut tab = div().flex().flex_col().flex_1().min_h_0();
+        if self.archived_task(task_id, cx).is_some() {
+            return mark(
+                "ade-sessions-tab",
+                tab.child(self.archived_sessions(task_id, current, cx)),
+            );
+        }
         let id = current.as_ref().map_or("", |s| s.id.as_str());
         let menu = self.sessions_menu_trigger(task_id, id, window, cx);
         let strip = menu
@@ -413,6 +419,30 @@ impl PlanView {
             }
         }
         mark("ade-sessions-tab", tab)
+    }
+
+    /// An archived task starts nothing: a live session's terminal, else the list to resume from.
+    fn archived_sessions(
+        &self,
+        task_id: &str,
+        current: Option<Session>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        if let Some(session) = current {
+            return self.tui_pane(&session, cx).into_any_element();
+        }
+        let mut stopped = self.sessions(cx);
+        stopped.retain(|s| s.task_id == task_id);
+        by_recent(&mut stopped);
+        if stopped.is_empty() {
+            let label = t(cx, space::ADE_SESSION_LIST_EMPTY_EMPTY, &[]);
+            return mark(
+                "ade-sessions-empty",
+                div().flex_1().p_3().child(empty_state(label)),
+            )
+            .into_any_element();
+        }
+        self.inline_sessions(task_id, &stopped, cx)
     }
 
     fn tui_pane(&self, session: &Session, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -669,7 +699,20 @@ impl PlanView {
                     .ok();
             })
         };
-        let mut items = if session.state == "running" {
+        let archived = self.archived_task(&session.task_id, cx).is_some();
+        let mut items = if archived && session.state != "running" {
+            let resume = act(
+                "resume-menu",
+                t(cx, common::ACTION_RESUME_LABEL, &[]),
+                "debug-continue",
+                self.panel.sessions.menu.taking(id),
+                PlanView::take_over_session,
+            );
+            (!session.agent_session_id.is_empty())
+                .then_some(resume)
+                .into_iter()
+                .collect()
+        } else if session.state == "running" {
             vec![
                 act(
                     "restart",

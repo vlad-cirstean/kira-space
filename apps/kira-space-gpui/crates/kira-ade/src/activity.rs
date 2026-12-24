@@ -95,6 +95,13 @@ fn draft(label: String, value: &str, window: &mut Window, cx: &mut Context<PlanV
     }
 }
 
+/// What the timeline dates from the task itself.
+struct TaskHistory {
+    created_at: i64,
+    /// Id, name and arrival of each branch.
+    branches: Vec<(String, String, i64)>,
+}
+
 /// The time a handover is listed at.
 fn at(h: &Handover) -> i64 {
     if h.state == "draft" {
@@ -297,6 +304,27 @@ impl PlanView {
             .map_or_else(Vec::new, |d| d.handovers.clone())
     }
 
+    /// When the task was made, and its branches' id, name and arrival; the board's, or the
+    /// archive's once it left it.
+    fn history_of(&self, task_id: &str, cx: &Context<Self>) -> Option<TaskHistory> {
+        if let Some(archived) = self.archived_task(task_id, cx) {
+            let branches = self.archived_branches(task_id, cx);
+            let branches = branches.into_iter().map(|b| (b.id, b.name, b.added_at));
+            return Some(TaskHistory {
+                created_at: archived.task.created_at,
+                branches: branches.collect(),
+            });
+        }
+        let board = self.board(cx)?;
+        let created_at = board.tasks.iter().find(|t| t.id == task_id)?.created_at;
+        let branches = board.branches.into_iter().filter(|b| b.task_id == task_id);
+        let branches = branches.map(|b| (b.id, b.name, b.added_at));
+        Some(TaskHistory {
+            created_at,
+            branches: branches.collect(),
+        })
+    }
+
     fn task_events(&self, task_id: &str, cx: &Context<Self>) -> Vec<Entry> {
         let mut out = Vec::new();
         let mut push = |key: String, kind: &str, at, label, url: String, record| {
@@ -309,31 +337,28 @@ impl PlanView {
                 record,
             }));
         };
-        let Some(board) = self.board(cx) else {
-            return out;
-        };
-        let Some(task) = board.tasks.iter().find(|t| t.id == task_id) else {
+        let Some(history) = self.history_of(task_id, cx) else {
             return out;
         };
         let created = keyed("space.ade.details.timeline.created.label", cx);
         push(
             "created".into(),
             "created",
-            task.created_at,
+            history.created_at,
             created,
             String::new(),
             None,
         );
         if Persisted::read::<bool>(SHOW_ALL_KEY, cx).unwrap_or(false) {
-            for branch in board.branches.iter().filter(|b| b.task_id == task_id) {
-                let name = if branch.name.is_empty() {
+            for (id, name, added_at) in history.branches {
+                let name = if name.is_empty() {
                     t(cx, common::FIELD_BRANCH_LABEL, &[])
                 } else {
-                    branch.name.clone()
+                    name
                 };
                 let label = titled("space.ade.details.timeline.branch.label", "name", name, cx);
-                let key = format!("branch:{}", branch.id);
-                push(key, "branch", branch.added_at, label, String::new(), None);
+                let key = format!("branch:{id}");
+                push(key, "branch", added_at, label, String::new(), None);
             }
         }
         for a in self.panel.links.artifacts(task_id, cx) {
@@ -391,9 +416,14 @@ impl PlanView {
         if shows_timeline {
             entries.extend(self.task_events(task_id, cx));
         }
-        let composing = self.panel.activity.composers.contains_key(task_id);
+        let readonly = self.archived_task(task_id, cx).is_some();
+        let composing = !readonly && self.panel.activity.composers.contains_key(task_id);
         let heading = self.chain_heading(task_id, shows_timeline, composing, window, cx);
         let mut body = div().flex().flex_col().gap_1().child(heading);
+        if readonly {
+            // No Main tab, so the links show here.
+            body = body.child(div().pb_2().child(self.link_strip(cx)));
+        }
         if composing {
             body = body.children(self.composer(task_id, cx));
         }
@@ -408,7 +438,7 @@ impl PlanView {
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx));
             let empty = inline_state(InlineKind::Empty)
                 .child(text(keyed("space.ade.notes.empty.body", cx)))
-                .child(add);
+                .children((!readonly).then_some(add));
             body = body.child(mark("ade-notes-empty", empty));
         }
         for entry in chain(entries) {
@@ -490,8 +520,8 @@ impl PlanView {
             cx,
         );
         let has_branches = self
-            .board(cx)
-            .is_some_and(|b| b.branches.iter().any(|branch| branch.task_id == task_id));
+            .history_of(task_id, cx)
+            .is_some_and(|history| !history.branches.is_empty());
         let show_all = (shows_timeline && has_branches).then(|| {
             let pressed = Persisted::read::<bool>(SHOW_ALL_KEY, cx).unwrap_or(false);
             let label = keyed("common.action.showAll.label", cx);
@@ -504,7 +534,7 @@ impl PlanView {
                 cx,
             )
         });
-        let add = (!composing).then(|| {
+        let add = (!composing && self.archived_task(task_id, cx).is_none()).then(|| {
             let id = task_id.to_string();
             let view = cx.weak_entity();
             let label = keyed("space.ade.notes.add.tooltip", cx);
@@ -763,7 +793,8 @@ impl PlanView {
                 });
             head = head.child(mark("ade-handover-copy", div().child(copy)));
         }
-        if editing.is_none() && h.source == "user" {
+        let readonly = self.archived_task(&h.task_id, cx).is_some();
+        if editing.is_none() && !readonly && h.source == "user" {
             let label = keyed("space.ade.handover.edit.tooltip", cx);
             let id = h.id.clone();
             let view = cx.weak_entity();
@@ -945,7 +976,10 @@ impl PlanView {
 
     /// Undo of a sub-task made without approval archives it, while it is still on the board.
     fn undo_child(&self, r: &TimelineEvent, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if r.kind != "auto.accept" || r.child_id.is_empty() {
+        if r.kind != "auto.accept"
+            || r.child_id.is_empty()
+            || self.archived_task(&r.task_id, cx).is_some()
+        {
             return None;
         }
         let board = self.board(cx)?;

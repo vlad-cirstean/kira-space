@@ -353,6 +353,7 @@ func wanted(methods []boundmethods.Method) []key {
 	out = append(out,
 		key{hostFile, "hostcall.WindowState", dirToGo},
 		key{hostFile, "hostcall.CloseAnswer", dirToGo},
+		key{hostFile, "hostcall.OsEvent", dirToGo},
 		key{streamsFile, "graphplane.inFrame", dirToGo},
 		key{streamsFile, "graphplane.outHeader", dirToUI},
 		key{streamsFile, "gitrpc.GraphStreamParams", dirToGo},

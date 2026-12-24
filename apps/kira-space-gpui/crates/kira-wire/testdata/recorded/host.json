@@ -67,6 +67,13 @@
       "action": "hide"
     }
   },
+  "hostcall.OsEvent": {
+    "toGo": {
+      "event": "filesOpened",
+      "id": "n1",
+      "paths": ["/work/notes.txt"]
+    }
+  },
   "hostcall.WindowState": {
     "toGo": {
       "accelerator": "CmdOrCtrl+Shift+K",

@@ -106,6 +106,7 @@ pub struct Combobox {
     search_id: Option<SharedString>,
     group_mark: Option<SharedString>,
     highlight: Option<SharedString>,
+    first_active: bool,
     on_row_menu: Option<OnRowMenu>,
     max_height: Option<f32>,
 }
@@ -144,6 +145,7 @@ pub fn combobox(
         search_id: None,
         group_mark: None,
         highlight: None,
+        first_active: false,
         on_row_menu: None,
         max_height: None,
     }
@@ -277,6 +279,13 @@ impl Combobox {
         self
     }
 
+    /// Opens with the first row highlighted, unchecked: a list shown in place.
+    #[must_use]
+    pub fn first_active(mut self) -> Self {
+        self.first_active = true;
+        self
+    }
+
     /// A row's menu: right click, `Shift+F10` or the menu key.
     #[must_use]
     pub fn on_row_menu(
@@ -396,7 +405,7 @@ impl RenderOnce for Combobox {
             });
             state.update(cx, |s, _| {
                 s.fresh = false;
-                s.active = at.or(s.active);
+                s.active = at.or(s.active).or_else(|| self.first_active.then_some(0));
                 if let Some(at) = at {
                     s.scroll.scroll_to_item(at);
                 }

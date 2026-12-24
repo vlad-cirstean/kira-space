@@ -55,6 +55,8 @@ struct AddLine {
 #[derive(Default)]
 pub(crate) struct Links {
     task: String,
+    /// An archived task's links show, and take no change.
+    archived: bool,
     query: Option<(Query<ArtifactsResult>, Subscription)>,
     sections: Vec<LinkSection>,
     gaps: Vec<ArtifactGap>,
@@ -214,16 +216,18 @@ impl PlanView {
     pub(crate) fn ensure_links(
         &mut self,
         task: &TaskRecord,
+        archived: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.panel.links.task != task.id {
+        if self.panel.links.task != task.id || self.panel.links.archived != archived {
             let args = TaskArgs {
                 task_id: task.id.clone(),
             };
             let query = watched!(bridge::ADE_TASK_SERVICE_ARTIFACTS, &(args,), cx);
             self.panel.links = Links {
                 task: task.id.clone(),
+                archived,
                 query,
                 ..Links::default()
             };
@@ -400,6 +404,9 @@ impl PlanView {
     }
 
     fn open_link_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.panel.links.archived {
+            return;
+        }
         if self.panel.links.add.is_some() {
             return;
         }
@@ -634,7 +641,7 @@ impl PlanView {
             .items_center()
             .justify_between()
             .child(mark("ade-links-title", div().child(text(title))))
-            .child(div().relative().child(add).child(anchor));
+            .children((!links.archived).then(|| div().relative().child(add).child(anchor)));
         let gaps = (!links.gaps.is_empty()).then(|| {
             let lines = links.gaps.iter().map(|gap| {
                 let source = ("source", Arg::Text(gap.source.clone()));
@@ -724,7 +731,7 @@ impl PlanView {
                 .children(self.link_add_popover(cx))
                 .children(self.card_popover(cx)),
         )
-        .data("mode", "edit")
+        .data("mode", if links.archived { "view" } else { "edit" })
         .into_any_element()
     }
 
@@ -1012,7 +1019,8 @@ impl PlanView {
                     .children(lines.collect::<Vec<_>>()),
             )
         });
-        let kinds = (editable(item) && item.origin == Origin::Stored).then(|| {
+        let changes = !self.panel.links.archived;
+        let kinds = (changes && editable(item) && item.origin == Origin::Stored).then(|| {
             let items = KINDS
                 .into_iter()
                 .map(|kind| ToggleItem {
@@ -1095,7 +1103,8 @@ impl PlanView {
                 cx,
             )));
         }
-        if item.origin == Origin::Found {
+        let changes = !self.panel.links.archived;
+        if changes && item.origin == Origin::Found {
             let label = t(cx, space::ADE_LINKS_FOUND_PROMOTE_TOOLTIP, &[]);
             row = row.child(button("ade-links-card-promote", "add", label).on_press(act(
                 |this, item, window, cx| this.promote(item, window, cx),
@@ -1107,7 +1116,7 @@ impl PlanView {
                     .on_press(act(|this, item, _, cx| this.dismiss(item, cx), cx)),
             );
         }
-        if editable(item) {
+        if changes && editable(item) {
             let label = t(cx, common::ACTION_EDIT_LABEL, &[]);
             row = row.child(button("ade-links-card-edit", "edit", label).on_press(act(
                 |this, item, window, cx| this.edit_link(item, window, cx),

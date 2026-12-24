@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jellydator/ttlcache/v3"
+
 	"github.com/kirathecat/kira-studio/internal/desknotify"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -134,19 +136,42 @@ func (s *Shortcuts) Fired(accelerator string) {
 	}
 }
 
-// Notifier posts desktop notifications through the shell.
-type Notifier struct{ Host Caller }
+// noteCap bounds the clicks a Notifier can still route.
+const noteCap = 256
 
-var _ desknotify.Sink = Notifier{}
+// Notifier posts desktop notifications through the shell. A click comes back with the id only, so
+// it keeps the data of the notes it sent.
+type Notifier struct {
+	host Caller
+	data *ttlcache.Cache[string, map[string]string]
+}
 
-func (n Notifier) Send(note desknotify.Note) error {
-	return call(n.Host, hostcall.NotifyShow, hostcall.Notification{
+func NewNotifier(host Caller) *Notifier {
+	return &Notifier{host: host, data: ttlcache.New(ttlcache.WithCapacity[string, map[string]string](noteCap))}
+}
+
+var _ desknotify.Sink = (*Notifier)(nil)
+
+// Send keeps the data before the call, so a click that beats the answer still routes.
+func (n *Notifier) Send(note desknotify.Note) error {
+	n.data.Set(note.ID, note.Data, ttlcache.NoTTL)
+	return call(n.host, hostcall.NotifyShow, hostcall.Notification{
 		ID: note.ID, Title: note.Title, Body: note.Body, Thread: note.Thread, Data: note.Data,
 	}, nil)
 }
 
-func (n Notifier) Remove(id string) error {
-	return call(n.Host, hostcall.NotifyClear, hostcall.NotifyClearArgs{ID: id}, nil)
+func (n *Notifier) Remove(id string) error {
+	n.data.Delete(id)
+	return call(n.host, hostcall.NotifyClear, hostcall.NotifyClearArgs{ID: id}, nil)
+}
+
+// Data is what the note with id was sent with; false for one this process did not send.
+func (n *Notifier) Data(id string) (map[string]string, bool) {
+	item := n.data.Get(id)
+	if item == nil {
+		return nil, false
+	}
+	return item.Value(), true
 }
 
 // Exit tells the shell the backend finished quitting.

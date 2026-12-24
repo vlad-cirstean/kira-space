@@ -187,7 +187,7 @@ func main() {
 		Actions: map[string]func(){"work.stopAll": func() { _ = wired.WorkSvc.AskStopAll(bridge.WorkHostArgs{}) }},
 	}))
 
-	records := boot.FirstWindows()
+	records := boot.FirstWindows(false)
 	for _, rec := range records {
 		var bounds *shell.WindowBounds
 		if rec.Bounds != nil {

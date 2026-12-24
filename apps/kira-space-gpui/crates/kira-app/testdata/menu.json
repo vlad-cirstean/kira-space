@@ -1,0 +1,197 @@
+[
+  {
+    "label": "",
+    "items": [
+      {
+        "role": "about"
+      },
+      {
+        "label": "backend.menu.checkForUpdates.label",
+        "channel": "kira:menu:checkForUpdates"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.settings.label",
+        "channel": "kira:menu:openSettings"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.new.label",
+        "channel": "kira:menu:new"
+      },
+      {
+        "label": "backend.menu.newAlternate.label",
+        "channel": "kira:menu:newAlternate"
+      },
+      {
+        "label": "backend.menu.newConnection.label",
+        "channel": "kira:menu:newConnection"
+      },
+      {
+        "label": "backend.menu.newRequest.label",
+        "channel": "kira:menu:newRequest"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.import.label",
+        "channel": "kira:menu:import"
+      },
+      {
+        "label": "backend.menu.importPostman.label",
+        "channel": "kira:menu:importPostman"
+      },
+      {
+        "label": "backend.menu.importDataGrip.label",
+        "channel": "kira:menu:importDataGrip"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.stopAll.label",
+        "action": "work.stopAll"
+      },
+      {
+        "separator": true
+      },
+      {
+        "role": "services"
+      },
+      {
+        "separator": true
+      },
+      {
+        "role": "hide"
+      },
+      {
+        "role": "hideOthers"
+      },
+      {
+        "role": "showAll"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.quit.label",
+        "action": "quit"
+      }
+    ]
+  },
+  {
+    "label": "backend.menu.edit.label",
+    "items": [
+      {
+        "role": "undo"
+      },
+      {
+        "role": "redo"
+      },
+      {
+        "separator": true
+      },
+      {
+        "role": "cut"
+      },
+      {
+        "role": "copy"
+      },
+      {
+        "role": "paste"
+      },
+      {
+        "role": "selectAll"
+      }
+    ]
+  },
+  {
+    "label": "backend.menu.view.label",
+    "items": [
+      {
+        "label": "backend.menu.toggleProjectPanel.label",
+        "channel": "kira:menu:toggleProjectPanel"
+      },
+      {
+        "label": "backend.menu.toggleOperationsPanel.label",
+        "channel": "kira:menu:toggleOperationsPanel"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.commandPalette.label",
+        "channel": "kira:menu:commandPalette"
+      },
+      {
+        "label": "backend.menu.find.label",
+        "channel": "kira:menu:viewFind"
+      },
+      {
+        "label": "backend.menu.environments.label",
+        "channel": "kira:menu:apiEnvironments"
+      },
+      {
+        "label": "backend.space.menu.reviewCode.label",
+        "channel": "kira:menu:reviewCode"
+      },
+      {
+        "label": "backend.menu.refresh.label",
+        "channel": "kira:menu:viewRefresh"
+      },
+      {
+        "label": "backend.menu.runStatement.label",
+        "channel": "kira:menu:viewRun"
+      },
+      {
+        "label": "backend.menu.runAll.label",
+        "channel": "kira:menu:viewRunAll"
+      },
+      {
+        "label": "backend.menu.format.label",
+        "channel": "kira:menu:viewFormat"
+      }
+    ]
+  },
+  {
+    "label": "backend.menu.window.label",
+    "items": [
+      {
+        "label": "backend.menu.nextTab.label",
+        "channel": "kira:menu:tabNext"
+      },
+      {
+        "label": "backend.menu.previousTab.label",
+        "channel": "kira:menu:tabPrev"
+      },
+      {
+        "label": "backend.menu.closeTab.label",
+        "channel": "kira:menu:tabClose"
+      },
+      {
+        "separator": true
+      },
+      {
+        "label": "backend.menu.newWindow.label",
+        "action": "window.new"
+      },
+      {
+        "separator": true
+      },
+      {
+        "role": "minimise"
+      },
+      {
+        "role": "zoom"
+      },
+      {
+        "role": "closeWindow"
+      }
+    ]
+  }
+]

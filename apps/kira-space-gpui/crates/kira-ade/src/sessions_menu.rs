@@ -18,13 +18,14 @@ use kira_query::client::CallError;
 use kira_query::{client, error::error_text};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::point_popover;
-use kira_ui::picker::{ComboboxLabels, PickerGroup, PickerOption, combobox};
+use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
 use kira_wire::adewire::{Launch, Session, TakeOverArgs};
 use kira_wire::bridge;
 
 use crate::activity::{relative, tool_label};
+use crate::archived::restore_call;
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
 use crate::services::ensure_services;
@@ -48,6 +49,8 @@ pub(crate) struct Menu {
     trigger: Option<FocusHandle>,
     /// The session whose take over is in flight; dropping it stops the wait.
     taking: Option<(String, Task<()>)>,
+    /// The task and filter text of the list an archived task shows in its panel.
+    inline: (String, String),
 }
 
 struct Open {
@@ -183,6 +186,90 @@ impl PlanView {
             self.panel.sessions.menu.open = None;
             return None;
         }
+        let view = cx.weak_entity();
+        let (typed, closed) = (view.clone(), view);
+        let task_of_pick = task.clone();
+        let close: Close = Rc::new(move |window, cx| {
+            closed
+                .update(cx, |this, cx| {
+                    if let Some(trigger) = &this.panel.sessions.menu.trigger {
+                        window.focus(&trigger.clone(), cx);
+                    }
+                    this.close_sessions_menu(cx);
+                })
+                .ok();
+        });
+        let mut list = self
+            .session_list(task_of_pick, &sessions, &query, cx)
+            .max_height(MAX_HEIGHT)
+            .on_query(move |query, _, cx| {
+                let query = query.to_string();
+                typed
+                    .update(cx, |this, cx| {
+                        if let Some(open) = &mut this.panel.sessions.menu.open {
+                            open.query = query;
+                            cx.notify();
+                        }
+                    })
+                    .ok();
+            })
+            .on_close({
+                let close = close.clone();
+                move |window, cx| close(window, cx)
+            });
+        if let Some(reveal) = reveal {
+            list = list.highlight(reveal);
+        }
+        let trigger = self.panel.sessions.menu.at.get();
+        let at = point(trigger.right() - px(WIDTH), trigger.bottom());
+        Some(
+            point_popover("ade-sessions-menu-popover", at)
+                .width(WIDTH)
+                .flush(true)
+                .body_focus(true)
+                .on_close(move |window, cx| close(window, cx))
+                .child(mark("ade-sessions-list", div().child(list)))
+                .into_any_element(),
+        )
+    }
+
+    /// The sessions of an archived task, listed in place: Enter or a click resumes one.
+    pub(crate) fn inline_sessions(
+        &self,
+        task_id: &str,
+        sessions: &[Session],
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (of, query) = &self.panel.sessions.menu.inline;
+        let query = if of == task_id {
+            query.clone()
+        } else {
+            String::new()
+        };
+        let view = cx.weak_entity();
+        let task = task_id.to_string();
+        let list = self
+            .session_list(task.clone(), sessions, &query, cx)
+            .first_active()
+            .on_query(move |query, _, cx| {
+                let inline = (task.clone(), query.to_string());
+                view.update(cx, |this, cx| {
+                    this.panel.sessions.menu.inline = inline;
+                    cx.notify();
+                })
+                .ok();
+            });
+        mark("ade-sessions-list", div().px(px(6.)).child(list)).into_any_element()
+    }
+
+    /// Rows of `sessions` under `query`, grouped Running and Stopped when both show.
+    fn session_list(
+        &self,
+        task: String,
+        sessions: &[Session],
+        query: &str,
+        cx: &mut Context<Self>,
+    ) -> Combobox {
         let total = sessions.len();
         let needle = query.trim().to_lowercase();
         let mut rows: Vec<Row> = sessions.iter().map(|s| self.session_row(s, cx)).collect();
@@ -237,20 +324,9 @@ impl PlanView {
             })
             .collect();
         let view = cx.weak_entity();
-        let (typed, picked, menued, closed) = (view.clone(), view.clone(), view.clone(), view);
+        let (picked, menued) = (view.clone(), view);
         let drawn = view_rows(rows, &picked);
-        let task_of_pick = task.clone();
-        let close: Close = Rc::new(move |window, cx| {
-            closed
-                .update(cx, |this, cx| {
-                    if let Some(trigger) = &this.panel.sessions.menu.trigger {
-                        window.focus(&trigger.clone(), cx);
-                    }
-                    this.close_sessions_menu(cx);
-                })
-                .ok();
-        });
-        let mut list = combobox("ade-sessions-menu", options, ComboboxLabels::new("", ""))
+        combobox("ade-sessions-menu", options, ComboboxLabels::new("", ""))
             .unranked()
             .groups(groups)
             .group_mark("ade-sessions-group")
@@ -258,64 +334,36 @@ impl PlanView {
             .search_id("ade-sessions-menu-filter")
             .placeholder(t(cx, space::ADE_SESSION_LIST_FILTER_PLACEHOLDER, &[]))
             .empty(t(cx, common::STATE_NO_MATCHES_EMPTY, &[]))
-            .max_height(MAX_HEIGHT)
             .step(total)
             .rows("ade-sessions-row", "session-id", drawn)
-            .on_query(move |query, _, cx| {
-                let query = query.to_string();
-                typed
-                    .update(cx, |this, cx| {
-                        if let Some(open) = &mut this.panel.sessions.menu.open {
-                            open.query = query;
-                            cx.notify();
-                        }
-                    })
-                    .ok();
-            })
             .on_select(move |id, window, cx| {
                 let id = id.to_string();
                 picked
                     .update(cx, |this, cx| {
-                        this.pick_session_row(&task_of_pick, &id, window, cx);
+                        this.pick_session_row(&task, &id, window, cx);
                     })
                     .ok();
             })
             .on_row_menu(move |id, at, window, cx| {
                 session_menu(&menued, id, at, window, cx);
             })
-            .on_close({
-                let close = close.clone();
-                move |window, cx| close(window, cx)
-            });
-        if let Some(reveal) = reveal {
-            list = list.highlight(reveal);
-        }
-        let trigger = self.panel.sessions.menu.at.get();
-        let at = point(trigger.right() - px(WIDTH), trigger.bottom());
-        Some(
-            point_popover("ade-sessions-menu-popover", at)
-                .width(WIDTH)
-                .flush(true)
-                .body_focus(true)
-                .on_close(move |window, cx| close(window, cx))
-                .child(mark("ade-sessions-list", div().child(list)))
-                .into_any_element(),
-        )
     }
 
     fn session_row(&self, session: &Session, cx: &Context<Self>) -> Row {
         let branch = self
-            .board(cx)
-            .and_then(|board| {
-                board
+            .archived_branches(&session.task_id, cx)
+            .into_iter()
+            .find(|b| b.id == session.branch_id)
+            .map(|b| b.name)
+            .or_else(|| {
+                let board = self.board(cx)?;
+                let found = board
                     .branches
                     .into_iter()
-                    .find(|b| b.id == session.branch_id)
+                    .find(|b| b.id == session.branch_id);
+                found.map(|b| b.name)
             })
-            .map_or_else(
-                || t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]),
-                |branch| branch.name,
-            );
+            .unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
         let kind = activity_kind(session);
         let at = if session.last_message_at > 0 {
             session.last_message_at
@@ -324,6 +372,8 @@ impl PlanView {
         };
         let hint = if session.state == "running" {
             common::ACTION_OPEN_LABEL
+        } else if self.archived_task(&session.task_id, cx).is_some() {
+            common::ACTION_RESUME_LABEL
         } else {
             common::ACTION_TAKE_OVER_LABEL
         };
@@ -391,8 +441,23 @@ impl PlanView {
         }
         self.panel.sessions.clear_error(&task_id);
         let id = session_id.clone();
+        // An archived task comes back before its session does.
+        let restored = self
+            .archived_task(&task_id, cx)
+            .is_some()
+            .then(|| restore_call(&task_id, cx));
         let task = cx.spawn(async move |this, cx| {
-            if !ensure_services(&this, &task_id, cx).await {
+            if let Some(call) = restored {
+                if let Err(error) = call.await {
+                    this.update(cx, |this, cx| {
+                        this.panel.sessions.menu.taking = None;
+                        this.panel.sessions.set_error(task_id, error_text(&error));
+                        cx.notify();
+                    })
+                    .ok();
+                    return;
+                }
+            } else if !ensure_services(&this, &task_id, cx).await {
                 this.update(cx, |this, cx| {
                     this.panel.sessions.menu.taking = None;
                     cx.notify();

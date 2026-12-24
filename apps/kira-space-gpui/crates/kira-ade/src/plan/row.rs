@@ -711,6 +711,18 @@ fn tag_redundant(row: &BranchLine) -> bool {
     merged_pr && row.tag == Tag::Merged
 }
 
+/// Where the branch's work has arrived: what it merged into, then where it is deployed.
+fn landed_chips(row: &BranchLine) -> impl Iterator<Item = gpui::AnyElement> + '_ {
+    let merged = row.merged.iter().map(|c| chip_line("ade-branch-merged", c));
+    let deployed = row
+        .deployed
+        .iter()
+        .map(|c| chip_line("ade-branch-deployed", c));
+    merged
+        .map(IntoElement::into_any_element)
+        .chain(deployed.map(IntoElement::into_any_element))
+}
+
 /// A base inside the same task has no name; the board hides its marker, the panel keeps it.
 fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
     let base = row
@@ -883,12 +895,7 @@ pub(super) fn draw(
                 .flex_row()
                 .justify_end()
                 .gap_2()
-                .children(row.merged.iter().map(|c| chip_line("ade-branch-merged", c)))
-                .children(
-                    row.deployed
-                        .iter()
-                        .map(|c| chip_line("ade-branch-deployed", c)),
-                ),
+                .children(landed_chips(row)),
         )
     });
     let (pick_view, pick_branch) = (view.clone(), row.id.clone());
@@ -997,12 +1004,7 @@ pub(super) fn draw_panel(
         .children(marks(row, cx))
         .child(name_line(row, colours::FG.hsla()))
         .children(context_line(row))
-        .children(row.merged.iter().map(|c| chip_line("ade-branch-merged", c)))
-        .children(
-            row.deployed
-                .iter()
-                .map(|c| chip_line("ade-branch-deployed", c)),
-        );
+        .children(landed_chips(row));
     let body = div()
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
         .flex()
