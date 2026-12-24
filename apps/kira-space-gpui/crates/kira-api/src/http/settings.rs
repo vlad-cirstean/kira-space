@@ -1,5 +1,6 @@
 //! The request's overrides of the API settings, one row per setting.
 
+use crate::request::RequestView as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
     SharedString, Styled as _, Subscription, Window, div, px,
@@ -181,7 +182,7 @@ impl HttpView {
     }
 
     pub(super) fn settings_pane(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        let own = self.state.settings.clone();
+        let own = self.core.state.settings.clone();
         let global = SettingsStore::get(cx).api;
         let version_text = |version: &str, cx: &App| {
             t(
@@ -415,7 +416,7 @@ impl HttpView {
 
         let handle = window.window_handle();
         let view = cx.weak_entity();
-        let win_key = self.win_key.clone();
+        let win_key = self.core.win_key.clone();
         pane = pane.child(
             div()
                 .flex()

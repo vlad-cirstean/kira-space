@@ -81,27 +81,35 @@ impl StatusView {
         }));
         let mut items =
             super::table::radios("environment", Some(current.unwrap_or_default()), rows);
-        let window = self.window;
-        items.push(MenuItem::Separator);
-        items.push(MenuItem::Item {
-            entry: Entry {
-                id: "manage".into(),
-                test_id: Some("api-environment-manage".into()),
-                label: t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]).into(),
-                icon: Some("settings-gear".into()),
-                ..Entry::default()
-            },
-            danger: false,
-            shortcut: Some(ShortcutId::AppEnvironments),
-            run: Rc::new(move |cx: &mut App| {
-                let open = OpenEnvironments {
-                    collection_id: None,
-                };
-                Actions::run(open, window, cx);
-            }),
-        });
+        items.extend(manage_items(self.window, None, cx));
         items
     }
+}
+
+/// The last rows of an environment menu: the way to the environments tab.
+pub(crate) fn manage_items(
+    window: AnyWindowHandle,
+    collection_id: Option<String>,
+    cx: &App,
+) -> [MenuItem; 2] {
+    let item = MenuItem::Item {
+        entry: Entry {
+            id: "manage".into(),
+            test_id: Some("api-environment-manage".into()),
+            label: t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]).into(),
+            icon: Some("settings-gear".into()),
+            ..Entry::default()
+        },
+        danger: false,
+        shortcut: Some(ShortcutId::AppEnvironments),
+        run: Rc::new(move |cx: &mut App| {
+            let open = OpenEnvironments {
+                collection_id: collection_id.clone(),
+            };
+            Actions::run(open, window, cx);
+        }),
+    };
+    [MenuItem::Separator, item]
 }
 
 impl Render for StatusView {

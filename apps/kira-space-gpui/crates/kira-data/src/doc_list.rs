@@ -74,6 +74,8 @@ pub(crate) fn docs_of(page: &DocumentPage) -> Vec<Doc> {
 /// What one list keeps between frames.
 pub(crate) struct ListState {
     open_by_default: bool,
+    /// Nested fields start open.
+    pub nested_open: bool,
     /// The ids of the documents that differ from the default.
     pub toggled: HashSet<String>,
     /// Per row, the nested paths opened.
@@ -88,6 +90,7 @@ impl ListState {
     pub(crate) fn new(open_by_default: bool, cx: &mut App) -> Self {
         Self {
             open_by_default,
+            nested_open: false,
             toggled: HashSet::new(),
             opened: HashMap::new(),
             selected: None,
@@ -300,7 +303,7 @@ fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
     };
     let none = Default::default();
     let opened = state.opened.get(&row).unwrap_or(&none);
-    HEAD + document::lines(root, opened, false).len() as f32 * LINE + BODY_PADDING
+    HEAD + document::lines(root, opened, state.nested_open).len() as f32 * LINE + BODY_PADDING
 }
 
 /// The list over `rows`, which are page rows in drawn order.
@@ -524,7 +527,8 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
             let none = Default::default();
             let opened = view.list_state().and_then(|s| s.opened.get(&row));
             let opened = opened.unwrap_or(&none);
-            let lines = document::lines(root, opened, false);
+            let nested = view.list_state().is_some_and(|s| s.nested_open);
+            let lines = document::lines(root, opened, nested);
             let lines: Vec<AnyElement> = lines
                 .into_iter()
                 .map(|line| tree_line(row, &line, cx))

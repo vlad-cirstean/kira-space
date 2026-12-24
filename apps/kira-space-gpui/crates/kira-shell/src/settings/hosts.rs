@@ -16,6 +16,7 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::hosts::{HostList, state_dot, state_label};
 use kira_core::text::t;
 use kira_core::timer::Interval;
+use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::format::join_sentences;
@@ -601,13 +602,7 @@ impl EditDialog {
             |this| &mut this.saving,
             move |_| call.wait(),
             move |_, _, cx| {
-                cx.defer(move |cx| {
-                    handle
-                        .update(cx, |_, window, cx| {
-                            owner.update(cx, |host, cx| host.close(window, cx)).ok();
-                        })
-                        .ok();
-                });
+                run_later(owner, handle, cx, |host, window, cx| host.close(window, cx));
             },
         );
         cx.notify();

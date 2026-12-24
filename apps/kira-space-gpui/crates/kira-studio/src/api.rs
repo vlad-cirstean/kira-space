@@ -1,6 +1,7 @@
 //! HTTP request text computed locally: variable references, headers, collection order.
 
 pub mod dynamic;
+pub mod grpc;
 pub mod headers;
 pub mod order;
 pub mod reference;

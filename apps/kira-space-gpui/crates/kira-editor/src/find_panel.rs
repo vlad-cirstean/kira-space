@@ -1,7 +1,7 @@
 //! The find bar with its three toggles, shared by the editor and the diff.
 
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
+    App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
@@ -82,18 +82,23 @@ impl FindPanel {
     }
 }
 
+/// The names of a find bar's buttons and option toggles.
+pub fn find_labels(cx: &App) -> FindLabels {
+    FindLabels::new(
+        t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
+        t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
+        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+    )
+    .toggles(
+        t(cx, workbench::SEARCH_MATCH_CASE_LABEL, &[]),
+        t(cx, workbench::SEARCH_WHOLE_WORD_LABEL, &[]),
+        t(cx, workbench::SEARCH_REGEX_LABEL, &[]),
+    )
+}
+
 impl Render for FindPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let labels = FindLabels::new(
-            t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
-            t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .toggles(
-            t(cx, workbench::SEARCH_MATCH_CASE_LABEL, &[]),
-            t(cx, workbench::SEARCH_WHOLE_WORD_LABEL, &[]),
-            t(cx, workbench::SEARCH_REGEX_LABEL, &[]),
-        );
+        let labels = find_labels(cx);
         let options = FindOptions {
             match_case: self.query.match_case,
             whole_word: self.query.whole_word,
@@ -101,7 +106,7 @@ impl Render for FindPanel {
         };
         let send = |event: PanelEvent| {
             let panel = cx.entity().downgrade();
-            move |_: &mut Window, cx: &mut gpui::App| {
+            move |_: &mut Window, cx: &mut App| {
                 panel.update(cx, |_, cx| cx.emit(event)).ok();
             }
         };

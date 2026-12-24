@@ -292,6 +292,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To O: `primitives.md` rows for `kira-data` `doc_list` (document list) and `filter_history` (filter history popover).
 - To O: `http-raw.spec.ts` "Http raw — the editor" is red on the chapter (`text no mark records: "Added"`), also with
   the lane's `input.rs` change reverted.
+- To O, stream D: `http-raw` "the editor" and no-edit Apply pass every assertion up to the end; both are red only on
+  unmarked wrap pieces from field table cells ("Added", "dded", "ept "). Final cells are wide (name 407 px, value 679
+  px), and a minimum cell width or a flex-column cell in `kira-ui` changes nothing, so the width guess is wrong.
+  Inference: an auto-grow `gpui-base` textarea gets one narrow measure pass. Needs the owner of `kira-ui` cells or of
+  the test host's wrap filter (`mark::wrapped_rows`).
 - Web-only: `ui-leftovers` "filter history: pin toggles the row" asserts `toHaveClass`; stays pending.
 - `lint:dup` is red on the chapter: `family.cache` 107 (baseline 106), `rs.prod` 1048 (baseline 30).
 
@@ -409,6 +414,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To kira-ui: a button's chord chip joins its label without a space ("Lift for this queryCtrl+Enter").
 - To harness/specs: `toHaveClass` (`approvals-exec`, `studio-mcp-settings`), `toHaveJSProperty` (`dbmcp-preview`) and
   `dragAcross`/`webPage` (`studio-mcp-copy`) are web-only.
+- To kira-editor: `FittedCode` has no range marks, so kept names in a request body draw no `editor-kept`
+  (`dbmcp-kept-params`, `approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp`, 5 cases).
+- To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
+  `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
+- To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
 ## E4, task.create and Agents page (landed)
 
 - Shared, additive: `kira_core::view::config_secrets::ConfigSecrets` (`kira-api` `environments/secrets.rs` can adopt
@@ -448,3 +458,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
   `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
 - To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
+## Stream C, C5 writer
+
+- Proof window lives in `kira-data/src/proof/` (it draws with the grid and document list there). Shared, additive:
+  `kira-data` now depends on `base64`, `kira-backend`, `kira-markdown`; `ListState::nested_open`; `TabSpec::icon`;
+  `kira_core::view::dialog_host::{guarded, run_later}`; `ApplyQueue` and `Source::text` in `behaviour/draft.rs`.
+- To harness/specs: `data-state` is refused by `isMarkAttribute`, so two `proof-stale` cases cannot read the stale
+  marker; `proof-window` "open, reveal and delete" has no mock for `kira:proof:openFolder`/`revealFolder`.
+- To kira-markdown: tables carry no `row`/`cell`/`columnheader` marks and diagrams show no `diagram-slice`/
+  `diagram-label` in the test host (four `proof-markdown` cases).
+- To kira-ade: the task band title bar (`ade-task-band`, `title-drag`, `proof-task` name) lives in `kira-ade`, which
+  `kira-data` cannot use; it needs a shared title bar (four `proof-task-band` cases).
+- Left in C5: screenshots (menu, status strip, `proof-copy-all`, two `proof-window` shot cases), saved view state
+  (scroll, selection, expansion), cell editor dock and grid copy menus.

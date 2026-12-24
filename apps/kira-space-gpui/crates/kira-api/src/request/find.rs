@@ -10,13 +10,11 @@ use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_editor::{Editor, FindQuery};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, studio, workbench};
-use kira_studio::api::request::ResponsePane;
+use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
+use kira_ui::panel::{FindOption, FindOptions, find_bar};
 
-use super::pane::pressed;
-use super::view::HttpView;
+use super::{RequestView, pressed};
 
 /// What the marks were last painted for.
 #[derive(PartialEq)]
@@ -25,8 +23,8 @@ struct Painted {
     texts: Vec<String>,
 }
 
-pub(super) struct Find {
-    pub(super) open: bool,
+pub(crate) struct Find {
+    pub(crate) open: bool,
     input: Entity<InputState>,
     match_case: bool,
     whole_word: bool,
@@ -37,7 +35,7 @@ pub(super) struct Find {
 }
 
 impl Find {
-    pub(super) fn new(window: &mut Window, cx: &mut Context<HttpView>) -> Self {
+    pub(crate) fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx));
         let subscription = cx.subscribe(&input, |_, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
@@ -66,40 +64,31 @@ impl Find {
     }
 }
 
-impl HttpView {
+/// A request view with documents to search.
+pub(crate) trait FindHost: RequestView {
+    fn find_state(&self) -> &Find;
+    fn find_state_mut(&mut self) -> &mut Find;
     /// Whether the shown pane holds documents to search.
-    pub(super) fn findable(&self) -> bool {
-        matches!(
-            self.state.response_pane,
-            ResponsePane::Body | ResponsePane::Raw
-        )
-    }
+    fn findable(&self) -> bool;
+    fn find_targets(&self) -> Vec<Entity<Editor>>;
+    /// Every editor a search may have painted.
+    fn find_editors(&self) -> Vec<Entity<Editor>>;
 
-    fn find_targets(&self) -> Vec<Entity<Editor>> {
-        match self.state.response_pane {
-            ResponsePane::Body => vec![self.response.body_editor()],
-            ResponsePane::Raw => self.response.raw.editors(),
-            _ => Vec::new(),
-        }
-    }
-
-    pub(super) fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.response.find.open {
+    fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.find_state().open {
             self.close_find(window, cx);
         } else if self.findable() {
-            self.response.find.open = true;
-            let handle = self.response.find.input.read(cx).focus_handle(cx);
+            self.find_state_mut().open = true;
+            let handle = self.find_state().input.read(cx).focus_handle(cx);
             window.focus(&handle, cx);
             cx.notify();
         }
     }
 
     fn close_find(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        self.response.find.open = false;
-        self.response.find.painted = None;
-        let mut editors = self.response.raw.editors();
-        editors.push(self.response.body_editor());
-        for editor in editors {
+        self.find_state_mut().open = false;
+        self.find_state_mut().painted = None;
+        for editor in self.find_editors() {
             editor.update(cx, |editor, cx| editor.clear_find(cx));
         }
         cx.notify();
@@ -118,7 +107,7 @@ impl HttpView {
 
     /// Paints the query's matches and selects the current one.
     fn paint_matches(&self, query: &FindQuery, cx: &mut Context<Self>) {
-        let mut left = self.response.find.current;
+        let mut left = self.find_state().current;
         for (editor, count) in self.find_targets().into_iter().zip(self.counts(query, cx)) {
             let step = (left < count).then_some(left);
             left = left.checked_sub(count).unwrap_or(usize::MAX);
@@ -134,12 +123,12 @@ impl HttpView {
     }
 
     fn step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
-        let query = self.response.find.query(cx);
+        let query = self.find_state().query(cx);
         let total: usize = self.counts(&query, cx).iter().sum();
         if total == 0 {
             return;
         }
-        let find = &mut self.response.find;
+        let find = self.find_state_mut();
         let step = if forward { 1 } else { total - 1 };
         find.current = (find.current.min(total - 1) + step) % total;
         self.paint_matches(&query, cx);
@@ -147,11 +136,11 @@ impl HttpView {
     }
 
     /// The bar, after the pane's documents are up to date; repaints when the query or a text moved.
-    pub(super) fn find_bar(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.response.find.open || !self.findable() {
+    fn find_bar(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.find_state().open || !self.findable() {
             return None;
         }
-        let query = self.response.find.query(cx);
+        let query = self.find_state().query(cx);
         let painted = Painted {
             query: query.clone(),
             texts: self
@@ -160,17 +149,16 @@ impl HttpView {
                 .map(|editor| editor.read(cx).text(cx).to_string())
                 .collect(),
         };
-        if self.response.find.painted.as_ref() != Some(&painted) {
+        if self.find_state().painted.as_ref() != Some(&painted) {
             let same_query = self
-                .response
-                .find
+                .find_state()
                 .painted
                 .as_ref()
                 .is_some_and(|p| p.query == query);
             if !same_query {
-                self.response.find.current = 0;
+                self.find_state_mut().current = 0;
             }
-            self.response.find.painted = Some(painted);
+            self.find_state_mut().painted = Some(painted);
             self.paint_matches(&query, cx);
         }
         let total: usize = self.counts(&query, cx).iter().sum();
@@ -178,36 +166,27 @@ impl HttpView {
         let counter = if total == 0 {
             "0/0".to_owned()
         } else {
-            let position = self.response.find.current.min(total - 1) + 1;
+            let position = self.find_state().current.min(total - 1) + 1;
             let args = [
                 ("position", Arg::from(position.to_string())),
                 ("total", Arg::from(total.to_string())),
             ];
             t(cx, common::MATCH_POSITION_STATUS, &args)
         };
-        let labels = FindLabels::new(
-            t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
-            t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .toggles(
-            t(cx, workbench::SEARCH_MATCH_CASE_LABEL, &[]),
-            t(cx, workbench::SEARCH_WHOLE_WORD_LABEL, &[]),
-            t(cx, workbench::SEARCH_REGEX_LABEL, &[]),
-        );
+        let labels = kira_editor::find_labels(cx);
         let options = FindOptions {
-            match_case: self.response.find.match_case,
-            whole_word: self.response.find.whole_word,
-            regex: self.response.find.regex,
+            match_case: self.find_state().match_case,
+            whole_word: self.find_state().whole_word,
+            regex: self.find_state().regex,
         };
         let view = cx.weak_entity();
         let press = |run| pressed(view.clone(), run);
         let toggled = view.clone();
-        let bar = find_bar("http-find", &self.response.find.input, counter, labels)
+        let bar = find_bar("http-find", &self.find_state().input, counter, labels)
             .options(options, move |option, _, cx| {
                 toggled
                     .update(cx, |view, cx| {
-                        let find = &mut view.response.find;
+                        let find = view.find_state_mut();
                         match option {
                             FindOption::MatchCase => find.match_case ^= true,
                             FindOption::WholeWord => find.whole_word ^= true,
@@ -225,18 +204,18 @@ impl HttpView {
         Some(bar.into_any_element())
     }
 
-    pub(super) fn find_toggle(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn find_toggle(&self, testid: &'static str, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !self.findable() {
             return None;
         }
         let view = cx.weak_entity();
         let label = t(cx, studio::HTTP_RESPONSE_FIND_LABEL, &[]);
         Some(
-            action_button("http-find-toggle")
+            action_button(testid)
                 .icon("search")
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::KiraIcon)
-                .pressed(self.response.find.open)
+                .pressed(self.find_state().open)
                 .tooltip(
                     kira_ui::overlay::tooltip_card(label).shortcut(chord(ShortcutId::ViewFind, cx)),
                 )

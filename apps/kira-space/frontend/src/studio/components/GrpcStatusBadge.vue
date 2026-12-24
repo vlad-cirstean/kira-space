@@ -11,6 +11,8 @@ defineProps<{ code: number; codeName: string }>();
 
 <template>
   <TextTooltip :text="grpcCodeHint(code)">
-    <Badge data :variant="grpcCodeClass(code)" v-bind="$attrs">{{ codeName }} ({{ code }})</Badge>
+    <Badge data :variant="grpcCodeClass(code)" :data-tone="grpcCodeClass(code)" v-bind="$attrs"
+      >{{ codeName }} ({{ code }})</Badge
+    >
   </TextTooltip>
 </template>

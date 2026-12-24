@@ -12,6 +12,7 @@ use kira_i18n::collate::natural_cmp;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::dynamic::{FAKE_NAMES, is_catalogued};
+use kira_studio::api::grpc::{REQUEST_METADATA, metadata_value_completions};
 use kira_studio::api::headers::{REQUEST_HEADERS, value_completions};
 use kira_studio::api::reference::{ReferenceKind, Transform, classify, parse_reference, spans};
 use kira_studio::api::template::{Values, apply_pipeline};
@@ -25,16 +26,16 @@ const UNKNOWN_ALPHA: f32 = 0.18;
 
 /// The variables the request reads, shared by every field of its view.
 #[derive(Default)]
-pub(super) struct Scope {
+pub(crate) struct Scope {
     pub values: Values,
     /// Variable name to the file kind that defines it.
     sources: HashMap<String, String>,
 }
 
-pub(super) type SharedScope = Rc<RefCell<Scope>>;
+pub(crate) type SharedScope = Rc<RefCell<Scope>>;
 
 impl Scope {
-    pub(super) fn set(&mut self, rows: &[EffectiveVariable]) {
+    pub(crate) fn set(&mut self, rows: &[EffectiveVariable]) {
         *self = Self::default();
         for row in rows {
             if row.is_secret {
@@ -214,14 +215,16 @@ impl Scope {
 
 /// What a field offers outside a `{{reference}}`.
 #[derive(Clone)]
-pub(super) enum Extra {
+pub(crate) enum Extra {
     None,
     HeaderName,
     /// The values the header named by this row takes.
     HeaderValue(Entity<TextareaState>),
+    MetadataName,
+    MetadataValue(Entity<TextareaState>),
 }
 
-pub(super) struct FieldSource {
+pub(crate) struct FieldSource {
     pub scope: SharedScope,
     pub extra: Extra,
 }
@@ -248,6 +251,22 @@ impl SuggestSource for FieldSource {
                 value_completions(name.trim())
                     .into_iter()
                     .map(Offer::new)
+                    .collect()
+            }
+            Extra::MetadataName => REQUEST_METADATA
+                .iter()
+                .flat_map(|(group, names)| {
+                    names.split(' ').map(|name| Offer {
+                        detail: Some(SharedString::new_static(group)),
+                        ..Offer::new(name)
+                    })
+                })
+                .collect(),
+            Extra::MetadataValue(name) => {
+                let name = name.read(cx).value();
+                metadata_value_completions(&name)
+                    .iter()
+                    .map(|v| Offer::new(*v))
                     .collect()
             }
         };
@@ -301,13 +320,13 @@ impl SuggestSource for FieldSource {
 }
 
 /// The same names in a body editor, which asks without a context.
-pub(super) struct BodySource {
+pub(crate) struct BodySource {
     names: Vec<(String, String)>,
     transforms: Vec<(String, String)>,
 }
 
 impl BodySource {
-    pub(super) fn new(scope: &SharedScope, cx: &App) -> Self {
+    pub(crate) fn new(scope: &SharedScope, cx: &App) -> Self {
         Self {
             names: scope.borrow().names(cx),
             transforms: Scope::transforms(cx),
