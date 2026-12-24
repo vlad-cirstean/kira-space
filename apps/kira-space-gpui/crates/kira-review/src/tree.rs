@@ -231,7 +231,11 @@ fn row(
         check,
     } = item;
     let check = check.map(|check| {
-        let boxed = form_checkbox(format!("{testid}-check-{path}"), check.label)
+        let id = match kind {
+            Kind::Dir { .. } => SharedString::from("review-folder-check"),
+            Kind::File { .. } => format!("{testid}-check-{path}").into(),
+        };
+        let boxed = form_checkbox(id, check.label)
             .bare()
             .checked(check.state == Attention::Reviewed)
             .indeterminate(check.state == Attention::Partial)

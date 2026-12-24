@@ -214,8 +214,13 @@ impl ReviewView {
     fn repo_id(&self, cx: &App) -> Option<String> {
         let session = self.session.read(cx);
         session.repo_id().map(str::to_owned).or_else(|| {
-            let answered = matches!(session.opening(), Opening::Answered(_));
-            (answered && !self.known_repo_id.is_empty()).then(|| self.known_repo_id.clone())
+            // A locked view works by the host's id even when the open failed, as the web does.
+            let settled = match session.opening() {
+                Opening::Answered(_) => true,
+                Opening::Failed(_) => self.locked,
+                Opening::Running => false,
+            };
+            (settled && !self.known_repo_id.is_empty()).then(|| self.known_repo_id.clone())
         })
     }
 
@@ -713,7 +718,11 @@ impl Render for ReviewView {
             .size_full()
             .min_h_0();
         let failed = match self.session.read(cx).opening() {
-            kira_git_state::session::Opening::Failed(error) => Some(error.to_string()),
+            kira_git_state::session::Opening::Failed(error)
+                if !self.locked || self.known_repo_id.is_empty() =>
+            {
+                Some(error.to_string())
+            }
             _ => None,
         };
         if let Some(error) = failed {

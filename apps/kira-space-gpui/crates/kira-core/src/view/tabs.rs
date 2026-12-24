@@ -371,6 +371,8 @@ pub struct TabStripView {
     menu: Entity<ContextMenu>,
     /// The workspace the selection belongs to.
     shown: String,
+    /// One colour name for every tab's rail, over each kind's own.
+    rail: Option<&'static str>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -397,7 +399,16 @@ impl TabStripView {
             workspace,
             menu,
             shown: String::new(),
+            rail: None,
             _subscriptions: subscriptions,
+        }
+    }
+
+    /// Every tab wears the rail of colour `name`.
+    pub fn rail(&mut self, name: Option<&'static str>, cx: &mut Context<Self>) {
+        if self.rail != name {
+            self.rail = name;
+            cx.notify();
         }
     }
 }
@@ -416,7 +427,13 @@ impl Render for TabStripView {
                 s.selection_mut().prune(WORKBENCH_TAB_SCOPE, &loose);
             }
         });
-        let items = tab_items(self.store.read(cx), &key, cx);
+        let mut items = tab_items(self.store.read(cx), &key, cx);
+        if let Some(name) = self.rail {
+            items = items
+                .into_iter()
+                .map(|item| item.rail(hue(name)).tint(tint(name.into())))
+                .collect();
+        }
         let (activate, close, moved) = (self.store.clone(), self.store.clone(), self.store.clone());
         let (menus, menu) = (self.store.clone(), self.menu.clone());
         let (escape, hinted, torn) = (self.store.clone(), self.store.clone(), self.store.clone());

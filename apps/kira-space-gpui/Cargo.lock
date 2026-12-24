@@ -4010,6 +4010,7 @@ dependencies = [
  "kira-ops",
  "kira-query",
  "kira-review",
+ "kira-review-window",
  "kira-shell",
  "kira-ui",
  "kira-wire",
@@ -4251,6 +4252,19 @@ dependencies = [
  "kira-ui",
  "kira-wire",
  "similar",
+]
+
+[[package]]
+name = "kira-review-window"
+version = "0.0.0"
+dependencies = [
+ "gpui",
+ "kira-core",
+ "kira-i18n",
+ "kira-query",
+ "kira-ui",
+ "kira-wire",
+ "serde_json",
 ]
 
 [[package]]

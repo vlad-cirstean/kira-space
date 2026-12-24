@@ -13,7 +13,7 @@ use crate::persisted::Persisted;
 use crate::repos::{CodeRepos, ReposListed};
 use crate::stores::Shared;
 use crate::tabs::store::{TabsEvent, TabsStore};
-use crate::windows::WindowIdentity;
+use crate::windows::{WindowIdentity, WindowRole};
 
 /// The one slot that is not a repository: an unscoped terminal, and the state before any
 /// repository opened.
@@ -154,6 +154,10 @@ impl WorkspaceStore {
     pub fn visible_workspace(&self, cx: &App) -> String {
         if self.window.is_files_window() {
             return FILES_WORKSPACE.to_owned();
+        }
+        // A review window shows one repository's diff tabs, whatever the module.
+        if self.window.role == WindowRole::AdeReview {
+            return self.active.clone();
         }
         let mode = self.mode.read(cx).active();
         if mode == "git" {

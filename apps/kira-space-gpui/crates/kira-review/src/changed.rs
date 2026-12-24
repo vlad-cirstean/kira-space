@@ -211,8 +211,17 @@ impl ChangedFiles {
             Row::File { file, .. } => vec![self.files[*file].path.clone()],
             Row::Dir { path, .. } => {
                 let prefix = format!("{path}/");
-                let paths = self.files.iter().map(|f| &f.path);
-                paths.filter(|p| p.starts_with(&prefix)).cloned().collect()
+                // In the order the unfolded tree shows them, as the web sends them.
+                let all: Vec<usize> = (0..self.files.len()).collect();
+                model::tree_rows(&self.files, &all, &HashSet::new())
+                    .iter()
+                    .filter_map(|row| match row {
+                        Row::File { file, .. } => Some(&self.files[*file].path),
+                        Row::Dir { .. } => None,
+                    })
+                    .filter(|p| p.starts_with(&prefix))
+                    .cloned()
+                    .collect()
             }
         }
     }
