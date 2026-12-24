@@ -5,6 +5,7 @@ use std::time::Duration;
 use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
 use kira_core::clock::{Clock, time_zones};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
 use kira_core::view::overlays::open_menu;
@@ -15,7 +16,7 @@ use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::mark::mark;
-use kira_ui::picker::{ComboboxLabels, PickerOption, combobox, picker_popover};
+use kira_ui::picker::{PickerOption, combobox, picker_popover};
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge as b;
@@ -150,10 +151,7 @@ impl FileDialog {
                 .map(|z| PickerOption::new(z.clone(), z))
                 .collect::<Vec<_>>(),
         );
-        let labels = ComboboxLabels::new(
-            t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
-            t(cx, common::PICKER_CURRENT_LABEL, &[]),
-        );
+        let labels = picker_labels(cx);
         let search = t(cx, msg::SCHEDULE_FIND_TIMEZONE_PLACEHOLDER, &[]);
         let empty = t(cx, msg::SCHEDULE_NO_TIMEZONE_EMPTY, &[]);
         let weak = cx.weak_entity();
