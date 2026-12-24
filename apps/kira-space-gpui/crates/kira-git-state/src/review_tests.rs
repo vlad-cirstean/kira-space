@@ -30,7 +30,9 @@ fn resolution(base: &str, commits: i64) -> serde_json::Value {
     json!({
         "branch": "topic",
         "base": base,
+        "reason": "override",
         "range": { "kind": "ask", "commitCount": commits },
+        "candidates": [],
     })
 }
 
@@ -97,7 +99,10 @@ fn marks_are_sent_in_order_and_a_failure_is_kept(cx: &mut TestAppContext) {
     let second = fake.take_calls();
     assert_eq!(second.len(), 1);
     files.read_with(cx, |f, _| assert!(f.pending()));
-    fake.answer(second[0].id, Ok(json!({ "review": { "kind": "full" } })));
+    fake.answer(
+        second[0].id,
+        Ok(json!({ "review": { "kind": "full", "changedSinceReview": false } })),
+    );
     cx.run_until_parked();
     files.read_with(cx, |f, _| {
         assert!(!f.pending());
