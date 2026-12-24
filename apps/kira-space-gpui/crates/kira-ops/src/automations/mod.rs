@@ -49,5 +49,5 @@ pub(crate) use run_dialog::RunDialog;
 pub(crate) use run_view::RunView;
 pub(crate) use side::SidePanel;
 pub(crate) use start::StartView;
-pub(crate) use strip::ScriptStrip;
+pub(crate) use strip::{Part, ScriptStrip};
 pub(crate) use target::TargetDialog;

@@ -10,5 +10,5 @@ mod screen;
 mod serialize;
 mod view;
 
-pub use screen::watch_sessions;
+pub use screen::{tail_text, watch_sessions};
 pub use view::TerminalView;

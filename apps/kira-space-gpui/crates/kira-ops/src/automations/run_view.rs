@@ -44,10 +44,12 @@ impl RunView {
         let store = Automations::of(cx);
         let subscriptions = vec![cx.observe(&store, |_, _, cx| cx.notify())];
         let result = cx.new(|_| RunResult::new(Win::of(win), store.clone()));
+        let run_id = flow::run_state(tab).map(|s| s.run_id).unwrap_or_default();
+        kira_core::runs::mark_seen(&run_id, cx);
         Self {
             win: Win::of(win),
             result,
-            run_id: flow::run_state(tab).map(|s| s.run_id).unwrap_or_default(),
+            run_id,
             store,
             log: None,
             prompt_open: false,

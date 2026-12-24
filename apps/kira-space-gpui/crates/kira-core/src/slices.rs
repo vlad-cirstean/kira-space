@@ -174,6 +174,18 @@ pub trait Slice {
         None
     }
 
+    /// A block under one of the tab views, such as a finished script run's result. Asked once,
+    /// when the tab's view is made.
+    fn tab_footer(
+        &self,
+        _tab: &TabRecord,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Option<AnyView> {
+        None
+    }
+
     fn modules(&self) -> Vec<ModuleDef> {
         Vec::new()
     }
@@ -302,10 +314,19 @@ impl Slices {
             .0
             .iter()
             .find_map(|slice| slice.tab_header(tab, win, window, cx));
-        Some(match header {
-            Some(header) => cx.new(|_| Headed { header, body }).into(),
-            None => body,
-        })
+        let footer = self
+            .0
+            .iter()
+            .find_map(|slice| slice.tab_footer(tab, win, window, cx));
+        if header.is_none() && footer.is_none() {
+            return Some(body);
+        }
+        let framed = Framed {
+            header,
+            body,
+            footer,
+        };
+        Some(cx.new(|_| framed).into())
     }
 
     pub fn window_hosts(
@@ -360,18 +381,20 @@ impl Slices {
 }
 
 /// A tab view under its header strip.
-struct Headed {
-    header: AnyView,
+struct Framed {
+    header: Option<AnyView>,
     body: AnyView,
+    footer: Option<AnyView>,
 }
 
-impl Render for Headed {
+impl Render for Framed {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
             .size_full()
             .flex()
             .flex_col()
-            .child(div().flex_none().child(self.header.clone()))
+            .children(self.header.clone().map(|h| div().flex_none().child(h)))
             .child(div().flex_1().min_h_0().child(self.body.clone()))
+            .children(self.footer.clone().map(|f| div().flex_none().child(f)))
     }
 }

@@ -59,12 +59,17 @@ impl Slice for OpsSlice {
         _window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        let script = tab.kind == TERMINAL
-            && tab.state.get("launchKind").and_then(Json::as_str) == Some("script");
-        script.then(|| {
-            cx.new(|cx| automations::ScriptStrip::new(&tab.id, win, cx))
-                .into()
-        })
+        script_strip(automations::Part::Status, tab, win, cx)
+    }
+
+    fn tab_footer(
+        &self,
+        tab: &TabRecord,
+        win: &SliceWindow,
+        _window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
+        script_strip(automations::Part::Outcome, tab, win, cx)
     }
 
     fn register_commands(
@@ -124,4 +129,19 @@ impl Slice for OpsSlice {
         }));
         vec![module, automations]
     }
+}
+
+/// One part of the strip around a script's terminal tab.
+fn script_strip(
+    part: automations::Part,
+    tab: &TabRecord,
+    win: &SliceWindow,
+    cx: &mut App,
+) -> Option<AnyView> {
+    let script = tab.kind == TERMINAL
+        && tab.state.get("launchKind").and_then(Json::as_str) == Some("script");
+    script.then(|| {
+        cx.new(|cx| automations::ScriptStrip::new(part, &tab.id, win, cx))
+            .into()
+    })
 }

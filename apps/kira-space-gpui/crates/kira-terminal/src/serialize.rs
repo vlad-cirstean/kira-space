@@ -125,6 +125,35 @@ fn place<T>(term: &Term<T>) -> String {
     format!("\x1b[{};{}H", cursor.line.0 + 1, cursor.column.0 + 1)
 }
 
+/// The last `count` lines of the screen and its history as plain text, trailing blank ones left out.
+pub(crate) fn tail<T>(term: &Term<T>, count: usize) -> String {
+    let top = -i32::try_from(term.history_size()).unwrap_or(i32::MAX);
+    let bottom = i32::try_from(term.screen_lines()).unwrap_or(i32::MAX) - 1;
+    let mut lines = Vec::new();
+    for line in (top..=bottom).rev() {
+        let cells = &term.grid()[Line(line)];
+        let text: String = (0..term.columns())
+            .map(|at| &cells[Column(at)])
+            .filter(|cell| {
+                !cell
+                    .flags
+                    .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
+            })
+            .map(|cell| cell.c)
+            .collect();
+        let text = text.trim_end();
+        if lines.is_empty() && text.is_empty() {
+            continue;
+        }
+        lines.push(text.to_owned());
+        if lines.len() == count {
+            break;
+        }
+    }
+    lines.reverse();
+    lines.join("\n")
+}
+
 /// The newest rows of the active screen and its history that fit `left`.
 fn rows<T>(term: &Term<T>, left: usize) -> String {
     let top = -i32::try_from(term.history_size()).unwrap_or(i32::MAX);
