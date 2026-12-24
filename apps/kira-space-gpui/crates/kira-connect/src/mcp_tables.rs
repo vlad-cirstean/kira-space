@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, div, px};
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
@@ -20,7 +21,6 @@ use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
 use crate::file_dialog::FileDialog;
 use crate::file_form::{hint, note};
 use crate::paint::{mark, text};
-use crate::panel::row_height;
 use crate::virtual_box::virtual_box;
 
 /// The most names the server lists.

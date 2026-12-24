@@ -1,5 +1,6 @@
 //! The SQL console: the `console` tab of a connection.
 
+mod cell;
 mod explain;
 mod plan;
 mod results;
@@ -11,11 +12,13 @@ pub(super) use schema::{Held, hold};
 
 use std::rc::Rc;
 
+use crate::celleditor::{self, CellPanel, Selected};
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use kira_core::commands::{Commands, Registration};
+use kira_core::layout::LayoutStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
@@ -119,6 +122,10 @@ pub(crate) struct ConsoleView {
     tabs: Entity<TabsStore>,
     editor: Entity<Editor>,
     grid: Entity<GridView>,
+    cell_panel: Entity<CellPanel>,
+    /// The result cell the panel shows.
+    cell: Option<Selected>,
+    layout: Entity<LayoutStore>,
     shown: search::Shown,
     find: Find,
     run: ConsoleRun,
@@ -149,6 +156,7 @@ impl ConsoleView {
     pub(crate) fn new(
         tab: &TabRecord,
         tabs: Entity<TabsStore>,
+        layout: Entity<LayoutStore>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -177,6 +185,7 @@ impl ConsoleView {
             });
         }
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)).with_marks(GridMarks::CONSOLE_RESULT));
+        let cell_panel = cx.new(|cx| CellPanel::new(tab.id.clone(), true, window, cx));
         let find = Find::new(window, cx);
         let tree = Tree::shared(cx);
         let subscriptions = vec![
@@ -201,8 +210,13 @@ impl ConsoleView {
                 GridEvent::HeaderMenu { column, at } => {
                     view.column_menu(column, at, window, cx);
                 }
+                GridEvent::Selection { .. } => view.selected_cell(cx),
                 _ => {}
             }),
+            cx.subscribe_in(&cell_panel, window, |view, _, event, window, cx| {
+                view.on_panel(event, window, cx);
+            }),
+            cx.observe(&layout, |_, _, cx| cx.notify()),
         ];
         let mut view = Self {
             tab_id: tab.id.clone(),
@@ -212,6 +226,9 @@ impl ConsoleView {
             tabs,
             editor,
             grid,
+            cell_panel,
+            cell: None,
+            layout,
             shown: search::Shown::default(),
             find,
             run: ConsoleRun::default(),
@@ -630,6 +647,11 @@ impl Render for ConsoleView {
         if !self.run.results.items().is_empty() {
             root = root.child(self.results(cx));
         }
-        mark("console-view", root).data("path", self.path.clone())
+        let selected = self.cell.clone();
+        self.cell_panel
+            .update(cx, |panel, cx| panel.show(selected, window, cx));
+        let content = celleditor::dock(root.into_any_element(), &self.cell_panel, &self.layout, cx);
+        let frame = div().size_full().flex().flex_col().min_h_0().child(content);
+        mark("console-view", frame).data("path", self.path.clone())
     }
 }

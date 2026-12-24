@@ -4,7 +4,7 @@ use gpui::prelude::*;
 use gpui::{AnyElement, AnyWindowHandle, App, Context, Global, Pixels, Point, Task, Window, div};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
-use kira_grid::{NavKind, SqlWriter as _};
+use kira_grid::{NavKind, Selection, SqlWriter as _};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data::{self, Read};
@@ -294,16 +294,20 @@ impl DataView {
     }
 
     /// The first column of the first row that is not part of the key.
-    pub(super) fn edit_first_value(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(meta) = &self.meta else {
+    /// Selects the first non-key cell of the first row, so the cell editor shows it.
+    pub(super) fn select_first_value(&mut self, cx: &mut Context<Self>) {
+        let Some(rows) = &self.rows else {
             return;
         };
-        let column = (0..self.order().len()).find(|&at| {
-            self.column_name(at)
-                .is_some_and(|name| !meta.primary_key.contains(&name))
-        });
-        if let Some(column) = column {
-            self.begin_edit(0, column, window, cx);
+        let columns = &rows.page().columns;
+        let first = self
+            .order()
+            .iter()
+            .position(|&source| columns.get(source).is_some_and(|c| !c.is_primary_key));
+        if let Some(column) = first {
+            let at = kira_grid::Pos { row: 0, column };
+            self.grid
+                .update(cx, |grid, cx| grid.select(Selection::cell(at), cx));
         }
     }
 

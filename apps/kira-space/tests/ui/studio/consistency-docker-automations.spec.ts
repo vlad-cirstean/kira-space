@@ -1,6 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { codicon, expect, part, studioTest as test, webEvalAll } from '../fixtures';
+import { codicon, expect, part, style, studioTest as test, webEvalAll } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   container,
@@ -89,9 +90,15 @@ test('docker unavailable state is an empty state with a Retry button', async ({ 
   await expect(state.locator('[data-testid="docker-retry"]')).toBeVisible();
 });
 
+// Class names, box shadows and highlight spans are facts of the web rendering only.
 test('docker origin icons are codicons, not lucide svgs', { tag: '@web' }, async ({ relaunch }) => {
-  const page = await dockerPage(relaunch);
+  const { page, docker } = await setupDocker(relaunch, {
+    containers: CONTAINERS,
+    detail: {},
+    handlers: NO_RESOURCES,
+  });
   await openDocker(page);
+  await expect(page.locator('[data-testid="docker-engine-cpu"]')).not.toHaveClass(/text-kira-xl/);
 
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
   await expect(icon).toBeVisible();
@@ -102,6 +109,27 @@ test('docker origin icons are codicons, not lucide svgs', { tag: '@web' }, async
     (els) => els.filter((el) => !el.closest('[data-slot^="checkbox"]')).length,
   );
   expect(stray).toBe(0);
+
+  const running = page.locator('[data-testid="docker-row"][data-name="shop-web-1"]');
+  await running.click();
+  expect(await style(running, 'box-shadow')).toBe('none');
+  await expect(page.locator(`[data-testid="docker-action-start"] ${codicon()}`)).toHaveCSS(
+    'font-size',
+    '13px',
+  );
+
+  await page.locator('[data-testid="docker-tab-logs"]').click();
+  await expect.poll(() => docker.calls('LogsOpen').length).toBe(1);
+  const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
+  await emitWailsEvent(page, 'kira:docker:logs', {
+    streamId,
+    lines: [{ stream: 'stderr', text: 'boom failure' }],
+    ended: false,
+  });
+  const line = page.locator('[data-testid="docker-log-line"]');
+  await expect(line).toHaveClass(/text-error/);
+  await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
+  await expect(line.locator(part('text-mark'))).toHaveText('boom');
 });
 
 test('a failed container start shows the catalog text from the backend', async ({ relaunch }) => {

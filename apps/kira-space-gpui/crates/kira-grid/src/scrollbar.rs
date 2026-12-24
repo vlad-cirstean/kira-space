@@ -109,6 +109,7 @@ impl GridView {
         let scale = (content - track) / (track - length).max(1.0);
         let next = (grab.at + moved * scale).clamp(0.0, content - track);
         if grab.vertical {
+            self.revealed = None;
             self.top =
                 ScrollTop::default().scrolled(next, self.source.row_count(), row_height(), height);
         } else {

@@ -10,6 +10,8 @@ use kira_wire::docker::Container;
 
 use crate::matches_query;
 
+use super::common::group_key;
+
 pub struct ContainerFilter<'a> {
     pub query: &'a str,
     pub show_stopped: bool,
@@ -46,7 +48,7 @@ pub enum ContainerRow<'a> {
 impl ContainerRow<'_> {
     pub fn key(&self) -> String {
         match self {
-            Self::Group { project, .. } => format!("g:{project}"),
+            Self::Group { project, .. } => group_key(project),
             Self::Container { container, .. } => container.id.clone(),
         }
     }
@@ -154,19 +156,24 @@ pub fn state_tone(state: &str) -> Tone {
     }
 }
 
-/// Published host ports, each once (IPv4 and IPv6 bindings repeat): the lowest, then how many more.
-/// Empty when nothing is published.
-pub fn port_label(container: &Container) -> String {
+/// Published host ports in order, each once: IPv4 and IPv6 bindings repeat.
+pub fn published_ports(container: &Container) -> Vec<String> {
     let ports: BTreeSet<i64> = container
         .ports
         .iter()
         .map(|p| p.public_port)
         .filter(|p| *p > 0)
         .collect();
-    match ports.first() {
-        None => String::new(),
-        Some(first) if ports.len() == 1 => first.to_string(),
-        Some(first) => format!("{first} +{}", ports.len() - 1),
+    ports.iter().map(ToString::to_string).collect()
+}
+
+/// The lowest published port, then how many more. Empty when nothing is published.
+pub fn port_label(container: &Container) -> String {
+    let ports = published_ports(container);
+    match ports.as_slice() {
+        [] => String::new(),
+        [only] => only.clone(),
+        [first, rest @ ..] => format!("{first} +{}", rest.len()),
     }
 }
 

@@ -40,7 +40,7 @@ Append only: need, slice, proposed signature.
 
 ## Question on the 10:05 order
 
-- Does "do not edit `apps/kira-space/**`" cover spec ports in `apps/kira-space/tests`? `P962.md` has each slice port its owed specs. F1 commit `a078ed2f` (09:46, on `stream/p962-f`, not merged) edits `docker-module.spec.ts`, `list-keyboard-docker.spec.ts`, `docker-real.spec.ts`, plus `data-*` attributes in `packages/docker-ui`. Writers are told to stop editing there until answered; F1 is held. Open.
+- Does "do not edit `apps/kira-space/**`" cover spec ports in `apps/kira-space/tests`? `P962.md` has each slice port its owed specs. F1 commit `a078ed2f` (09:46, on `stream/p962-f`, not merged) edits `docker-module.spec.ts`, `list-keyboard-docker.spec.ts`, `docker-real.spec.ts`, plus `data-*` attributes in `packages/docker-ui`. Writers are told to stop editing there until answered; F1 is held. Answered 10:20: spec ports allowed.
 
 ## Slice C1 (branch held until reviewed)
 
@@ -53,3 +53,34 @@ Append only: need, slice, proposed signature.
 - O: `virtual_list` sticky ancestor rows, marked `tree-sticky-row` with `data-path`, `data-depth` (same as the B1 and D1 asks). Open.
 - O: GPUI path for `expectHighlighted` (`packages/workbench/src/testing/ui/codeEditor.ts`). Blocks `connection-files` and `connection-form` cases. Open.
 - `tabs-scope-db`: one case needs `api-start` (D), the v7 `terminalId` case belongs to the terminal owner. Open.
+
+## Slice F1 (branch held: spec-port question above)
+
+- `@web` count is 160, lock allows 158 (`specLock` fails). New tests at `docker-module.spec.ts:278` and `:388` (written before the 10:05 order). Wanted: fold into existing `@web` tests or drop, or raise the lock with `specLock.ts --row f`. Tied to the spec-port question. Open.
+- O: shared restore dialog. Move the drawing part of `kira-shell/src/restore/dialog.rs` to a shared crate or open it through a slice hook (rows, excluded ids, pending, call error, submit, dismiss). Blocks the F1 banner, F2, F4. Open.
+- O: `virtual_list`: a callback for click, Space and Enter only; `on_select` also fires on arrow moves. `kira-ops` works around it (`RowFocus::watch`). B's `on_move` may cover it. Open.
+- O: `kira_ui` `log_lines`: filter matches marked as `text-mark`. Open.
+
+## Review of slice C1
+
+- O: the config-file dialog shell and draft logic (web `ConfigFileDialog.vue`, `useConfigFormDraft.ts`) sit inside `kira-connect`; D2 and F3 will copy them unless they move to a shared crate (extends the `config_form.rs` ask). Open.
+- A: `is_leaf(node, key_browser)` public in `kira-studio/src/tree/rows.rs`: the only clone block C leaves in `lint:dup`. Open.
+
+## Chapter tip
+
+- `lint:rules` is red on the chapter tip: `check-tokens` reads the test string at `kira-studio/src/celleditor/detect.rs:448` (`0xdeadbeefdeadbeef`) as a colour literal. Lane A. Open.
+
+## Slice C2
+
+- O: routed masking prompt ("Review masking"): `kira-shell/src/prompts/mod.rs` `supported()` lacks `Kind::MASKING`; a seam for slices. Blocks one `connection-mask-review` case. Open.
+
+## Slice D2
+
+- O: `kira-ui` `secret_input` eye: pressed state (`aria-pressed`) and a tooltip while disabled. Blocks 2 `secret-reveal` tests. Open.
+- O: `kira-ui` menu: ArrowRight does not focus the submenu item. Blocks the `api-variables-matrix` share test. Open.
+- O: a generic one-model `DialogHost` in `kira-core` (copies: `kira-api` environments, `kira-data` `schema_dialog`). Open.
+- O: `kira-ade` `auto_scroll` shared, for the collections drag (D1-10). Open.
+
+## Slice F2
+
+- O: `base64.workspace = true` in `crates/kira-ops/Cargo.toml` (and its `Cargo.lock` line), for Docker exec (`ExecWrite` takes base64, `DOCKER_EXEC` events carry it). Blocks `ExecView`, the Terminal tab and 2 `docker-module` terminal specs. Open.

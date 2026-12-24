@@ -46,11 +46,14 @@ pub trait PanelSearch: Sized + 'static {
             self.typed(&value, cx);
         }
     }
+}
 
-    fn search_focused(&self, window: &Window, cx: &Context<Self>) -> bool {
-        let input = self.search_input().read(cx).presentation();
-        input.focus_handle().is_focused(window)
-    }
+/// Whether the focus is inside a text input, whose keys are its own.
+pub fn text_input_focused(window: &Window) -> bool {
+    window
+        .context_stack()
+        .iter()
+        .any(|context| context.contains("Input"))
 }
 
 /// Makes `root` the panel's search scope.
@@ -72,7 +75,7 @@ pub fn panel_search<V: PanelSearch>(root: Div, cx: &mut Context<V>) -> Div {
             let typed = keys.key_char.as_deref().filter(|text| {
                 text.chars().count() == 1 && text.chars().all(|c| !c.is_control() && c != ' ')
             });
-            if let Some(text) = typed.filter(|_| !held && !view.search_focused(window, cx)) {
+            if let Some(text) = typed.filter(|_| !held && !text_input_focused(window)) {
                 view.type_search(text, window, cx);
                 cx.stop_propagation();
             }

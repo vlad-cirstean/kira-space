@@ -9,6 +9,7 @@ use gpui::{
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
@@ -29,7 +30,6 @@ use crate::file_dialog::{FileDialog, danger_question};
 use crate::file_form::{hint, note};
 use crate::listing::Listed;
 use crate::paint::{mark, text};
-use crate::panel::row_height;
 use crate::privacy_tab::kind_button;
 use crate::virtual_box::virtual_box;
 
