@@ -316,10 +316,10 @@ test('a refresh keeps the list until the re-walked history lands', async ({ rela
   expect(errors).toEqual([]);
 });
 
-// Races the layout worker, which only the browser build has.
-test('a relayout that races a scroll and a click leaves the rows painted and the click on its row', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+// Races the browser's layout worker; GPUI lays the graph out in place.
+test('a relayout that races a scroll and a click leaves the rows painted and the click on its row', async ({
+  relaunch,
+}) => {
   const page = await openGraph(relaunch, {
     opens: [pageChunks(HISTORY, 0, PAGE_SIZE, false)],
     probeLayout: true,
