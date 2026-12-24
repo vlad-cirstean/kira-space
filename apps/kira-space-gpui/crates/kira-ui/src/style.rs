@@ -1,7 +1,8 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
 use gpui::{
-    Div, ParentElement as _, Pixels, SharedString, StatefulInteractiveElement, Styled, div, px,
+    Div, InteractiveElement, ParentElement as _, Pixels, SharedString, StatefulInteractiveElement,
+    Styled, div, px,
 };
 
 use crate::tokens::{colours, lengths};
@@ -109,6 +110,14 @@ pub trait FocusRing: StatefulInteractiveElement + Styled + Sized {
 }
 
 impl<T: StatefulInteractiveElement + Styled + Sized> FocusRing for T {}
+
+/// An element clear until the pointer is over `group`. It stays laid out and recorded, unlike an
+/// `invisible` one, so specs find it as they do the web's.
+pub fn revealed<E: Styled + InteractiveElement>(element: E, group: impl Into<SharedString>) -> E {
+    element
+        .opacity(0.0)
+        .group_hover(group, |style| style.opacity(1.0))
+}
 
 /// An element drawn at `alpha`. The one opacity seam: a parent's opacity does not reach a colour
 /// the test host records, so the mark layer learns it from here.

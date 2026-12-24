@@ -2,9 +2,9 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Task,
-    Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, Focusable as _, IntoElement,
+    ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Task, Window, div,
+    px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -15,6 +15,7 @@ use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{InlineEdit, ToggleItem, form_input, toggle_group};
 use kira_ui::overlay::point_popover;
+use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{TaskPatch, UpdateTaskArgs};
@@ -120,9 +121,7 @@ impl PlanView {
             let button = button
                 .icon("watch")
                 .name(t(cx, space::ADE_ESTIMATE_FIELD_LABEL, &[]));
-            div()
-                .invisible()
-                .group_hover(super::card::HEAD_GROUP, |style| style.visible())
+            revealed(div(), super::card::HEAD_GROUP)
                 .child(button)
                 .into_any_element()
         } else {

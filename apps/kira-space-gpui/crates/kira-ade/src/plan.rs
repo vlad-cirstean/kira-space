@@ -671,6 +671,7 @@ impl Render for PlanView {
             .flex()
             .flex_col()
             .size_full()
+            .bg(colours::BG_CHROME.hsla())
             .child(self.shell_bar(cx));
         let content = match (&model, error) {
             (Some(model), _) if self.tab == Tab::Later => {

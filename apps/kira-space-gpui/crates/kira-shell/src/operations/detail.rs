@@ -16,6 +16,7 @@ use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::menu::context_menu;
+use kira_ui::style::revealed;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::oplog::Record;
 
@@ -275,12 +276,7 @@ impl OpsPanel {
                     cx.stop_propagation();
                     copy(&(), w, cx);
                 });
-            hover = hover.child(
-                div()
-                    .invisible()
-                    .group_hover("op-row", |s| s.visible())
-                    .child(button),
-            );
+            hover = hover.child(revealed(div(), "op-row").child(button));
         }
         let press = id.clone();
         let secondary = id.clone();

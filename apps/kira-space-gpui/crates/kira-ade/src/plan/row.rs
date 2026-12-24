@@ -26,6 +26,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, colour_chip,
 };
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
+use kira_ui::style::revealed;
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
@@ -636,10 +637,7 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
             })
     });
     let cluster = (!hovered.is_empty() || review.is_some()).then(|| {
-        let cluster = div()
-            .flex()
-            .invisible()
-            .group_hover(ROW_GROUP, |style| style.visible())
+        let cluster = revealed(div().flex(), ROW_GROUP)
             .children(
                 hovered
                     .iter()
@@ -808,6 +806,7 @@ pub(super) fn draw(
         "ade-branch-row",
         div()
             .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
+            .bg(colours::BG_CHROME.hsla())
             .group(ROW_GROUP)
             .focusable()
             .on_key_down(move |event: &KeyDownEvent, window, cx| {

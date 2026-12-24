@@ -11,6 +11,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::overlay::tooltip;
+use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
@@ -49,6 +50,7 @@ impl PlanView {
         let body = div()
             .flex()
             .flex_col()
+            .bg(colours::BG_CHROME.hsla())
             .rounded_sm()
             .border_1()
             .border_color(if selected {
@@ -164,12 +166,7 @@ impl PlanView {
             .relative()
             .child(mark(
                 "ade-card-actions",
-                div()
-                    .absolute()
-                    .top_1()
-                    .right_1()
-                    .invisible()
-                    .group_hover(HEAD_GROUP, |style| style.visible())
+                revealed(div().absolute().top_1().right_1(), HEAD_GROUP)
                     .child(self.card_add_button(card, cx)),
             ));
         mark("ade-card-head", head)
