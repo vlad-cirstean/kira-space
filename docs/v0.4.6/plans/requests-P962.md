@@ -483,3 +483,15 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Link and forward cases still pending: `toggle_group` marks no `data-state` (1), Activity tab (3), `webPage` paste (2),
   harness `blur`, `:focus` selector and `aria-describedby` (3), section header heights differ across columns (1).
 - `lint:dup` `rs.prod` reads 1501 against a baseline of 30; no clone is in the new files.
+
+## E1, panel tabs and Activity (landed)
+
+- `kira-ade/src/activity.rs`: Main and Activity tabs; notes and handovers (add, edit, copy, clamp), Timeline and
+  Show all toggles, task records. New seam `kira_ui::controls::clamped`; `Markdown::flush`.
+- `lint:rules` green: the `panel.rs` `expect` (the helper's `kira-ade` item) and the `links.rs` colour literal are gone.
+- Left in Activity: proof entries and DB audit (the three pending Timeline cases wait on proofs), origin-session and
+  open-review buttons (Sessions tab, review window), archived task view.
+- Left after it: Sessions tab (third panel tab, count), agents, branches and children, header actions, row, menu, step,
+  details and rules specs; E2, E3, E4 as before.
+- Web-only or elsewhere: rich-editor and `ade-notes-toolbar-btn` cases (notes are plain Markdown by decision);
+  `strong` and list marks in note bodies are `kira-markdown`'s.
