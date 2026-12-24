@@ -454,12 +454,21 @@ impl RenderOnce for ActionButton {
                 if link { style.underline() } else { style }
             });
         }
+        // A square button with an icon draws no words; `label` still names it.
+        let icon_only = self.icon.is_some()
+            && matches!(
+                size,
+                ButtonSize::IconSm
+                    | ButtonSize::KiraIcon
+                    | ButtonSize::TouchIcon
+                    | ButtonSize::Title
+            );
         if self.pending {
             el = el.child(icon("loading").spinning(true).size(lengths::T_MD));
         } else if let Some(name) = self.icon {
             el = el.child(icon(name).size(lengths::T_MD));
         }
-        if let Some(label) = label.clone() {
+        if let Some(label) = label.clone().filter(|_| !icon_only) {
             el = el.child(text(label));
         }
         el = el.children(self.content);
