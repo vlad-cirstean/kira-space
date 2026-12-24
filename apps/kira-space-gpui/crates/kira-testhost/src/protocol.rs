@@ -95,6 +95,8 @@ pub(crate) enum Command {
     // The rest is for `--window` only.
     /// Reads the tree and the window list, and nothing else.
     Read {},
+    /// What a click on the app's Dock icon does: there is none to click on this display.
+    Reopen {},
     /// Asks a window to close, as its title bar's button does.
     #[serde(rename = "closewindow")]
     CloseWindow {},

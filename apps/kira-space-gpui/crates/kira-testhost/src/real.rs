@@ -248,6 +248,7 @@ impl Driver {
                     "key": key,
                     "title": self.x.title(open.xid).unwrap_or_default(),
                     "active": active,
+                    "minimized": self.x.hidden(open.xid).unwrap_or(false),
                     "bounds": {
                         "x": f32::from(x) / scale,
                         "y": f32::from(y) / scale,
@@ -456,6 +457,9 @@ impl Driver {
                 self.x.close(open.xid).map_err(failed)?;
                 Ok(None)
             }
+            Command::Reopen {} => Ok(Some(json!({
+                "raised": cx.update(kira_app::window::reopen)
+            }))),
             Command::Clipboard { text } => Ok(cx.update(|cx| match text {
                 Some(text) => {
                     cx.write_to_clipboard(ClipboardItem::new_string(text));

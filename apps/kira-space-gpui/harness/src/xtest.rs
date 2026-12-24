@@ -116,6 +116,21 @@ impl Xtest {
         Ok(String::from_utf8_lossy(&value).into_owned())
     }
 
+    /// Whether the window manager shows the window nowhere: minimised.
+    pub fn hidden(&self, window: u32) -> Result<bool> {
+        let (state, hidden) = (
+            self.atom("_NET_WM_STATE")?,
+            self.atom("_NET_WM_STATE_HIDDEN")?,
+        );
+        let reply = self
+            .conn
+            .get_property(false, window, state, AtomEnum::ATOM, 0, 64)?
+            .reply()?;
+        Ok(reply
+            .value32()
+            .is_some_and(|mut atoms| atoms.any(|atom| atom == hidden)))
+    }
+
     /// What a title bar's close button sends.
     pub fn close(&self, window: u32) -> Result<()> {
         let protocols = self.atom("WM_PROTOCOLS")?;

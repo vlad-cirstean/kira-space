@@ -440,6 +440,7 @@ impl ViewContext {
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
             Command::Read {}
             | Command::CloseWindow {}
+            | Command::Reopen {}
             | Command::Call { .. }
             | Command::Stats {} => Err(Error::bad("only with --window")),
         }
