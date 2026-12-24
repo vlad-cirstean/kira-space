@@ -3179,6 +3179,12 @@
       "old": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
       "new": "addc04710142aa161fd455dd81bf081e2d462c87",
       "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "f3031c0793d006c8a047bcfa1bd6f4d1d8d4527e",
+      "new": "9f15fd007c58acdeff4b6cef8e4f87c06cf78702",
+      "reason": "feat: discard question and layered dialog cases"
     }
   ]
 }

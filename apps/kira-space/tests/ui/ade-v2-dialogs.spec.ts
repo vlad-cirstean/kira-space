@@ -1,3 +1,4 @@
+import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
@@ -7,6 +8,7 @@ import {
   openPlan,
   revealRow,
 } from './support/adeV2';
+import { dbQueryItem } from './support/approvalItems';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -235,4 +237,39 @@ test('the fix menu lists re-merge, rebase onto main and force push', async ({ re
   }
   await page.keyboard.press('Escape');
   await openCard(page, 'T_auth');
+});
+
+async function openRebase(page: UiPage): Promise<void> {
+  await revealRow(page, 'b_auth', 'board', 'ade-rebase');
+  await page
+    .locator(t('ade-task'), { has: page.locator(row('b_auth')) })
+    .locator(t('ade-rebase'))
+    .first()
+    .click();
+}
+
+test('Escape on a typed message asks before discarding it', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openRebase(page);
+  await page.locator(t('ade-dialog-message')).fill('Keep me');
+  await page.keyboard.press('Escape');
+  await expect(page.locator(t('confirm-dialog'))).toBeVisible();
+  // Escape answers the question above, not the dialog under it.
+  await page.keyboard.press('Escape');
+  await expect(page.locator(t('confirm-dialog'))).toHaveCount(0);
+  await expect(page.locator(t('ade-dialog-message'))).toHaveValue('Keep me');
+  await page.keyboard.press('Escape');
+  await page.locator(t('confirm-dialog-confirm')).click();
+  await expect(page.locator(t('ade-dialog'))).toHaveCount(0);
+});
+
+test('an approval over the dialog takes Escape and leaves it open', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openRebase(page);
+  await expect(page.locator(t('ade-dialog'))).toBeVisible();
+  await pushApprovals(page, [liveItem(dbQueryItem('db.query:wide', 1))]);
+  await expect(page.locator(t('approvals-dialog'))).toBeVisible();
+  await page.keyboard.press('Shift+Escape');
+  await expect(page.locator(t('approvals-dialog'))).toHaveCount(0);
+  await expect(page.locator(t('ade-dialog'))).toBeVisible();
 });
