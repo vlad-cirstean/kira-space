@@ -223,6 +223,9 @@ impl PlanView {
         }
         self.ensure_links(&task, false, window, cx);
         self.ensure_setups(&task.id, cx);
+        if self.panel_tab(&task.id) == PanelTab::Main {
+            self.ensure_rail(&task.id, cx);
+        }
         if self.panel_tab(&task.id) == PanelTab::Activity {
             self.keep_activity_scroll(&task.id);
             self.ensure_activity(&task.id, window, cx);
@@ -288,6 +291,7 @@ impl PlanView {
                 .child(rows)
         });
         let sessions = self.main_agents(&task.id, cx);
+        let rail = self.step_rail(cx);
         mark(
             "ade-main-tab",
             div()
@@ -297,6 +301,7 @@ impl PlanView {
                 .overflow_y_scroll()
                 .px_3()
                 .py_3()
+                .children(rail.map(|rail| div().pb_3().child(rail)))
                 .child(mark("ade-main-fields", fields))
                 .children(children)
                 .children(sessions)

@@ -4,6 +4,7 @@ mod audit;
 mod line;
 mod origin;
 mod proof;
+mod steps;
 pub(crate) use line::tool_label;
 
 use std::collections::{HashMap, HashSet};
@@ -20,6 +21,7 @@ use kira_core::external;
 use kira_core::persisted::Persisted;
 use kira_core::text::t;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::common;
 use kira_i18n::{Translator, format};
 use kira_markdown::{Fit, Flavour, Markdown};
@@ -78,6 +80,7 @@ pub(crate) struct Activity {
     bodies: HashMap<String, Entity<Markdown>>,
     proofs: Option<(Query<TaskProofsResult>, Subscription)>,
     proof_steps: proof::ProofSteps,
+    rail: steps::Rail,
     audit: Option<(Query<DbAuditResult>, Subscription)>,
     /// 0 asks for the backend's first page.
     audit_limit: i64,
@@ -246,9 +249,11 @@ impl Entry {
 /// Newest first. In one millisecond: a proof with drawn steps, a handover, another proof, a
 /// Studio action, an event, task creation.
 fn chain(mut entries: Vec<Entry>) -> Vec<Entry> {
-    entries.sort_by_cached_key(|e| {
-        let (at, rank, key) = e.order();
-        (std::cmp::Reverse(at), rank, key)
+    entries.sort_by(|a, b| {
+        let (a, b) = (a.order(), b.order());
+        b.0.cmp(&a.0)
+            .then(a.1.cmp(&b.1))
+            .then_with(|| natural_cmp(&a.2, &b.2))
     });
     entries
 }
@@ -1042,6 +1047,20 @@ impl PlanView {
                     }),
             )
         };
+        if e.kind == "artifact" && !e.url.is_empty() {
+            let url = e.url.clone();
+            let button = action_button("ade-details-open")
+                .icon("link-external")
+                .name(keyed("space.ade.details.openExternal.tooltip", cx))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
+                .on_press(move |_, cx| {
+                    external::open_url(&url, cx);
+                });
+            // Every entry's button has the testid as its id, so each needs its own parent id.
+            let own = SharedString::from(e.key.clone());
+            content = content.child(div().id(own).flex_none().child(button));
+        }
         if let Some(r) = record {
             content = content.child(muted(line::actor(&r.actor, cx)));
             if !r.reason.is_empty() || r.off_route {

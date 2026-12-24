@@ -1,5 +1,5 @@
 {
-  "base": "96f32e6319c5fbbcca4e4fee774dfb50f98a5af8",
+  "base": "8acdfdd35994d91cad1082954374a52432112fce",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -41,7 +41,6 @@
     "ade-v2-details-links.spec.ts › pasting into the add popover files at once": 1,
     "ade-v2-details-links.spec.ts › pasting on a focused row files at once": 1,
     "ade-v2-details-list.spec.ts › Show all adds the branch events": 1,
-    "ade-v2-details-open.spec.ts › contract: a timeline artifact opens in the browser": 1,
     "ade-v2-dialogs.spec.ts › a session that ends first records nothing and says so": 1,
     "ade-v2-handover.spec.ts › Task tab shows no handover; Notes lists the draft; an edit sends UpdateHandover": 1,
     "ade-v2-kira-requests.spec.ts › contract: each restart of a crashed orchestrator is logged, then the task needs you": 1,
@@ -135,13 +134,9 @@
     "ade-v2-task-title-line.spec.ts › a long branch name stays inside its Main tab row and the panel": 1,
     "ade-v2-timeline.spec.ts › a board task flagged needsYou shows the review requested chip on its card": 1,
     "ade-v2-timeline.spec.ts › contract: a stop reminder shows a timeline line and a stopped chip on the card": 1,
-    "ade-v2-timeline.spec.ts › contract: off playbook and divergence badges, decision and forwarded finish lines": 1,
     "ade-v2-timeline.spec.ts › contract: substeps render nested, with progress, reasons and the total": 1,
     "ade-v2-timeline.spec.ts › contract: the rail shows the canonical step text, item by item": 1,
-    "ade-v2-timeline.spec.ts › needs you shows a badge on the Main tab": 1,
-    "ade-v2-timeline.spec.ts › task events join the Details list behind the Timeline toggle": 1,
     "ade-v2-timeline.spec.ts › the current step is marked and a repeat shows its count": 1,
-    "ade-v2-timeline.spec.ts › the rail sits above the fields on the Main tab": 1,
     "ade-v2-workflow-playbooks.spec.ts › + New creates a playbook and opens it in the markdown editor": 1,
     "ade-v2-workflow-playbooks.spec.ts › Import sends the typed path and shows the backend error for a bad extension": 1,
     "ade-v2-workflow-playbooks.spec.ts › a playbook opens in the markdown editor; typing then Cmd+S saves the text": 1,
