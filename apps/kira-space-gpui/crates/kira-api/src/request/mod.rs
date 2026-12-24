@@ -22,6 +22,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::tabs::store::{Discard, held_anywhere};
 use kira_core::tabs::{Redraw, TabBadge, TabIcon, TabKind};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -34,7 +35,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 use kira_wire::Json;
-use kira_wire::bridge::COLLECTIONS_SERVICE_LIST;
+use kira_wire::bridge::{COLLECTIONS_SERVICE_LIST, CollectionsItemArgs};
 use kira_wire::model::TabRecord;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -120,11 +121,16 @@ impl Shared {
 }
 
 pub(crate) trait Closing {
+    fn alive(&self) -> bool;
     fn facts(&self, cx: &mut App) -> Option<(String, bool)>;
     fn save(&self, done: async_channel::Sender<bool>, cx: &mut App);
 }
 
 impl<V: RequestView> Closing for WeakEntity<V> {
+    fn alive(&self) -> bool {
+        self.upgrade().is_some()
+    }
+
     fn facts(&self, cx: &mut App) -> Option<(String, bool)> {
         self.update(cx, |view, cx| view.close_facts(cx)).ok()
     }
@@ -277,9 +283,15 @@ pub(crate) fn json_of<D: RequestDoc>(state: &D) -> Json {
     serde_json::to_value(state).unwrap_or_default()
 }
 
+fn viewed(tab_id: &str, cx: &App) -> bool {
+    cx.try_global::<Shared>()
+        .and_then(|s| s.views.get(tab_id))
+        .is_some_and(|view| view.alive())
+}
+
 pub(crate) struct RequestKind<D>(pub(crate) PhantomData<D>);
 
-impl<D: RequestDoc> TabKind for RequestKind<D> {
+impl<D: Draft> TabKind for RequestKind<D> {
     fn kind(&self) -> &'static str {
         D::KIND
     }
@@ -313,12 +325,53 @@ impl<D: RequestDoc> TabKind for RequestKind<D> {
                 .is_some_and(|s| s.dirty.contains(tab_id))
     }
 
+    // A tab not shown since start has no view to mark it: the record tells. A bound one counts as
+    // dirty until its saved row is read.
+    fn is_dirty_tab(&self, tab: &TabRecord, cx: &App) -> bool {
+        if viewed(&tab.id, cx) {
+            return self.is_dirty(&tab.id, cx);
+        }
+        !is_private(&tab.id)
+            && state_of::<D>(&tab.state).is_some_and(|state| {
+                state.item_id().is_some() || !D::same(&state.saved(), &D::default().saved())
+            })
+    }
+
+    fn confirm_close_tab(&self, tab: &TabRecord, cx: &mut App) -> Option<Task<bool>> {
+        if viewed(&tab.id, cx) {
+            return self.confirm_close(&tab.id, cx);
+        }
+        let state = state_of::<D>(&tab.state)?;
+        let args = CollectionsItemArgs {
+            item_id: state.item_id()?.to_owned(),
+        };
+        let call = client::call(D::GET_SAVED, (args,), cx);
+        let ours = state.saved();
+        Some(cx.spawn(async move |cx| {
+            if call.wait().await.is_ok_and(|saved| D::same(&ours, &saved)) {
+                return true;
+            }
+            let prompt = cx.update(|cx| {
+                cx.try_global::<Discard>()
+                    .cloned()
+                    .map(|discard| discard.0.confirm(1, cx))
+            });
+            match prompt {
+                Some(task) => task.await,
+                None => false,
+            }
+        }))
+    }
+
     fn has_close_question(&self) -> bool {
         true
     }
 
     fn confirm_close(&self, tab_id: &str, cx: &mut App) -> Option<Task<bool>> {
         let view = cx.try_global::<Shared>()?.views.get(tab_id)?.clone();
+        if !view.alive() {
+            return None;
+        }
         let window = cx.active_window()?;
         let dialog = OverlayRegistry::of(window.window_id(), cx)?.confirm;
         let (name, bound) = view.facts(cx)?;
@@ -360,10 +413,14 @@ impl<D: RequestDoc> TabKind for RequestKind<D> {
         if !cx.has_global::<Shared>() {
             return;
         }
+        // A moved tab's entries may be the receiver's already; its runs are ours either way.
+        let moved = held_anywhere(tab_id, cx);
         let shared = cx.global_mut::<Shared>();
-        shared.views.remove(tab_id);
-        shared.dirty.remove(tab_id);
-        shared.colours.remove(tab_id);
+        if !moved {
+            shared.views.remove(tab_id);
+            shared.dirty.remove(tab_id);
+            shared.colours.remove(tab_id);
+        }
         if let Some(op) = shared.running.remove(tab_id) {
             kira_studio::data::cancel(&op, cx);
         }

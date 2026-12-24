@@ -673,3 +673,35 @@ fn a_private_tab_from_another_window_is_never_saved(cx: &mut TestAppContext) {
         "{ids:?}"
     );
 }
+
+// A move's source drops its tab after the receiver may have taken it.
+#[gpui::test]
+fn a_tab_another_window_took_keeps_its_kept_view_state(cx: &mut TestAppContext) {
+    let rig = rig(cx);
+    let moved = rig.file("r1", "a.ts", false, false, cx);
+    let other = cx.update(|cx| {
+        cx.new(|cx| TabsStore::new(WindowIdentity::new("w2", WindowRole::Main), Vec::new(), cx))
+    });
+    let record = rig
+        .store
+        .read_with(cx, |s, _| s.serialize_tab(&moved))
+        .expect("record");
+    other.update(cx, |s, cx| {
+        s.receive_tab(record, false, false, cx);
+    });
+    cx.update(|cx| {
+        cx.global_mut::<KeptState>()
+            .write(&tab_view_key(&moved, "filter"), &"x");
+    });
+    rig.store
+        .update(cx, |s, cx| s.drop_tabs(std::slice::from_ref(&moved), cx));
+    cx.run_until_parked();
+    cx.update(|cx| {
+        let kept = cx.global::<KeptState>();
+        assert_eq!(
+            kept.read::<String>(&tab_view_key(&moved, "filter"))
+                .as_deref(),
+            Some("x")
+        );
+    });
+}
