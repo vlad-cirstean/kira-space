@@ -24,6 +24,8 @@ FILES="$({
 
 bun scripts/lint-rules.ts
 bun scripts/lint-all.ts go dead cycles dead-go licenses
+# The look compare finds what it is seeded with; it needs a browser and no build.
+bun apps/kira-space-gpui/specs/look/compare.ts --self-check
 # Duplication ratchet (jscpd, dupl, family counts): lower-only baseline.
 stamped dup --skips "$NO_DOCS" --installed --go -- 'bun run lint:dup'
 

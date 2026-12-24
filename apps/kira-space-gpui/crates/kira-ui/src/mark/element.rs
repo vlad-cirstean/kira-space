@@ -83,11 +83,15 @@ impl Mark<()> {
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
             hitbox,
-            ink: self
-                .data
-                .iter()
-                .any(|(name, _)| name.as_ref() == "icon")
-                .then(|| window.text_style().color),
+            // An icon paints with the inherited colour, under any fade.
+            ink: (self.testid == "icon"
+                || self.testid == "lucide-icon"
+                || self.data.iter().any(|(name, _)| name.as_ref() == "icon"))
+            .then(|| {
+                let mut colour = window.text_style().color;
+                colour.a *= record::opacity();
+                colour
+            }),
             scroll: self
                 .scroll
                 .as_ref()

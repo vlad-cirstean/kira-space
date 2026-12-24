@@ -100,7 +100,7 @@ export function documentOf(tree: MarkNode): Doc {
     marks.set(element, node);
     positions.set(element, next++);
     const children = (node.children ?? [])
-      .filter((child) => !isText(child) || !child.echo)
+      .filter((child) => !isText(child) || !(child.echo || child.field))
       .map((child) => (isText(child) ? new Text(child.text) : build(child)));
     for (let i = 0; i < children.length; i++) {
       children[i].parent = element;
@@ -124,7 +124,7 @@ export const elementsOf = (element: Element): Element[] =>
 function textNodes(node: MarkNode, into: TextNode[], own: boolean): TextNode[] {
   for (const child of node.children ?? []) {
     if (!isText(child)) textNodes(child, into, false);
-    else if (own || !child.echo) into.push(child);
+    else if (!child.field && (own || !child.echo)) into.push(child);
   }
   return into;
 }

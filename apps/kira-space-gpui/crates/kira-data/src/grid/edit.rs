@@ -71,7 +71,8 @@ impl Render for CellEditor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Not `form_textarea`: its box is at least 64 px, taller than a row.
         let field = Textarea::new(&self.input).appearance(false).h_full();
-        let field = mark(self.testid, div().size_full().child(field))
+        let drawn = kira_ui::mark::field_text(&self.input);
+        let field = mark(self.testid, div().size_full().child(field).child(drawn))
             .focus(&self.input.focus_handle(cx))
             .text_input(self.input.read(cx).value());
         div()

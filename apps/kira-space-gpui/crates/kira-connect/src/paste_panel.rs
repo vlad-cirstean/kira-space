@@ -247,6 +247,7 @@ impl PastePanel {
                     .appearance(false)
                     .h(relative(1.0)),
             )
+            .child(kira_ui::mark::field_text(&self.input))
             .when_some(example, |el, example| {
                 let lines = example
                     .split('\n')

@@ -29,6 +29,7 @@ function pending(): RegExp[] {
 
 export default defineConfig({
   testDir: './tests/ui',
+  globalSetup: '../../packages/workbench/src/testing/ui/lookSetup.ts',
   // A look run draws the states of the `visual` specs; see `specs/look/compare.ts`.
   projects: process.env.KIRA_LOOK ? [{ name: 'look', testDir: './tests/visual' }] : undefined,
   // `@web` tags a test that only a browser can run.

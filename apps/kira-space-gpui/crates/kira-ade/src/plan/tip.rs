@@ -461,7 +461,10 @@ impl BranchTip {
         }
         let hint = self.agent.then(|| {
             let hint = t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]);
-            div().text_color(muted).child(text(hint))
+            mark(
+                "ade-branch-tip-agent",
+                div().text_color(muted).child(text(hint)),
+            )
         });
         let card = div()
             .flex()

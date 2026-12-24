@@ -2,16 +2,17 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, Focusable as _, IntoElement,
-    ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Task, Window, div,
-    px,
+    AnyElement, App, AppContext as _, Context, Div, Entity, Focusable as _,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, SharedString,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
+use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{InlineEdit, ToggleItem, form_input, toggle_group};
 use kira_ui::overlay::point_popover;
@@ -103,6 +104,19 @@ fn split(est: &str) -> (String, &'static str) {
         }
     }
     (String::new(), "h")
+}
+
+/// The write, with the board read again however it ends.
+fn update_estimate(
+    args: UpdateTaskArgs,
+    cx: &mut Context<PlanView>,
+) -> gpui::Task<Result<kira_wire::adewire::Task, CallError>> {
+    let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
+    cx.spawn(async move |_, cx| {
+        let result = call.await;
+        cx.update(|cx| client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_BOARD), cx));
+        result
+    })
 }
 
 impl PlanView {
@@ -254,15 +268,17 @@ impl PlanView {
             return;
         }
         open.saved.clone_from(&value);
+        let task_id = open.task_id.clone();
+        self.show_estimate(&task_id, &value, cx);
         let args = UpdateTaskArgs {
-            task_id: open.task_id.clone(),
+            task_id,
             patch: TaskPatch {
                 est: Some(value),
                 ..TaskPatch::default()
             },
         };
         if self.estimate_action(slot).pending() {
-            let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
+            let call = update_estimate(args, cx);
             self.beside(call, error_text, |_, _| {}, cx);
             cx.notify();
             return;
@@ -270,13 +286,21 @@ impl PlanView {
         self.estimate_action(slot).run(
             cx,
             move |this: &mut Self| this.estimate_action(slot),
-            move |cx| {
-                let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
-                async move { call.await }
-            },
+            move |cx| update_estimate(args, cx),
             |_, _, _| {},
         );
         cx.notify();
+    }
+
+    /// The board shows the new estimate before the write answers; the read after it corrects it.
+    fn show_estimate(&self, task_id: &str, value: &str, cx: &Context<Self>) {
+        let Some(mut board) = self.board(cx) else {
+            return;
+        };
+        if let Some(task) = board.tasks.iter_mut().find(|t| t.id == task_id) {
+            value.clone_into(&mut task.est);
+            client::set_answer(bridge::ADE_TASK_SERVICE_BOARD, [(); 0], board, cx);
+        }
     }
 
     /// The number, its unit, the clear button and the days it spans.
@@ -351,7 +375,12 @@ impl PlanView {
                     .w(px(96.))
                     .child(form_input("ade-estimate-num", &open.input)),
             )
-            .child(units)
+            // A press on a unit must not blur the number first, which would save the old unit.
+            .child(
+                div()
+                    .capture_any_mouse_down(|_, window, _| window.prevent_default())
+                    .child(units),
+            )
             .children(clear)
             .when_some(hint, |line, hint| {
                 line.child(
@@ -410,7 +439,7 @@ fn rename(
     task_id: String,
     title: String,
     cx: &mut App,
-) -> Task<Result<(), SharedString>> {
+) -> gpui::Task<Result<(), SharedString>> {
     let args = UpdateTaskArgs {
         task_id,
         patch: TaskPatch {

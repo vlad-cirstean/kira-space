@@ -11,6 +11,7 @@ const wallClockBudgetTitles =
 export default defineConfig({
   // Pool size; a project's own `workers` can only narrow it.
   workers: '100%',
+  globalSetup: '../../packages/workbench/src/testing/ui/lookSetup.ts',
   // One CI retry absorbs shared-runner noise while a flaky test still shows "flaky"; 0 locally for
   // the fastest failure signal.
   retries: process.env.CI ? 1 : 0,
