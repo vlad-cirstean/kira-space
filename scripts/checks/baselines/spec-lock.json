@@ -1693,7 +1693,7 @@
     "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts": "6f305f4c90d958ba8b59e067447e6b4cfcc9764b",
     "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts": "ffb7679728331c944f9cac8130c60437047cc36e",
     "apps/kira-space/tests/ui/studio/tab-switch-retention.spec.ts": "20dff9f8eff594388163a266d0707290eef463a2",
-    "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts": "6f50146e4d788fcc441d99fd42990576e010c69b",
+    "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts": "08cf1f7d7301cb80a50605752ebf2ee43aa59206",
     "apps/kira-space/tests/ui/studio/tabs.spec.ts": "7bf08b85caa5facbc510173b4c6f35d315b009c9",
     "apps/kira-space/tests/ui/studio/terminal-claude-missing.spec.ts": "7e43661468e744f59477d2545dd6d5f10241c160",
     "apps/kira-space/tests/ui/studio/tooltips.spec.ts": "5fc876d223379a03a0e3c5e0e3ee61c9edaa3973",
@@ -3095,6 +3095,12 @@
       "old": "8f983f95ca35ae09654e0c40aad3a1d2b6d77729",
       "new": "74a96e3a6f1c681a4008ca694e4b873971721e90",
       "reason": "Adds a scenario: a stopped run that left a transaction open still asks on close"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "6f50146e4d788fcc441d99fd42990576e010c69b",
+      "new": "08cf1f7d7301cb80a50605752ebf2ee43aa59206",
+      "reason": "Adds scenarios: a moved terminal keeps its modes, a handed-over screen keeps its size, an unshown terminal answers queries, typed text reaches the pty"
     }
   ]
 }

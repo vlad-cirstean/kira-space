@@ -459,3 +459,93 @@ test('a script-run tab moves by menu without terminal calls and arrives as a run
   await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator('[data-testid="script-run-view"]')).toBeVisible();
 });
+
+const arriving = (id: string, snapshot: string, cols = 80, rows = 24) => ({
+  incognito: false,
+  focus: true,
+  tab: terminalTab(id),
+  terminal: { snapshot, status: 'running', cols, rows, shell: '/bin/zsh' },
+});
+
+const TERM_WRITE: ControlSnapshot = { channel: IPC.terminalWrite, response: null };
+
+const written = (control: { log(): { channel: string; args?: unknown }[] }, id: string) =>
+  calls(control, IPC.terminalWrite)
+    .map((c) => c.args as { terminalId: string; data: string })
+    .filter((args) => args.terminalId === id)
+    .map((args) => Buffer.from(args.data, 'base64').toString())
+    .join('');
+
+test('a moved terminal keeps the modes its program set', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: termMove([
+      { channel: IPC.terminalAdopt, response: { ...adopt, data: '', end: 0 } },
+      { channel: IPC.terminalHold, response: { end: 0, live: true } },
+      { channel: IPC.tabsMove, response: moved },
+    ]),
+  });
+  control.respond(IPC.tabsInbound, [
+    arriving('t4', 'shell\r\n\x1b[?2004h\x1b[?1h\x1b[?1049h\x1b[Hfull-screen'),
+  ]);
+  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('full-screen');
+  await dragTabOut(page, tabLocator(page, 't4'), { x: -60, y: 200 });
+  await expect(tabLocator(page, 't4')).toHaveCount(0);
+
+  const { snapshot } = sentMoves(control)[0].tabs[0].terminal;
+  for (const sequence of ['\x1b[?2004h', '\x1b[?1h', '\x1b[?1049h']) {
+    expect(snapshot).toContain(sequence);
+  }
+  expect(snapshot.indexOf('shell')).toBeLessThan(snapshot.indexOf('\x1b[?1049h'));
+});
+
+test('a terminal no view has shown answers its program’s cursor query', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: termMove([
+      { channel: IPC.terminalAdopt, response: { ...adopt, data: '', end: 0 } },
+      TERM_WRITE,
+    ]),
+  });
+  // The second arrival takes the view, so the first is never drawn.
+  control.respond(IPC.tabsInbound, [arriving('t5', '\x1b[6n'), arriving('t6', 'shown')]);
+  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('shown');
+  await expect.poll(() => written(control, 't5')).toBe('\x1b[1;1R');
+});
+
+test('typed text, layout characters included, reaches the pty as it is', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: termMove([
+      { channel: IPC.terminalAdopt, response: { ...adopt, data: '', end: 0 } },
+      TERM_WRITE,
+    ]),
+  });
+  control.respond(IPC.tabsInbound, [arriving('t7', 'ready')]);
+  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('ready');
+  await page.locator(part('terminal-rows')).click();
+  await page.keyboard.type('a@ é {}');
+  await expect.poll(() => written(control, 't7')).toBe('a@ é {}');
+});
+
+test('a screen handed over is read at the size it was written for', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({ control: termMove([]) });
+  control.respond(IPC.tabsInbound, [
+    {
+      incognito: false,
+      focus: true,
+      tab: terminalTab('t3'),
+      terminal: {
+        snapshot: '\x1b[1;100Hmarker',
+        status: 'exited',
+        exitCode: 0,
+        cols: 120,
+        rows: 40,
+        shell: '/bin/zsh',
+      },
+    },
+  ]);
+  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('marker');
+  expect(await page.locator(part('terminal-rows')).innerText()).toMatch(/\s{99}marker/);
+});
