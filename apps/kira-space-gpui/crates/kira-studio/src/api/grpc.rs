@@ -173,7 +173,7 @@ pub fn code_name(code: i64) -> &'static str {
         .unwrap_or("UNKNOWN")
 }
 
-/// Metadata keys a person types, by group: no pseudo-headers and no client-set or trailer-only keys.
+/// Metadata keys a person types, by group: no pseudo-headers, client-set or trailer-only keys.
 pub const REQUEST_METADATA: [(&str, &str); 3] = [
     ("auth", "authorization x-api-key cookie"),
     (

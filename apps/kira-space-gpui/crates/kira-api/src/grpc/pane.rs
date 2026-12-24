@@ -424,16 +424,8 @@ impl GrpcView {
                         t(cx, common::ACTION_CLEAR_LABEL, &[]),
                     )));
                 }
-                pane = pane.child(
-                    div()
-                        .id("grpc-metadata-scroll")
-                        .flex_1()
-                        .min_h_0()
-                        .flex()
-                        .flex_col()
-                        .overflow_y_scroll()
-                        .child(self.metadata.clone()),
-                );
+                // The table scrolls itself, so a new row can bring itself into view.
+                pane = pane.child(div().flex_1().min_h_0().child(self.metadata.clone()));
             }
             RequestPane::Schema => {
                 pane = pane.child(self.schema_pane(window, cx));
