@@ -98,7 +98,7 @@
     "result": {
       "error": null,
       "outcome": "revealed",
-      "value": "tok-e2e-session-7Q2xK"
+      "value": "<masked>"
     }
   },
   "KeptVarsService.RevealStaged": {
@@ -112,7 +112,7 @@
     "result": {
       "error": null,
       "outcome": "revealed",
-      "value": "tok-e2e-session-7Q2xK"
+      "value": "<masked>"
     }
   },
   "KeptVarsService.Value": {

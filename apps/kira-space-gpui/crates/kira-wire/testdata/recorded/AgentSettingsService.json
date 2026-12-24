@@ -337,7 +337,7 @@
     "args": [
       {
         "name": "agent-env",
-        "value": "MARK-agent-env-9c4d"
+        "value": "<masked>"
       }
     ],
     "result": {
@@ -358,7 +358,7 @@
           "env": [
             {
               "name": "P453_MARK",
-              "value": "${secret:gh-token}"
+              "value": "<masked>"
             }
           ],
           "files": [
@@ -386,7 +386,7 @@
           "env": [
             {
               "name": "P453_MARK",
-              "value": "${secret:gh-token}"
+              "value": "<masked>"
             }
           ],
           "files": [
@@ -415,7 +415,7 @@
           "env": [
             {
               "name": "P453_MARK",
-              "value": "${secret:gh-token}"
+              "value": "<masked>"
             }
           ],
           "files": [

@@ -120,7 +120,7 @@
       {
         "kind": "password",
         "name": "pg-staging.password",
-        "value": "typed-pw-9c1f"
+        "value": "<masked>"
       }
     ],
     "result": {
