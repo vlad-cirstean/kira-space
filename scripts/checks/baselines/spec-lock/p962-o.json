@@ -167,6 +167,18 @@
       "old": "34c343ba223c11ccc6a83bf100f586f7ebc1a3d0",
       "new": "e8c1a2db343b45f8cab8a8c790bf304f1cacbce7",
       "reason": "config sync specs mock openReview, closeReview and dismiss, which the GPUI driver refuses unmocked"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "ca4474fe0ad133ea593dec43da3d5ab216f17f4b",
+      "new": "4968ed87de62819c771235bc718e403d22a2279c",
+      "reason": "split handle specs: web-only drag attribute behind a support helper, raw pointer move for a covered handle"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/panelResize.ts",
+      "old": "f42dd1f823315ea2dc3f1662ea0b680e2acbed46",
+      "new": "3fd65cbe7d5a01077a405fa0d78cac85e165ffea",
+      "reason": "split handle specs: web-only drag attribute behind a support helper, raw pointer move for a covered handle"
     }
   ]
 }

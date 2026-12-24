@@ -14,6 +14,7 @@ kira-editor.workspace = true
 kira-i18n.workspace = true
 kira-markdown.workspace = true
 kira-query.workspace = true
+kira-terminal.workspace = true
 kira-ui.workspace = true
 kira-wire.workspace = true
 serde_json.workspace = true

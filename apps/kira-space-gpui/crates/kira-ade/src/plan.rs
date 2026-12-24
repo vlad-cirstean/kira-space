@@ -63,6 +63,7 @@ use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
+use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
@@ -125,6 +126,7 @@ impl Queries {
 }
 
 pub(crate) use add::watched;
+pub(crate) use flow::open_agent_terminal;
 
 pub(crate) struct PlanView {
     tab: Tab,
@@ -176,7 +178,7 @@ pub(crate) struct PlanView {
     /// Delivered prompts whose turn is still awaited.
     turns: Vec<flow::Waiting>,
     window: AnyWindowHandle,
-    window_key: String,
+    pub(crate) window_key: String,
     /// `app.new`, held while Agents is the active module.
     new_chord: Option<Registration>,
     view: WeakEntity<PlanView>,
@@ -250,6 +252,8 @@ impl PlanView {
             }),
         ];
         let id = window.window_handle().window_id();
+        let terminals = TerminalStore::shared(cx);
+        subscriptions.push(cx.observe(&terminals, |_, _, cx| cx.notify()));
         subscriptions.extend(
             Shared::<OpLog>::try_get(cx)
                 .map(|log| cx.observe(&log, move |this, _, cx| this.mirror_ops(id, cx))),
@@ -409,9 +413,12 @@ impl PlanView {
         if !asked {
             return;
         }
-        let task = cx.global_mut::<BoardTasks>().asked.remove(&self.window_key);
-        if let Some(task) = task {
+        let ask = cx.global_mut::<BoardTasks>().asked.remove(&self.window_key);
+        if let Some((task, session)) = ask {
             self.tab = Tab::Plan;
+            if let Some(session) = session {
+                self.panel.show_session(&task, &session);
+            }
             self.selected = Some(task);
             cx.notify();
         }
@@ -454,7 +461,7 @@ impl PlanView {
     }
 
     /// The listed sessions, a terminal agent's activity taken from its hooks.
-    fn sessions(&self, cx: &App) -> Vec<Session> {
+    pub(crate) fn sessions(&self, cx: &App) -> Vec<Session> {
         let Some(data) = self
             .queries
             .as_ref()
@@ -465,8 +472,16 @@ impl PlanView {
         with_hooks(&data.sessions, self.hooks.read(cx))
     }
 
+    pub(crate) fn repo_name(&self, code_repo_id: &str, cx: &App) -> String {
+        let repos = self.queries.as_ref().and_then(|q| q.repos.state(cx).data);
+        repos.map_or_else(
+            || code_repo_id.to_string(),
+            |found| model::repo_label(&found.repos, code_repo_id),
+        )
+    }
+
     /// The coding agent's name, as the app words it.
-    fn agent_label(&self, cx: &App) -> String {
+    pub(crate) fn agent_label(&self, cx: &App) -> String {
         self.queries
             .as_ref()
             .and_then(|q| q.agent.state(cx).data)

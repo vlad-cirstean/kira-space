@@ -20,7 +20,7 @@ use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::focus_tipped;
 use crate::overlay::tooltip::tooltip_of;
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -478,6 +478,10 @@ impl RenderOnce for ActionButton {
             .or(self.tip.as_ref().and_then(TooltipCard::chord_of))
             .and_then(|chord| chord.aria.clone());
         if let Some(chord) = self.shortcut {
+            if !icon_only {
+                // The gap is paint only; the button's text needs its own, as the web's has.
+                el = el.child(sr_only(" "));
+            }
             el = el.child(chip(format!("{}-shortcut", self.testid), chord));
         }
         let widget = Widget {

@@ -149,7 +149,7 @@ impl RenderOnce for Badge {
             .items_center()
             .h(px(lengths::CONTROL_H_SM))
             .gap(px(lengths::S_2))
-            .px(px(if count { lengths::S_3 } else { lengths::S_2 }))
+            .px(px(lengths::S_2))
             .whitespace_nowrap()
             .text_scale(TextSize::Sm)
             .text_color(colour)

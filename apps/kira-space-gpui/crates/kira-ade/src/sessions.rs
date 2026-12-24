@@ -1,0 +1,577 @@
+//! The Sessions tab: the strip of running sessions and the picked one's terminal.
+
+use std::collections::{HashMap, HashSet};
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, App, ClipboardItem, Context, Entity, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Task, WeakEntity, Window, div, px,
+};
+use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::terminals::registry::{Status, TerminalSession};
+use kira_core::terminals::store::TerminalStore;
+use kira_core::text::t;
+use kira_core::view::overlays::open_menu;
+use kira_core::view::toasts::toast_error;
+use kira_i18n::Arg;
+use kira_i18n::collate::natural_cmp;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::{client, error::error_text};
+use kira_terminal::TerminalView;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::{
+    CloseSessionArgs, FocusSessionArgs, MarkSessionSeenArgs, RestartSessionArgs, Session,
+};
+use kira_wire::bridge;
+
+use crate::activity::relative;
+use crate::plan::{PlanView, open_agent_terminal};
+use crate::text::keyed;
+
+/// How long a finished session is on screen before it counts as viewed.
+const SEEN_DWELL: Duration = Duration::from_millis(500);
+/// The size a claimed terminal replays at until its view fits it.
+const CLAIM_SIZE: (i64, i64) = (100, 30);
+
+#[derive(Default)]
+pub(crate) struct Sessions {
+    /// The session each task was left on.
+    picked: HashMap<String, String>,
+    /// The terminal shown, by its id.
+    view: Option<(String, Entity<TerminalView>)>,
+    /// The terminal last claimed for the pane.
+    claimed: String,
+    /// The task whose terminal takes the keyboard once shown.
+    focus_wanted: Option<String>,
+    showing: AsyncAction,
+    /// The session whose terminal no window holds, after a Show.
+    missing: String,
+    /// `restart:` or `close:` and the session.
+    running: HashSet<String>,
+    /// What a tab action refused, by task.
+    errors: HashMap<String, String>,
+    /// The session counting towards being viewed.
+    seen: Option<(String, Task<()>)>,
+}
+
+impl Sessions {
+    pub(crate) fn pick(&mut self, task_id: &str, session_id: &str) {
+        self.picked
+            .insert(task_id.to_string(), session_id.to_string());
+    }
+
+    pub(crate) fn request_focus(&mut self, task_id: &str) {
+        self.focus_wanted = Some(task_id.to_string());
+    }
+
+    pub(crate) fn action_error(&self, task_id: &str) -> Option<&String> {
+        self.errors.get(task_id)
+    }
+}
+
+/// Newest activity first.
+fn by_recent(sessions: &mut [Session]) {
+    sessions.sort_by(|a, b| {
+        b.last_active_at
+            .cmp(&a.last_active_at)
+            .then_with(|| natural_cmp(&a.id, &b.id))
+    });
+}
+
+fn activity_icon(kind: ActivityKind) -> impl IntoElement {
+    let dot = |colour: gpui::Hsla| div().size(px(8.)).rounded_full().bg(colour);
+    let badge = |letter: &'static str| {
+        div()
+            .size(px(12.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .text_xs()
+            .child(text(letter))
+    };
+    let drawn = match kind {
+        ActivityKind::Input => badge("!")
+            .bg(colours::WARN.hsla())
+            .text_color(colours::BG_CHROME.hsla()),
+        ActivityKind::Working => dot(colours::OK.hsla()),
+        ActivityKind::Unseen => dot(colours::INFO.hsla())
+            .border_1()
+            .border_color(colours::INFO.hsla()),
+        ActivityKind::Waiting => badge("z")
+            .border_2()
+            .border_color(colours::INFO.hsla())
+            .text_color(colours::INFO.hsla()),
+        ActivityKind::Idle => div()
+            .size(px(8.))
+            .rounded_full()
+            .border_2()
+            .border_color(colours::FG_SUBTLE.hsla()),
+        ActivityKind::Stopped => div().size(px(6.)).bg(colours::FG_SUBTLE.hsla()),
+    };
+    mark("ade-activity", div().flex_none().child(drawn)).data("activity", kind.name())
+}
+
+impl PlanView {
+    /// The task's sessions, running ones first by recency.
+    fn running_sessions(&self, task_id: &str, cx: &App) -> Vec<Session> {
+        let mut sessions = self.sessions(cx);
+        sessions.retain(|s| s.task_id == task_id && s.state == "running");
+        by_recent(&mut sessions);
+        sessions
+    }
+
+    fn picked_session(&self, task_id: &str, running: &[Session]) -> Option<Session> {
+        let picked = self.panel.sessions.picked.get(task_id);
+        running
+            .iter()
+            .find(|s| Some(&s.id) == picked)
+            .or_else(|| running.first())
+            .cloned()
+    }
+
+    /// Claims the picked session's terminal when no window holds it, and keeps its view.
+    pub(crate) fn ensure_sessions(
+        &mut self,
+        task_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let running = self.running_sessions(task_id, cx);
+        let current = self.picked_session(task_id, &running);
+        let Some(current) = current.filter(|s| !s.terminal_id.is_empty()) else {
+            self.panel.sessions.view = None;
+            self.panel.sessions.seen = None;
+            return;
+        };
+        let store = TerminalStore::shared(cx);
+        let terminal = current.terminal_id.clone();
+        if store.read(cx).session(&terminal).is_none() && self.panel.sessions.claimed != terminal {
+            self.panel.sessions.claimed.clone_from(&terminal);
+            let window_key = self.window_key.clone();
+            let entry = TerminalSession {
+                tab_id: terminal.clone(),
+                code_repo_id: String::new(),
+                cwd: current.cwd.clone(),
+                command: String::new(),
+                status: Status::Running,
+                exit_code: None,
+                error: None,
+                shell: String::new(),
+            };
+            store.update(cx, |store, cx| {
+                store.adopt(entry, CLAIM_SIZE, "", &window_key, true, cx);
+            });
+        }
+        let held = store.read(cx).session(&terminal).is_some();
+        if !held {
+            self.panel.sessions.view = None;
+        } else if self
+            .panel
+            .sessions
+            .view
+            .as_ref()
+            .is_none_or(|(id, _)| *id != terminal)
+        {
+            let view = TerminalView::new(terminal.clone(), cx);
+            view.update(cx, |view, _| view.without_autofocus());
+            self.panel.sessions.view = Some((terminal.clone(), view));
+        }
+        if self.panel.sessions.focus_wanted.as_deref() == Some(task_id) {
+            self.panel.sessions.focus_wanted = None;
+            if let Some((_, view)) = &self.panel.sessions.view {
+                let focus = view.read(cx).focus_handle().clone();
+                window.focus(&focus, cx);
+            }
+        }
+        self.mark_seen(&current, held && window.is_window_active(), cx);
+    }
+
+    fn mark_seen(&mut self, session: &Session, present: bool, cx: &mut Context<Self>) {
+        if !session.unseen || !present {
+            self.panel.sessions.seen = None;
+            return;
+        }
+        let seen = &self.panel.sessions.seen;
+        if seen.as_ref().is_some_and(|(id, _)| *id == session.id) {
+            return;
+        }
+        let args = MarkSessionSeenArgs {
+            session_id: session.id.clone(),
+        };
+        let task = cx.spawn(async move |_, cx| {
+            cx.background_executor().timer(SEEN_DWELL).await;
+            cx.update(|cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_MARK_SESSION_SEEN, (args,), cx);
+                kira_core::log::fire(call, "ade", "cannot mark the session seen", cx);
+            });
+        });
+        self.panel.sessions.seen = Some((session.id.clone(), task));
+    }
+
+    /// Strip tab name: the agent, then the repo or the task-level scope.
+    fn tab_name(&self, session: &Session, cx: &Context<Self>) -> String {
+        let repo = self
+            .board(cx)
+            .and_then(|board| {
+                board
+                    .branches
+                    .into_iter()
+                    .find(|b| b.id == session.branch_id)
+            })
+            .map(|branch| self.repo_name(&branch.code_repo_id, cx));
+        let first = format!("{} {}", self.agent_label(cx), short_id(&session.id));
+        let scope = repo.unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
+        let name = format!("{first} · {scope}");
+        if session.resumes.is_empty() {
+            name
+        } else {
+            t(
+                cx,
+                space::ADE_SESSION_LIST_RESUMED_LABEL,
+                &[("name", Arg::Text(name))],
+            )
+        }
+    }
+
+    fn strip(
+        &self,
+        task_id: &str,
+        running: &[Session],
+        current: &str,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let mut row = div()
+            .id("ade-session-strip-scroll")
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap_1()
+            .px_1()
+            .py_1()
+            .overflow_x_scroll();
+        for session in running {
+            let kind = activity_kind(session);
+            let selected = session.id == current;
+            let activity = keyed(kind.label_key(), cx);
+            let tip = t(
+                cx,
+                space::ADE_TUI_STATUS_LABEL,
+                &[
+                    ("activity", Arg::Text(activity)),
+                    ("ago", Arg::Text(relative(session.last_active_at, cx))),
+                ],
+            );
+            let view = cx.weak_entity();
+            let (task, id) = (task_id.to_string(), session.id.clone());
+            let name = self.tab_name(session, cx);
+            let mut tab = action_button(SharedString::from(format!(
+                "ade-session-tab-{}",
+                session.id
+            )))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .pressed(selected)
+            .name(name.clone())
+            .data("mode", session.mode.clone())
+            .tooltip(tooltip_card(tip).testid("ade-session-tip"))
+            .content(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .child(activity_icon(kind))
+                    .child(div().truncate().child(text(name))),
+            )
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.panel.sessions.pick(&task, &id);
+                    this.panel.sessions.request_focus(&task);
+                    cx.notify();
+                })
+                .ok();
+            });
+            if selected {
+                tab = tab.data("selected", "true");
+            }
+            let view = cx.weak_entity();
+            let id = session.id.clone();
+            row = row.child(
+                div()
+                    .flex_none()
+                    .max_w(px(220.))
+                    .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                        cx.stop_propagation();
+                        session_menu(&view, &id, event.position, window, cx);
+                    })
+                    .child(tab),
+            );
+        }
+        mark(
+            "ade-session-strip",
+            div().flex().flex_1().min_w_0().child(row),
+        )
+    }
+
+    pub(crate) fn sessions_tab(
+        &self,
+        task_id: &str,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let running = self.running_sessions(task_id, cx);
+        let current = self.picked_session(task_id, &running);
+        let mut tab = div().flex().flex_col().flex_1().min_h_0();
+        if !running.is_empty() {
+            let id = current.as_ref().map_or("", |s| s.id.as_str());
+            let strip = self.strip(task_id, &running, id, cx);
+            tab = tab.child(mark(
+                "ade-session-bar-row",
+                div()
+                    .flex()
+                    .items_center()
+                    .bg(colours::BG_CHROME.hsla())
+                    .child(strip),
+            ));
+        }
+        match current {
+            Some(session) => tab = tab.child(self.tui_pane(&session, cx)),
+            None => {
+                let label = t(cx, space::ADE_SESSION_LIST_EMPTY_EMPTY, &[]);
+                tab = tab.child(mark(
+                    "ade-sessions-empty",
+                    div().flex_1().p_3().child(empty_state(label)),
+                ));
+            }
+        }
+        mark("ade-sessions-tab", tab)
+    }
+
+    fn tui_pane(&self, session: &Session, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let held = self
+            .panel
+            .sessions
+            .view
+            .as_ref()
+            .filter(|(id, _)| *id == session.terminal_id);
+        let body = match held {
+            Some((_, view)) => div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .child(view.clone())
+                .into_any_element(),
+            None => self.elsewhere(session, cx),
+        };
+        mark(
+            "ade-tui-pane",
+            div().flex().flex_col().flex_1().min_h_0().child(body),
+        )
+    }
+
+    /// Another window holds the terminal: Show raises it.
+    fn elsewhere(&self, session: &Session, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.weak_entity();
+        let (id, task_id) = (session.id.clone(), session.task_id.clone());
+        let show = action_button("ade-tui-show")
+            .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::Kira)
+            .pending(self.panel.sessions.showing.pending())
+            .on_press(move |window, cx| {
+                let window = window.window_handle().window_id();
+                view.update(cx, |this, cx| {
+                    this.show_session(task_id.clone(), id.clone(), window, cx);
+                })
+                .ok();
+            });
+        let mut column = div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap_2()
+            .p_3()
+            .child(show);
+        if self.panel.sessions.missing == session.id {
+            let hint = t(cx, space::ADE_TUI_MISSING_HINT, &[]);
+            column = column.child(mark(
+                "ade-tui-missing",
+                div().text_color(colours::FG_MUTED.hsla()).child(text(hint)),
+            ));
+        }
+        mark("ade-tui-elsewhere", column).into_any_element()
+    }
+
+    fn show_session(
+        &mut self,
+        task_id: String,
+        session_id: String,
+        window: gpui::WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        self.panel.sessions.missing.clear();
+        let args = FocusSessionArgs {
+            session_id: session_id.clone(),
+            task_id: task_id.clone(),
+        };
+        self.panel.sessions.showing.run(
+            cx,
+            |this: &mut Self| &mut this.panel.sessions.showing,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_FOCUS_SESSION, (args,), cx);
+                async move { Ok(call.await.map_err(|error| error_text(&error))) }
+            },
+            move |shown, this, cx| {
+                match shown {
+                    Ok(true) => this.panel.sessions.pick(&task_id, &session_id),
+                    // The holder is gone: the agent may wait unowned, so claim again.
+                    Ok(false) => {
+                        this.panel.sessions.claimed.clear();
+                        this.panel.sessions.missing = session_id;
+                    }
+                    Err(message) => toast_error(window, message, cx),
+                }
+                cx.notify();
+            },
+        );
+        cx.notify();
+    }
+
+    fn restart_session(&mut self, session: &Session, cx: &mut Context<Self>) {
+        let (id, task_id) = (session.id.clone(), session.task_id.clone());
+        let key = format!("restart:{id}");
+        if !self.panel.sessions.running.insert(key.clone()) {
+            return;
+        }
+        self.panel.sessions.errors.remove(&task_id);
+        let args = RestartSessionArgs { session_id: id };
+        let call = client::call(bridge::ADE_TASK_SERVICE_RESTART_SESSION, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let launched = call.await;
+            this.update(cx, |this, cx| {
+                this.panel.sessions.running.remove(&key);
+                match launched {
+                    Ok(launch) => {
+                        if !launch.terminal_id.is_empty() {
+                            open_agent_terminal(&launch, &this.window_key, cx);
+                        }
+                        if !launch.session_id.is_empty() {
+                            this.panel.sessions.pick(&task_id, &launch.session_id);
+                        }
+                    }
+                    Err(error) => {
+                        this.panel
+                            .sessions
+                            .errors
+                            .insert(task_id, error_text(&error));
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn close_session(&mut self, session: &Session, cx: &mut Context<Self>) {
+        let (id, task_id) = (session.id.clone(), session.task_id.clone());
+        let key = format!("close:{id}");
+        if !self.panel.sessions.running.insert(key.clone()) {
+            return;
+        }
+        self.panel.sessions.errors.remove(&task_id);
+        let args = CloseSessionArgs { session_id: id };
+        let call = client::call(bridge::ADE_TASK_SERVICE_CLOSE_SESSION, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let closed = call.await;
+            this.update(cx, |this, cx| {
+                this.panel.sessions.running.remove(&key);
+                if let Err(error) = closed {
+                    this.panel
+                        .sessions
+                        .errors
+                        .insert(task_id, error_text(&error));
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn session_items(
+        &self,
+        view: &WeakEntity<PlanView>,
+        session: &Session,
+        cx: &App,
+    ) -> Vec<MenuItem> {
+        let id = &session.id;
+        let act = |name: &str, label: String, glyph: &'static str, run: Act| {
+            let mut entry = Entry::new(format!("ade-session-{name}"), label, glyph);
+            entry.disabled = self
+                .panel
+                .sessions
+                .running
+                .contains(&format!("{name}:{id}"));
+            let (view, session) = (view.clone(), session.clone());
+            MenuItem::item(entry, move |cx| {
+                view.update(cx, |this, cx| run(this, &session, cx)).ok();
+            })
+        };
+        let mut copy = Entry::new(
+            "ade-session-copy-id",
+            t(cx, space::ADE_SESSION_TAB_COPY_ID_LABEL, &[]),
+            "copy",
+        );
+        let agent_id = session.agent_session_id.clone();
+        if agent_id.is_empty() {
+            copy.disabled = true;
+            copy.hint = Some(t(cx, space::ADE_SESSION_LIST_WAITING_ID_STATUS, &[]).into());
+        }
+        vec![
+            act(
+                "restart",
+                t(cx, space::ADE_SESSION_TAB_RESTART_LABEL, &[]),
+                "debug-restart",
+                PlanView::restart_session,
+            ),
+            act(
+                "close",
+                t(cx, space::ADE_SESSION_TAB_CLOSE_LABEL, &[]),
+                "close",
+                PlanView::close_session,
+            ),
+            MenuItem::Separator,
+            MenuItem::item(copy, move |cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(agent_id.clone()));
+            }),
+        ]
+    }
+}
+
+type Act = fn(&mut PlanView, &Session, &mut Context<PlanView>);
+
+fn session_menu(
+    view: &WeakEntity<PlanView>,
+    session_id: &str,
+    at: Point<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let items = view.update(cx, |this, cx| {
+        let session = this.sessions(cx).into_iter().find(|s| s.id == session_id)?;
+        Some(this.session_items(view, &session, cx))
+    });
+    if let Ok(Some(items)) = items {
+        open_menu(window, at, items, cx);
+    }
+}
