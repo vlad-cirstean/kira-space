@@ -240,3 +240,8 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - D (from O): `lint:rules` `conventions` is red: `kira-studio/src/api/dynamic.rs:213` calls
   `Timestamp::now()` (N30). Take the time from `Clock` through the caller.
 - F1-15 (window-visibility seam in `kira-core`): not built. Open, owner O.
+
+## Lane A, open
+
+- To O: `grid-commit-in-flight` "a dock edit made while a commit is in flight is refused" uses web-only
+  `domClick`, so its pending key cannot pass on GPUI. Needs a driver-neutral click that keeps focus.
