@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"slices"
 	"sync"
 	"syscall"
 
@@ -19,6 +20,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/startupfail"
 	"github.com/kirathecat/kira-studio/internal/wireschema"
 )
+
+// restartedFlag is the shell's mark on a backend that replaces a crashed one.
+const restartedFlag = "--restarted"
 
 func main() {
 	if code, ok := appwire.RunArgvShim(os.Args); ok {
@@ -73,7 +77,7 @@ func run() int {
 
 	handlers, windows := bind(boot, wired, server)
 	server.Serve(handlers)
-	openFirstWindows(boot, windows)
+	openFirstWindows(boot, windows, slices.Contains(os.Args[1:], restartedFlag))
 
 	err = server.Run(sidecar.Lifetime{
 		Quit: quit, Signals: signals,

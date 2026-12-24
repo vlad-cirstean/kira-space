@@ -571,6 +571,9 @@ func (a *App) CloseWindow(key string) {
 // Unregister drops the test provider from the next boot (Restart).
 func (a *App) Unregister() { a.opts.providers = nil }
 
+// Repos is the live application's storage, for tests of a boot step no bound call reaches.
+func (a *App) Repos() *repos.Repos { return a.repos }
+
 // DB is the live application database, for tests that plant or inspect rows no bound call reaches.
 func (a *App) DB() *sql.DB { return a.db.DB }
 

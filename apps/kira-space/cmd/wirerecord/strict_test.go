@@ -72,7 +72,7 @@ func TestRecordedRequestsDecodeStrictly(t *testing.T) {
 			check(m.Name, dirResult, host[m.Name][dirResult], reflect.TypeOf(m.Result))
 		}
 	}
-	for _, v := range []any{hostcall.WindowState{}, hostcall.CloseAnswer{}} {
+	for _, v := range []any{hostcall.WindowState{}, hostcall.CloseAnswer{}, hostcall.OsEvent{}} {
 		name := "hostcall." + reflect.TypeOf(v).Name()
 		check(name, dirToGo, host[name][dirToGo], reflect.TypeOf(v))
 	}

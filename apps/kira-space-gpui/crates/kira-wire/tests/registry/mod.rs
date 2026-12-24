@@ -8213,6 +8213,12 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
         rt::<hostcall::CloseAnswer>,
     ),
     (
+        "host.json",
+        "hostcall.OsEvent",
+        "toGo",
+        rt::<hostcall::OsEvent>,
+    ),
+    (
         "streams.json",
         "adapterhost.requestFrame",
         "toGo",

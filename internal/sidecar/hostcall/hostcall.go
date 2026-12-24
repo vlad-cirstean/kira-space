@@ -182,3 +182,29 @@ const (
 type CloseAnswer struct {
 	Action CloseAction `json:"action"`
 }
+
+// OsEventKind names an OS message the shell passes on.
+type OsEventKind string
+
+const (
+	OsNotificationClick OsEventKind = "notificationClick"
+	OsFilesOpened       OsEventKind = "filesOpened"
+	OsWake              OsEventKind = "wake"
+	OsReopen            OsEventKind = "reopen"
+)
+
+// Valid reports whether k is a kind Go handles.
+func (k OsEventKind) Valid() bool {
+	switch k {
+	case OsNotificationClick, OsFilesOpened, OsWake, OsReopen:
+		return true
+	}
+	return false
+}
+
+// OsEvent is one OS message. ID comes with notificationClick, Paths with filesOpened.
+type OsEvent struct {
+	Event OsEventKind `json:"event"`
+	ID    string      `json:"id,omitempty"`
+	Paths []string    `json:"paths,omitempty"`
+}
