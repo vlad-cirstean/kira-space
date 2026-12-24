@@ -676,3 +676,7 @@ Not done:
 - Not looked into: `task-menu` Shift+F10 case (menu opens on inspection, the second key press shows none), timeline
   status chips "clipped out of view".
 - Repo settings form test support still waits for the user.
+- Fix3 writer, non-ADE r3 findings: I1-I3, I6, M1-M11, M22-M34, M37 fixed, lock rows added. M38 done except the
+  `repo_label` pair (needs `kira-ade` `plan/model.rs`). `mask-image` check not restored: GPUI marks carry no style.
+- Open in `kira-ade`: `ade-v2-review-uncommitted` "nothing to review stays disabled" fails on the chapter tip;
+  `lint:rules` N23 at `draft_editor.rs:17`.
