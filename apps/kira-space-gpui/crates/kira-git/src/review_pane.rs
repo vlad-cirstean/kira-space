@@ -99,7 +99,7 @@ impl ReviewView {
         files.iter().map(|e| e.change.path.clone()).collect()
     }
 
-    fn select_file(&mut self, path: &str, origin: FileOrigin, cx: &mut Context<Self>) {
+    pub(crate) fn select_file(&mut self, path: &str, origin: FileOrigin, cx: &mut Context<Self>) {
         self.set_cursor(origin, path.to_owned(), cx);
         match origin {
             FileOrigin::Committed => self

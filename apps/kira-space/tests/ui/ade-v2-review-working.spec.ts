@@ -216,6 +216,26 @@ reviewTest('a working comment paints on its line and carries the badge', async (
   await expect(page.locator(t('review-comment-uncommitted'))).toHaveText('Uncommitted');
 });
 
+reviewTest('a working comment opens the working diff', async ({ relaunch }) => {
+  const comment = listed.comments[0];
+  if (!comment) throw new Error('contract has no comment');
+  const { window: page } = await relaunch({
+    control: control(listed.comments),
+    gitStream: {
+      ...GIT,
+      extraResults: {
+        ...GIT.extraResults,
+        'review.comment.list': { at: 'a'.repeat(40), comments: [comment] },
+      },
+    },
+  });
+  await page.locator(t('ade-review-window')).waitFor();
+  await page.locator(t('review-working-tree')).waitFor();
+  await page.locator(t('review-pane-comments')).click();
+  await page.getByRole('button', { name: `Open ${comment.path}` }).click();
+  await expect(page.locator(t('repo-diff-uncommitted'))).toHaveText('Uncommitted');
+});
+
 reviewTest('a refused hunk mark reloads the file and tells the user', async ({ relaunch }) => {
   const refusal = JSON.parse(
     contract<string>(SCENARIO, 'error:AdeTaskService.ReviewWorkingMark#changed'),

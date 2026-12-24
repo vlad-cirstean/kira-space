@@ -116,7 +116,7 @@ impl TaskFiles {
         let launchers = Key::new(ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, &[])
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
-        let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), host_task, cx));
+        let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), window_key.clone(), host_task, cx));
         let search = cx.new(|cx| Search::new(branch_id.clone(), window_key, window, cx));
         let mut subscriptions = vec![
             cx.observe(&viewer, |_, _, cx| cx.notify()),
@@ -253,12 +253,21 @@ impl TaskFiles {
         (nodes, open)
     }
 
-    fn is_dir(&self, path: &str) -> bool {
-        let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-        self.listings
-            .get(dir)
-            .and_then(|entries| entries.iter().find(|e| e.name == name))
-            .is_some_and(|e| e.dir)
+    /// Whether the drawn row of `path` is a folder: one the name filter shows may not be listed.
+    fn is_dir(&mut self, path: &str, cx: &mut Context<Self>) -> bool {
+        fn find<'a>(nodes: &'a [TreeNode], path: &str) -> Option<&'a TreeNode> {
+            nodes.iter().find_map(|node| {
+                if node.key.as_ref() == path {
+                    Some(node)
+                } else {
+                    find(&node.children, path)
+                }
+            })
+        }
+        let (nodes, _) = self.draw(cx);
+        find(&nodes, path)
+            .and_then(|node| node.extra.as_deref())
+            .is_some_and(|extra| extra.group)
     }
 
     fn toggle(&mut self, path: &str, open: bool, cx: &mut Context<Self>) {
@@ -279,7 +288,7 @@ impl TaskFiles {
     /// A click or Space: selects, then opens a file or toggles a folder.
     fn activate(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.selected = Some(path.to_owned().into());
-        if self.is_dir(path) {
+        if self.is_dir(path, cx) {
             let open = !self.expanded.contains(path);
             self.toggle(path, open, cx);
         } else {
@@ -368,7 +377,7 @@ impl TaskFiles {
         self.selected = Some(path.to_owned().into());
         let me = cx.weak_entity();
         let mut items = Vec::new();
-        if self.is_dir(path) {
+        if self.is_dir(path, cx) {
             let open = self.expanded.contains(path);
             let label = if open {
                 common::ACTION_COLLAPSE_LABEL

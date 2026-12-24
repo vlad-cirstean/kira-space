@@ -98,6 +98,10 @@ test('contract: the name filter finds names anywhere on disk, under their folder
     branchId: FILES_BRANCH,
     query: 'ENV',
   });
+  // A folder that only the filter shows is still a folder: a click opens no file.
+  await page.locator('[data-testid="ade-files-row"][data-path="node_modules"]').click();
+  await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
+  expect(calls(control, IPC.adeTaskFileRead)).toHaveLength(0);
   await page.locator(t('ade-files-filter')).fill('');
   await expect.poll(() => rowPaths(page)).toContain('README.md');
 });

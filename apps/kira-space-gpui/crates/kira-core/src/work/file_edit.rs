@@ -22,9 +22,11 @@ pub struct FileEditSession {
 #[derive(Default)]
 pub struct FileEdit {
     sessions: BTreeMap<String, FileEditSession>,
-    /// Bumped by [`FileEdit::discard_drafts`]; each mounted editor with a draft reloads the disk
-    /// text when it changes.
+    /// Bumped by [`FileEdit::discard_drafts`]; each mounted editor whose draft is in `discarded`
+    /// reads the disk text again when it changes.
     pub discard_gen: u64,
+    /// The tabs the last [`FileEdit::discard_drafts`] ended.
+    pub discarded: Vec<String>,
 }
 
 impl FileEdit {
@@ -95,6 +97,7 @@ impl FileEdit {
         for id in &ended {
             self.sessions.remove(id);
         }
+        self.discarded.clone_from(&ended);
         self.discard_gen += 1;
         ended
     }

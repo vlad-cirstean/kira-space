@@ -18,20 +18,28 @@ use kira_wire::bridge::{
 };
 use kira_wire::channels::WINDOW_CLOSE_HELD;
 
-fn dirty_in(tabs: &Entity<TabsStore>, buffers: &Entity<FileBuffers>, cx: &App) -> Vec<String> {
+fn dirty_in(
+    key: &str,
+    tabs: Option<&Entity<TabsStore>>,
+    buffers: &Entity<FileBuffers>,
+    cx: &App,
+) -> Vec<String> {
     let buffers = buffers.read(cx);
-    tabs.read(cx)
-        .tabs()
-        .iter()
-        .filter(|tab| buffers.is_dirty(&tab.id))
-        .map(|tab| tab.id.clone())
+    let in_tabs = tabs.into_iter().flat_map(|tabs| {
+        let tabs = tabs.read(cx).tabs().iter();
+        tabs.filter(|tab| buffers.is_dirty(&tab.id))
+            .map(|tab| tab.id.clone())
+    });
+    in_tabs
+        .chain(buffers.held_dirty(key).map(str::to_owned))
         .collect()
 }
 
-/// The tabs of window `key` with unsaved edits.
+/// The files of window `key` with unsaved edits.
 pub(crate) fn dirty_tabs(key: &str, cx: &mut App) -> Vec<String> {
     let buffers = FileBuffers::shared(cx);
-    TabStores::store(key, cx).map_or_else(Vec::new, |tabs| dirty_in(&tabs, &buffers, cx))
+    let tabs = TabStores::store(key, cx);
+    dirty_in(key, tabs.as_ref(), &buffers, cx)
 }
 
 /// Tells the shell how many files window `key` holds unsaved.
@@ -130,7 +138,8 @@ impl Unsaved {
     }
 
     fn dirty(&self, cx: &App) -> Vec<String> {
-        dirty_in(&self.win.stores.tabs, &self.buffers, cx)
+        let tabs = Some(&self.win.stores.tabs);
+        dirty_in(&self.win.key, tabs, &self.buffers, cx)
     }
 
     fn tell(&mut self, cx: &mut Context<Self>) {
@@ -162,8 +171,9 @@ impl Unsaved {
     fn discard(&mut self, cx: &mut Context<Self>) {
         // The last window hides, not closes: its drafts must go now.
         let ids = self.dirty(cx);
+        // Only this window's: the edit sessions of every window share one store.
         kira_review::file_view::file_edit(cx).update(cx, |edit, cx| {
-            edit.discard_drafts(|_| false);
+            edit.discard_drafts(|id| !ids.iter().any(|dirty| dirty == id));
             cx.notify();
         });
         self.buffers.update(cx, |buffers, cx| {
