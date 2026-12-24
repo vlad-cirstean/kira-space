@@ -1,0 +1,617 @@
+//! The branch picker: branches, tags, stashes and worktrees under one filter.
+
+use std::collections::HashMap;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::text::t;
+use kira_git_state::notice::stash_label;
+use kira_git_state::ops::CheckoutMode;
+use kira_git_state::session::GitSession;
+use kira_git_state::worktree::{order_worktrees, worktree_label};
+use kira_i18n::Arg;
+use kira_i18n::collate::natural_cmp;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, git, workbench};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button, status_dot};
+use kira_ui::forms::search_field;
+use kira_ui::icon::icon;
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::gitsession::WorktreeEntry;
+use kira_wire::porcelain::{RefRow, StashEntry};
+
+/// Rows a section draws before it offers the next ones.
+const SECTION_CAP: usize = 50;
+
+pub(crate) struct Close;
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum Tab {
+    Branches,
+    Tags,
+    Stashes,
+    Worktrees,
+}
+
+const TABS: [(Tab, &str, &str, Message, Message); 4] = [
+    (
+        Tab::Branches,
+        "branches",
+        "git-branch",
+        common::MODULE_BRANCHES_LABEL,
+        git::PICKER_FILTER_BRANCHES_PLACEHOLDER,
+    ),
+    (
+        Tab::Tags,
+        "tags",
+        "tag",
+        git::TAG_LIST_LABEL,
+        git::PICKER_FILTER_TAGS_PLACEHOLDER,
+    ),
+    (
+        Tab::Stashes,
+        "stashes",
+        "archive",
+        git::STASH_LIST_LABEL,
+        git::PICKER_FILTER_STASHES_PLACEHOLDER,
+    ),
+    (
+        Tab::Worktrees,
+        "worktrees",
+        "list-tree",
+        common::MODULE_WORKTREES_LABEL,
+        git::PICKER_FILTER_WORKTREES_PLACEHOLDER,
+    ),
+];
+
+/// What a row does when it is opened.
+#[derive(Clone)]
+enum Open {
+    Checkout(String),
+    Stash(String),
+    /// A worktree is only listed here; switching to it opens another repository.
+    Nothing,
+}
+
+struct Lists {
+    local: Vec<RefRow>,
+    remote: Vec<RefRow>,
+    tags: Vec<RefRow>,
+    stashes: Vec<StashEntry>,
+    worktrees: Vec<WorktreeEntry>,
+}
+
+impl Lists {
+    fn count(&self, tab: Tab) -> usize {
+        match tab {
+            Tab::Branches => self.local.len() + self.remote.len(),
+            Tab::Tags => self.tags.len(),
+            Tab::Stashes => self.stashes.len(),
+            Tab::Worktrees => self.worktrees.len(),
+        }
+    }
+}
+
+fn track_text(track: &serde_json::Value) -> Option<String> {
+    if track.as_str() == Some("gone") {
+        return Some("gone".into());
+    }
+    let count = |key: &str| track.get(key).and_then(serde_json::Value::as_i64);
+    let parts: Vec<String> = [("ahead", '\u{2191}'), ("behind", '\u{2193}')]
+        .into_iter()
+        .filter_map(|(key, arrow)| count(key).filter(|n| *n > 0).map(|n| format!("{arrow}{n}")))
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
+/// The local branch a remote one checks out as.
+fn local_name(remote: &str) -> &str {
+    remote.split_once('/').map_or(remote, |(_, name)| name)
+}
+
+pub(crate) struct RefsPopover {
+    session: Entity<GitSession>,
+    filter: Entity<InputState>,
+    tab: Tab,
+    /// How many times a section was asked for more.
+    more: HashMap<&'static str, usize>,
+    rows: HashMap<String, FocusHandle>,
+    /// The drawn rows' ids in order, for the arrow keys.
+    order: Vec<String>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl EventEmitter<Close> for RefsPopover {}
+
+impl RefsPopover {
+    pub(crate) fn new(
+        session: Entity<GitSession>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let filter = cx.new(|cx| InputState::new(window, cx));
+        let (refs, stashes, worktrees) = {
+            let session = session.read(cx);
+            (
+                session.refs.clone(),
+                session.stashes.clone(),
+                session.worktrees.clone(),
+            )
+        };
+        let subscriptions = vec![
+            cx.subscribe(&filter, |this: &mut Self, _, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.more.clear();
+                    cx.notify();
+                }
+            }),
+            cx.observe(&refs, |_, _, cx| cx.notify()),
+            cx.observe(&stashes, |_, _, cx| cx.notify()),
+            cx.observe(&worktrees, |_, _, cx| cx.notify()),
+        ];
+        Self {
+            session,
+            filter,
+            tab: Tab::Branches,
+            more: HashMap::new(),
+            rows: HashMap::new(),
+            order: Vec::new(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    pub(crate) fn opened(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.filter.update(cx, |input, cx| input.focus(window, cx));
+    }
+
+    /// Closing forgets the filter; the tab stays.
+    pub(crate) fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.filter
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.more.clear();
+    }
+
+    /// Head first, then checked out branches, then newest; tags by name; stashes by index.
+    fn lists(&self, cx: &App) -> Lists {
+        let session = self.session.read(cx);
+        let needle = self.filter.read(cx).value().trim().to_lowercase();
+        let has = |value: &str| value.to_lowercase().contains(&needle);
+        let listed = session.refs.read(cx).listed();
+        let kept = |rows: &[RefRow]| -> Vec<RefRow> {
+            rows.iter()
+                .filter(|row| has(&row.short_name))
+                .cloned()
+                .collect()
+        };
+        let newest = |a: &RefRow, b: &RefRow| {
+            b.committer_date
+                .cmp(&a.committer_date)
+                .then_with(|| natural_cmp(&a.short_name, &b.short_name))
+        };
+        let mut local = kept(&listed.branches);
+        local.sort_by(|a, b| {
+            let pinned = |r: &RefRow| r.is_head || r.checked_out_in.is_some();
+            match (pinned(a), pinned(b)) {
+                (true, true) => b
+                    .is_head
+                    .cmp(&a.is_head)
+                    .then_with(|| natural_cmp(&a.short_name, &b.short_name)),
+                (false, false) => newest(a, b),
+                (left, right) => right.cmp(&left),
+            }
+        });
+        let mut remote = kept(&listed.remote_branches);
+        remote.sort_by(newest);
+        let mut tags = kept(&listed.tags);
+        tags.sort_by(|a, b| natural_cmp(&a.short_name, &b.short_name));
+        let mut stashes: Vec<StashEntry> = session
+            .stashes
+            .read(cx)
+            .entries()
+            .iter()
+            .filter(|e| has(stash_label(e)) || e.branch.as_deref().is_some_and(has))
+            .cloned()
+            .collect();
+        stashes.sort_by_key(|e| e.index);
+        let mut worktrees: Vec<WorktreeEntry> = session
+            .worktrees
+            .read(cx)
+            .entries()
+            .iter()
+            .filter(|w| has(&worktree_label(w)) || has(&w.path))
+            .cloned()
+            .collect();
+        order_worktrees(&mut worktrees);
+        Lists {
+            local,
+            remote,
+            tags,
+            stashes,
+            worktrees,
+        }
+    }
+
+    fn open_row(&mut self, open: &Open, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        match open {
+            Open::Checkout(target) => {
+                let ops = session.ops.clone();
+                let target = target.clone();
+                // The outcome is read off the store: a failure reaches the banner.
+                drop(ops.update(cx, |ops, cx| {
+                    ops.run_checkout(target, CheckoutMode::Switch, cx)
+                }));
+            }
+            Open::Stash(sha) => {
+                let stashes = session.stashes.clone();
+                let sha = sha.clone();
+                stashes.update(cx, |stashes, cx| stashes.select(Some(sha), cx));
+            }
+            Open::Nothing => return,
+        }
+        cx.emit(Close);
+    }
+
+    fn focus_row(&self, at: usize, window: &mut Window, cx: &mut App) {
+        if let Some(handle) = self.order.get(at).and_then(|id| self.rows.get(id)) {
+            window.focus(handle, cx);
+        }
+    }
+
+    /// Down from the filter enters the rows; up from the first returns to it.
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.order.iter().position(|id| {
+            self.rows
+                .get(id)
+                .is_some_and(|handle| handle.is_focused(window))
+        });
+        let in_filter = self
+            .filter
+            .read(cx)
+            .presentation()
+            .focus_handle()
+            .is_focused(window);
+        match event.keystroke.key.as_str() {
+            "down" if in_filter => self.focus_row(0, window, cx),
+            "down" => match at {
+                Some(at) => self.focus_row(at + 1, window, cx),
+                None => return,
+            },
+            "up" => match at {
+                Some(0) => self.opened(window, cx),
+                Some(at) => self.focus_row(at - 1, window, cx),
+                None => return,
+            },
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    fn row(
+        &mut self,
+        id: String,
+        open: Open,
+        content: Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let handle = self
+            .rows
+            .entry(id.clone())
+            .or_insert_with(|| cx.focus_handle())
+            .clone();
+        self.order.push(id.clone());
+        let pressed = open.clone();
+        let main = div()
+            .id(gpui::ElementId::Name(format!("ref-row-{id}").into()))
+            .role(Role::Button)
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .h(px(lengths::ROW_HEIGHT))
+            .px(px(lengths::S_4))
+            .cursor_pointer()
+            .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+            .on_click(cx.listener(move |this, _, _, cx| this.open_row(&open, cx)))
+            .children(content);
+        let row = div()
+            .id(gpui::ElementId::Name(format!("ref-{id}").into()))
+            .track_focus(&handle)
+            .focus(|s| s.bg(colours::SELECT.hsla()))
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    this.open_row(&pressed, cx);
+                    cx.stop_propagation();
+                }
+            }))
+            .child(mark("branch-row-main", main));
+        mark("branch-row", row)
+            .data("row-id", id)
+            .focus(&handle)
+            .into_any_element()
+    }
+
+    /// The capped rows of one section, its empty line and the button for the rest.
+    #[allow(clippy::too_many_arguments)]
+    fn section<T>(
+        &mut self,
+        id: &'static str,
+        label: Message,
+        empty: Message,
+        rows: &[T],
+        cx: &mut Context<Self>,
+        mut draw: impl FnMut(&mut Self, &T, &mut Context<Self>) -> AnyElement,
+    ) -> AnyElement {
+        let title = t(cx, label, &[]);
+        let shown = SECTION_CAP * (1 + self.more.get(id).copied().unwrap_or(0));
+        let hidden = rows.len().saturating_sub(shown);
+        let mut body = div().flex().flex_col().child(
+            div()
+                .px(px(lengths::S_4))
+                .py(px(lengths::S_1))
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(title.clone())),
+        );
+        for row in rows.iter().take(shown) {
+            body = body.child(draw(self, row, cx));
+        }
+        if rows.is_empty() {
+            body = body.child(
+                div()
+                    .px(px(lengths::S_4))
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(t(cx, empty, &[]))),
+            );
+        }
+        if hidden > 0 {
+            let this = cx.entity().downgrade();
+            let count = Arg::Count(hidden as i64);
+            body = body.child(
+                action_button(format!("{id}-more"))
+                    .variant(ButtonVariant::Link)
+                    .size(ButtonSize::Kira)
+                    .label(t(
+                        cx,
+                        workbench::SHOW_MORE_REMAINING_LABEL,
+                        &[("count", count)],
+                    ))
+                    .on_press(move |_, cx| {
+                        this.update(cx, |this, cx| {
+                            *this.more.entry(id).or_default() += 1;
+                            cx.notify();
+                        })
+                        .ok();
+                    }),
+            );
+        }
+        mark("branch-section", body)
+            .role(Role::Group, title)
+            .into_any_element()
+    }
+
+    fn body(&mut self, lists: &Lists, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let name = |content: String| {
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .child(text(content))
+                .into_any_element()
+        };
+        let meta = |content: String| {
+            div()
+                .flex_none()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(content))
+                .into_any_element()
+        };
+        match self.tab {
+            Tab::Branches => {
+                let current = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
+                let worktree = t(cx, common::WORKTREE_LABEL, &[]);
+                let local = self.section(
+                    "local",
+                    common::MODULE_BRANCHES_LABEL,
+                    git::PICKER_BRANCHES_EMPTY,
+                    &lists.local,
+                    cx,
+                    |this, row: &RefRow, cx| {
+                        let mut dot = div().w(px(10.0)).flex_none();
+                        if row.is_head {
+                            let label = Some(current.clone().into());
+                            dot = dot.child(status_dot(Tone::Muted, false, label));
+                        }
+                        let mut content =
+                            vec![dot.into_any_element(), name(row.short_name.clone())];
+                        if row.checked_out_in.is_some() {
+                            content.push(meta(worktree.clone()));
+                        }
+                        content.extend(track_text(&row.track).map(meta));
+                        this.row(
+                            format!("branch:{}", row.refname),
+                            Open::Checkout(row.short_name.clone()),
+                            content,
+                            cx,
+                        )
+                    },
+                );
+                let locals: Vec<String> =
+                    lists.local.iter().map(|r| r.short_name.clone()).collect();
+                let remote = self.section(
+                    "remote",
+                    git::PICKER_REMOTE_BRANCHES_LABEL,
+                    git::PICKER_REMOTE_BRANCHES_EMPTY,
+                    &lists.remote,
+                    cx,
+                    |this, row: &RefRow, cx| {
+                        let short = local_name(&row.short_name).to_owned();
+                        let known = this.session.read(cx).refs.read(cx).branch(&short).is_some()
+                            || locals.contains(&short);
+                        // Naming the local branch is what makes "switch to" true.
+                        let (label, target) = if known {
+                            let params = [("name", Arg::from(short.as_str()))];
+                            (t(cx, git::PICKER_SWITCH_TO_LABEL, &params), short.clone())
+                        } else {
+                            let params = [("name", Arg::from(row.short_name.as_str()))];
+                            let label = t(cx, git::PICKER_CREATE_TRACKING_LABEL, &params);
+                            (label, row.short_name.clone())
+                        };
+                        let content = vec![
+                            icon("cloud").into_any_element(),
+                            name(row.short_name.clone()),
+                            meta(label),
+                        ];
+                        this.row(
+                            format!("remote:{}", row.refname),
+                            Open::Checkout(target),
+                            content,
+                            cx,
+                        )
+                    },
+                );
+                vec![local, remote]
+            }
+            Tab::Tags => vec![self.section(
+                "tags",
+                git::TAG_LIST_LABEL,
+                git::TAG_LIST_EMPTY,
+                &lists.tags,
+                cx,
+                |this, row: &RefRow, cx| {
+                    let content =
+                        vec![icon("tag").into_any_element(), name(row.short_name.clone())];
+                    this.row(
+                        format!("tag:{}", row.refname),
+                        Open::Checkout(row.short_name.clone()),
+                        content,
+                        cx,
+                    )
+                },
+            )],
+            Tab::Stashes => vec![self.section(
+                "stashes",
+                git::STASH_LIST_LABEL,
+                git::STASH_LIST_EMPTY,
+                &lists.stashes,
+                cx,
+                |this, entry: &StashEntry, cx| {
+                    let message = mark("stash-message", name(stash_label(entry).to_owned()))
+                        .into_any_element();
+                    let mut content = vec![icon("archive").into_any_element(), message];
+                    content.extend(entry.branch.clone().map(meta));
+                    this.row(
+                        format!("stash:{}", entry.sha),
+                        Open::Stash(entry.sha.clone()),
+                        content,
+                        cx,
+                    )
+                },
+            )],
+            Tab::Worktrees => vec![self.section(
+                "worktrees",
+                common::MODULE_WORKTREES_LABEL,
+                git::WORKTREE_LIST_EMPTY,
+                &lists.worktrees,
+                cx,
+                |this, entry: &WorktreeEntry, cx| {
+                    let content = vec![
+                        icon("list-tree").into_any_element(),
+                        name(worktree_label(entry)),
+                        meta(entry.path.clone()),
+                    ];
+                    this.row(
+                        format!("worktree:{}", entry.path),
+                        Open::Nothing,
+                        content,
+                        cx,
+                    )
+                },
+            )],
+        }
+    }
+
+    fn tab_bar(&self, lists: &Lists, cx: &mut Context<Self>) -> AnyElement {
+        let mut bar = div().flex().gap(px(lengths::S_2)).px(px(lengths::S_2));
+        for (tab, id, glyph, label, _) in TABS {
+            let title = t(cx, label, &[]);
+            let count = lists.count(tab).to_string();
+            let this = cx.entity().downgrade();
+            bar = bar.child(
+                action_button(format!("branch-tab-{id}"))
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .name(title)
+                    .pressed(self.tab == tab)
+                    .content(
+                        div()
+                            .flex()
+                            .gap(px(lengths::S_1))
+                            .child(icon(glyph))
+                            .child(mark(
+                                "picker-tab-badge",
+                                div()
+                                    .text_color(colours::FG_MUTED.hsla())
+                                    .child(text(count)),
+                            )),
+                    )
+                    .on_press(move |_, cx| {
+                        this.update(cx, |this, cx| {
+                            this.tab = tab;
+                            cx.notify();
+                        })
+                        .ok();
+                    }),
+            );
+        }
+        let label = t(cx, git::PICKER_SECTIONS_ARIA, &[]);
+        mark("branch-tabs", bar)
+            .role(Role::Group, label)
+            .into_any_element()
+    }
+}
+
+impl Render for RefsPopover {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let lists = self.lists(cx);
+        let (label, placeholder) = TABS
+            .iter()
+            .find(|(tab, ..)| *tab == self.tab)
+            .map_or((TABS[0].3, TABS[0].4), |found| (found.3, found.4));
+        let title = t(cx, label, &[]);
+        let filter_label = t(cx, placeholder, &[]);
+        self.order.clear();
+        let tabs = self.tab_bar(&lists, cx);
+        let body = self.body(&lists, cx);
+        let order = &self.order;
+        self.rows.retain(|id, _| order.contains(id));
+        let params = [("tab", Arg::from(title.as_str()))];
+        let region = t(cx, git::PICKER_REGION_ARIA, &params);
+        let root = div()
+            .id("refs-popover")
+            .flex()
+            .flex_col()
+            .size_full()
+            .gap(px(lengths::S_2))
+            .capture_key_down(cx.listener(Self::on_key))
+            .child(tabs)
+            .child(search_field(
+                "branch-filter",
+                &self.filter,
+                filter_label,
+                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            ))
+            .child(
+                div()
+                    .id("branch-rows")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .children(body),
+            );
+        mark("refs-popover", root).role(Role::Dialog, region)
+    }
+}

@@ -8,6 +8,7 @@ use kira_core::text::t;
 use kira_git_state::graph_view::Loading;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
+use kira_ui::picker::picker_popover;
 use kira_ui::{
     controls::{ButtonSize, ButtonVariant, action_button, empty_state},
     mark::{mark, text},
@@ -163,6 +164,27 @@ impl RepoGraphView {
         let search_open = self.view.search_open;
         let stopped = ops.auto_fetch().is_some();
         let auto_remote = remote.clone();
+        let head = match session.refs.read(cx).head() {
+            None => "\u{2026}".to_owned(),
+            Some(head) if head.kind == "branch" => head.name.clone(),
+            Some(head) if head.kind == "unborn" => {
+                let params = [("name", Arg::from(head.name.as_str()))];
+                t(cx, git::PICKER_UNBORN_LABEL, &params)
+            }
+            Some(head) => head.sha.chars().take(7).collect(),
+        };
+
+        let popover = self.refs_popover.clone();
+        let this = cx.entity().downgrade();
+        let branches = picker_popover("branch-trigger", head, move |_, _, _| {
+            popover.clone().into_any_element()
+        })
+        .width(384.0)
+        .open(self.refs_open)
+        .on_open_change(move |open, window, cx| {
+            this.update(cx, |this, cx| this.set_refs_open(open, window, cx))
+                .ok();
+        });
 
         let mut bar = div()
             .flex()
@@ -171,6 +193,7 @@ impl RepoGraphView {
             .px(px(lengths::S_4))
             .h(px(lengths::BAR_H))
             .flex_none()
+            .child(branches)
             .child(
                 action_button("refresh-button")
                     .size(ButtonSize::IconSm)

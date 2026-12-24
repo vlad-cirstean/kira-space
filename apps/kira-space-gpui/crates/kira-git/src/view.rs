@@ -43,6 +43,7 @@ use serde_json::json;
 
 use crate::columns;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
+use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
 
@@ -86,6 +87,8 @@ pub(crate) struct RepoGraphView {
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
+    pub(crate) refs_popover: Entity<RefsPopover>,
+    pub(crate) refs_open: bool,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
     _subscriptions: Vec<Subscription>,
 }
@@ -158,7 +161,18 @@ impl RepoGraphView {
             let subscriptions = subscriptions
                 .into_iter()
                 .chain([cx.subscribe_in(&search_box, window, Self::on_search)])
-                .collect();
+                .collect::<Vec<_>>();
+            let refs_popover = cx.new(|cx| RefsPopover::new(session.clone(), window, cx));
+            let subscriptions = subscriptions
+                .into_iter()
+                .chain([cx.subscribe_in(
+                    &refs_popover,
+                    window,
+                    |this: &mut Self, _, _: &Close, window, cx| {
+                        this.set_refs_open(false, window, cx)
+                    },
+                )])
+                .collect::<Vec<_>>();
             let ready = session
                 .read(cx)
                 .window()
@@ -230,6 +244,8 @@ impl RepoGraphView {
                 search_box,
                 find_key: None,
                 settings_dialog: None,
+                refs_popover,
+                refs_open: false,
                 _subscriptions: subscriptions,
             };
             this.order_tips(cx);
@@ -313,6 +329,24 @@ impl RepoGraphView {
     }
 
     fn ops_changed(&mut self, cx: &mut Context<Self>) {
+        // Nothing draws these questions yet, and an unanswered one holds every operation: decline.
+        let ops = self.session.read(cx).ops.clone();
+        let asked = ops.read(cx);
+        let (checkout, pull) = (
+            asked.pending_checkout().is_some(),
+            asked.pending_post_checkout_pull().is_some(),
+        );
+        if checkout || pull {
+            cx.defer(move |cx| {
+                ops.update(cx, |ops, cx| {
+                    if checkout {
+                        ops.resolve_checkout(None, cx);
+                    } else {
+                        ops.resolve_post_checkout_pull(false, cx);
+                    }
+                });
+            });
+        }
         let said = self.session.read(cx).ops.read(cx).announcement();
         if said != self.heard.0 {
             let said = said.to_owned();
@@ -636,6 +670,29 @@ impl RepoGraphView {
             window.focus(&self.focus, cx);
         }
         self.persist(cx);
+        cx.notify();
+    }
+
+    pub(crate) fn set_refs_open(
+        &mut self,
+        open: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.refs_open == open {
+            return;
+        }
+        self.refs_open = open;
+        self.refs_popover.update(cx, |popover, cx| {
+            if open {
+                popover.opened(window, cx);
+            } else {
+                popover.closed(window, cx);
+            }
+        });
+        if !open {
+            window.focus(&self.focus, cx);
+        }
         cx.notify();
     }
 

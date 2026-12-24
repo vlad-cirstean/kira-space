@@ -9,6 +9,7 @@ mod badges;
 mod chrome;
 mod columns;
 mod list;
+mod refs_popover;
 mod repo_list;
 mod repo_settings;
 mod search_box;

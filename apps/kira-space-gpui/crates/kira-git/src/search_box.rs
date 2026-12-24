@@ -36,7 +36,7 @@ pub(crate) enum SearchEvent {
 
 #[derive(Clone)]
 enum Hit {
-    Ref(RefHit),
+    Ref(Box<RefHit>),
     Commit(CommitHit),
 }
 
@@ -162,7 +162,7 @@ impl SearchBox {
                 let of_kind = hits
                     .iter()
                     .filter(|hit| hit.row.kind == kind)
-                    .map(|hit| Hit::Ref(hit.clone()))
+                    .map(|hit| Hit::Ref(Box::new(hit.clone())))
                     .collect();
                 sections.extend(section(t(cx, title, &[]), of_kind));
             }
