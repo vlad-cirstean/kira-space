@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Role, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
@@ -113,6 +113,16 @@ impl ExecPane {
         );
     }
 
+    /// The actions no toggle takes while a write is out: `write` would drop the press.
+    fn held_values(&self) -> Vec<SharedString> {
+        let pending = self.writing.pending();
+        ACTIONS
+            .iter()
+            .filter(|_| pending)
+            .map(|&value| value.into())
+            .collect()
+    }
+
     fn failure(&self, what: &Write, testid: String) -> Option<AnyElement> {
         let error = self.writing.error().filter(|_| self.wrote == *what)?;
         let error = alert(AlertVariant::Error).child(text(error.to_owned()));
@@ -137,6 +147,7 @@ impl ExecPane {
             action_items(cx),
             vec![settings.exec_unknown.clone().into()],
         )
+        .disabled_values(self.held_values())
         .on_change(move |chosen, _, cx| {
             if let Some(value) = chosen.first() {
                 let patch = DbMcpPatch {
@@ -268,6 +279,7 @@ impl ExecPane {
                 action_items(cx),
                 vec![level(&held, &effect).0.to_string().into()],
             )
+            .disabled_values(self.held_values())
             .on_change(move |chosen, _, cx| {
                 let Some(value) = chosen.first() else { return };
                 let mut next = current.clone();
