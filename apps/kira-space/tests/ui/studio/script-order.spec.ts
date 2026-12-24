@@ -97,6 +97,7 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 }) => {
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       LIST,
       { channel: IPC.customScriptsReorder, args: { collection: '', ids: ['s3', 's1', 's2'] } },
       { channel: IPC.customScriptsReorder, args: { collection: 'X', ids: ['t2', 't1'] } },
@@ -139,7 +140,9 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 });
 
 test('an active search pauses drag', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: [LIST] });
+  const { window: page, control } = await relaunch({
+    control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }, LIST],
+  });
   await open(page);
 
   await page.click('[data-testid="toggle-search"]');

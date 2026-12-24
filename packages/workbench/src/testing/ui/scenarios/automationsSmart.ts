@@ -14,6 +14,7 @@ type Env = ScenarioEnv<
   | 'terminalClaim'
   | 'scriptRunsRestoreState'
   | 'customScriptsFile'
+  | 'customScriptsForm'
   | 'customScriptsSaveFile'
   | 'scriptRunLog'
   | 'scriptRunsChanged'
@@ -194,6 +195,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [] } },
         { channel: IPC.customScriptsCreate, response: SMART },
         { channel: IPC.customScriptsFile, response: FILE },
+        {
+          channel: IPC.customScriptsForm,
+          response: { text: 'name: x\n', value: null, problem: null },
+        },
       ],
     });
     await openPanel(page);
@@ -236,6 +241,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
         { channel: IPC.agentInfo, response: provider },
         { channel: IPC.customScriptsCreate, response: SMART },
         { channel: IPC.customScriptsFile, response: FILE },
+        {
+          channel: IPC.customScriptsForm,
+          response: { text: 'name: x\n', value: null, problem: null },
+        },
       ],
     });
     await openPanel(page);

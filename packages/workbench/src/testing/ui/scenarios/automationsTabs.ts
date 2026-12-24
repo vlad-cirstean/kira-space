@@ -6,6 +6,7 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsFile'
+  | 'customScriptsForm'
   | 'customScriptsList'
   | 'terminalClaim'
   | 'scriptRunsRestoreState'
@@ -17,6 +18,7 @@ type Env = ScenarioEnv<
   | 'scriptRunsStart'
   | 'terminal'
   | 'terminalOpen'
+  | 'terminalClose'
 >;
 
 export interface Options {
@@ -106,6 +108,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
   const BASE: ControlSnapshot[] = [
     ...options.extraBase,
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    { channel: IPC.terminalClose, response: null },
     {
       channel: IPC.terminalClaim,
       error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
@@ -139,6 +142,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
         editable: true,
       },
     },
+    { channel: IPC.customScriptsForm, response: { text: 'name: x\n', value: null, problem: null } },
   ];
 
   const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);

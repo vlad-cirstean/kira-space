@@ -63,12 +63,17 @@ function modeTab(page: UiPage) {
 test('the header + writes a new run file and opens it', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.windowsEnsure, response: { mode: 'automations' } },
       TERMINAL_OPEN_OK,
       REFUSED_CLAIM,
       RESOLVED_DIR,
       { channel: IPC.customScriptsCreate, response: SCRIPT },
       { channel: IPC.customScriptsFile, response: FILE },
+      {
+        channel: IPC.customScriptsForm,
+        response: { text: 'name: x\n', value: null, problem: null },
+      },
     ],
   });
   await expect(modeTab(page)).toHaveAttribute('aria-pressed', 'true');

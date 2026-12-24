@@ -126,6 +126,12 @@ export function registerFormScenarios(env: Env, options: Options): void {
       control: base([
         { channel: IPC.customScriptsForm, args: formArgs('rename'), response: form('renamed') },
         { channel: IPC.customScriptsSaveFile, response: file('saved') },
+        // The saved answer differs from the sent text, so the form reads it again.
+        {
+          channel: IPC.customScriptsForm,
+          args: { file: 'ship.yaml', text: file('saved').text, edits: [] },
+          response: form('edited'),
+        },
       ]),
     });
     await openDialog(page);

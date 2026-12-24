@@ -72,7 +72,9 @@ async function openTerminalModule(
 }
 
 test('the module exists and opens', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: [] });
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }],
+  });
 
   await expect(modeTab(page, 'automations')).toBeVisible();
   await openTerminalModule(page);
@@ -86,7 +88,13 @@ test('the module exists and opens', async ({ relaunch }) => {
 test('an unscoped terminal opens from the tab strip at the resolved home directory', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({ control: [TERMINAL_OPEN_OK, REFUSED_CLAIM] });
+  const { window: page, control } = await relaunch({
+    control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      TERMINAL_OPEN_OK,
+      REFUSED_CLAIM,
+    ],
+  });
 
   await openTerminalModule(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
@@ -171,6 +179,10 @@ test('the header + is the only add control and writes a run file, then opens it'
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
       { channel: IPC.customScriptsCreate, response: SCRIPT },
       { channel: IPC.customScriptsFile, response: FILE },
+      {
+        channel: IPC.customScriptsForm,
+        response: { text: 'name: x\n', value: null, problem: null },
+      },
     ],
   });
 
@@ -238,7 +250,12 @@ test('contract: an unscoped terminal opens at the default directory', async ({ r
     'args:TerminalService.Open',
   );
   const { window: page, control } = await relaunch({
-    control: [{ channel: IPC.terminalDefaultCwd, response: home }, TERMINAL_OPEN_OK, REFUSED_CLAIM],
+    control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      { channel: IPC.terminalDefaultCwd, response: home },
+      TERMINAL_OPEN_OK,
+      REFUSED_CLAIM,
+    ],
   });
 
   await openTerminalModule(page);
