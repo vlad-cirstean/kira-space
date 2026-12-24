@@ -60,10 +60,6 @@ fn worst(field: &Field) -> (Tone, &str) {
         })
 }
 
-fn glyph_colour(tone: Tone) -> gpui::Hsla {
-    tone_colour(tone).hsla()
-}
-
 fn words_of(field: &Field) -> Vec<String> {
     field
         .values
@@ -157,7 +153,7 @@ impl ExecCard {
             .text_color(colours::FG_MUTED.hsla())
             .child(
                 div()
-                    .text_color(glyph_colour(found))
+                    .text_color(tone_colour(found).hsla())
                     .child(icon(exec::glyph(found)).size(12.0)),
             )
             .child(div().min_w_0().flex_1().child(text(words.to_owned())));
@@ -279,7 +275,7 @@ impl ExecCard {
                 .justify_center()
                 .flex_none()
                 .w(px(ICON))
-                .text_color(glyph_colour(tone))
+                .text_color(tone_colour(tone).hsla())
                 .child(icon(action_icon(&words, &self.effect)).size(ICON));
             let said = div()
                 .font_weight(gpui::FontWeight::MEDIUM)
@@ -364,10 +360,12 @@ impl ExecCard {
             .data("field", field.field.clone())
             .data("tone", worst(field).1.to_owned());
         let picture = field_icon(&field.field, &field.shape, verbs, false);
-        let glyph = div().text_color(glyph_colour(worst(field).0)).child(mark(
-            "field-term-icon",
-            div().child(icon(picture).size(13.0)),
-        ));
+        let glyph = div()
+            .text_color(tone_colour(worst(field).0).hsla())
+            .child(mark(
+                "field-term-icon",
+                div().child(icon(picture).size(13.0)),
+            ));
         row(
             Some(Self::caption(field.label.clone())),
             Some(glyph.into_any_element()),
