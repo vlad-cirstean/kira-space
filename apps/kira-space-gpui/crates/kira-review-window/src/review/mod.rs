@@ -53,6 +53,7 @@ struct Body {
     send: Entity<send_bar::SendBar>,
     _listed: Subscription,
     _marked: [Subscription; 3],
+    _synced: Subscription,
 }
 
 pub(crate) struct ReviewWindow {
@@ -86,7 +87,8 @@ impl ReviewWindow {
                     sync::read_again(cx);
                     let removed = body.removed.read(cx).state();
                     removed.update(cx, |removed, cx| removed.reload(cx));
-                    body.requests.update(cx, |requests, cx| requests.reload(cx));
+                    body.requests
+                        .update(cx, |requests, cx| requests.reload_if_old(cx));
                 }
             }),
         ];
@@ -131,9 +133,13 @@ impl ReviewWindow {
         let (Some(body), Some(board)) = (&self.body, &self.board) else {
             return;
         };
-        if let Some(board) = board.state(cx).data.cloned() {
-            body.uncommitted
-                .update(cx, |part, cx| part.board_read(&board, cx));
+        let uncommitted = body.uncommitted.clone();
+        let signature = board
+            .state(cx)
+            .data
+            .and_then(|board| uncommitted.read(cx).signature(board));
+        if let Some(signature) = signature {
+            uncommitted.update(cx, |part, cx| part.board_read(signature, cx));
         }
     }
 
@@ -224,7 +230,9 @@ impl ReviewWindow {
                 removed.update(cx, |removed, cx| removed.reload_soon(cx));
             }),
         ];
-        let sync = cx.new(|cx| sync::SyncStrip::new(target.clone(), cx));
+        let sync = cx.new(|cx| sync::SyncStrip::new(target.clone(), requests.clone(), cx));
+        // The header's base hint reads what the strip holds.
+        let synced = cx.observe(&sync, |_, _, cx| cx.notify());
         let actions = {
             let (branch, requests) = (target.branch_id.clone(), requests.clone());
             cx.new(|cx| actions::Actions::new(branch, requests, window, cx))
@@ -247,6 +255,7 @@ impl ReviewWindow {
             send,
             _listed: listed,
             _marked: marked,
+            _synced: synced,
         });
         self.read_board(cx);
         self.follow(cx);

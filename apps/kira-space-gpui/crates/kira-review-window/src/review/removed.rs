@@ -2,8 +2,8 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, prelude::FluentBuilder as _, px,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
@@ -135,9 +135,15 @@ impl Removed {
                 div().child(text(range_label(entry, cx))),
             ));
         let body = match &entry.text {
-            Some(removed) => {
-                mark("ade-review-removed-text", lines(entry, removed)).into_any_element()
-            }
+            Some(removed) => mark(
+                "ade-review-removed-text",
+                div()
+                    .id(SharedString::from(format!("ade-review-removed-text-{id}")))
+                    .max_h(px(160.0))
+                    .overflow_y_scroll()
+                    .child(lines(entry, removed)),
+            )
+            .into_any_element(),
             None => hint(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])),
         };
         mark(

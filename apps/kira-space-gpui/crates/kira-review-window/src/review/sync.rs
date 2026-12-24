@@ -4,12 +4,13 @@
 use std::time::Duration;
 
 use gpui::{
-    App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
+use kira_git_state::review_request::ReviewRequest;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator, format};
 use kira_query::client::{self, Keep};
@@ -53,6 +54,8 @@ pub(crate) struct SyncStrip {
     target: ReviewWindowTarget,
     sync: Option<Query<ReviewSync>>,
     requests: Option<Query<ChangeRequestsResult>>,
+    /// The branch's change request as the header reads it, stale after a fetch or an update.
+    reviewed: Entity<ReviewRequest>,
     fetching: bool,
     updating: bool,
     error: SharedString,
@@ -66,7 +69,11 @@ pub(crate) fn read_again(cx: &mut App) {
 }
 
 impl SyncStrip {
-    pub(crate) fn new(target: ReviewWindowTarget, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(
+        target: ReviewWindowTarget,
+        reviewed: Entity<ReviewRequest>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let args = BranchArgs {
             branch_id: target.branch_id.clone(),
         };
@@ -94,12 +101,25 @@ impl SyncStrip {
             target,
             sync,
             requests,
+            reviewed,
             fetching: false,
             updating: false,
             error: SharedString::default(),
             settle: Debounce::new(SETTLE),
             _subscriptions: subscriptions,
         }
+    }
+
+    fn settled(&mut self, cx: &mut Context<Self>) {
+        read_again(cx);
+        self.reviewed.update(cx, |reviewed, cx| reviewed.reload(cx));
+        cx.notify();
+    }
+
+    /// The base shown is the remote's, as fresh as the last fetch.
+    pub(super) fn remote_base(&self, cx: &App) -> bool {
+        let sync = self.sync.as_ref().and_then(|q| q.state(cx).data);
+        sync.is_some_and(|sync| sync.base.state == "remote")
     }
 
     fn fetch(&mut self, cx: &mut Context<Self>) {
@@ -117,8 +137,7 @@ impl SyncStrip {
                     Ok(result) => result.error.map(|e| e.message.into()).unwrap_or_default(),
                     Err(error) => error.to_string().into(),
                 };
-                read_again(cx);
-                cx.notify();
+                this.settled(cx);
             })
             .ok();
         })
@@ -141,8 +160,7 @@ impl SyncStrip {
                 if let Err(error) = answer {
                     this.error = error.to_string().into();
                 }
-                read_again(cx);
-                cx.notify();
+                this.settled(cx);
             })
             .ok();
         })
@@ -256,7 +274,7 @@ pub(crate) fn hinted(
     hinted_pill(testid, pill, hint)
 }
 
-fn hinted_pill(
+pub(super) fn hinted_pill(
     testid: &'static str,
     pill: impl IntoElement,
     hint: impl Into<SharedString>,

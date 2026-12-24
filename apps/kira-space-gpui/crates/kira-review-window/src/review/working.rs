@@ -118,18 +118,20 @@ impl Uncommitted {
     }
 
     /// A board push reads again only when it moved this branch's tip or dirty paths.
-    pub(crate) fn board_read(&mut self, board: &Board, cx: &mut Context<Self>) {
-        let Some(branch) = board
+    /// What of `board` the uncommitted files come from.
+    pub(crate) fn signature(&self, board: &Board) -> Option<String> {
+        let branch = board
             .branches
             .iter()
-            .find(|b| b.id == self.target.branch_id)
-        else {
-            return;
-        };
+            .find(|b| b.id == self.target.branch_id)?;
         let mut signature = branch.tip.clone();
         for dirty in &branch.dirty {
             signature.push_str(&format!("\n{} {}", dirty.code, dirty.path));
         }
+        Some(signature)
+    }
+
+    pub(crate) fn board_read(&mut self, signature: String, cx: &mut Context<Self>) {
         let was = self.signature.replace(signature);
         if was.is_some() && was != self.signature {
             self.settle_then_read(cx);

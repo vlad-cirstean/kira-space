@@ -20,7 +20,7 @@ use kira_wire::gitrpc::ChangeRequestReviewStateResult;
 use super::ReviewWindow;
 use super::actions::Actions;
 use super::submit::{head_stale, short, short_sha};
-use super::sync::{SyncStrip, hinted};
+use super::sync::{SyncStrip, hinted, hinted_pill};
 use gpui::prelude::FluentBuilder as _;
 
 /// The name of a task with no title of its own.
@@ -62,18 +62,36 @@ pub(super) fn header(
             .text_scale(TextSize::Sm)
             .child(text(target.branch.clone())),
     ))
-    .meta(mark(
+    .meta(base_label(target, base, &parts.sync, cx))
+    .meta(parts.sync)
+    .when(dirty > 0, |bar| bar.meta(uncommitted(dirty, cx)))
+    .when_some(parts.head, |bar, head| bar.meta(head))
+    .action(parts.actions)
+}
+
+fn base_label(
+    target: &ReviewWindowTarget,
+    label: String,
+    sync: &Entity<SyncStrip>,
+    cx: &App,
+) -> AnyElement {
+    let shown = mark(
         "ade-review-base",
         div()
             .flex_none()
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(text(base)),
-    ))
-    .meta(parts.sync)
-    .when(dirty > 0, |bar| bar.meta(uncommitted(dirty, cx)))
-    .when_some(parts.head, |bar, head| bar.meta(head))
-    .action(parts.actions)
+            .child(text(label)),
+    );
+    if !sync.read(cx).remote_base(cx) {
+        return shown.into_any_element();
+    }
+    let hint = t(
+        cx,
+        space::ADE_REVIEW_SYNC_REMOTE_BASE_HINT,
+        &[("base", Arg::Text(target.base.clone()))],
+    );
+    hinted_pill("ade-review-base", shown, hint).into_any_element()
 }
 
 fn uncommitted(count: usize, cx: &App) -> impl IntoElement + use<> {
