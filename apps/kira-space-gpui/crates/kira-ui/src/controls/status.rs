@@ -48,7 +48,13 @@ pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<
 
 /// A bar of `value` percent (0 to 100). The value is the mark's native `value`.
 pub fn progress(value: f32) -> impl IntoElement {
+    progress_toned(value, None)
+}
+
+/// `progress` whose filled part takes the tone's colour.
+pub fn progress_toned(value: f32, tone: Option<Tone>) -> impl IntoElement {
     let value = value.clamp(0.0, 100.0);
+    let fill = tone.map_or(colours::PROGRESS_FILL, Tone::colour);
     mark(
         "progress",
         div()
@@ -59,10 +65,11 @@ pub fn progress(value: f32) -> impl IntoElement {
             .overflow_hidden()
             .bg(tint(colours::CONTROL_EDGE, 0.5))
             .child(
-                div()
-                    .h_full()
-                    .w(relative(value / 100.0))
-                    .bg(colours::PROGRESS_FILL.hsla()),
+                mark(
+                    "progress-indicator",
+                    div().h_full().w(relative(value / 100.0)).bg(fill.hsla()),
+                )
+                .data("slot", "progress-indicator"),
             ),
     )
     .widget(Widget {

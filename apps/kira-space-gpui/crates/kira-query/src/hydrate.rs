@@ -28,9 +28,16 @@ pub struct Hydrated<T: 'static> {
     live: Entity<Live<T>>,
     _push: Subscription,
     _signals: Subscription,
+    refetch: Rc<dyn Fn(&mut App)>,
 }
 
 impl<T: 'static> Hydrated<T> {
+    /// Reads the snapshot again, keeping the value shown until the answer lands. For a state whose
+    /// pushes can be dropped.
+    pub fn refetch(&self, cx: &mut App) {
+        (self.refetch)(cx);
+    }
+
     pub fn state<'a>(&'a self, cx: &'a App) -> &'a Live<T> {
         self.live.read(cx)
     }
@@ -157,6 +164,7 @@ where
         live,
         _push: push,
         _signals: signals,
+        refetch,
     }
 }
 

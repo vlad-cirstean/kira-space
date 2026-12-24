@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/agent-usage.spec.ts",
+      "old": "377e53682db9ba4cf6d7c5bbc365bc2d615117a7",
+      "new": "57ea3ee0c5616bc2106c0c78d375358ba7842f94",
+      "reason": "agent usage: colour and class checks ported to marks, gap checks covered by the boxes; driver reads font size and weight"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "2159360ca7c45b0699ad98c79ecaa8f4453bcb47",
+      "new": "b5fedfc82bae785d0be55f66249616cb5f841974",
+      "reason": "agent usage: colour and class checks ported to marks, gap checks covered by the boxes; driver reads font size and weight"
+    }
+  ]
+}
