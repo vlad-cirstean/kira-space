@@ -16,7 +16,7 @@ use kira_wire::Channel;
 use kira_wire::bridge::{
     TERMINAL_SERVICE_ADOPT, TERMINAL_SERVICE_CLAIM, TERMINAL_SERVICE_CLOSE,
     TERMINAL_SERVICE_DEFAULT_CWD, TERMINAL_SERVICE_HOLD, TERMINAL_SERVICE_OPEN,
-    TERMINAL_SERVICE_RELEASE, TERMINAL_SERVICE_RESIZE, TERMINAL_SERVICE_WRITE,
+    TERMINAL_SERVICE_RELEASE, TERMINAL_SERVICE_RESIZE, TERMINAL_SERVICE_WRITE, TabTerminal,
 };
 use kira_wire::channels::TERMINAL_DATA;
 use kira_wire::terminal::{AdoptArgs, CloseArgs, Event, HoldArgs, OpenArgs, ResizeArgs, WriteArgs};
@@ -52,6 +52,24 @@ pub struct Launch {
 type Waiter = async_channel::Sender<()>;
 /// Tabs served by a [`Transport`] in place of the terminal service; shared with the write lanes.
 type Transports = Rc<RefCell<HashMap<String, Rc<dyn Transport>>>>;
+
+fn status_name(status: Status) -> &'static str {
+    match status {
+        Status::Starting => "starting",
+        Status::Running => "running",
+        Status::Exited => "exited",
+        Status::Failed => "failed",
+    }
+}
+
+fn status_of(name: &str) -> Status {
+    match name {
+        "running" => Status::Running,
+        "starting" => Status::Starting,
+        "failed" => Status::Failed,
+        _ => Status::Exited,
+    }
+}
 
 pub struct TerminalStore {
     pub terminals: Terminals,
@@ -438,6 +456,50 @@ impl TerminalStore {
         };
         let call = client::call(TERMINAL_SERVICE_RELEASE, (args,), cx);
         log::fire(call, SCOPE, "release failed", cx);
+    }
+
+    /// The screen and state a move hands over; `live` is what [`Self::prepare_move`] answered.
+    pub fn move_payload(&self, tab_id: &str, live: bool, max_bytes: usize) -> Option<TabTerminal> {
+        let session = self.session(tab_id)?;
+        let status = self.terminals.move_status(tab_id, live)?;
+        let (snapshot, cols, rows) = self.snapshot(tab_id, max_bytes);
+        Some(TabTerminal {
+            snapshot,
+            cols,
+            rows,
+            status: status_name(status).to_owned(),
+            exit_code: session.exit_code,
+            error: session.error.clone().unwrap_or_default(),
+            shell: session.shell.clone(),
+        })
+    }
+
+    /// Adopts a moved terminal with its screen. `entry` names it; status, exit and shell come from
+    /// `moved`, and without a screen it counts as running.
+    pub fn adopt_moved(
+        &mut self,
+        mut entry: TerminalSession,
+        moved: Option<&TabTerminal>,
+        window_key: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(moved) = moved else {
+            entry.status = Status::Running;
+            self.adopt(entry, (0, 0), "", window_key, false, cx);
+            return;
+        };
+        entry.status = status_of(&moved.status);
+        entry.exit_code = moved.exit_code;
+        entry.error = (!moved.error.is_empty()).then(|| moved.error.clone());
+        entry.shell.clone_from(&moved.shell);
+        self.adopt(
+            entry,
+            (moved.cols, moved.rows),
+            &moved.snapshot,
+            window_key,
+            false,
+            cx,
+        );
     }
 
     /// Target side of a move, or the claim of a terminal no window owns (`claim`): re-creates the

@@ -2,6 +2,7 @@
 //! agent.
 
 mod actions;
+mod agent;
 mod header;
 mod panes;
 mod removed;
@@ -47,6 +48,7 @@ struct Body {
     sync: Entity<sync::SyncStrip>,
     actions: Entity<actions::Actions>,
     requests: Entity<ReviewRequest>,
+    agent: Entity<agent::AgentPane>,
     _listed: Subscription,
     _marked: [Subscription; 3],
 }
@@ -225,6 +227,9 @@ impl ReviewWindow {
             cx.new(|cx| actions::Actions::new(branch, requests, window, cx))
         };
         route::set(self.win.stores.tabs.entity_id(), &target, cx);
+        let board = queries::board(cx).ok();
+        let key = self.win.key.clone();
+        let agent = cx.new(|cx| agent::AgentPane::new(key, &target, board, cx));
         self.tabs = TabViews::default();
         self.body = Some(Body {
             target,
@@ -235,6 +240,7 @@ impl ReviewWindow {
             sync,
             actions,
             requests,
+            agent,
             _listed: listed,
             _marked: marked,
         });
@@ -303,6 +309,7 @@ impl ReviewWindow {
             body.sync.clone(),
             body.actions.clone(),
         );
+        let agent = body.agent.clone();
         let face = self.face(&target, cx);
         let hue = face.as_ref().map(|(_, hue)| *hue);
         strip.update(cx, |strip, cx| strip.rail(hue, cx));
@@ -328,7 +335,7 @@ impl ReviewWindow {
             banner: refusal,
             below: removed.into(),
         };
-        let panes = panes::panes(left, strip.into(), centre, window, cx);
+        let panes = panes::panes(left, strip.into(), agent.into(), centre, window, cx);
         Some(
             div()
                 .flex()

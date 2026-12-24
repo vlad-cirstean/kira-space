@@ -48,24 +48,6 @@ pub struct TabWindowMove {
     _subscriptions: [Subscription; 2],
 }
 
-fn status_name(status: Status) -> &'static str {
-    match status {
-        Status::Starting => "starting",
-        Status::Running => "running",
-        Status::Exited => "exited",
-        Status::Failed => "failed",
-    }
-}
-
-fn status_of(name: &str) -> Status {
-    match name {
-        "running" => Status::Running,
-        "starting" => Status::Starting,
-        "failed" => Status::Failed,
-        _ => Status::Exited,
-    }
-}
-
 impl TabWindowMove {
     pub fn new(
         window: WindowIdentity,
@@ -242,14 +224,13 @@ fn adopt(tab: &TabRecord, terminal: &TabTerminal, window_key: &str, cx: &mut App
         code_repo_id: state.code_repo_id,
         cwd: state.cwd,
         command: state.command,
-        status: status_of(&terminal.status),
-        exit_code: terminal.exit_code,
-        error: (!terminal.error.is_empty()).then(|| terminal.error.clone()),
-        shell: terminal.shell.clone(),
+        status: Status::Running,
+        exit_code: None,
+        error: None,
+        shell: String::new(),
     };
-    let size = (terminal.cols, terminal.rows);
     TerminalStore::shared(cx).update(cx, |t, cx| {
-        t.adopt(session, size, &terminal.snapshot, window_key, false, cx);
+        t.adopt_moved(session, Some(terminal), window_key, cx);
     });
 }
 
@@ -366,20 +347,7 @@ async fn hold(
         if live {
             held.push(id.clone());
         }
-        let payload = store.read_with(cx, |t, _| {
-            let session = t.session(id)?;
-            let status = t.terminals.move_status(id, live)?;
-            let (snapshot, cols, rows) = t.snapshot(id, budget);
-            Some(TabTerminal {
-                snapshot,
-                cols,
-                rows,
-                status: status_name(status).to_owned(),
-                exit_code: session.exit_code,
-                error: session.error.clone().unwrap_or_default(),
-                shell: session.shell.clone(),
-            })
-        });
+        let payload = store.read_with(cx, |t, _| t.move_payload(id, live, budget));
         if let Some(entry) = entries.iter_mut().find(|e| e.tab.id == *id) {
             entry.terminal = payload;
         }
