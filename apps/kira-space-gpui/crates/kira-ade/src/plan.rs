@@ -36,7 +36,7 @@ use std::collections::{HashMap, HashSet};
 use crate::BoardTasks;
 use crate::confirm::Confirm;
 use crate::ops::Ops;
-use gpui::{App, AppContext as _, Entity, Pixels, Point};
+use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_ui::forms::InlineEdit;
 
 use gpui::prelude::FluentBuilder as _;
@@ -50,8 +50,11 @@ use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::commands::{Commands, Registration};
+use kira_core::mode::ModeStore;
 use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
@@ -159,6 +162,8 @@ pub(crate) struct PlanView {
     turns: Vec<flow::Waiting>,
     window: AnyWindowHandle,
     window_key: String,
+    /// `app.new`, held while Agents is the active module.
+    new_chord: Option<Registration>,
     view: WeakEntity<PlanView>,
     _subscriptions: Vec<Subscription>,
 }
@@ -184,7 +189,30 @@ pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Sessi
 }
 
 impl PlanView {
-    pub(crate) fn new(window_key: String, window: &Window, cx: &mut Context<Self>) -> Self {
+    fn hold_new_chord(&mut self, ade: bool, window: &Window, cx: &mut Context<Self>) {
+        if !ade {
+            self.new_chord = None;
+        } else if self.new_chord.is_none() {
+            let view = cx.weak_entity();
+            self.new_chord = Some(Commands::register(
+                window,
+                ShortcutId::AppNew,
+                move |window, cx| {
+                    let at = point(window.viewport_size().width / 2., px(80.));
+                    view.update(cx, |this, cx| this.open_add(at, None, window, cx))
+                        .ok();
+                },
+                cx,
+            ));
+        }
+    }
+
+    pub(crate) fn new(
+        window_key: String,
+        mode: Entity<ModeStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let queries = Queries::new(cx)
             .map_err(|error| kira_core::log::warn("ade", "plan reads", Some(&error)))
             .ok();
@@ -226,7 +254,12 @@ impl PlanView {
         }
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         subscriptions.extend(layers.as_ref().map(|layers| follow(layers, cx)));
+        subscriptions.push(cx.observe_in(&mode, window, |this, mode, window, cx| {
+            let ade = mode.read(cx).active() == "ade";
+            this.hold_new_chord(ade, window, cx);
+        }));
         let mut view = Self {
+            new_chord: None,
             tab: Tab::Plan,
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
@@ -267,6 +300,7 @@ impl PlanView {
             _subscriptions: subscriptions,
         };
         view.take_asked(cx);
+        view.hold_new_chord(mode.read(cx).active() == "ade", window, cx);
         view.mirror_ops(window.window_handle().window_id(), cx);
         view
     }

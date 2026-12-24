@@ -55,7 +55,9 @@ impl Slice for AdeSlice {
         module.tab_strip = false;
         module.main = Some(Rc::new(|slice, window, cx| {
             let key = slice.key.clone();
-            cx.new(|cx| plan::PlanView::new(key, window, cx)).into()
+            let mode = slice.stores.mode.clone();
+            cx.new(|cx| plan::PlanView::new(key, mode, window, cx))
+                .into()
         }));
         vec![module]
     }
