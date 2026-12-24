@@ -143,12 +143,18 @@ export class Stage {
       GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
       GIT_CONFIG_NOSYSTEM: '1',
     });
-    await until(
-      'the first window',
-      () => app.look(),
-      () => app.windows.length === 1 && find(app.tree, 'workbench-shell').length > 0,
-      40_000,
-    );
+    try {
+      await until(
+        'the first window',
+        () => app.look(),
+        () => app.windows.length === 1 && find(app.tree, 'workbench-shell').length > 0,
+        40_000,
+      );
+    } catch (error) {
+      // The caller never gets the app, so nothing else would end it.
+      await app.close().catch(() => {});
+      throw error;
+    }
     return app;
   }
 }
@@ -284,12 +290,17 @@ export class App {
     return (await this.send('stats')) as { rssKb: number; maxGapMs: number };
   }
 
-  /** Ends the app and its backend. */
+  /** Ends the app and its backend; fails when the app had to be killed. */
   async close(): Promise<void> {
     this.proc.stdin?.end();
-    const timer = setTimeout(() => this.proc.kill('SIGKILL'), 10_000);
+    let hung = false;
+    const timer = setTimeout(() => {
+      hung = true;
+      this.proc.kill('SIGKILL');
+    }, 10_000);
     await this.ended;
     clearTimeout(timer);
+    if (hung) throw new Error('the app did not end within 10 s');
   }
 }
 
