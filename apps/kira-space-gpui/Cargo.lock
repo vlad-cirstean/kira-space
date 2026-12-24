@@ -4323,6 +4323,7 @@ dependencies = [
  "alacritty_terminal",
  "async-channel",
  "gpui",
+ "gpui-component",
  "kira-core",
  "kira-i18n",
  "kira-query",

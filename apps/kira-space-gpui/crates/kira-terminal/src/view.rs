@@ -19,6 +19,7 @@ use gpui::{
     StrikethroughStyle, Styled as _, Subscription, TextAlign, TextRun, UnderlineStyle, Window,
     canvas, div, fill, font, point, px, size,
 };
+use gpui_component::input::{Copy, Paste};
 use kira_core::settings::SettingsStore;
 use kira_core::terminals::{Launch, Status, TerminalStore};
 use kira_core::text::t;
@@ -449,6 +450,16 @@ impl TerminalView {
         self.send_input(bytes.into_bytes(), cx);
     }
 
+    fn copy(&self, cx: &mut Context<Self>) {
+        let selected = self
+            .screen
+            .as_ref()
+            .and_then(|screen| screen::term(&screen.read(cx).model).selection_to_string());
+        if let Some(selected) = selected {
+            cx.write_to_clipboard(ClipboardItem::new_string(selected));
+        }
+    }
+
     fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let key = &event.keystroke;
         let m = key.modifiers;
@@ -458,15 +469,7 @@ impl TerminalView {
             m.control && m.shift
         };
         match key.key.as_str() {
-            "c" if clipboard => {
-                let selected = self
-                    .screen
-                    .as_ref()
-                    .and_then(|screen| screen::term(&screen.read(cx).model).selection_to_string());
-                if let Some(selected) = selected {
-                    cx.write_to_clipboard(ClipboardItem::new_string(selected));
-                }
-            }
+            "c" if clipboard => self.copy(cx),
             "v" if clipboard => self.paste(cx),
             "pageup" if m.shift => self.scroll(Scroll::PageUp, cx),
             "pagedown" if m.shift => self.scroll(Scroll::PageDown, cx),
@@ -1209,6 +1212,9 @@ impl Render for TerminalView {
             .key_context("Terminal")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_down))
+            // The application menu's Copy and Paste.
+            .on_action(cx.listener(|this, _: &Copy, _, cx| this.copy(cx)))
+            .on_action(cx.listener(|this, _: &Paste, _, cx| this.paste(cx)))
             .child(mark("repo-terminal-host", host).focus(&self.focus))
             .children(footer)
             .children(menu)
