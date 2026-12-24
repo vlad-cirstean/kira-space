@@ -7,6 +7,7 @@ import { gpuiExpect, useGpuiSession } from './driver/gpuiExpect.ts';
 import { startHost, type TestHost } from './driver/host.ts';
 import { selectMarkParts } from './driver/parts.ts';
 import { matchersOf, registerWebErrors } from './driver/web.ts';
+import { mirrorGridState } from './driver/webState.ts';
 import { startServer, type UiServer } from './server.ts';
 import { dumpComputedStyles } from './styleProbe.ts';
 
@@ -140,6 +141,7 @@ export function createUiFixtures<
         });
         page.on('pageerror', (error) => errors.push(error.message));
         if (!options?.viewport) await page.setViewportSize(WINDOW);
+        await page.addInitScript(mirrorGridState);
 
         // Must land before the first navigation — same rule as installMocks below.
         if (options?.clockTime !== undefined) {
