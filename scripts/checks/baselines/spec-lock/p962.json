@@ -17,6 +17,36 @@
       "old": "e622d317c660a2bc4c8b1388028ad4baf71c8076",
       "new": "91abdc4e43500f9f2b4883b23c9024b4e2997386",
       "reason": "joins the required wire fields to the terminal claim and resize mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "f5137d9820247971c4ad3adbe3a48be70d777ad1",
+      "new": "d6382fc2870a930623b772c19f62ab977e0b3c69",
+      "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "bcc809028fcfb601a9ab89a744d7291d7f070e8a",
+      "new": "633ec9ca0df1ab6766ddedfcddba550a319f3578",
+      "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts",
+      "old": "0dd19be089eb80e8eeca32f7f1ad2cad2fadf423",
+      "new": "95dbe80a76751c361baaffdae6bd348313add4b9",
+      "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "0a3ad068883fa12ae433494571a48f93c17e94fa",
+      "new": "022543fc084edaf917d36d43f5ae8d8d3e5d09bc",
+      "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "3440d07b2df0871f21c7d0deeffd7e89e6045956",
+      "new": "7361da66846fdefad3f5547e4d1de41390d72ec3",
+      "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
     }
   ]
 }
