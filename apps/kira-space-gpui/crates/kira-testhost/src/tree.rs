@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use gpui::{Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, ScaledPixels, Toggled, Window};
 use harness::hook::{hex, round2};
-use kira_ui::mark::record::{Child, Node, TextNode};
+use kira_ui::mark::record::{self, Child, Node, TextNode};
 use serde_json::{Map, Value, json};
 
 /// What `hit` asks about a node of the last tree.
@@ -189,8 +189,9 @@ impl Paint {
 
 struct Build {
     paint: Paint,
-    /// A look run also asks what is behind each node.
+    /// A look run also asks what is behind each node, and which are drawn clear.
     look: bool,
+    clear: Vec<Bounds<Pixels>>,
     targets: Vec<Target>,
 }
 
@@ -267,6 +268,11 @@ impl Build {
         if self.look {
             let under = self.paint.under(node.bounds, false);
             put("under", under.map(|c| hex(c).into()));
+            let clear = self
+                .clear
+                .iter()
+                .any(|area| area.intersect(&node.bounds) == node.bounds);
+            put("clear", clear.then_some(Value::Bool(true)));
         }
         put("level", node.level.map(Value::from));
         put(
@@ -361,6 +367,7 @@ pub(crate) fn build(
             scale: window.scale_factor(),
         },
         look: std::env::var_os("KIRA_LOOK").is_some(),
+        clear: record::clear_areas(),
         targets: Vec::new(),
     };
     let n = build.next(Target::Root);

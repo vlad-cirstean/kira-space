@@ -60,6 +60,8 @@ export interface MarkNode {
   /** Web only: fills of unnamed elements between the parent mark and this one. */
   veil?: string[];
   /** Left out of the compare, as a picture's `mask` leaves it out. */
+  /** Set on GPUI in a look run: laid out, but not drawn. */
+  clear?: boolean;
   masked?: boolean;
   /** One corner radius, or top left, top right, bottom right, bottom left. */
   radius?: number | number[];

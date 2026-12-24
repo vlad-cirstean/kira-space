@@ -121,6 +121,8 @@ struct Store {
     known: HashSet<String>,
     /// Alpha of each open `faded` element.
     fades: Vec<f32>,
+    /// Where an element is laid out but drawn clear.
+    clear: Vec<Bounds<Pixels>>,
 }
 
 thread_local! {
@@ -139,6 +141,15 @@ pub fn reset() {
 /// The top-level children of the last drawn frame.
 pub fn tree() -> Vec<Child> {
     with(|store| store.roots.clone())
+}
+
+/// The areas of the last drawn frame where nothing that lies inside is drawn.
+pub fn clear_areas() -> Vec<Bounds<Pixels>> {
+    with(|store| store.clear.clone())
+}
+
+pub(crate) fn clear(bounds: Bounds<Pixels>) {
+    with(|store| store.clear.push(bounds));
 }
 
 /// Whether some mark has shown `line`.
@@ -249,6 +260,7 @@ pub fn frame(child: impl IntoElement) -> AnyElement {
                         store.roots.clear();
                         store.open.clear();
                         store.fades.clear();
+                        store.clear.clear();
                     });
                 },
             )

@@ -10,6 +10,8 @@ mod fade;
 #[cfg(feature = "record")]
 mod field;
 #[cfg(feature = "record")]
+mod probe;
+#[cfg(feature = "record")]
 pub mod record;
 #[cfg(feature = "record")]
 mod text;
@@ -38,6 +40,17 @@ pub fn painted(run: &str) {
     record::note(run);
     #[cfg(not(feature = "record"))]
     let _ = run;
+}
+
+/// A child for an element drawn clear until `group` is hovered, so that a look run leaves it out.
+pub(crate) fn clear_probe(group: SharedString) -> Option<gpui::AnyElement> {
+    #[cfg(feature = "record")]
+    return Some(probe::clear(group));
+    #[cfg(not(feature = "record"))]
+    {
+        let _ = group;
+        None
+    }
 }
 
 /// Records the value or placeholder `state`'s input paints, for the look compare. Goes after the
