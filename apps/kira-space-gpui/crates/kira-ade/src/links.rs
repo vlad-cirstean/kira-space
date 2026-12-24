@@ -30,8 +30,8 @@ use kira_ui::overlay::point_popover;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
-    AddLinkArgs, ArtifactFound, ArtifactGap, ArtifactsResult, DismissFoundLinkArgs, EditLinkArgs,
-    RemoveArtifactArgs, Task as TaskRecord, TaskArgs, TaskPatch, UpdateTaskArgs,
+    AddLinkArgs, Artifact, ArtifactFound, ArtifactGap, ArtifactsResult, DismissFoundLinkArgs,
+    EditLinkArgs, RemoveArtifactArgs, Task as TaskRecord, TaskArgs, TaskPatch, UpdateTaskArgs,
 };
 use kira_wire::bridge;
 
@@ -78,6 +78,15 @@ pub(crate) struct Links {
 }
 
 impl Links {
+    /// The stored links of `task_id`, while this strip reads them.
+    pub(crate) fn artifacts(&self, task_id: &str, cx: &App) -> Vec<Artifact> {
+        self.query
+            .as_ref()
+            .filter(|_| self.task == task_id)
+            .and_then(|q| q.0.state(cx).data)
+            .map_or_else(Vec::new, |d| d.artifacts.clone())
+    }
+
     fn items(&self) -> impl Iterator<Item = &LinkItem> {
         self.sections
             .iter()
@@ -754,7 +763,7 @@ impl PlanView {
                     } else {
                         mark(
                             "ade-links-related",
-                            block.border_color(gpui::transparent_black()).children(rows),
+                            block.border_color(colours::BG_CHROME.hsla()).children(rows),
                         )
                         .into_any_element()
                     })

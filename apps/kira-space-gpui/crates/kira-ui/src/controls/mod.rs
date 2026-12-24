@@ -2,6 +2,7 @@
 
 mod badge;
 mod button;
+mod clamped;
 mod kbd;
 mod press;
 mod save_error;
@@ -15,6 +16,7 @@ pub use badge::{
     path_chip, value_chip,
 };
 pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
+pub use clamped::{Clamped, clamped};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
 pub use save_error::{SaveError, save_error};

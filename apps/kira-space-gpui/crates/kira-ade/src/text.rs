@@ -10,9 +10,13 @@ use kira_i18n::messages::catalog::{ALL, common, space};
 
 /// The message a state's `label_key` names.
 pub(crate) fn keyed(key: &str, cx: &App) -> String {
+    keyed_with(key, &[], cx)
+}
+
+pub(crate) fn keyed_with(key: &str, args: &[(&str, Arg)], cx: &App) -> String {
     ALL.iter()
         .find(|m| m.key() == key)
-        .map_or_else(|| key.to_string(), |m| t(cx, *m, &[]))
+        .map_or_else(|| key.to_string(), |m| t(cx, *m, args))
 }
 
 pub(crate) fn month_name(month: u32, cx: &App) -> String {

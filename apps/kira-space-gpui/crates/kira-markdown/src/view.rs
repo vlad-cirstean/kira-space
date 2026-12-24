@@ -46,6 +46,7 @@ pub struct Markdown {
     description: SharedString,
     flavour: Flavour,
     fit: Fit,
+    flush: bool,
     /// `None` until the first `set_text`.
     text: Option<SharedString>,
     blocks: Vec<Shown>,
@@ -69,12 +70,20 @@ impl Markdown {
             description: description.into(),
             flavour,
             fit,
+            flush: false,
             text: None,
             blocks: Vec::new(),
             scroll: ScrollHandle::new(),
             waiting: 0,
             ready: Vec::new(),
         }
+    }
+
+    /// Drops the padding around the document, for one that sits in a box of its own.
+    #[must_use]
+    pub fn flush(mut self) -> Self {
+        self.flush = true;
+        self
     }
 
     pub fn scroll(&self) -> &ScrollHandle {
@@ -234,7 +243,7 @@ impl Render for Markdown {
             .flex_col()
             .w_full()
             .gap(px(lengths::S_4))
-            .p(px(lengths::S_4))
+            .when(!self.flush, |el| el.p(px(lengths::S_4)))
             .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())
             .track_scroll(&self.scroll)

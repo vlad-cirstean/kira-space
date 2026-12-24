@@ -1,5 +1,7 @@
 //! The task panel beside the Plan and Later pages: the selected task's header and Main tab.
 
+use std::collections::HashMap;
+
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
@@ -15,7 +17,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
-use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -23,6 +25,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
+use crate::activity::Activity;
 use crate::forward::Forward;
 use crate::links::Links;
 use crate::plan::PlanView;
@@ -34,35 +37,54 @@ const MIN_PAGE: f32 = 360.;
 /// The list's width while none is stored.
 const LIST_DEFAULT: f32 = 400.;
 
-/// A field over one stored text of a task, written as `patch` of it.
-#[expect(clippy::too_many_arguments, reason = "one field's whole setup")]
-fn field_of(
+/// One stored text of a task, written as `patch` of it.
+struct StoredText<'a> {
     testid: &'static str,
     label: String,
-    value: &str,
+    value: &'a str,
     task_id: String,
     patch: fn(String) -> TaskPatch,
     allow_empty: bool,
-    window: &mut Window,
-    cx: &mut Context<PlanView>,
-) -> Entity<InlineEdit> {
-    cx.new(|cx| {
-        InlineEdit::new(
+}
+
+impl StoredText<'_> {
+    fn field(self, window: &mut Window, cx: &mut Context<PlanView>) -> Entity<InlineEdit> {
+        let Self {
             testid,
             label,
             value,
-            move |text, _, cx| update(task_id.clone(), patch(text.to_string()), cx),
-            |_, _| {},
-            window,
-            cx,
-        )
-        .once(false)
-        .allow_empty(allow_empty)
-    })
+            task_id,
+            patch,
+            allow_empty,
+        } = self;
+        cx.new(|cx| {
+            InlineEdit::new(
+                testid,
+                label,
+                value,
+                move |text, _, cx| update(task_id.clone(), patch(text.to_string()), cx),
+                |_, _| {},
+                window,
+                cx,
+            )
+            .once(false)
+            .allow_empty(allow_empty)
+        })
+    }
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum PanelTab {
+    #[default]
+    Main,
+    Activity,
 }
 
 #[derive(Default)]
 pub(crate) struct Panel {
+    /// The tab each task was left on.
+    tabs: HashMap<String, PanelTab>,
+    pub(crate) activity: Activity,
     /// The title and waiting fields, with the task they were built for.
     title: Option<(String, Entity<InlineEdit>)>,
     waiting: Option<Entity<InlineEdit>>,
@@ -112,35 +134,33 @@ impl PlanView {
             .is_none_or(|(id, _)| *id != task_id)
         {
             let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-            let title = field_of(
-                "ade-panel-title",
+            let title = StoredText {
+                testid: "ade-panel-title",
                 label,
-                &task.title,
-                task_id.clone(),
-                |value| TaskPatch {
+                value: &task.title,
+                task_id: task_id.clone(),
+                patch: |value| TaskPatch {
                     title: Some(value),
                     ..TaskPatch::default()
                 },
                 // A task without a Jira key needs its title.
-                task.jira.is_some(),
-                window,
-                cx,
-            );
+                allow_empty: task.jira.is_some(),
+            }
+            .field(window, cx);
             self.panel.title = Some((task_id.clone(), title));
             let label = t(cx, space::ADE_WAITING_ON_LABEL, &[]);
-            self.panel.waiting = Some(field_of(
-                "ade-waiting-on-input",
+            let waiting = StoredText {
+                testid: "ade-waiting-on-input",
                 label,
-                &task.waiting_on,
-                task_id.clone(),
-                |value| TaskPatch {
+                value: &task.waiting_on,
+                task_id: task_id.clone(),
+                patch: |value| TaskPatch {
                     waiting_on: Some(value),
                     ..TaskPatch::default()
                 },
-                true,
-                window,
-                cx,
-            ));
+                allow_empty: true,
+            };
+            self.panel.waiting = Some(waiting.field(window, cx));
             self.panel.estimating.reset();
             self.panel.estimate = Some(edit::estimating(
                 EstSlot::Panel,
@@ -166,6 +186,10 @@ impl PlanView {
             estimate.follow(&task.est, span, window, cx);
         }
         self.ensure_links(&task, window, cx);
+        if self.panel_tab(&task.id) == PanelTab::Activity {
+            self.keep_activity_scroll(&task.id);
+            self.ensure_activity(&task.id, window, cx);
+        }
         self.ensure_forward(&task.id, cx);
     }
 
@@ -208,6 +232,37 @@ impl PlanView {
         )
     }
 
+    fn panel_tab(&self, task_id: &str) -> PanelTab {
+        self.panel.tabs.get(task_id).copied().unwrap_or_default()
+    }
+
+    fn tab_row(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let task_id = card.task_id.clone();
+        let selected = match self.panel_tab(&task_id) {
+            PanelTab::Main => "main",
+            PanelTab::Activity => "activity",
+        };
+        let specs = vec![
+            TabSpec::new("main", t(cx, common::MAIN_LABEL, &[])).testid("ade-panel-tab-main"),
+            TabSpec::new("activity", t(cx, common::ACTIVITY_LABEL, &[]))
+                .testid("ade-panel-tab-activity"),
+        ];
+        let view = cx.weak_entity();
+        let row = tabs("ade-panel-tabs", specs, selected).on_select(move |id, _, cx| {
+            let tab = if id == "activity" {
+                PanelTab::Activity
+            } else {
+                PanelTab::Main
+            };
+            view.update(cx, |this, cx| {
+                this.panel.tabs.insert(task_id.clone(), tab);
+                cx.notify();
+            })
+            .ok();
+        });
+        div().px_3().bg(card.hue.bands().0.hsla()).child(row)
+    }
+
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
         let selected = self.selected.as_deref()?;
         model.cards().find(|card| card.task_id == selected)
@@ -218,7 +273,7 @@ impl PlanView {
         &self,
         page: Div,
         model: Option<&PlanModel>,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let room = f32::from(window.viewport_size().width);
@@ -232,7 +287,7 @@ impl PlanView {
         let layout = self.layout.clone();
         let panes = vec![
             SplitPane::new(page.size_full().min_h_0()).min_size(MIN_PAGE),
-            SplitPane::new(self.panel_pane(model, cx))
+            SplitPane::new(self.panel_pane(model, window, cx))
                 .size(width.clamp(MIN_WIDTH, max))
                 .range(MIN_WIDTH, max)
                 .fixed()
@@ -253,6 +308,7 @@ impl PlanView {
     fn panel_pane(
         &self,
         model: Option<&PlanModel>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let card = model.and_then(|model| self.selected_card(model));
@@ -261,12 +317,17 @@ impl PlanView {
                 let task = self
                     .board(cx)
                     .and_then(|board| board.tasks.into_iter().find(|task| task.id == card.task_id));
+                let body = task.map(|task| match self.panel_tab(&task.id) {
+                    PanelTab::Main => self.main_tab(&task, cx).into_any_element(),
+                    PanelTab::Activity => self.activity_tab(&task.id, window, cx),
+                });
                 div()
                     .flex()
                     .flex_col()
                     .size_full()
                     .child(self.task_header(card, cx))
-                    .children(task.map(|task| self.main_tab(&task, cx)))
+                    .child(self.tab_row(card, cx))
+                    .children(body)
                     .into_any_element()
             }
             (Some(_), None) => mark(

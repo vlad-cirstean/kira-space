@@ -47,7 +47,7 @@ pub(super) fn archive(task_id: String, risk: &[BranchRisk]) -> Run {
 
 impl PlanView {
     /// `confirm` asks before a clean task goes; the turns that cleared the risk need no asking.
-    pub(super) fn request_archive(
+    pub(crate) fn request_archive(
         &mut self,
         task_id: String,
         title: String,

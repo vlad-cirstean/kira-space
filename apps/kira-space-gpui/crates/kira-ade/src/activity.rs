@@ -1,0 +1,1006 @@
+//! The panel's Activity tab: notes, handovers and task events, newest first.
+
+mod line;
+
+use std::collections::{HashMap, HashSet};
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, WeakEntity, Window, div, px,
+};
+use gpui_component::input::Enter;
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::clock::Clock;
+use kira_core::external;
+use kira_core::persisted::Persisted;
+use kira_core::text::t;
+use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_i18n::messages::catalog::common;
+use kira_i18n::{Translator, format};
+use kira_markdown::{Fit, Flavour, Markdown};
+use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, CardVariant, InlineKind, action_button, alert, badge,
+    card, clamped, inline_state,
+};
+use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::{colours, lengths};
+use kira_ui::{icon, mark, text};
+use kira_wire::adewire::{
+    AddNoteArgs, Handover, HandoversResult, TaskArgs, TaskTimeline, TimelineEvent,
+    UpdateHandoverArgs,
+};
+use kira_wire::bridge;
+
+use crate::plan::{PlanView, watched};
+use crate::text::{keyed, keyed_with};
+
+const TIMELINE_KEY: &str = "kira.ade.details.timeline";
+const SHOW_ALL_KEY: &str = "kira.ade.details.showAll";
+/// Six lines of body text.
+const CLAMP: f32 = 108.;
+const COMPOSER_HEIGHT: f32 = 96.;
+const TIME_WIDTH: f32 = 96.;
+
+struct Draft {
+    editor: Entity<Editor>,
+    preview: Option<Entity<Markdown>>,
+    _changes: Subscription,
+}
+
+struct Editing {
+    id: String,
+    draft: Draft,
+    /// The row's time when the edit began: the backend refuses a save over a newer row.
+    seen_at: i64,
+}
+
+#[derive(Default)]
+pub(crate) struct Activity {
+    task: String,
+    handovers: Option<(Query<HandoversResult>, Subscription)>,
+    timeline: Option<(Query<TaskTimeline>, Subscription)>,
+    /// Open composers, kept while the app runs.
+    composers: HashMap<String, Draft>,
+    adding: AsyncAction,
+    adding_task: String,
+    editing: Option<Editing>,
+    saving: AsyncAction,
+    bodies: HashMap<String, Entity<Markdown>>,
+    expanded: HashSet<String>,
+    scroll: HashMap<String, ScrollHandle>,
+}
+
+fn draft(label: String, value: &str, window: &mut Window, cx: &mut Context<PlanView>) -> Draft {
+    let options = EditorOptions {
+        language: EditorLanguage::Markdown,
+        label: label.into(),
+        soft_wrap: true,
+        ..EditorOptions::default()
+    };
+    let editor = Editor::new(options, value.to_string(), window, cx);
+    let changes = cx.subscribe(&editor, |_, _, event: &EditorEvent, cx| {
+        if matches!(event, EditorEvent::Changed) {
+            cx.notify();
+        }
+    });
+    editor.update(cx, |editor, cx| editor.focus(window, cx));
+    Draft {
+        editor,
+        preview: None,
+        _changes: changes,
+    }
+}
+
+/// The time a handover is listed at.
+fn at(h: &Handover) -> i64 {
+    if h.state == "draft" {
+        h.updated_at
+    } else {
+        h.created_at
+    }
+}
+
+fn author(h: &Handover) -> &'static str {
+    match h.source.as_str() {
+        "user" => "user",
+        "child" => "child",
+        "orchestrator" => "orchestrator",
+        "pass" => "pass",
+        _ => "agent",
+    }
+}
+
+fn author_face(author: &str, cx: &App) -> (&'static str, String) {
+    let (icon, key) = match author {
+        "user" => ("account", "common.picker.you.label"),
+        "child" => (
+            "type-hierarchy-sub",
+            "space.ade.orchestrator.chain.child.label",
+        ),
+        "orchestrator" => ("organization", "space.ade.orchestrator.badge.label"),
+        "pass" => ("run-all", "space.ade.orchestrator.chain.pass.label"),
+        _ => ("hubot", "common.origin.agent.label"),
+    };
+    (icon, keyed(key, cx))
+}
+
+fn step_label(name: &str, id: &str, cx: &App) -> String {
+    match name {
+        "" if id == "done" => t(cx, common::DONE_STATUS, &[]),
+        "" => id.to_string(),
+        name => name.to_string(),
+    }
+}
+
+fn titled(key: &str, name: &str, value: String, cx: &App) -> String {
+    keyed_with(key, &[(name, kira_i18n::Arg::Text(value))], cx)
+}
+
+/// A note is a note; a draft or handed row names the stages it spans.
+fn title(h: &Handover, cx: &App) -> String {
+    let child = || {
+        if h.from_task_title.is_empty() {
+            keyed("space.ade.board.newTask.label", cx)
+        } else {
+            h.from_task_title.clone()
+        }
+    };
+    match h.source.as_str() {
+        "child" => titled(
+            "space.ade.orchestrator.chain.child.title",
+            "title",
+            child(),
+            cx,
+        ),
+        "orchestrator" => {
+            let name = if h.from_task_title.is_empty() {
+                h.from_step_name.clone()
+            } else {
+                h.from_task_title.clone()
+            };
+            titled(
+                "space.ade.orchestrator.chain.brief.title",
+                "title",
+                name,
+                cx,
+            )
+        }
+        "pass" => keyed("space.ade.orchestrator.chain.pass.title", cx),
+        _ if h.state == "note" => keyed("space.ade.notes.entry.note.title", cx),
+        _ => {
+            let from = step_label(&h.from_step_name, &h.from_step_id, cx);
+            if h.state == "draft" {
+                titled("space.ade.handover.draftFrom.label", "from", from, cx)
+            } else {
+                let to = step_label(&h.to_step_name, &h.to_step_id, cx);
+                let args = [
+                    ("from", kira_i18n::Arg::Text(from)),
+                    ("to", kira_i18n::Arg::Text(to)),
+                ];
+                keyed_with("space.ade.handover.fromTo.label", &args, cx)
+            }
+        }
+    }
+}
+
+enum Entry {
+    Handover(Handover),
+    Event(Event),
+}
+
+struct Event {
+    key: String,
+    kind: String,
+    at: i64,
+    label: String,
+    url: String,
+    record: Option<Box<TimelineEvent>>,
+}
+
+impl Entry {
+    fn order(&self) -> (i64, u8, String) {
+        match self {
+            Self::Handover(h) => (at(h), 1, format!("handover:{}", h.id)),
+            Self::Event(e) => {
+                let rank = if e.kind == "created" { 5 } else { 4 };
+                (e.at, rank, e.key.clone())
+            }
+        }
+    }
+}
+
+/// Newest first; in one millisecond a handover, then events, task creation last.
+fn chain(mut entries: Vec<Entry>) -> Vec<Entry> {
+    entries.sort_by_cached_key(|e| {
+        let (at, rank, key) = e.order();
+        (std::cmp::Reverse(at), rank, key)
+    });
+    entries
+}
+
+fn relative(at_ms: i64, cx: &App) -> String {
+    let translator = Translator::new(Clock::locale(cx).clone());
+    format::relative(&translator, at_ms, Clock::now(cx).as_millisecond())
+}
+
+fn muted(label: impl Into<SharedString>) -> gpui::Div {
+    div()
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(label.into()))
+}
+
+fn reload_handovers(cx: &mut App) {
+    client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_HANDOVERS), cx);
+}
+
+impl PlanView {
+    /// Reads the task's chain and keeps the drawn bodies in step with it.
+    pub(crate) fn ensure_activity(
+        &mut self,
+        task_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.panel.activity.task != task_id {
+            let args = TaskArgs {
+                task_id: task_id.to_string(),
+            };
+            let handovers = watched!(bridge::ADE_TASK_SERVICE_HANDOVERS, &(args.clone(),), cx);
+            let timeline = watched!(bridge::ADE_TASK_SERVICE_TIMELINE, &(args,), cx);
+            let activity = &mut self.panel.activity;
+            activity.task = task_id.to_string();
+            activity.handovers = handovers;
+            activity.timeline = timeline;
+            activity.editing = None;
+            activity.saving.reset();
+            activity.bodies.clear();
+        }
+        for h in self.handovers(cx) {
+            let body = if author(&h) == "user" {
+                h.body.clone()
+            } else {
+                kira_markdown::hard_breaks(&h.body)
+            };
+            let view = self
+                .panel
+                .activity
+                .bodies
+                .entry(h.id.clone())
+                .or_insert_with(|| {
+                    let prefix = format!("ade-handover-body-{}", h.id);
+                    cx.new(|_| Markdown::new(prefix, "", Flavour::Reading, Fit::Content).flush())
+                })
+                .clone();
+            view.update(cx, |view, cx| view.set_text(body, window, cx));
+        }
+        let drafts = self.panel.activity.composers.get(task_id);
+        let editing = self.panel.activity.editing.as_ref().map(|e| &e.draft);
+        for draft in drafts.into_iter().chain(editing) {
+            if let Some(preview) = draft.preview.clone() {
+                let value = draft.editor.read(cx).text(cx);
+                preview.update(cx, |view, cx| view.set_text(value, window, cx));
+            }
+        }
+    }
+
+    fn handovers(&self, cx: &App) -> Vec<Handover> {
+        self.panel
+            .activity
+            .handovers
+            .as_ref()
+            .and_then(|q| q.0.state(cx).data)
+            .map_or_else(Vec::new, |d| d.handovers.clone())
+    }
+
+    fn task_events(&self, task_id: &str, cx: &Context<Self>) -> Vec<Entry> {
+        let mut out = Vec::new();
+        let mut push = |key: String, kind: &str, at, label, url: String, record| {
+            out.push(Entry::Event(Event {
+                key,
+                kind: kind.to_string(),
+                at,
+                label,
+                url,
+                record,
+            }));
+        };
+        let Some(board) = self.board(cx) else {
+            return out;
+        };
+        let Some(task) = board.tasks.iter().find(|t| t.id == task_id) else {
+            return out;
+        };
+        let created = keyed("space.ade.details.timeline.created.label", cx);
+        push(
+            "created".into(),
+            "created",
+            task.created_at,
+            created,
+            String::new(),
+            None,
+        );
+        if Persisted::read::<bool>(SHOW_ALL_KEY, cx).unwrap_or(false) {
+            for branch in board.branches.iter().filter(|b| b.task_id == task_id) {
+                let name = if branch.name.is_empty() {
+                    t(cx, common::FIELD_BRANCH_LABEL, &[])
+                } else {
+                    branch.name.clone()
+                };
+                let label = titled("space.ade.details.timeline.branch.label", "name", name, cx);
+                let key = format!("branch:{}", branch.id);
+                push(key, "branch", branch.added_at, label, String::new(), None);
+            }
+        }
+        for a in self.panel.links.artifacts(task_id, cx) {
+            if a.id.is_empty() {
+                continue;
+            }
+            let shown = [&a.title, &a.r#ref, &a.url]
+                .into_iter()
+                .find(|s| !s.is_empty())
+                .cloned()
+                .unwrap_or_default();
+            let label = titled(
+                "space.ade.details.timeline.artifact.label",
+                "title",
+                shown,
+                cx,
+            );
+            let key = format!("artifact:{}", a.id);
+            push(key, "artifact", a.created_at, label, a.url.clone(), None);
+        }
+        let records = self
+            .panel
+            .activity
+            .timeline
+            .as_ref()
+            .and_then(|q| q.0.state(cx).data);
+        for r in records.iter().flat_map(|d| &d.events) {
+            let key = format!("record:{}", r.id);
+            let label = line::event(r, cx);
+            push(
+                key,
+                &r.kind,
+                r.at,
+                label,
+                String::new(),
+                Some(Box::new(r.clone())),
+            );
+        }
+        out
+    }
+
+    pub(crate) fn activity_tab(
+        &self,
+        task_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let shows_timeline = Persisted::read::<bool>(TIMELINE_KEY, cx).unwrap_or(false);
+        let mut entries: Vec<Entry> = self
+            .handovers(cx)
+            .into_iter()
+            .map(Entry::Handover)
+            .collect();
+        let has_chain = !entries.is_empty();
+        if shows_timeline {
+            entries.extend(self.task_events(task_id, cx));
+        }
+        let composing = self.panel.activity.composers.contains_key(task_id);
+        let heading = self.chain_heading(task_id, shows_timeline, composing, window, cx);
+        let mut body = div().flex().flex_col().gap_1().child(heading);
+        if composing {
+            body = body.children(self.composer(task_id, cx));
+        }
+        if !has_chain && !composing {
+            let id = task_id.to_string();
+            let view = cx.weak_entity();
+            let add = action_button("ade-note-add-empty")
+                .icon("add")
+                .label(keyed("space.ade.notes.add.label", cx))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+                .on_press(move |window, cx| compose(&view, id.clone(), window, cx));
+            let empty = inline_state(InlineKind::Empty)
+                .child(text(keyed("space.ade.notes.empty.body", cx)))
+                .child(add);
+            body = body.child(mark("ade-notes-empty", empty));
+        }
+        for entry in chain(entries) {
+            body = body.child(match entry {
+                Entry::Handover(h) => self.handover_entry(&h, cx),
+                Entry::Event(e) => self.event_entry(&e, cx),
+            });
+        }
+        let scroll = self
+            .panel
+            .activity
+            .scroll
+            .get(task_id)
+            .cloned()
+            .unwrap_or_default();
+        mark(
+            "ade-activity-tab",
+            div()
+                .id(SharedString::from(format!("ade-activity-{task_id}")))
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .track_scroll(&scroll)
+                .px_3()
+                .py_2()
+                .child(mark("ade-task-chain", body)),
+        )
+        .scroll(&scroll)
+        .into_any_element()
+    }
+
+    /// The scroll each task's Activity tab keeps.
+    pub(crate) fn keep_activity_scroll(&mut self, task_id: &str) {
+        self.panel
+            .activity
+            .scroll
+            .entry(task_id.to_string())
+            .or_default();
+    }
+
+    fn chain_heading(
+        &self,
+        task_id: &str,
+        shows_timeline: bool,
+        composing: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let mut toggle = |testid: &'static str,
+                          key: &'static str,
+                          glyph: &'static str,
+                          label: String,
+                          pressed: bool,
+                          cx: &mut Context<Self>| {
+            let view = cx.weak_entity();
+            let spec = ToggleSpec {
+                testid: testid.into(),
+                label: label.into(),
+                glyph: Some(glyph.into()),
+                pressed,
+                variant: ToggleVariant::default(),
+                size: ToggleSize::Kira,
+                on_press: Some(std::rc::Rc::new(move |_: &mut Window, cx: &mut App| {
+                    if let Err(error) = Persisted::write(key, &!pressed, cx) {
+                        kira_core::log::error("persisted", "cannot store a toggle", Some(&error));
+                    }
+                    view.update(cx, |_, cx| cx.notify()).ok();
+                })),
+            };
+            toggle_button(spec, window, cx).into_any_element()
+        };
+        let label = t(cx, common::TIMELINE_LABEL, &[]);
+        let timeline = toggle(
+            "ade-details-timeline-toggle",
+            TIMELINE_KEY,
+            "history",
+            label,
+            shows_timeline,
+            cx,
+        );
+        let has_branches = self
+            .board(cx)
+            .is_some_and(|b| b.branches.iter().any(|branch| branch.task_id == task_id));
+        let show_all = (shows_timeline && has_branches).then(|| {
+            let pressed = Persisted::read::<bool>(SHOW_ALL_KEY, cx).unwrap_or(false);
+            let label = keyed("common.action.showAll.label", cx);
+            toggle(
+                "ade-details-showall-toggle",
+                SHOW_ALL_KEY,
+                "eye",
+                label,
+                pressed,
+                cx,
+            )
+        });
+        let add = (!composing).then(|| {
+            let id = task_id.to_string();
+            let view = cx.weak_entity();
+            let label = keyed("space.ade.notes.add.tooltip", cx);
+            action_button("ade-note-add")
+                .icon("add")
+                .name(label.clone())
+                .tooltip(kira_ui::overlay::tooltip_card(label))
+                .variant(ButtonVariant::Toolbar)
+                .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
+        });
+        div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .child(muted(keyed("space.ade.proof.chain.title", cx)).flex_1())
+            .child(timeline)
+            .children(show_all)
+            .children(add)
+    }
+
+    /// The editor, its preview and the two buttons of a note being written.
+    fn editor_box(
+        &self,
+        draft: &Draft,
+        testid: &'static str,
+        task_id: &str,
+        editing: bool,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let view = cx.weak_entity();
+        let id = task_id.to_string();
+        let enter_view = view.clone();
+        let enter_id = id.clone();
+        let input = div()
+            .h(px(COMPOSER_HEIGHT))
+            .capture_action(move |enter: &Enter, _, cx| {
+                if enter.secondary {
+                    cx.stop_propagation();
+                    submit(&enter_view, enter_id.clone(), editing, cx);
+                }
+            })
+            .child(draft.editor.clone());
+        let preview = draft
+            .preview
+            .clone()
+            .map(|preview| mark("ade-note-preview-body", div().child(preview)).into_any_element());
+        let shown = draft.preview.is_some();
+        let toggle = action_button(SharedString::from(format!("{testid}-preview")))
+            .label(keyed("common.tab.preview.label", cx))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .pressed(shown)
+            .on_press({
+                let (view, id) = (view.clone(), id.clone());
+                move |_, cx| {
+                    view.update(cx, |this, cx| this.toggle_preview(&id, editing, cx))
+                        .ok();
+                }
+            });
+        let mut out = vec![mark(testid, input).into_any_element()];
+        out.extend(preview);
+        out.push(div().flex().child(toggle).into_any_element());
+        out
+    }
+
+    fn toggle_preview(&mut self, task_id: &str, editing: bool, cx: &mut Context<Self>) {
+        let activity = &mut self.panel.activity;
+        let draft = if editing {
+            activity.editing.as_mut().map(|e| &mut e.draft)
+        } else {
+            activity.composers.get_mut(task_id)
+        };
+        if let Some(draft) = draft {
+            draft.preview = match draft.preview {
+                Some(_) => None,
+                None => Some(cx.new(|_| {
+                    Markdown::new("ade-note-preview", "", Flavour::Reading, Fit::Content)
+                })),
+            };
+            cx.notify();
+        }
+    }
+
+    fn composer(&self, task_id: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let draft = self.panel.activity.composers.get(task_id)?;
+        let mine = self.panel.activity.adding_task == task_id;
+        let pending = mine && self.panel.activity.adding.pending();
+        let empty = draft.editor.read(cx).text(cx).trim().is_empty();
+        let mut body = card(CardVariant::Inset);
+        for part in self.editor_box(draft, "ade-note-composer-text", task_id, false, cx) {
+            body = body.child(part);
+        }
+        if let Some(error) = self.panel.activity.adding.error().filter(|_| mine) {
+            body = body.child(mark(
+                "ade-note-error",
+                div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
+            ));
+        }
+        let view = cx.weak_entity();
+        let id = task_id.to_string();
+        let cancel = action_button("ade-note-cancel")
+            .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::Kira)
+            .on_press({
+                let (view, id) = (view.clone(), id.clone());
+                move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.panel.activity.composers.remove(&id);
+                        cx.notify();
+                    })
+                    .ok();
+                }
+            });
+        let save = action_button("ade-note-save")
+            .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+            .variant(ButtonVariant::DialogPrimary)
+            .size(ButtonSize::Kira)
+            .pending(pending)
+            .disabled(empty)
+            .on_press(move |_, cx| submit(&view, id.clone(), false, cx));
+        body = body.child(div().flex().justify_end().gap_2().child(cancel).child(save));
+        Some(mark("ade-note-composer", div().child(body)).into_any_element())
+    }
+
+    fn add_note(&mut self, task_id: String, cx: &mut Context<Self>) {
+        let Some(draft) = self.panel.activity.composers.get(&task_id) else {
+            return;
+        };
+        let body = draft.editor.read(cx).text(cx).to_string();
+        if body.trim().is_empty() {
+            return;
+        }
+        self.panel.activity.adding_task.clone_from(&task_id);
+        let args = AddNoteArgs {
+            task_id: task_id.clone(),
+            body,
+        };
+        self.panel.activity.adding.run(
+            cx,
+            |this: &mut Self| &mut this.panel.activity.adding,
+            |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_ADD_NOTE, (args,), cx);
+                async move { call.await }
+            },
+            move |_, this, cx| {
+                this.panel.activity.composers.remove(&task_id);
+                reload_handovers(cx);
+            },
+        );
+    }
+
+    fn save_note(&mut self, cx: &mut Context<Self>) {
+        let rows = self.handovers(cx);
+        let Some(editing) = &mut self.panel.activity.editing else {
+            return;
+        };
+        let Some(row) = rows.iter().find(|h| h.id == editing.id) else {
+            return;
+        };
+        let body = editing.draft.editor.read(cx).text(cx).to_string();
+        if body == row.body {
+            self.panel.activity.editing = None;
+            cx.notify();
+            return;
+        }
+        // A refusal reloaded the row; the next save overwrites it.
+        if self.panel.activity.saving.error().is_some() {
+            editing.seen_at = row.updated_at;
+        }
+        let args = UpdateHandoverArgs {
+            id: editing.id.clone(),
+            body,
+            updated_at: editing.seen_at,
+        };
+        self.panel.activity.saving.run(
+            cx,
+            |this: &mut Self| &mut this.panel.activity.saving,
+            |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_HANDOVER, (args,), cx);
+                cx.spawn(async move |_, cx| {
+                    let saved = call.await;
+                    cx.update(reload_handovers);
+                    saved
+                })
+            },
+            |(), this, _| this.panel.activity.editing = None,
+        );
+    }
+
+    fn handover_entry(&self, h: &Handover, cx: &mut Context<Self>) -> AnyElement {
+        let activity = &self.panel.activity;
+        let editing = activity.editing.as_ref().filter(|e| e.id == h.id);
+        let who = author(h);
+        let (glyph, who_label) = author_face(who, cx);
+        let chip = |id: &str, label: String| {
+            badge(SharedString::from(format!("ade-note-{id}-{}", h.id))).child(text(label))
+        };
+        let mut head = div().flex().items_center().flex_wrap().gap_2().child(mark(
+            "ade-note-author",
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .child(icon(glyph).size(12.))
+                .child(chip("author", who_label)),
+        ));
+        let name = title(h, cx);
+        head = if h.source == "child" && !h.from_task_id.is_empty() {
+            let child = h.from_task_id.clone();
+            let view = cx.weak_entity();
+            let link = action_button(SharedString::from(format!("ade-child-{}", h.id)))
+                .label(name)
+                .variant(ButtonVariant::Link)
+                .size(ButtonSize::Inline)
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.selected = Some(child.clone());
+                        cx.notify();
+                    })
+                    .ok();
+                });
+            head.child(mark("ade-handover-child-link", div().child(link)))
+        } else {
+            head.child(mark("ade-handover-title", div().child(text(name))))
+        };
+        if h.state == "note" && !(h.from_step_name.is_empty() && h.from_step_id.is_empty()) {
+            let stage = step_label(&h.from_step_name, &h.from_step_id, cx);
+            let label = titled("space.ade.notes.entry.during.label", "stage", stage, cx);
+            head = head.child(mark("ade-note-stage", muted(label)));
+        }
+        if h.source == "run" {
+            head = head.child(chip("run", keyed("common.action.run.label", cx)));
+        }
+        if h.state == "draft" {
+            head = head.child(chip("draft", t(cx, common::DRAFT_STATUS, &[])));
+            if h.finished {
+                let label = keyed("space.ade.handover.finished.status", cx);
+                head = head.child(chip("finished", label));
+            }
+        }
+        if h.edited && h.state != "note" {
+            head = head.child(chip("edited", keyed("common.state.edited.status", cx)));
+        }
+        head = head.child(div().flex_1()).child(muted(relative(at(h), cx)));
+        if editing.is_none() && !h.body.trim().is_empty() {
+            let label = keyed("space.ade.handover.copy.tooltip", cx);
+            let body = h.body.clone();
+            let copy = action_button(SharedString::from(format!("ade-handover-copy-{}", h.id)))
+                .icon("copy")
+                .name(label.clone())
+                .tooltip(kira_ui::overlay::tooltip_card(label))
+                .variant(ButtonVariant::Toolbar)
+                .on_press(move |_, cx| {
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(body.clone()));
+                });
+            head = head.child(mark("ade-handover-copy", div().child(copy)));
+        }
+        if editing.is_none() && h.source == "user" {
+            let label = keyed("space.ade.handover.edit.tooltip", cx);
+            let id = h.id.clone();
+            let view = cx.weak_entity();
+            let edit = action_button(SharedString::from(format!("ade-handover-edit-{}", h.id)))
+                .icon("edit")
+                .name(label.clone())
+                .tooltip(kira_ui::overlay::tooltip_card(label))
+                .variant(ButtonVariant::Toolbar)
+                .on_press(move |window, cx| edit_note(&view, &id, window, cx));
+            head = head.child(mark("ade-handover-edit", div().child(edit)));
+        }
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .min_w_0()
+            .gap(px(lengths::S_3))
+            .px(px(10.))
+            .py(px(lengths::S_4))
+            .radius()
+            .bg(colours::BG_INPUT.hsla())
+            .child(head);
+        if let Some(editing) = editing {
+            for part in self.editor_box(&editing.draft, "ade-handover-text", &h.task_id, true, cx) {
+                body = body.child(part);
+            }
+            if let Some(error) = activity.saving.error() {
+                body = body.child(mark(
+                    "ade-handover-error",
+                    div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
+                ));
+            }
+            let view = cx.weak_entity();
+            let cancel = action_button("ade-handover-cancel")
+                .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::Kira)
+                .on_press({
+                    let view = view.clone();
+                    move |_, cx| {
+                        view.update(cx, |this, cx| {
+                            this.panel.activity.editing = None;
+                            cx.notify();
+                        })
+                        .ok();
+                    }
+                });
+            let id = h.task_id.clone();
+            let save = action_button("ade-handover-save")
+                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::Kira)
+                .pending(activity.saving.pending())
+                .on_press(move |_, cx| submit(&view, id.clone(), true, cx));
+            body = body.child(div().flex().justify_end().gap_2().child(cancel).child(save));
+        } else if h.source == "child" && h.body.trim().is_empty() {
+            let label = keyed("space.ade.notes.childFinishedEmpty.label", cx);
+            body = body.child(mark("ade-handover-child-empty", muted(label)));
+        } else if let Some(markdown) = activity.bodies.get(&h.id) {
+            let id = h.id.clone();
+            let expanded = activity.expanded.contains(&h.id);
+            let view = cx.weak_entity();
+            let labels = (
+                t(cx, common::ACTION_SHOW_MORE_LABEL, &[]).into(),
+                t(cx, common::ACTION_SHOW_LESS_LABEL, &[]).into(),
+            );
+            let shown = clamped(
+                "ade-handover-more",
+                SharedString::from(format!("ade-handover-clamp-{}", h.id)),
+                CLAMP,
+                expanded,
+                labels,
+                mark("ade-handover-body", div().child(markdown.clone())),
+                move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        let expanded = &mut this.panel.activity.expanded;
+                        if !expanded.remove(&id) {
+                            expanded.insert(id.clone());
+                        }
+                        cx.notify();
+                    })
+                    .ok();
+                },
+            );
+            body = body.child(mark("ade-handover-clamp", div().child(shown)));
+        }
+        let testid = match h.state.as_str() {
+            "draft" => "ade-handover-draft",
+            "note" => "ade-note-row",
+            _ => "ade-handover-row",
+        };
+        mark(testid, body)
+            .data("kind", "handover")
+            .data("author", who)
+            .data("source", h.source.clone())
+            .into_any_element()
+    }
+
+    fn event_entry(&self, e: &Event, cx: &mut Context<Self>) -> AnyElement {
+        let record = e.record.as_deref();
+        let line_text: SharedString = e.label.clone().into();
+        let mut content = div().flex().flex_1().min_w_0().items_center().gap_1p5();
+        content = if e.url.is_empty() {
+            content.child(div().truncate().child(text(line_text)))
+        } else {
+            let url = e.url.clone();
+            content.child(
+                action_button(SharedString::from(format!("ade-timeline-link-{}", e.key)))
+                    .label(line_text)
+                    .variant(ButtonVariant::Link)
+                    .size(ButtonSize::Inline)
+                    .on_press(move |_, cx| {
+                        external::open_url(&url, cx);
+                    }),
+            )
+        };
+        if let Some(r) = record {
+            content = content.child(muted(line::actor(&r.actor, cx)));
+            if !r.reason.is_empty() || r.off_route {
+                let reason = if r.reason.is_empty() {
+                    keyed("space.ade.timeline.noReason.label", cx)
+                } else {
+                    r.reason.clone()
+                };
+                content = content.child(muted(reason).truncate());
+            }
+            if r.off_route {
+                let label = keyed("space.ade.timeline.offRoute.label", cx);
+                let chip = badge(SharedString::from(format!("ade-off-route-{}", r.id)))
+                    .variant(kira_ui::controls::BadgeVariant::Warn)
+                    .child(text(label));
+                content = content.child(mark("ade-timeline-off-route", div().child(chip)));
+            }
+            if r.kind == "message" {
+                let key = if r.delivered_at > 0 {
+                    "space.ade.timeline.delivered.label"
+                } else {
+                    "space.ade.timeline.queued.label"
+                };
+                let chip = badge(SharedString::from(format!("ade-delivery-{}", r.id)))
+                    .child(text(keyed(key, cx)));
+                content = content.child(mark("ade-timeline-delivery", div().child(chip)));
+            }
+        }
+        let row = div()
+            .flex()
+            .min_w_0()
+            .items_center()
+            .gap_1()
+            .child(
+                div()
+                    .w_5()
+                    .child(icon(line::icon(&e.kind, record)).size(13.)),
+            )
+            .child(
+                div()
+                    .w(px(TIME_WIDTH))
+                    .child(muted(relative(e.at, cx)).truncate()),
+            )
+            .child(content)
+            .children(record.and_then(|r| self.undo_child(r, cx)));
+        let mut entry = mark("ade-details-timeline-entry", row)
+            .data("kind", "event")
+            .data("event", e.kind.clone());
+        if let Some(r) = record {
+            if r.off_route {
+                entry = entry.data("off-route", "true");
+            }
+            let status = if r.status.is_empty() {
+                &r.ended
+            } else {
+                &r.status
+            };
+            if !status.is_empty() {
+                entry = entry.data("status", status.clone());
+            }
+        }
+        entry.into_any_element()
+    }
+
+    /// Undo of a sub-task made without approval archives it, while it is still on the board.
+    fn undo_child(&self, r: &TimelineEvent, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if r.kind != "auto.accept" || r.child_id.is_empty() {
+            return None;
+        }
+        let board = self.board(cx)?;
+        let child = board.tasks.iter().find(|t| t.id == r.child_id)?;
+        let (id, name) = (child.id.clone(), child.title.clone());
+        let view = cx.weak_entity();
+        let undo = action_button(SharedString::from(format!("ade-timeline-undo-{}", r.id)))
+            .icon("discard")
+            .label(keyed("space.ade.timeline.undo.label", cx))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| {
+                    this.request_archive(id.clone(), name.clone(), true, window, cx);
+                })
+                .ok();
+            });
+        Some(mark("ade-timeline-undo", div().child(undo)).into_any_element())
+    }
+}
+
+fn compose(view: &WeakEntity<PlanView>, task_id: String, window: &mut Window, cx: &mut App) {
+    view.update(cx, |this, cx| {
+        let label = keyed("space.ade.notes.add.label", cx);
+        let new = draft(label, "", window, cx);
+        this.panel.activity.adding.reset();
+        this.panel.activity.composers.insert(task_id, new);
+        cx.notify();
+    })
+    .ok();
+}
+
+fn edit_note(view: &WeakEntity<PlanView>, id: &str, window: &mut Window, cx: &mut App) {
+    view.update(cx, |this, cx| {
+        let Some(row) = this.handovers(cx).into_iter().find(|h| h.id == id) else {
+            return;
+        };
+        let label = keyed("space.ade.handover.edit.tooltip", cx);
+        this.panel.activity.saving.reset();
+        this.panel.activity.editing = Some(Editing {
+            id: row.id.clone(),
+            draft: draft(label, &row.body, window, cx),
+            seen_at: row.updated_at,
+        });
+        cx.notify();
+    })
+    .ok();
+}
+
+fn submit(view: &WeakEntity<PlanView>, task_id: String, editing: bool, cx: &mut App) {
+    view.update(cx, |this, cx| {
+        if editing {
+            this.save_note(cx);
+        } else {
+            this.add_note(task_id, cx);
+        }
+    })
+    .ok();
+}
