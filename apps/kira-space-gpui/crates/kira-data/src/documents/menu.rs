@@ -1,23 +1,14 @@
 //! The right-click menu of a document.
 
-use gpui::{App, ClipboardItem, Context, Pixels, Point, SharedString, Window};
+use gpui::{ClipboardItem, Context, Pixels, Point, SharedString, Window};
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::{beautify, document};
 
 use crate::documents::DocumentView;
-use crate::view::{on_view, say};
-
-fn item(id: &'static str, label: SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
-    let entry = Entry {
-        id: id.into(),
-        label,
-        ..Entry::default()
-    };
-    MenuItem::item(entry, run)
-}
+use crate::view::{menu_item, on_view, say};
 
 impl DocumentView {
     /// A copy changes nothing on screen, so it is announced.
@@ -28,7 +19,7 @@ impl DocumentView {
         said: SharedString,
         text: impl Fn() -> String + 'static,
     ) -> MenuItem {
-        item(id, label, move |cx| {
+        menu_item(id, label, move |cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(text()));
             announce(said.clone(), cx);
         })
@@ -42,7 +33,7 @@ impl DocumentView {
         run: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> MenuItem {
         let view = cx.entity().downgrade();
-        item(id, label, move |cx| {
+        menu_item(id, label, move |cx| {
             view.update(cx, |view, cx| run(view, cx)).ok();
         })
     }
@@ -60,7 +51,7 @@ impl DocumentView {
         let handle = self.window;
         let disabled = off.is_some();
         let run = std::rc::Rc::new(run);
-        let mut entry = item(id, off.unwrap_or(label), move |cx| {
+        let mut entry = menu_item(id, off.unwrap_or(label), move |cx| {
             let run = run.clone();
             on_view(view.clone(), handle, cx, move |view, window, cx| {
                 run(view, window, cx);
@@ -169,7 +160,7 @@ impl DocumentView {
         ]
     }
 
-    pub(super) fn open_menu(
+    pub(super) fn open_row_menu(
         &mut self,
         row: usize,
         at: Point<Pixels>,
@@ -178,11 +169,7 @@ impl DocumentView {
     ) {
         self.selected = Some(row);
         let items = self.row_menu(row, cx);
-        if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
-            overlays
-                .menu
-                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
-        }
+        open_menu(window, at, items, cx);
         cx.notify();
     }
 }

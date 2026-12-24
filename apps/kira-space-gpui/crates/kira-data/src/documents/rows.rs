@@ -161,7 +161,7 @@ impl DocumentView {
         if key == "menu" || (key == "f10" && event.keystroke.modifiers.shift) {
             if let Some(row) = self.selected {
                 let at = window.mouse_position();
-                self.open_menu(row, at, window, cx);
+                self.open_row_menu(row, at, window, cx);
             }
             return;
         }
@@ -229,7 +229,7 @@ impl DocumentView {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |view, event: &MouseDownEvent, window, cx| {
-                    view.open_menu(row, event.position, window, cx);
+                    view.open_row_menu(row, event.position, window, cx);
                 }),
             )
             .child(twisty(

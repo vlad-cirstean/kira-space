@@ -4,8 +4,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, relative,
+    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div,
+    relative,
 };
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -24,16 +24,8 @@ use kira_ui::{icon, mark, text};
 use super::ConsoleView;
 use crate::console::run::{Body, ResultSet, Results};
 use crate::find;
+use crate::view::menu_item;
 use crate::view::{self, say, say_with};
-
-fn item(id: &'static str, label: SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
-    let entry = Entry {
-        id: id.into(),
-        label,
-        ..Entry::default()
-    };
-    MenuItem::item(entry, run)
-}
 
 /// A menu entry that puts `text` on the clipboard and says `said`.
 /// `value` is built on the click, not as the menu opens.
@@ -45,7 +37,7 @@ fn copy(
     cx: &App,
 ) -> MenuItem {
     let said = say(said, cx);
-    item(id, say(label, cx), move |cx| {
+    menu_item(id, say(label, cx), move |cx| {
         cx.write_to_clipboard(ClipboardItem::new_string(value()));
         announce(said.clone(), cx);
     })

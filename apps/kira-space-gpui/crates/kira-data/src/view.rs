@@ -5,6 +5,7 @@ use gpui::{
     SharedString, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
@@ -104,6 +105,20 @@ pub(crate) fn on_view<V: 'static>(
             })
             .ok();
     });
+}
+
+/// A plain menu entry.
+pub(crate) fn menu_item(
+    id: &'static str,
+    label: SharedString,
+    run: impl Fn(&mut App) + 'static,
+) -> MenuItem {
+    let entry = Entry {
+        id: id.into(),
+        label,
+        ..Entry::default()
+    };
+    MenuItem::item(entry, run)
 }
 
 /// Whether the server's error carries `flag` in its details.

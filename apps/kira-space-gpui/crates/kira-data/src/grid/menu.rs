@@ -16,6 +16,7 @@ use kira_studio::page::TypeClass;
 use super::DataView;
 use super::sql::qualified_name;
 use super::tools::sort_by;
+use crate::view::menu_item;
 use crate::view::on_view;
 use crate::view::{counted, say};
 
@@ -25,15 +26,6 @@ enum Format {
     Csv,
     Json,
     Insert,
-}
-
-fn item(id: &'static str, label: gpui::SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
-    let entry = Entry {
-        id: id.into(),
-        label,
-        ..Entry::default()
-    };
-    MenuItem::item(entry, run)
 }
 
 fn with(mut item: MenuItem, shortcut: ShortcutId) -> MenuItem {
@@ -98,7 +90,7 @@ impl DataView {
         let view = cx.entity().downgrade();
         let handle = window.window_handle();
         let run = Rc::new(run);
-        item(id, label, move |cx| {
+        menu_item(id, label, move |cx| {
             let run = run.clone();
             on_view(view.clone(), handle, cx, move |view, window, cx| {
                 run(view, window, cx);
@@ -235,17 +227,17 @@ impl DataView {
         let headed = format!("{name}\n{shown}");
         let mut items = vec![
             with(
-                item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
+                menu_item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
                     write_clipboard(copy.clone(), cell_said.clone(), cx);
                 }),
                 ShortcutId::GridCopy,
             ),
-            item(
+            menu_item(
                 "copy-with-header",
                 say(studio::COPY_WITH_HEADER_LABEL, cx),
                 move |cx| write_clipboard(headed.clone(), header_said.clone(), cx),
             ),
-            item(
+            menu_item(
                 "copy-as-json",
                 say(common::ACTION_COPY_AS_JSON_LABEL, cx),
                 move |cx| write_clipboard(json.clone(), json_said.clone(), cx),
@@ -488,7 +480,7 @@ impl DataView {
         items.push(MenuItem::Separator);
         let named = name.clone();
         let named_said = say(studio::COPY_COLUMN_NAME_ANNOUNCE, cx);
-        items.push(item(
+        items.push(menu_item(
             "copy-column-name",
             say(studio::COPY_COLUMN_NAME_LABEL, cx),
             move |cx| write_clipboard(named.clone(), named_said.clone(), cx),
