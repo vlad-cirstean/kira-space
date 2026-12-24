@@ -138,7 +138,6 @@ impl Frame {
     }
 }
 
-/// The request a save-as writes and who hears whether it did.
 /// The request a save-as stores.
 pub(crate) enum Draft {
     Http(Box<SavedRequest>),
