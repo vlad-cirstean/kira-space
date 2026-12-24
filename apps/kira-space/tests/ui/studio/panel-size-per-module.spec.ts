@@ -64,7 +64,7 @@ test('a pushed layout for one module does not move the active module', async ({ 
   await emitWailsEvent(page, IPC.layoutChanged, {
     ...defaultLayout,
     modes: {
-      studio: { project: { width: 420 }, operations: { height: 200 } },
+      studio: { project: { width: 420, widthUserSet: true }, operations: { height: 200 } },
     },
   });
   await expect.poll(() => panelWidth(page)).toBeCloseTo(apiWidth, -1);

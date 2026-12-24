@@ -37,7 +37,10 @@ test('a refused tab save keeps the strip and the next save retries', async ({ re
 
 test('a new terminal tab sends a v7 terminalId', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
-    control: [{ channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } }],
+    control: [
+      { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+    ],
   });
   await newTerminal(page);
   await expect

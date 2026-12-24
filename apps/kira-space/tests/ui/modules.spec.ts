@@ -48,7 +48,9 @@ test('clicking a mode tab schedules exactly one debounced windowsSetMode, never 
   relaunch,
 }) => {
   const MODE_WRITE_DEBOUNCE_MS = 150;
-  const { window: page, control } = await relaunch({ control: [] });
+  const { window: page, control } = await relaunch({
+    control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }],
+  });
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 10_000);
 

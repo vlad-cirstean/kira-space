@@ -64,6 +64,7 @@ async function printLine(page: UiPage, line: string): Promise<string> {
   await emitWailsEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from(`${line}\r\n`).toString('base64'),
+    end: Buffer.byteLength(`${line}\r\n`),
     exited: false,
   });
   return terminalId ?? '';

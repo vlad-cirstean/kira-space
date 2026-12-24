@@ -623,6 +623,7 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
   await emitWailsEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from('hello\r\n').toString('base64'),
+    end: 7,
     exited: false,
   });
   await expect(page.locator(part('terminal-rows'))).toContainText('hello');

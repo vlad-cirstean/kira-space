@@ -39,7 +39,7 @@ const targets = contract<Array<{ path: string; repoId: string }>>(
 const outside = targets.find((x) => x.repoId === '');
 if (!outside) throw new Error('contract has no outside-repo target');
 const FILE = outside.path;
-const CHANGED = { ...read, text: '{"k": 9}\n', stat: { hash: 'c'.repeat(64) } };
+const CHANGED = { ...read, text: '{"k": 9}\n', stat: { size: 9, hash: 'c'.repeat(64) } };
 
 const readSnap = (...responses: Found[]): ControlSnapshot[] =>
   responses.map((response) => ({
