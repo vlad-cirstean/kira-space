@@ -168,23 +168,7 @@ impl PackedStream {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn rows(from: u32, to: u32) -> PackedChunk {
-        let count = (to - from) as usize;
-        PackedChunk {
-            from,
-            to,
-            sha_width: 20,
-            shas: (from..to).flat_map(|n| [n as u8 + 1; 20]).collect(),
-            parent_offsets: vec![0; count + 1],
-            identity_ids: vec![0; count * 4],
-            times: vec![0; count * 2],
-            subject_offsets: vec![0; count + 1],
-            dictionary_base: u32::from(from > 0),
-            dictionary: if from == 0 { vec!["a".into()] } else { vec![] },
-            ..PackedChunk::default()
-        }
-    }
+    use crate::testing::page;
 
     fn walk(exhausted: bool) -> Walk {
         Walk {
@@ -196,16 +180,16 @@ mod tests {
     #[test]
     fn a_new_walk_is_swapped_in_once_it_covers_the_shown_rows() {
         let mut stream = PackedStream::default();
-        stream.apply(walk(false), Some(&rows(0, 2)));
-        stream.apply(walk(false), Some(&rows(2, 3)));
+        stream.apply(walk(false), Some(&page(0, 2)));
+        stream.apply(walk(false), Some(&page(2, 3)));
         assert_eq!(
-            stream.apply(walk(false), Some(&rows(0, 2))),
+            stream.apply(walk(false), Some(&page(0, 2))),
             Applied::Staged { ready: false }
         );
         assert_eq!(stream.store().len(), 3);
         assert!(!stream.commit_staged());
         assert_eq!(
-            stream.apply(walk(false), Some(&rows(2, 3))),
+            stream.apply(walk(false), Some(&page(2, 3))),
             Applied::Staged { ready: true }
         );
         let generation = stream.generation();
@@ -217,11 +201,11 @@ mod tests {
     fn a_second_bad_page_in_a_row_gives_up() {
         let mut stream = PackedStream::default();
         assert_eq!(
-            stream.apply(walk(false), Some(&rows(5, 6))),
+            stream.apply(walk(false), Some(&page(5, 6))),
             Applied::Corrupted
         );
         assert_eq!(
-            stream.apply(walk(false), Some(&rows(5, 6))),
+            stream.apply(walk(false), Some(&page(5, 6))),
             Applied::Unrecoverable
         );
     }

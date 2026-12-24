@@ -140,34 +140,16 @@ async fn a_bad_page_walks_again_once(cx: &mut TestAppContext) {
     );
 }
 
-/// Commit rows `from..to`, with no parents.
-fn page(from: u32, to: u32) -> PackedChunk {
-    let count = (to - from) as usize;
-    PackedChunk {
-        from,
-        to,
-        sha_width: 20,
-        shas: (from..to).flat_map(|n| [n as u8 + 1; 20]).collect(),
-        parent_offsets: vec![0; count + 1],
-        identity_ids: vec![0; count * 4],
-        times: vec![0; count * 2],
-        subject_offsets: vec![0; count + 1],
-        dictionary_base: u32::from(from > 0),
-        dictionary: if from == 0 { vec!["a".into()] } else { vec![] },
-        ..PackedChunk::default()
-    }
-}
-
 #[gpui::test]
 async fn a_large_store_shows_the_old_rows_until_its_plan_is_built(cx: &mut TestAppContext) {
     let Harness { view, .. } = start(cx);
     let seen = |v: &GraphView| (v.store().len(), v.order().plan().len());
     view.update(cx, |v, cx| {
         v.off_thread_rows = 4;
-        v.apply(Walk::default(), Some(&page(0, 3)), cx);
+        v.apply(Walk::default(), Some(&testing::page(0, 3)), cx);
         assert_eq!(seen(v), (3, 3), "a small store is laid out at once");
-        v.apply(Walk::default(), Some(&page(3, 6)), cx);
-        v.apply(Walk::default(), Some(&page(6, 8)), cx);
+        v.apply(Walk::default(), Some(&testing::page(3, 6)), cx);
+        v.apply(Walk::default(), Some(&testing::page(6, 8)), cx);
         v.set_idle(cx);
         assert_eq!(seen(v), (3, 3), "rows and plan stay a pair");
         assert!(v.idle_wanted);

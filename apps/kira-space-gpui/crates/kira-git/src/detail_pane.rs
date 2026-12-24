@@ -189,12 +189,17 @@ impl CommitPane {
         }
     }
 
+    /// The commit on show and the parent its files are listed against.
+    fn shown_commit(&self, cx: &App) -> Option<(String, i64)> {
+        let detail = self.session.read(cx).detail.read(cx);
+        Some((detail.sha()?.to_owned(), detail.parent()))
+    }
+
     fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
         let Some(path) = self.files.read(cx).file(file).map(|f| f.path.clone()) else {
             return;
         };
-        let detail = self.session.read(cx).detail.read(cx);
-        let (Some(sha), parent) = (detail.sha().map(str::to_owned), detail.parent()) else {
+        let Some((sha, parent)) = self.shown_commit(cx) else {
             return;
         };
         let Some(host) = self.host(cx) else { return };
@@ -239,8 +244,7 @@ impl CommitPane {
     }
 
     fn open_all(&mut self, cx: &mut Context<Self>) {
-        let detail = self.session.read(cx).detail.read(cx);
-        let (Some(sha), parent) = (detail.sha().map(str::to_owned), detail.parent()) else {
+        let Some((sha, parent)) = self.shown_commit(cx) else {
             return;
         };
         let Some(host) = self.host(cx) else { return };

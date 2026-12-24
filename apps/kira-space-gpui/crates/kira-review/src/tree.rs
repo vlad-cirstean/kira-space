@@ -5,15 +5,15 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
     prelude::FluentBuilder as _, px,
 };
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::{Colour, colours, lengths};
 
 /// The indent of one level.
 const INDENT: f32 = 12.0;
@@ -34,11 +34,11 @@ impl Tone {
         }
     }
 
-    pub fn colour(self) -> Hsla {
+    pub fn token(self) -> Colour {
         match self {
-            Self::Added => colours::OK.hsla(),
-            Self::Changed => colours::WARN.hsla(),
-            Self::Removed => colours::ERROR.hsla(),
+            Self::Added => colours::OK,
+            Self::Changed => colours::WARN,
+            Self::Removed => colours::ERROR,
         }
     }
 }
@@ -253,7 +253,7 @@ fn row(testid: &SharedString, item: Item, tree: bool, selected: bool) -> AnyElem
                     let letter = div()
                         .id("status")
                         .flex_none()
-                        .text_color(status.tone.colour())
+                        .text_color(status.tone.token().hsla())
                         .tooltip(tooltip(status.tip.clone(), None))
                         .child(text(status.letter));
                     el.child(
