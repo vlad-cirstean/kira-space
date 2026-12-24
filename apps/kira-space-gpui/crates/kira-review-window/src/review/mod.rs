@@ -6,6 +6,7 @@ mod header;
 mod panes;
 mod removed;
 mod route;
+mod submit;
 mod sync;
 mod working;
 
@@ -27,6 +28,7 @@ use kira_core::view::tabs::TabStripView;
 use kira_core::work::review_pane::{FileOrigin, ReviewPane, ReviewPaneRef, ReviewPaneSlot};
 use kira_git_state::client::GitWindow;
 use kira_git_state::review_removed::{self, ReviewRemoved};
+use kira_git_state::review_request::{self, ReviewRequest};
 use kira_query::client;
 use kira_query::hub;
 use kira_query::key::Prefix;
@@ -44,8 +46,9 @@ struct Body {
     removed: Entity<removed::Removed>,
     sync: Entity<sync::SyncStrip>,
     actions: Entity<actions::Actions>,
+    requests: Entity<ReviewRequest>,
     _listed: Subscription,
-    _marked: [Subscription; 2],
+    _marked: [Subscription; 3],
 }
 
 pub(crate) struct ReviewWindow {
@@ -79,6 +82,7 @@ impl ReviewWindow {
                     sync::read_again(cx);
                     let removed = body.removed.read(cx).state();
                     removed.update(cx, |removed, cx| removed.reload(cx));
+                    body.requests.update(cx, |requests, cx| requests.reload(cx));
                 }
             }),
         ];
@@ -191,9 +195,21 @@ impl ReviewWindow {
                 cx,
             )
         });
+        let asked_root = root.clone();
         let removed = self.removed(&target, root, cx);
+        let requests = {
+            let window = GitWindow::of(&self.win.key, cx);
+            let asked = review_request::Target {
+                root: asked_root,
+                repo_id: target.git_repo_id.clone(),
+                branch: target.branch.clone(),
+                number: target.change_request,
+            };
+            cx.new(|cx| ReviewRequest::new(window, asked, cx))
+        };
         let marked = [
             cx.observe(&uncommitted, |_, _, cx| cx.notify()),
+            cx.observe(&requests, |_, _, cx| cx.notify()),
             // Uncommitted edits move reviewed lines too.
             cx.subscribe(&uncommitted, |this, _, _: &working::Moved, cx| {
                 let Some(body) = &this.body else {
@@ -204,7 +220,10 @@ impl ReviewWindow {
             }),
         ];
         let sync = cx.new(|cx| sync::SyncStrip::new(target.clone(), cx));
-        let actions = cx.new(|_| actions::Actions::new(target.branch_id.clone()));
+        let actions = {
+            let (branch, requests) = (target.branch_id.clone(), requests.clone());
+            cx.new(|cx| actions::Actions::new(branch, requests, window, cx))
+        };
         route::set(self.win.stores.tabs.entity_id(), &target, cx);
         self.tabs = TabViews::default();
         self.body = Some(Body {
@@ -215,6 +234,7 @@ impl ReviewWindow {
             removed,
             sync,
             actions,
+            requests,
             _listed: listed,
             _marked: marked,
         });
@@ -288,7 +308,20 @@ impl ReviewWindow {
         strip.update(cx, |strip, cx| strip.rail(hue, cx));
         let part = uncommitted.read(cx);
         let (refusal, dirty) = (part.refusal(cx), part.file_count());
-        let header = header::header(self, &target, face, dirty, sync, actions, cx);
+        let head = header::head_pill(body.requests.read(cx).state(), cx);
+        let dialog = actions.read(cx).dialog();
+        let header = header::header(
+            self,
+            &target,
+            face,
+            dirty,
+            header::Parts {
+                sync,
+                actions,
+                head,
+            },
+            cx,
+        );
         let centre = self.centre_view(window, cx);
         let left = panes::Left {
             files: pane.view(),
@@ -303,6 +336,7 @@ impl ReviewWindow {
                 .size_full()
                 .child(header)
                 .child(panes)
+                .child(dialog)
                 .into_any_element(),
         )
     }

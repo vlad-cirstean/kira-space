@@ -183,7 +183,15 @@ pub(super) fn handle(
             .h(px(HANDLE))
             .cursor_row_resize(),
     };
+    let viewport = window.viewport_size();
+    let (min, max) = match edge {
+        Edge::Right => (MIN_WIDTH, f32::from(viewport.width) * MAX_WIDTH_RATIO),
+        Edge::Bottom => (MIN_HEIGHT, f32::from(viewport.height) * MAX_HEIGHT_RATIO),
+    };
     mark(testid, el.rounded(px(lengths::S_1)).child(Empty))
+        .data("valuenow", current.round().to_string())
+        .data("valuemin", min.round().to_string())
+        .data("valuemax", max.round().to_string())
         .focus(&focus)
         .widget(Widget {
             role: Some(Role::Splitter),

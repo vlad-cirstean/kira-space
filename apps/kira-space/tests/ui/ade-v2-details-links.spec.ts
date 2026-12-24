@@ -16,7 +16,12 @@ interface ArtifactFx {
   kind: string;
   title: string;
   url: string;
+  ref: string;
+  status: string;
+  repo: string;
   source: string;
+  sessionId: string;
+  createdAt: number;
   category: string;
   face: { host: string; hostKind: string; primary: string; mono: boolean; secondary: string };
 }
@@ -37,7 +42,12 @@ const DETECTED: ArtifactFx = {
   kind: 'changeRequest',
   title: 'api!7',
   url: 'https://forge.test/acme/api/-/merge_requests/7',
+  ref: '',
+  status: '',
+  repo: '',
   source: 'git',
+  sessionId: '',
+  createdAt: 0,
   category: 'changeRequest',
   face: { host: 'forge.test', hostKind: 'web', primary: 'api!7', mono: true, secondary: '' },
 };
