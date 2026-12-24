@@ -282,9 +282,9 @@ impl ConsoleView {
                         let next = Some(!entry.pinned);
                         view.update_saved(entry, None, next, window, cx);
                     },
-                    rename: |view, entry, window, cx| {
+                    rename: Some(|view, entry, window, cx| {
                         view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
-                    },
+                    }),
                     delete: |view, entry, _, cx| {
                         let args = QueriesIdArgs { id: entry.id };
                         let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);

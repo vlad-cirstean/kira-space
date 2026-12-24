@@ -17,7 +17,8 @@ pub(crate) type Act<V> = fn(&mut V, SavedQuery, &mut Window, &mut Context<V>);
 pub(crate) struct Acts<V> {
     pub apply: Act<V>,
     pub pin: Act<V>,
-    pub rename: Act<V>,
+    /// `None`: entries have no name to change.
+    pub rename: Option<Act<V>>,
     pub delete: Act<V>,
 }
 
@@ -65,12 +66,10 @@ pub(crate) fn saved_row<V: 'static>(
             acts.pin,
         ))
         .child(label)
-        .child(tool(
-            "saved-entry-rename",
-            "edit",
-            say(common::ACTION_RENAME_LABEL, cx),
-            acts.rename,
-        ))
+        .children(acts.rename.map(|rename| {
+            let label = say(common::ACTION_RENAME_LABEL, cx);
+            tool("saved-entry-rename", "edit", label, rename)
+        }))
         .child(tool(
             "saved-entry-delete",
             "trash",

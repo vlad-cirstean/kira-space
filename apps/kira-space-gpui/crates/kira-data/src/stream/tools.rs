@@ -23,7 +23,7 @@ fn button(id: &'static str, icon: &'static str, label: SharedString) -> ActionBu
 }
 
 impl StreamView {
-    fn press(
+    pub(super) fn press(
         cx: &mut Context<Self>,
         run: fn(&mut Self, &mut Window, &mut Context<Self>),
     ) -> impl Fn(&mut Window, &mut App) + 'static {

@@ -279,9 +279,9 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
         let acts = Acts {
             apply: |view: &mut H, entry, window, cx| apply_saved(view, &entry, window, cx),
             pin: |_, entry, _, cx| pin(&entry, cx),
-            rename: |view, entry, window, cx| {
+            rename: Some(|view, entry, window, cx| {
                 name_prompt(view, Naming::Saved(entry.id), entry.name, window, cx);
-            },
+            }),
             delete: |_, entry, _, cx| delete_saved(entry.id, cx),
         };
         popover = popover.child(saved_row("saved-entry", index, entry, acts, cx));

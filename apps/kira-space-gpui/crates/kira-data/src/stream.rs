@@ -1,5 +1,6 @@
 //! A topic or queue: its messages a page at a time, a queue only when polled.
 
+mod filter;
 mod rows;
 mod tools;
 mod write;
@@ -131,6 +132,9 @@ pub(crate) struct StreamView {
     column: Option<usize>,
     list: ListHandle,
     action_error: Option<String>,
+    /// Only a Kafka topic draws it; a queue never sets one.
+    filter_row: filter::FilterRow,
+    kafka: bool,
     compose: Option<write::Compose>,
     /// A mutation is on its way.
     writing: bool,
@@ -185,6 +189,11 @@ impl StreamView {
             .filter_map(|(column, width)| Some((column.clone(), width.as_f64()? as f32)))
             .collect();
         let default = SettingsStore::get(cx).data.default_page_size;
+        let filter_row = filter::FilterRow::new(&tab.state, window, cx);
+        let kafka = Connections::shared(cx)
+            .read(cx)
+            .record(tab.connection_id.as_deref().unwrap_or_default())
+            .is_some_and(|r| r.kind == "kafka");
         let mut view = Self {
             tab_id: tab.id.clone(),
             connection_id: tab.connection_id.clone().unwrap_or_default(),
@@ -204,6 +213,8 @@ impl StreamView {
             column: None,
             list: ListHandle::new(),
             action_error: None,
+            filter_row,
+            kafka,
             compose: None,
             writing: false,
             find,
@@ -272,9 +283,12 @@ impl StreamView {
         cx.notify();
     }
 
-    fn filter(&self, cx: &mut App) -> Option<String> {
-        (self.batch() && self.read_only(cx))
-            .then(|| json!({ "visibilityTimeoutSeconds": self.visibility }).to_string())
+    /// A read-only queue poll carries its hide time; every other read the browse filter.
+    fn read_filter(&self, cx: &mut App) -> Option<String> {
+        if self.batch() && self.read_only(cx) {
+            return Some(json!({ "visibilityTimeoutSeconds": self.visibility }).to_string());
+        }
+        self.filter_row.applied.encode()
     }
 
     fn load(&mut self, to: Move, cx: &mut Context<Self>) {
@@ -288,7 +302,7 @@ impl StreamView {
             connection_id: self.connection_id.clone(),
             path: self.path.clone(),
             projection: None,
-            filter: self.filter(cx),
+            filter: self.read_filter(cx),
             sort: None,
             page_size: self.page_size,
             cursor: to.cursor,
@@ -333,11 +347,15 @@ impl StreamView {
     }
 
     fn save(&self, cx: &mut Context<Self>) {
-        let patch = json!({
+        let mut patch = self.filter_row.applied.state();
+        let rest = json!({
             "pageSize": self.page_size,
             "columnWidths": self.widths,
             "sqsVisibilityTimeoutSeconds": self.visibility,
         });
+        if let (Some(patch), Json::Object(rest)) = (patch.as_object_mut(), rest) {
+            patch.extend(rest);
+        }
         patch_tab(&self.tabs, &self.tab_id, KIND, &patch, cx);
     }
 
@@ -500,7 +518,7 @@ impl StreamView {
 
     fn count(&mut self, cx: &mut Context<Self>) {
         let (stamp, refresh) = self.state.begin_count();
-        let filter = self.filter(cx);
+        let filter = self.filter_row.applied.encode();
         let reply = data::count(
             &self.tab_id,
             &self.connection_id,
@@ -764,7 +782,8 @@ impl Render for StreamView {
             .flex_col()
             .size_full()
             .child(self.head(cx))
-            .child(self.toolbar(cx));
+            .child(self.toolbar(cx))
+            .children(self.kafka.then(|| self.filter_bar(cx)));
         let body = self.body(window, cx);
         let root = root.child(div().flex_1().min_h_0().flex().flex_col().child(body));
         mark("stream-view", root).data("path", self.path.clone())
