@@ -6,6 +6,7 @@ use gpui::{
     div, px,
 };
 use kira_core::clock::Clock;
+use kira_core::log::fire;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -66,7 +67,7 @@ impl RunView {
             },),
             cx,
         );
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+        fire(call, "automations", "cannot stop or cancel the run", cx);
     }
 
     /// Opens the schedule confirm of a waiting run.
@@ -76,7 +77,7 @@ impl RunView {
             window_key: self.win.key.clone(),
         };
         let call = client::call(b::PROMPTS_SERVICE_CLAIM, (args,), cx);
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+        fire(call, "automations", "cannot open the run review", cx);
     }
 
     fn header(&self, run: &Run, cx: &mut Context<Self>) -> AnyElement {

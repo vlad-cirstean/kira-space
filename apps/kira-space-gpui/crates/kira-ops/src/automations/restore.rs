@@ -28,7 +28,7 @@ use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreStat
 
 use super::dialogs::Dialogs;
 use super::flow::{self, TabKey, Win};
-use super::host::{Slot, close};
+use super::host::{Slot, close, lost};
 
 /// The grid a terminal starts at before any view has measured one.
 const COLS: i64 = 80;
@@ -312,9 +312,11 @@ impl RestoreDialog for RestoreSheet {
             (RestoreArgs { items: chosen },),
             cx,
         );
-        cx.spawn(async move |this, cx| {
+        // Held until the answer: closing the dialog must not leave runs without their terminals.
+        let held = cx.entity();
+        cx.spawn(async move |_, cx| {
             let answer = call.wait().await;
-            this.update(cx, |this, cx| {
+            held.update(cx, |this, cx| {
                 match answer {
                     Ok(result) => {
                         for outcome in result.items {
@@ -339,12 +341,14 @@ impl RestoreDialog for RestoreSheet {
                     Err(error) => {
                         this.pending = false;
                         this.call_error = error_text(&error);
+                        if !Dialogs::of(&this.win.key, cx).read(cx).restore {
+                            lost(this.call_error.clone(), cx);
+                        }
                         settle(cx);
                     }
                 }
                 cx.notify();
-            })
-            .ok();
+            });
         })
         .detach();
     }
@@ -358,9 +362,11 @@ impl RestoreDialog for RestoreSheet {
         self.call_error.clear();
         cx.notify();
         let call = client::call(b::SCRIPT_RUNS_SERVICE_RESTORE_DISMISS, [], cx);
-        cx.spawn(async move |this, cx| {
+        // Held until the answer: closing the dialog must not leave runs without their terminals.
+        let held = cx.entity();
+        cx.spawn(async move |_, cx| {
             let answer = call.wait().await;
-            this.update(cx, |this, cx| {
+            held.update(cx, |this, cx| {
                 this.dismissing = false;
                 settle(cx);
                 match answer {
@@ -368,8 +374,7 @@ impl RestoreDialog for RestoreSheet {
                     Err(error) => this.call_error = error_text(&error),
                 }
                 cx.notify();
-            })
-            .ok();
+            });
         })
         .detach();
     }

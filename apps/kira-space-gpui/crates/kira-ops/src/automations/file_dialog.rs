@@ -281,6 +281,7 @@ impl FileDialog {
         if values.is_empty() || id.is_empty() {
             return;
         }
+        let sent = values.clone();
         let args = SetSecretsArgs { id, values };
         let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_SET_SECRETS, (args,), cx);
         cx.spawn(async move |this, cx| {
@@ -288,7 +289,9 @@ impl FileDialog {
             this.update(cx, |this, cx| {
                 match result {
                     Ok(_) => {
-                        this.secrets.clear();
+                        // One typed while the call ran is still to be saved.
+                        this.secrets
+                            .retain(|name, value| sent.get(name) != Some(value));
                         this.error = None;
                     }
                     Err(error) => this.error = Some(error_text(&error)),

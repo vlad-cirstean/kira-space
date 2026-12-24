@@ -95,6 +95,15 @@ enum Draw {
     },
 }
 
+const ASK_AGAIN_MS: i64 = 60_000;
+
+struct NextFire {
+    /// Cron and zone.
+    key: (String, String),
+    at: Option<i64>,
+    asked: i64,
+}
+
 pub(crate) struct SidePanel {
     win: Win,
     store: Entity<Automations>,
@@ -110,8 +119,7 @@ pub(crate) struct SidePanel {
     selected: Option<String>,
     renaming: Option<(String, Entity<InlineEdit>)>,
     error: Option<String>,
-    /// The next fire of each schedule, by `cron` and zone.
-    next_fires: Vec<((String, String), Option<i64>)>,
+    next_fires: Vec<NextFire>,
     tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
@@ -739,13 +747,26 @@ impl SidePanel {
         items
     }
 
-    /// Asks the backend for each shown schedule's next fire, once per cron and zone.
+    /// Asks the backend for each shown schedule's next fire, by cron and zone: again once that
+    /// time passed, and after a while when the ask gave none.
     fn want_next_fire(&mut self, schedule: &Schedule, cx: &mut Context<Self>) -> Option<i64> {
         let key = (schedule.cron.clone(), schedule.timezone.clone());
-        if let Some((_, at)) = self.next_fires.iter().find(|(k, _)| *k == key) {
-            return *at;
+        let now = Clock::now(cx).as_millisecond();
+        if let Some(held) = self.next_fires.iter().find(|f| f.key == key) {
+            let stale = match held.at {
+                Some(at) => at <= now,
+                None => now - held.asked >= ASK_AGAIN_MS,
+            };
+            if !stale {
+                return held.at;
+            }
         }
-        self.next_fires.push((key.clone(), None));
+        self.next_fires.retain(|f| f.key != key);
+        self.next_fires.push(NextFire {
+            key: key.clone(),
+            at: None,
+            asked: now,
+        });
         let call = client::call(
             b::SCRIPT_RUNS_SERVICE_NEXT_FIRES,
             (NextFiresArgs {
@@ -758,8 +779,8 @@ impl SidePanel {
         cx.spawn(async move |this, cx| {
             let Ok(times) = call.wait().await else { return };
             this.update(cx, |this, cx| {
-                if let Some(slot) = this.next_fires.iter_mut().find(|(k, _)| *k == key) {
-                    slot.1 = times.first().copied();
+                if let Some(held) = this.next_fires.iter_mut().find(|f| f.key == key) {
+                    held.at = times.first().copied();
                     cx.notify();
                 }
             })
@@ -781,17 +802,7 @@ impl SidePanel {
         for schedule in &schedules {
             self.want_next_fire(schedule, cx);
         }
-        let live_tabs: Vec<String> = {
-            let ids: Vec<String> = store
-                .read(cx)
-                .scripts(cx)
-                .iter()
-                .map(|s| s.id.clone())
-                .collect();
-            ids.into_iter()
-                .filter(|id| flow::is_key_live(&self.win, &TabKey::script(id), cx))
-                .collect()
-        };
+        let live_tabs = flow::live_scripts(&self.win, cx);
         let scripts = Shared::<CustomScripts>::try_get(cx);
         let collections = scripts
             .as_ref()
@@ -830,8 +841,8 @@ impl SidePanel {
                         let at = self
                             .next_fires
                             .iter()
-                            .find(|((c, z), _)| *c == s.cron && *z == s.timezone)
-                            .and_then(|(_, at)| *at);
+                            .find(|f| f.key.0 == s.cron && f.key.1 == s.timezone)
+                            .and_then(|f| f.at);
                         schedule_text(s, at, cx)
                     });
                     (

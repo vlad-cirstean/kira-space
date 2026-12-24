@@ -102,9 +102,16 @@ pub trait FormFlow: Sized + 'static {
         parts.queue.sent();
         let sent = parts.model.clone();
         let text = parts.draft.draft().clone();
-        self.ask_form(text, edits, cx, move |this, result, cx| {
+        self.ask_form(text.clone(), edits, cx, move |this, result, cx| {
             let parts = this.parts();
             parts.queue.answered();
+            // Discarded or typed over meanwhile: the answer belongs to a text that is gone.
+            if *parts.draft.draft() != text {
+                parts.queue.take_again();
+                parts.queue.drop_save();
+                cx.notify();
+                return;
+            }
             match result {
                 Ok(result) => {
                     *parts.decoded = Some(result.text.clone());
