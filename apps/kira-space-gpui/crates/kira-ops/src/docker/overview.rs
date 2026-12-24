@@ -1,0 +1,750 @@
+//! The engine overview: counts, live usage, disk, the container table and the engine's facts.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, Window, div, px,
+};
+use kira_core::text::t;
+use kira_i18n::format::{bytes, display_value, percent};
+use kira_i18n::messages::catalog::{common, docker};
+use kira_ui::controls::{
+    BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, SpinnerIcon, action_button,
+    badge, empty_state, key_value_list, spinner, status_dot,
+};
+use kira_ui::icon;
+use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
+use kira_ui::mark::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
+
+use super::common::{
+    Measurement, RowCtl, RowFocus, action_label, endpoint_chip, icon_button, measured_section,
+    muted, row_body, row_height, section, sparkline, usage_bar,
+};
+use super::detail::scroller;
+use super::store::{Action, DetailTab, Docker, Section};
+use super::{disk_rows, disk_size_text, published_ports, state_tone, volume_sizes};
+
+/// Rows of the container table before it scrolls inside itself.
+const TABLE_ROWS: usize = 12;
+
+pub(super) struct OverviewView {
+    store: Entity<Docker>,
+    focus: RowFocus,
+    table: ListHandle,
+    bulk: Option<Action>,
+    _subscription: Subscription,
+}
+
+impl OverviewView {
+    pub(super) fn new(store: Entity<Docker>, cx: &mut Context<Self>) -> Self {
+        let subscription = cx.observe(&store, |_, _, cx| cx.notify());
+        Self {
+            store,
+            focus: RowFocus::default(),
+            table: ListHandle::new(),
+            bulk: None,
+            _subscription: subscription,
+        }
+    }
+
+    fn header(&self, engine: &EngineInfo, cx: &mut Context<Self>) -> AnyElement {
+        let docker_store = self.store.read(cx);
+        let containers = docker_store.containers(cx);
+        let running: Vec<String> = containers
+            .iter()
+            .filter(|c| c.state == "running")
+            .map(|c| c.id.clone())
+            .collect();
+        let stopped: Vec<String> = containers
+            .iter()
+            .filter(|c| c.state != "running" && c.state != "paused")
+            .map(|c| c.id.clone())
+            .collect();
+        let in_flight = running
+            .iter()
+            .chain(&stopped)
+            .any(|id| docker_store.busy.contains(id));
+        let bulk = self.bulk;
+        let run = |testid: &'static str,
+                   glyph: &'static str,
+                   tone: &'static str,
+                   label: String,
+                   action: Action,
+                   other: Action,
+                   ids: Vec<String>,
+                   cx: &mut Context<Self>| {
+            let weak = cx.weak_entity();
+            action_button(testid)
+                .icon(glyph)
+                .label(label)
+                .variant(ButtonVariant::Toolbar)
+                .data("tone", tone)
+                .disabled(ids.is_empty() || (in_flight && bulk == Some(other)))
+                .pending(in_flight && bulk == Some(action))
+                .on_press(move |_, cx| {
+                    weak.update(cx, |this, cx| {
+                        this.bulk = Some(action);
+                        this.store
+                            .update(cx, |s, cx| s.act(action, ids.clone(), cx));
+                    })
+                    .ok();
+                })
+        };
+        let start = run(
+            "docker-start-stopped",
+            "play",
+            "ok",
+            t(cx, docker::ENGINE_START_STOPPED_LABEL, &[]),
+            Action::Start,
+            Action::Stop,
+            stopped,
+            cx,
+        );
+        let stop = run(
+            "docker-stop-all",
+            "debug-stop",
+            "error",
+            t(cx, common::ACTION_STOP_ALL_LABEL, &[]),
+            Action::Stop,
+            Action::Start,
+            running,
+            cx,
+        );
+        let refresh = action_button("docker-overview-refresh")
+            .icon("refresh")
+            .label(t(cx, common::ACTION_REFRESH_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .on_press(|_, cx| Docker::reread(cx));
+        div()
+            .flex()
+            .flex_none()
+            .flex_wrap()
+            .items_center()
+            .gap(px(lengths::S_3))
+            .p(px(lengths::S_4))
+            .child(div().text_scale(TextSize::Lg).child(text(t(
+                cx,
+                docker::ENGINE_TITLE_TITLE,
+                &[],
+            ))))
+            .child(
+                badge("docker-engine-version")
+                    .variant(BadgeVariant::Info)
+                    .label(engine.version.clone()),
+            )
+            .child(endpoint_chip(&self.store, cx))
+            .child(div().flex_1())
+            .child(start)
+            .child(stop)
+            .child(refresh)
+            .into_any_element()
+    }
+
+    fn cards(&self, engine: &EngineInfo, cx: &mut Context<Self>) -> AnyElement {
+        let docker_store = self.store.read(cx);
+        let containers = docker_store.containers(cx);
+        let running: HashSet<&str> = containers
+            .iter()
+            .filter(|c| c.state == "running")
+            .map(|c| c.id.as_str())
+            .collect();
+        let (mut cpu, mut mem) = (0.0_f64, 0_u64);
+        for (id, sample) in &docker_store.stats {
+            if running.contains(id.as_str()) {
+                cpu += sample.cpu_percent;
+                mem += sample.mem_usage;
+            }
+        }
+        // Rings share one cadence, so aligning them on the newest sample sums them.
+        let series = |pick: fn(&StatsSample) -> f64| {
+            let rings: Vec<_> = docker_store
+                .history
+                .iter()
+                .filter(|(id, _)| running.contains(id.as_str()))
+                .map(|(_, ring)| ring)
+                .collect();
+            let length = rings.iter().map(|r| r.len()).max().unwrap_or(0);
+            let mut out = vec![0.0; length];
+            for ring in rings {
+                let offset = length - ring.len();
+                for (i, sample) in ring.iter().enumerate() {
+                    out[offset + i] += pick(sample);
+                }
+            }
+            out
+        };
+        let cpu_series = series(|s| s.cpu_percent);
+        let mem_series = series(|s| s.mem_usage as f64);
+        let counts = [
+            docker_store.images(cx).len(),
+            docker_store.volumes(cx).len(),
+            docker_store.networks(cx).len(),
+        ];
+        let cpus = engine.cpus.max(1) as f64;
+        let cpu_share = cpu / (cpus * 100.0) * 100.0;
+        let mem_share = if engine.mem_total > 0 {
+            mem as f64 / engine.mem_total as f64 * 100.0
+        } else {
+            0.0
+        };
+        let amount = |testid: &'static str, value: String, note: String| {
+            div()
+                .flex()
+                .items_baseline()
+                .gap(px(lengths::S_2))
+                .child(mark(
+                    testid,
+                    div().text_scale(TextSize::Lg).child(text(value)),
+                ))
+                .child(muted(note))
+        };
+        let of = |total: String| t(cx, docker::ENGINE_OF_LABEL, &[("total", total.into())]);
+
+        let total = (engine.running + engine.paused + engine.stopped).max(1) as f32;
+        let part = |count: i64, colour: kira_ui::tokens::Colour| {
+            div()
+                .h_full()
+                .w(gpui::relative(count as f32 / total))
+                .bg(colour.hsla())
+        };
+        let status = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .child(amount(
+                "docker-engine-count",
+                engine.running.to_string(),
+                t(cx, common::STATE_RUNNING_STATUS, &[]),
+            ))
+            .child(
+                div()
+                    .flex()
+                    .w_full()
+                    .h(px(6.0))
+                    .overflow_hidden()
+                    .rounded_full()
+                    .bg(colours::BG_INPUT.hsla())
+                    .child(part(engine.running, colours::OK))
+                    .child(part(engine.paused, colours::WARN))
+                    .child(part(engine.stopped, colours::FG_SUBTLE)),
+            )
+            .child(mark(
+                "docker-engine-counts",
+                muted(t(
+                    cx,
+                    docker::ENGINE_COUNTS_LABEL,
+                    &[
+                        ("stopped", engine.stopped.into()),
+                        ("paused", engine.paused.into()),
+                    ],
+                )),
+            ));
+        let usage = |testid, value, note, share, values, colour: kira_ui::tokens::Colour| {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_2))
+                .child(amount(testid, value, note))
+                .child(usage_bar(share))
+                .child(sparkline(values, colour.hsla(), px(32.0)))
+        };
+        let cpu_card = usage(
+            "docker-engine-cpu",
+            percent(cpu),
+            of(percent(cpus * 100.0)),
+            cpu_share,
+            cpu_series,
+            colours::ACCENT,
+        );
+        let mem_card = usage(
+            "docker-engine-mem",
+            bytes(mem as f64),
+            of(bytes(engine.mem_total as f64)),
+            mem_share,
+            mem_series,
+            colours::HUE_TEAL,
+        );
+        let links = [
+            (
+                Section::Images,
+                docker::SECTION_IMAGES_LABEL,
+                "package",
+                "docker-overview-link-images",
+            ),
+            (
+                Section::Volumes,
+                docker::SECTION_VOLUMES_LABEL,
+                "database",
+                "docker-overview-link-volumes",
+            ),
+            (
+                Section::Networks,
+                docker::FIELD_NETWORKS_LABEL,
+                "globe",
+                "docker-overview-link-networks",
+            ),
+        ];
+        let resources = div()
+            .flex()
+            .flex_col()
+            .children(links.into_iter().zip(counts).map(
+                |((target, label, glyph, testid), count)| {
+                    let store = self.store.clone();
+                    let label = t(cx, label, &[]);
+                    action_button(testid)
+                        .name(label.clone())
+                        .variant(ButtonVariant::Ghost)
+                        .content(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(lengths::S_3))
+                                .child(icon(glyph).size(13.0))
+                                .child(div().flex_1().child(text(label)))
+                                .child(muted(count.to_string()))
+                                .child(icon("chevron-right").size(12.0)),
+                        )
+                        .on_press(move |_, cx| {
+                            store.update(cx, |s, cx| s.set_section(target, cx));
+                        })
+                },
+            ));
+        let cell = |title: String, body: AnyElement| {
+            div().flex_1().min_w(px(220.0)).child(section(title, body))
+        };
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(px(lengths::S_4))
+            .child(cell(
+                t(cx, common::FIELD_STATUS_LABEL, &[]),
+                status.into_any_element(),
+            ))
+            .child(cell(
+                t(cx, common::METRIC_CPU_LABEL, &[]),
+                cpu_card.into_any_element(),
+            ))
+            .child(cell(
+                t(cx, common::METRIC_MEMORY_LABEL, &[]),
+                mem_card.into_any_element(),
+            ))
+            .child(cell(
+                t(cx, docker::ENGINE_RESOURCES_TITLE, &[]),
+                resources.into_any_element(),
+            ))
+            .into_any_element()
+    }
+
+    fn disk(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let docker_store = self.store.read(cx);
+        let usage = docker_store.disk.data.clone();
+        let measuring = docker_store.disk.measuring;
+        let error = docker_store.disk.error.clone();
+        let taken_at = usage.as_ref().map(|u| u.taken_at.clone());
+        let body = usage.map(|u| disk_table(&u, cx));
+        let store = self.store.clone();
+        measured_section(
+            Measurement {
+                testid: "docker-disk",
+                title: t(cx, docker::DISK_TITLE, &[]),
+                not_measured: t(cx, docker::DISK_NOT_MEASURED_BODY, &[]),
+                taken_at,
+                measuring,
+                error,
+                body,
+            },
+            Rc::new(move |_, cx: &mut App| store.update(cx, |s, cx| s.measure_disk(cx))),
+            t(cx, docker::DISK_MEASURE_TOOLTIP, &[]),
+            window,
+            cx,
+        )
+    }
+
+    fn containers(&self, cx: &mut Context<Self>) -> AnyElement {
+        let docker_store = self.store.read(cx);
+        let mut rows: Vec<Container> = docker_store.containers(cx).to_vec();
+        rows.sort_by(|a, b| {
+            (a.state != "running", &a.name, &a.id).cmp(&(b.state != "running", &b.name, &b.id))
+        });
+        if rows.is_empty() {
+            return mark(
+                "docker-list-empty",
+                div().child(
+                    empty_state(t(cx, docker::CONTAINER_NONE_EMPTY, &[]))
+                        .icon("server")
+                        .description(t(cx, docker::CONTAINER_NONE_EMPTY_HINT, &[])),
+                ),
+            )
+            .into_any_element();
+        }
+        let height = row_height(cx);
+        let visible = rows.len().min(TABLE_ROWS);
+        let list_rows: Vec<ListRow> = rows
+            .iter()
+            .map(|c| ListRow::new(c.id.clone(), "docker-table-row"))
+            .collect();
+        let rows = Rc::new(rows);
+        let stats = Rc::new(docker_store.stats.clone());
+        let busy = Rc::new(docker_store.busy.clone());
+        let (focus, handle, store) = (self.focus.clone(), self.table.clone(), self.store.clone());
+        let render = {
+            let (rows, focus, handle, store) =
+                (rows.clone(), focus.clone(), handle.clone(), store.clone());
+            move |at: RowCtx, window: &mut Window, cx: &mut App| {
+                let container = &rows[at.index];
+                let row_focus = focus.handle(&container.id, cx);
+                if row_focus.is_focused(window) && !at.active {
+                    handle.set_active(container.id.clone());
+                    window.on_next_frame(|window, _| window.refresh());
+                }
+                // The one row in the tab order: the active one, else the first.
+                let stop = at.active || (handle.active().is_none() && at.index == 0);
+                table_row(
+                    container,
+                    stats.get(&container.id),
+                    stop,
+                    RowCtl {
+                        busy: busy.contains(&container.id),
+                        focus: &row_focus,
+                        store: &store,
+                    },
+                    cx,
+                )
+            }
+        };
+        let open = {
+            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
+            move |index: usize, _: &mut Window, cx: &mut App| {
+                if let Some(container) = rows.get(index)
+                    && !focus.moved()
+                {
+                    store.update(cx, |s, cx| {
+                        s.open_container(&container.id, DetailTab::Overview, cx)
+                    });
+                }
+            }
+        };
+        let list = virtual_list("docker-table", list_rows, height, render)
+            .handle(&handle)
+            .on_active_change(focus.follow())
+            .on_select(open)
+            .into_any_element();
+        let list = focus.watch(list);
+        let head = |label: String, width: Option<f32>| {
+            let cell = muted(label);
+            match width {
+                Some(width) => cell.w(px(width)).flex_none(),
+                None => cell.flex_1().min_w_0(),
+            }
+        };
+        div()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .flex()
+                    .gap(px(lengths::S_4))
+                    .px(px(lengths::S_4))
+                    .child(div().w(px(8.0)).flex_none())
+                    .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
+                    .child(head(t(cx, docker::FIELD_IMAGE_LABEL, &[]), Some(IMAGE_W)))
+                    .child(head(t(cx, docker::FIELD_PORTS_LABEL, &[]), Some(PORTS_W)))
+                    .child(head(t(cx, common::METRIC_CPU_LABEL, &[]), Some(CPU_W)))
+                    .child(head(t(cx, common::METRIC_MEMORY_LABEL, &[]), Some(MEM_W)))
+                    .child(div().w(px(ACTIONS_W)).flex_none()),
+            )
+            .child(div().h(height * visible as f32).child(list))
+            .into_any_element()
+    }
+}
+
+// A name sizes to its text up to here: a shrinking one is measured at passing widths.
+const NAME_MAX_W: f32 = 260.0;
+// One column only may grow: a list measures a row unbounded, where two split their content.
+const IMAGE_W: f32 = 260.0;
+const PORTS_W: f32 = 96.0;
+const CPU_W: f32 = 96.0;
+const MEM_W: f32 = 112.0;
+const ACTIONS_W: f32 = 64.0;
+
+fn table_row(
+    container: &Container,
+    sample: Option<&StatsSample>,
+    stop: bool,
+    ctl: RowCtl,
+    cx: &mut App,
+) -> AnyElement {
+    let RowCtl { busy, focus, store } = ctl;
+    let running = container.state == "running";
+    let id = container.id.clone();
+    let trailing = if busy {
+        spinner(13.0, SpinnerIcon::Loading, None).into_any_element()
+    } else {
+        let logs = {
+            let (store, id) = (store.clone(), id.clone());
+            icon_button(
+                "docker-table-logs",
+                "output",
+                t(cx, common::TAB_LOGS_LABEL, &[]),
+            )
+            .focus_key(format!("docker-table-logs-{id}"))
+            .on_press(move |_, cx| {
+                cx.stop_propagation();
+                store.update(cx, |s, cx| s.open_container(&id, DetailTab::Logs, cx));
+            })
+        };
+        let (testid, glyph, tone, action) = if running {
+            ("docker-table-stop", "debug-stop", "error", Action::Stop)
+        } else {
+            ("docker-table-start", "play", "ok", Action::Start)
+        };
+        let (store, id) = (store.clone(), id.clone());
+        let run = icon_button(testid, glyph, action_label(action, cx))
+            .focus_key(format!("{testid}-{id}"))
+            .data("tone", tone)
+            .on_press(move |_, cx| {
+                cx.stop_propagation();
+                store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));
+            });
+        div().flex().child(logs).child(run).into_any_element()
+    };
+    let usage = |value: String, share: f64| {
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .child(text(value))
+            .child(usage_bar(share))
+    };
+    let dash = || {
+        muted(if running {
+            "…".to_owned()
+        } else {
+            display_value(None)
+        })
+    };
+    let (cpu, mem) = match sample.filter(|_| running) {
+        Some(s) => (
+            usage(percent(s.cpu_percent), s.cpu_percent).into_any_element(),
+            usage(bytes(s.mem_usage as f64), s.mem_percent).into_any_element(),
+        ),
+        None => (dash().into_any_element(), dash().into_any_element()),
+    };
+    let ports = published_ports(container).join(" ");
+    let name = div()
+        .flex()
+        .items_baseline()
+        .gap(px(lengths::S_2))
+        .child(
+            div()
+                .flex_none()
+                .max_w(px(NAME_MAX_W))
+                .truncated(Truncate::End)
+                .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
+                .child(text(container.name.clone())),
+        )
+        .when(!container.compose_project.is_empty(), |el| {
+            el.child(muted(container.compose_project.clone()))
+        });
+    let body = row_body(container.id.clone(), focus)
+        .gap(px(lengths::S_4))
+        .px(px(lengths::S_4))
+        .child(div().w(px(8.0)).flex_none().child(status_dot(
+            state_tone(&container.state),
+            false,
+            None,
+        )))
+        .child(div().flex_1().min_w_0().child(name))
+        .child(
+            div()
+                .w(px(IMAGE_W))
+                .flex_none()
+                .truncated(Truncate::End)
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(container.image.clone())),
+        )
+        .child(
+            div()
+                .w(px(PORTS_W))
+                .flex_none()
+                .truncated(Truncate::End)
+                .child(muted(display_value(Some(&ports)))),
+        )
+        .child(div().w(px(CPU_W)).flex_none().child(cpu))
+        .child(div().w(px(MEM_W)).flex_none().child(mem))
+        .child(
+            div()
+                .w(px(ACTIONS_W))
+                .flex_none()
+                .flex()
+                .justify_end()
+                .child(trailing),
+        );
+    mark("docker-table-row", body)
+        .focus(focus)
+        .data("name", container.name.clone())
+        .data("container-state", container.state.clone())
+        .data("tabindex", if stop { "0" } else { "-1" })
+        .selected(false)
+        .role(gpui::Role::ListBoxOption, container.name.clone())
+        .into_any_element()
+}
+
+fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
+    let row = |name: AnyElement, cells: [AnyElement; 3]| {
+        div()
+            .flex()
+            .gap(px(lengths::S_4))
+            .child(div().flex_1().min_w_0().child(name))
+            .children(cells.into_iter().map(|cell| {
+                div()
+                    .w(px(96.0))
+                    .flex_none()
+                    .flex()
+                    .justify_end()
+                    .child(cell)
+            }))
+    };
+    let empty = || div().into_any_element();
+    let mut table = div().flex().flex_col().gap(px(lengths::S_1)).child(row(
+        empty(),
+        [
+            docker::FIELD_SIZE_LABEL,
+            docker::DISK_COUNT_ACTIVE_LABEL,
+            docker::DISK_RECLAIMABLE_LABEL,
+        ]
+        .map(|label| muted(t(cx, label, &[])).into_any_element()),
+    ));
+    for disk in disk_rows(usage) {
+        let c = disk.category;
+        table = table.child(row(
+            text(t(cx, disk.label, &[])).into_any_element(),
+            [
+                mark(
+                    format!("docker-disk-{}", disk.key),
+                    div().child(text(bytes(c.size as f64))),
+                )
+                .into_any_element(),
+                text(format!("{} ({})", c.count, c.active)).into_any_element(),
+                text(bytes(c.reclaimable as f64)).into_any_element(),
+            ],
+        ));
+    }
+    table = table.child(row(
+        text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])).into_any_element(),
+        [
+            mark(
+                "docker-disk-total",
+                div().child(text(bytes(usage.total as f64))),
+            )
+            .into_any_element(),
+            empty(),
+            empty(),
+        ],
+    ));
+    let volumes = volume_sizes(usage);
+    if !volumes.shown.is_empty() {
+        table = table.child(muted(t(cx, docker::DISK_VOLUMES_BY_SIZE_LABEL, &[])));
+        for volume in volumes.shown {
+            let body = div()
+                .flex()
+                .items_baseline()
+                .gap(px(lengths::S_4))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncated(Truncate::End)
+                        .child(text(volume.name.clone())),
+                )
+                .child(text(disk_size_text(volume.size)));
+            table = table.child(mark("docker-disk-volume", body).data("name", volume.name.clone()));
+        }
+        if volumes.more > 0 {
+            let more = t(
+                cx,
+                docker::DISK_MORE_LABEL,
+                &[("count", volumes.more.into())],
+            );
+            table = table.child(mark("docker-disk-more", muted(more)));
+        }
+    }
+    table.into_any_element()
+}
+
+impl Render for OverviewView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let docker_store = self.store.read(cx);
+        let status = docker_store.status(cx);
+        let host = status.map(|s| s.endpoint.host.clone()).unwrap_or_default();
+        let Some(engine) = status.and_then(|s| s.engine.clone()) else {
+            return mark("docker-engine-overview", div().size_full()).into_any_element();
+        };
+        let os = if engine.operating_system.is_empty() {
+            &engine.os
+        } else {
+            &engine.operating_system
+        };
+        let facts = [
+            (
+                t(cx, common::VERSION_LABEL, &[]),
+                t(
+                    cx,
+                    docker::ENGINE_VERSION_API_LABEL,
+                    &[
+                        ("version", engine.version.clone().into()),
+                        ("api", engine.api_version.clone().into()),
+                    ],
+                ),
+            ),
+            (
+                t(cx, docker::ENGINE_OS_ARCH_LABEL, &[]),
+                format!("{os} / {}", engine.arch),
+            ),
+            (
+                t(cx, docker::ENGINE_KERNEL_LABEL, &[]),
+                engine.kernel_version.clone(),
+            ),
+            (t(cx, docker::EDIT_CPUS_LABEL, &[]), engine.cpus.to_string()),
+            (
+                t(cx, common::METRIC_MEMORY_LABEL, &[]),
+                bytes(engine.mem_total as f64),
+            ),
+            (t(cx, docker::ENGINE_ENDPOINT_LABEL, &[]), host),
+        ];
+        let header = self.header(&engine, cx);
+        let cards = self.cards(&engine, cx);
+        let disk = self.disk(window, cx);
+        let containers = self.containers(cx);
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_4))
+            .child(cards)
+            .child(disk)
+            .child(section(
+                t(cx, docker::SECTION_CONTAINERS_LABEL, &[]),
+                containers,
+            ))
+            .child(section(
+                t(cx, docker::ENGINE_ENGINE_TITLE, &[]),
+                key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, facts),
+            ));
+        mark(
+            "docker-engine-overview",
+            div().size_full().flex().flex_col().child(header).child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(scroller("docker-overview-scroll", body)),
+            ),
+        )
+        .into_any_element()
+    }
+}

@@ -1,15 +1,28 @@
 //! What the Docker lists show, derived from the engine's records.
 
+mod common;
 mod containers;
+mod detail;
 mod disk;
+mod logs;
+mod overview;
+mod panel;
+mod resource;
 mod resources;
+mod stats;
+mod store;
+mod unavailable;
+mod view;
 
 pub use containers::{
     ContainerFilter, ContainerRow, GroupAction, container_empty, container_rows, is_active,
-    port_label, shows_origin, state_tone,
+    port_label, published_ports, shows_origin, state_tone,
 };
 pub use disk::{DiskRow, VolumeSizes, disk_rows, disk_size_text, volume_sizes};
 pub use resources::{
     ImageRow, Listed, image_empty, image_rows, network_empty, network_rows, short_id, volume_empty,
     volume_rows,
 };
+
+pub use panel::DockerPanel;
+pub use view::DockerView;
