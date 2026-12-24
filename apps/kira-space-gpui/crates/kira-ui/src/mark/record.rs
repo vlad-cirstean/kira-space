@@ -137,19 +137,8 @@ pub fn shows(c: char) -> bool {
     with(|store| store.known.iter().any(|line| line.contains(c)))
 }
 
-/// Whether `text` is a piece of a shown line too long for one row. Where the soft wrapper cannot
-/// use its width table it measures such pieces to find the breaks, and draws none of them.
-pub fn cuts_long_line(text: &str) -> bool {
-    const LONG: usize = 80;
-    with(|store| {
-        store
-            .known
-            .iter()
-            .any(|line| line.len() >= LONG && line.len() > text.len() && line.contains(text))
-    })
-}
-
-/// Those of `shaped` that are visual rows of a soft-wrapped shown line.
+/// Those of `shaped` that are visual rows of a soft-wrapped shown line, or the pieces measured
+/// while looking for the breaks: each starts where a row starts.
 pub fn wrapped_rows<'a>(shaped: &[&'a str]) -> HashSet<&'a str> {
     with(|store| {
         let mut rows = HashSet::new();
@@ -161,8 +150,11 @@ pub fn wrapped_rows<'a>(shaped: &[&'a str]) -> HashSet<&'a str> {
 }
 
 /// Adds those of `shaped` that lie in a tiling of `line` from its start. A row ends in white
-/// space or punctuation or before punctuation, where the wrapper breaks, or ends the line.
+/// space or punctuation or before punctuation, where the wrapper breaks, or ends the line. In a
+/// line too long for one row it may end anywhere: a word longer than a row breaks inside, and
+/// the wrapper measures prefixes of any length to find where.
 fn tile<'a>(line: &str, shaped: &[&'a str], rows: &mut HashSet<&'a str>) {
+    const LONG: usize = 80;
     let mut starts = BTreeSet::from([0]);
     while let Some(start) = starts.pop_first() {
         for &row in shaped {
@@ -171,7 +163,8 @@ fn tile<'a>(line: &str, shaped: &[&'a str], rows: &mut HashSet<&'a str>) {
                 continue;
             }
             let punctuation = |c: char| !c.is_alphanumeric() && !c.is_whitespace();
-            if row.ends_with(|c: char| c.is_whitespace() || punctuation(c))
+            if line.len() >= LONG
+                || row.ends_with(|c: char| c.is_whitespace() || punctuation(c))
                 || line[end..].chars().next().is_none_or(punctuation)
             {
                 rows.insert(row);
