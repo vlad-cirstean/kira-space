@@ -1573,7 +1573,7 @@
     "apps/kira-space/tests/ui/studio/global.d.ts": "3c4aec92a19ff43387edadf64d27269c3b22f8ba",
     "apps/kira-space/tests/ui/studio/grid-clipboard-bytes.spec.ts": "65c9cb50e4ee7218c5481bb751af6ba2515df332",
     "apps/kira-space/tests/ui/studio/grid-clipboard-roundtrip.spec.ts": "c7b99c63dbbf93c4bab1dbfad6543cd76049fa06",
-    "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts": "df8478f87265208250ace8dcbdb529017deb8763",
+    "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts": "3d4f789635ae6852cef23b82640f1a538e638b60",
     "apps/kira-space/tests/ui/studio/grid-commit-roundtrip.spec.ts": "34c230c8d7691c5f6e128af4c5126ef4efa87ee3",
     "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts": "471f3dd28da74ee28b212c52cf1307fc9839eacc",
     "apps/kira-space/tests/ui/studio/grid-copy-insert.spec.ts": "8aa81d9770e5386ff9cfc06e2a2cbc3fdda3835c",
@@ -3101,6 +3101,12 @@
       "old": "6f50146e4d788fcc441d99fd42990576e010c69b",
       "new": "08cf1f7d7301cb80a50605752ebf2ee43aa59206",
       "reason": "Adds scenarios: a moved terminal keeps its modes, a handed-over screen keeps its size, an unshown terminal answers queries, typed text reaches the pty"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "df8478f87265208250ace8dcbdb529017deb8763",
+      "new": "3d4f789635ae6852cef23b82640f1a538e638b60",
+      "reason": "one shared staged-edit setup"
     }
   ]
 }

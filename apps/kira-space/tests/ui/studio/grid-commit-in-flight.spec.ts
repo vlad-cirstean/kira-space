@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { domClick, expect, part, settle, studioTest as test } from '../fixtures';
+import { domClick, expect, part, type Relaunch, settle, studioTest as test } from '../fixtures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { readSnapshot } from './support/engineFixture';
@@ -86,16 +86,20 @@ async function openGrid(page: import('@workbench/testing/ui/driver/api').UiPage)
   await expect(gridCell(page, 0, 'name')).toBeVisible();
 }
 
-test('an inline edit open at Commit is part of the commit', async ({ relaunch }) => {
-  const { window: page } = await relaunch({
-    control: CONTROL,
-    stream: portFor([FIRST_UPDATE, SECOND_UPDATE], 'open edit'),
-  });
+/** The grid on `stream`, with the first row's name edited and staged. */
+async function openStaged(relaunch: Relaunch, stream: PortSnapshot[]) {
+  const started = await relaunch({ control: CONTROL, stream });
+  const page = started.window;
   await openGrid(page);
-
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('committed value');
   await page.keyboard.press('Enter');
+  return started;
+}
+
+test('an inline edit open at Commit is part of the commit', async ({ relaunch }) => {
+  const stream = portFor([FIRST_UPDATE, SECOND_UPDATE], 'open edit');
+  const { window: page } = await openStaged(relaunch, stream);
   await gridCell(page, 1, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('open edit');
   await page.click('[data-testid="toolbar-commit-changes"]');
@@ -109,15 +113,8 @@ test('an inline edit open at Commit is part of the commit', async ({ relaunch })
 test('a row duplicated while a commit is in flight is refused, not staged then dropped', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({
-    control: CONTROL,
-    stream: portFor([FIRST_UPDATE], 'tenant 1 / entity 2'),
-  });
-  await openGrid(page);
-
-  await gridCell(page, 0, 'name').dblclick();
-  await page.locator('[data-testid="grid-cell-input"]').fill('committed value');
-  await page.keyboard.press('Enter');
+  const stream = portFor([FIRST_UPDATE], 'tenant 1 / entity 2');
+  const { window: page } = await openStaged(relaunch, stream);
   await page.click('[data-testid="toolbar-commit-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
 
@@ -156,15 +153,8 @@ test('a page read started over the commit reload still ends the commit', async (
 test('a dock edit made while a commit is in flight is refused, not staged then dropped', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({
-    control: CONTROL,
-    stream: portFor([FIRST_UPDATE], 'tenant 1 / entity 2'),
-  });
-  await openGrid(page);
-
-  await gridCell(page, 0, 'name').dblclick();
-  await page.locator('[data-testid="grid-cell-input"]').fill('committed value');
-  await page.keyboard.press('Enter');
+  const stream = portFor([FIRST_UPDATE], 'tenant 1 / entity 2');
+  const { window: page } = await openStaged(relaunch, stream);
   await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   // The dock publishes its stage closure before the commit starts; a programmatic click keeps the
