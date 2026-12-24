@@ -106,6 +106,12 @@ impl ConsoleView {
             .items()
             .iter()
             .any(|r| r.seq == seq && r.page.documents().is_some());
+        let keyed = self
+            .run
+            .results
+            .items()
+            .iter()
+            .any(|r| r.seq == seq && matches!(r.page, Body::KeyValue(_)));
         let name = div()
             .id(("console-result", seq))
             .flex()
@@ -113,6 +119,7 @@ impl ConsoleView {
             .gap_1()
             .children(planned.then(|| icon("list-tree")))
             .children(listed.then(|| icon("json")))
+            .children(keyed.then(|| icon("symbol-key")))
             .child(text(label))
             .on_click(move |_, _, cx| {
                 select.update(cx, |view, cx| {
@@ -214,9 +221,11 @@ impl ConsoleView {
             _ => None,
         };
         let documents = self.docs().is_some();
+        let keyed = self.kv_state().is_some();
         let shown = match plan {
             Some((seq, plan)) => self.plan_view(seq, &plan, cx),
             None if documents => self.document_result(cx),
+            None if keyed => self.keyvalue_result(cx),
             None => {
                 let grid = div().size_full().child(self.grid.clone());
                 mark("console-result-grid", grid).into_any_element()

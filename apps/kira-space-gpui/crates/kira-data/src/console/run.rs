@@ -7,7 +7,7 @@ use crate::doc_list::{self, Doc};
 use gpui::{App, Task};
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, Frame, Payload, Transaction};
-use kira_studio::page::{DocumentPage, Page, TabularPage};
+use kira_studio::page::{DocumentPage, KeyValuePage, Page, TabularPage};
 use kira_studio::sql::{LexOptions, RunOutcome, SqlDialect, split_statements, statement_at_cursor};
 use kira_studio::view_op::{Failed, PagedState, Status};
 use kira_wire::queryplan;
@@ -24,6 +24,7 @@ pub struct PlanResult {
 pub enum Body {
     Page(Option<Rc<TabularPage>>),
     Documents(Documents),
+    KeyValue(Rc<KeyValuePage>),
     Plan(Rc<PlanResult>),
 }
 
@@ -31,14 +32,14 @@ impl Body {
     pub(super) fn table(&self) -> Option<&Rc<TabularPage>> {
         match self {
             Self::Page(table) => table.as_ref(),
-            Self::Documents(_) | Self::Plan(_) => None,
+            Self::Documents(_) | Self::KeyValue(_) | Self::Plan(_) => None,
         }
     }
 
     pub(super) fn documents(&self) -> Option<&Documents> {
         match self {
             Self::Documents(documents) => Some(documents),
-            Self::Page(_) | Self::Plan(_) => None,
+            Self::Page(_) | Self::KeyValue(_) | Self::Plan(_) => None,
         }
     }
 
@@ -50,6 +51,7 @@ impl Body {
                 .filter(|page| page.position.truncated)
                 .map(|page| page.row_count),
             Self::Documents(documents) => documents.cut_at,
+            Self::KeyValue(page) => page.position.truncated.then_some(page.row_count),
             Self::Plan(_) => None,
         }
     }
@@ -303,6 +305,7 @@ impl ConsoleRun {
                     .map(|page| match page {
                         Page::Tabular(table) => Body::Page(Some(Rc::new(table))),
                         Page::Document(page) => Body::Documents(Documents::new(&page)),
+                        Page::KeyValue(page) => Body::KeyValue(Rc::new(page)),
                         _ => Body::Page(None),
                     })
                     .collect();

@@ -746,7 +746,6 @@
     "list-keyboard-git.spec.ts › commit file tree — roving tab stop, Left/Right on a folder, Shift+F10 on a file and focus return": 1,
     "list-keyboard-git.spec.ts › review list — arrows move, Right expands and Left collapses a commit": 1,
     "list-keyboard.spec.ts › databases module › collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return": 1,
-    "list-keyboard.spec.ts › databases module › console key-value result — arrows, Home/End, Space selects, Shift+F10 menu and focus return": 1,
     "list-keyboard.spec.ts › databases module › grpc history — arrows and Home/End move between calls": 1,
     "list-keyboard.spec.ts › databases module › http history — arrows, Home/End and Enter view the focused entry": 1,
     "list-keyboard.spec.ts › databases module › project tree — arrows, Home/End, right-click select, Shift+F10 and focus return": 1,
