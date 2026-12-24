@@ -475,12 +475,6 @@ impl StreamView {
         Some(cell)
     }
 
-    /// The page rows drawn: all of them, or what the search leaves.
-    fn drawn_rows(&self) -> Vec<usize> {
-        let count = self.shown.as_ref().map_or(0, |p| p.row_count);
-        self.find.drawn(count)
-    }
-
     fn head(&self, cx: &mut App) -> AnyElement {
         let name = self
             .path
@@ -581,15 +575,13 @@ impl PageHost for StreamView {
         self.drop_page();
     }
 
+    fn has_page(&self) -> bool {
+        self.shown.is_some()
+    }
+
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
         self.take_caps(cx);
-        let idle = self.state.status == Status::Idle;
-        if idle
-            && !self.batch()
-            && self.shown.is_none()
-            && self.chrome.loading.is_none()
-            && view::connected(&self.connection_id, cx)
-        {
+        if !self.batch() && self.due(cx) {
             self.load(Move::to(0, self.page_size), cx);
         }
         cx.notify();
@@ -600,10 +592,6 @@ impl FindHost for StreamView {
     const PREFIX: &'static str = "stream-";
 
     find_fields!();
-
-    fn find_rows(&self) -> Option<usize> {
-        self.shown.as_ref().map(|p| p.row_count)
-    }
 
     fn find_step(&self, scan: &mut Scan) {
         if let Some(page) = &self.shown {

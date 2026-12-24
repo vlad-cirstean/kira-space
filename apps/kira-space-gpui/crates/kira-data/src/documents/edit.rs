@@ -19,6 +19,7 @@ use kira_wire::model::MutationRowOp;
 
 use crate::celleditor::reason;
 use crate::documents::DocumentView;
+use crate::paged::PageHost as _;
 use crate::view::{self, detail, row_values, say, say_with};
 use crate::{committed, dirty};
 
