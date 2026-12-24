@@ -52,7 +52,6 @@ fn tab_key(tab: DetailTab) -> &'static str {
     match tab {
         DetailTab::Overview => "overview",
         DetailTab::Logs => "logs",
-        DetailTab::Terminal => "terminal",
         DetailTab::Stats => "stats",
         DetailTab::Inspect => "inspect",
         DetailTab::Edit => "edit",
@@ -231,7 +230,6 @@ impl ContainerView {
                     DetailTab::Stats => docker::TAB_STATS_LABEL,
                     DetailTab::Inspect => docker::TAB_INSPECT_LABEL,
                     DetailTab::Edit => common::ACTION_EDIT_LABEL,
-                    DetailTab::Terminal => common::ACTION_OPEN_TERMINAL_LABEL,
                 };
                 ToggleItem {
                     value: SharedString::new_static(tab_key(tab)),
@@ -506,7 +504,6 @@ impl ContainerView {
                 let running = detail.container.state == "running";
                 stats_pane(&self.store, &self.id, running, window, cx)
             }
-            DetailTab::Terminal => self.overview(detail, cx),
             DetailTab::Edit => {
                 let (store, id) = (self.store.clone(), self.id.clone());
                 self.edit

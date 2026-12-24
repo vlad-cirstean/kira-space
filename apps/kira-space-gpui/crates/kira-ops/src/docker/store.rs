@@ -97,7 +97,6 @@ pub(super) enum DetailTab {
     #[default]
     Overview,
     Logs,
-    Terminal,
     Stats,
     Inspect,
     Edit,
@@ -367,8 +366,6 @@ impl Docker {
             client::set(&key, spec, cx);
         }
     }
-
-    pub(super) fn close_exec_of(&mut self, _id: &str, _cx: &mut Context<Self>) {}
 
     pub(super) fn detail(&self) -> Option<&Query<ContainerDetail>> {
         self.detail.as_ref().map(|d| &d.1.query)

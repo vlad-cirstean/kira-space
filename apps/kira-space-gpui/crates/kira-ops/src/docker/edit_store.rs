@@ -237,7 +237,6 @@ impl Docker {
                 this.edits.applying.remove(&id);
                 match result {
                     Ok(done) => {
-                        this.close_exec_of(&id, cx);
                         this.edits.discard(&id);
                         this.edits.warnings.insert(done.id.clone(), done.warnings);
                         this.open_container(&done.id, DetailTab::Edit, cx);
