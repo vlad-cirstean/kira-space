@@ -334,3 +334,15 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - `studio/s3-object-edit.spec.ts` stays pending: it blurs through `webEval`. Both cases pass with that line replaced
   by a click on `keyvalue-status`; needs a driver-neutral blur.
 - The key-value edit popover takes a textarea: a single-line `gpui-component` input drops tabs and line breaks.
+
+## Lane B, after B3 and the first B4 part
+
+- Landed: toolbar (pull, push, stash, force push), uncommitted strip, working and stash panes; branch, tag and stash
+  menus (commit row, ref badge, branch list) with new branch, new tag, rename and stash-branch dialogs.
+- Left in B4: worktree create and remove (`createWorktreeHere` in `ref_menu.rs`, commit menu), repository list, config
+  form, script picker, services. B5 not started (`reviewBranch` menu item lands with it).
+- Additive changes in lane B crates: `kira_graph::working_node`; git-state `Working` follows `repo.changed`.
+- A git dialog must register a layer (`RepoGraphView::sync_dialog_layer`, `DialogView`). Without it, the discard
+  confirm and the dialog take focus from each other and the host hangs.
+- Untagged catalog text in the commit detail (`file-filter` name, `file-tree-status` letters) keeps
+  `copy-coverage-git` "commit detail and the row menus" pending.
