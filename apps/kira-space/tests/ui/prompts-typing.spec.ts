@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test, type UiPage, webEval } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -19,13 +19,10 @@ function approval(): ApprovalItem {
   return liveItem(it);
 }
 
+// The Operations filter: a field of the app's own, which both targets have.
 async function startTyping(page: UiPage): Promise<void> {
-  await webEval(page, () => {
-    const input = document.createElement('input');
-    input.setAttribute('data-testid', 'typing-field');
-    document.body.appendChild(input);
-    input.focus();
-  });
+  await page.locator(t('toggle-operations-panel')).click();
+  await page.locator(t('ops-filter')).click();
   await page.keyboard.type('hello');
 }
 

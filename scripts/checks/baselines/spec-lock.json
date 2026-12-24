@@ -1409,7 +1409,7 @@
     "apps/kira-space/tests/ui/ops-git-hook.spec.ts": "9fef35b5f88159492b96ede5803e1dc721aafe51",
     "apps/kira-space/tests/ui/panel-find.spec.ts": "56083b83d82bda502593b0b133d86693b2dee954",
     "apps/kira-space/tests/ui/panel-resize.spec.ts": "8a5ad078f73c48a7df0e8f4b6d77c04de37652c2",
-    "apps/kira-space/tests/ui/prompts-typing.spec.ts": "bd65ac8314bb671620daa1377c16cfcd57f5b5ad",
+    "apps/kira-space/tests/ui/prompts-typing.spec.ts": "7a553c588095c2600487539b8edc21f05d7cf234",
     "apps/kira-space/tests/ui/prompts.spec.ts": "1eb6ddbee6cb184c34a07894f2b7088eecc89e2f",
     "apps/kira-space/tests/ui/quit-confirm.spec.ts": "eae6e5f10081732fe69ea58cb4fd989dd72383f1",
     "apps/kira-space/tests/ui/repo-commit-detail.spec.ts": "237f4027a6d62c58bf16111c9091ac3821a3ff69",
@@ -2906,6 +2906,12 @@
       "old": "ac10a3fda6e5cce1046f4e48e2a9d057b922b417",
       "new": "785a8a42b39ea66f782562af07f0b4ab264c1494",
       "reason": "the restore spec answers the terminal claim with the backend's refusal, which the web mock does implicitly"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/prompts-typing.spec.ts",
+      "old": "bd65ac8314bb671620daa1377c16cfcd57f5b5ad",
+      "new": "7a553c588095c2600487539b8edc21f05d7cf234",
+      "reason": "prompts-typing types into the Operations filter, a field both targets have, not an input injected into the DOM"
     }
   ]
 }
