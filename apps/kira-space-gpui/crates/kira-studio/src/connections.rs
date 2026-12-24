@@ -1,6 +1,6 @@
 //! Saved connections and their state.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
 use kira_backend::CallError;
@@ -22,6 +22,9 @@ pub struct Connections {
     states: HashMap<String, ConnectionState>,
     secret_storage: Option<SecretStorageStatus>,
     followed: Vec<Subscription>,
+    /// Pushed since the running `hydrate` asked: newer than what it will answer.
+    listed_since: bool,
+    stated_since: HashSet<String>,
 }
 
 impl Connections {
@@ -82,14 +85,20 @@ impl Connections {
         let states = client::call(CONNECTIONS_SERVICE_STATES, [], cx);
         let storage = client::call(CONNECTIONS_SERVICE_SECRETS_STATUS, [], cx);
         self.follow(cx);
+        self.listed_since = false;
+        self.stated_since.clear();
         cx.spawn(async move |this, cx| {
             let records = records.wait().await?;
             let states = states.wait().await?;
             let storage = storage.wait().await?;
             this.update(cx, |this, cx| {
-                this.records = records;
+                if !this.listed_since {
+                    this.records = records;
+                }
                 for state in states {
-                    this.apply(state);
+                    if !this.stated_since.contains(&state.connection_id) {
+                        this.apply(state);
+                    }
                 }
                 this.secret_storage = Some(storage);
                 cx.notify();
@@ -110,6 +119,7 @@ impl Connections {
                 if let Ok(state) = push.payload {
                     states
                         .update(cx, |this, cx| {
+                            this.stated_since.insert(state.connection_id.clone());
                             this.apply(state);
                             cx.notify();
                         })
@@ -120,6 +130,7 @@ impl Connections {
                 if let Ok(records) = push.payload {
                     store
                         .update(cx, |this, cx| {
+                            this.listed_since = true;
                             this.records = records;
                             cx.notify();
                         })

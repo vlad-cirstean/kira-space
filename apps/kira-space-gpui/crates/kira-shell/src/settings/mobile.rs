@@ -1,6 +1,7 @@
 //! Settings > Mobile access: the phone server, its trusted network, port and paired phones. These
 //! act on a running server, so they bypass the dialog's draft.
 
+use std::collections::HashSet;
 use std::time::Duration;
 
 use gpui::{
@@ -95,23 +96,33 @@ pub(crate) fn follow_access<V: 'static>(
     ]
 }
 
-/// Applies a write's answer to the pane ahead of the push.
+/// Sends a write unless one of `key` is on the wire, and shows its answer ahead of the push.
 fn apply(
     pane: &WeakEntity<MobilePane>,
-    call: kira_backend::Call<MobileStatus>,
+    key: &'static str,
     what: &'static str,
     cx: &mut App,
+    send: impl FnOnce(&mut App) -> kira_backend::Call<MobileStatus>,
 ) {
-    let pane = pane.clone();
-    cx.spawn(async move |cx| match call.wait().await {
-        Ok(status) => {
-            pane.update(cx, |pane, cx| {
-                pane.answered = Some(status);
-                cx.notify();
-            })
-            .ok();
-        }
-        Err(error) => kira_core::log::warn("settings", what, Some(&error)),
+    let free = pane.update(cx, |pane, cx| {
+        cx.notify();
+        pane.busy.insert(key).then_some(pane.pushes)
+    });
+    let Ok(Some(pushes)) = free else { return };
+    let (pane, call) = (pane.clone(), send(cx));
+    cx.spawn(async move |cx| {
+        let answer = call.wait().await;
+        pane.update(cx, |pane, cx| {
+            pane.busy.remove(key);
+            match answer {
+                // A status pushed meanwhile is newer than the answer.
+                Ok(status) if pane.pushes == pushes => pane.answered = Some(status),
+                Ok(_) => {}
+                Err(error) => kira_core::log::warn("settings", what, Some(&error)),
+            }
+            cx.notify();
+        })
+        .ok();
     })
     .detach();
 }
@@ -122,6 +133,10 @@ pub(crate) struct MobilePane {
     port: Entity<InputState>,
     /// What the last write answered, until the status channel pushes.
     answered: Option<MobileStatus>,
+    /// Status pushes seen.
+    pushes: u64,
+    /// The writes on the wire.
+    busy: HashSet<&'static str>,
     /// The server port the input last took.
     shown_port: Option<i64>,
     _tick: Interval,
@@ -142,6 +157,7 @@ impl MobilePane {
         subscriptions.extend(follow_access(cx, move |status, cx| {
             pane.update(cx, |pane, cx| {
                 if status {
+                    pane.pushes += 1;
                     pane.answered = None;
                 }
                 cx.notify();
@@ -156,6 +172,8 @@ impl MobilePane {
             phones,
             port,
             answered: None,
+            pushes: 0,
+            busy: HashSet::new(),
             shown_port: None,
             _tick: Interval::new(AGE_TICK, cx, |_, cx| cx.notify()),
             _subscriptions: subscriptions,
@@ -219,10 +237,12 @@ impl MobilePane {
             .child(
                 form_switch("mobile-access-enabled", label)
                     .checked(status.enabled)
+                    .disabled(self.busy.contains("enabled"))
                     .on_change(move |enabled, _, cx| {
-                        let args = (MobileSetEnabledArgs { enabled },);
-                        let call = client::call(MOBILE_ACCESS_SERVICE_SET_ENABLED, args, cx);
-                        apply(&pane, call, "cannot switch mobile access", cx);
+                        apply(&pane, "enabled", "cannot switch mobile access", cx, |cx| {
+                            let args = (MobileSetEnabledArgs { enabled },);
+                            client::call(MOBILE_ACCESS_SERVICE_SET_ENABLED, args, cx)
+                        });
                     }),
             )
             .child(body)
@@ -295,7 +315,7 @@ impl MobilePane {
                 ))
                 .variant(ButtonVariant::Dialog)
                 .size(ButtonSize::KiraLg)
-                .disabled(!can_trust)
+                .disabled(!can_trust || self.busy.contains("network"))
                 .on_press(move |window, cx| {
                     let Some(now) = network.clone() else { return };
                     let pane = trusts.clone();
@@ -317,9 +337,9 @@ impl MobilePane {
                         window,
                         cx,
                         move |cx| {
-                            let call =
-                                client::call(MOBILE_ACCESS_SERVICE_TRUST_CURRENT_NETWORK, [], cx);
-                            apply(&pane, call, "cannot trust the network", cx);
+                            apply(&pane, "network", "cannot trust the network", cx, |cx| {
+                                client::call(MOBILE_ACCESS_SERVICE_TRUST_CURRENT_NETWORK, [], cx)
+                            });
                         },
                     );
                 }),
@@ -334,6 +354,7 @@ impl MobilePane {
                     ))
                     .variant(ButtonVariant::Dialog)
                     .size(ButtonSize::KiraLg)
+                    .disabled(self.busy.contains("network"))
                     .on_press(move |window, cx| {
                         let pane = forgets.clone();
                         ask(
@@ -343,9 +364,9 @@ impl MobilePane {
                             window,
                             cx,
                             move |cx| {
-                                let call =
-                                    client::call(MOBILE_ACCESS_SERVICE_FORGET_NETWORK, [], cx);
-                                apply(&pane, call, "cannot forget the network", cx);
+                                apply(&pane, "network", "cannot forget the network", cx, |cx| {
+                                    client::call(MOBILE_ACCESS_SERVICE_FORGET_NETWORK, [], cx)
+                                });
                             },
                         );
                     }),
@@ -387,15 +408,16 @@ impl MobilePane {
                     .label(t(cx, space::SETTINGS_MOBILE_ACCESS_PORT_APPLY_LABEL, &[]))
                     .variant(ButtonVariant::Dialog)
                     .size(ButtonSize::KiraLg)
-                    .disabled(error.is_some() || unchanged)
+                    .disabled(error.is_some() || unchanged || self.busy.contains("port"))
                     .on_press(move |_, cx| {
                         let Some(port) = port else { return };
-                        let call = client::call(
-                            MOBILE_ACCESS_SERVICE_SET_PORT,
-                            (MobileSetPortArgs { port },),
-                            cx,
-                        );
-                        apply(&pane, call, "cannot set the port", cx);
+                        apply(&pane, "port", "cannot set the port", cx, |cx| {
+                            client::call(
+                                MOBILE_ACCESS_SERVICE_SET_PORT,
+                                (MobileSetPortArgs { port },),
+                                cx,
+                            )
+                        });
                     }),
             )
             .into_any_element()
@@ -653,13 +675,15 @@ impl Render for MobilePane {
                 .child(
                     form_switch("mobile-access-agent-input", label.clone())
                         .checked(status.agent_input)
+                        .disabled(self.busy.contains("input"))
                         .on_change(move |enabled, _, cx| {
-                            let call = client::call(
-                                MOBILE_ACCESS_SERVICE_SET_AGENT_INPUT_ENABLED,
-                                (MobileSetAgentInputArgs { enabled },),
-                                cx,
-                            );
-                            apply(&pane, call, "cannot switch agent input", cx);
+                            apply(&pane, "input", "cannot switch agent input", cx, |cx| {
+                                client::call(
+                                    MOBILE_ACCESS_SERVICE_SET_AGENT_INPUT_ENABLED,
+                                    (MobileSetAgentInputArgs { enabled },),
+                                    cx,
+                                )
+                            });
                         }),
                 )
                 .child(
