@@ -90,3 +90,13 @@ At 218515fce. `kira_ui`.
 - Primitives rows for `api::reference`, `api::order`, `kira_api::curl`, shell word splitting and paste parsing: added.
 - Block move with an explicit edge: `kira_core::behaviour::reorder::move_block_beside(ids, moving, to, after)`.
 
+
+## Stream B, B1
+
+- Request, owner O: `primitives.md` row "Changed-files and file tree rows (GPUI)", owner
+  `apps/kira-space-gpui/crates/kira-review`: `tree::file_rows` draws host-built rows and reports events,
+  `changed::ChangedFiles` is the git layer on it. No `families.ts` entry: the `tree` family covers a hand-rolled key
+  table; no pattern tells a second file row apart.
+- Request, owner O: sticky ancestor rows in `kira_ui::list::virtual_list`, as `packages/theme/src/stickyBand.ts`.
+  `ade-v2-task-files` (stream G) needs it.
+- `lint:dup` is red on the chapter tip: `rs.prod` 62, baseline 30. No clone lies in a stream B file.
