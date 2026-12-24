@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    Render, Styled as _, Window, div, px,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
