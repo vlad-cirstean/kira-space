@@ -2,11 +2,14 @@
 
 mod body;
 mod dialogs;
+mod history;
 mod pane;
 mod popover;
+mod raw;
 mod response;
 mod send;
 mod settings;
+mod status;
 mod tables;
 mod variables;
 mod view;
