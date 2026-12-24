@@ -81,7 +81,9 @@ test('a kind without a write console disables write and DDL, never hides them', 
   await expect(page.locator('[data-testid="connection-mcp-access-summary"]')).toContainText(
     'read.',
   );
-  await expect(page.locator('[data-testid="connection-mcp-note-noWriteConsole"]')).toBeVisible();
+  const note = page.locator('[data-testid="connection-mcp-note-noWriteConsole"]');
+  await note.scrollIntoViewIfNeeded();
+  await expect(note).toBeVisible();
   await expect(page.locator('[data-testid="connection-mcp-note-limitDdl"]')).toHaveCount(0);
   for (const cls of ['write', 'ddl']) {
     await expect(page.locator(`[data-testid="connection-mcp-${cls}-allow"]`)).toBeDisabled();
@@ -127,6 +129,7 @@ test('the exemption, throttle, rows and masking lines hide while MCP is off', as
   for (const id of ['exemption', 'throttle', 'rows', 'masking']) {
     await expect(line(page, id)).toHaveCount(0);
   }
+  await line(page, 'modes').scrollIntoViewIfNeeded();
   await expect(line(page, 'modes')).toBeVisible();
 });
 

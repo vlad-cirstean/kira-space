@@ -3,6 +3,8 @@
 
 pub mod review;
 
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, studio};
 use std::sync::LazyLock;
 
 use hmac::{Hmac, Mac as _};
@@ -29,6 +31,32 @@ pub enum MaskKind {
 }
 
 impl MaskKind {
+    /// In the order a picker lists them.
+    pub const LISTED: [Self; 6] = [
+        Self::Name,
+        Self::Email,
+        Self::Text,
+        Self::Number,
+        Self::Date,
+        Self::Redact,
+    ];
+
+    pub fn label(self) -> Message {
+        match self {
+            Self::Name => common::FIELD_NAME_LABEL,
+            Self::Email => common::FIELD_EMAIL_LABEL,
+            Self::Text => common::FIELD_TEXT_LABEL,
+            Self::Number => common::FIELD_NUMBER_LABEL,
+            Self::Date => common::FIELD_DATE_LABEL,
+            Self::Redact => studio::PROJECT_CONNECTION_DIALOG_REDACT_LABEL,
+        }
+    }
+
+    /// A number is a bucket and a date a poor join key: neither correlates by default.
+    pub fn correlates(self) -> bool {
+        !matches!(self, Self::Number | Self::Date)
+    }
+
     /// An unknown kind redacts.
     pub fn parse(name: &str) -> Self {
         match name {

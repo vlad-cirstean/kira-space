@@ -91,7 +91,9 @@ test('the throttle note shows with a long or no timeout, not with a short one', 
   relaunch,
 }) => {
   const off = await openTimeoutTab(relaunch, { kind: 'postgres', timeout: 0, throttle: 2 });
-  await expect(off.locator('[data-testid="connection-mcp-timeout-throttle"]')).toBeVisible();
+  const throttled = off.locator('[data-testid="connection-mcp-timeout-throttle"]');
+  await throttled.scrollIntoViewIfNeeded();
+  await expect(throttled).toBeVisible();
   const short = await openTimeoutTab(relaunch, { kind: 'postgres', timeout: 10, throttle: 2 });
   await expect(short.locator('[data-testid="connection-mcp-timeout-throttle"]')).toHaveCount(0);
 });
