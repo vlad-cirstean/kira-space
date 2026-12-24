@@ -760,7 +760,12 @@ impl Render for PlanView {
                 .child(shell_bar)
                 .child(body)
         };
-        let content = div().flex().flex_col().flex_1().min_h_0();
+        let content = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .bg(colours::BG_CHROME.hsla());
         let content = match (&model, error) {
             (Some(model), _) if self.tab == Tab::Later => {
                 content.child(self.later_page(model, window, cx))
