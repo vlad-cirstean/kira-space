@@ -72,6 +72,7 @@ impl FileTab {
             // The worktree view works without a repository record; a revision and blame need one.
             let held = Shared::<CodeRepos>::try_get(cx)
                 .and_then(|repos| repos.read(cx).record(&repo_id).cloned())
+                .filter(|record| !record.repo_id.is_empty())
                 .map(|record| {
                     let git = GitWindow::of(window_key, cx);
                     let hold = Rc::new(git.update(cx, |git, cx| git.hold(&record.root, cx)));

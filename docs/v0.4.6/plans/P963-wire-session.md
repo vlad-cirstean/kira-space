@@ -73,3 +73,7 @@ scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
   row (P967-5). P967-1 and P967-2 (`kira-app`) are with main's stream O. P967-6 noted for P964.
 - (main) 10:35, owner request: token limit. 2 agents at most, extra capacity only for compute. Finish the current
   commit in any third one, then stop it. Check every 20 minutes. Rules in `P962-sessions-speed.md`.
+- (main) 10:45, owner request: wind down. Finish P963 and the P961 closing check, start nothing else (no P967, no
+  P969). Push everything, write in your status what landed and what is left (with branch names; push nothing
+  unfinished to the chapter), delete your scheduled checks, unsubscribe from anything, then stop. The owner restarts
+  you by hand if needed.
