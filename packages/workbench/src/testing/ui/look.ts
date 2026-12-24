@@ -129,7 +129,7 @@ export async function look(
   if (region) await region.waitFor();
   const masked = await maskedMarks(driver, (shot.mask ?? []) as unknown as UiLocator[]);
   const tree = await driver.markTree(region);
-  const base = (region ? tree.under : tree.background) ?? '#000000';
+  const base = region ? tree.under : tree.background;
   const png = await write('gpui', stateOf(name), { base, tree: blank(tree, masked) });
   if (LOOK_PICTURES) await driver.screenshot(png);
 }

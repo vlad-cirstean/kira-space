@@ -428,7 +428,7 @@ mod tests {
     /// The bands of a wide chip: none of them is a border, and the radius is kept.
     #[test]
     fn bands_of_a_rounded_fill_are_one_fill() {
-        let fill = gpui::blue();
+        let fill = kira_ui::tokens::colours::FG.hsla();
         let found = painted(vec![
             quad(0.0, area(2.0, 7.0, 106.0, 22.0), fill),
             quad(8.0, area(0.0, 0.0, 110.0, 7.0), fill),
@@ -444,7 +444,7 @@ mod tests {
     /// A square border's strips: a short side strip is a left side, not a tall bottom one.
     #[test]
     fn strips_of_a_square_border_are_its_sides() {
-        let edge = gpui::red();
+        let edge = kira_ui::tokens::colours::FG_MUTED.hsla();
         let found = painted(vec![
             quad(0.0, area(0.0, 0.0, 110.0, 2.0), edge),
             quad(0.0, area(0.0, 34.0, 110.0, 2.0), edge),
