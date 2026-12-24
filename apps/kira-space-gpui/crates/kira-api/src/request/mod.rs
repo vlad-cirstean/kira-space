@@ -31,6 +31,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
+use kira_studio::api::request::HttpState;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
@@ -458,9 +459,19 @@ impl<D: Draft> TabKind for RequestKind<D> {
     }
 
     fn badge(&self, tab: &TabRecord, cx: &App) -> Option<TabBadge> {
-        is_private(&tab.id).then(|| TabBadge {
-            icon: "eye-closed".into(),
-            tooltip: t(cx, studio::API_COMMON_INCOGNITO_CHIP_TOOLTIP, &[]).into(),
-        })
+        let badge = |icon: &str, message| TabBadge {
+            icon: icon.to_owned().into(),
+            tooltip: t(cx, message, &[]).into(),
+        };
+        if is_private(&tab.id) {
+            return Some(badge(
+                "eye-closed",
+                studio::API_COMMON_INCOGNITO_CHIP_TOOLTIP,
+            ));
+        }
+        // Answers a question about an unseen tab; every gRPC call has a body.
+        (D::KIND == HttpState::KIND
+            && state_of::<HttpState>(&tab.state).is_some_and(|state| state.has_body()))
+        .then(|| badge("symbol-namespace", studio::TABS_REQUEST_HAS_BODY_TOOLTIP))
     }
 }
