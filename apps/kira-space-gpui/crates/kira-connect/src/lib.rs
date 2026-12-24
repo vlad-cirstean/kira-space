@@ -1,12 +1,14 @@
 //! Connections: the project tree and the connection dialogs.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use kira_editor as _;
 use kira_markdown as _;
 
+mod config_form;
 mod dialogs;
 mod engines;
 mod file_dialog;
+mod file_form;
+mod file_secrets;
 mod menu;
 mod new_dialog;
 mod panel;

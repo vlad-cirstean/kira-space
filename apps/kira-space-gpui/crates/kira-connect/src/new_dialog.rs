@@ -1,12 +1,12 @@
 //! New connection: pick an engine, name it; the file is written with engine defaults. Everything
 //! else is edited in the file, which opens next.
 
+use std::rc::Rc;
+
 use crate::dialogs::Layered;
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Toggled, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -15,11 +15,10 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{field, form_input, search_field};
-use kira_ui::icon::icon;
+use kira_ui::forms::{field, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 use kira_wire::bridge::{
     CONNECTIONS_SERVICE_CREATE, FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs,
 };
@@ -27,7 +26,7 @@ use kira_wire::connections::Input;
 use kira_wire::model::McpReview;
 
 use crate::dialogs::Dialogs;
-use crate::engines::{ENGINES, by_kind, is_aws, is_file};
+use crate::engines::{Pick, by_kind, engine_grid, is_aws, is_file};
 
 pub(crate) struct NewDialog {
     dialogs: Entity<Dialogs>,
@@ -174,80 +173,16 @@ impl NewDialog {
     }
 
     fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let query = Self::value(&self.search, cx).to_lowercase();
-        let search_label = t(
-            cx,
-            studio::PROJECT_CONNECTION_DIALOG_ENGINE_SEARCH_PLACEHOLDER,
-            &[],
-        );
-        let cards = ENGINES
-            .iter()
-            .filter(|e| e.label.to_lowercase().contains(&query))
-            .map(|engine| {
-                let checked = engine.kind == self.kind;
-                let kind = engine.kind;
-                mark(
-                    format!("connection-kind-{kind}"),
-                    div()
-                        .id(kind)
-                        .role(Role::RadioButton)
-                        .aria_toggled(if checked {
-                            Toggled::True
-                        } else {
-                            Toggled::False
-                        })
-                        .aria_label(engine.label)
-                        .tab_index(0)
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_2))
-                        .p(px(lengths::S_3))
-                        .border_1()
-                        .rounded(px(lengths::S_2))
-                        .border_color(if checked {
-                            colours::FG.hsla()
-                        } else {
-                            colours::BORDER.hsla()
-                        })
-                        .when(checked, |el| el.bg(colours::SELECT.hsla()))
-                        .hover(|el| el.bg(colours::BG_INPUT.hsla()))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.kind = kind;
-                            this.details = true;
-                            cx.notify();
-                        }))
-                        .child(mark(
-                            "kind-icon",
-                            div()
-                                .size(px(16.0))
-                                .text_color(engine.accent.hsla())
-                                .child(icon("database").size(16.0)),
-                        ))
-                        .child(text(engine.label)),
-                )
-                .data("slot", "radio-group-card")
-            });
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
-            .child(search_field(
-                "connection-engine-search",
-                &self.search,
-                search_label,
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
-            ))
-            .child(mark(
-                "connection-kind",
-                div()
-                    .id("connection-kind")
-                    .role(Role::RadioGroup)
-                    .grid()
-                    .grid_cols(3)
-                    .gap(px(lengths::S_2))
-                    .children(cards),
-            ))
-            .into_any_element()
+        let this = cx.entity().downgrade();
+        let pick: Pick = Rc::new(move |kind, _, cx| {
+            this.update(cx, |this, cx| {
+                this.kind = kind;
+                this.details = true;
+                cx.notify();
+            })
+            .ok();
+        });
+        engine_grid(&self.search, self.kind, &pick, cx).into_any_element()
     }
 
     fn details(&mut self, cx: &mut Context<Self>) -> AnyElement {

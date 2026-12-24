@@ -9,6 +9,7 @@ use kira_core::view::layers::{HostLayers, LayerSlot};
 
 use crate::file_dialog::FileDialog;
 use crate::new_dialog::NewDialog;
+use kira_core::view::overlays::OverlayRegistry;
 
 /// A dialog view that answers Escape only while it is the top layer.
 pub(crate) trait Layered: Sized + 'static {
@@ -98,8 +99,10 @@ impl ConnectHost {
         }
         if self.file.as_ref().map(|(name, _)| name) != file.as_ref() {
             let dialogs = self.dialogs.clone();
+            let confirm = OverlayRegistry::of(window.window_handle().window_id(), cx)
+                .map(|overlays| overlays.confirm);
             self.file = file.map(|name| {
-                let view = cx.new(|cx| FileDialog::new(dialogs, name.clone(), cx));
+                let view = cx.new(|cx| FileDialog::new(dialogs, confirm, name.clone(), window, cx));
                 (name, view)
             });
         }
