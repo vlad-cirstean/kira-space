@@ -17,9 +17,10 @@ use gpui::{
 };
 
 use crate::icon::icon;
-use crate::mark::{mark, text, unseen};
+use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::tooltip_card;
+use crate::style::sr_only;
 use crate::style::{KiraStyle as _, TextSize, Truncate, drag_ghost};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -536,15 +537,10 @@ impl TabStrip {
                 .role(Role::Button, tab.title.clone()),
         );
         if let Some(status) = &tab.selected {
-            body = body.bg(colours::SELECT.hsla()).relative().child(
-                div()
-                    .absolute()
-                    .size(px(1.0))
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_color(unseen())
-                    .child(text(status.clone())),
-            );
+            body = body
+                .bg(colours::SELECT.hsla())
+                .relative()
+                .child(sr_only(status.clone()));
         }
         if let Some((glyph, tip)) = &tab.badge {
             let card = tooltip_card(tip.clone());

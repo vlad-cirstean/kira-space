@@ -259,6 +259,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'hidden-text',
+    rs: {
+      // Zero width wraps the text one letter per line, drawn over the neighbours.
+      body: /size_0\(\)\s*\.child\(\s*(?:gpui::)?text\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
+    },
+  },
+  {
     id: 'natural-sort',
     go: { name: n('naturalcompare|collat') },
     ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },

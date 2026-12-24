@@ -1,10 +1,10 @@
 //! The window's polite live region: an outcome with no visible home, such as a menu copy.
 
 use gpui::{
-    App, Global, InteractiveElement as _, IntoElement, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+    App, Global, InteractiveElement as _, IntoElement, Role, SharedString,
+    StatefulInteractiveElement as _,
 };
-use kira_ui::mark::{mark, text, unseen};
+use kira_ui::{mark, sr_only};
 
 #[derive(Default)]
 struct Announcement(SharedString);
@@ -24,14 +24,9 @@ pub fn region(cx: &App) -> impl IntoElement {
         .unwrap_or_default();
     mark(
         "app-live-region",
-        div()
+        sr_only(message.clone())
             .id("app-live-region")
             .role(Role::Status)
-            .aria_label(message.clone())
-            .absolute()
-            .size(px(1.0))
-            .overflow_hidden()
-            .text_color(unseen())
-            .child(text(message)),
+            .aria_label(message),
     )
 }

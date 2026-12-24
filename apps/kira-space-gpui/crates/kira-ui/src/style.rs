@@ -5,6 +5,7 @@ use gpui::{
     Styled, div, px,
 };
 
+use crate::mark::{text, unseen};
 use crate::tokens::{colours, lengths};
 
 /// Row density of the Appearance setting.
@@ -160,4 +161,16 @@ pub fn search_match() -> gpui::Hsla {
         a: 0.25,
         ..colours::WARN.hsla()
     }
+}
+
+/// Text for specs and screen readers that draws nothing, the web `sr-only`. A zero-sized box would
+/// instead wrap it one letter per line over its neighbours.
+pub fn sr_only(content: impl Into<SharedString>) -> Div {
+    div()
+        .absolute()
+        .size(px(1.0))
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_color(unseen())
+        .child(text(content))
 }

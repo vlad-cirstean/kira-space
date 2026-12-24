@@ -35,6 +35,7 @@ use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
+use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{self, GitAppInitArgs};
 use kira_wire::gitclient::GitStatus;
@@ -1160,14 +1161,8 @@ impl Render for RepoGraphView {
             .overflow_hidden()
             .bg(colours::BG.hsla())
             .text_size(px(lengths::FONT_SIZE))
-            .child(mark("connection-state", div().size_0().child(text(state))))
-            .child(mark(
-                "live-announcements",
-                div()
-                    .size_0()
-                    .overflow_hidden()
-                    .child(text(self.live.clone())),
-            ));
+            .child(mark("connection-state", sr_only(state)))
+            .child(mark("live-announcements", sr_only(self.live.clone())));
         let boot_error = boot_error.or_else(|| self.boot_failure.clone());
         if let Some((notice, retry, source)) = self.failure(cx) {
             root = root.child(self.banner(notice, retry, source, cx));
