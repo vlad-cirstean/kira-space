@@ -908,7 +908,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "3085df3637d713a12431b07b873d93c1740008e9",
-    "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "be8c790984c2d06afd2429507c94dc97b2c50eef",
+    "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "185581e9a79cc0ee730e754680ff14950f96bec1",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "65318a7cf0312a78ce1f7a311102e6db06fea82a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
@@ -916,7 +916,7 @@
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "ff1f98bb6faf271ef860cc559a7de5a428bee088",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "14083a721da09e11e2d8919eb17a02db59df1f57",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "f018ed220475580788c6b2b8a6f8302c2ac20982",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "176070b84e768f84713c8e4c354f8c2ace6e7623",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
@@ -2779,6 +2779,18 @@
       "old": "c7f03b1eeb8aa25b577d6caed29f2c649b0b26bd",
       "new": "4f20098ca77ee31cd319ac1c4722165aa1a20dc1",
       "reason": "The result tab's active state is read from data-active, which both runtimes set; a GPUI mark has no classes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs",
+      "old": "be8c790984c2d06afd2429507c94dc97b2c50eef",
+      "new": "185581e9a79cc0ee730e754680ff14950f96bec1",
+      "reason": "the test host knows a soft-wrapped row as part of its recorded line"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "f018ed220475580788c6b2b8a6f8302c2ac20982",
+      "new": "176070b84e768f84713c8e4c354f8c2ace6e7623",
+      "reason": "the test host knows a soft-wrapped row as part of its recorded line"
     }
   ]
 }

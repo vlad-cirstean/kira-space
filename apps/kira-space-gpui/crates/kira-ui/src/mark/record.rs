@@ -1,6 +1,7 @@
 //! The marks of the last drawn frame, in paint order. One window: a test host shows one.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::collections::HashSet;
 
 use gpui::{
@@ -129,6 +130,40 @@ pub fn shows(c: char) -> bool {
     with(|store| store.known.iter().any(|line| line.contains(c)))
 }
 
+/// Those of `shaped` that are visual rows of a soft-wrapped shown line.
+pub fn wrapped_rows<'a>(shaped: &[&'a str]) -> HashSet<&'a str> {
+    with(|store| {
+        let mut rows = HashSet::new();
+        for line in &store.known {
+            tile(line, shaped, &mut rows);
+        }
+        rows
+    })
+}
+
+/// Adds those of `shaped` that lie in a tiling of `line` from its start. A row ends in white
+/// space or before punctuation, where the wrapper breaks, or ends the line.
+fn tile<'a>(line: &str, shaped: &[&'a str], rows: &mut HashSet<&'a str>) {
+    let mut starts = BTreeSet::from([0]);
+    while let Some(start) = starts.pop_first() {
+        for &row in shaped {
+            let end = start + row.len();
+            if row.is_empty() || !line[start..].starts_with(row) {
+                continue;
+            }
+            let punctuation = |c: char| !c.is_alphanumeric() && !c.is_whitespace();
+            if row.ends_with(char::is_whitespace)
+                || line[end..].chars().next().is_none_or(punctuation)
+            {
+                rows.insert(row);
+                if end < line.len() {
+                    starts.insert(end);
+                }
+            }
+        }
+    }
+}
+
 /// Counts `text` as shown to specs.
 pub(crate) fn note(text: &str) {
     with(|store| {
@@ -235,5 +270,21 @@ mod tests {
             panic!("the text is recorded under its mark");
         };
         assert!((shown.runs[0].1.a - 0.25).abs() < 1e-6);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_tiling_from_the_start_is_wrapped_rows() {
+        let mut rows = HashSet::new();
+        let shaped = ["select ", "* from ", "orders", "from ", "Save"];
+        tile("select * from orders", &shaped, &mut rows);
+        assert_eq!(rows, HashSet::from(["select ", "* from ", "orders"]));
+        rows.clear();
+        tile("Click Save", &shaped, &mut rows);
+        assert!(rows.is_empty());
     }
 }
