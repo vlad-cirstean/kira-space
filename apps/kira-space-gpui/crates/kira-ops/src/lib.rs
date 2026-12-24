@@ -20,8 +20,13 @@ pub struct OpsSlice;
 impl Slice for OpsSlice {
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
-        let files = cx.new(|cx| automations::FileHost::new(&win.key, window, cx));
-        vec![host.into(), files.into()]
+        let automations = automations::Win::of(win);
+        let files = cx.new(|cx| {
+            automations::Host::<automations::FileDialog>::new(automations.clone(), window, cx)
+        });
+        let runs =
+            cx.new(|cx| automations::Host::<automations::RunDialog>::new(automations, window, cx));
+        vec![host.into(), files.into(), runs.into()]
     }
 
     fn name(&self) -> &'static str {

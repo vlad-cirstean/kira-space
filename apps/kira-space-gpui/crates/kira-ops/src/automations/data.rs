@@ -102,6 +102,11 @@ impl Automations {
         &self.runs
     }
 
+    /// The store, once something of the slice made it.
+    pub(crate) fn of_existing(cx: &App) -> Option<Entity<Self>> {
+        Shared::<Self>::try_get(cx)
+    }
+
     pub(crate) fn scripts<'a>(&self, cx: &'a App) -> &'a [CustomScript] {
         Shared::<CustomScripts>::try_get(cx).map_or(&[], |s| s.read(cx).scripts())
     }

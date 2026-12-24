@@ -1,13 +1,12 @@
 //! One run file: its text, saved against the hash it was read at.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Empty, Entity, IntoElement, ParentElement as _,
-    Render, Styled as _, Subscription, WeakEntity, Window, div,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, WeakEntity, Window, div,
 };
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
-use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Keep};
@@ -26,63 +25,8 @@ use kira_wire::scripts::{FileArgs, FileView, SaveFileArgs};
 use super::config_name;
 use super::data::Automations;
 use super::dialogs::Dialogs;
-
-pub(crate) struct FileHost {
-    dialogs: Entity<Dialogs>,
-    open: Option<(Entity<FileDialog>, Subscription)>,
-    slot: LayerSlot,
-    layers: HostLayers,
-    _watch: Subscription,
-}
-
-impl FileHost {
-    pub(crate) fn new(window_key: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let dialogs = Dialogs::of(window_key, cx);
-        let watch = cx.observe_in(&dialogs, window, Self::sync);
-        Self {
-            dialogs,
-            open: None,
-            slot: LayerSlot::default(),
-            layers: HostLayers::of(window, cx),
-            _watch: watch,
-        }
-    }
-
-    fn sync(&mut self, dialogs: Entity<Dialogs>, window: &mut Window, cx: &mut Context<Self>) {
-        let wanted = dialogs.read(cx).file.clone();
-        let shown = self.open.as_ref().map(|(v, _)| v.read(cx).file.clone());
-        if wanted == shown {
-            return;
-        }
-        self.open = wanted.map(|file| {
-            let host = cx.entity().downgrade();
-            let view = cx.new(|cx| FileDialog::new(file, host, window, cx));
-            let subscription = cx.observe(&view, |_, _, cx| cx.notify());
-            (view, subscription)
-        });
-        self.layers
-            .sync(&mut self.slot, self.open.is_some(), window, cx);
-        cx.notify();
-    }
-
-    fn close(&mut self, cx: &mut Context<Self>) {
-        self.dialogs.update(cx, |d, cx| {
-            d.file = None;
-            cx.notify();
-        });
-    }
-}
-
-impl Render for FileHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some((view, _)) = &self.open else {
-            return Empty.into_any_element();
-        };
-        let top = self.layers.is_top(&self.slot, cx);
-        view.update(cx, |view, _| view.top = top);
-        view.clone().into_any_element()
-    }
-}
+use super::flow::Win;
+use super::host::{DialogView, Host};
 
 /// Puts an answer in the file read's cache, so that the draft never follows an older text.
 fn cache_file(view: &FileView, cx: &App) {
@@ -94,9 +38,9 @@ fn cache_file(view: &FileView, cx: &App) {
     }
 }
 
-struct FileDialog {
+pub(crate) struct FileDialog {
     file: String,
-    host: WeakEntity<FileHost>,
+    host: WeakEntity<Host<FileDialog>>,
     store: Entity<Automations>,
     stored: Option<Query<FileView>>,
     draft: GuardedDraft<String>,
@@ -106,10 +50,36 @@ struct FileDialog {
     _subscriptions: Vec<Subscription>,
 }
 
+impl DialogView for FileDialog {
+    type Key = String;
+
+    fn wanted(dialogs: &Dialogs) -> Option<String> {
+        dialogs.file.clone()
+    }
+
+    fn clear(dialogs: &mut Dialogs) {
+        dialogs.file = None;
+    }
+
+    fn build(
+        file: String,
+        _: &Win,
+        host: WeakEntity<Host<Self>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::new(file, host, window, cx)
+    }
+
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
 impl FileDialog {
     fn new(
         file: String,
-        host: WeakEntity<FileHost>,
+        host: WeakEntity<Host<FileDialog>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
