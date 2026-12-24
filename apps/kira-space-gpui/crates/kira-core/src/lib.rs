@@ -22,6 +22,8 @@ pub mod per_window;
 pub mod persisted;
 pub mod prompts;
 pub mod repos;
+pub mod restore;
+pub mod runs;
 pub mod scripts;
 pub mod settings;
 pub mod shortcuts;
