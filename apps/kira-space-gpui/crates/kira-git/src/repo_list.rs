@@ -5,25 +5,33 @@ use std::rc::Rc;
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    Subscription, Task, WeakEntity, Window, WindowId, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::log;
 use kira_core::repos::CodeRepos;
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
-use kira_core::view::overlays;
+use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_i18n::messages::catalog::{common, space};
+use kira_query::client;
+use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::forms::search_field;
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::bridge::{
+    ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_REMOVE_REPO,
+    CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, CodeWorkspaceIdArgs, CodeWorkspaceSetHiddenArgs,
+};
 use kira_wire::model::CodeRepo;
 
 pub(crate) struct RepoList {
@@ -147,29 +155,136 @@ impl RepoList {
             .update(cx, |w, cx| w.open_repo_workspace(id, cx));
     }
 
-    /// Close is offered while the repository is open.
     fn row_menu(&self, id: &str, at: Point<Pixels>, window: &Window, cx: &mut Context<Self>) {
-        if !self.workspace.read(cx).open_repos().iter().any(|r| r == id) {
+        let Some(repo) = self.repos.read(cx).record(id) else {
             return;
-        }
-        let workspace = self.workspace.downgrade();
-        let id = id.to_owned();
-        let entry = Entry {
-            id: "close".into(),
+        };
+        let (id, name, hidden) = (repo.id.clone(), repo.name.clone(), repo.hidden);
+        let open = self.workspace.read(cx).open_repos().contains(&id);
+        let view = cx.weak_entity();
+        let entry = |key: &str, label, glyph: &str, cx: &App| Entry {
+            id: key.to_owned().into(),
             test_id: None,
-            label: t(cx, common::ACTION_CLOSE_LABEL, &[]).into(),
+            label: t(cx, label, &[]).into(),
             detail: None,
-            icon: Some("close".into()),
+            icon: Some(glyph.to_owned().into()),
             swatch: None,
             hint: None,
             disabled: false,
         };
-        let close = MenuItem::item(entry, move |cx| {
-            workspace
-                .update(cx, |w, cx| w.close_repo_workspace(&id, cx))
+        let (key, label, glyph) = if hidden {
+            ("show", common::ACTION_SHOW_LABEL, "eye")
+        } else {
+            ("hide", common::ACTION_HIDE_LABEL, "eye-closed")
+        };
+        let mut items = vec![MenuItem::item(entry(key, label, glyph, cx), {
+            let (view, id) = (view.clone(), id.clone());
+            move |cx| {
+                view.update(cx, |this, cx| this.set_hidden(id.clone(), !hidden, cx))
+                    .ok();
+            }
+        })];
+        items.push(MenuItem::Separator);
+        if open {
+            let close = entry("close", common::ACTION_CLOSE_LABEL, "close", cx);
+            let (workspace, id) = (self.workspace.downgrade(), id.clone());
+            items.push(MenuItem::item(close, move |cx| {
+                workspace
+                    .update(cx, |w, cx| w.close_repo_workspace(&id, cx))
+                    .ok();
+            }));
+        }
+        let window_id = window.window_handle().window_id();
+        items.push(MenuItem::Item {
+            entry: entry("remove", common::ACTION_REMOVE_LABEL, "trash", cx),
+            danger: true,
+            shortcut: None,
+            run: Rc::new(move |cx| {
+                view.update(cx, |this, cx| {
+                    this.confirm_remove(id.clone(), name.clone(), window_id, cx);
+                })
                 .ok();
+            }),
         });
-        overlays::open_menu(window, at, vec![close], cx);
+        overlays::open_menu(window, at, items, cx);
+    }
+
+    /// Hiding also closes the repository's workspace.
+    fn set_hidden(&mut self, id: String, hidden: bool, cx: &mut Context<Self>) {
+        let args = CodeWorkspaceSetHiddenArgs { id, hidden };
+        let call = client::call(CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let result = call.wait().await;
+            this.update(cx, |this, cx| match result {
+                Ok(repo) => {
+                    let id = repo.id.clone();
+                    this.repos.update(cx, |repos, cx| {
+                        repos.upsert(repo);
+                        cx.notify();
+                    });
+                    if hidden {
+                        this.workspace
+                            .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
+                    }
+                }
+                Err(error) => log::warn("git", "cannot change repo visibility", Some(&error)),
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Asks first; the folder that imported the repository is named, as a rescan brings it back.
+    fn confirm_remove(
+        &mut self,
+        id: String,
+        name: String,
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(overlays) = OverlayRegistry::of(window, cx) else {
+            return;
+        };
+        let call = client::call(ADE_TASK_SERVICE_REPOS, [], cx);
+        cx.spawn(async move |this, cx| {
+            // An unreadable config only drops the folder from the wording.
+            let folder = call.wait().await.ok().and_then(|found| {
+                found
+                    .repos
+                    .into_iter()
+                    .find(|repo| repo.code_repo_id == id)
+                    .map(|repo| repo.source)
+                    .filter(|source| !source.is_empty() && source != "added")
+            });
+            this.update(cx, |_, cx| {
+                let message = match folder {
+                    Some(folder) => t(
+                        cx,
+                        space::REPO_REMOVE_CONFIRM_FOLDER_BODY_BODY,
+                        &[("name", name.into()), ("folder", folder.into())],
+                    ),
+                    None => t(
+                        cx,
+                        space::REPO_REMOVE_CONFIRM_BODY,
+                        &[("name", name.into())],
+                    ),
+                };
+                let view = cx.weak_entity();
+                let question = Question {
+                    title: t(cx, space::REPO_REMOVE_CONFIRM_TITLE, &[]),
+                    message,
+                    confirm_label: t(cx, common::ACTION_REMOVE_LABEL, &[]),
+                    tone: Tone::Danger,
+                    secondary_label: String::new(),
+                    run: Some(Box::new(move |cx| remove(view, id, cx))),
+                };
+                overlays
+                    .confirm
+                    .update(cx, |dialog, cx| dialog.ask(question, |_, _| {}, cx));
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -277,6 +392,24 @@ impl RepoList {
             .on_open(picked(view, shown))
             .on_menu(menu)
     }
+}
+
+fn remove(view: WeakEntity<RepoList>, id: String, cx: &mut App) -> Task<Result<(), String>> {
+    let args = CodeWorkspaceIdArgs { id: id.clone() };
+    let call = client::call(CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
+    cx.spawn(async move |cx| {
+        call.wait().await.map_err(|error| error_text(&error))?;
+        view.update(cx, |this, cx| {
+            this.workspace
+                .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
+            this.repos.update(cx, |repos, cx| {
+                repos.remove(&id);
+                cx.notify();
+            });
+        })
+        .ok();
+        Ok(())
+    })
 }
 
 /// A button's handler over the list, which redraws after it.
