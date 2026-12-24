@@ -2,7 +2,6 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
-  adeFixture,
   emitAgentEvent,
   emitAgentSessions,
   openBranchRow,

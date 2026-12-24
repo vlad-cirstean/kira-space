@@ -1263,7 +1263,7 @@
     "apps/kira-space/tests/ui/ade-v2-details-open.spec.ts": "2ce27e763aa641c68311c0dc90fc75ce5a2dfacd",
     "apps/kira-space/tests/ui/ade-v2-details-rules.spec.ts": "8cea4c0444f440ef9e1e5e818fba605ade9bc6d2",
     "apps/kira-space/tests/ui/ade-v2-details-watch.spec.ts": "5626259d45c773796cdaef7543a402fa2ba60033",
-    "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts": "89f2afeb62ef717199893d55165bc24b15726b14",
+    "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts": "6ac6f487922f4574fecce78ee8dd7907db187ee8",
     "apps/kira-space/tests/ui/ade-v2-force-push.spec.ts": "3a16a773b88c352bd6b36b885a4a2facb8317e5c",
     "apps/kira-space/tests/ui/ade-v2-found-links.spec.ts": "2a59cf2320376eaba1d61f47e595a88c188e8d66",
     "apps/kira-space/tests/ui/ade-v2-git-exec.spec.ts": "bf0ca0acb13589ab27572b48fdc7a92baf3073e7",
@@ -3293,6 +3293,12 @@
       "old": "2b7428692898edf0d6a3cb46f1f5b1deaab153ca",
       "new": "d5dc3eff2c9a7b9f2e38fb3e9c59e36332635566",
       "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "89f2afeb62ef717199893d55165bc24b15726b14",
+      "new": "6ac6f487922f4574fecce78ee8dd7907db187ee8",
+      "reason": "drop an unused import"
     }
   ]
 }
