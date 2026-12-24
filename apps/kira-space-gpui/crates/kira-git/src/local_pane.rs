@@ -8,6 +8,7 @@ use gpui::{
 };
 use kira_core::clock::Clock;
 use kira_core::tabs::store::TabsStore;
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_git_state::host::CommitFile;
 use kira_git_state::session::GitSession;
@@ -106,7 +107,7 @@ impl LocalPane {
             let title = t(cx, git::DETAIL_WORKING_TITLE, &[]);
             return mark("detail-head", bar.child(text(title))).into_any_element();
         };
-        let base: String = stash.base_sha.chars().take(7).collect();
+        let base = short_sha(&stash.base_sha).to_owned();
         let age = format::age_compact(
             &self.pane.translator,
             stash.timestamp,

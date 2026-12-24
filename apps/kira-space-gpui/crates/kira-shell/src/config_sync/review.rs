@@ -1,6 +1,7 @@
 //! The review window of a pull: the changed units by module, the diff of the chosen one, and the
 //! conflict choices Pull sends with the single-use token.
 
+use kira_core::text::short_sha;
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -400,7 +401,7 @@ impl Render for ReviewWindow {
         let commit = preview
             .as_ref()
             .map_or_else(String::new, |p| p.commit.clone());
-        let short: String = commit.chars().take(7).collect();
+        let short = short_sha(&commit);
         let footer_commit = format!(
             "{} {short}",
             t(cx, space::CONFIG_SYNC_FOOTER_COMMIT_LABEL, &[])

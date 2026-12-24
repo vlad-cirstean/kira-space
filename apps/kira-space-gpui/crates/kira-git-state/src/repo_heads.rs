@@ -1,5 +1,6 @@
 //! The head of every listed code repository, read again when an open one's refs move.
 
+use kira_core::text::short_sha;
 use std::collections::HashMap;
 
 use gpui::{App, Context, Entity, Subscription, Task};
@@ -69,7 +70,7 @@ impl RepoHeads {
         };
         match head.kind.as_str() {
             "detached" => {
-                let sha = head.sha.get(..7).unwrap_or(&head.sha);
+                let sha = short_sha(&head.sha);
                 t(cx, space::REPO_HEADS_DETACHED_LABEL, &[("sha", sha.into())])
             }
             // A branch, or the one an unborn HEAD points at.

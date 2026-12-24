@@ -1,6 +1,7 @@
 //! The selected commit beside the graph: its subject and facts, the rest behind "Show more", and
 //! the files it changed.
 
+use kira_core::text::short_sha;
 use std::ops::Range;
 
 use gpui::{
@@ -109,7 +110,7 @@ impl CommitPane {
             .enumerate()
             .map(|(at, sha)| {
                 let number = Arg::Count(at as i64 + 1);
-                let short: String = sha.chars().take(7).collect();
+                let short = short_sha(sha).to_owned();
                 let subject = store.row_of_sha(sha).map(|row| store.subject(row));
                 let label = match subject {
                     Some(subject) => t(
@@ -485,7 +486,7 @@ impl CommitPane {
         let (view, sha) = (cx.weak_entity(), commit.sha.clone());
         let copy = action_button("commit-meta-sha")
             .size(ButtonSize::Inline)
-            .label(commit.sha.chars().take(7).collect::<String>())
+            .label(short_sha(&commit.sha).to_owned())
             .name(copy_tip.clone())
             .tooltip(tooltip_card(copy_tip))
             .on_press(move |_, cx| {

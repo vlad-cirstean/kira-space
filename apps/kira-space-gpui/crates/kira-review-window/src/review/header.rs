@@ -3,6 +3,7 @@
 use gpui::{
     AnyElement, App, Entity, IntoElement, ParentElement as _, SharedString, Styled as _, div,
 };
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::task_bar::task_bar;
 use kira_i18n::Arg;
@@ -19,7 +20,7 @@ use kira_wire::gitrpc::ChangeRequestReviewStateResult;
 
 use super::ReviewWindow;
 use super::actions::Actions;
-use super::submit::{head_stale, short, short_sha};
+use super::submit::{head_stale, short};
 use super::sync::{SyncStrip, hinted, hinted_pill};
 use gpui::prelude::FluentBuilder as _;
 

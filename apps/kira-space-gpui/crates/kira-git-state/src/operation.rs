@@ -1,5 +1,6 @@
 //! What a half-done git operation allows, and how it is named.
 
+use kira_core::text::short_sha;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_wire::gitpreflight::InProgressOperation;
@@ -15,7 +16,7 @@ pub fn describe_in_progress(op: &InProgressOperation) -> (Message, Option<(&'sta
         .other_sha
         .as_deref()
         .filter(|sha| !sha.is_empty())
-        .map(|sha| ("sha", sha.chars().take(7).collect::<String>()));
+        .map(|sha| ("sha", short_sha(sha).to_owned()));
     let by_sha = |with: Message, without: Message| match sha.clone() {
         Some(sha) => (with, Some(sha)),
         None => (without, None),

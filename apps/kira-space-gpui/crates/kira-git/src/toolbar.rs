@@ -5,6 +5,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph_view::Loading;
@@ -62,9 +63,8 @@ fn source_label(source: &PullStrategySource, cx: &gpui::App) -> String {
     t(cx, message, &params)
 }
 
-/// The remote names of `refs` and the one a fetch without a name goes to: the current branch's
-/// upstream, else `origin`, else the first.
-fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
+/// The remotes `refs` has branches of.
+pub(crate) fn remote_names(refs: &kira_wire::gitsession::RefsResult) -> Vec<&str> {
     let mut names: Vec<&str> = refs
         .remote_branches
         .iter()
@@ -72,6 +72,13 @@ fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
         .collect();
     names.sort_by(|a, b| kira_i18n::collate::natural_cmp(a, b));
     names.dedup();
+    names
+}
+
+/// The one a fetch without a name goes to: the current branch's
+/// upstream, else `origin`, else the first.
+fn default_remote(refs: &kira_wire::gitsession::RefsResult) -> Option<String> {
+    let names = remote_names(refs);
     let upstream = refs
         .branches
         .iter()
@@ -115,7 +122,7 @@ impl RepoGraphView {
                 let params = [("name", Arg::from(head.name.as_str()))];
                 t(cx, git::PICKER_UNBORN_LABEL, &params)
             }
-            Some(head) => head.sha.chars().take(7).collect(),
+            Some(head) => short_sha(&head.sha).to_owned(),
         };
 
         let popover = self.refs_popover.clone();

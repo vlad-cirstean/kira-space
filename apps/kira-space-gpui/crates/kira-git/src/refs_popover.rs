@@ -122,7 +122,7 @@ pub(crate) fn track_text(track: &serde_json::Value) -> Option<String> {
 }
 
 /// The local branch a remote one checks out as.
-fn local_name(remote: &str) -> &str {
+pub(crate) fn local_name(remote: &str) -> &str {
     remote.split_once('/').map_or(remote, |(_, name)| name)
 }
 

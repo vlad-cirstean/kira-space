@@ -30,6 +30,11 @@ pub fn base_name(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
 
+/// The seven characters a commit is named by; all of a shorter one.
+pub fn short_sha(sha: &str) -> &str {
+    sha.get(..7).unwrap_or(sha)
+}
+
 /// Wraps every message in `⟦ ⟧`, so a spec sees text that bypassed the catalog.
 pub fn set_pseudo(locale: Locale, cx: &mut App) {
     let mut translator = Translator::new(locale).pseudo(true);

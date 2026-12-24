@@ -7,6 +7,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::shortcuts::{self, ShortcutId};
+use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, guarded};
 use kira_git_state::review_request::{Post, ReviewRequest};
@@ -77,10 +78,6 @@ pub(crate) fn blocked(
 }
 
 /// The short id of a commit.
-pub(crate) fn short_sha(sha: &str) -> &str {
-    sha.get(..7).unwrap_or(sha)
-}
-
 /// Said after a post succeeded.
 pub(crate) type Posted = std::rc::Rc<dyn Fn(Mode, &mut gpui::App)>;
 

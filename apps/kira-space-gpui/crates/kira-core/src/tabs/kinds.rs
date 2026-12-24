@@ -1,5 +1,6 @@
 //! The seven tab kinds of the space app. The database and API kinds come from their own slices.
 
+use crate::text::short_sha;
 use std::rc::Rc;
 
 use gpui::{App, SharedString, Subscription};
@@ -131,10 +132,6 @@ fn text<'a>(state: &'a Json, key: &str) -> Option<&'a str> {
     state.get(key).and_then(Json::as_str)
 }
 
-fn short_sha(sha: &str) -> String {
-    sha.chars().take(7).collect()
-}
-
 /// A repo-file `path` is repo-relative, so the title is its last segment, with the revision of a
 /// file shown at one.
 fn file_title(tab: &TabRecord) -> String {
@@ -147,7 +144,9 @@ fn file_title(tab: &TabRecord) -> String {
 
 fn diff_title(tab: &TabRecord) -> String {
     let side = |rev: &str, label: &str| {
-        text(&tab.state, label).map_or_else(|| short_sha(rev), str::to_owned)
+        text(&tab.state, label)
+            .unwrap_or_else(|| short_sha(rev))
+            .to_owned()
     };
     match (text(&tab.state, "left"), text(&tab.state, "right")) {
         (Some(left), Some(right)) => format!(
