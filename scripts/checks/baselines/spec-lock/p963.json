@@ -1,0 +1,82 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts",
+      "old": "148b3771669bcac55c40fc355399a94c29750c90",
+      "new": "c7eb84950f45c759ee3dd25458a671b1e5be1da3",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "9a986bf25343db5436c592d6085537eab1eecf87",
+      "new": "82c34a0044f5c1cc5a112f1372a61625b30d9f0d",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "29d33470c5bcee9696dd9eca24a0a805e4cb3042",
+      "new": "0507cf89c1b2af18ceb2e50897a99bff1a8aefb3",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-rewalk.spec.ts",
+      "old": "4bd103c0c58835b88166cdc2183583b27fb69b64",
+      "new": "3e645936d09f319d4eb3e241e8ddedaf29e102ee",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-secret-reveal-isolation.spec.ts",
+      "old": "ee99ccb14be196474a5e466bc179b449a61eca48",
+      "new": "03b88e30ddeaa50b91a61e8eeaf61b6837ce55cf",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-form.spec.ts",
+      "old": "4d1d097bc9ba7558a6762598c218fed547ffa5c9",
+      "new": "a797d02e27305294c2672b45146570b0beae1c96",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "1fe61930fd18e79a1ca6f5bb86540c52daedf954",
+      "new": "574abf219746bb4124e81c087821d13c82c0ea5a",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/collections.spec.ts",
+      "old": "f91caf9ee0c8a4200b4cbd8454fe85bfc04a7fd8",
+      "new": "7d7853e1f520ddcbeb569dd3f22ef17f9705c499",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts",
+      "old": "5c415fc704f418c2cc22fd4c1e0937d8c16a1e05",
+      "new": "964e75afc8c7670bc733e9d8547fa7a4f0877ba5",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tabMove.ts",
+      "old": "612a9522439292358428d47c6a7ff77b23044825",
+      "new": "1b460f3e26a19753f9b1bccdf02e0157567c39ec",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "c2545c7a77d1106d8d3472b5074e7355fbdb09ae",
+      "new": "5cdf4b28d08be357b80e9d03617fa91b6690c60a",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitStreamMock.ts",
+      "old": "d96a99eb3df972fd186593b887f074380c48d3f2",
+      "new": "618bd52749100cc9d70150615c144ca3afd6b8ec",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "c6579c1ea1ca949a7103cf6e332484150ba4489f",
+      "new": "a9a49ec8da9977e169fae944222bbab0bca14cb9",
+      "reason": "mock data only: required wire fields the decoder now refuses to do without"
+    }
+  ]
+}

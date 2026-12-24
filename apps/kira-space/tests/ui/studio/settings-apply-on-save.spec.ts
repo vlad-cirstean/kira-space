@@ -94,7 +94,7 @@ test('a per-setting reset stages only that leaf', async ({ relaunch }) => {
     ...defaultSettings,
     appearance: { ...spaceDefaults.appearance, rowDensity: 'compact' as const, wordWrap: false },
     cache: { l2BudgetMb: 512 },
-    advanced: { opLogRetentionDays: 7, gitLogLevel: '' },
+    advanced: { opLogRetentionDays: 7, gitLogLevel: 'info' },
   };
   const { window: page, control } = await relaunch({
     control: [{ channel: IPC.settingsGetAll, response: nonDefault }],
