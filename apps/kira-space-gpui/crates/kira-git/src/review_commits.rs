@@ -445,6 +445,7 @@ impl ReviewView {
         mark(testid, item)
             .focus(&focus)
             .flag("expanded", open)
+            .data("tabindex", if stop { "0" } else { "-1" })
             .data("posinset", (row + 1).to_string())
             .data("setsize", count.to_string())
             .into_any_element()

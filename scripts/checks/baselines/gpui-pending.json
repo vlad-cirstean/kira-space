@@ -730,7 +730,6 @@
     "host-offline.spec.ts › contract: the task badge labels Local, a local-daemon host and a remote one": 1,
     "list-keyboard-git.spec.ts › branch picker — filter hands off to rows, arrows and Home/End move, Shift+F10 returns focus": 1,
     "list-keyboard-git.spec.ts › commit file tree — roving tab stop, Left/Right on a folder, Shift+F10 on a file and focus return": 1,
-    "list-keyboard-git.spec.ts › review list — arrows move, Right expands and Left collapses a commit": 1,
     "list-keyboard.spec.ts › databases module › collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return": 1,
     "list-keyboard.spec.ts › databases module › grpc history — arrows and Home/End move between calls": 1,
     "list-keyboard.spec.ts › databases module › http history — arrows, Home/End and Enter view the focused entry": 1,
