@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "814ae6e5924946a24e1710774775f252859692a1",
+      "new": "95b621d77c009f33a2deb3627f4eb1d8b8a5ac8a",
+      "reason": "docker specs read state attributes both clients set; web-only styling asserts split out"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/list-keyboard-docker.spec.ts",
+      "old": "e49aaab237fe126035d567edd91e09360889fe1f",
+      "new": "29e8a63aa1031f30ed73ca67924c3229356be485",
+      "reason": "docker specs read state attributes both clients set; web-only styling asserts split out"
+    }
+  ]
+}
