@@ -2,7 +2,8 @@
 //! close and keeps the dialog's place in the overlay stack. A slice's window host.
 
 use gpui::{
-    AppContext as _, Context, Empty, Entity, IntoElement, Render, Subscription, WeakEntity, Window,
+    AnyWindowHandle, App, AppContext as _, Context, Empty, Entity, IntoElement, Render,
+    Subscription, WeakEntity, Window,
 };
 
 use super::confirm::ask_discard;
@@ -99,14 +100,23 @@ pub fn guarded<V: 'static>(
     .on_discard(move |window, cx| {
         let discard = discard.clone();
         let handle = window.window_handle();
-        ask_discard(window, cx, move |cx| {
-            cx.defer(move |cx| {
-                handle
-                    .update(cx, |_, window, cx| {
-                        discard.update(cx, |this, cx| close(this, window, cx)).ok();
-                    })
-                    .ok();
-            });
-        });
+        ask_discard(window, cx, move |cx| run_later(discard, handle, cx, close));
     })
+}
+
+/// Runs `run` on `owner` in its window, after the current update: for a close asked from inside
+/// the dialog it closes.
+pub fn run_later<V: 'static>(
+    owner: WeakEntity<V>,
+    handle: AnyWindowHandle,
+    cx: &mut App,
+    run: impl FnOnce(&mut V, &mut Window, &mut Context<V>) + 'static,
+) {
+    cx.defer(move |cx| {
+        handle
+            .update(cx, |_, window, cx| {
+                owner.update(cx, |this, cx| run(this, window, cx)).ok();
+            })
+            .ok();
+    });
 }
