@@ -77,6 +77,8 @@ pub struct GridView {
     pub(crate) left: f64,
     /// Of the body, as last painted.
     pub(crate) size: (f64, f64),
+    /// The row last scrolled into view, until the user scrolls away.
+    pub(crate) revealed: Option<u64>,
     pub(crate) selection: Selection,
     pub(crate) resize: Option<Resize>,
     pub(crate) drag: Option<Drag>,
@@ -137,6 +139,7 @@ impl GridView {
             top: ScrollTop::default(),
             left: 0.0,
             size: (0.0, 0.0),
+            revealed: None,
             selection: Selection::None,
             resize: None,
             drag: None,
@@ -180,6 +183,7 @@ impl GridView {
         self.widths = self.widths_for(source.as_ref());
         self.source = source;
         self.top = ScrollTop::default();
+        self.revealed = None;
         self.selection = Selection::None;
         self.ended_at = None;
         cx.notify();
@@ -320,6 +324,9 @@ impl GridView {
 
     fn scroll_by(&mut self, dx: f64, dy: f64, cx: &mut Context<Self>) {
         let rows = self.source.row_count();
+        if dy != 0.0 {
+            self.revealed = None;
+        }
         self.top = self.top.scrolled(dy, rows, row_height(), self.size.1);
         let end = (self.total_width() - self.body_width()).max(0.0);
         self.left = (self.left + dx).clamp(0.0, end);
@@ -327,6 +334,7 @@ impl GridView {
     }
 
     fn reveal(&mut self, at: Pos, cx: &mut Context<Self>) {
+        self.revealed = Some(at.row);
         let rows = self.source.row_count();
         self.top = self.top.revealing(at.row, rows, row_height(), self.size.1);
         self.left = layout::reveal_column(&self.widths, at.column, self.left, self.body_width());
@@ -569,7 +577,13 @@ impl Render for GridView {
                 );
                 grid.update(cx, |grid, cx| {
                     if grid.size != size {
+                        let shorter = size.1 < grid.size.1;
                         grid.size = size;
+                        // A panel that opens below takes height from a row just scrolled into view.
+                        if let Some(row) = grid.revealed.filter(|_| shorter) {
+                            let rows = grid.source.row_count();
+                            grid.top = grid.top.revealing(row, rows, row_height(), size.1);
+                        }
                         cx.notify();
                     }
                 });

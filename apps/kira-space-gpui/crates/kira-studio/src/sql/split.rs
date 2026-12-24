@@ -26,7 +26,7 @@ pub struct Script {
 }
 
 /// The white space of the web's `\s` and `trim`, which the two sides must agree on.
-pub(super) fn is_space(c: char) -> bool {
+pub fn is_space(c: char) -> bool {
     c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
 }
 

@@ -3,34 +3,11 @@
 use std::collections::HashMap;
 
 use gpui::{App, SharedString};
-use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::glossary::{Described, describe};
 use kira_wire::model::{ColumnMeta, ObjectMeta};
 
 use super::DataView;
-use crate::view::{say, say_with};
-
-fn type_text(data_type: &str, cx: &App) -> Option<String> {
-    Some(match describe(data_type)? {
-        Described::Type(message) => say(message, cx).to_string(),
-        Described::Array {
-            element,
-            of: Some(of),
-        } => {
-            let description = say(of, cx);
-            let args = [
-                ("element", Arg::from(element.as_str())),
-                ("description", Arg::from(description.trim_end_matches('.'))),
-            ];
-            say_with(studio::TYPE_GLOSSARY_ARRAY_OF_WITH_DESCRIPTION, &args, cx)
-        }
-        Described::Array { element, of: None } => {
-            let args = [("element", Arg::from(element.as_str()))];
-            say_with(studio::TYPE_GLOSSARY_ARRAY_OF_DESCRIPTION, &args, cx)
-        }
-    })
-}
+use crate::view::{say, type_text};
 
 fn tip(meta: &ObjectMeta, column: &ColumnMeta, generated: bool, cx: &App) -> String {
     let foreign = meta

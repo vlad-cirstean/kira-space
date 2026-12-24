@@ -6,9 +6,11 @@
 //! holds the move arithmetic for drag and Alt+Up/Down.
 
 mod reorder;
+mod row;
 mod rows;
 mod widget;
 
 pub use reorder::{drop_slot, landing, move_key};
+pub use row::{RowShell, matched_text, row_shell};
 pub use rows::{TreeNode, TreeRow, flatten, reveal};
 pub use widget::{Tree, tree};

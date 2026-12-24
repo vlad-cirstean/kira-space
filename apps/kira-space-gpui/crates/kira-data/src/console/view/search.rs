@@ -15,9 +15,9 @@ use crate::view::say;
 /// The result the grid draws.
 #[derive(Default)]
 pub(super) struct Shown {
-    rows: Option<Rc<RowIndex>>,
+    pub(super) rows: Option<Rc<RowIndex>>,
     /// The page rows the search leaves, when it filters.
-    filtered: Option<Rc<Vec<usize>>>,
+    pub(super) filtered: Option<Rc<Vec<usize>>>,
 }
 
 impl ConsoleView {
@@ -26,6 +26,7 @@ impl ConsoleView {
         let page = self.run.results.active().and_then(|r| r.page.table());
         self.shown.rows = page.map(|page| Rc::new(RowIndex::new(page.clone(), None)));
         self.shown.filtered = None;
+        self.cell = None;
         find::rescan(self, cx);
         self.draw(true, cx);
         cx.notify();

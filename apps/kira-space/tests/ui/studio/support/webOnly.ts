@@ -128,3 +128,13 @@ export async function pasteIntoEditor(
   await clipboard.write(page, text);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
 }
+
+/** The editor's read-only input: the web's `readonly` textarea, a GPUI mark's `data-readonly`. */
+export async function expectReadOnlyInput(page: UiPage, input: UiLocator): Promise<void> {
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+    await expect(input).toHaveAttribute('readonly', 'true');
+  });
+  if (!web) await expect(input).toHaveAttribute('data-readonly', 'true');
+}

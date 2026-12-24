@@ -5,6 +5,7 @@ use kira_editor as _;
 use kira_query as _;
 use serde as _;
 
+mod celleditor;
 pub mod console;
 mod find;
 mod grid;
@@ -113,7 +114,7 @@ impl Slice for DataSlice {
     fn tab_view(
         &self,
         tab: &TabRecord,
-        _: &SliceWindow,
+        win: &SliceWindow,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
@@ -121,7 +122,7 @@ impl Slice for DataSlice {
         let tabs = cx.try_global::<Windows>()?.0.get(&id)?.clone();
         match tab.kind.as_str() {
             grid::KIND => Some(
-                cx.new(|cx| grid::DataView::new(tab, tabs, window, cx))
+                cx.new(|cx| grid::DataView::new(tab, tabs, win.stores.layout.clone(), window, cx))
                     .into(),
             ),
             console::KIND => {
@@ -130,7 +131,9 @@ impl Slice for DataSlice {
                     .is_some_and(|r| r.0.contains_key(&tab.id))
                     .then(|| cx.global_mut::<Reruns>().0.remove(&tab.id))
                     .flatten();
-                let view = cx.new(|cx| console::ConsoleView::new(tab, tabs, window, cx));
+                let view = cx.new(|cx| {
+                    console::ConsoleView::new(tab, tabs, win.stores.layout.clone(), window, cx)
+                });
                 if let Some(command) = pending {
                     view.update(cx, |view, cx| view.rerun(&command, cx));
                 }

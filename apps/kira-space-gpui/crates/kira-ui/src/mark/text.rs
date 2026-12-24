@@ -145,8 +145,16 @@ impl Element for MarkedText {
             colour.a *= opacity;
         }
         if let Some(testid) = self.marked_ranges {
-            for (at, hitbox) in ranges.drain(..) {
+            for ((at, hitbox), (range, _)) in ranges.drain(..).zip(&self.highlights) {
                 record::begin(record::Node::plain(testid, at, clip, hitbox));
+                record::text(TextNode {
+                    text: self.content[range.clone()].to_owned(),
+                    bounds: at,
+                    clip: (!clip.is_empty()).then_some(clip),
+                    truncated: false,
+                    runs: Vec::new(),
+                    echo: true,
+                });
                 record::end();
             }
         }
@@ -155,6 +163,7 @@ impl Element for MarkedText {
             truncated: shown.as_str() != self.content.as_ref(),
             runs,
             text: self.content.to_string(),
+            echo: false,
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
         });
