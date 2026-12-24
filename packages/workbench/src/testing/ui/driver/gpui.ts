@@ -128,7 +128,9 @@ const excerpt = (doc: Doc): string => {
       .filter(([name]) => name !== 'data-testid')
       .map(([name, value]) => ` ${name}=${JSON.stringify(value)}`)
       .join('');
-    const own = (mark.children ?? []).flatMap((c) => ('text' in c ? [c.text] : [])).join(' ');
+    const own = (mark.children ?? [])
+      .flatMap((c) => ('text' in c && !c.field ? [c.text] : []))
+      .join(' ');
     lines.push(
       `${'  '.repeat(depth)}${mark.testid ?? '(root)'}${attrs}${own ? ` ${JSON.stringify(own)}` : ''}`,
     );
@@ -144,13 +146,14 @@ function overflowOf(mark: MarkNode): { left: number; top: number; width: number;
   let right = mark.box.x + mark.box.w;
   let bottom = mark.box.y + mark.box.h;
   const visit = (node: MarkNode | TextNode) => {
+    if (!('n' in node) && node.field) return;
     right = Math.max(right, node.box.x + node.box.w);
     bottom = Math.max(bottom, node.box.y + node.box.h);
     if ('n' in node) node.children?.forEach(visit);
   };
   mark.children?.forEach(visit);
   const leaf = mark.children?.every((child) => !('n' in child)) ?? false;
-  const cut = leaf && (mark.children ?? []).some((c) => !('n' in c) && c.truncated);
+  const cut = leaf && (mark.children ?? []).some((c) => !('n' in c) && !c.field && c.truncated);
   if (cut) right = Math.max(right, mark.box.x + mark.box.w + 1);
   return { left: 0, top: 0, width: right - mark.box.x, height: bottom - mark.box.y };
 }

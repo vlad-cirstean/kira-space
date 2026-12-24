@@ -135,7 +135,12 @@ struct BoxParts {
     masked: bool,
 }
 
-fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl IntoElement {
+fn marked_box(
+    parts: BoxParts,
+    look: BoxLook,
+    editor: impl IntoElement,
+    drawn: AnyElement,
+) -> impl IntoElement {
     let BoxParts {
         testid,
         label,
@@ -146,7 +151,7 @@ fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl 
         multiline,
         masked,
     } = parts;
-    let el = boxed(look, focused, multiline).child(editor);
+    let el = boxed(look, focused, multiline).child(editor).child(drawn);
     let el = if look.disabled {
         faded(el, DISABLED_ALPHA).into_any_element()
     } else {
@@ -185,6 +190,7 @@ macro_rules! render_box {
         let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
         let focused = focus.contains_focused($window, $cx);
         let editor = $editor;
+        let drawn = crate::mark::field_text(&$this.state);
         marked_box(
             BoxParts {
                 testid: $this.testid,
@@ -198,6 +204,7 @@ macro_rules! render_box {
             },
             $this.look,
             editor,
+            drawn,
         )
     }};
 }

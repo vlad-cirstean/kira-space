@@ -108,8 +108,8 @@ The `menuCopy` lines are not translated: the example has no context menu. A seco
 
 ## Compare with the web app
 
-The `visual` specs name the states to compare (`look(...)`). Each side writes its mark tree per
-state, and `specs/look/compare.ts` pairs them by test id:
+The `visual` specs name the states to compare (`look(...)`), `specs/look/states.ts` lists them. Each
+side writes its mark tree per state, and `specs/look/compare.ts` pairs them by test id:
 
 ```sh
 export KIRA_LOOK=$PWD/node_modules/.cache/kira-look   # KIRA_LOOK_PICTURES=1 adds PNGs
@@ -117,13 +117,21 @@ bun run build:test
 bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
 sh scripts/test-ui-gpui.sh --project=look
 bun apps/kira-space-gpui/specs/look/compare.ts --pictures
-bun apps/kira-space-gpui/specs/look/compare.ts --self-check
+bun apps/kira-space-gpui/specs/look/compare.ts --self-check   # also in check:phase
 ```
 
-Box, background, border, radius and opacity of each paired node, and string, position, size, weight,
-family and colour of each text. Numbers within 1 px, the rest exact. `report.md` groups what differs;
-`side/*.png` puts web left, GPUI right. A difference kept on purpose is a row with a reason in
-`specs/look/accepted.ts`.
+Each Playwright run first empties its side of `$KIRA_LOOK`, so run all states of a side in one
+call. A listed state without a dump fails the compare.
+
+Compared: box, visible box where clipped, background, border, radius, opacity, icon name and ink of
+each paired node; string, position, truncation, and size, weight, family and colour per character
+of each text, input values and placeholders included. Numbers within 1 px (hairlines and borders
+within 0.25), colours that alpha took part in within one step, the rest exact. `report.md` groups
+what differs and states how much each state measured; `side/*.png` puts web left, GPUI right. A
+difference kept on purpose is a row with a reason in `specs/look/accepted.ts`.
+
+Not measured on either side: shadows, outlines, gradients and `::before`/`::after`. The report
+lists the web elements that paint them, or that paint anything without a test id.
 
 ## Real window
 

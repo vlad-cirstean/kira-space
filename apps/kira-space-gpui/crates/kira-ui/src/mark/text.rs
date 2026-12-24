@@ -54,28 +54,33 @@ fn runs(
     len: usize,
     base: Hsla,
     highlights: &[(Range<usize>, HighlightStyle)],
-) -> Vec<(Range<usize>, Hsla)> {
-    let mut out: Vec<(Range<usize>, Hsla)> = Vec::new();
-    let mut push = |range: Range<usize>, color: Hsla| {
+) -> Vec<(Range<usize>, Hsla, Option<f32>)> {
+    let mut out: Vec<(Range<usize>, Hsla, Option<f32>)> = Vec::new();
+    let mut push = |range: Range<usize>, color: Hsla, weight: Option<f32>| {
         if range.is_empty() {
             return;
         }
         match out.last_mut() {
-            Some((last, was)) if *was == color && last.end == range.start => last.end = range.end,
-            _ => out.push((range, color)),
+            Some((last, was, heavy))
+                if *was == color && *heavy == weight && last.end == range.start =>
+            {
+                last.end = range.end;
+            }
+            _ => out.push((range, color, weight)),
         }
     };
     let mut at = 0;
     for (range, style) in highlights {
         let range = range.start.min(len)..range.end.min(len);
-        push(at..range.start, base);
+        push(at..range.start, base, None);
         push(
             range.clone(),
             style.color.map_or(base, |color| base.blend(color)),
+            style.font_weight.map(|weight| weight.0),
         );
         at = range.end;
     }
-    push(at..len, base);
+    push(at..len, base, None);
     out
 }
 
@@ -174,7 +179,7 @@ impl Element for MarkedText {
         let clip = window.content_mask().bounds.intersect(&bounds);
         let opacity = record::opacity();
         let mut runs = runs(self.content.len(), style.color, &self.highlights);
-        for (_, colour) in &mut runs {
+        for (_, colour, _) in &mut runs {
             colour.a *= opacity;
         }
         if let Some((testid, _)) = &self.marked_ranges {
@@ -187,6 +192,7 @@ impl Element for MarkedText {
                     truncated: false,
                     runs: Vec::new(),
                     echo: true,
+                    field: false,
                     font: Some(style.font.clone()),
                     ink: None,
                 });
@@ -199,6 +205,7 @@ impl Element for MarkedText {
             runs,
             text: self.content.to_string(),
             echo: false,
+            field: false,
             font: Some(style.font.clone()),
             ink: ink(self.inner.layout(), bounds, style.align),
             bounds,

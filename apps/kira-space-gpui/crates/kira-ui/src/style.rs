@@ -1,7 +1,7 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
 use gpui::{
-    Div, InteractiveElement, ParentElement as _, Pixels, SharedString, StatefulInteractiveElement,
+    Div, InteractiveElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement,
     Styled, div, px,
 };
 
@@ -114,8 +114,13 @@ impl<T: StatefulInteractiveElement + Styled + Sized> FocusRing for T {}
 
 /// An element clear until the pointer is over `group`. It stays laid out and recorded, unlike an
 /// `invisible` one, so specs find it as they do the web's.
-pub fn revealed<E: Styled + InteractiveElement>(element: E, group: impl Into<SharedString>) -> E {
+pub fn revealed<E>(element: E, group: impl Into<SharedString>) -> E
+where
+    E: Styled + InteractiveElement + ParentElement,
+{
+    let group = group.into();
     element
+        .children(crate::mark::clear_probe(group.clone()))
         .opacity(0.0)
         .group_hover(group, |style| style.opacity(1.0))
 }

@@ -15,7 +15,7 @@ import { installCaptureFonts } from '../screenshots/capture.ts';
 import type { MarkNode } from './driver/host.ts';
 import { lookParts } from './driver/parts.ts';
 import type { UiLocator, UiPage } from './driver/surface';
-import { otherDriver } from './driver/web.ts';
+import { otherDriver, type UiDriverOps } from './driver/web.ts';
 import { type WebTree, webTree } from './lookTree.ts';
 
 export const LOOK_DIR = process.env.KIRA_LOOK;
@@ -26,33 +26,62 @@ export type LookOptions = PageAssertionsToHaveScreenshotOptions & {
   picture?: false;
 };
 
-/** The fonts `kira-testhost` shapes with. The appearance setting writes the data font inline, so
- * the rule must win over it. */
-export async function lookFonts(page: Page): Promise<void> {
-  await installCaptureFonts(page);
-  await page.addInitScript(() => {
-    const apply = () => {
-      const style = document.createElement('style');
-      style.textContent =
-        ":root:root:root{--kira-font-ui:'Inter',sans-serif!important;--kira-font-family:'JetBrains Mono',monospace!important}";
-      document.head.appendChild(style);
-    };
-    document.addEventListener('DOMContentLoaded', apply);
-  });
-}
+/** The fonts `kira-testhost` shapes with. */
+export const lookFonts = (page: Page): Promise<void> => installCaptureFonts(page, { force: true });
 
-async function settled(region: Locator): Promise<WebTree> {
+/** Ends what fades or slides in; a spinner, which never ends, stands at its start. */
+const stillAnimations = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if (animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY)
+        animation.cancel();
+      else animation.finish();
+    }
+  });
+
+async function settled(region: Locator): Promise<WebTree & { unsettled?: true }> {
+  const read = async () => {
+    await stillAnimations(region.page());
+    return webTree(region, lookParts());
+  };
   await region.page().evaluate(() => document.fonts.ready);
-  let tree = await webTree(region, lookParts());
-  // A spinner never rests, so the last read stands after a bounded wait.
+  let tree = await read();
   for (let i = 0; i < 20; i++) {
     await region.page().waitForTimeout(100);
-    const next = await webTree(region, lookParts());
+    const next = await read();
     const same = JSON.stringify(next) === JSON.stringify(tree);
     tree = next;
-    if (same) break;
+    if (same) return tree;
   }
-  return tree;
+  return { ...tree, unsettled: true };
+}
+
+/** Marks what `toHaveScreenshot` would paint over, so the compare leaves it out as well. */
+const setMasked = async (mask: readonly Locator[], on: boolean): Promise<void> => {
+  for (const locator of mask)
+    await locator.evaluateAll((elements, add) => {
+      for (const element of elements) element.toggleAttribute('data-look-mask', add);
+    }, on);
+};
+
+function blank(node: MarkNode, masked: ReadonlySet<number>): MarkNode {
+  if (masked.has(node.n)) return { ...node, masked: true, children: [] };
+  const children = node.children?.map((child) => ('n' in child ? blank(child, masked) : child));
+  return { ...node, children };
+}
+
+/** The marks `mask` names on GPUI. A selector with no meaning there, a browser's own scrollbar,
+ * names none. */
+async function maskedMarks(driver: UiDriverOps, mask: readonly UiLocator[]): Promise<Set<number>> {
+  const found = new Set<number>();
+  for (const locator of mask) {
+    const count = await locator.count().catch((error: Error) => {
+      if (error.message.includes('no meaning on GPUI marks')) return 0;
+      throw error;
+    });
+    for (let i = 0; i < count; i++) found.add((await driver.markTree(locator.nth(i))).n);
+  }
+  return found;
 }
 
 function stateOf(name: string): string {
@@ -63,7 +92,7 @@ function stateOf(name: string): string {
 async function write(
   side: 'web' | 'gpui',
   state: string,
-  dump: { base?: string; tree: MarkNode },
+  dump: { base?: string; tree: MarkNode; unnamed?: string[]; unsettled?: true },
 ): Promise<string> {
   const dir = join(LOOK_DIR as string, side);
   await mkdir(dir, { recursive: true });
@@ -87,13 +116,20 @@ export async function look(
       return;
     }
     if (region) await (region as Locator).waitFor();
+    const mask = shot.mask ?? [];
+    await setMasked(mask, true);
     const dump = await settled((region as Locator | null) ?? web.locator('body'));
+    await setMasked(mask, false);
     const png = await write('web', stateOf(name), dump);
-    if (LOOK_PICTURES) await web.screenshot({ path: png, animations: 'disabled', caret: 'hide' });
+    if (LOOK_PICTURES)
+      await web.screenshot({ path: png, animations: 'disabled', caret: 'hide', mask });
     return;
   }
   if (!LOOK_DIR) return;
   if (region) await region.waitFor();
-  const png = await write('gpui', stateOf(name), { tree: await driver.markTree(region) });
+  const masked = await maskedMarks(driver, (shot.mask ?? []) as unknown as UiLocator[]);
+  const tree = await driver.markTree(region);
+  const base = region ? tree.under : tree.background;
+  const png = await write('gpui', stateOf(name), { base, tree: blank(tree, masked) });
   if (LOOK_PICTURES) await driver.screenshot(png);
 }
