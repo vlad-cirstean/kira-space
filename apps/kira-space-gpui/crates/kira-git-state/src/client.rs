@@ -217,6 +217,23 @@ impl GitWindow {
         })
     }
 
+    /// Runs `call` once the repository `hold` keeps open is open, holding it until the answer.
+    pub fn held<R: 'static>(
+        &mut self,
+        hold: &Rc<RepoHold>,
+        call: impl FnOnce(&mut Self, &mut Context<Self>) -> Task<Result<R, CallError>> + 'static,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<R, CallError>> {
+        let (hold, opened) = (hold.clone(), hold.opened());
+        cx.spawn(async move |this, cx| {
+            let gone = || CallError::Encode("the window closed".into());
+            opened.await.ok_or_else(gone)??;
+            let answer = this.update(cx, call).map_err(|_| gone())?.await;
+            drop(hold);
+            answer
+        })
+    }
+
     /// Takes a hold on `path`, opening the repository when nobody holds it.
     pub fn hold(&mut self, path: &str, cx: &mut Context<Self>) -> RepoHold {
         // A failed open leaves no entry to share: the next hold tries again.
