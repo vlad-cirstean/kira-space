@@ -29,7 +29,7 @@ pub(crate) use actions::{ShowsError, confirm, report, send as send_edits};
 pub(crate) use data::EnvData;
 pub(crate) use problems::ConfigProblems;
 pub(crate) use reveal::{Key as VariableKey, Revealed, Revealer, reveal};
-pub(crate) use status::StatusView;
+pub(crate) use status::{StatusView, manage_items};
 pub(crate) use table::{radio, radios};
 pub(crate) use view::EnvironmentsView;
 

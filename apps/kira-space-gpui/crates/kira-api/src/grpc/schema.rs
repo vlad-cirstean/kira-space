@@ -126,7 +126,7 @@ fn metadata_pairs(rows: &[MetaPair]) -> Vec<(String, String)> {
 
 impl GrpcView {
     fn source_key(&self, cx: &gpui::App) -> Option<SourceKey> {
-        let state = &self.state;
+        let state = &self.core.state;
         // A saved request's collection decides its variables.
         if state.item_id.is_some() && self.collection(cx).is_none() {
             return None;
@@ -314,7 +314,7 @@ impl GrpcView {
     }
 
     fn source_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let proto = self.state.descriptor_mode == DescriptorMode::Proto;
+        let proto = self.core.state.descriptor_mode == DescriptorMode::Proto;
         let view = cx.weak_entity();
         let toggle = segmented(
             "grpc-source-toggle",
@@ -392,7 +392,7 @@ impl GrpcView {
     fn import_paths(&self, cx: &mut Context<Self>) -> AnyElement {
         let subtle = colours::FG_SUBTLE.hsla();
         let mut list = div().flex().flex_col();
-        for (i, path) in self.state.import_paths.iter().enumerate() {
+        for (i, path) in self.core.state.import_paths.iter().enumerate() {
             let view = cx.weak_entity();
             list = list.child(
                 div()
@@ -424,7 +424,7 @@ impl GrpcView {
                     ),
             );
         }
-        if self.state.import_paths.is_empty() {
+        if self.core.state.import_paths.is_empty() {
             let none = t(cx, studio::GRPC_SCHEMA_NO_IMPORT_PATHS_EMPTY, &[]);
             list = list.child(div().text_color(subtle).child(text(none)));
         }
@@ -473,7 +473,8 @@ impl GrpcView {
     }
 
     fn method_row(&self, service: &Service, method: &Method, cx: &mut Context<Self>) -> AnyElement {
-        let selected = self.state.service == service.full_name && self.state.method == method.name;
+        let selected =
+            self.core.state.service == service.full_name && self.core.state.method == method.name;
         let (label, variant) = if method.server_streaming || method.client_streaming {
             (shared::GRPC_STREAMING_STREAM_LABEL, BadgeVariant::Ok)
         } else {
@@ -584,7 +585,7 @@ impl GrpcView {
             .size_full()
             .min_h_0()
             .child(self.source_bar(window, cx));
-        if self.state.descriptor_mode == DescriptorMode::Proto {
+        if self.core.state.descriptor_mode == DescriptorMode::Proto {
             column = column.child(self.import_paths(cx));
         }
         if let Some(error) = self.schema.error.clone() {

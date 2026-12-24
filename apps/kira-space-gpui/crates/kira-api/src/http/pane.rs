@@ -3,57 +3,43 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use kira_core::commands::Commands;
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
-use kira_core::shortcuts::{Scope, ShortcutId, chord};
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button};
+use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::lengths;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Head, RequestView as _, VarPopover as _, bar_row, is_private, pressed,
-    set_private,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, pressed, tool_button,
 };
-
-const PANE_HEIGHT: f32 = 260.0;
-const PANE_RANGE: (f32, f32) = (120.0, 800.0);
 
 impl HttpView {
     /// The chords of the focused view.
     fn register(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let key = |id, run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
-            let view = cx.entity().downgrade();
-            Commands::register(
-                window,
-                id,
-                move |window, cx| {
-                    view.update(cx, |view, cx| run(view, window, cx)).ok();
-                },
-                cx,
-            )
-        };
-        self.keys = vec![
-            key(ShortcutId::ViewRun, |view, _, cx| view.send(cx)),
-            key(ShortcutId::ViewRefresh, |view, _, cx| view.send(cx)),
-            key(ShortcutId::FormSave, Self::save),
-            key(ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
-            key(ShortcutId::ApiEditRaw, Self::edit_raw),
-            key(ShortcutId::ViewFind, Self::toggle_find),
-        ];
+        self.register_keys(
+            &[
+                (ShortcutId::ViewRun, |view, _, cx| view.send(cx)),
+                (ShortcutId::ViewRefresh, |view, _, cx| view.send(cx)),
+                (ShortcutId::FormSave, Self::save),
+                (ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
+                (ShortcutId::ApiEditRaw, Self::edit_raw),
+                (ShortcutId::ViewFind, Self::toggle_find),
+            ],
+            window,
+            cx,
+        );
     }
 
     fn head(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -62,62 +48,41 @@ impl HttpView {
             div()
                 .flex_none()
                 .text_scale(kira_ui::style::TextSize::Sm)
-                .text_color(crate::row::method_colour(&self.state.method).hsla())
-                .child(text(self.state.method.clone())),
+                .text_color(crate::row::method_colour(&self.core.state.method).hsla())
+                .child(text(self.core.state.method.clone())),
         );
         let unresolved = self.unresolved_names();
         let unresolved =
             (!unresolved.is_empty()).then(|| (unresolved.len(), self.unresolved_hint(cx)));
-        let save_off = is_private(&self.tab_id)
-            || self.loading_saved(cx)
-            || (self.bound(cx) && !self.dirty(cx));
         let parts = Head {
             prefix: "http",
             glyph: "globe",
-            title: self.title(cx),
             chip: Some(chip.into_any_element()),
-            dirty: self.dirty(cx),
             unresolved,
-            save_off,
             save: Self::save,
         };
         self.head_row(parts, cx)
     }
 
     fn send_bar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let button = |id: &'static str, icon: &'static str, label: String| {
-            action_button(id)
-                .icon(icon)
-                .label(label.clone())
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .tooltip(tooltip_card(label))
-        };
+        let running = self.run.running;
+        let [refresh, stop] = Self::run_buttons(
+            ("http-request-refresh", "http-request-stop"),
+            running,
+            |view, _, cx| view.send(cx),
+            |view, _, cx| view.stop(cx),
+            cx,
+        );
         let view = cx.weak_entity();
         let press = |run| pressed(view.clone(), run);
-        let running = self.run.running;
         let mut bar = bar_row()
-            .child(
-                button(
-                    "http-request-refresh",
-                    "refresh",
-                    t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                )
-                .on_press(press(|view, _, cx| view.send(cx))),
-            )
-            .child(
-                button(
-                    "http-request-stop",
-                    "debug-stop",
-                    t(cx, common::ACTION_STOP_LABEL, &[]),
-                )
-                .disabled(!running)
-                .on_press(press(|view, _, cx| view.stop(cx))),
-            )
+            .child(refresh)
+            .child(stop)
             .child(self.method_picker(cx))
             .child(div().flex_1().min_w_0().child(self.url_field.clone()));
         let settings = kira_core::settings::SettingsStore::get(cx).api;
         if !self
+            .core
             .state
             .settings
             .ssl_verify
@@ -141,15 +106,9 @@ impl HttpView {
                 .pending(running)
                 .on_press(press(|view, _, cx| view.send(cx))),
         );
-        let incognito = is_private(&self.tab_id);
-        let tip = if incognito {
-            studio::API_COMMON_INCOGNITO_OFF_TOOLTIP
-        } else {
-            studio::API_COMMON_INCOGNITO_ON_TOOLTIP
-        };
         bar.child(div().flex_1().max_w(px(lengths::S_3)))
             .child(
-                button(
+                tool_button(
                     "http-copy-as-curl",
                     "terminal",
                     t(cx, studio::API_COPY_AS_CURL_TITLE, &[]),
@@ -157,12 +116,7 @@ impl HttpView {
                 .on_press(press(Self::copy_as_curl)),
             )
             .child(self.edit_raw_button(press(Self::edit_raw), cx))
-            .child(
-                button("http-incognito-toggle", "eye-closed", t(cx, tip, &[]))
-                    .name(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
-                    .pressed(incognito)
-                    .on_press(press(|view, _, cx| view.toggle_incognito(cx))),
-            )
+            .child(self.incognito_button("http-incognito-toggle", cx))
             .into_any_element()
     }
 
@@ -171,7 +125,7 @@ impl HttpView {
         press: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> impl gpui::IntoElement {
-        let editable = crate::raw_text::editable(self.state.body_mode);
+        let editable = crate::raw_text::editable(self.core.state.body_mode);
         let title = t(cx, studio::API_EDIT_RAW_TITLE, &[]);
         let tip = if editable {
             title.clone()
@@ -188,16 +142,8 @@ impl HttpView {
             .on_press(press)
     }
 
-    fn toggle_incognito(&mut self, cx: &mut Context<Self>) {
-        set_private(&self.tab_id, !is_private(&self.tab_id));
-        self.environment_override = None;
-        self.tabs.update(cx, |tabs, cx| tabs.save_now(cx));
-        self.publish(cx);
-        cx.notify();
-    }
-
     fn pane_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let state = &self.state;
+        let state = &self.core.state;
         let counted = |label: String, count: String| {
             if count.is_empty() {
                 label
@@ -285,110 +231,34 @@ impl HttpView {
             window,
             cx,
         );
-        let button = |id: &'static str, icon: &'static str, label: String, on: bool| {
-            action_button(id)
-                .icon(icon)
-                .label(label.clone())
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .pressed(on)
-                .tooltip(tooltip_card(label))
-        };
         let mut bar = bar_row().child(toggle);
         if self.filterable() {
-            let view = cx.weak_entity();
-            let filter = t(cx, common::ACTION_FILTER_LABEL, &[]);
-            bar = bar.child(
-                button(
-                    "http-field-filter-toggle",
-                    "search",
-                    filter,
-                    self.filter_open,
-                )
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| view.toggle_filter(window, cx))
-                        .ok();
-                }),
-            );
-            let tip = if state.field_descriptions {
-                studio::API_COMMON_DESCRIPTIONS_HIDE_TOOLTIP
-            } else {
-                studio::API_COMMON_DESCRIPTIONS_SHOW_TOOLTIP
-            };
-            let view = cx.weak_entity();
-            bar = bar.child(
-                button(
-                    "http-field-descriptions-toggle",
-                    "note",
-                    t(cx, tip, &[]),
-                    state.field_descriptions,
-                )
-                .name(t(cx, studio::API_COMMON_DESCRIPTIONS_ARIA, &[]))
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| {
-                        view.change(window, cx, |state| {
-                            state.field_descriptions = !state.field_descriptions;
-                        });
-                    })
-                    .ok();
-                }),
-            );
+            let ids = ("http-field-filter-toggle", "http-field-descriptions-toggle");
+            bar = bar.children(self.field_buttons(ids, cx));
         }
-        let view = cx.weak_entity();
-        bar = bar.child(
-            button(
-                "http-variables-overview-toggle",
-                "symbol-variable",
-                t(cx, common::MODULE_VARIABLES_LABEL, &[]),
-                self.popover.is_some(),
-            )
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                view.update(cx, |view, cx| view.toggle_variables(at, cx))
-                    .ok();
-            }),
-        );
-        bar.child(div().flex_1())
-            .child(self.environment_picker(cx))
-            .into_any_element()
+        self.end_pane_bar(bar, "http-variables-overview-toggle", cx)
     }
 
     fn filterable(&self) -> bool {
-        match self.state.request_pane {
+        match self.core.state.request_pane {
             RequestPane::Params | RequestPane::Headers => true,
             RequestPane::Body => matches!(
-                self.state.body_mode,
+                self.core.state.body_mode,
                 BodyMode::Urlencoded | BodyMode::Formdata
             ),
             RequestPane::Settings => false,
         }
     }
 
-    fn toggle_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.filter_open = !self.filter_open;
-        if !self.filter_open {
-            self.filter.update(cx, |f, cx| f.set_value("", window, cx));
-            self.tables.set_filter("", cx);
-        }
-        cx.notify();
-    }
-
     fn method_picker(&self, cx: &mut Context<Self>) -> AnyElement {
-        let method = self.state.method.clone();
+        let method = self.core.state.method.clone();
         let colour = crate::row::method_colour(&method).hsla();
-        let view = cx.weak_entity();
         action_button("http-method-select")
             .content(div().text_color(colour).child(text(method.clone())))
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .data("value", method)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                let Some(items) = view.update(cx, |view, cx| view.method_menu(cx)).ok() else {
-                    return;
-                };
-                open_menu(window, at, items, cx);
-            })
+            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu))
             .into_any_element()
     }
 
@@ -396,43 +266,22 @@ impl HttpView {
         let rows = HTTP_METHODS
             .iter()
             .map(|method| {
-                let (view, handle) = (cx.weak_entity(), self.window);
-                RadioRow::Option(Box::new(RadioOption {
-                    entry: Entry {
-                        id: (*method).into(),
-                        test_id: Some(format!("method-menu-item-{method}").into()),
-                        label: (*method).into(),
-                        ..Entry::default()
-                    },
-                    value: Some((*method).into()),
-                    rerun: false,
-                    run: Rc::new(move |cx: &mut App| {
-                        let view = view.clone();
-                        cx.defer(move |cx| {
-                            handle
-                                .update(cx, |_, window, cx| {
-                                    view.update(cx, |view, cx| {
-                                        view.change(window, cx, |state| {
-                                            (*method).clone_into(&mut state.method);
-                                        });
-                                    })
-                                    .ok();
-                                })
-                                .ok();
-                        });
-                    }),
-                }))
+                let testid = format!("method-menu-item-{method}");
+                let run = move |view: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+                    view.change(window, cx, |state| (*method).clone_into(&mut state.method));
+                };
+                self.choice((*method).to_owned(), testid, (*method).to_owned(), run, cx)
             })
             .collect();
         vec![MenuItem::Radio {
             id: "method".into(),
-            value: Some(self.state.method.clone().into()),
+            value: Some(self.core.state.method.clone().into()),
             items: rows,
         }]
     }
 
     fn request_pane(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        let content = match self.state.request_pane {
+        let content = match self.core.state.request_pane {
             RequestPane::Params => self.scrolled("http-params-scroll", &self.tables.params),
             RequestPane::Headers => self.scrolled("http-headers-scroll", &self.tables.headers),
             RequestPane::Body => self.body_pane(cx),
@@ -445,13 +294,8 @@ impl HttpView {
                 .into_any_element(),
         };
         let mut pane = div().flex().flex_col().size_full().min_h_0();
-        if self.filter_open && self.filterable() {
-            pane = pane.child(div().flex_none().p(px(lengths::S_2)).child(search_field(
-                "http-field-filter",
-                &self.filter,
-                t(cx, common::ACTION_FILTER_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
-            )));
+        if self.core.filter_open && self.filterable() {
+            pane = pane.child(self.filter_box("http-field-filter", cx));
         }
         mark("http-request-pane", pane.child(content)).into_any_element()
     }
@@ -494,57 +338,17 @@ fn pane_of(value: &str) -> RequestPane {
 impl Render for HttpView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.register(window, cx);
-        let height = match self.state.request_pane_height {
-            h if h > 0 => h as f32,
-            _ => PANE_HEIGHT,
+        let parts = Frame {
+            testid: "http-request-view",
+            response_slot: "http-response-pane-slot",
+            error: "http-request-error",
+            request: self.request_pane(window, cx),
+            response: self.response_pane(window, cx).into_any_element(),
+            head: self.head(cx),
+            toolbar: self.send_bar(cx),
+            pane_bar: self.pane_bar(window, cx),
         };
-        let top = self.request_pane(window, cx);
-        let response = mark(
-            "http-response-pane-slot",
-            div()
-                .size_full()
-                .min_h_0()
-                .child(self.response_pane(window, cx)),
-        );
-        let view = cx.weak_entity();
-        let panes = split_panes(
-            "request-splitter",
-            Axis::Vertical,
-            vec![
-                SplitPane::new(top)
-                    .size(height)
-                    .range(PANE_RANGE.0, PANE_RANGE.1)
-                    .fixed()
-                    .divider_label(t(cx, studio::API_COMMON_RESIZE_REQUEST_ARIA, &[])),
-                SplitPane::new(response),
-            ],
-        )
-        .on_resize(move |sizes, window, cx| {
-            let Some(top) = sizes.first().copied() else {
-                return;
-            };
-            view.update(cx, |view, cx| {
-                view.change(window, cx, |state| {
-                    state.request_pane_height = top.round() as i64;
-                });
-            })
-            .ok();
-        });
-        // A row measured at its narrowest would otherwise wrap a label letter by letter.
-        let mut root = div()
-            .whitespace_nowrap()
-            .key_context(Scope::View.key_context().unwrap_or_default())
-            .flex()
-            .flex_col()
-            .size_full()
-            .min_h_0()
-            .child(self.head(cx))
-            .child(self.send_bar(cx))
-            .child(self.pane_bar(window, cx))
-            .children(self.error_strip("http-request-error"))
-            .child(div().flex_1().min_h_0().child(panes));
-        root = root.children(self.variables_popover(window, cx));
-        mark("http-request-view", root)
+        self.request_frame(parts, window, cx)
     }
 }
 

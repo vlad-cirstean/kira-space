@@ -439,7 +439,7 @@ pub(crate) trait VarPopover: RequestView {
             );
 
         let mut popover = point_popover("request-variables", at).child(head);
-        if let Some(error) = self.shown_error().map(str::to_owned) {
+        if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
             popover = popover.child(mark(
                 "request-variables-error",
                 div().child(alert(AlertVariant::Error).child(text(error))),

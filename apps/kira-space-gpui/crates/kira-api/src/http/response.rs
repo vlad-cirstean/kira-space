@@ -1,11 +1,10 @@
 //! The response area: status line, body and headers of the last send.
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    px,
+    AnyElement, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -26,7 +25,7 @@ use super::pane::segmented;
 use super::raw::Raw;
 use super::status::status_chip;
 use super::view::HttpView;
-use crate::request::{Find, FindHost};
+use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, filter_input, plain_bar};
 
 pub(super) struct ResponseArea {
     body: Entity<Editor>,
@@ -37,6 +36,8 @@ pub(super) struct ResponseArea {
     /// What the body editor last took: send number, view and viewed entry.
     shown: Option<(u64, ResponseView, Option<String>)>,
     sends: u64,
+    /// The history entries ticked for a compare, at most two.
+    pub(super) ticked: Vec<String>,
     _subscription: Subscription,
 }
 
@@ -50,20 +51,11 @@ impl ResponseArea {
             ..EditorOptions::default()
         };
         let body = Editor::new(options, "", window, cx);
-        let filter = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(t(
-                cx,
-                studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER,
-                &[],
-            ))
-        });
-        let subscription = cx.subscribe(&filter, |_, _, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        });
+        let (filter, subscription) =
+            filter_input(studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, window, cx);
         Self {
             history: History::new(window, cx),
+            ticked: Vec::new(),
             raw: Raw::new(window, cx),
             find: Find::new(window, cx),
             body,
@@ -86,13 +78,13 @@ impl FindHost for HttpView {
 
     fn findable(&self) -> bool {
         matches!(
-            self.state.response_pane,
+            self.core.state.response_pane,
             ResponsePane::Body | ResponsePane::Raw
         )
     }
 
     fn find_targets(&self) -> Vec<Entity<Editor>> {
-        match self.state.response_pane {
+        match self.core.state.response_pane {
             ResponsePane::Body => vec![self.response.body_editor()],
             ResponsePane::Raw => self.response.raw.editors(),
             _ => Vec::new(),
@@ -136,7 +128,7 @@ impl HttpView {
     fn sync_body(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let want = (
             self.response.sends,
-            self.state.response_view,
+            self.core.state.response_view,
             self.response.history.viewing_id().map(str::to_owned),
         );
         if self.response.shown.as_ref() == Some(&want) {
@@ -170,7 +162,7 @@ impl HttpView {
             label: label.into(),
             icon: None,
         };
-        let shown = match self.state.response_view {
+        let shown = match self.core.state.response_view {
             ResponseView::Pretty => "pretty",
             ResponseView::Raw => "raw",
         };
@@ -224,9 +216,9 @@ impl HttpView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.sync_body(window, cx);
-        self.sync_history(self.response.sends, cx);
+        self.follow_history(self.response.sends, cx);
         let response = self.shown_response();
-        let pane = match self.state.response_pane {
+        let pane = match self.core.state.response_pane {
             ResponsePane::Body => "body",
             ResponsePane::Headers => "headers",
             ResponsePane::History => "history",
@@ -258,13 +250,7 @@ impl HttpView {
             window,
             cx,
         );
-        let mut bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::BAR_H));
+        let mut bar = plain_bar();
         match &response {
             Some(response) => bar = bar.children(self.status_row(response, cx)),
             None => bar = bar.child(div().flex_1()),
@@ -359,27 +345,14 @@ impl HttpView {
     }
 
     fn empty_body(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut empty =
+        let empty =
             empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[])).icon("arrow-right");
-        let count = self.response.history.entries.len();
-        if count > 0 {
-            let args = [("count", Arg::from(count as i64))];
-            let view = cx.weak_entity();
-            empty = empty.child(
-                action_button("http-history-hint")
-                    .label(t(cx, studio::HTTP_RESPONSE_VIEW_HISTORY_LABEL, &args))
-                    .variant(ButtonVariant::Link)
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| {
-                            view.change(window, cx, |state| {
-                                state.response_pane = ResponsePane::History;
-                            });
-                        })
-                        .ok();
-                    }),
-            );
-        }
-        empty.into_any_element()
+        let open = |view: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            view.change(window, cx, |state| {
+                state.response_pane = ResponsePane::History
+            });
+        };
+        self.with_history_hint(empty, open, cx)
     }
 
     /// What a viewed history entry says about itself.

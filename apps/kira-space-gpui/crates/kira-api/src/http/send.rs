@@ -11,9 +11,7 @@ use kira_studio::api::dynamic::{generate, is_catalogued};
 use kira_studio::api::reference::ReferenceKind;
 use kira_studio::api::request::HttpState;
 use kira_studio::api::template::{Generate, Reference, Values, resolve};
-use kira_wire::bridge::{
-    ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs, HTTP_SERVICE_SEND, HttpSendArgs,
-};
+use kira_wire::bridge::{HTTP_SERVICE_SEND, HttpSendArgs};
 use kira_wire::httpclient::{Body, Header, Response};
 
 use super::view::HttpView;
@@ -121,56 +119,25 @@ impl HttpView {
         if self.run.running {
             return;
         }
-        let collection_id = self.collection_id(cx);
-        let environment_id = self.send_environment(&collection_id, cx);
-        let rows = client::call(
-            ENVIRONMENTS_SERVICE_EFFECTIVE,
-            (EnvironmentsEffectiveArgs {
-                environment_id: environment_id.clone(),
-                collection_id: collection_id.clone(),
-            },),
-            cx,
-        );
         self.run.running = true;
         self.run.cancelled = false;
         self.run.error = None;
         self.run.op = None;
-        self.run.task = Some(cx.spawn(async move |this, cx| {
-            let rows = rows.wait().await;
-            let Ok(call) = this.update(cx, |view, cx| {
-                view.start_send(rows, collection_id, environment_id, cx)
-            }) else {
-                return;
-            };
-            let Some(call) = call else {
-                return;
-            };
-            let answer = call.wait().await;
-            this.update(cx, |view, cx| view.settle_send(answer, cx))
-                .ok();
-        }));
+        self.run.task =
+            Some(self.run_resolved(Self::start_send, Self::fail, Self::settle_send, cx));
         cx.notify();
     }
 
     fn start_send(
         &mut self,
-        rows: Result<Vec<kira_wire::environments::EffectiveVariable>, CallError>,
+        scope: VarScope,
         collection_id: String,
         environment_id: String,
         cx: &mut Context<Self>,
     ) -> Option<client::Call<Response>> {
-        let rows = match rows {
-            Ok(rows) => rows,
-            Err(error) => {
-                self.fail(error_text(&error), cx);
-                return None;
-            }
-        };
-        let mut scope = VarScope::default();
-        scope.set(&rows);
         let now = Clock::now(cx).as_second();
         let mut dynamic = |name: &str| generate(name, now);
-        let resolved = resolve_request(&self.state, &scope.values, Some(&mut dynamic));
+        let resolved = resolve_request(&self.core.state, &scope.values, Some(&mut dynamic));
         let missing = unresolved(&resolved.refs);
         if !missing.is_empty() {
             let names: Vec<&str> = missing.iter().map(|r| r.name.as_str()).collect();
@@ -187,21 +154,21 @@ impl HttpView {
         self.run.op = Some(op_id.clone());
         cx.default_global::<Shared>()
             .running
-            .insert(self.tab_id.clone(), op_id.clone());
+            .insert(self.core.tab_id.clone(), op_id.clone());
         Some(client::call(
             HTTP_SERVICE_SEND,
             (HttpSendArgs {
                 op_id,
-                tab_id: self.tab_id.clone(),
-                method: self.state.method.clone(),
+                tab_id: self.core.tab_id.clone(),
+                method: self.core.state.method.clone(),
                 url: resolved.url,
                 headers: resolved.headers,
                 body: resolved.body,
                 collection_id,
                 environment_id,
-                item_id: self.state.item_id.clone().unwrap_or_default(),
-                incognito: is_private(&self.tab_id),
-                options: self.state.wire_options(),
+                item_id: self.core.state.item_id.clone().unwrap_or_default(),
+                incognito: is_private(&self.core.tab_id),
+                options: self.core.state.wire_options(),
             },),
             cx,
         ))
@@ -214,7 +181,9 @@ impl HttpView {
     }
 
     fn settle_send(&mut self, answer: Result<Response, CallError>, cx: &mut Context<Self>) {
-        cx.default_global::<Shared>().running.remove(&self.tab_id);
+        cx.default_global::<Shared>()
+            .running
+            .remove(&self.core.tab_id);
         self.run.running = false;
         self.run.op = None;
         match answer {

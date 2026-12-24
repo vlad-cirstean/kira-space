@@ -1,5 +1,6 @@
 //! The raw editor: the request as HTTP/1.1 text, read back onto the tab on Apply.
 
+use crate::request::RequestView as _;
 use std::time::Duration;
 
 use gpui::{

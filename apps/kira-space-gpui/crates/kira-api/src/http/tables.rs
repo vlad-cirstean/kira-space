@@ -1,6 +1,7 @@
 //! The four name/value tables of a request. A table is the source while it is typed in; it is
 //! rewritten only when the state says something else.
 
+use crate::request::RequestView as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -358,7 +359,7 @@ fn field_row(row: &Row) -> FieldRow {
     }
 }
 
-fn rows_of(rows: &[FieldRow]) -> Vec<Row> {
+pub(crate) fn rows_of(rows: &[FieldRow]) -> Vec<Row> {
     rows.iter()
         .map(|r| Row {
             name: r.name.clone(),

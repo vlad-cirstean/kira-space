@@ -1,35 +1,24 @@
 //! The request side of the view: header, toolbars, the panes and the split.
 
-use std::rc::Rc;
-
 use gpui::{
-    AnyElement, App, Axis, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, Styled as _, Window, div, px,
+    AnyElement, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
 };
-use kira_core::commands::Commands;
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
-use kira_core::shortcuts::{Scope, ShortcutId};
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
-use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::search_field;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
-    FindHost as _, Head, RequestView as _, VarPopover as _, bar_row, is_private, pressed,
-    set_private,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, pressed,
 };
-
-const PANE_HEIGHT: f32 = 260.0;
-const PANE_RANGE: (f32, f32) = (120.0, 800.0);
 
 fn pane_value(pane: RequestPane) -> &'static str {
     match pane {
@@ -42,28 +31,21 @@ fn pane_value(pane: RequestPane) -> &'static str {
 impl GrpcView {
     /// The chords of the focused view.
     fn register(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let key = |id, run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
-            let view = cx.entity().downgrade();
-            Commands::register(
-                window,
-                id,
-                move |window, cx| {
-                    view.update(cx, |view, cx| run(view, window, cx)).ok();
-                },
-                cx,
-            )
-        };
-        self.keys = vec![
-            key(ShortcutId::ViewRun, |view, _, cx| view.call(cx)),
-            key(ShortcutId::ViewRefresh, |view, _, cx| view.call(cx)),
-            key(ShortcutId::ViewFormat, Self::beautify),
-            key(ShortcutId::FormSave, Self::save),
-            key(ShortcutId::ViewFind, Self::toggle_find),
-        ];
+        self.register_keys(
+            &[
+                (ShortcutId::ViewRun, |view, _, cx| view.call(cx)),
+                (ShortcutId::ViewRefresh, |view, _, cx| view.call(cx)),
+                (ShortcutId::ViewFormat, Self::beautify),
+                (ShortcutId::FormSave, Self::save),
+                (ShortcutId::ViewFind, Self::toggle_find),
+            ],
+            window,
+            cx,
+        );
     }
 
     fn head(&self, cx: &mut Context<Self>) -> AnyElement {
-        let state = &self.state;
+        let state = &self.core.state;
         let chip = (!state.service.is_empty() && !state.method.is_empty()).then(|| {
             mark(
                 "grpc-method-chip",
@@ -80,17 +62,11 @@ impl GrpcView {
             let refs: Vec<_> = missing.iter().collect();
             (missing.len(), crate::http::unresolved_hint(&refs, cx))
         });
-        let save_off = is_private(&self.tab_id)
-            || self.loading_saved(cx)
-            || (self.bound(cx) && !self.dirty(cx));
         let parts = Head {
             prefix: "grpc",
             glyph: "symbol-interface",
-            title: self.title(cx),
             chip,
-            dirty: self.dirty(cx),
             unresolved,
-            save_off,
             save: Self::save,
         };
         self.head_row(parts, cx)
@@ -112,47 +88,28 @@ impl GrpcView {
                 } else {
                     value.clone()
                 };
-                let (view, handle) = (cx.weak_entity(), self.window);
                 let picked = (
                     service.full_name.clone(),
                     method.name.clone(),
                     method.request_template.clone(),
                 );
-                RadioRow::Option(Box::new(RadioOption {
-                    entry: Entry {
-                        id: value.clone().into(),
-                        test_id: Some(format!("grpc-method-option-{value}").into()),
-                        label: label.into(),
-                        ..Entry::default()
-                    },
-                    value: Some(value.into()),
-                    rerun: false,
-                    run: Rc::new(move |cx: &mut App| {
-                        let (view, picked) = (view.clone(), picked.clone());
-                        cx.defer(move |cx| {
-                            handle
-                                .update(cx, |_, window, cx| {
-                                    view.update(cx, |view, cx| {
-                                        let (service, method, template) = picked;
-                                        view.select_method(service, method, template, window, cx);
-                                    })
-                                    .ok();
-                                })
-                                .ok();
-                        });
-                    }),
-                }))
+                let testid = format!("grpc-method-option-{value}");
+                let run = move |view: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+                    let (service, method, template) = picked.clone();
+                    view.select_method(service, method, template, window, cx);
+                };
+                self.choice(value, testid, label, run, cx)
             })
             .collect();
         vec![MenuItem::Radio {
             id: "method".into(),
-            value: Some(format!("{}/{}", self.state.service, self.state.method).into()),
+            value: Some(format!("{}/{}", self.core.state.service, self.core.state.method).into()),
             items: rows,
         }]
     }
 
     fn method_picker(&self, cx: &mut Context<Self>) -> AnyElement {
-        let state = &self.state;
+        let state = &self.core.state;
         let label = if state.service.is_empty() || state.method.is_empty() {
             t(cx, studio::GRPC_METHOD_CHOOSE_PLACEHOLDER, &[])
         } else {
@@ -163,7 +120,6 @@ impl GrpcView {
             .held
             .as_ref()
             .is_none_or(|s| s.services.iter().all(|s| s.methods.is_empty()));
-        let view = cx.weak_entity();
         action_button("grpc-method-select")
             .content(div().min_w_0().truncate().child(text(label)))
             .name(t(cx, studio::GRPC_METHOD_LABEL, &[]))
@@ -171,37 +127,20 @@ impl GrpcView {
             .size(ButtonSize::Kira)
             .disabled(none)
             .data("value", format!("{}/{}", state.service, state.method))
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                let Some(items) = view.update(cx, |view, cx| view.method_menu(cx)).ok() else {
-                    return;
-                };
-                open_menu(window, at, items, cx);
-            })
+            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu))
             .into_any_element()
     }
 
-    fn toggle_incognito(&mut self, cx: &mut Context<Self>) {
-        set_private(&self.tab_id, !is_private(&self.tab_id));
-        self.environment_override = None;
-        self.tabs.update(cx, |tabs, cx| tabs.save_now(cx));
-        self.publish(cx);
-        cx.notify();
-    }
-
     fn call_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let button = |id: &'static str, icon: &'static str, label: String| {
-            action_button(id)
-                .icon(icon)
-                .label(label.clone())
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .tooltip(tooltip_card(label))
-        };
-        let view = cx.weak_entity();
-        let press = |run| pressed(view.clone(), run);
         let running = self.run.running;
-        let tls = if self.state.tls_mode == TlsMode::Tls {
+        let [refresh, stop] = Self::run_buttons(
+            ("grpc-request-refresh", "grpc-request-stop"),
+            running,
+            |view, _, cx| view.call(cx),
+            |view, _, cx| view.stop(cx),
+            cx,
+        );
+        let tls = if self.core.state.tls_mode == TlsMode::Tls {
             "tls"
         } else {
             "plaintext"
@@ -238,35 +177,16 @@ impl GrpcView {
             .size(ButtonSize::Kira)
             .pending(running)
             .disabled(!resolved)
-            .on_press(press(|view, _, cx| view.call(cx)));
-        if !resolved && !self.state.method.is_empty() {
+            .on_press(pressed(cx.weak_entity(), |view: &mut Self, _, cx| {
+                view.call(cx)
+            }));
+        if !resolved && !self.core.state.method.is_empty() {
             let tip = t(cx, studio::GRPC_CALL_WAITING_SCHEMA_TOOLTIP, &[]);
             call = call.tooltip(tooltip_card(tip));
         }
-        let incognito = is_private(&self.tab_id);
-        let tip = if incognito {
-            studio::API_COMMON_INCOGNITO_OFF_TOOLTIP
-        } else {
-            studio::API_COMMON_INCOGNITO_ON_TOOLTIP
-        };
         bar_row()
-            .child(
-                button(
-                    "grpc-request-refresh",
-                    "refresh",
-                    t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                )
-                .on_press(press(|view, _, cx| view.call(cx))),
-            )
-            .child(
-                button(
-                    "grpc-request-stop",
-                    "debug-stop",
-                    t(cx, common::ACTION_STOP_LABEL, &[]),
-                )
-                .disabled(!running)
-                .on_press(press(|view, _, cx| view.stop(cx))),
-            )
+            .child(refresh)
+            .child(stop)
             .child(div().flex_1().min_w_0().child(mark(
                 "grpc-target-field",
                 div().child(self.target_field.clone()),
@@ -274,17 +194,12 @@ impl GrpcView {
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)
-            .child(
-                button("grpc-incognito-toggle", "eye-closed", t(cx, tip, &[]))
-                    .name(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
-                    .pressed(incognito)
-                    .on_press(press(|view, _, cx| view.toggle_incognito(cx))),
-            )
+            .child(self.incognito_button("grpc-incognito-toggle", cx))
             .into_any_element()
     }
 
     fn pane_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let state = &self.state;
+        let state = &self.core.state;
         let enabled = state.wire_metadata().len();
         let metadata = t(cx, studio::GRPC_PANE_METADATA_OPTION, &[]);
         let metadata = if enabled == 0 {
@@ -317,15 +232,6 @@ impl GrpcView {
             window,
             cx,
         );
-        let button = |id: &'static str, icon: &'static str, label: String, on: bool| {
-            action_button(id)
-                .icon(icon)
-                .label(label.clone())
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
-                .pressed(on)
-                .tooltip(tooltip_card(label))
-        };
         let mut bar = bar_row().child(toggle);
         if state.request_pane == RequestPane::Message {
             let view = cx.weak_entity();
@@ -339,70 +245,15 @@ impl GrpcView {
             );
         }
         if state.request_pane == RequestPane::Metadata {
-            let view = cx.weak_entity();
-            let filter = t(cx, common::ACTION_FILTER_LABEL, &[]);
-            bar = bar.child(
-                button(
-                    "grpc-field-filter-toggle",
-                    "search",
-                    filter,
-                    self.filter_open,
-                )
-                .on_press(pressed(view, Self::toggle_filter)),
-            );
-            let tip = if state.field_descriptions {
-                studio::API_COMMON_DESCRIPTIONS_HIDE_TOOLTIP
-            } else {
-                studio::API_COMMON_DESCRIPTIONS_SHOW_TOOLTIP
-            };
-            let view = cx.weak_entity();
-            bar = bar.child(
-                button(
-                    "grpc-field-descriptions-toggle",
-                    "note",
-                    t(cx, tip, &[]),
-                    state.field_descriptions,
-                )
-                .name(t(cx, studio::API_COMMON_DESCRIPTIONS_ARIA, &[]))
-                .on_press(pressed(view, |view: &mut Self, window, cx| {
-                    view.change(window, cx, |state| {
-                        state.field_descriptions = !state.field_descriptions;
-                    });
-                })),
-            );
+            let ids = ("grpc-field-filter-toggle", "grpc-field-descriptions-toggle");
+            bar = bar.children(self.field_buttons(ids, cx));
         }
-        let view = cx.weak_entity();
-        bar = bar.child(
-            button(
-                "grpc-variables-overview-toggle",
-                "symbol-variable",
-                t(cx, common::MODULE_VARIABLES_LABEL, &[]),
-                self.popover.is_some(),
-            )
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                view.update(cx, |view, cx| view.toggle_variables(at, cx))
-                    .ok();
-            }),
-        );
-        bar.child(div().flex_1())
-            .child(self.environment_picker(cx))
-            .into_any_element()
-    }
-
-    fn toggle_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.filter_open = !self.filter_open;
-        if !self.filter_open {
-            self.filter.update(cx, |f, cx| f.set_value("", window, cx));
-            self.metadata
-                .update(cx, |table, cx| table.set_filter("", cx));
-        }
-        cx.notify();
+        self.end_pane_bar(bar, "grpc-variables-overview-toggle", cx)
     }
 
     fn request_pane(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let mut pane = div().flex().flex_col().size_full().min_h_0();
-        match self.state.request_pane {
+        match self.core.state.request_pane {
             RequestPane::Message => {
                 if let Some(error) = self.beautify_error.clone() {
                     pane = pane.child(mark(
@@ -416,13 +267,8 @@ impl GrpcView {
                 ));
             }
             RequestPane::Metadata => {
-                if self.filter_open {
-                    pane = pane.child(div().flex_none().p(px(lengths::S_2)).child(search_field(
-                        "grpc-field-filter",
-                        &self.filter,
-                        t(cx, common::ACTION_FILTER_LABEL, &[]),
-                        t(cx, common::ACTION_CLEAR_LABEL, &[]),
-                    )));
+                if self.core.filter_open {
+                    pane = pane.child(self.filter_box("grpc-field-filter", cx));
                 }
                 // The table scrolls itself, so a new row can bring itself into view.
                 pane = pane.child(div().flex_1().min_h_0().child(self.metadata.clone()));
@@ -438,56 +284,16 @@ impl GrpcView {
 impl Render for GrpcView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.register(window, cx);
-        let height = match self.state.request_pane_height {
-            h if h > 0 => h as f32,
-            _ => PANE_HEIGHT,
+        let parts = Frame {
+            testid: "grpc-request-view",
+            response_slot: "grpc-response-pane-slot",
+            error: "grpc-request-error",
+            request: self.request_pane(window, cx),
+            response: self.response_pane(window, cx).into_any_element(),
+            head: self.head(cx),
+            toolbar: self.call_bar(window, cx),
+            pane_bar: self.pane_bar(window, cx),
         };
-        let top = self.request_pane(window, cx);
-        let response = mark(
-            "grpc-response-pane-slot",
-            div()
-                .size_full()
-                .min_h_0()
-                .child(self.response_pane(window, cx)),
-        );
-        let view = cx.weak_entity();
-        let panes = split_panes(
-            "request-splitter",
-            Axis::Vertical,
-            vec![
-                SplitPane::new(top)
-                    .size(height)
-                    .range(PANE_RANGE.0, PANE_RANGE.1)
-                    .fixed()
-                    .divider_label(t(cx, studio::API_COMMON_RESIZE_REQUEST_ARIA, &[])),
-                SplitPane::new(response),
-            ],
-        )
-        .on_resize(move |sizes, window, cx| {
-            let Some(top) = sizes.first().copied() else {
-                return;
-            };
-            view.update(cx, |view, cx| {
-                view.change(window, cx, |state| {
-                    state.request_pane_height = top.round() as i64;
-                });
-            })
-            .ok();
-        });
-        // A row measured at its narrowest would otherwise wrap a label letter by letter.
-        let mut root = div()
-            .whitespace_nowrap()
-            .key_context(Scope::View.key_context().unwrap_or_default())
-            .flex()
-            .flex_col()
-            .size_full()
-            .min_h_0()
-            .child(self.head(cx))
-            .child(self.call_bar(window, cx))
-            .child(self.pane_bar(window, cx))
-            .children(self.error_strip("grpc-request-error"))
-            .child(div().flex_1().min_h_0().child(panes));
-        root = root.children(self.variables_popover(window, cx));
-        mark("grpc-request-view", root)
+        self.request_frame(parts, window, cx)
     }
 }

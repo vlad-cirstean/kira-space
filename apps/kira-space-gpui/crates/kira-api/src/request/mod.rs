@@ -1,9 +1,13 @@
 //! What the HTTP and gRPC request tabs share: the tab kind, the environment a tab reads, the head
 //! row, and the save flow.
 
+mod ask;
+mod chrome;
+mod draft;
 mod find;
 mod history;
 mod popover;
+mod tab;
 mod variables;
 
 use std::cell::RefCell;
@@ -12,430 +16,35 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, Context, Global, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Task, WeakEntity, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, Global, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Task, WeakEntity, Window, div,
 };
-use kira_core::actions::{Actions, OpenEnvironments};
+use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
-use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::{Redraw, TabBadge, TabIcon, TabKind};
 use kira_core::text::t;
-use kira_core::view::hue::{band, hue};
-use kira_core::view::overlays::{OverlayRegistry, open_menu};
-use kira_i18n::Arg;
-use kira_i18n::format::join_sentences;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_core::view::overlays::OverlayRegistry;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
-use kira_studio::environments::{
-    BINDING_ACTIVE, BINDING_OFF, active_environment, environment_name, environment_stem,
-    resolve_environment_id,
-};
-use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone, action_button, alert,
-    badge, status_dot,
-};
-use kira_ui::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::Json;
-use kira_wire::bridge::{
-    COLLECTIONS_SERVICE_SET_ENVIRONMENT, CollectionSummary, CollectionsSetEnvironmentArgs,
-};
-use kira_wire::bridge::{ChosenFile, FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
-use kira_wire::model::{Environment, TabRecord};
+use kira_wire::model::TabRecord;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+pub(crate) use chrome::{Frame, Head, RequestChrome, bar_row, plain_bar, tool_button};
+pub(crate) use draft::Draft;
 pub(crate) use find::{Find, FindHost};
-pub(crate) use history::{ask_clear, cap_note, delete_button};
+pub(crate) use history::{HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, Snapshot};
 pub(crate) use popover::{VarPanel, VarPopover};
+pub(crate) use tab::{RequestView, TabCore, later};
 pub(crate) use variables::{BodySource, Extra, FieldSource, Scope as VarScope, SharedScope};
-
-use crate::environments::{EnvData, ShowsError, report};
-
-/// What a tab view shares with the tab strip and with the other request tabs.
-pub(crate) trait RequestView: Render + ShowsError + Sized {
-    fn env(&self) -> &EnvData;
-    fn env_mut(&mut self) -> &mut EnvData;
-    fn tab_id(&self) -> &str;
-    fn win_key(&self) -> &str;
-    fn window_of(&self) -> AnyWindowHandle;
-    fn item_id(&self) -> Option<&str>;
-    /// The environment a scratch tab's state names.
-    fn stored_environment(&self) -> &str;
-    fn store_environment(&mut self, binding: String, window: &mut Window, cx: &mut Context<Self>);
-    /// An incognito tab's environment choice, never stored.
-    fn override_of(&self) -> Option<&str>;
-    fn override_mut(&mut self) -> &mut Option<String>;
-    fn panel(&self) -> Option<&VarPanel>;
-    fn panel_mut(&mut self) -> &mut Option<VarPanel>;
-    fn shown_error(&self) -> Option<&str>;
-    /// Every variable the request names, resolved or not.
-    fn used_names(&self) -> Vec<String>;
-    fn follow_reads(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    /// The name to show and whether a save has a target.
-    fn close_facts(&self, cx: &App) -> (String, bool);
-    /// The save a close asks for: `done` hears whether the request is stored afterwards.
-    fn save_then(&mut self, done: Option<async_channel::Sender<bool>>, cx: &mut Context<Self>);
-    /// `done` hears whether the request is stored now; `force` drops the conflict check.
-    fn write_saved(
-        &mut self,
-        done: Option<async_channel::Sender<bool>>,
-        force: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    );
-    /// The request-wide error strip under the toolbars.
-    fn error_strip(&self, testid: &'static str) -> Option<AnyElement> {
-        let error = self.shown_error()?.to_owned();
-        let body = alert(AlertVariant::Error).child(text(error));
-        Some(mark(testid, div().child(body)).into_any_element())
-    }
-
-    /// Asks for one file; `chosen` runs unless the person cancels.
-    fn choose_file(
-        &mut self,
-        title: String,
-        filters: Vec<FileFilter>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-        chosen: impl FnOnce(&mut Self, ChosenFile, &mut Window, &mut Context<Self>) + 'static,
-    ) {
-        let args = FilesChooseOpenArgs { title, filters };
-        let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = call.wait().await;
-            this.update_in(cx, |this, window, cx| match answer {
-                Ok(picked) => {
-                    if let Some(file) = picked.file.filter(|_| !picked.canceled) {
-                        chosen(this, file, window, cx);
-                    }
-                }
-                Err(error) => {
-                    this.show_error(Some(error_text(&error)));
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn clear_error(&mut self) {
-        self.show_error(None);
-    }
-
-    /// The collection holding the bound item, `""` for a scratch request.
-    fn collection_id(&self, cx: &App) -> String {
-        let Some(item) = self.item_id() else {
-            return String::new();
-        };
-        self.env()
-            .items(cx)
-            .iter()
-            .find(|i| i.id == item)
-            .map(|i| i.collection_id.clone())
-            .unwrap_or_default()
-    }
-
-    fn environments<'a>(&'a self, cx: &'a App) -> &'a [Environment] {
-        self.env().environments(cx)
-    }
-
-    fn collection<'a>(&'a self, cx: &'a App) -> Option<&'a CollectionSummary> {
-        let id = self.collection_id(cx);
-        self.env().collections(cx).iter().find(|c| c.id == id)
-    }
-
-    /// What the environment picker shows: off, active or a file stem.
-    fn binding(&self, cx: &App) -> String {
-        let chosen = self.override_of().map(str::to_owned);
-        let Some(item_binding) = self.collection(cx).map(|c| c.environment.clone()) else {
-            return chosen.unwrap_or_else(|| self.stored_environment().to_owned());
-        };
-        let binding = if item_binding.is_empty() {
-            BINDING_ACTIVE.to_owned()
-        } else {
-            item_binding
-        };
-        chosen.unwrap_or(binding)
-    }
-
-    /// The environment the panel and the field hints read.
-    fn display_environment(&self, cx: &App) -> String {
-        resolve_environment_id(self.environments(cx), &self.binding(cx), None)
-    }
-
-    /// The environment a call reads: a collection one passes the app's active one, since the
-    /// backend applies the collection's binding.
-    fn send_environment(&self, collection_id: &str, cx: &App) -> String {
-        let binding = if collection_id.is_empty() {
-            self.stored_environment()
-        } else {
-            BINDING_ACTIVE
-        };
-        resolve_environment_id(self.environments(cx), binding, self.override_of())
-    }
-
-    /// The colour of the environment in use, by its theme name.
-    fn environment_colour(&self, cx: &App) -> Option<String> {
-        let id = self.display_environment(cx);
-        self.environments(cx)
-            .iter()
-            .find(|e| e.id == id)
-            .map(|e| e.color.clone())
-            .filter(|c| !c.is_empty())
-    }
-
-    /// The display name of an environment binding that is a file stem.
-    fn environment_label(&self, stem: &str, cx: &App) -> String {
-        self.environments(cx)
-            .iter()
-            .find(|e| environment_stem(e) == stem)
-            .map_or_else(|| environment_name(stem).to_owned(), |e| e.name.clone())
-    }
-
-    fn select_binding(&mut self, binding: String, window: &mut Window, cx: &mut Context<Self>) {
-        let private = is_private(self.tab_id());
-        if private && binding == BINDING_ACTIVE {
-            *self.override_mut() = None;
-        } else if private && binding == BINDING_OFF {
-            *self.override_mut() = Some(binding);
-        } else if let Some(collection) = self.collection(cx).map(|c| c.id.clone()) {
-            *self.override_mut() = None;
-            let call = client::call(
-                COLLECTIONS_SERVICE_SET_ENVIRONMENT,
-                (CollectionsSetEnvironmentArgs {
-                    collection_id: collection,
-                    binding,
-                },),
-                cx,
-            );
-            report(call, cx);
-        } else {
-            *self.override_mut() = None;
-            self.store_environment(binding, window, cx);
-        }
-        self.follow_reads(window, cx);
-        cx.notify();
-    }
-
-    fn environment_picker(&self, cx: &mut Context<Self>) -> AnyElement {
-        let binding = self.binding(cx);
-        let shown = match binding.as_str() {
-            BINDING_OFF => t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-            BINDING_ACTIVE => {
-                let active = self.display_environment(cx);
-                if active.is_empty() {
-                    t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])
-                } else {
-                    self.environment_label(&active, cx)
-                }
-            }
-            stem => self.environment_label(stem, cx),
-        };
-        let view = cx.weak_entity();
-        action_button("api-environment-select")
-            .icon("server-environment")
-            .label(shown)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .data("value", binding)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                let Some(items) = view.update(cx, |view, cx| view.environment_menu(cx)).ok() else {
-                    return;
-                };
-                open_menu(window, at, items, cx);
-            })
-            .into_any_element()
-    }
-
-    fn environment_menu(&self, cx: &mut Context<Self>) -> Vec<MenuItem> {
-        let weak = cx.weak_entity();
-        let choose = |view: &mut Self, binding: String, cx: &mut Context<Self>| {
-            let (handle, weak) = (view.window_of(), cx.weak_entity());
-            cx.defer(move |cx| {
-                handle
-                    .update(cx, |_, window, cx| {
-                        weak.update(cx, |view, cx| view.select_binding(binding, window, cx))
-                            .ok();
-                    })
-                    .ok();
-            });
-        };
-        let radio = |testid: &'static str, value: &str, label: &str, swatch| {
-            crate::environments::radio(testid, value, label, swatch, &weak, choose)
-        };
-        let active = match active_environment(self.environments(cx)) {
-            Some(e) => t(
-                cx,
-                workbench::ENVIRONMENTS_PICKER_ACTIVE_OPTION,
-                &[("name", e.name.as_str().into())],
-            ),
-            None => t(cx, workbench::ENVIRONMENTS_PICKER_NONE_ACTIVE_OPTION, &[]),
-        };
-        let mut rows = vec![
-            radio(
-                "api-environment-option-off",
-                BINDING_OFF,
-                &t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-                None,
-            ),
-            radio(
-                "api-environment-option-active",
-                BINDING_ACTIVE,
-                &active,
-                None,
-            ),
-        ];
-        rows.extend(self.environments(cx).iter().map(|e| {
-            radio(
-                "api-environment-option",
-                &e.id,
-                &e.name,
-                Some(e.color.clone()),
-            )
-        }));
-        let mut items = crate::environments::radios("environment", Some(self.binding(cx)), rows);
-        let collection = self.collection_id(cx);
-        let window = self.window_of();
-        items.push(MenuItem::Separator);
-        items.push(MenuItem::Item {
-            entry: Entry {
-                id: "manage".into(),
-                test_id: Some("api-environment-manage".into()),
-                label: t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]).into(),
-                icon: Some("settings-gear".into()),
-                ..Entry::default()
-            },
-            danger: false,
-            shortcut: Some(ShortcutId::AppEnvironments),
-            run: Rc::new(move |cx: &mut App| {
-                let open = OpenEnvironments {
-                    collection_id: Some(collection.clone()).filter(|c| !c.is_empty()),
-                };
-                Actions::run(open, window, cx);
-            }),
-        });
-        items
-    }
-
-    /// Tells the tab strip about the draft and its environment colour.
-    fn publish_marks(&self, dirty: bool, cx: &mut Context<Self>) {
-        let colour = self.environment_colour(cx);
-        let tab_id = self.tab_id().to_owned();
-        let shared = cx.default_global::<Shared>();
-        let was = (
-            shared.dirty.contains(&tab_id),
-            shared.colours.get(&tab_id).map(ToString::to_string),
-        );
-        if was == (dirty, colour.clone()) {
-            return;
-        }
-        if dirty {
-            shared.dirty.insert(tab_id.clone());
-        } else {
-            shared.dirty.remove(&tab_id);
-        }
-        match colour {
-            Some(c) => shared.colours.insert(tab_id, c.into()),
-            None => shared.colours.remove(&tab_id),
-        };
-    }
-
-    /// The title row. `prefix` names the protocol's test ids.
-    fn head_row(&self, parts: Head<Self>, cx: &mut Context<Self>) -> AnyElement {
-        let Head {
-            prefix,
-            glyph: glyph_name,
-            title,
-            chip,
-            dirty,
-            unresolved,
-            save_off,
-            save,
-        } = parts;
-        let id = |part: &str| SharedString::from(format!("{prefix}-{part}"));
-        let tint = self.environment_colour(cx).and_then(|name| {
-            let (rest, _) = band(&name)?;
-            Some((hue(&name)?, rest, name))
-        });
-        let mut head = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::BAR_H));
-        let mut glyph = div().flex_none().child(icon(glyph_name));
-        if let Some((colour, rest, _)) = &tint {
-            head = head.bg(rest.hsla());
-            glyph = glyph.text_color(colour.hsla());
-        }
-        head = head
-            .child(glyph)
-            .child(mark(
-                id("request-target"),
-                div().min_w_0().truncate().child(text(title)),
-            ))
-            .children(chip);
-        if dirty {
-            let label = t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[]);
-            head = head.child(mark(
-                id("dirty"),
-                div().child(status_dot(UiTone::Warn, false, Some(label.into()))),
-            ));
-        }
-        if let Some((count, hint)) = unresolved {
-            let count = [("count", Arg::from(count as i64))];
-            let label = t(cx, common::UNRESOLVED_LABEL, &count);
-            let view = cx.weak_entity();
-            head = head.child(
-                action_button(id("unresolved-chip"))
-                    .icon("warning")
-                    .label(label)
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .tone(UiTone::Warn)
-                    .tooltip(tooltip_card(hint))
-                    .on_press(move |window, cx| {
-                        let at = window.mouse_position();
-                        view.update(cx, |view, cx| view.toggle_variables(at, cx))
-                            .ok();
-                    }),
-            );
-        }
-        if is_private(self.tab_id()) {
-            head = head.child(
-                badge(id("incognito-chip"))
-                    .label(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
-                    .variant(BadgeVariant::Info),
-            );
-        }
-        let view = cx.weak_entity();
-        let save_label = t(cx, common::ACTION_SAVE_LABEL, &[]);
-        head = head.child(div().flex_1()).child(
-            action_button(id("save"))
-                .icon("save")
-                .label(save_label.clone())
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .disabled(save_off)
-                .tooltip(tooltip_card(save_label).shortcut(chord(ShortcutId::FormSave, cx)))
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| save(view, window, cx)).ok();
-                }),
-        );
-        let hue = tint.map_or_else(String::new, |(_, _, name)| name);
-        mark("view-head", head).data("hue", hue).into_any_element()
-    }
-}
 
 /// A button press that runs `run` on the view.
 pub(crate) fn pressed<V: 'static>(
@@ -445,18 +54,6 @@ pub(crate) fn pressed<V: 'static>(
     move |window, cx| {
         view.update(cx, |view, cx| run(view, window, cx)).ok();
     }
-}
-
-/// What the head row shows.
-pub(crate) struct Head<V> {
-    pub prefix: &'static str,
-    pub glyph: &'static str,
-    pub title: String,
-    pub chip: Option<AnyElement>,
-    pub dirty: bool,
-    pub unresolved: Option<(usize, String)>,
-    pub save_off: bool,
-    pub save: fn(&mut V, &mut Window, &mut Context<V>),
 }
 
 /// A status chip: `tone` colours it, `meaning` is its tooltip.
@@ -480,19 +77,6 @@ pub(crate) fn tone_chip(
     mark(testid, chip).data("tone", tone).into_any_element()
 }
 
-/// A toolbar row.
-pub(crate) fn bar_row() -> gpui::Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(lengths::S_3))
-        .px(px(lengths::S_3))
-        .h(px(lengths::BAR_H))
-        .border_b_1()
-        .border_color(colours::BORDER.hsla())
-}
-
 /// What the strip, the close question and the saved tabs read about each request view.
 #[derive(Default)]
 pub(crate) struct Shared {
@@ -506,6 +90,25 @@ pub(crate) struct Shared {
 impl Global for Shared {}
 
 impl Shared {
+    fn mark(&mut self, tab_id: String, dirty: bool, colour: Option<String>) {
+        let was = (
+            self.dirty.contains(&tab_id),
+            self.colours.get(&tab_id).map(ToString::to_string),
+        );
+        if was == (dirty, colour.clone()) {
+            return;
+        }
+        if dirty {
+            self.dirty.insert(tab_id.clone());
+        } else {
+            self.dirty.remove(&tab_id);
+        }
+        match colour {
+            Some(c) => self.colours.insert(tab_id, c.into()),
+            None => self.colours.remove(&tab_id),
+        };
+    }
+
     pub(crate) fn watch_view<V: RequestView>(tab_id: &str, view: WeakEntity<V>, cx: &mut App) {
         cx.default_global::<Shared>()
             .views
@@ -556,41 +159,32 @@ pub(crate) fn confirm_overwrite<V: RequestView>(
     window: &mut Window,
     cx: &mut App,
 ) {
-    let Some(dialog) =
-        OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm)
-    else {
-        return;
-    };
     let body = t(cx, studio::COMMON_OVERWRITE_CONFIRM_BODY, &[]);
-    let question = Question {
-        title: t(cx, studio::COMMON_OVERWRITE_CONFIRM_TITLE, &[]),
-        message: join_sentences(&[&message, &body]),
-        confirm_label: t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    };
+    let question = ask::danger(
+        t(cx, studio::COMMON_OVERWRITE_CONFIRM_TITLE, &[]),
+        &[&message, &body],
+        t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
+    );
     let handle = window.window_handle();
-    dialog.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice != Choice::Confirm {
-                    if let Some(done) = done {
-                        done.try_send(false).ok();
-                    }
-                    return;
-                }
-                handle
-                    .update(cx, |_, window, cx| {
-                        view.update(cx, |view, cx| view.write_saved(done, true, window, cx))
-                            .ok();
-                    })
-                    .ok();
-            },
-            cx,
-        );
-    });
+    let refused = done.clone();
+    ask::confirm(
+        question,
+        move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |view, cx| view.write_saved(done, true, window, cx))
+                        .ok();
+                })
+                .ok();
+        },
+        move || {
+            if let Some(done) = refused {
+                done.try_send(false).ok();
+            }
+        },
+        window,
+        cx,
+    );
 }
 
 /// Waits for a save: `stored` runs on success, a conflict asks, any other failure shows.
@@ -649,6 +243,26 @@ pub(crate) trait RequestDoc: Default + Serialize + DeserializeOwned + 'static {
     }
     fn unbind(&mut self);
     fn title_of(state: &Json, cx: &App) -> String;
+}
+
+/// A text field of a stored state, `""` when absent.
+pub(crate) fn text_of<'a>(state: &'a Json, key: &str) -> &'a str {
+    state.get(key).and_then(Json::as_str).unwrap_or_default()
+}
+
+/// A filter input that redraws the view as it is typed in.
+pub(crate) fn filter_input<V: 'static>(
+    placeholder: Message,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> (Entity<InputState>, Subscription) {
+    let filter = cx.new(|cx| InputState::new(window, cx).placeholder(t(cx, placeholder, &[])));
+    let subscription = cx.subscribe(&filter, |_, _, event: &InputEvent, cx| {
+        if matches!(event, InputEvent::Change) {
+            cx.notify();
+        }
+    });
+    (filter, subscription)
 }
 
 pub(crate) fn state_of<D: RequestDoc>(stored: &Json) -> Option<D> {

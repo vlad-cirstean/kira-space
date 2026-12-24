@@ -12,11 +12,7 @@ use kira_query::error::error_text;
 use kira_studio::api::dynamic::generate;
 use kira_studio::api::grpc::TlsMode;
 use kira_studio::api::template::{Generate, Values, resolve};
-use kira_wire::bridge::{
-    ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs, GRPC_SERVICE_CALL, GrpcCallArgs,
-    GrpcCallEvent,
-};
-use kira_wire::environments::EffectiveVariable;
+use kira_wire::bridge::{GRPC_SERVICE_CALL, GrpcCallArgs, GrpcCallEvent};
 use kira_wire::grpcclient::{CallResult, Message, MetaPair, Method, TlsConfig};
 
 use super::view::GrpcView;
@@ -88,7 +84,7 @@ pub(super) fn tls_of(mode: TlsMode, ca_file: &str, server_name: &str) -> TlsConf
 impl GrpcView {
     /// The method the schema knows under the chosen names.
     pub(super) fn chosen_method(&self) -> Option<&Method> {
-        let (service, method) = (&self.state.service, &self.state.method);
+        let (service, method) = (&self.core.state.service, &self.core.state.method);
         self.schema
             .held
             .as_ref()?
@@ -110,16 +106,6 @@ impl GrpcView {
             cx.notify();
             return;
         };
-        let collection_id = self.collection_id(cx);
-        let environment_id = self.send_environment(&collection_id, cx);
-        let rows = client::call(
-            ENVIRONMENTS_SERVICE_EFFECTIVE,
-            (EnvironmentsEffectiveArgs {
-                environment_id: environment_id.clone(),
-                collection_id: collection_id.clone(),
-            },),
-            cx,
-        );
         let id = new_op_uuid();
         let recorded = self.run.recorded;
         let started = self.run.started + 1;
@@ -131,47 +117,36 @@ impl GrpcView {
             ..CallRun::default()
         };
         self.history.viewing = None;
-        self.run.task = Some(cx.spawn(async move |this, cx| {
-            let rows = rows.wait().await;
-            let Ok(call) = this.update(cx, |view, cx| {
-                view.start_call(rows, streaming, collection_id, environment_id, cx)
-            }) else {
-                return;
-            };
-            let Some(call) = call else {
-                return;
-            };
-            let answer = call.wait().await;
-            this.update(cx, |view, cx| view.settle_call(&id, streaming, answer, cx))
-                .ok();
-        }));
+        let answered = id.clone();
+        self.run.task = Some(self.run_resolved(
+            move |view, scope, collection_id, environment_id, cx| {
+                view.start_call(scope, streaming, collection_id, environment_id, cx)
+            },
+            |view, error, cx| {
+                view.run.running = false;
+                view.run.error = Some(error);
+                cx.notify();
+            },
+            move |view, answer, cx| view.settle_call(&answered, streaming, answer, cx),
+            cx,
+        ));
         cx.notify();
     }
 
     fn start_call(
         &mut self,
-        rows: Result<Vec<EffectiveVariable>, CallError>,
+        scope: VarScope,
         streaming: bool,
         collection_id: String,
         environment_id: String,
         cx: &mut Context<Self>,
     ) -> Option<client::Call<CallResult>> {
-        let rows = match rows {
-            Ok(rows) => rows,
-            Err(error) => {
-                self.run.running = false;
-                self.run.error = Some(error_text(&error));
-                cx.notify();
-                return None;
-            }
-        };
-        let mut scope = VarScope::default();
-        scope.set(&rows);
         let now = Clock::now(cx).as_second();
         let mut dynamic = |name: &str| generate(name, now);
         let values = &scope.values;
-        let target = fill(&self.state.target, values, &mut dynamic);
+        let target = fill(&self.core.state.target, values, &mut dynamic);
         let metadata = self
+            .core
             .state
             .wire_metadata()
             .into_iter()
@@ -180,15 +155,15 @@ impl GrpcView {
                 value: fill(&p.value, values, &mut dynamic),
             })
             .collect();
-        let message = fill(&self.state.message, values, &mut dynamic);
+        let message = fill(&self.core.state.message, values, &mut dynamic);
         cx.default_global::<Shared>()
             .running
-            .insert(self.tab_id.clone(), self.run.id.clone());
-        let state = &self.state;
+            .insert(self.core.tab_id.clone(), self.run.id.clone());
+        let state = &self.core.state;
         let args = GrpcCallArgs {
             op_id: self.run.id.clone(),
-            tab_id: self.tab_id.clone(),
-            window_key: self.win_key.clone(),
+            tab_id: self.core.tab_id.clone(),
+            window_key: self.core.win_key.clone(),
             streaming,
             descriptor_mode: state.descriptor_mode.name().to_owned(),
             target,
@@ -202,7 +177,7 @@ impl GrpcView {
             collection_id,
             environment_id,
             item_id: state.item_id.clone().unwrap_or_default(),
-            incognito: is_private(&self.tab_id),
+            incognito: is_private(&self.core.tab_id),
             timeout_ms: 0,
         };
         Some(client::call(GRPC_SERVICE_CALL, (args,), cx))
@@ -222,7 +197,9 @@ impl GrpcView {
         if !self.run.running {
             return;
         }
-        cx.default_global::<Shared>().running.remove(&self.tab_id);
+        cx.default_global::<Shared>()
+            .running
+            .remove(&self.core.tab_id);
         self.run.running = false;
         match answer {
             Ok(mut result) => {
@@ -245,7 +222,9 @@ impl GrpcView {
         }
         self.run.push(event.messages);
         if event.done {
-            cx.default_global::<Shared>().running.remove(&self.tab_id);
+            cx.default_global::<Shared>()
+                .running
+                .remove(&self.core.tab_id);
             self.run.running = false;
             match (event.error, event.status) {
                 (Some(error), _) if error.code == CANCELLED_CODE => self.run.cancelled = true,
@@ -265,7 +244,7 @@ impl GrpcView {
         if cx
             .default_global::<Shared>()
             .running
-            .contains_key(&self.tab_id)
+            .contains_key(&self.core.tab_id)
         {
             kira_studio::data::cancel(&self.run.id, cx);
         } else {

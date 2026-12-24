@@ -23,7 +23,7 @@ use kira_ui::tokens::{colours, lengths};
 use super::history::pairs;
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{Find, FindHost, tone_chip};
+use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, plain_bar, tone_chip};
 
 /// A stored message and request body are cut at these sizes.
 const STORED_MESSAGE_CAP: f64 = 64.0 * 1024.0;
@@ -114,7 +114,7 @@ impl FindHost for GrpcView {
     }
 
     fn findable(&self) -> bool {
-        self.state.response_pane == ResponsePane::Messages
+        self.core.state.response_pane == ResponsePane::Messages
     }
 
     /// The first open message.
@@ -312,26 +312,13 @@ impl GrpcView {
     }
 
     fn empty_messages(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut empty = empty_state(t(cx, studio::GRPC_RESPONSE_EMPTY, &[])).icon("arrow-right");
-        let count = self.history.entries.len();
-        if count > 0 {
-            let args = [("count", Arg::from(count as i64))];
-            let view = cx.weak_entity();
-            empty = empty.child(
-                action_button("grpc-history-hint")
-                    .label(t(cx, studio::GRPC_RESPONSE_VIEW_HISTORY_LABEL, &args))
-                    .variant(ButtonVariant::Link)
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| {
-                            view.change(window, cx, |state| {
-                                state.response_pane = ResponsePane::History;
-                            });
-                        })
-                        .ok();
-                    }),
-            );
-        }
-        empty.into_any_element()
+        let empty = empty_state(t(cx, studio::GRPC_RESPONSE_EMPTY, &[])).icon("arrow-right");
+        let open = |view: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            view.change(window, cx, |state| {
+                state.response_pane = ResponsePane::History
+            });
+        };
+        self.with_history_hint(empty, open, cx)
     }
 
     fn metadata_view(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -557,7 +544,7 @@ impl GrpcView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let pane = match self.state.response_pane {
+        let pane = match self.core.state.response_pane {
             ResponsePane::Messages => "messages",
             ResponsePane::Metadata => "metadata",
             ResponsePane::History => "history",
@@ -589,13 +576,7 @@ impl GrpcView {
             window,
             cx,
         );
-        let bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::BAR_H))
+        let bar = plain_bar()
             .children(self.status_items(cx))
             .children(self.find_toggle("grpc-find-toggle", cx))
             .child(panes);
@@ -606,7 +587,7 @@ impl GrpcView {
         column = column.child(mark("response-status-row", bar));
         column = column.children(self.find_bar(cx));
         column = column.children(self.notes(cx));
-        let content = match self.state.response_pane {
+        let content = match self.core.state.response_pane {
             ResponsePane::Messages => self.message_list(cx),
             ResponsePane::Metadata => self.metadata_view(cx),
             ResponsePane::History => self.history_pane(cx),

@@ -1,5 +1,6 @@
 //! The request dialogs of one window: save as, import curl, copy as curl and the dynamic values.
 
+use crate::request::filter_input;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -864,14 +865,7 @@ struct DynamicDialog {
 
 impl DynamicDialog {
     fn new(frame: Frame, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filter = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(t(cx, common::ACTION_FILTER_LABEL, &[]))
-        });
-        let subscription = cx.subscribe(&filter, |_, _, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        });
+        let (filter, subscription) = filter_input(common::ACTION_FILTER_LABEL, window, cx);
         let now = Clock::now(cx).as_second();
         let samples = FAKE_NAMES
             .iter()
