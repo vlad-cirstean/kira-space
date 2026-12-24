@@ -1,31 +1,57 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
+use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, Bounds, ClipboardItem, Context, DragMoveEvent,
+    Entity, FocusHandle, Font, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    TextRun, Window, canvas, div, font, px,
 };
+use kira_core::announce::announce;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
+use kira_core::dialogs::confirm::{Choice, Question, Tone as ConfirmTone};
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_core::view::approval::{boxed, detail_row};
+use kira_core::view::overlays::OverlayRegistry;
+use kira_core::windows::Windows;
 use kira_editor::{EditorLanguage, FittedCode};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::{Translator, format};
+use kira_query::client;
+use kira_query::error::error_text;
 use kira_studio::beautify;
 use kira_studio::connections::mcp::Enforcement;
-use kira_ui::forms::form_checkbox;
+use kira_studio::sql::{SqlDialect, format_sql};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
+use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::overlay::point_popover;
+use kira_ui::overlay::tooltip::{tooltip, tooltip_card, tooltip_of};
+use kira_ui::style::{FocusRing as _, faded};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::approvals::Item;
+use kira_wire::bridge::{
+    DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingKeep, DbMcpPendingResponse,
+    KEPT_VARS_SERVICE_CLEAR, KEPT_VARS_SERVICE_DROP_STAGED, KEPT_VARS_SERVICE_REVEAL,
+    KEPT_VARS_SERVICE_REVEAL_STAGED, KEPT_VARS_SERVICE_VALUE, KeptClearArgs, KeptDropStagedArgs,
+    KeptRevealArgs, KeptRevealStagedArgs, KeptValueArgs, MASK_RULES_SERVICE_LIST,
+    MaskRulesListArgs,
+};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::exec;
+use crate::settings::settings_dialog;
 
 /// The kinds a connection's engine icon names; another one is named in words.
 const ENGINES: [&str; 10] = [
@@ -41,10 +67,16 @@ const ENGINES: [&str; 10] = [
     "s3",
 ];
 const MAX_PLAN_ISSUES: usize = 2;
+/// A revealed secret hides itself again.
+const REVEAL_GRACE: Duration = Duration::from_secs(60);
+/// The temporary variables pane of the settings dialog.
+const KEPT_SECTION: &str = "Studio MCP variables";
 
 pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
     vec![
         ("db.query", Rc::new(DbQuery)),
+        ("db.exemption", Rc::new(DbExemption)),
+        ("db.response", Rc::new(DbResponse)),
         ("exec.run", Rc::new(ExecRun)),
     ]
 }
@@ -52,16 +84,33 @@ pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct KeptUse {
+    id: String,
     name: String,
+    r#type: String,
+    items: i64,
+    secret: bool,
+    preview: String,
+    preview_truncated: bool,
+    created_at: String,
     expires_at: String,
     pending: bool,
     source: KeptSource,
+    sites: Vec<KeptSite>,
 }
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 struct KeptSource {
+    kind: String,
     request: String,
+    client: String,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+struct KeptSite {
+    field: String,
+    index: usize,
 }
 
 #[derive(Default, Deserialize)]
@@ -101,8 +150,22 @@ struct Query {
     placeholders: Option<Vec<String>>,
     #[serde(default)]
     kept: Option<Vec<KeptUse>>,
+    /// What db.exemption adds.
+    #[serde(default)]
+    reason: String,
+    #[serde(default)]
+    limits: Option<Vec<LimitHit>>,
     #[serde(flatten)]
     filter: exec::Filter,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct LimitHit {
+    limit: String,
+    measured: f64,
+    max: f64,
+    unit: String,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -271,13 +334,7 @@ fn kept_facts(kept: &[KeptUse], keeps: &[String], prefix: &str, cx: &App) -> Vec
 
 /// The tag for a kept variable that expires before the card does.
 fn kept_risk(kept: &[KeptUse], item: &Item, testid: &'static str, cx: &App) -> Option<Risk> {
-    // The clock's type parses the time; the crate that names it is not a dependency here.
-    let now = Clock::now(cx);
-    let early = |u: &KeptUse| {
-        let mut at = now;
-        u.expires_at.parse().map(|parsed| at = parsed).is_ok()
-            && at.as_millisecond() < item.expires_at
-    };
+    let early = |u: &KeptUse| instant(&u.expires_at, cx).is_some_and(|at| at < item.expires_at);
     (item.expires_at > 0 && kept.iter().any(early)).then(|| {
         let words = t(cx, studio::KEPT_RISK_EXPIRING_STATUS, &[]);
         risk(words, Tone::Warn, testid)
@@ -335,9 +392,10 @@ impl DbQuery {
         out
     }
 
-    fn plan_risks(plan: &Plan, cx: &App) -> Vec<Risk> {
+    /// `with_rows` is off where an exceeded row limit already says the estimate.
+    fn plan_risks(plan: &Plan, with_rows: bool, cx: &App) -> Vec<Risk> {
         let mut out = Vec::new();
-        if let Some(rows) = plan.estimated_rows_read {
+        if let Some(rows) = plan.estimated_rows_read.filter(|_| with_rows) {
             let over = rows > plan.threshold_rows as f64;
             if over || plan.issues.iter().any(|i| i.severity == "warn") {
                 let args = [
@@ -490,27 +548,7 @@ impl ApprovalKind for DbQuery {
     }
 
     fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
-        let Some(p) = parse::<Query>(item) else {
-            return Vec::new();
-        };
-        let mut out = Vec::new();
-        let kind = item.target.kind.as_str();
-        if !kind.is_empty() && !ENGINES.contains(&kind) {
-            out.push(WherePart {
-                text: kind.to_owned().into(),
-                label: Some("kind"),
-                ..WherePart::default()
-            });
-        }
-        if !p.host.is_empty() {
-            out.push(where_data(p.host, "host"));
-        }
-        if !p.path.is_empty() {
-            let mut part = where_data(p.path, "database");
-            part.chip = true;
-            out.push(part);
-        }
-        out
+        parse::<Query>(item).map_or_else(Vec::new, |p| connection_where(item, p.host, p.path))
     }
 
     fn risks(&self, item: &Item, cx: &App) -> Vec<Risk> {
@@ -520,7 +558,7 @@ impl ApprovalKind for DbQuery {
         let mut out = p
             .plan
             .as_ref()
-            .map_or_else(Vec::new, |plan| Self::plan_risks(plan, cx));
+            .map_or_else(Vec::new, |plan| Self::plan_risks(plan, true, cx));
         let kept = p.kept.as_deref().unwrap_or_default();
         out.extend(kept_risk(kept, item, "db-approval-kept-expiring", cx));
         // The statement looks less powerful than the mode the agent declared.
@@ -542,33 +580,10 @@ impl ApprovalKind for DbQuery {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyView {
-        let Some(p) = parse::<Query>(item) else {
-            return unreadable(item, view, cx);
-        };
-        let statement = FittedCode::new(
-            "db-mcp-approval-statement",
-            EditorLanguage::Sql,
-            p.statement,
-            t(cx, common::FIELD_COMMAND_LABEL, &[]),
-            window,
-            cx,
-        );
-        let params = p.params.unwrap_or_default();
-        let placeholders = p.placeholders.unwrap_or_default();
-        let bound = params
-            .into_iter()
-            .enumerate()
-            .map(|(at, name)| Pair {
-                name: placeholders.get(at).cloned().unwrap_or_default(),
-                value: name,
-            })
-            .collect();
-        cx.new(|_| QueryBody {
-            statement,
-            params: bound,
-            filter: p.filter,
-        })
-        .into()
+        match parse::<Query>(item) {
+            Some(p) => query_body(item, p, "db-mcp-approval-body", window, cx),
+            None => unreadable(item, view, cx),
+        }
     }
 
     fn details(&self, item: &Item, _window: &mut Window, cx: &mut App) -> Option<AnyView> {
@@ -580,6 +595,160 @@ impl ApprovalKind for DbQuery {
     fn sections(&self) -> bool {
         true
     }
+}
+
+/// A read over a connection limit: the query card, plus why it asks and what it passes.
+struct DbExemption;
+
+impl DbExemption {
+    fn limit_risk(limit: &LimitHit, cx: &App) -> Risk {
+        let translator = Translator::new(Clock::locale(cx).clone());
+        let shown = |value: f64| {
+            if limit.unit == "ms" {
+                format::duration(&translator, value)
+            } else {
+                format::count(Clock::locale(cx), value as i64)
+            }
+        };
+        let args = [
+            ("measured", shown(limit.measured).into()),
+            ("max", shown(limit.max).into()),
+        ];
+        let message = if limit.limit == "statement_timeout" {
+            studio::DB_MCP_APPROVAL_RISK_TIMEOUT_STATUS
+        } else {
+            studio::DB_MCP_APPROVAL_EXEMPTION_LIMIT_HIT_STATUS
+        };
+        risk(t(cx, message, &args), Tone::Warn, "db-mcp-exemption-limit")
+    }
+
+    /// Why it asks, each limit it passes, then what the plan and the kept values add.
+    fn lifted(p: &Query, item: &Item, cx: &App) -> Vec<Risk> {
+        let reason = [("reason", p.reason.clone().into())];
+        let mut out = vec![risk(
+            t(cx, studio::DB_MCP_APPROVAL_EXEMPTION_REASON_STATUS, &reason),
+            Tone::Neutral,
+            "db-mcp-exemption-reason",
+        )];
+        let limits = p.limits.as_deref().unwrap_or_default();
+        out.extend(limits.iter().map(|limit| Self::limit_risk(limit, cx)));
+        if let Some(plan) = &p.plan {
+            let rows = !limits.iter().any(|l| l.limit == "expensive_query");
+            out.extend(DbQuery::plan_risks(plan, rows, cx));
+        }
+        let kept = p.kept.as_deref().unwrap_or_default();
+        out.extend(kept_risk(kept, item, "db-approval-kept-expiring", cx));
+        out
+    }
+}
+
+impl ApprovalKind for DbExemption {
+    fn footer_option(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        cx: &mut App,
+    ) -> Option<AnyElement> {
+        DbQuery.footer_option(item, view, cx)
+    }
+
+    fn operation(&self, _item: &Item, cx: &App) -> SharedString {
+        t(cx, studio::DB_MCP_APPROVAL_OP_LIFT_LIMIT_LABEL, &[]).into()
+    }
+
+    fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
+        let mut out = DbQuery.verdict(item, cx)?;
+        // A read that cannot write says so as a fact, since the label is the lifted limit.
+        if out.lock
+            && let Some(tooltip) = out.tooltip.take()
+        {
+            let mut chip = fact(t(cx, common::STATE_READ_ONLY_STATUS, &[]), Tone::Ok, "lock");
+            chip.tooltip = Some(tooltip);
+            out.facts.insert(0, chip);
+        }
+        out.label = t(cx, studio::DB_MCP_APPROVAL_OP_LIFT_LIMIT_LABEL, &[]).into();
+        out.tone = Tone::Warn;
+        out.hue = Some("write");
+        out.icon = "unlock";
+        out.lock = false;
+        out.tooltip = None;
+        Some(out)
+    }
+
+    fn where_parts(&self, item: &Item, cx: &App) -> Vec<WherePart> {
+        DbQuery.where_parts(item, cx)
+    }
+
+    fn risks(&self, item: &Item, cx: &App) -> Vec<Risk> {
+        parse::<Query>(item).map_or_else(Vec::new, |p| Self::lifted(&p, item, cx))
+    }
+
+    fn labels(&self, _item: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
+        Some((
+            t(cx, studio::DB_MCP_APPROVAL_EXEMPTION_APPROVE_LABEL, &[]).into(),
+            t(cx, studio::DB_MCP_APPROVAL_EXEMPTION_DENY_LABEL, &[]).into(),
+        ))
+    }
+
+    fn content(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyView {
+        match parse::<Query>(item) {
+            // Without its limits the card would ask to lift something it does not name.
+            Some(p) if p.limits.is_some() => {
+                query_body(item, p, "db-mcp-exemption-body", window, cx)
+            }
+            _ => unreadable(item, view, cx),
+        }
+    }
+
+    fn details(&self, item: &Item, _window: &mut Window, cx: &mut App) -> Option<AnyView> {
+        parse::<Query>(item).map(|p| cx.new(|_| ExemptionDetails { reason: p.reason }).into())
+    }
+
+    fn sections(&self) -> bool {
+        true
+    }
+}
+
+struct ExemptionDetails {
+    reason: String,
+}
+
+impl Render for ExemptionDetails {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let reason = div().child(text(self.reason.clone()));
+        mark(
+            "db-mcp-exemption-reason",
+            detail_row(t(cx, common::FIELD_REASON_LABEL, &[]), reason),
+        )
+    }
+}
+
+/// Where a database call lands: an engine the icon does not name, the host, the database.
+fn connection_where(item: &Item, host: String, path: String) -> Vec<WherePart> {
+    let mut out = Vec::new();
+    let kind = item.target.kind.as_str();
+    if !kind.is_empty() && !ENGINES.contains(&kind) {
+        out.push(WherePart {
+            text: kind.to_owned().into(),
+            label: Some("kind"),
+            ..WherePart::default()
+        });
+    }
+    if !host.is_empty() {
+        out.push(where_data(host, "host"));
+    }
+    if !path.is_empty() {
+        let mut part = where_data(path, "database");
+        part.chip = true;
+        out.push(part);
+    }
+    out
 }
 
 fn where_data(text: String, label: &'static str) -> WherePart {
@@ -625,27 +794,216 @@ fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
     mark(testid, div().flex().flex_col().children(lines)).into_any_element()
 }
 
+fn query_body(
+    item: &Item,
+    p: Query,
+    testid: &'static str,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyView {
+    let kept = p.kept.unwrap_or_default();
+    let source = Source {
+        statement: p.statement,
+        params: p.params.unwrap_or_default(),
+        placeholders: p.placeholders.unwrap_or_default(),
+        kept: kept.clone(),
+    };
+    let statement = Statement::new(&item.target.kind, source, window, cx);
+    let statement = cx.new(|_| statement);
+    let kept = kept_panel(&kept, "db-approval", cx);
+    cx.new(|_| QueryBody {
+        testid,
+        statement,
+        kept,
+        filter: p.filter,
+    })
+    .into()
+}
+
 struct QueryBody {
-    statement: FittedCode,
-    params: Vec<Pair>,
+    testid: &'static str,
+    statement: Entity<Statement>,
+    kept: Option<Entity<KeptPanel>>,
     filter: exec::Filter,
 }
 
 impl Render for QueryBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut body = div().child(mark(
-            "db-mcp-approval-body",
-            div().child(self.statement.element(cx)),
-        ));
-        if !self.params.is_empty() {
-            body = body.child(pairs("db-approval-params", &self.params));
-        }
+        let body = div().child(mark(self.testid, div().child(self.statement.clone())));
         div()
             .flex()
             .flex_col()
             .gap(px(lengths::S_2))
+            .children(kept_box("db-approval-box-kept", &self.kept))
             .child(boxed("db-approval-box-statement", body))
             .children(exec::filter("db", &self.filter, cx))
+    }
+}
+
+/// A statement with the variables its placeholders bind.
+struct Source {
+    statement: String,
+    params: Vec<String>,
+    placeholders: Vec<String>,
+    kept: Vec<KeptUse>,
+}
+
+/// The statement as the agent sent it, or formatted, with the kept variables its placeholders bind.
+struct Statement {
+    as_sent: FittedCode,
+    formatted: Option<FittedCode>,
+    show_formatted: bool,
+    params: Vec<(String, String, KeptUse)>,
+}
+
+impl Statement {
+    fn new(kind: &str, source: Source, window: &mut Window, cx: &mut App) -> Self {
+        let Source {
+            statement,
+            params,
+            placeholders,
+            kept,
+        } = source;
+        let dialect = SqlDialect::of_kind(kind);
+        let language = EditorLanguage::of_connection(kind, dialect.is_some());
+        // A failed format shows the statement as sent.
+        let formatted = dialect
+            .map(|dialect| format_sql(&statement, dialect))
+            .filter(|done| done.ok && done.text != statement)
+            .map(|done| done.text);
+        let label: SharedString = t(cx, common::FIELD_COMMAND_LABEL, &[]).into();
+        let mut code = |value: String| {
+            FittedCode::new(
+                "db-mcp-approval-statement",
+                language,
+                value,
+                label.clone(),
+                window,
+                cx,
+            )
+        };
+        let formatted = formatted.map(&mut code);
+        let params = params
+            .into_iter()
+            .enumerate()
+            .map(|(at, name)| {
+                let held = kept.iter().find(|u| u.name == name).cloned();
+                let placeholder = placeholders.get(at).cloned().unwrap_or_default();
+                (placeholder, name, held.unwrap_or_default())
+            })
+            .collect();
+        Self {
+            as_sent: code(statement),
+            // A statement that binds kept variables opens as sent.
+            show_formatted: formatted.is_some() && kept.is_empty(),
+            formatted,
+            params,
+        }
+    }
+}
+
+/// A switch between two views: each side puts its value through `set`.
+fn view_switch<V: 'static>(
+    sides: [(&'static str, Message, bool); 2],
+    current: bool,
+    set: fn(&mut V, bool),
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let mut row = div().flex().gap(px(lengths::S_1));
+    for (testid, message, value) in sides {
+        let me = cx.weak_entity();
+        row = row.child(toggle_button(
+            ToggleSpec {
+                testid: testid.into(),
+                label: t(cx, message, &[]).into(),
+                glyph: None,
+                pressed: current == value,
+                variant: ToggleVariant::Default,
+                size: ToggleSize::Sm,
+                on_press: Some(Rc::new(move |_, cx| {
+                    me.update(cx, |this, cx| {
+                        set(this, value);
+                        cx.notify();
+                    })
+                    .ok();
+                })),
+            },
+            window,
+            cx,
+        ));
+    }
+    row.into_any_element()
+}
+
+impl Render for Statement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let code = match &self.formatted {
+            Some(formatted) => {
+                let tabs = view_switch(
+                    [
+                        (
+                            "db-mcp-approval-view-formatted",
+                            studio::DB_MCP_APPROVAL_FORMATTED_OPTION,
+                            true,
+                        ),
+                        ("db-mcp-approval-view-as-sent", common::RAW_LABEL, false),
+                    ],
+                    self.show_formatted,
+                    |this: &mut Self, v| this.show_formatted = v,
+                    window,
+                    cx,
+                );
+                column = column.child(tabs);
+                if self.show_formatted {
+                    formatted
+                } else {
+                    &self.as_sent
+                }
+            }
+            None => &self.as_sent,
+        };
+        column = column.child(code.element(cx));
+        if !self.params.is_empty() {
+            let rows = self
+                .params
+                .iter()
+                .enumerate()
+                .map(|(at, (placeholder, name, held))| {
+                    let bound = format!("{{{{plain.{name}}}}}");
+                    let mark_end = bound.len();
+                    let value = format!("{bound} · {}", type_label(held, cx));
+                    let marked = gpui::HighlightStyle {
+                        background_color: Some(colours::SELECT.hsla()),
+                        ..Default::default()
+                    };
+                    div()
+                        .flex()
+                        .gap(px(lengths::S_3))
+                        .font_family("JetBrains Mono")
+                        .child(mark(
+                            format!("db-approval-param-{at}-placeholder"),
+                            div()
+                                .min_w(px(48.0))
+                                .text_color(colours::FG_MUTED.hsla())
+                                .child(text(placeholder.clone())),
+                        ))
+                        .child(mark(
+                            format!("db-approval-param-{at}-value"),
+                            div().min_w_0().child(
+                                text(value)
+                                    .highlights([(0..mark_end, marked)])
+                                    .mark_highlights("text-mark"),
+                            ),
+                        ))
+                });
+            column = column.child(mark(
+                "db-approval-params",
+                div().flex().flex_col().children(rows),
+            ));
+        }
+        column
     }
 }
 
@@ -840,6 +1198,9 @@ impl ApprovalKind for ExecRun {
             .map(|view| view.fields)
             .unwrap_or_default();
         let filter = p.filter;
+        let kept = request.kept.unwrap_or_default();
+        let held: Vec<KeptUse> = kept.into_iter().filter(|u| !u.pending).collect();
+        let kept = kept_panel(&held, "exec-approval", cx);
         let body = request.body.map(|body| {
             if body.form.is_some() {
                 return Err((String::new(), body.content_type));
@@ -884,6 +1245,7 @@ impl ApprovalKind for ExecRun {
             variables: request.variables,
             fields,
             filter,
+            kept,
         })
         .into()
     }
@@ -940,6 +1302,7 @@ struct RequestBody {
     variables: Vec<Pair>,
     fields: Vec<exec::Field>,
     filter: exec::Filter,
+    kept: Option<Entity<KeptPanel>>,
 }
 
 impl Render for RequestBody {
@@ -983,8 +1346,1838 @@ impl Render for RequestBody {
                 .flex()
                 .flex_col()
                 .gap(px(lengths::S_2))
+                .children(kept_box("exec-approval-box-kept", &self.kept))
                 .child(boxed("exec-approval-box-request", inner))
                 .children(exec::filter("exec", &self.filter, cx)),
         )
+    }
+}
+
+fn type_label(u: &KeptUse, cx: &App) -> String {
+    let count = [("count", Arg::Count(u.items))];
+    match u.r#type.as_str() {
+        "array" => t(cx, studio::KEPT_TYPE_ARRAY_STATUS, &count),
+        "object" => t(cx, studio::KEPT_TYPE_OBJECT_STATUS, &count),
+        "string" => t(cx, common::FIELD_TEXT_LABEL, &[]),
+        "number" => t(cx, common::FIELD_NUMBER_LABEL, &[]),
+        "boolean" => t(cx, studio::KEPT_TYPE_BOOLEAN_STATUS, &[]),
+        _ => t(cx, studio::COMMON_NULL_VALUE_LABEL, &[]),
+    }
+}
+
+/// Where a request reads a variable, each place once.
+fn used_in(u: &KeptUse, cx: &App) -> String {
+    let mut places: Vec<String> = Vec::new();
+    for site in &u.sites {
+        let name = |message| t(cx, message, &[("name", "".into())]);
+        let place = match site.field.as_str() {
+            "url" => t(cx, studio::HTTP_URL_LABEL, &[]),
+            "body" => t(cx, common::BODY_LABEL, &[]),
+            "contentType" => t(cx, studio::KEPT_SITE_CONTENT_TYPE_LABEL, &[]),
+            "header" => name(studio::KEPT_SITE_HEADER_LABEL),
+            "query" => name(studio::KEPT_SITE_QUERY_LABEL),
+            "form" => name(studio::KEPT_SITE_FORM_LABEL),
+            "statement" => t(cx, studio::DB_MCP_APPROVAL_DETAIL_STATEMENT_LABEL, &[]),
+            "param" => {
+                let number = [("name", (site.index + 1).to_string().into())];
+                t(cx, common::FIELD_PARAMETER_NAMED_LABEL, &number)
+            }
+            _ => continue,
+        };
+        let place = place.trim().to_owned();
+        if !places.contains(&place) {
+            places.push(place);
+        }
+    }
+    places.join(", ")
+}
+
+fn instant(text: &str, cx: &App) -> Option<i64> {
+    // The clock's type parses the time; the crate that names it is not a dependency here.
+    let now = Clock::now(cx);
+    let mut at = now;
+    text.parse().map(|parsed| at = parsed).ok()?;
+    Some(at.as_millisecond())
+}
+
+/// The tooltip lines of a variable's name, empty ones skipped.
+fn kept_details(u: &KeptUse, cx: &App) -> Vec<String> {
+    let set_by = if u.source.kind == "user" {
+        t(cx, studio::KEPT_SUPPLIED_STATUS, &[])
+    } else {
+        let request = [("request", u.source.request.clone().into())];
+        t(cx, studio::KEPT_SET_BY_LABEL, &request)
+    };
+    let now = Clock::now(cx).as_millisecond();
+    let translator = Translator::new(Clock::locale(cx).clone());
+    let last_set = instant(&u.created_at, cx).map(|at| {
+        let time = [("time", format::relative(&translator, at, now).into())];
+        t(cx, studio::KEPT_LAST_SET_LABEL, &time)
+    });
+    let expires = instant(&u.expires_at, cx)
+        .and_then(|at| format::clock_time(at, &Clock::zone(cx)))
+        .map(|time| t(cx, studio::KEPT_EXPIRES_AT_STATUS, &[("time", time.into())]));
+    let places = used_in(u, cx);
+    let used = (!places.is_empty())
+        .then(|| t(cx, studio::KEPT_USED_IN_LABEL, &[("sites", places.into())]));
+    [
+        Some(set_by),
+        Some(u.source.client.clone()),
+        last_set,
+        expires,
+        used,
+        Some(type_label(u, cx)),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|line| !line.is_empty())
+    .collect()
+}
+
+/// A string's first line, another JSON value compacted; a cut preview is shown as sent.
+fn preview_line(preview: &str, truncated: bool) -> String {
+    let parsed = (!truncated)
+        .then(|| serde_json::from_str::<serde_json::Value>(preview).ok())
+        .flatten();
+    let (whole, cut) = match &parsed {
+        Some(serde_json::Value::String(value)) => (value.clone(), false),
+        // Compacted from the source text: printing the value again would round a big integer.
+        Some(_) => (
+            beautify::json(preview, beautify::Mode::Compact).unwrap_or_else(|_| preview.to_owned()),
+            false,
+        ),
+        None => (preview.to_owned(), truncated),
+    };
+    let mut lines = whole.split('\n');
+    let first = lines.next().unwrap_or_default().to_owned();
+    if cut || lines.next().is_some() {
+        format!("{first}…")
+    } else {
+        first
+    }
+}
+
+/// The text of a whole value as copied: a string raw, other JSON pretty-printed.
+fn plain_text(json: &str) -> String {
+    match serde_json::from_str::<serde_json::Value>(json) {
+        Ok(serde_json::Value::String(value)) => value,
+        Ok(_) => beautify::indent_json(json).unwrap_or_else(|| json.to_owned()),
+        Err(_) => json.to_owned(),
+    }
+}
+
+/// What a row's cross removes.
+#[derive(Clone)]
+enum Remove {
+    Clear(String),
+    Staged { request_id: String },
+    None,
+}
+
+/// One temporary variable: name, kind, value, time left and its cross. A secret shows dots; Reveal
+/// asks the OS gate, and its value lives only in this row until it hides.
+struct KeptRow {
+    u: KeptUse,
+    testid: String,
+    remove: Remove,
+    removing: bool,
+    revealed: Option<String>,
+    refusal: Option<String>,
+    revealing: bool,
+    /// Drops the answer of a reveal asked before the last hide.
+    asked: u64,
+    grace: Debounce<KeptRow>,
+    open: bool,
+    full: Option<Result<String, String>>,
+    full_code: Option<FittedCode>,
+}
+
+impl KeptRow {
+    fn new(u: KeptUse, testid: String, remove: Remove) -> Self {
+        Self {
+            u,
+            testid,
+            remove,
+            removing: false,
+            revealed: None,
+            refusal: None,
+            revealing: false,
+            asked: 0,
+            grace: Debounce::new(REVEAL_GRACE),
+            open: false,
+            full: None,
+            full_code: None,
+        }
+    }
+
+    fn hide(&mut self, cx: &mut Context<Self>) {
+        self.asked += 1;
+        self.revealed = None;
+        self.revealing = false;
+        self.grace.cancel();
+        cx.notify();
+    }
+
+    fn reveal(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.asked += 1;
+        self.refusal = None;
+        self.revealing = true;
+        let asked = self.asked;
+        let call = match &self.remove {
+            Remove::Staged { request_id } => client::call(
+                KEPT_VARS_SERVICE_REVEAL_STAGED,
+                (KeptRevealStagedArgs {
+                    request_id: request_id.clone(),
+                    name: self.u.name.clone(),
+                    confirmed,
+                },),
+                cx,
+            ),
+            _ => client::call(
+                KEPT_VARS_SERVICE_REVEAL,
+                (KeptRevealArgs {
+                    id: self.u.id.clone(),
+                    confirmed,
+                },),
+                cx,
+            ),
+        };
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = call.wait().await;
+            this.update_in(cx, |this, window, cx| {
+                if this.asked != asked {
+                    return;
+                }
+                this.revealing = false;
+                match answer {
+                    Err(error) => this.refusal = Some(error_text(&error)),
+                    Ok(answer) => match answer.outcome.as_str() {
+                        "revealed" => {
+                            if let Some(value) = answer.value {
+                                this.show(value, cx);
+                            }
+                        }
+                        "cancelled" => {}
+                        "confirmation-required" if !confirmed => this.confirm(window, cx),
+                        _ => {
+                            let failed = workbench::ENVIRONMENTS_REVEAL_FAILED_ERROR;
+                            this.refusal = Some(answer.error.unwrap_or_else(|| t(cx, failed, &[])));
+                        }
+                    },
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn show(&mut self, value: String, cx: &mut Context<Self>) {
+        self.revealed = Some(value);
+        self.grace.call(cx, |this, cx| this.hide(cx));
+    }
+
+    fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(dialog) =
+            OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm)
+        else {
+            return;
+        };
+        let question = Question {
+            title: t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
+            message: t(cx, studio::KEPT_REVEAL_BODY, &[]),
+            confirm_label: t(cx, common::ACTION_SHOW_LABEL, &[]),
+            tone: ConfirmTone::Primary,
+            secondary_label: String::new(),
+            run: None,
+        };
+        let this = cx.weak_entity();
+        let handle = window.window_handle();
+        dialog.update(cx, |dialog, cx| {
+            dialog.ask(
+                question,
+                move |choice, cx| {
+                    if choice == Choice::Confirm {
+                        handle
+                            .update(cx, |_, window, cx| {
+                                this.update(cx, |this, cx| this.reveal(true, window, cx))
+                                    .ok();
+                            })
+                            .ok();
+                    }
+                },
+                cx,
+            );
+        });
+    }
+
+    /// The stored value of a row whose preview is cut.
+    fn whole_value(
+        &self,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, Result<String, String>, &mut Context<Self>) + 'static,
+    ) {
+        let args = KeptValueArgs {
+            id: self.u.id.clone(),
+        };
+        let call = client::call(KEPT_VARS_SERVICE_VALUE, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let reply = call.wait().await;
+            let reply = reply
+                .map(|value| value.json)
+                .map_err(|error| error_text(&error));
+            this.update(cx, |this, cx| then(this, reply, cx)).ok();
+        })
+        .detach();
+    }
+
+    fn load_full(&mut self, cx: &mut Context<Self>) {
+        self.open = !self.open;
+        if self.open && self.full.is_none() {
+            self.whole_value(cx, |this, reply, cx| {
+                this.full = Some(match reply {
+                    Ok(json) => Ok(beautify::indent_json(&json).unwrap_or(json)),
+                    Err(error) => Err(error),
+                });
+                cx.notify();
+            });
+        }
+        cx.notify();
+    }
+
+    fn copy(&mut self, cx: &mut Context<Self>) {
+        let done = t(cx, common::COPY_COPIED_VALUE_ANNOUNCE, &[]);
+        let copy = move |value: String, cx: &mut App| {
+            cx.write_to_clipboard(ClipboardItem::new_string(value));
+            announce(done, cx);
+        };
+        if self.u.secret {
+            if let Some(value) = self.revealed.clone() {
+                copy(value, cx);
+            }
+        } else if !self.u.preview_truncated {
+            copy(plain_text(&self.u.preview), cx);
+        } else {
+            self.whole_value(cx, move |this, reply, cx| match reply {
+                Ok(json) => copy(plain_text(&json), cx),
+                Err(error) => {
+                    this.refusal = Some(error);
+                    cx.notify();
+                }
+            });
+        }
+    }
+
+    /// The store push refreshes a held result; a card's own list changes with its item.
+    fn remove(&mut self, cx: &mut Context<Self>) {
+        self.removing = true;
+        let call = match &self.remove {
+            Remove::Clear(id) => {
+                let ids = vec![id.clone()];
+                let call = client::call(KEPT_VARS_SERVICE_CLEAR, (KeptClearArgs { ids },), cx);
+                cx.spawn(async move |_, _| call.wait().await.map(|_| ()))
+            }
+            Remove::Staged { request_id } => {
+                let args = KeptDropStagedArgs {
+                    request_id: request_id.clone(),
+                    name: self.u.name.clone(),
+                };
+                let call = client::call(KEPT_VARS_SERVICE_DROP_STAGED, (args,), cx);
+                cx.spawn(async move |_, _| call.wait().await)
+            }
+            Remove::None => return,
+        };
+        cx.spawn(async move |this, cx| {
+            let reply = call.await;
+            this.update(cx, |this, cx| {
+                this.removing = false;
+                match reply {
+                    Ok(()) => cx.emit(Removed),
+                    Err(error) => this.refusal = Some(error_text(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn button(
+        &self,
+        testid: String,
+        icon: &'static str,
+        label: Message,
+        cx: &mut Context<Self>,
+        press: fn(&mut Self, &mut Window, &mut Context<Self>),
+    ) -> kira_ui::controls::ActionButton {
+        let me = cx.weak_entity();
+        let label = t(cx, label, &[]);
+        action_button(testid)
+            .icon(icon)
+            .name(label.clone())
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::IconSm)
+            .tooltip(tooltip_card(label))
+            .on_press(move |window, cx| {
+                me.update(cx, |this, cx| press(this, window, cx)).ok();
+            })
+    }
+
+    fn value(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        let mut row = div().flex().items_center().gap(px(lengths::S_1)).min_w_0();
+        let data = |testid: &'static str, value: String| {
+            mark(
+                testid,
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .font_family("JetBrains Mono")
+                    .child(text(value)),
+            )
+        };
+        let copy = |this: &Self, cx: &mut Context<Self>| {
+            this.button(
+                "kept-value-copy".into(),
+                "copy",
+                common::ACTION_COPY_VALUE_LABEL,
+                cx,
+                |this, _, cx| this.copy(cx),
+            )
+        };
+        if self.u.secret {
+            row = row.child(match &self.revealed {
+                Some(value) => data("kept-value-revealed", value.clone()),
+                None => data("kept-value-secret", "••••••••".into()),
+            });
+            if self.revealed.is_some() {
+                row = row.child(copy(self, cx));
+            }
+            let shown = self.revealed.is_some();
+            let (icon, label) = if shown {
+                ("eye-closed", common::ACTION_HIDE_LABEL)
+            } else {
+                ("eye", common::ACTION_REVEAL_LABEL)
+            };
+            let eye = self
+                .button(
+                    "kept-value-reveal".into(),
+                    icon,
+                    label,
+                    cx,
+                    |this, window, cx| {
+                        if this.revealed.is_some() {
+                            this.hide(cx);
+                        } else {
+                            this.reveal(false, window, cx);
+                        }
+                    },
+                )
+                .disabled(self.revealing)
+                .pressed(shown);
+            return row.child(eye);
+        }
+        let line = preview_line(&self.u.preview, self.u.preview_truncated);
+        row = row.child(data("kept-value-preview", line));
+        let staged = matches!(self.remove, Remove::Staged { .. });
+        if !staged || !self.u.preview_truncated {
+            row = row.child(copy(self, cx));
+        }
+        if self.u.preview_truncated && !staged {
+            let all = self
+                .button(
+                    "kept-value-showall".into(),
+                    "screen-full",
+                    common::ACTION_SHOW_ALL_LABEL,
+                    cx,
+                    |this, _, cx| this.load_full(cx),
+                )
+                .pressed(self.open);
+            row = row.child(all);
+        }
+        row
+    }
+}
+
+/// A row's variable is gone.
+struct Removed;
+
+impl gpui::EventEmitter<Removed> for KeptRow {}
+
+impl Render for KeptRow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let details = kept_details(&self.u, cx);
+        let name = self.u.name.clone();
+        let mut card = tooltip_card(name.clone()).testid("kept-details");
+        card = card.body(move || {
+            div()
+                .flex()
+                .flex_col()
+                .children(details.iter().map(|line| text(line.clone())))
+                .into_any_element()
+        });
+        let name = div()
+            .id("kept-name")
+            .flex_none()
+            .px(px(lengths::S_1))
+            .rounded(px(lengths::S_1))
+            .bg(colours::SELECT.hsla())
+            .font_family("JetBrains Mono")
+            .tooltip(tooltip_of(card))
+            .child(text(name));
+        let (kind, variant, label) = if self.u.secret {
+            ("kept-kind-secret", BadgeVariant::Warn, common::SECRET_LABEL)
+        } else {
+            (
+                "kept-kind-plain",
+                BadgeVariant::Info,
+                studio::KEPT_KIND_PLAIN_LABEL,
+            )
+        };
+        let mut line = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .min_w_0()
+            .child(mark("kept-name", name))
+            .child(badge(kind).variant(variant).label(t(cx, label, &[])))
+            .child(mark("kept-value", self.value(cx).flex_1()));
+        if let Some(expires) = instant(&self.u.expires_at, cx) {
+            let left = expires - Clock::now(cx).as_millisecond();
+            let words = if left <= 0 {
+                t(cx, common::EXPIRED_STATUS, &[])
+            } else {
+                let translator = Translator::new(Clock::locale(cx).clone());
+                let time = format::compact_duration(&translator, left as f64, true);
+                t(cx, common::LEFT_STATUS, &[("time", time.into())])
+            };
+            line = line.child(mark(
+                "kept-expiry",
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(words)),
+            ));
+        }
+        let remove = match self.remove {
+            Remove::Clear(_) => Some(("clear", common::ACTION_DELETE_LABEL)),
+            Remove::Staged { .. } => Some(("drop", common::ACTION_REMOVE_LABEL)),
+            Remove::None => None,
+        };
+        if let Some((suffix, label)) = remove {
+            let cross = self
+                .button(
+                    format!("{}-{suffix}", self.testid),
+                    "close",
+                    label,
+                    cx,
+                    |this, _, cx| this.remove(cx),
+                )
+                .disabled(self.removing);
+            line = line.child(cross);
+        }
+        let mut row = div().flex().flex_col().min_w_0().child(line);
+        if self.open {
+            match &self.full {
+                Some(Ok(json)) => {
+                    let code = self.full_code.get_or_insert_with(|| {
+                        FittedCode::new(
+                            "kept-value-full",
+                            EditorLanguage::Json,
+                            json.clone(),
+                            self.u.name.clone(),
+                            window,
+                            cx,
+                        )
+                    });
+                    row = row.child(code.element(cx));
+                }
+                Some(Err(error)) => row = row.child(failure("kept-value-error", error.clone())),
+                None => row = row.child(loading(cx)),
+            }
+        }
+        if let Some(refusal) = &self.refusal {
+            row = row.child(failure("kept-value-reveal-error", refusal.clone()));
+        }
+        mark(self.testid.clone(), row)
+    }
+}
+
+fn failure(testid: &'static str, message: String) -> impl IntoElement {
+    mark(
+        testid,
+        div().text_color(colours::ERROR.hsla()).child(text(message)),
+    )
+}
+
+fn loading(cx: &App) -> impl IntoElement {
+    div().text_color(colours::FG_MUTED.hsla()).child(text(t(
+        cx,
+        common::STATE_LOADING_LOADING,
+        &[],
+    )))
+}
+
+fn heading(label: String) -> gpui::Div {
+    div()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(label))
+}
+
+/// The variables a request reads, above its text, so they are seen before the answer.
+/// A card's variables in their box, first above what reads them.
+fn kept_box(testid: &'static str, kept: &Option<Entity<KeptPanel>>) -> Option<AnyElement> {
+    kept.clone().map(|kept| boxed(testid, div().child(kept)))
+}
+
+struct KeptPanel {
+    prefix: &'static str,
+    rows: Vec<Entity<KeptRow>>,
+}
+
+fn kept_panel(kept: &[KeptUse], prefix: &'static str, cx: &mut App) -> Option<Entity<KeptPanel>> {
+    if kept.is_empty() {
+        return None;
+    }
+    let rows = kept
+        .iter()
+        .map(|u| {
+            let remove = if u.id.is_empty() {
+                Remove::None
+            } else {
+                Remove::Clear(u.id.clone())
+            };
+            let testid = format!("{prefix}-kept-{}", u.name);
+            cx.new(|_| KeptRow::new(u.clone(), testid, remove))
+        })
+        .collect();
+    Some(cx.new(|_| KeptPanel { prefix, rows }))
+}
+
+/// Opens the temporary variables settings of the window that shows the card.
+fn manage_kept(window: &mut Window, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    let key = Windows::keys(cx)
+        .into_iter()
+        .find(|key| Windows::handle(key, cx).is_some_and(|held| held.window_id() == id));
+    if let Some(key) = key {
+        settings_dialog(&key, cx).update(cx, |model, cx| model.open_at(KEPT_SECTION, cx));
+    }
+}
+
+impl Render for KeptPanel {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let manage = action_button(format!("{}-kept-manage", self.prefix))
+            .label(t(cx, studio::KEPT_MANAGE_LABEL, &[]))
+            .variant(ButtonVariant::Link)
+            .size(ButtonSize::Inline)
+            .on_press(manage_kept);
+        let head = div()
+            .flex()
+            .justify_between()
+            .child(heading(t(cx, common::TEMPORARY_VARIABLES_LABEL, &[])))
+            .child(manage);
+        mark(
+            format!("{}-kept-panel", self.prefix),
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_1))
+                .child(head)
+                .children(self.rows.clone()),
+        )
+    }
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Response {
+    connection_id: Option<String>,
+    statement: Option<String>,
+    bytes: f64,
+    already_ran: bool,
+    mode: String,
+    filtered: bool,
+    raw_bytes: f64,
+    params: Vec<String>,
+    placeholders: Vec<String>,
+    kept: Vec<KeptUse>,
+    host: String,
+    path: String,
+    #[serde(flatten)]
+    filter: exec::Filter,
+}
+
+fn response(item: &Item) -> Option<Response> {
+    parse::<Response>(item).filter(|p| p.connection_id.is_some() && p.statement.is_some())
+}
+
+/// A held query result: what the agent gets if it is sent.
+struct DbResponse;
+
+impl ApprovalKind for DbResponse {
+    fn operation(&self, _item: &Item, cx: &App) -> SharedString {
+        t(cx, common::FIELD_RESULT_LABEL, &[]).into()
+    }
+
+    fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
+        let p = response(item)?;
+        let read = !p.already_ran && matches!(p.mode.as_str(), "" | "read" | "masked");
+        Some(if read {
+            let label = t(cx, studio::DB_MCP_APPROVAL_VERDICT_READ_RESULT_LABEL, &[]);
+            verdict(label, Tone::Ok, Some("read"), "eye", Vec::new())
+        } else {
+            let label = t(cx, studio::DB_MCP_APPROVAL_VERDICT_WRITE_RESULT_LABEL, &[]);
+            let mut out = verdict(label, Tone::Warn, Some("write"), "edit", Vec::new());
+            let hint = studio::DB_MCP_APPROVAL_VERDICT_DB_WRITE_RESULT_HINT;
+            out.tooltip = Some(t(cx, hint, &[]).into());
+            out
+        })
+    }
+
+    fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
+        response(item).map_or_else(Vec::new, |p| connection_where(item, p.host, p.path))
+    }
+
+    fn labels(&self, _item: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
+        Some((
+            t(cx, studio::DB_MCP_PREVIEW_SEND_LABEL, &[]).into(),
+            t(cx, studio::DB_MCP_PREVIEW_WITHHOLD_LABEL, &[]).into(),
+        ))
+    }
+
+    fn content(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyView {
+        let Some(p) = response(item) else {
+            return unreadable(item, view, cx);
+        };
+        let request_id = item.id.trim_start_matches("db.response:").to_owned();
+        let kind = item.target.kind.clone();
+        cx.new(|cx| ResponseBody::new(request_id, &kind, p, window, cx))
+            .into()
+    }
+
+    fn details(&self, item: &Item, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+        let p = response(item)?;
+        let statement = p.statement?;
+        let sql = SqlDialect::of_kind(&item.target.kind).is_some();
+        let language = EditorLanguage::of_connection(&item.target.kind, sql);
+        let _ = window;
+        let colours = language.highlights(&statement, cx);
+        let sizes = p.filtered.then_some((p.bytes, p.raw_bytes));
+        Some(
+            cx.new(|_| ResponseDetails {
+                statement,
+                colours,
+                sizes,
+            })
+            .into(),
+        )
+    }
+
+    fn sections(&self) -> bool {
+        true
+    }
+}
+
+struct ResponseDetails {
+    statement: String,
+    colours: Vec<(std::ops::Range<usize>, gpui::HighlightStyle)>,
+    /// What is sent and what was read, when a script ran on the held result.
+    sizes: Option<(f64, f64)>,
+}
+
+impl Render for ResponseDetails {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let code = div().font_family("JetBrains Mono").child(
+            text(self.statement.clone())
+                .highlights(self.colours.clone())
+                .mark_highlights("colorized-token"),
+        );
+        let mut column = div().flex().flex_col().child(mark(
+            "db-mcp-preview-statement",
+            detail_row(
+                t(cx, studio::DB_MCP_APPROVAL_DETAIL_STATEMENT_LABEL, &[]),
+                mark("db-mcp-preview-statement-code", code).data("colorized", "true"),
+            ),
+        ));
+        if let Some((sent, read)) = self.sizes {
+            for (testid, label, bytes) in [
+                ("db-review-bytes", studio::HTTP_DIFF_AFTER_LABEL, sent),
+                ("db-review-raw-bytes", studio::HTTP_DIFF_BEFORE_LABEL, read),
+            ] {
+                let value = div().child(text(format::bytes(bytes)));
+                column = column.child(mark(testid, detail_row(t(cx, label, &[]), value)));
+            }
+        }
+        column
+    }
+}
+
+struct Held {
+    reply: DbMcpPendingResponse,
+    sent: Option<Entity<Preview>>,
+    raw: Option<Entity<Preview>>,
+    result: Option<FittedCode>,
+    keep: Vec<Entity<KeptRow>>,
+}
+
+struct ResponseBody {
+    request_id: String,
+    connection_id: String,
+    filtered: bool,
+    filter: exec::Filter,
+    statement: Entity<Statement>,
+    kept: Option<Entity<KeptPanel>>,
+    held: Option<Result<Held, String>>,
+    show_raw: bool,
+    request_open: bool,
+    _subscriptions: Vec<gpui::Subscription>,
+}
+
+impl ResponseBody {
+    fn new(
+        request_id: String,
+        kind: &str,
+        p: Response,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let held: Vec<KeptUse> = p.kept.iter().filter(|u| !u.pending).cloned().collect();
+        let kept = kept_panel(&held, "db-approval", cx);
+        let source = Source {
+            statement: p.statement.unwrap_or_default(),
+            params: p.params,
+            placeholders: p.placeholders,
+            kept: p.kept,
+        };
+        let statement = Statement::new(kind, source, window, cx);
+        let statement = cx.new(|_| statement);
+        let mut this = Self {
+            request_id,
+            connection_id: p.connection_id.unwrap_or_default(),
+            filtered: p.filtered,
+            filter: p.filter,
+            statement,
+            kept,
+            held: None,
+            show_raw: false,
+            request_open: false,
+            _subscriptions: Vec::new(),
+        };
+        this.load(window, cx);
+        this
+    }
+
+    /// The held result and the columns the connection masks, so the table says which are.
+    fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let args = DbMcpApprovalArgs {
+            request_id: self.request_id.clone(),
+        };
+        let pending = client::call(DB_MCP_SERVICE_PENDING_RESPONSE, (args,), cx);
+        let rules = MaskRulesListArgs {
+            connection_id: self.connection_id.clone(),
+        };
+        let rules = client::call(MASK_RULES_SERVICE_LIST, (rules,), cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let reply = pending.wait().await;
+            let rules = rules.wait().await;
+            this.update_in(cx, |this, window, cx| {
+                // Without the rules a masked column reads as a plain one, so nothing shows.
+                match (reply, rules) {
+                    (Ok(reply), Ok(rules)) => {
+                        let masked = rules
+                            .into_iter()
+                            .map(|r| r.column_name.to_lowercase())
+                            .collect();
+                        this.hold(reply, &masked, window, cx);
+                    }
+                    (Err(error), _) | (_, Err(error)) => {
+                        this.held = Some(Err(error_text(&error)));
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn hold(
+        &mut self,
+        reply: DbMcpPendingResponse,
+        masked: &HashSet<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (mut sent, mut raw, mut result) = (None, None, None);
+        if self.filtered {
+            raw = Some(preview(&reply.raw, false, masked, window, cx));
+        } else {
+            sent = Some(preview(&reply.text, reply.is_error, masked, window, cx));
+        }
+        if self.filtered && !reply.is_error {
+            let shown = beautify::indent_json(&reply.text).unwrap_or_else(|| reply.text.clone());
+            let label = t(cx, studio::HTTP_DIFF_AFTER_LABEL, &[]);
+            result = Some(FittedCode::new(
+                "db-review-result",
+                EditorLanguage::Json,
+                shown,
+                label,
+                window,
+                cx,
+            ));
+        }
+        self._subscriptions.clear();
+        let keep = reply
+            .keep
+            .iter()
+            .map(|k| {
+                let testid = format!("db-review-keep-{}", k.name);
+                let request_id = self.request_id.clone();
+                let row =
+                    cx.new(|_| KeptRow::new(staged_use(k), testid, Remove::Staged { request_id }));
+                self._subscriptions.push(cx.subscribe_in(
+                    &row,
+                    window,
+                    |this: &mut Self, _, _: &Removed, window, cx| this.load(window, cx),
+                ));
+                row
+            })
+            .collect();
+        self.held = Some(Ok(Held {
+            reply,
+            sent,
+            raw,
+            result,
+            keep,
+        }));
+    }
+
+    fn request(&self, cx: &mut Context<Self>) -> AnyElement {
+        let me = cx.weak_entity();
+        let open = self.request_open;
+        let toggle = action_button("db-review-box-request-toggle")
+            .label(t(cx, common::FIELD_REQUEST_LABEL, &[]))
+            .icon(if open {
+                "chevron-down"
+            } else {
+                "chevron-right"
+            })
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Inline)
+            .pressed(open)
+            .on_press(move |_, cx| {
+                me.update(cx, |this, cx| {
+                    this.request_open = !this.request_open;
+                    cx.notify();
+                })
+                .ok();
+            });
+        let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(toggle);
+        if open {
+            column = column.child(mark(
+                "db-review-box-request-content",
+                div().child(mark(
+                    "db-mcp-approval-body",
+                    div().child(self.statement.clone()),
+                )),
+            ));
+        }
+        boxed("db-review-box-request", column)
+    }
+
+    fn result_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        view_switch(
+            [
+                (
+                    "db-review-view-result",
+                    studio::HTTP_DIFF_AFTER_LABEL,
+                    false,
+                ),
+                ("db-review-view-raw", studio::HTTP_DIFF_BEFORE_LABEL, true),
+            ],
+            self.show_raw,
+            |this: &mut Self, v| this.show_raw = v,
+            window,
+            cx,
+        )
+    }
+}
+
+/// A kept value the result would set, as the row draws it: not stored yet, so it has no id.
+fn staged_use(k: &DbMcpPendingKeep) -> KeptUse {
+    KeptUse {
+        name: k.name.clone(),
+        r#type: k.r#type.clone(),
+        items: k.items,
+        secret: k.secret,
+        preview: k.preview.clone(),
+        preview_truncated: k.preview_truncated,
+        ..KeptUse::default()
+    }
+}
+
+impl Render for ResponseBody {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut column = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .children(kept_box("db-approval-box-kept", &self.kept));
+        let tabs = (self.filtered && matches!(&self.held, Some(Ok(held)) if held.raw.is_some()))
+            .then(|| self.result_tabs(window, cx));
+        if !self.filtered {
+            column = column.child(self.request(cx));
+        }
+        match &mut self.held {
+            None => column = column.child(boxed("db-review-box-state", div().child(loading(cx)))),
+            Some(Err(error)) => {
+                let failed = failure("db-review-box-error", error.clone());
+                column = column.child(boxed("db-review-box-state", div().child(failed)));
+            }
+            Some(Ok(held)) if !self.filtered => {
+                let sent = div().children(held.sent.clone());
+                column = column.child(boxed("db-review-box-result", sent));
+            }
+            Some(Ok(held)) => {
+                let mut view = div().flex().flex_col().gap(px(lengths::S_1)).children(tabs);
+                if self.show_raw {
+                    view = view.children(held.raw.clone());
+                } else if held.reply.is_error {
+                    let error = failure("db-review-result", held.reply.text.clone());
+                    view = view.child(error);
+                } else if let Some(code) = &held.result {
+                    view = view.child(code.element(cx));
+                }
+                column = column
+                    .child(boxed("db-review-box-result", view))
+                    .children(exec::filter("db-review", &self.filter, cx));
+                if !held.keep.is_empty() {
+                    let list = div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(lengths::S_1))
+                        .child(heading(t(cx, studio::KEPT_WILL_KEEP_LABEL, &[])))
+                        .children(held.keep.clone());
+                    let list = mark("db-review-keep", list);
+                    column = column.child(boxed("db-review-box-keep", div().child(list)));
+                }
+            }
+        }
+        if self.filtered {
+            column = column.child(self.request(cx));
+        }
+        mark("db-mcp-preview-body", column)
+    }
+}
+
+fn preview(
+    source: &str,
+    is_error: bool,
+    masked: &HashSet<String>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<Preview> {
+    let view = Preview::new(source, is_error, masked, window, cx);
+    cx.new(|_| view)
+}
+
+const MIN_COLUMN: f32 = 64.0;
+const MAX_COLUMN: f32 = 360.0;
+const MAX_RESIZED_COLUMN: f32 = 1200.0;
+const ROW: f32 = 24.0;
+const MAX_ROW: f32 = 480.0;
+const CHEVRON: f32 = 24.0;
+const KEY_STEP: f32 = 16.0;
+const CELL_PAD: f32 = 6.0;
+
+struct Column {
+    label: String,
+    data_type: String,
+    masked: bool,
+}
+
+struct Grid {
+    columns: Vec<Column>,
+    rows: Vec<Vec<Option<String>>>,
+}
+
+fn cell_text(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(text) => Some(text.clone()),
+        other => Some(other.to_string()),
+    }
+}
+
+/// A run_query result as columns and rows with its footnote; none when it is not one.
+fn read_result(
+    source: &str,
+    masked: &HashSet<String>,
+    cx: &App,
+) -> Option<(Option<Grid>, Vec<String>)> {
+    let value: serde_json::Value = serde_json::from_str(source).ok()?;
+    let object = value.as_object()?;
+    let kind = object.get("kind")?.as_str()?;
+    let list = |name: &str| object.get(name).and_then(|v| v.as_array());
+    let plain = |message: Message| Column {
+        label: t(cx, message, &[]),
+        data_type: String::new(),
+        masked: false,
+    };
+    let records = |name: &str, keys: &[&str]| -> Option<Vec<Vec<Option<String>>>> {
+        list(name)?
+            .iter()
+            .map(|record| {
+                let cells = keys.iter().map(|key| record.get(key).and_then(cell_text));
+                record.is_object().then(|| cells.collect())
+            })
+            .collect()
+    };
+    let text_of = |name: &str| {
+        object
+            .get(name)
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+    };
+    let grid = match kind {
+        "empty" => None,
+        "tabular" => {
+            let columns = list("columns")?
+                .iter()
+                .map(|column| {
+                    let name = column.get("name")?.as_str()?.to_owned();
+                    Some(Column {
+                        masked: masked.contains(&name.to_lowercase()),
+                        data_type: column
+                            .get("dataType")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or_default()
+                            .to_owned(),
+                        label: name,
+                    })
+                })
+                .collect::<Option<Vec<_>>>()?;
+            let rows = list("rows")?
+                .iter()
+                .map(|row| {
+                    let row = row.as_array()?;
+                    // A row of another width would put a value under the wrong column.
+                    (row.len() == columns.len()).then(|| row.iter().map(cell_text).collect())
+                })
+                .collect::<Option<Vec<_>>>()?;
+            Some(Grid { columns, rows })
+        }
+        "document" => Some(Grid {
+            columns: vec![plain(common::FIELD_ID_LABEL), plain(common::BODY_LABEL)],
+            rows: records("documents", &["id", "body"])?,
+        }),
+        "keyvalue" => Some(Grid {
+            columns: vec![
+                plain(studio::KEY_VALUE_COLUMN_FIELD_LABEL),
+                plain(common::FIELD_VALUE_LABEL),
+            ],
+            rows: records("entries", &["field", "value"])?,
+        }),
+        "stream" => Some(Grid {
+            columns: vec![
+                plain(common::FIELD_KEY_LABEL),
+                plain(studio::STREAM_COLUMN_TIMESTAMP_LABEL),
+                plain(studio::HTTP_PANE_HEADERS_LABEL),
+                plain(studio::STREAM_COLUMN_ATTRIBUTES_LABEL),
+                plain(common::BODY_LABEL),
+            ],
+            rows: records(
+                "messages",
+                &["key", "timestamp", "headers", "attrs", "body"],
+            )?,
+        }),
+        _ => return None,
+    };
+    let mut notes = Vec::new();
+    let flag = |name: &str| object.get(name).and_then(serde_json::Value::as_bool);
+    if kind == "empty" {
+        notes.push(t(cx, studio::COMMON_NO_ROWS_EMPTY, &[]));
+    } else {
+        if flag("truncated") == Some(true) {
+            notes.push(t(cx, studio::DB_MCP_PREVIEW_TRUNCATED_STATUS, &[]));
+        }
+        let cells = object.get("truncatedCells").and_then(|v| v.as_i64());
+        if let Some(count) = cells.filter(|count| *count > 0 && kind == "tabular") {
+            let args = [("count", Arg::Count(count))];
+            notes.push(t(cx, studio::DB_MCP_PREVIEW_TRUNCATED_CELLS_STATUS, &args));
+        }
+        if kind == "keyvalue" {
+            let args = [("type", text_of("redisType").to_owned().into())];
+            notes.push(t(cx, studio::DB_MCP_PREVIEW_REDIS_TYPE_STATUS, &args));
+            if let Some(ms) = object.get("ttlMs").and_then(|v| v.as_i64()) {
+                let args = [("ms", ms.to_string().into())];
+                notes.push(t(cx, studio::DB_MCP_PREVIEW_TTL_STATUS, &args));
+            }
+        }
+    }
+    notes.push(text_of("note").to_owned());
+    notes.retain(|note| !note.is_empty());
+    Some((grid, notes))
+}
+
+#[derive(Clone, Copy)]
+struct RowDrag {
+    row: usize,
+}
+
+#[derive(Clone, Copy)]
+struct ColumnDrag {
+    column: usize,
+}
+
+struct RowState {
+    focus: FocusHandle,
+    toggle: FocusHandle,
+    handle: FocusHandle,
+    expand: FocusHandle,
+    /// The column the expand button stands in while the keyboard holds the row.
+    cursor: usize,
+    open: bool,
+    height: Option<f32>,
+}
+
+/// Where each cell was last drawn, by row and column.
+type CellBounds = Rc<RefCell<BTreeMap<(usize, usize), Bounds<Pixels>>>>;
+
+/// The exact text a call would return: as a table where it parses, and as sent.
+struct Preview {
+    error: Option<String>,
+    raw: Option<FittedCode>,
+    grid: Option<Grid>,
+    footnote: Vec<String>,
+    unreadable: bool,
+    show_raw: bool,
+    rows: Vec<RowState>,
+    widths: Vec<f32>,
+    measured: Vec<f32>,
+    hover: Option<(usize, usize)>,
+    /// The row under the pointer.
+    over: Option<usize>,
+    /// The cell whose full value is open.
+    shown: Option<(usize, usize)>,
+    /// For the popover to anchor on.
+    bounds: CellBounds,
+    drag_from: Option<(gpui::Point<Pixels>, f32)>,
+}
+
+impl Preview {
+    fn new(
+        source: &str,
+        is_error: bool,
+        masked: &HashSet<String>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let parsed = (!is_error)
+            .then(|| read_result(source, masked, cx))
+            .flatten();
+        let unreadable = !is_error && parsed.is_none();
+        let (grid, footnote) = parsed.unwrap_or_default();
+        let raw = (!is_error).then(|| {
+            let label = t(cx, common::RAW_LABEL, &[]);
+            FittedCode::new(
+                "db-mcp-preview-raw",
+                EditorLanguage::Json,
+                source.to_owned(),
+                label,
+                window,
+                cx,
+            )
+        });
+        let rows = grid.as_ref().map_or_else(Vec::new, |grid| {
+            grid.rows
+                .iter()
+                .map(|cells| RowState {
+                    focus: cx.focus_handle().tab_stop(true),
+                    toggle: cx.focus_handle().tab_stop(true),
+                    handle: cx.focus_handle().tab_stop(true),
+                    expand: cx.focus_handle().tab_stop(true),
+                    cursor: cells.iter().position(Option::is_some).unwrap_or_default(),
+                    open: false,
+                    height: None,
+                })
+                .collect()
+        });
+        // Content widths from the header and the first rows.
+        let widths: Vec<f32> = grid.as_ref().map_or_else(Vec::new, |grid| {
+            (0..grid.columns.len())
+                .map(|at| {
+                    let cells = grid.rows.iter().take(200);
+                    let longest = cells
+                        .filter_map(|row| row[at].as_ref())
+                        .map(|cell| cell.chars().take(60).count())
+                        .max()
+                        .unwrap_or_default()
+                        .max(grid.columns[at].label.chars().count() + 3);
+                    (longest as f32 * 7.5 + 2.0 * CELL_PAD + 20.0).clamp(MIN_COLUMN, MAX_COLUMN)
+                })
+                .collect()
+        });
+        Self {
+            error: is_error.then(|| source.to_owned()),
+            raw,
+            grid,
+            footnote,
+            unreadable,
+            show_raw: false,
+            rows,
+            measured: widths.clone(),
+            widths,
+            hover: None,
+            over: None,
+            shown: None,
+            bounds: Rc::default(),
+            drag_from: None,
+        }
+    }
+
+    fn toggle_row(&mut self, at: usize, cx: &mut Context<Self>) {
+        if let Some(row) = self.rows.get_mut(at) {
+            let open = row.open || row.height.is_some();
+            row.open = !open;
+            row.height = None;
+            cx.notify();
+        }
+    }
+
+    /// The next cell with a value beside the expand button's.
+    fn rove(&mut self, row: usize, from: usize, forward: bool, cx: &mut Context<Self>) {
+        let Some(cells) = self.grid.as_ref().and_then(|grid| grid.rows.get(row)) else {
+            return;
+        };
+        let filled = |at: &usize| cells[*at].is_some();
+        let next = if forward {
+            (from + 1..cells.len()).find(filled)
+        } else {
+            (0..from).rev().find(filled)
+        };
+        if let Some(next) = next {
+            self.hover = None;
+            self.rows[row].cursor = next;
+            cx.notify();
+        }
+    }
+
+    fn close_cell(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((row, _)) = self.shown.take() {
+            window.focus(&self.rows[row].expand, cx);
+            cx.notify();
+        }
+    }
+
+    fn view_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        view_switch(
+            [
+                (
+                    "db-mcp-preview-view-table",
+                    studio::DEFINITION_TABLE_LABEL,
+                    false,
+                ),
+                ("db-mcp-preview-view-as-sent", common::RAW_LABEL, true),
+            ],
+            self.show_raw,
+            |this: &mut Self, v| this.show_raw = v,
+            window,
+            cx,
+        )
+    }
+
+    fn header(&self, grid: &Grid, cx: &mut Context<Self>) -> AnyElement {
+        let type_label = t(cx, common::FIELD_TYPE_LABEL, &[]);
+        let mask_hint = t(cx, studio::DB_MCP_PREVIEW_MASKED_HINT, &[]);
+        let cells = grid.columns.iter().enumerate().map(|(at, column)| {
+            let label = column.label.clone();
+            let mut tip = Vec::new();
+            if !column.data_type.is_empty() {
+                tip.push(format!("{type_label}: {}", column.data_type));
+            }
+            if column.masked {
+                tip.push(mask_hint.clone());
+            }
+            let mut name = div()
+                .id(("db-mcp-preview-head", at))
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_1))
+                .min_w_0()
+                .child(
+                    div()
+                        .truncate()
+                        .child(mark("db-mcp-preview-column", text(label.clone()))),
+                )
+                .children(column.masked.then(|| icon("lock")));
+            if !tip.is_empty() {
+                let title = label.clone();
+                let mut card = tooltip_card(title);
+                card = card.details(tip.join(" · "));
+                name = name.tooltip(tooltip_of(card));
+            }
+            let aria = [("column", label.into())];
+            let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);
+            let grip = div()
+                .id(("db-mcp-preview-column-grip", at))
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_0()
+                .w(px(5.0))
+                .cursor_col_resize()
+                .on_drag(ColumnDrag { column: at }, |_, _, _, cx| cx.new(|_| Nothing))
+                .on_mouse_down(
+                    gpui::MouseButton::Left,
+                    cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
+                        this.drag_from = Some((event.position, this.widths[at]));
+                    }),
+                )
+                .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
+                    if event.click_count() == 2 {
+                        this.widths[at] = this.measured[at];
+                        cx.notify();
+                    }
+                }));
+            div()
+                .relative()
+                .flex_none()
+                .w(px(self.widths[at]))
+                .px(px(CELL_PAD))
+                .text_color(colours::FG_MUTED.hsla())
+                .child(name)
+                .child(mark("db-mcp-preview-column-resize", grip).role(gpui::Role::Splitter, aria))
+        });
+        div()
+            .flex()
+            .child(div().flex_none().w(px(CHEVRON)))
+            .children(cells)
+            .into_any_element()
+    }
+
+    fn cell(
+        &self,
+        row: usize,
+        at: usize,
+        cell: Option<&String>,
+        expand: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let state = &self.rows[row];
+        let width = self.widths[at];
+        let store = self.bounds.clone();
+        let mut out = div()
+            .id(("db-mcp-preview-cell-box", at))
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .px(px(CELL_PAD))
+            .overflow_hidden()
+            .font_family("JetBrains Mono")
+            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                // The open value stays on its cell.
+                if *over && this.shown.is_none() {
+                    this.hover = Some((row, at));
+                    cx.notify();
+                }
+            }))
+            .child(
+                canvas(
+                    move |bounds, _, _| {
+                        store.borrow_mut().insert((row, at), bounds);
+                    },
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            );
+        out = match cell {
+            None => out.child(
+                div()
+                    .italic()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(t(cx, studio::COMMON_NULL_VALUE_LABEL, &[]))),
+            ),
+            Some(value) if state.open || state.height.is_some() => out.child(
+                div()
+                    .pr(px(CHEVRON))
+                    .when_some(state.height, |el, h| {
+                        el.max_h(px(h - 4.0)).overflow_hidden()
+                    })
+                    .child(text(value.clone())),
+            ),
+            Some(value) => {
+                let line = value.replace('\n', " ");
+                let natural = text_width(&line, window) + CHEVRON;
+                let shown = f64::from(width - 2.0 * CELL_PAD);
+                let line = div().pr(px(CHEVRON)).truncate().child(text(line));
+                out.child(mark("truncated-text", line).scroll_at(
+                    0.0,
+                    0.0,
+                    f64::from(natural).max(shown),
+                    f64::from(ROW),
+                ))
+            }
+        };
+        if expand && cell.is_some() {
+            let me = cx.weak_entity();
+            let button = action_button("db-mcp-preview-expand")
+                .icon("screen-full")
+                .name(t(cx, studio::DB_MCP_PREVIEW_CELL_SHOW_TOOLTIP, &[]))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
+                .focus_handle(&state.expand)
+                .on_press(move |_, cx| {
+                    cx.stop_propagation();
+                    me.update(cx, |this, cx| {
+                        this.shown = Some((row, at));
+                        this.rows[row].cursor = at;
+                        cx.notify();
+                    })
+                    .ok();
+                });
+            let holder = div()
+                .id("db-mcp-preview-expand-holder")
+                .absolute()
+                .top_0()
+                .right_0()
+                .bg(colours::BG_ELEVATED.hsla())
+                .on_click(|_, _, cx| cx.stop_propagation())
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                    match event.keystroke.key.as_str() {
+                        "left" => this.rove(row, at, false, cx),
+                        "right" => this.rove(row, at, true, cx),
+                        _ => return,
+                    }
+                    cx.stop_propagation();
+                }))
+                .child(button);
+            out = out.child(holder);
+        }
+        let marked = mark("db-mcp-preview-value", out).data("col", at.to_string());
+        if cell.is_none() {
+            marked.flag("null", true).into_any_element()
+        } else {
+            marked.into_any_element()
+        }
+    }
+
+    fn row(
+        &self,
+        at: usize,
+        cells: &[Option<String>],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let state = &self.rows[at];
+        let open = state.open || state.height.is_some();
+        let held =
+            state.focus.contains_focused(window, cx) || self.shown.is_some_and(|c| c.0 == at);
+        let hovered = self.hover.filter(|(row, _)| *row == at);
+        let target = (held || hovered.is_some()).then(|| {
+            hovered
+                .map(|(_, col)| col)
+                .filter(|col| cells[*col].is_some())
+                .unwrap_or(state.cursor)
+        });
+        let me = cx.weak_entity();
+        let label = if open {
+            studio::DB_MCP_PREVIEW_ROW_COLLAPSE_TOOLTIP
+        } else {
+            studio::DB_MCP_PREVIEW_ROW_EXPAND_HINT
+        };
+        let toggle = action_button("db-mcp-preview-row-toggle")
+            .icon(if open {
+                "chevron-down"
+            } else {
+                "chevron-right"
+            })
+            .name(t(cx, label, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::IconSm)
+            .focus_handle(&state.toggle)
+            .on_press(move |_, cx| {
+                cx.stop_propagation();
+                me.update(cx, |this, cx| this.toggle_row(at, cx)).ok();
+            });
+        // Faded by state, not by a group hover: a mark records only its own alpha.
+        let shown = open || state.toggle.is_focused(window) || self.over == Some(at);
+        let toggle = faded(div().child(toggle), if shown { 1.0 } else { 0.0 });
+        let grip = div()
+            .id("db-mcp-preview-row-grip")
+            .absolute()
+            .bottom_0()
+            .left_0()
+            .right_0()
+            .h(px(4.0))
+            .cursor_row_resize()
+            .track_focus(&state.handle)
+            .on_drag(RowDrag { row: at }, |_, _, _, cx| cx.new(|_| Nothing))
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(move |this, event: &gpui::MouseDownEvent, _, _| {
+                    let height = this.row_height(at);
+                    this.drag_from = Some((event.position, height));
+                }),
+            )
+            .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
+                cx.stop_propagation();
+                if event.click_count() == 2 {
+                    this.rows[at].height = None;
+                    this.rows[at].open = false;
+                    cx.notify();
+                }
+            }))
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                let step = match event.keystroke.key.as_str() {
+                    "down" => KEY_STEP,
+                    "up" => -KEY_STEP,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                let height = this.row_height(at) + step;
+                this.rows[at].height = Some(height.clamp(ROW, MAX_ROW));
+                cx.notify();
+            }));
+        let aria = t(cx, studio::DB_MCP_PREVIEW_ROW_RESIZE_ARIA, &[]);
+        let first = div()
+            .relative()
+            .flex_none()
+            .w(px(CHEVRON))
+            .child(toggle)
+            .child(
+                mark("db-mcp-preview-row-resize", grip)
+                    .focus(&state.handle)
+                    .role(gpui::Role::Splitter, aria),
+            );
+        let expand_cells: Vec<AnyElement> = cells
+            .iter()
+            .enumerate()
+            .map(|(col, cell)| self.cell(at, col, cell.as_ref(), target == Some(col), window, cx))
+            .collect();
+        let row = div()
+            .id(("db-mcp-preview-row", at))
+            .flex()
+            .min_h(px(ROW))
+            .border_b_1()
+            .border_color(colours::BORDER.hsla())
+            .track_focus(&state.focus)
+            .focus_ring()
+            .aria_expanded(open)
+            .when_some(state.height, |el, h| el.h(px(h)))
+            .on_click(cx.listener(move |this, _, _, cx| this.toggle_row(at, cx)))
+            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                if !*over && this.hover.is_some_and(|(row, _)| row == at) && this.shown.is_none() {
+                    this.hover = None;
+                }
+                if *over {
+                    this.over = Some(at);
+                } else if this.over == Some(at) {
+                    this.over = None;
+                }
+                cx.notify();
+            }))
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                // A key on the row's own controls is theirs.
+                if this.rows[at].focus.is_focused(window)
+                    && matches!(event.keystroke.key.as_str(), "enter" | "space")
+                {
+                    cx.stop_propagation();
+                    this.toggle_row(at, cx);
+                }
+            }))
+            .child(first)
+            .children(expand_cells);
+        mark("db-mcp-preview-row", row)
+            .focus(&state.focus)
+            .into_any_element()
+    }
+
+    fn row_height(&self, at: usize) -> f32 {
+        let drawn = self
+            .bounds
+            .borrow()
+            .get(&(at, 0))
+            .map_or(ROW, |b| f32::from(b.size.height));
+        self.rows[at].height.unwrap_or(drawn.max(ROW))
+    }
+
+    fn table(&self, grid: &Grid, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let width = CHEVRON + self.widths.iter().sum::<f32>();
+        let rows: Vec<AnyElement> = grid
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(at, cells)| self.row(at, cells, window, cx))
+            .collect();
+        let body = div()
+            .flex()
+            .flex_col()
+            .min_w(px(width))
+            .child(self.header(grid, cx))
+            .children(rows);
+        let scroll = div()
+            .id("db-mcp-preview-scroll")
+            .max_h(px(288.0))
+            .overflow_scroll()
+            .on_drag_move::<RowDrag>(cx.listener(|this, event: &DragMoveEvent<RowDrag>, _, cx| {
+                let at = event.drag(cx).row;
+                if let Some((from, height)) = this.drag_from {
+                    let height = height + f32::from(event.event.position.y - from.y);
+                    this.rows[at].height = Some(height.clamp(ROW, MAX_ROW));
+                    cx.notify();
+                }
+            }))
+            .on_drag_move::<ColumnDrag>(cx.listener(
+                |this, event: &DragMoveEvent<ColumnDrag>, _, cx| {
+                    let at = event.drag(cx).column;
+                    if let Some((from, width)) = this.drag_from {
+                        let width = width + f32::from(event.event.position.x - from.x);
+                        this.widths[at] = width.clamp(MIN_COLUMN, MAX_RESIZED_COLUMN);
+                        cx.notify();
+                    }
+                },
+            ))
+            .child(body);
+        mark("db-mcp-preview-table", scroll).into_any_element()
+    }
+
+    /// The whole value of one cell, with its length and Copy.
+    fn popover(&self, grid: &Grid, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (row, col) = self.shown?;
+        let value = grid.rows.get(row)?.get(col)?.clone()?;
+        let at = self
+            .bounds
+            .borrow()
+            .get(&(row, col))
+            .map(Bounds::bottom_left)?;
+        let target = [
+            ("target", grid.columns[col].label.clone().into()),
+            ("row", Arg::Count(row as i64 + 1)),
+        ];
+        let label = t(cx, studio::CELL_EDITOR_TARGET_LABEL, &target);
+        let count = [("count", Arg::Count(value.chars().count() as i64))];
+        let count = t(cx, studio::DB_MCP_PREVIEW_CELL_CHARS_STATUS, &count);
+        let copied = value.clone();
+        let done = t(cx, common::COPY_COPIED_VALUE_ANNOUNCE, &[]);
+        let copy = action_button("db-mcp-preview-cell-copy")
+            .icon("copy")
+            .name(t(cx, common::ACTION_COPY_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::IconSm)
+            .on_press(move |_, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+                announce(done.clone(), cx);
+            });
+        let head = div()
+            .flex()
+            .justify_between()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .text_color(colours::FG_MUTED.hsla())
+            .child(text(label))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(lengths::S_1))
+                    .child(text(count))
+                    .child(copy),
+            );
+        let full = div()
+            .id("db-mcp-preview-cell-value")
+            .max_h(px(320.0))
+            .overflow_y_scroll()
+            .font_family("JetBrains Mono")
+            .child(text(value));
+        let me = cx.weak_entity();
+        Some(
+            point_popover("db-mcp-preview-cell", at)
+                .on_close(move |window, cx| {
+                    me.update(cx, |this, cx| this.close_cell(window, cx)).ok();
+                })
+                .child(head)
+                .child(mark("popover-text", full))
+                .into_any_element(),
+        )
+    }
+}
+
+fn text_width(line: &str, window: &mut Window) -> f32 {
+    // Enough to say a cell is cut; the whole of a long value is not shaped each draw.
+    let line: String = line.chars().take(400).collect();
+    let size = window.text_style().font_size.to_pixels(window.rem_size());
+    let run = TextRun {
+        len: line.len(),
+        font: font("JetBrains Mono") as Font,
+        color: colours::FG.hsla(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let shaped = window
+        .text_system()
+        .shape_line(line.into(), size, &[run], None);
+    f32::from(shaped.width)
+}
+
+impl Render for Preview {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut column = div().flex().flex_col().gap(px(1.5 * lengths::S_1));
+        if let Some(error) = &self.error {
+            column = column.child(failure("db-mcp-preview-error", error.clone()));
+            return mark("db-mcp-preview", column);
+        }
+        if self.grid.is_some() {
+            column = column.child(self.view_tabs(window, cx));
+        }
+        if self.unreadable {
+            let hint = t(cx, studio::DB_MCP_PREVIEW_UNREADABLE_HINT, &[]);
+            column = column.child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));
+        }
+        let muted = |testid: &'static str, words: String| {
+            mark(
+                testid,
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(words)),
+            )
+        };
+        match self.grid.take() {
+            Some(grid) if !self.show_raw => {
+                column = column
+                    .child(self.table(&grid, window, cx))
+                    .children(self.popover(&grid, cx));
+                self.grid = Some(grid);
+            }
+            grid => {
+                column = column.children(self.raw.as_ref().map(|code| code.element(cx)));
+                self.grid = grid;
+            }
+        }
+        if !self.footnote.is_empty() {
+            column = column.child(muted("db-mcp-preview-summary", self.footnote.join(" · ")));
+        }
+        let masked: Vec<&str> = self.grid.as_ref().map_or_else(Vec::new, |grid| {
+            let masked = grid.columns.iter().filter(|c| c.masked);
+            masked.map(|c| c.label.as_str()).collect()
+        });
+        if !masked.is_empty() {
+            let names = [("names", masked.join(", ").into())];
+            let words = t(cx, studio::DB_MCP_PREVIEW_MASKED_COLUMNS_STATUS, &names);
+            column = column.child(muted("db-mcp-preview-mask", words));
+        }
+        mark("db-mcp-preview", column)
     }
 }
