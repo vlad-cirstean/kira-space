@@ -1,15 +1,21 @@
 //! What the data views share.
 
-use gpui::{AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, SharedString};
+use gpui::{
+    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, SharedString,
+    Styled as _, div, px,
+};
+use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::hue::{band, hue};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::studio;
+use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
 use kira_studio::glossary::{Described, describe};
+use kira_studio::path;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
-use kira_ui::{mark, text};
+use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
 /// Writes `patch` into the saved state of the tab a view shows.
@@ -44,7 +50,71 @@ pub(crate) fn connect<V: 'static>(
     cx.notify();
 }
 
-/// The catalog text of `message`.
+/// The head of a connection view: a band in the connection's colour, the tinted `glyph`, the path
+/// above the target, then what the view says about it.
+pub(crate) fn view_head(
+    connection_id: &str,
+    path: &str,
+    glyph: &'static str,
+    rest: Vec<AnyElement>,
+    cx: &App,
+) -> AnyElement {
+    let mut head = div().flex().items_center().gap_2().px_2().h(px(28.0));
+    let all = Shared::<Connections>::try_get(cx);
+    let record = all
+        .as_ref()
+        .and_then(|all| all.read(cx).record(connection_id));
+    let connection = record.map(|r| r.name.clone());
+    let tinted = record.and_then(|r| {
+        let (rest, _) = band(&r.color)?;
+        Some((r.color.clone(), hue(&r.color)?, rest))
+    });
+    if let Some((name, colour, rest)) = &tinted {
+        let glyph = div()
+            .flex_none()
+            .text_color(colour.hsla())
+            .child(icon(glyph));
+        head = head
+            .bg(rest.hsla())
+            .child(mark(format!("hue-icon-{name}"), glyph));
+    }
+    let parts: Vec<String> = connection.into_iter().chain(path::parents(path)).collect();
+    if !parts.is_empty() {
+        head = head.child(text(format!("{} / ", parts.join(" / "))));
+    }
+    let hue = tinted.map_or_else(String::new, |(name, ..)| name);
+    mark("view-head", head.children(rest))
+        .data("hue", hue)
+        .into_any_element()
+}
+
+/// What a tree node kind is called.
+pub(crate) fn node_kind_label(kind: &str, cx: &App) -> SharedString {
+    let message = match kind {
+        "connection" => common::FIELD_CONNECTION_LABEL,
+        "database" => studio::PROJECT_CONNECTION_DIALOG_DATABASE_LABEL,
+        "schema" => studio::COMMON_NODE_KIND_SCHEMA_LABEL,
+        "table" => studio::DEFINITION_TABLE_LABEL,
+        "view" => common::VIEW_LABEL,
+        "matview" => studio::COMMON_NODE_KIND_MATVIEW_LABEL,
+        "function" => studio::COMMON_NODE_KIND_FUNCTION_LABEL,
+        "sequence" => studio::COMMON_NODE_KIND_SEQUENCE_LABEL,
+        "column" => studio::PROJECT_CONNECTION_DIALOG_COLUMN_PLACEHOLDER,
+        "collection" => common::COLLECTION_LABEL,
+        "namespace" => studio::COMMON_NODE_KIND_NAMESPACE_LABEL,
+        "key" => common::FIELD_KEY_LABEL,
+        "topic" => studio::COMMON_NODE_KIND_TOPIC_LABEL,
+        "partition" => studio::COMMON_NODE_KIND_PARTITION_LABEL,
+        "consumerGroup" => studio::COMMON_NODE_KIND_CONSUMER_GROUP_LABEL,
+        "queue" => studio::COMMON_NODE_KIND_QUEUE_LABEL,
+        "bucket" => studio::COMMON_NODE_KIND_BUCKET_LABEL,
+        "prefix" => studio::COMMON_NODE_KIND_PREFIX_LABEL,
+        "object" => studio::COMMON_NODE_KIND_OBJECT_LABEL,
+        other => return other.to_owned().into(),
+    };
+    say(message, cx)
+}
+
 /// The shown data outlived its connection; `testid-reconnect` brings it back.
 pub(crate) fn stale_strip<V: 'static>(
     testid: &'static str,

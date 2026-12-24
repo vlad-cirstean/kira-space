@@ -11,6 +11,7 @@ pub mod celleditor;
 pub mod connections;
 pub mod console_defaults;
 pub mod data;
+pub mod definition;
 pub mod engine;
 pub mod environments;
 pub mod frame;

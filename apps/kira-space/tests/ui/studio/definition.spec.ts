@@ -2,6 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { expectOn } from '../support/toggleGroup';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -145,10 +146,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(definitionView).toHaveAttribute('data-path', ORDER_ITEMS_PATH);
   await expect(definitionView).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
   await expect(definitionView).toHaveAttribute('data-source', 'server');
-  await expect(definitionView.locator('[data-testid="definition-pane-structure"]')).toHaveAttribute(
-    'data-state',
-    'on',
-  );
+  await expectOn(definitionView.locator('[data-testid="definition-pane-structure"]'));
   await expect(definitionView.locator(part('editor-host'))).toHaveCount(0);
 
   const columnsSection = definitionView.locator('[data-testid="definition-columns"]');
@@ -209,10 +207,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.keyboard.press('Escape');
 
   await switchToSource(definitionView);
-  await expect(definitionView.locator('[data-testid="definition-pane-source"]')).toHaveAttribute(
-    'data-state',
-    'on',
-  );
+  await expectOn(definitionView.locator('[data-testid="definition-pane-source"]'));
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
   expect(
     await definitionView.locator(`${part('editor-lines')} ${part('editor-token-span')}`).count(),

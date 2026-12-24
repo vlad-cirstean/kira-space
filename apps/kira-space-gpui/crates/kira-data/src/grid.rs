@@ -10,7 +10,6 @@ mod history;
 mod menu;
 mod preview;
 pub(crate) mod privacy;
-mod run_state;
 mod search;
 pub(crate) mod source;
 mod sql;
@@ -51,7 +50,7 @@ use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
 use kira_wire::channels::MASK_RULES_CHANGED;
-use kira_wire::model::{ObjectMeta, SortSpec, TabRecord};
+use kira_wire::model::{ObjectMeta, SortSpec, SortTerm, TabRecord};
 use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
@@ -573,6 +572,25 @@ impl DataView {
                 TabRequest::Count => self.count(cx),
                 TabRequest::Apply { filter, sort } => {
                     self.set_query(filter, sort, window, cx);
+                    self.revert_query(window, cx);
+                }
+                TabRequest::Project(column) => {
+                    let mut names = self.projection.clone().unwrap_or_default();
+                    if self.projection.is_some() && !names.contains(&column) {
+                        names.push(column);
+                        self.set_projection(Some(names), window, cx);
+                    }
+                }
+                TabRequest::Sort(column) => {
+                    let sort = SortSpec {
+                        kind: "structured".to_owned(),
+                        terms: vec![SortTerm {
+                            column,
+                            direction: "asc".to_owned(),
+                        }],
+                        ..SortSpec::default()
+                    };
+                    self.set_query(self.filter.clone(), Some(sort), window, cx);
                     self.revert_query(window, cx);
                 }
             }

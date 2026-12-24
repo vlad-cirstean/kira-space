@@ -428,7 +428,11 @@ impl Editor {
                         .whitespace_nowrap()
                         .h(at.size.height)
                         .text_color(kira_ui::mark::unseen())
-                        .child(kira_ui::mark::text(line).highlights(colours));
+                        .child(
+                            kira_ui::mark::text(line)
+                                .highlights(colours)
+                                .mark_highlights("editor-token"),
+                        );
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
                     // The gutter's number, which the library paints too.
                     kira_ui::mark::painted(&(row + 1).to_string());

@@ -262,6 +262,83 @@ pub fn describe(data_type: &str) -> Option<Described> {
     find(&GENERIC, &name).map(Described::Type)
 }
 
+/// `columnTypeIcon` of the web: the glyph of a column's declared type, in any of the engines'
+/// spellings. A column with no type draws the string glyph.
+pub fn column_type_icon(data_type: &str) -> &'static str {
+    let lower = data_type.trim().to_lowercase();
+    let mut name = lower.as_str();
+    // ClickHouse wraps a type, sometimes twice; nullability says nothing about the value.
+    while let Some(inner) = ["nullable(", "lowcardinality("]
+        .iter()
+        .find_map(|wrapper| name.strip_prefix(wrapper)?.strip_suffix(')'))
+    {
+        name = inner;
+    }
+    let starts = |prefixes: &[&str]| prefixes.iter().any(|prefix| name.starts_with(prefix));
+    let word = name
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .next()
+        .unwrap_or_default();
+    if name.is_empty() {
+        "symbol-string"
+    } else if starts(&["tinyint(1)"]) {
+        "symbol-boolean"
+    // Before the numbers: `interval` starts with `int`.
+    } else if starts(&["datetime", "timestamp", "time", "date", "year", "interval"]) {
+        "calendar"
+    } else if starts(&[
+        "int",
+        "uint",
+        "numeric",
+        "float",
+        "double",
+        "real",
+        "decimal",
+        "serial",
+        "bigint",
+        "smallint",
+        "tinyint",
+        "mediumint",
+        "money",
+    ]) {
+        "symbol-numeric"
+    } else if starts(&["bool"]) {
+        "symbol-boolean"
+    } else if starts(&["json"]) {
+        "symbol-object"
+    } else if name.contains("[]") || starts(&["array("]) {
+        "symbol-array"
+    } else if starts(&["uuid"]) {
+        "symbol-key"
+    } else if matches!(
+        word,
+        "bytea" | "blob" | "tinyblob" | "mediumblob" | "longblob" | "binary" | "varbinary" | "bit"
+    ) {
+        "file-binary"
+    } else if starts(&[
+        "char",
+        "varchar",
+        "character",
+        "nchar",
+        "nvarchar",
+        "text",
+        "ntext",
+        "tinytext",
+        "mediumtext",
+        "longtext",
+        "clob",
+        "string",
+        "citext",
+        "fixedstring",
+        "enum",
+        "set",
+    ]) {
+        "symbol-string"
+    } else {
+        "symbol-misc"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

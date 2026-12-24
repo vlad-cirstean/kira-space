@@ -7,9 +7,12 @@ use serde as _;
 
 mod celleditor;
 pub mod console;
+mod definition;
 mod find;
 mod grid;
+mod run_state;
 mod saved_row;
+mod text_find;
 mod view;
 
 use std::collections::HashMap;
@@ -52,7 +55,11 @@ impl Slice for DataSlice {
     }
 
     fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
-        vec![Rc::new(grid::DataKind), Rc::new(console::ConsoleKind)]
+        vec![
+            Rc::new(grid::DataKind),
+            Rc::new(console::ConsoleKind),
+            Rc::new(definition::DefinitionKind),
+        ]
     }
 
     fn register_commands(
@@ -121,6 +128,10 @@ impl Slice for DataSlice {
         let id = window.window_handle().window_id();
         let tabs = cx.try_global::<Windows>()?.0.get(&id)?.clone();
         match tab.kind.as_str() {
+            definition::KIND => Some(
+                cx.new(|cx| definition::DefinitionView::new(tab, tabs, window, cx))
+                    .into(),
+            ),
             grid::KIND => Some(
                 cx.new(|cx| grid::DataView::new(tab, tabs, win.stores.layout.clone(), window, cx))
                     .into(),

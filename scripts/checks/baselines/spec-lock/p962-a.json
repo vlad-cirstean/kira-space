@@ -35,6 +35,12 @@
       "old": "475f369837c0859a36cd3d5b64b3dc9c2ae22b7a",
       "new": "bb882a1059c40f2bf6ba54d13053a6f1f775a5c8",
       "reason": "the host no longer excuses any substring of a long shown line: the soft wrapper's probes are matched by tiling the line from its start"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/definition.spec.ts",
+      "old": "a32590a73b3da71058213924fc1f30e322a4d896",
+      "new": "bf4768aaac3f3b5a39317e58adf714b8c3224686",
+      "reason": "the GPUI toggle group states its pressed segment as aria-pressed, read by the shared expectOn helper"
     }
   ]
 }

@@ -9,10 +9,10 @@ use gpui::{
     AnyElement, App, Axis, Context, Entity, EventEmitter, FocusHandle, Global, SharedString,
     Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputEvent;
 use kira_core::clock::Clock;
 use kira_core::layout::LayoutStore;
-use kira_editor::{DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, FindQuery};
+use kira_editor::{DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::beautify::Mode;
 use kira_studio::celleditor::{
@@ -23,6 +23,7 @@ use kira_studio::page::{ColumnDescriptor, TabularPage, TypeClass};
 use kira_ui::mark;
 use kira_ui::panel::{SplitPane, split_panes};
 
+use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::say;
 
 mod date_picker;
@@ -228,8 +229,7 @@ pub(crate) struct CellPanel {
     decoded_for: Option<String>,
     diff: Option<(Rc<view::Sides>, Entity<DiffView>)>,
     diff_open: bool,
-    find: Option<Entity<InputState>>,
-    find_options: kira_ui::panel::FindOptions,
+    find: TextFind,
     time: timestamp::Time,
     /// Where the generator menu is open.
     generating: Option<gpui::Point<gpui::Pixels>>,
@@ -332,8 +332,7 @@ impl CellPanel {
             decoded_for: None,
             diff: None,
             diff_open: false,
-            find: None,
-            find_options: kira_ui::panel::FindOptions::default(),
+            find: TextFind::default(),
             time,
             generating: None,
             body,
@@ -624,56 +623,38 @@ impl CellPanel {
     fn toggle_diff(&mut self, cx: &mut Context<Self>) {
         self.diff_open = !self.diff_open;
         self.derived.sides = self.diff_open.then(|| Rc::new(self.sides()));
-        if self.diff_open && self.find.take().is_some() {
-            self.editor.update(cx, |editor, cx| editor.clear_find(cx));
+        if self.diff_open {
+            text_find::discard(self, cx);
         }
         cx.notify();
     }
 
     fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.find.is_some() {
-            self.close_find(window, cx);
+        if self.find.is_open() {
+            text_find::close(self, window, cx);
             return;
         }
         self.diff_open = false;
-        let input = cx.new(|cx| InputState::new(window, cx));
-        cx.subscribe_in(&input, window, |panel, _, event, _, cx| {
-            if matches!(event, InputEvent::Change) {
-                panel.research(cx);
-            }
-        })
-        .detach();
-        input.update(cx, |input, cx| input.focus(window, cx));
-        self.find = Some(input);
-        cx.notify();
+        text_find::open(self, window, cx);
+    }
+}
+
+impl TextFindHost for CellPanel {
+    fn text_find(&self) -> &TextFind {
+        &self.find
     }
 
-    fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.find.take().is_none() {
-            return;
-        }
-        self.editor.update(cx, |editor, cx| editor.clear_find(cx));
+    fn text_find_mut(&mut self) -> &mut TextFind {
+        &mut self.find
+    }
+
+    fn found_in(&self) -> Entity<Editor> {
+        self.editor.clone()
+    }
+
+    fn find_closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let handle = self.body.clone();
         window.focus(&handle, cx);
-        cx.notify();
-    }
-
-    fn research(&mut self, cx: &mut Context<Self>) {
-        let Some(input) = &self.find else { return };
-        let query = FindQuery {
-            text: input.read(cx).value().to_string(),
-            match_case: self.find_options.match_case,
-            whole_word: self.find_options.whole_word,
-            regex: self.find_options.regex,
-        };
-        self.editor.update(cx, |editor, cx| editor.find(query, cx));
-        cx.notify();
-    }
-
-    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        self.editor
-            .update(cx, |editor, cx| editor.find_step(forward, cx));
-        cx.notify();
     }
 }
 

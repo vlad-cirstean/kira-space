@@ -8,24 +8,24 @@ use gpui::{
 };
 use gpui_component::input::{Input, InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
-use kira_core::view::hue::{band, hue};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
+use kira_studio::path;
 use kira_studio::view_op::{Move, Status};
-use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::{SuggestField, ToggleItem, toggle_group};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
-use kira_ui::{icon, mark, text};
+use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
 use super::{DataView, PAGE_SIZES, shown_sort};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::view::{counted, say, say_with};
+use crate::run_state::run_state;
+use crate::view::{counted, say, say_with, view_head};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
@@ -244,52 +244,35 @@ impl DataView {
     }
 
     pub(super) fn head(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let mut head = div().flex().items_center().gap_2().px_2().h(px(28.0));
-        let all = Connections::shared(cx);
-        let record = all.read(cx).record(&self.connection_id);
-        let connection = record.map(|r| r.name.clone());
-        // The connection colour bands the head and tints its icon.
-        let tinted = record.and_then(|r| {
-            let (rest, _) = band(&r.color)?;
-            Some((r.color.clone(), hue(&r.color)?, rest))
-        });
-        if let Some((name, colour, rest)) = &tinted {
-            let glyph = div()
-                .flex_none()
-                .text_color(colour.hsla())
-                .child(icon("table"));
-            head = head
-                .bg(rest.hsla())
-                .child(mark(format!("hue-icon-{name}"), glyph));
-        }
-        let parts: Vec<String> = connection
-            .into_iter()
-            .chain(path::parents(&self.path))
-            .collect();
-        if !parts.is_empty() {
-            head = head.child(text(format!("{} / ", parts.join(" / "))));
-        }
+        let mut head = Vec::new();
         let target = path::tail(&self.path);
         if let Some((kind, name)) = target {
-            head = head
-                .child(mark("grid-target", div().child(text(name.to_owned()))))
-                .child(badge("grid-kind-badge").label(kind.to_owned()));
+            head.push(mark("grid-target", div().child(text(name.to_owned()))).into_any_element());
+            head.push(
+                badge("grid-kind-badge")
+                    .label(kind.to_owned())
+                    .into_any_element(),
+            );
         }
         if let Some(rows) = &self.rows {
             let columns = rows.page().columns.len() as i64;
             let columns = counted(studio::GRID_COLUMN_COUNT_STATUS, columns, cx);
-            head = head.child(badge("grid-column-count-badge").label(columns));
+            head.push(
+                badge("grid-column-count-badge")
+                    .label(columns)
+                    .into_any_element(),
+            );
             let writable = self.writable(cx) && rows.has_primary_key();
             let label = if writable {
                 say(studio::GRID_WRITABLE_STATUS, cx)
             } else {
                 say(common::STATE_READ_ONLY_STATUS, cx)
             };
-            head = head.child(badge("grid-writable-badge").label(label));
+            head.push(badge("grid-writable-badge").label(label).into_any_element());
         }
         if let Some(count) = &self.state.count {
             let rows = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
-            head = head.child(badge("grid-row-count-badge").label(rows));
+            head.push(badge("grid-row-count-badge").label(rows).into_any_element());
         }
         let keys = self.meta.as_ref().map(|m| m.primary_key.join(", "));
         if let Some(names) = keys.filter(|k| !k.is_empty()) {
@@ -298,10 +281,9 @@ impl DataView {
             let chip = badge("grid-pk-chip")
                 .label(label)
                 .variant(BadgeVariant::Info);
-            head = head.child(chip);
+            head.push(chip.into_any_element());
         }
-        let hue = tinted.map_or_else(String::new, |(name, ..)| name);
-        mark("view-head", head).data("hue", hue).into_any_element()
+        view_head(&self.connection_id, &self.path, "table", head, cx)
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -567,7 +549,7 @@ impl DataView {
                         .on_press(press(|view, window, cx| view.commit(window, cx))),
                 );
         }
-        bar = bar.child(self.run_state(cx));
+        bar = bar.child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
         if let Some(preview) = self.preview_panel(cx) {
