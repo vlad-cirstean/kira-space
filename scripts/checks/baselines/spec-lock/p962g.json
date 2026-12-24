@@ -11,6 +11,48 @@
       "old": "50de1d5edf474368b3f41614820cc346e186409a",
       "new": "92c613279396a6d430d8f3c0ec8f0854f03bd587",
       "reason": "git mocks match the Go wire: status counts carry unmerged, stored review comments carry origin"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-panel-tab.spec.ts",
+      "old": "cc1945455e914d6dea14da30b5f89a7c1da3f766",
+      "new": "8020b90c404425652767937d6d02e11d941f932b",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/opened-files.spec.ts",
+      "old": "2968e49c2b202ef033cf47c6060ccdff525a13e5",
+      "new": "1444469c058433a0f4fb8c319707c142d41670a2",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-edit.spec.ts",
+      "old": "446c30c86eb2757d7c87dd6cdc880f67b8eb450d",
+      "new": "4388aeae237955922749bf455223e89130206f8f",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-gate.spec.ts",
+      "old": "04d4b0574468223b9526741fab79d9818b65972b",
+      "new": "3b899a409b93a644c11a3052718b3cfb9f92ddb8",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "66a6b256109cf451ac6087ef38af2afa42f2ba43",
+      "new": "ec46004426162a8f78b80f66d4a71daddde9e8ec",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitStreamMock.ts",
+      "old": "39320e4abf39a29e966b06da0273da2e4c070370",
+      "new": "2c97a2340148f95fb104ee98b8b67920cdc8e8e8",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "2e5eb0868054d772888a4a3eedc99b4bbdaa1cbe",
+      "new": "8db2ee5e17de1f611593f5f3fe5d5aaa7c8c462d",
+      "reason": "git specs: answer repo.open and the script-run and task-timeline calls the views now make; give the unchanged file mock its language field"
     }
   ]
 }

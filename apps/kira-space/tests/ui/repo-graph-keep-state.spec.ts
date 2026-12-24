@@ -183,6 +183,7 @@ const ADE: ControlSnapshot[] = [
   { channel: IPC.adeTaskHistory, response: adeFixture('history') },
   { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
   { channel: IPC.adeTaskArtifacts, response: { artifacts: [], gaps: [] } },
+  { channel: IPC.adeTaskTimeline, response: contract('ade-timeline', 'TaskTimeline') },
   {
     channel: IPC.adeTaskPanelForward,
     response: { items: [], targets: [], unreachable: 0, dropped: 0, preview: '' },

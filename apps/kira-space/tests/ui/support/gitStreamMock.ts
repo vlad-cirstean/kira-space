@@ -425,6 +425,11 @@ function installInBrowser({
   };
 }
 
+/** The git stream of a spec that only needs `repo` to open: a file tab or a graph holds it. */
+export function openedRepo(repo: { repoId: string; root: string }): GitStreamMockArgs {
+  return { repoId: repo.repoId, extraResults: { 'repo.open': repoOpenOk(repo) } };
+}
+
 /** A `repo.open` answer as Go sends it; it is never `null`. */
 export function repoOpenOk(repo: { repoId: string; root: string }) {
   return {

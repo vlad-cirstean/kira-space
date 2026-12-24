@@ -2,6 +2,7 @@
 // skips an unchanged file".
 
 import { expect, filesTest, part } from './fixtures';
+import { openedRepo } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';
@@ -52,7 +53,14 @@ const CONTROL: ControlSnapshot[] = [
   {
     channel: IPC.codeWorkspaceReadFile,
     args: { id: REPO.id, path: 'a.ts', ifStat: A_STAT },
-    response: { kind: 'unchanged', stat: A_STAT, text: '', bytes: 0, limitBytes: LIMIT },
+    response: {
+      kind: 'unchanged',
+      stat: A_STAT,
+      text: '',
+      bytes: 0,
+      limitBytes: LIMIT,
+      language: '',
+    },
   },
   {
     channel: IPC.codeWorkspaceReadFile,
@@ -98,7 +106,10 @@ const editorLines = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
 filesTest(
   'switching away from a file and back sends the previous stat and shows the same text',
   async ({ relaunch }) => {
-    const { window: page, control } = await relaunch({ control: boot('a.ts') });
+    const { window: page, control } = await relaunch({
+      control: boot('a.ts'),
+      gitStream: openedRepo(REPO),
+    });
     const editor = editorLines(page);
     await expect(editor).toContainText('export const a = 1;');
     await openMoreFiles(page, control, REPO, ['b.ts']);
@@ -118,7 +129,10 @@ filesTest(
 );
 
 filesTest('a file tab reopens at the scroll position it was left at', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: boot('long.ts') });
+  const { window: page, control } = await relaunch({
+    control: boot('long.ts'),
+    gitStream: openedRepo(REPO),
+  });
   const lines = editorLines(page);
   await expect(lines).toContainText('row0 ');
   await lines.hover();
@@ -137,7 +151,10 @@ filesTest('a file tab reopens at the scroll position it was left at', async ({ r
 filesTest(
   'a same-size edit answered found replaces the text on tab return',
   async ({ relaunch }) => {
-    const { window: page, control } = await relaunch({ control: boot('d.ts') });
+    const { window: page, control } = await relaunch({
+      control: boot('d.ts'),
+      gitStream: openedRepo(REPO),
+    });
     const editor = editorLines(page);
     await expect(editor).toContainText('export const d = 1;');
     await openMoreFiles(page, control, REPO, ['b.ts']);

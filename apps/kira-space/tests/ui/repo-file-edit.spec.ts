@@ -9,7 +9,7 @@ import {
   type UiPage,
 } from './fixtures';
 import { contract } from './support/contract';
-import { repoOpenOk } from './support/gitStreamMock';
+import { openedRepo, repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';
 import { repoTab } from './support/repoRows';
@@ -86,7 +86,10 @@ async function openFile(
   relaunch: (o?: RelaunchOptions) => Promise<KiraApp>,
   control: ControlSnapshot[],
 ) {
-  const app = await relaunch({ control: filesWindowControl(REPO, [FILE], [...SETUP, ...control]) });
+  const app = await relaunch({
+    control: filesWindowControl(REPO, [FILE], [...SETUP, ...control]),
+    gitStream: openedRepo(REPO),
+  });
   await expect(lines(app.window)).toContainText('package main');
   return app;
 }
