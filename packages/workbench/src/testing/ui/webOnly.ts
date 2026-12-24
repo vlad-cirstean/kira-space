@@ -2,7 +2,7 @@
  * surface and fails loudly on a driver with no browser. */
 import type { CDPSession, Locator, Route } from '@playwright/test';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { clipboard, inMockPage, onWeb, otherDriver, webPage } from './driver/web';
+import { clipboard, onWeb, otherDriver, webPage } from './driver/web';
 
 export type { CDPSession } from '@playwright/test';
 
@@ -125,9 +125,7 @@ export async function webInitScript<A>(page: UiPage, run: (arg: A) => void, arg:
   await webPage(page).addInitScript(run as never, arg as never);
 }
 
-/** A local-storage entry as the app sees it. */
-export const storedItem = (page: UiPage, key: string): Promise<string | null> =>
-  inMockPage(page, (name) => localStorage.getItem(name), key);
+export { storedItem } from './driver/web';
 
 /** A window or document event the app listens for (`blur`, `focus`, `visibilitychange`). */
 export async function windowEvent(page: UiPage, type: string): Promise<void> {

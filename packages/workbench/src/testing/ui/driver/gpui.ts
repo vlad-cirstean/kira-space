@@ -579,6 +579,10 @@ export class GpuiSession {
       presetStorage: (entries) => {
         this.storage = { ...this.storage, ...entries };
       },
+      storedItem: async (key) => {
+        const { result } = await this.send('storage');
+        return (result as Record<string, string>)[key] ?? null;
+      },
       serveService: (prefix, answer) => void this.services.push({ prefix, answer }),
       serveCalls: (matcher, fqnToChannel) => {
         this.matcher = matcher;
