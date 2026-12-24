@@ -3,6 +3,7 @@
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_editor as _;
 
+mod approvals;
 mod confirm;
 mod ops;
 mod plan;
@@ -13,6 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Global};
+use kira_core::approvals::ApprovalKind;
 use kira_core::slices::{ModuleDef, Slice, StatusItem, StatusSide};
 use kira_i18n::messages::catalog::common;
 
@@ -56,6 +58,10 @@ impl Slice for AdeSlice {
             cx.new(|cx| plan::PlanView::new(key, window, cx)).into()
         }));
         vec![module]
+    }
+
+    fn approval_kinds(&self) -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
+        approvals::kinds()
     }
 
     fn status_items(&self) -> Vec<StatusItem> {

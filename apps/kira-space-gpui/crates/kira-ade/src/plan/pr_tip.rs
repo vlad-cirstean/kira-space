@@ -139,7 +139,11 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
                             .text_color(colours::FG_MUTED.hsla())
                             .child(text(line.label.clone())),
                     )
-                    .child(mark("pr-glyph-part", value).data("part", line.part))
+                    .child(
+                        mark("pr-glyph-part", value)
+                            .role(gpui::Role::Definition, line.value.clone())
+                            .data("part", line.part),
+                    )
             });
             let title = mark(
                 "tooltip-details-title",
