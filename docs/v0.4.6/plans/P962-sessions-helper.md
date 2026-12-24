@@ -4,9 +4,9 @@ Helper session writes here.
 
 ## Status
 
-- Running, 2 agents: (1) F leftovers: Automations bugs, Operations script-run rows, shared form flow (wt-3);
-  (2) P967 writer (wt-2, `stream/p967`).
-- No third agent: this session's user set the limit at 2 and has not raised it here (asked; auto mode blocked a third).
+- Running, 3 agents (this session's user allowed 3): (1) F leftovers: Automations bugs, script-run rows, shared form flow,
+  plus main's three red specs (wt-3);
+  (2) P967 writer (wt-2, `stream/p967`); (3) Opus reviewer of D3-D5, C3-C5, F2-F4 (wt-1).
 - D and C leftovers done as far as possible; causes in `review-P962-{c,d}.md`.
 - `lint:rules` red on the chapter, not ours: `cmd/genwire/rust.go:84` (N23), spec-lock rows for 7 specs.
 - `lint:dup` red (`rs.prod`, `family.cache`, `ts.test`).
