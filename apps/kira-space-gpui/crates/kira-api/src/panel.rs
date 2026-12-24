@@ -10,7 +10,7 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::context_menu::{MenuItem, run_shortcut};
+use kira_core::dialogs::context_menu::{MenuItem, defer_shortcut};
 use kira_core::mode::ModeStore;
 use kira_core::persisted::Persisted;
 use kira_core::shortcuts::{Shortcut, ShortcutId};
@@ -837,18 +837,7 @@ impl TreePanel for CollectionsPanel {
             return;
         }
         let items = self.menu_for(&key, cx);
-        let id = chord.id;
-        let bound = items
-            .iter()
-            .any(|item| matches!(item, MenuItem::Item { shortcut, .. } if *shortcut == Some(id)));
-        if !bound {
-            cx.propagate();
-            return;
-        }
-        // A menu row updates this panel, which is leased until the action returns.
-        cx.defer(move |cx| {
-            run_shortcut(&items, id, cx);
-        });
+        defer_shortcut(items, chord.id, cx);
     }
 }
 

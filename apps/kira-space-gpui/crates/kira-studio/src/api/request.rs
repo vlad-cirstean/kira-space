@@ -93,6 +93,17 @@ pub struct Row {
     pub description: String,
 }
 
+impl Row {
+    pub fn of(name: &str, value: &str, enabled: bool, description: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            value: value.to_owned(),
+            enabled,
+            description: description.to_owned(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FieldKind {
@@ -402,12 +413,7 @@ impl HttpState {
     pub fn load(&mut self, saved: &SavedRequest) {
         let fields = |rows: &[SavedField]| {
             rows.iter()
-                .map(|r| Row {
-                    name: r.name.clone(),
-                    value: r.value.clone(),
-                    enabled: r.enabled,
-                    description: r.description.clone(),
-                })
+                .map(|r| Row::of(&r.name, &r.value, r.enabled, &r.description))
                 .collect()
         };
         builder_method(&saved.method).clone_into(&mut self.method);
@@ -415,12 +421,7 @@ impl HttpState {
         self.headers = saved
             .headers
             .iter()
-            .map(|r| Row {
-                name: r.name.clone(),
-                value: r.value.clone(),
-                enabled: r.enabled,
-                description: r.description.clone(),
-            })
+            .map(|r| Row::of(&r.name, &r.value, r.enabled, &r.description))
             .collect();
         self.body_mode = BodyMode::parse(&saved.body_mode);
         self.body.clone_from(&saved.body);
