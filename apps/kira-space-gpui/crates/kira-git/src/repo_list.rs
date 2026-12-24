@@ -13,6 +13,7 @@ use kira_core::announce::announce;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
+use kira_core::mode::ModeStore;
 use kira_core::repos::CodeRepos;
 use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::slices::SliceWindow;
@@ -68,6 +69,7 @@ pub(crate) struct RepoList {
     tabs: Entity<TabsStore>,
     heads: Entity<RepoHeads>,
     window_key: String,
+    mode: Entity<ModeStore>,
     expanded: HashMap<String, Expanded>,
     open_before: Vec<String>,
     /// The rows of the last draw, by index.
@@ -124,6 +126,7 @@ impl RepoList {
             tabs: win.stores.tabs.clone(),
             heads,
             window_key: win.key.clone(),
+            mode: win.stores.mode.clone(),
             expanded: HashMap::new(),
             open_before: Vec::new(),
             items: Rc::default(),
