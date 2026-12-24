@@ -1796,7 +1796,7 @@
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "4aaf7ad64ce6029ac47b476a4b90451b0bc26976",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "37982b42d202d5eadaf8ef71aae9e9886ca40d6a",
     "packages/workbench/src/testing/ui/driver/style.ts": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -3481,6 +3481,12 @@
       "old": "8743507b1582f5b0eb59a1ff28d07eac11c0cbe3",
       "new": "bd59a226ba46e256b74c3b230633cafb8c533df3",
       "reason": "GPUI: window-scoped events carry the window; pressed state read as aria-pressed; chord columns follow the host without a browser"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "4aaf7ad64ce6029ac47b476a4b90451b0bc26976",
+      "new": "37982b42d202d5eadaf8ef71aae9e9886ca40d6a",
+      "reason": "GPUI: an input mark's password or text kind reads as type"
     }
   ]
 }

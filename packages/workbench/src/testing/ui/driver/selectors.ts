@@ -25,6 +25,9 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   if (node.attrs?.['data-current'] === 'true') attribs['aria-current'] = 'true';
   if (node.attrs?.['data-busy'] === 'true') attribs['aria-busy'] = 'true';
+  // Only an input's kind is the web's `type`; other marks use `data-type` for their own values.
+  const type = node.attrs?.['data-type'];
+  if (type === 'password' || type === 'text') attribs.type = type;
   const keys = node.attrs?.['data-keyshortcuts'];
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
@@ -47,6 +50,7 @@ const ATTRIBUTES = new Set([
   'role',
   'value',
   'placeholder',
+  'type',
   'aria-invalid',
   'aria-current',
   'aria-busy',
