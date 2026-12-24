@@ -10,8 +10,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, guarded};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -449,24 +448,16 @@ impl Render for RunDialog {
         let smart = script.is_some_and(|s| s.kind == "smart");
         let body = self.body(cx);
         let dirty = self.one_off.is_some() || self.params.read(cx).dirty();
-        let (close, asked, run) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
-        let mut surface = dialog("run-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        let run = cx.weak_entity();
+        let surface = dialog("run-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
             .close_testid("run-close")
             .size(DialogSize::Lg)
             .dirty(dirty)
             .top(self.top)
-            .on_close(move |_, cx| {
-                close.update(cx, |this, cx| this.close(cx)).ok();
-            })
-            .on_discard(move |window, cx| {
-                let view = asked.clone();
-                ask_discard(window, cx, move |cx| {
-                    view.update(cx, |this, cx| this.close(cx)).ok();
-                });
-            })
             .when(smart, |d| {
                 d.body(div().child(text(t(cx, common::SMART_LABEL, &[]))))
             });
+        let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         for child in body {
             surface = surface.body(child);
         }
