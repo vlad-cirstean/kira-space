@@ -8,6 +8,7 @@ pub const PRODUCT: &str = "Kira Space";
 pub mod approval;
 pub mod boot_failure;
 pub mod confirm;
+pub mod dialog_host;
 pub mod frame;
 pub mod hue;
 pub mod layers;

@@ -20,6 +20,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.testid !== undefined) attribs['data-testid'] = node.testid;
   if (node.role !== undefined) attribs.role = node.role;
   if (node.label !== undefined) attribs['aria-label'] = node.label;
+  // An `optgroup` states its name in `label`.
+  if (node.role === 'group' && node.label !== undefined) attribs.label = node.label;
   if (node.value !== undefined) attribs.value = node.value;
   if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
@@ -56,6 +58,7 @@ const ATTRIBUTES = new Set([
   'aria-busy',
   'aria-keyshortcuts',
   'disabled',
+  'label',
   'aria-label',
   'aria-selected',
   'aria-expanded',

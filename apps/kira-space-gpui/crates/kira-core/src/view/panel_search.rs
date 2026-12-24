@@ -3,6 +3,7 @@
 
 use gpui::{Context, Div, Entity, InteractiveElement as _, KeyDownEvent, Window, actions};
 use gpui_component::input::{InputState, SelectAll};
+pub use kira_ui::list::text_input_focused;
 
 use crate::shortcuts::{Scope, Shortcut, ShortcutId};
 
@@ -46,14 +47,6 @@ pub trait PanelSearch: Sized + 'static {
             self.typed(&value, cx);
         }
     }
-}
-
-/// Whether the focus is inside a text input, whose keys are its own.
-pub fn text_input_focused(window: &Window) -> bool {
-    window
-        .context_stack()
-        .iter()
-        .any(|context| context.contains("Input"))
 }
 
 /// Makes `root` the panel's search scope.

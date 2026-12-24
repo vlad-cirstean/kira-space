@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use gpui::{AnyView, App, Entity, SharedString, Window};
+use gpui::{AnyElement, AnyView, App, Entity, SharedString, Window};
 
 use kira_wire::Json;
 use kira_wire::approvals::{AnswerArgs, Item, Result as AnswerResult};
@@ -52,6 +52,10 @@ impl ApprovalsView {
 
     pub fn error_of(&self, id: &str) -> Option<&str> {
         self.errors.get(id).map(String::as_str)
+    }
+
+    pub fn option(&self, id: &str) -> Option<&Json> {
+        self.options.get(id)
     }
 
     pub fn set_option(&mut self, id: &str, value: Json) {
@@ -254,6 +258,16 @@ pub trait ApprovalKind {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyView;
+
+    /// A choice offered at the left of the dialog's footer, reported with `set_option`.
+    fn footer_option(
+        &self,
+        _item: &Item,
+        _view: &Entity<ApprovalsView>,
+        _cx: &mut App,
+    ) -> Option<AnyElement> {
+        None
+    }
 
     fn details(&self, _item: &Item, _window: &mut Window, _cx: &mut App) -> Option<AnyView> {
         None

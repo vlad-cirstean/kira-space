@@ -125,11 +125,15 @@ fn detail(error: &EngineError, flag: &str) -> bool {
 impl DataView {
     pub(super) fn writable(&self, cx: &mut gpui::App) -> bool {
         // Masked values must never commit: the preview locks every edit.
+        self.connection_writable(cx) && !self.stale(cx) && !self.privacy.on()
+    }
+
+    /// The connection takes writes at all, whatever its link state.
+    pub(super) fn connection_writable(&self, cx: &mut gpui::App) -> bool {
         let all = Connections::shared(cx);
         let all = all.read(cx);
         let read_only = all.record(&self.connection_id).is_some_and(|r| r.read_only);
-        let open = all.has_cap(&self.connection_id, "writable") && !read_only;
-        open && !self.stale(cx) && !self.privacy.on()
+        all.has_cap(&self.connection_id, "writable") && !read_only
     }
 
     pub(super) fn has_cap(&self, cap: &str, cx: &mut gpui::App) -> bool {

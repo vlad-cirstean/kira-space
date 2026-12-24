@@ -19,6 +19,7 @@ use crate::controls::{
 };
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::overlay::tooltip::tooltip_card;
 use crate::style::{KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
 
@@ -669,8 +670,13 @@ impl RenderOnce for SecretInput {
             "",
             if self.visible { "eye-closed" } else { "eye" },
         )
-        .label(self.reveal_label)
+        .label(self.reveal_label.clone())
+        .pressed(self.visible)
         .disabled(!self.revealable);
+        // A disabled eye says why.
+        if !self.revealable {
+            eye = eye.tooltip(tooltip_card(self.reveal_label));
+        }
         if let Some(toggle) = self.on_toggle {
             eye = eye.on_press(move |w, c| toggle(w, c));
         }

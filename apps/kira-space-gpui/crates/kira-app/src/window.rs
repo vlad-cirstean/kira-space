@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, point, px, size,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, TitlebarOptions, Window,
+    WindowBounds, WindowOptions, div, point, px, size,
 };
 use gpui_component::Root;
 use kira_backend::Backend;
@@ -24,7 +24,7 @@ use kira_core::slices::{Contributions, SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::PRODUCT;
-use kira_core::view::boot_failure::boot_failure;
+use kira_core::view::boot_failure::{boot_failure, launch_failure};
 use kira_core::view::confirm::ConfirmHost;
 use kira_core::view::frame::WorkbenchFrameView;
 use kira_core::view::menu::MenuHost;
@@ -169,6 +169,39 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// The window of an app that could not start: `message` says why. Closing it, or its button, ends
+/// the app.
+pub fn open_launch_failure(message: String, cx: &mut App) {
+    cx.on_window_closed(|cx, _| cx.quit()).detach();
+    let options = WindowOptions {
+        titlebar: Some(TitlebarOptions {
+            title: Some(PRODUCT.into()),
+            appears_transparent: false,
+            traffic_light_position: None,
+        }),
+        ..WindowOptions::default()
+    };
+    let opened = cx.open_window(options, move |window, cx| {
+        let view = cx.new(|_| LaunchFailure(message.into()));
+        cx.new(|cx| Root::new(view, window, cx))
+    });
+    cx.spawn(async move |cx| {
+        if let Err(error) = opened.await {
+            log::error("boot", "cannot open a window", Some(&error));
+            cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
+}
+
+struct LaunchFailure(SharedString);
+
+impl Render for LaunchFailure {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        launch_failure(PRODUCT, self.0.clone(), |_, cx| cx.quit(), cx)
+    }
 }
 
 fn shell(key: String, boot: Entity<Boot>, window: &mut Window, cx: &mut App) -> Entity<Shell> {

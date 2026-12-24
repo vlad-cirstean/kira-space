@@ -1,6 +1,6 @@
 //! What the data views share.
 
-use gpui::{App, Context, Entity, SharedString};
+use gpui::{AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, SharedString};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -8,6 +8,8 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::studio;
 use kira_studio::connections::Connections;
 use kira_studio::glossary::{Described, describe};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::{mark, text};
 use serde_json::Value;
 
 /// Writes `patch` into the saved state of the tab a view shows.
@@ -43,6 +45,31 @@ pub(crate) fn connect<V: 'static>(
 }
 
 /// The catalog text of `message`.
+/// The shown data outlived its connection; `testid-reconnect` brings it back.
+pub(crate) fn stale_strip<V: 'static>(
+    testid: &'static str,
+    reconnect_testid: &'static str,
+    label: Message,
+    pending: bool,
+    reconnect: fn(&mut V, &mut Context<V>),
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let view = cx.entity().downgrade();
+    let button = action_button(reconnect_testid)
+        .label(say(label, cx))
+        .variant(ButtonVariant::DialogPrimary)
+        .pending(pending)
+        .on_press(move |_, cx| {
+            view.update(cx, reconnect).ok();
+        });
+    let body = text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx));
+    let strip = alert(AlertVariant::Warn)
+        .strip(true)
+        .child(body)
+        .child(button);
+    mark(testid, strip).into_any_element()
+}
+
 pub(crate) fn say(message: Message, cx: &App) -> SharedString {
     t(cx, message, &[]).into()
 }

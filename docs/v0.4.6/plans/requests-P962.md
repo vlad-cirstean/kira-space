@@ -186,3 +186,57 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   stream B file.
 - Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
   (working branch) diff rereads, on window focus.
+
+## Owner answers, D1 rest, D2 and F2 (O)
+
+- D `DialogHost`: built, `kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close}`;
+  `schema_dialog` uses it. D may land with its 3 clone pairs, then moves `kira-api` onto it.
+- D1 new-tab menu: built. `ModuleDef::new_tab = Some(Rc::new(|cx| vec![MenuItem..]))` drops the menu
+  under the tab strip's "+" (`MenuItem::action(Entry::new("new-request", ..), shortcut, false, run)`).
+- D3 option groups: `form_select` takes a `SelectState<SearchableVec<SelectGroup<_>>>` as it is.
+  State the labels for specs with `Listed { options: &names, groups: &labels }`; a group mark has
+  role `group` and reads as attribute `label`.
+- F2 `base64` in `kira-ops`: granted to F2. `base64.workspace = true` in `crates/kira-ops/Cargo.toml`
+  and its `"base64 0.22.1",` line in `Cargo.lock`, in the commit that first uses it (added unused it
+  fails `cargo-shear`).
+
+## Owner answers, C2 and D2 (O)
+
+- C2 masking prompt: `Slice::prompts` returns `(Kind::MASKING, factory)`. The factory gets
+  `RoutedPrompt { prompt, top, hide }` and returns the dialog view. Title is `prompt.title`,
+  connection is `prompt.r#ref`. Done.
+- D2 `secret_input`: the eye states `aria-pressed`, and a disabled eye shows `reveal_label` as its
+  tooltip, so pass the "can't be shown" wording as the label when nothing can be revealed. Done.
+- D2 menu ArrowRight: menu rows hold the focus while keys move the highlight, and a row a spec
+  focuses is where the next key starts. Done.
+- D1-10 auto scroll: `kira_ui::list::edge_scroll(&ScrollHandle, window)`, called each frame while the
+  drag is active; `kira-ade` uses it. Done.
+- D1, D3 and B1 sticky rows: `TreePanel::STICKY` (most pinned ancestors) and `sticky_row(index, ..)`.
+  `virtual_list(..).sticky` marks stay as they were. Done.
+- B (from O): `lint:dup` is red on the chapter tip `1de914022` (`rs.prod` 75, baseline 30): clones
+  between `kira-review` `diff_view.rs`, `file_view.rs`, `diff_io.rs`, `file_io.rs`, `multi_diff.rs`,
+  and one `kira-ade` pair (`plan/archive.rs`, `plan/rowact.rs`). Owner of those files clears it.
+
+## Owner answers, P967 (O)
+
+- P967-1: done. `kira-app` sends `option_env!("KIRA_APP_VERSION")`, else `0.0.0-dev` (the Go
+  `buildinfo` default). The packaging script must export it for the cargo build.
+- P967-2: done. A launch error still goes to stderr, then opens a window with the boot failure view
+  and a "Quit Kira Space" button; the process ends with the same exit code.
+
+## Owner answers, C3 (O)
+
+- `ApprovalKind::footer_option(item, view, cx)`: built, drawn left in the dialog footer. `db.query`
+  and `exec.run` draw "Review result" with it; `db.exemption` returns `review_option(item, view,
+  false, cx)` from `approvals/kinds.rs`.
+- `query_body`: not moved (it rests on the shell's exec filter block). C may edit
+  `kira-shell/src/approvals/kinds.rs` (additive) to register `db.exemption` and `db.response` and
+  reuse `QueryBody` and `review_option`.
+- `approvals/kinds.rs` uses `mcp::Enforcement::message`. `primitives.md` rows added for
+  `connections/mcp.rs` and `mask/review.rs`. `kira-data` `grid/privacy.rs` stays lane A's.
+
+## Notes from O at hand-back
+
+- D (from O): `lint:rules` `conventions` is red: `kira-studio/src/api/dynamic.rs:213` calls
+  `Timestamp::now()` (N30). Take the time from `Clock` through the caller.
+- F1-15 (window-visibility seam in `kira-core`): not built. Open, owner O.

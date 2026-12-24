@@ -24,7 +24,7 @@ use kira_ui::{icon, mark, text};
 use super::ConsoleView;
 use crate::console::run::{Body, ResultSet, Results};
 use crate::find;
-use crate::view::{say, say_with};
+use crate::view::{self, say, say_with};
 
 fn item(id: &'static str, label: SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
     let entry = Entry {
@@ -237,20 +237,14 @@ impl ConsoleView {
         if Connections::shared(cx).read(cx).status(&self.connection_id) == "connected" {
             return None;
         }
-        let view = cx.entity().downgrade();
-        let reconnect = action_button("console-stale-reconnect")
-            .label(say(studio::COMMON_RECONNECT_LABEL, cx))
-            .variant(ButtonVariant::DialogPrimary)
-            .pending(self.starting)
-            .on_press(move |_, cx| {
-                view.update(cx, |view, cx| view.reconnect(cx)).ok();
-            });
-        let body = text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx));
-        let strip = alert(AlertVariant::Warn)
-            .strip(true)
-            .child(body)
-            .child(reconnect);
-        Some(mark("console-stale", strip).into_any_element())
+        Some(view::stale_strip(
+            "console-stale",
+            "console-stale-reconnect",
+            studio::COMMON_RECONNECT_LABEL,
+            self.starting,
+            Self::reconnect,
+            cx,
+        ))
     }
 
     fn snapshots(&self, rows: &[u64], columns: &[usize], cx: &App) -> Vec<RowSnapshot> {

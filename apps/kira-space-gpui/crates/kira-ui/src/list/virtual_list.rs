@@ -16,6 +16,7 @@ use gpui::{
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use super::sticky::{Band, RenderPinned};
+use super::text_input_focused;
 use crate::mark::{Widget, mark};
 use crate::style::drag_ghost;
 use crate::tokens::lengths;
@@ -169,7 +170,6 @@ pub struct VirtualList {
     rows: Rc<Vec<ListRow>>,
     row_height: Pixels,
     tree: bool,
-    focusable_rows: bool,
     render_row: Render,
     on_select: Option<OnRow>,
     on_move: Option<OnRow>,
@@ -195,7 +195,6 @@ pub fn virtual_list(
         rows: rows.into(),
         row_height,
         tree: false,
-        focusable_rows: false,
         render_row: Rc::new(render_row),
         on_select: None,
         on_move: None,
@@ -293,13 +292,6 @@ impl VirtualList {
     #[must_use]
     pub fn tree(mut self, tree: bool) -> Self {
         self.tree = tree;
-        self
-    }
-
-    /// Rows hold their own focus handles: the list takes their keys too.
-    #[must_use]
-    pub fn focusable_rows(mut self) -> Self {
-        self.focusable_rows = true;
         self
     }
 }
@@ -477,7 +469,6 @@ impl RenderOnce for VirtualList {
             rows: rows.clone(),
             state: state.clone(),
             tree: self.tree,
-            focusable_rows: self.focusable_rows,
             on_select: self.on_select,
             on_move: self.on_move,
             on_open: self.on_open,
@@ -542,7 +533,6 @@ struct KeyContext {
     rows: Rc<Vec<ListRow>>,
     state: Entity<ListState>,
     tree: bool,
-    focusable_rows: bool,
     on_select: Option<OnRow>,
     on_move: Option<OnRow>,
     on_open: Option<OnRow>,
@@ -557,11 +547,8 @@ struct KeyContext {
 
 impl KeyContext {
     fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
-        // A control inside a row keeps its own keys: a rename input takes letters, Space, Enter.
-        let focus = self.state.read(cx).focus.clone();
-        if !(focus.is_focused(window)
-            || (self.focusable_rows && focus.contains_focused(window, cx)))
-        {
+        // A rename input inside a row keeps its own keys: letters, Space, Enter.
+        if text_input_focused(window) {
             return;
         }
         let stroke = &event.keystroke;

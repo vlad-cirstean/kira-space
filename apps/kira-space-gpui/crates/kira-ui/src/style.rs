@@ -127,6 +127,12 @@ pub struct Faded<E> {
     pub(crate) alpha: f32,
 }
 
+/// `element` laid out and recorded but not drawn, for text a spec reads and another layer paints.
+/// Unlike [`faded`], its recorded colours keep their alpha.
+pub fn unpainted<E: Styled>(element: E) -> E {
+    element.opacity(0.)
+}
+
 pub fn faded<E: Styled>(element: E, alpha: f32) -> Faded<E> {
     Faded {
         element: element.opacity(alpha),

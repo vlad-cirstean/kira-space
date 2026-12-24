@@ -1,6 +1,7 @@
 //! What one area of the app adds to the shell. The app lists its slices: this crate knows none.
 //! Every hook has an empty default, so a slice states only what it has.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -8,10 +9,12 @@ use std::rc::Rc;
 use gpui::{AnyView, App, Entity, Global, Window};
 use kira_i18n::message::Message;
 use kira_wire::model::{SettingsPatch, TabRecord};
+use kira_wire::prompts::{Kind, Routed};
 
 use crate::approvals::ApprovalKind;
 use crate::boot::BootStep;
 use crate::commands::Registration;
+use crate::dialogs::context_menu::MenuItem;
 use crate::mode::MODES;
 use crate::tabs::TabKind;
 use crate::view::palette::PaletteCommand;
@@ -35,6 +38,19 @@ impl SliceWindow {
 /// Builds one view of a window. Called once per window, at first show.
 pub type ViewFactory = Rc<dyn Fn(&SliceWindow, &mut Window, &mut App) -> AnyView>;
 
+pub type NewTabMenu = Rc<dyn Fn(&mut App) -> Vec<MenuItem>>;
+
+/// A prompt the backend routed to this window, as its slice draws it.
+pub struct RoutedPrompt {
+    pub prompt: Routed,
+    /// Whether the window's dialog layer of the prompt is the top one; read each draw.
+    pub top: Rc<Cell<bool>>,
+    /// Hides the prompt in this window.
+    pub hide: Rc<dyn Fn(&mut App)>,
+}
+
+pub type PromptFactory = Rc<dyn Fn(RoutedPrompt, &mut Window, &mut App) -> AnyView>;
+
 /// One module of the workbench.
 #[derive(Clone)]
 pub struct ModuleDef {
@@ -50,6 +66,8 @@ pub struct ModuleDef {
     pub start: Option<ViewFactory>,
     /// Replaces the tabs and the start view.
     pub main: Option<ViewFactory>,
+    /// The items the tab strip's "+" drops down; without them it is a terminal or absent.
+    pub new_tab: Option<NewTabMenu>,
 }
 
 impl ModuleDef {
@@ -63,6 +81,7 @@ impl ModuleDef {
             panel: None,
             start: None,
             main: None,
+            new_tab: None,
         }
     }
 }
@@ -166,6 +185,11 @@ pub trait Slice {
         Vec::new()
     }
 
+    /// The routed prompt kinds it draws, each with its dialog.
+    fn prompts(&self) -> Vec<(Kind, PromptFactory)> {
+        Vec::new()
+    }
+
     /// Views over the frame: its dialogs and other layers.
     fn window_hosts(
         &self,
@@ -208,6 +232,7 @@ pub struct Contributions {
     /// By `order`.
     pub settings_panes: Vec<SettingsPane>,
     pub approval_kinds: HashMap<&'static str, Rc<dyn ApprovalKind>>,
+    pub prompts: Vec<(Kind, PromptFactory)>,
 }
 
 impl Global for Contributions {}
@@ -295,6 +320,7 @@ impl Slices {
             all.status_items.extend(slice.status_items());
             all.settings_panes.extend(slice.settings_panes());
             all.approval_kinds.extend(slice.approval_kinds());
+            all.prompts.extend(slice.prompts());
         }
         all.modules
             .sort_by_key(|m| MODES.iter().position(|mode| *mode == m.mode));

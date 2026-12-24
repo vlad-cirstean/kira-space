@@ -532,15 +532,24 @@ impl DataView {
                 bar = bar.child(badge("pending-off-page").label(label));
             }
             let committing = self.edit.committing;
+            let stale = self.stale(cx);
+            let can_write = self.connection_writable(cx);
+            let gate = |label, cx: &mut Context<Self>| {
+                if stale {
+                    say(studio::COMMON_CONNECTION_LOST_TOOLTIP, cx)
+                } else if !can_write {
+                    say(studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP, cx)
+                } else {
+                    say(label, cx)
+                }
+            };
+            let preview_tip = gate(studio::GRID_PREVIEW_COMMAND_LABEL, cx);
+            let commit_tip = gate(studio::GRID_COMMIT_PENDING_LABEL, cx);
             bar = bar
                 .child(
-                    button(
-                        "toolbar-preview-command",
-                        "eye",
-                        say(studio::GRID_PREVIEW_COMMAND_LABEL, cx),
-                    )
-                    .disabled(committing)
-                    .on_press(press(|view, window, cx| view.toggle_preview(window, cx))),
+                    button("toolbar-preview-command", "eye", preview_tip)
+                        .disabled(!can_write || committing || stale)
+                        .on_press(press(|view, window, cx| view.toggle_preview(window, cx))),
                 )
                 .child(
                     button(
@@ -548,18 +557,14 @@ impl DataView {
                         "discard",
                         say(studio::GRID_DISCARD_PENDING_LABEL, cx),
                     )
-                    .disabled(committing)
+                    .disabled(committing || (!can_write && !stale))
                     .on_press(press(|view, window, cx| view.discard(window, cx))),
                 )
                 .child(
-                    button(
-                        "toolbar-commit-changes",
-                        "save",
-                        say(studio::GRID_COMMIT_PENDING_LABEL, cx),
-                    )
-                    .pending(committing)
-                    .disabled(self.stale(cx))
-                    .on_press(press(|view, window, cx| view.commit(window, cx))),
+                    button("toolbar-commit-changes", "save", commit_tip)
+                        .pending(committing)
+                        .disabled(!can_write || committing || stale)
+                        .on_press(press(|view, window, cx| view.commit(window, cx))),
                 );
         }
         bar = bar.child(self.run_state(cx));

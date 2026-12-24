@@ -168,6 +168,8 @@ impl Approvals {
     }
 
     fn footer(&self, current: &Item, group: &[&Item], cx: &mut Context<Self>) -> AnyElement {
+        let option =
+            kind_of(current, cx).and_then(|kind| kind.footer_option(current, &self.view, cx));
         let view = self.view.read(cx);
         let busy = view.is_answering(&current.id);
         let all_busy = group.iter().any(|item| view.is_answering(&item.id));
@@ -208,6 +210,7 @@ impl Approvals {
                 me.update(cx, |this, cx| this.answer(vec![id], false, cx))
                     .ok();
             });
+        row = row.children(option);
         let mut actions = div().flex().gap(px(lengths::S_2)).child(deny);
         if self.approvable(current, cx) {
             let blank = blank_input(current, self, cx);

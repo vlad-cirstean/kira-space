@@ -3,8 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Render, SharedString, Styled as _, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
@@ -15,7 +16,10 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::beautify;
+use kira_studio::connections::mcp::Enforcement;
+use kira_ui::forms::form_checkbox;
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::approvals::Item;
 use serde::Deserialize;
@@ -374,7 +378,70 @@ impl DbQuery {
     }
 }
 
+/// What db.query, db.exemption and exec.run say about reviewing the result.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Review {
+    review_offered: bool,
+    review_result: bool,
+    mode: String,
+}
+
+/// "Review result": already on by settings it is checked and fixed, else a tick rides the approval.
+fn review_option(
+    item: &Item,
+    view: &Entity<ApprovalsView>,
+    exec: bool,
+    cx: &mut App,
+) -> Option<AnyElement> {
+    let review = parse::<Review>(item).filter(|r| r.review_offered)?;
+    let ticked = view
+        .read(cx)
+        .option(&item.id)
+        .and_then(|o| o.get("reviewResult")?.as_bool())
+        .unwrap_or(false);
+    let testid = if exec {
+        "exec-approval-review-result"
+    } else {
+        "db-mcp-approval-review-result"
+    };
+    let label = t(cx, studio::DB_MCP_APPROVAL_REVIEW_RESULT_SHORT_LABEL, &[]);
+    let (view, id) = (view.clone(), item.id.clone());
+    let checkbox = form_checkbox(testid, label)
+        .checked(review.review_result || ticked)
+        .disabled(review.review_result)
+        .on_change(move |on, _, cx| {
+            view.update(cx, |view, cx| {
+                view.set_option(&id, serde_json::json!({ "reviewResult": on }));
+                cx.notify();
+            });
+        });
+    let mut holder = div().id("approval-review").flex_none().child(checkbox);
+    if review.review_result {
+        let why = if exec {
+            t(cx, studio::DB_MCP_APPROVAL_EXEC_REVIEW_RESULT_ON_BODY, &[])
+        } else {
+            t(
+                cx,
+                studio::DB_MCP_APPROVAL_REVIEW_RESULT_ON_BODY,
+                &[("mode", review.mode.into())],
+            )
+        };
+        holder = holder.tooltip(tooltip(why, None));
+    }
+    Some(holder.into_any_element())
+}
+
 impl ApprovalKind for DbQuery {
+    fn footer_option(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        cx: &mut App,
+    ) -> Option<AnyElement> {
+        review_option(item, view, false, cx)
+    }
+
     fn operation(&self, item: &Item, cx: &App) -> SharedString {
         let p = parse::<Query>(item);
         let message = match &p {
@@ -604,11 +671,12 @@ impl Render for QueryDetails {
             ));
         }
         let enforcement = match self.p.enforcement.as_str() {
-            "session" => Some(studio::DB_MCP_APPROVAL_ENFORCEMENT_SESSION_BODY),
-            "app" => Some(studio::DB_MCP_APPROVAL_ENFORCEMENT_APP_BODY),
-            "none" => Some(studio::DB_MCP_APPROVAL_ENFORCEMENT_NONE_BODY),
+            "session" => Some(Enforcement::Session),
+            "app" => Some(Enforcement::App),
+            "none" => Some(Enforcement::None),
             _ => None,
-        };
+        }
+        .map(Enforcement::message);
         if let Some(enforcement) = enforcement {
             column = column.child(mark(
                 "db-approval-detail-enforcement",
@@ -646,6 +714,15 @@ impl Render for QueryDetails {
 struct ExecRun;
 
 impl ApprovalKind for ExecRun {
+    fn footer_option(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        cx: &mut App,
+    ) -> Option<AnyElement> {
+        review_option(item, view, true, cx)
+    }
+
     fn operation(&self, _: &Item, cx: &App) -> SharedString {
         t(cx, common::FIELD_COMMAND_LABEL, &[]).into()
     }
