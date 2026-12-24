@@ -329,6 +329,11 @@ impl Pending {
                 self.edits[at].1.record(rows, row, column, None);
             }
         }
+        self.drop_unchanged();
+    }
+
+    /// Forgets the edits that put every value back as it was.
+    fn drop_unchanged(&mut self) {
         self.edits.retain(|(_, e)| !e.changes.0.is_empty());
     }
 
