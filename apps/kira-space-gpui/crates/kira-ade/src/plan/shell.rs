@@ -160,10 +160,12 @@ impl PlanView {
             .px_1()
             .py_0p5()
             .bg(colours::BG_CHROME.hsla())
+            // Equal side columns keep the capture box in the middle, as the web's grid does.
             .child(
                 div()
                     .flex()
                     .flex_row()
+                    .flex_1()
                     .child(self.view_tab(Tab::Later, cx))
                     .child(self.view_tab(Tab::Plan, cx)),
             )
@@ -171,14 +173,14 @@ impl PlanView {
                 div()
                     .flex()
                     .flex_row()
+                    .flex_none()
                     .items_center()
-                    .justify_center()
                     .gap_2()
                     .mx_2()
-                    .flex_1()
                     .children(capture)
                     .child(self.add_button(cx)),
-            );
+            )
+            .child(div().flex_1());
         mark("ade-shell-bar", bar)
     }
 

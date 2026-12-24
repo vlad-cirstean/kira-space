@@ -1,5 +1,5 @@
 {
-  "base": "226a1222f747bd8acd687040cb427c12a4b880c4",
+  "base": "b495416b6b14e8323fcd71343d37f716730112a4",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -433,7 +433,6 @@
     "ade-v2-sessions.spec.ts › the task strip lists sessions by recency": 1,
     "ade-v2-setup-reattach.spec.ts › contract: a followed prepare script shows its whole output with the secret masked": 1,
     "ade-v2-shell-bar.spec.ts › at 900px every top bar control is visible and inside the window": 1,
-    "ade-v2-shell.spec.ts › capture box and Add sit in the middle of the tab bar": 1,
     "ade-v2-status-glance.spec.ts › contract: a branch left dirty after its session ended waits as uncommitted work, with its diffstat": 1,
     "ade-v2-status-glance.spec.ts › several waits show up to three chips in rank order, then +N, and the tooltip lists all": 1,
     "ade-v2-task-branches.spec.ts › Add branch on the task still attaches an existing branch to a new row": 1,
@@ -796,7 +795,6 @@
     "git-bound-review.spec.ts › the review window lists and removes comments through GitService": 1,
     "git-bound-writes.spec.ts › a fetch, its progress and its cancel go through GitService for the opened repo": 1,
     "git-credential-relay.spec.ts › a masked prompt has a focused field and an eye; an unmasked one has no eye": 1,
-    "git-graph-plane.spec.ts › the window reset runs once per page load, before the first git call": 1,
     "git-host-azure.spec.ts › contract: approving a pull request submits the review": 1,
     "git-host-azure.spec.ts › contract: the commit detail names the pull request and its host": 1,
     "git-host-provider.spec.ts › the branch panel and the task link use the host words": 1,
