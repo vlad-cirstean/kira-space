@@ -11,6 +11,7 @@ mod cli_tools;
 mod config_sync;
 mod draft;
 mod file_types;
+mod git;
 mod hosts;
 mod llm;
 mod mobile;
@@ -186,6 +187,13 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             section: "File types",
             order: 0,
             view: Rc::new(|_, _, cx| cx.new(file_types::FileTypesPane::new).into()),
+        },
+        SettingsPane {
+            section: "Git",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| git::GitPane::new(draft, window, cx)).into()
+            }),
         },
         SettingsPane {
             section: "Shared config",

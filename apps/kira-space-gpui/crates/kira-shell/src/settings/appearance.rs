@@ -28,7 +28,7 @@ struct Flag {
     set: fn(&mut AppearancePatch, bool),
 }
 
-const FONT_SIZE: (i64, i64) = (9, 24);
+pub(super) const FONT_SIZE: (i64, i64) = (9, 24);
 /// Row heights of the two densities, in pixels.
 const ROW_PX: (f32, f32) = (22.0, 28.0);
 
