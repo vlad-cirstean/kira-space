@@ -3,7 +3,8 @@
 
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type App, find, type Node, rows, sleep, textOf, until, useStage } from './desktop';
 
@@ -347,6 +348,64 @@ test('a killed backend leaves windows and edits, ends the terminal and answers a
   expect(await editorText(n)).toBe('hello\nx');
   expect(find(app.tree, 'tab')[0]?.attrs?.['data-dirty']).toBe('true');
   await answers();
+}, 120_000);
+
+/** A repository with one committed file `a.ts`, imported into the app. */
+const importedRepo = async (): Promise<string> => {
+  const root = join(app.home, 'demo-repo');
+  mkdirSync(root);
+  writeFileSync(join(root, 'a.ts'), 'hello\n');
+  const author = ['-c', 'user.name=spec', '-c', 'user.email=spec@example.invalid'];
+  for (const args of [
+    ['init', '-q'],
+    ['add', 'a.ts'],
+    [...author, 'commit', '-qm', 'a'],
+  ]) {
+    execFileSync('git', ['-C', root, ...args]);
+  }
+  await call('CodeWorkspaceService.ImportRepo', { path: root });
+  return root;
+};
+
+test('a restarted backend keeps unsaved edits of a repository file and is read again', async () => {
+  app = await stage().launch();
+  await app.waitFor('workbench-shell', 0);
+  const root = await importedRepo();
+  await call('OpenedFilesService.TerminalOpen', {
+    terminalId: 'none',
+    fallbackCwd: root,
+    path: 'a.ts',
+    line: 0,
+    col: 0,
+  });
+  await windows(2);
+  const n = app.windows.find((open) => open.key?.startsWith('files-'))?.n as number;
+  /** The names in the first window's repository list. */
+  const listed = async () =>
+    find(await app.look(0), 'repo-row')
+      .map(textOf)
+      .join();
+  await until('the repository is listed', listed, (names) => names.includes('demo-repo'));
+  await app.clickOn('repo-file-edit', n);
+  await app.clickOn('editor-lines', n);
+  await app.key('secondary-end', n);
+  await app.type('unsaved', n);
+  await app.waitFor('repo-file-modified', n);
+
+  // Written behind the backend's back, so no push tells it: only a read after the restart shows it.
+  const db = new Database(join(app.home, '.kira-space', 'kira.db'));
+  db.run("UPDATE code_repos SET name = 'renamed-repo'");
+  db.close();
+  await restarted(await killBackend());
+
+  await until('the repository list is read again', listed, (names) =>
+    names.includes('renamed-repo'),
+  );
+  expect(await editorText(n)).toBe('hello\nunsaved');
+  expect(find(app.tree, 'repo-file-modified')).toHaveLength(1);
+  expect(find(app.tree, 'tab-badge')).toHaveLength(1);
+  await answers();
+  expect(readFileSync(join(root, 'a.ts'), 'utf8')).toBe('hello\n');
 }, 120_000);
 
 test('three backend deaths in a row end in the failure view and exit code 5', async () => {
