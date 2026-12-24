@@ -60,6 +60,14 @@ enum Row {
     Match(usize, usize),
 }
 
+#[derive(Clone)]
+struct Built {
+    rows: Rc<Vec<Row>>,
+    list: Rc<Vec<ListRow>>,
+    files: Rc<Vec<Rc<FileMatches>>>,
+    collapsed: Rc<HashSet<String>>,
+}
+
 pub(super) struct Search {
     branch_id: String,
     window_key: String,
@@ -73,7 +81,10 @@ pub(super) struct Search {
     starting: usize,
     /// Batches that overtook their start's reply.
     early: Vec<CodeSearchEvent>,
-    files: Rc<Vec<FileMatches>>,
+    /// Each group shared with the rows drawn from it, so a batch copies no match.
+    files: Vec<Rc<FileMatches>>,
+    /// The rows of `files`, rebuilt after a batch or a fold.
+    built: Option<Built>,
     collapsed: HashSet<String>,
     stats: Option<Stats>,
     error: Option<SharedString>,
@@ -85,10 +96,10 @@ pub(super) struct Search {
 impl EventEmitter<SearchEvent> for Search {}
 
 /// Workers answer out of order: each group goes to its place by path, replacing its own.
-fn insert_by_path(files: &mut Vec<FileMatches>, group: FileMatches) {
+fn insert_by_path(files: &mut Vec<Rc<FileMatches>>, group: FileMatches) {
     match files.binary_search_by(|held| held.path.cmp(&group.path)) {
-        Ok(at) => files[at] = group,
-        Err(at) => files.insert(at, group),
+        Ok(at) => files[at] = Rc::new(group),
+        Err(at) => files.insert(at, Rc::new(group)),
     }
 }
 
@@ -128,7 +139,8 @@ impl Search {
             generation: 0,
             starting: 0,
             early: Vec::new(),
-            files: Rc::default(),
+            files: Vec::new(),
+            built: None,
             collapsed: HashSet::new(),
             stats: None,
             error: None,
@@ -143,7 +155,8 @@ impl Search {
         if query.trim().is_empty() {
             return;
         }
-        self.files = Rc::default();
+        self.files.clear();
+        self.built = None;
         self.collapsed.clear();
         self.stats = None;
         self.error = None;
@@ -194,10 +207,10 @@ impl Search {
             return;
         }
         if !event.files.is_empty() {
-            let files = Rc::make_mut(&mut self.files);
             for group in event.files {
-                insert_by_path(files, group);
+                insert_by_path(&mut self.files, group);
             }
+            self.built = None;
         }
         if event.done {
             self.running = false;
@@ -235,7 +248,30 @@ impl Search {
         }
     }
 
+    fn built(&mut self) -> Built {
+        if let Some(built) = &self.built {
+            return built.clone();
+        }
+        let rows = self.rows();
+        let list = rows.iter().map(|row| {
+            let mark = match row {
+                Row::File(_) => "ade-files-search-file-row",
+                Row::Match(..) => "ade-files-search-row",
+            };
+            ListRow::new(self.key(*row), mark)
+        });
+        let built = Built {
+            list: Rc::new(list.collect()),
+            rows: Rc::new(rows),
+            files: Rc::new(self.files.clone()),
+            collapsed: Rc::new(self.collapsed.clone()),
+        };
+        self.built = Some(built.clone());
+        built
+    }
+
     fn toggle(&mut self, path: &str) {
+        self.built = None;
         if !self.collapsed.remove(path) {
             self.collapsed.insert(path.to_owned());
         }
@@ -383,21 +419,13 @@ impl Search {
             .child(run)
     }
 
-    fn results(&self, cx: &mut Context<Self>) -> AnyElement {
-        let rows = Rc::new(self.rows());
-        let list_rows: Rc<Vec<ListRow>> = Rc::new(
-            rows.iter()
-                .map(|row| {
-                    let mark = match row {
-                        Row::File(_) => "ade-files-search-file-row",
-                        Row::Match(..) => "ade-files-search-row",
-                    };
-                    ListRow::new(self.key(*row), mark)
-                })
-                .collect(),
-        );
-        let files = self.files.clone();
-        let collapsed = Rc::new(self.collapsed.clone());
+    fn results(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let Built {
+            rows,
+            list: list_rows,
+            files,
+            collapsed,
+        } = self.built();
         let selected = self.selected.clone();
         let (drawn, stops) = (rows.clone(), self.handle.clone());
         let keys = list_rows.clone();

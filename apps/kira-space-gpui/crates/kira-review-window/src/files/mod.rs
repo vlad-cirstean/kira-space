@@ -146,7 +146,7 @@ impl FilesWindow {
         };
         if self.files.is_none() {
             let (id, worktree) = (branch.id.clone(), branch.worktree.clone());
-            let host = !task.host_id.is_empty();
+            let host = task.host_id.clone();
             let key = self.window_key.clone();
             let files = cx.new(|cx| TaskFiles::new(id, worktree, host, key, window, cx));
             let changed = cx.observe(&files, |_, _, cx| cx.notify());
