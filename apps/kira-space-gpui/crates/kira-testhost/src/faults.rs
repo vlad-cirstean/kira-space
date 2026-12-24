@@ -33,7 +33,8 @@ impl log::Log for Logger {
         }
         let message = format!("{}: {}", record.target(), record.args());
         eprintln!("{}: {message}", record.level());
-        if record.level() == log::Level::Error {
+        // The pictures' renderer probes GL beside Vulkan; a machine without it is no app fault.
+        if record.level() == log::Level::Error && !record.target().starts_with("wgpu_hal::gles") {
             faults().push(Fault {
                 kind: "log",
                 message,

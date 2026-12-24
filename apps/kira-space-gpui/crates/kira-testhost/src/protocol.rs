@@ -46,6 +46,10 @@ pub(crate) enum Command {
     Focus {
         node: usize,
     },
+    /// Writes a picture of the window; only for a context opened with `pixels`.
+    Screenshot {
+        path: String,
+    },
     /// Takes the keyboard focus away from whatever holds it.
     Blur {},
     /// Switches the app to the pseudo-locale.
@@ -111,6 +115,9 @@ pub(crate) struct Open {
     pub(crate) locale: Option<String>,
     #[serde(rename = "windowKey")]
     pub(crate) window_key: Option<String>,
+    /// Gives the window a renderer, so that `screenshot` can draw it.
+    #[serde(default)]
+    pub(crate) pixels: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
