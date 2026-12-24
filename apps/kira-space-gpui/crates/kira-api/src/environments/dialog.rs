@@ -45,6 +45,7 @@ use super::data::{follow, refresh};
 use super::secrets::SecretsSection;
 
 const DECODE_DELAY: Duration = Duration::from_millis(200);
+const APPLY_DELAY: Duration = Duration::from_millis(250);
 
 /// The offered subset of the storable colours.
 const COLOURS: [&str; 12] = [
@@ -124,6 +125,7 @@ struct FileDialog {
     description: Entity<InputState>,
     hosts: HashMap<String, (Entity<InputState>, Subscription)>,
     decode: Debounce<Self>,
+    apply: Debounce<Self>,
     secrets: Entity<SecretsSection>,
     error: Option<String>,
     top: bool,
@@ -209,6 +211,7 @@ impl FileDialog {
             description,
             hosts: HashMap::new(),
             decode: Debounce::new(DECODE_DELAY),
+            apply: Debounce::new(APPLY_DELAY),
             secrets: cx.new(|cx| SecretsSection::new(window, cx)),
             error: None,
             top: true,
@@ -317,7 +320,9 @@ impl FileDialog {
         } else {
             map.insert(key.to_owned(), value);
         }
-        self.apply_model(cx);
+        // Typing sends one call once it pauses, not one per key.
+        self.apply.call(cx, Self::apply_model);
+        cx.notify();
     }
 
     fn variables(&self) -> Vec<Value> {
@@ -400,6 +405,7 @@ impl FileDialog {
             self.write(cx);
         } else {
             // The form's last edit lands first.
+            self.apply.cancel();
             self.save_after = true;
             self.apply_model(cx);
         }
