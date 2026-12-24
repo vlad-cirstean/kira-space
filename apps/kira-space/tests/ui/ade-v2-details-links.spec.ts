@@ -16,7 +16,12 @@ interface ArtifactFx {
   kind: string;
   title: string;
   url: string;
+  ref: string;
+  status: string;
+  repo: string;
   source: string;
+  sessionId: string;
+  createdAt: number;
   category: string;
   face: { host: string; hostKind: string; primary: string; mono: boolean; secondary: string };
 }
