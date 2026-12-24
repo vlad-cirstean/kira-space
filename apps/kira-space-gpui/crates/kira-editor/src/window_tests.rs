@@ -160,7 +160,7 @@ fn an_accepted_snippet_leaves_the_caret_inside(cx: &mut TestAppContext) {
     });
     cx.simulate_input("co");
     cx.run_until_parked();
-    cx.simulate_keystrokes("enter");
+    cx.simulate_keystrokes("tab");
     assert_eq!(text(&editor, cx), "count()");
     assert_eq!(cx.read(|cx| editor.read(cx).cursor(cx)), 6);
 }

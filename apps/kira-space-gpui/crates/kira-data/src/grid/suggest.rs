@@ -146,7 +146,7 @@ impl DataView {
         let (text, caret) = (input.value(), input.cursor());
         let from = word_start(&text, caret);
         let offers = rank(self.offers(field, cx), &text[from..caret]);
-        self.filters.suggest = (!offers.is_empty()).then(|| Suggest {
+        self.filters.suggest = (!offers.is_empty()).then_some(Suggest {
             field,
             from,
             offers,

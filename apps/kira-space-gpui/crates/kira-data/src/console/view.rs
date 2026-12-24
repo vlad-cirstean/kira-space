@@ -285,10 +285,10 @@ impl ConsoleView {
             if view.connected(cx) {
                 then(view, cx);
             } else {
-                view.connect_error = Some(result.err().map_or_else(
-                    || say(studio::CONSOLE_CONNECT_FAILED_ERROR, cx).to_string(),
-                    |error| error,
-                ));
+                view.connect_error =
+                    Some(result.err().unwrap_or_else(|| {
+                        say(studio::CONSOLE_CONNECT_FAILED_ERROR, cx).to_string()
+                    }));
             }
         });
     }
