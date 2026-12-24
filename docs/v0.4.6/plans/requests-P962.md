@@ -519,3 +519,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To wire (P963): `lint:rules` `conventions` is red on the tip: N23 `cmd/genwire/rust.go:84`, and spec-lock rows missing
   for `ade-v2-orchestrator`, `studio/{api-secret-reveal-isolation,api-variables-form,api-variables-matrix,collections,
   settings-apply-on-save}.spec`, `studio/support/tabMove.ts`, `support/gitStreamMock.ts`.
+
+## O7, split handles, chord chip, full-run failures
+
+- Needs the user: the 3 `scrollbars.spec.ts` scenarios are browser-only (DOM probes), yet `61a866c19` dropped their
+  pending keys. `@web` is at its ceiling (158 of 158) and tags in `scenarios/` are not counted. Choose: raise the
+  ceiling, restore the 3 pending keys, or write a GPUI twin.
+- Open: `console-large-result` huge cells fails alone too (578 ms of 500 ms) at load 8 on 4 cores; rerun on an idle box.
+- Not started: driver-neutral click and blur, `color-rails` linked tab colour.
