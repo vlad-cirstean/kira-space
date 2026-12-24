@@ -4,21 +4,22 @@
  * titles> › <title>`; `playwright.gpui.config.ts` leaves listed tests out.
  *
  * bun scripts/checks/gpuiPending.ts <report.json> [--update] [--full]
+ * bun scripts/checks/gpuiPending.ts --resolve    settle a merge or rebase conflict on the list
  *
  * `report.json` is Playwright's JSON report of a GPUI run that included the pending tests. A listed
  * test the run did not reach stays listed; `--full` drops it. A new key needs a spec lock row.
  */
 import { join } from 'node:path';
-import { ROOT, readJson } from '../dedup/config';
+import { git, ROOT, readJson, writeJson } from '../dedup/config';
 import { type Baseline, type Metrics, raisedMetrics, runRatchet } from './ratchet';
 import {
   checkBase,
-  LOCK_PATH,
   newRows,
   PENDING_PATH,
   readAt,
+  readLock,
+  readLockAt,
   readWorking,
-  type SpecLock,
 } from './specLock';
 
 export interface ReportSuite {
@@ -54,6 +55,26 @@ export function pendingAfter(listed: Metrics, run: Metrics, full: boolean): Metr
   return next;
 }
 
+/** Each side only takes keys off, so a key stays listed only when both sides still list it. */
+export function resolved(ours: Metrics, theirs: Metrics): Metrics {
+  return Object.fromEntries(Object.entries(ours).filter(([key]) => key in theirs));
+}
+
+function resolve(): number {
+  let sides: Baseline[];
+  try {
+    sides = [2, 3].map((n) => JSON.parse(git(['show', `:${n}:${PENDING_PATH}`])) as Baseline);
+  } catch {
+    console.error(`gpuiPending: ${PENDING_PATH} has no conflict to resolve`);
+    return 1;
+  }
+  const [ours, theirs] = sides as [Baseline, Baseline];
+  const metrics = resolved(ours.metrics, theirs.metrics);
+  writeJson(join(ROOT, PENDING_PATH), { base: ours.base, metrics });
+  console.log(`gpuiPending: ${Object.keys(metrics).length} keys; git add ${PENDING_PATH}`);
+  return 0;
+}
+
 /** Keys added since the base whose spec file has no new lock row naming the key, or how many
  * keys that file gained (`<n> pending`). */
 export function unlistedAdditions(
@@ -80,14 +101,15 @@ export function pendingHits(): string[] {
   const base = readAt<Baseline>(ref, PENDING_PATH);
   // The first list comes from a run; there is nothing to compare it with.
   if (!base) return [];
-  const lock = readWorking<SpecLock>(LOCK_PATH);
-  const rows = lock ? newRows(lock, readAt<SpecLock>(ref, LOCK_PATH)) : [];
+  const lock = readLock();
+  const rows = lock ? newRows(lock, readLockAt(ref)) : [];
   return unlistedAdditions(base.metrics, working.metrics, rows).map(
     (key) => `new pending test without a spec lock row naming it: ${key}`,
   );
 }
 
 async function main(argv: string[]): Promise<number> {
+  if (argv.includes('--resolve')) return resolve();
   const report = argv.find((a) => !a.startsWith('--'));
   if (!report) {
     console.error('usage: gpuiPending.ts <report.json> [--update] [--full]');

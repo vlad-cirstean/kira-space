@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "scripts/checks/gpuiPending.ts",
+      "old": "c70eb1d3f1306365b14ffea8f4c5e91915d4da35",
+      "new": "32b19e60b9db48e8ec6a550740daa6af8ea32171",
+      "reason": "spec lock split into per-stream files, ids read from the tree; pending list conflict resolver"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "3a757cc88e715c5542de2bbdd00117639a14a423",
+      "new": "c90a45430d5bd3b650ae643e8bc8f026505e8cc8",
+      "reason": "spec lock split into per-stream files, ids read from the tree; pending list conflict resolver"
+    }
+  ]
+}

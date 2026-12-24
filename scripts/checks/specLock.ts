@@ -2,19 +2,28 @@
 /**
  * The UI specs and their harness are locked by git blob id (ids, not a commit: a squash merge drops
  * chapter commits). A change needs a row with a reason, and its commit touches nothing else.
- * Without a lock file the check passes.
+ * Without lock files the check passes.
  *
- * bun scripts/checks/specLock.ts            check
- * bun scripts/checks/specLock.ts --write    first lock
- * bun scripts/checks/specLock.ts --row <reason>   lock every changed file, one row each
+ * One lock file per stream, so streams never edit the same file. The rows of all files together
+ * must lead each path from its first id (in the seed file) to its present id. Present ids are read
+ * from the tree, never stored.
+ *
+ * bun scripts/checks/specLock.ts                             check
+ * bun scripts/checks/specLock.ts --write                     first lock
+ * bun scripts/checks/specLock.ts --row <stream> <reason>     one row per changed file
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, gitOk, ROOT, readJson, writeJson } from '../dedup/config';
 import { dotted, type Node, parseTs, walk } from './astWalk';
 import { DESCRIBE_CALL, isWebTagged, TEST_CALL } from './specNeutral';
 
-export const LOCK_PATH = 'scripts/checks/baselines/spec-lock.json';
+export const LOCK_PATH = 'scripts/checks/baselines/spec-lock';
+/** The single-file lock; a base commit from before the split still holds it. */
+export const LEGACY_LOCK_PATH = `${LOCK_PATH}.json`;
+/** The one stream file that holds the first ids and the `@web` ceiling. */
+export const SEED = 'p961';
+const STREAM_NAME = /^[a-z0-9][a-z0-9-]*$/;
 export const PENDING_PATH = 'scripts/checks/baselines/gpui-pending.json';
 
 const LOCKED = [
@@ -41,39 +50,113 @@ export interface LockRow {
   reason: string;
 }
 
-export interface SpecLock {
-  /** Tests tagged `@web`; may only shrink. */
-  webOnly: number;
-  /** Ids at the first lock, where each path's chain of rows starts. */
-  initial: Record<string, string>;
-  files: Record<string, string>;
+export interface LockFile {
+  /** Seed only: most tests that may be tagged `@web`, before any stream's drops. */
+  webOnly?: number;
+  /** Seed only: ids at the first lock, where each path's rows start. */
+  initial?: Record<string, string>;
+  /** `@web` tests this stream removed; may only grow. */
+  webOnlyDropped?: number;
   rows: LockRow[];
 }
 
-/** Rows of `lock` that `head` does not have. */
+/** Lock files by stream name. */
+export type SpecLock = Record<string, LockFile>;
+
+const rowsOf = (lock: SpecLock): LockRow[] =>
+  Object.keys(lock)
+    .sort()
+    .flatMap((stream) => lock[stream]!.rows);
+
+/** Rows of `lock` that `head` does not have; each file is append-only. */
 export function newRows(lock: SpecLock, head: SpecLock | null): LockRow[] {
-  return lock.rows.slice(head?.rows.length ?? 0);
+  return Object.keys(lock)
+    .sort()
+    .flatMap((stream) => lock[stream]!.rows.slice(head?.[stream]?.rows.length ?? 0));
 }
 
-/** The rows alone tell how each path got from its first id to the one the lock holds, so the
- * check needs no earlier commit. */
-function chainViolations(lock: SpecLock): string[] {
-  const at = new Map<string, string | null>(Object.entries(lock.initial));
-  const out: string[] = [];
-  for (const row of lock.rows) {
-    if (row.reason.trim() === '') out.push(`${row.path} has a lock row without a reason`);
-    if ((at.get(row.path) ?? null) !== row.old) {
-      out.push(`${row.path} has a lock row whose old id is not the id before it`);
-    }
-    at.set(row.path, row.new);
+const webOnlyAllowed = (lock: SpecLock): number =>
+  Object.values(lock).reduce((n, f) => n - (f.webOnlyDropped ?? 0), lock[SEED]?.webOnly ?? 0);
+
+type Id = string | null;
+
+/**
+ * Where the rows leave a path: each row takes one from its old id and gives one to its new id, the
+ * first id counting as given. A path whose rows form one chain has a single 1 at its last id. The
+ * order of rows, and so of files, does not matter.
+ */
+function ends(path: string, first: Id, rows: readonly LockRow[]): [Id, number][] {
+  const net = new Map<Id, number>([[first, 1]]);
+  const add = (id: Id, n: number) => net.set(id, (net.get(id) ?? 0) + n);
+  for (const row of rows) {
+    if (row.path !== path) continue;
+    add(row.old, -1);
+    add(row.new, 1);
   }
-  for (const path of new Set([...at.keys(), ...Object.keys(lock.files)])) {
-    if ((at.get(path) ?? null) !== (lock.files[path] ?? null)) {
-      out.push(`${path} moved in the lock without a row giving old id, new id and reason`);
+  return [...net].filter(([, n]) => n !== 0);
+}
+
+const lockedPaths = (lock: SpecLock, current: Record<string, string>): Set<string> =>
+  new Set([
+    ...Object.keys(lock[SEED]?.initial ?? {}),
+    ...rowsOf(lock).map((r) => r.path),
+    ...Object.keys(current),
+  ]);
+
+function chainViolations(lock: SpecLock, current: Record<string, string>): string[] {
+  const initial = lock[SEED]?.initial ?? {};
+  const rows = rowsOf(lock);
+  const out: string[] = [];
+  for (const row of rows) {
+    if (row.reason.trim() === '') out.push(`${row.path} has a lock row without a reason`);
+  }
+  for (const path of lockedPaths(lock, current)) {
+    const at = ends(path, initial[path] ?? null, rows);
+    if (at.length === 1 && at[0]![1] === 1 && at[0]![0] === (current[path] ?? null)) continue;
+    out.push(
+      `${path} changed without a lock row, or its rows do not form one chain from its first id to ` +
+        'its present one (specLock.ts --row <stream> <reason>)',
+    );
+  }
+  return out;
+}
+
+function fileViolations(lock: SpecLock): string[] {
+  const out: string[] = [];
+  if (!lock[SEED]?.initial || lock[SEED].webOnly === undefined) {
+    out.push(`${SEED}.json must hold the first ids and the @web count`);
+  }
+  for (const [stream, file] of Object.entries(lock)) {
+    if (stream !== SEED && (file.initial !== undefined || file.webOnly !== undefined)) {
+      out.push(`only ${SEED}.json holds first ids or an @web count, not ${stream}.json`);
+    }
+    const dropped = file.webOnlyDropped ?? 0;
+    if (!Number.isInteger(dropped) || dropped < 0) {
+      out.push(`${stream}.json has a webOnlyDropped that is not a count`);
     }
   }
   return out;
 }
+
+/** What a stream's file may not do to its version at the base. */
+function historyViolations(lock: SpecLock, head: SpecLock): string[] {
+  const out: string[] = [];
+  const seed = (l: SpecLock) => JSON.stringify([l[SEED]?.initial, l[SEED]?.webOnly]);
+  if (seed(lock) !== seed(head)) out.push('the first ids and @web count of the lock never change');
+  for (const [stream, was] of Object.entries(head)) {
+    const is = lock[stream];
+    if (JSON.stringify(is?.rows.slice(0, was.rows.length)) !== JSON.stringify(was.rows)) {
+      out.push(`lock rows are append-only (${stream}.json)`);
+    }
+    if ((is?.webOnlyDropped ?? 0) < (was.webOnlyDropped ?? 0)) {
+      out.push(`the @web count of the lock may only shrink (${stream}.json)`);
+    }
+  }
+  return out;
+}
+
+const isLockFile = (path: string): boolean =>
+  path.startsWith(`${LOCK_PATH}/`) || path === LEGACY_LOCK_PATH;
 
 export interface LockState {
   lock: SpecLock | null;
@@ -86,28 +169,15 @@ export interface LockState {
 
 export function lockViolations({ lock, head, current, webOnly, staged }: LockState): string[] {
   if (!lock) return head ? [`${LOCK_PATH} is gone`] : [];
-  const out: string[] = [];
-  for (const path of new Set([...Object.keys(lock.files), ...Object.keys(current)])) {
-    if (lock.files[path] !== current[path]) {
-      out.push(`${path} changed without a lock row (specLock.ts --row <reason>)`);
-    }
-  }
-  if (webOnly > lock.webOnly)
-    out.push(`@web tests rose to ${webOnly}, lock allows ${lock.webOnly}`);
-  out.push(...chainViolations(lock));
+  const out = [...fileViolations(lock), ...chainViolations(lock, current)];
+  const allowed = webOnlyAllowed(lock);
+  if (webOnly > allowed) out.push(`@web tests rose to ${webOnly}, lock allows ${allowed}`);
   if (!head) return out;
 
-  if (JSON.stringify(lock.initial) !== JSON.stringify(head.initial)) {
-    out.push('the first ids of the lock never change');
-  }
-  if (JSON.stringify(lock.rows.slice(0, head.rows.length)) !== JSON.stringify(head.rows)) {
-    out.push('lock rows are append-only');
-  }
-  if (lock.webOnly > head.webOnly) out.push('the @web count of the lock may only shrink');
-  const added = newRows(lock, head);
-  if (added.length > 0 && staged.includes(LOCK_PATH)) {
+  out.push(...historyViolations(lock, head));
+  if (newRows(lock, head).length > 0 && staged.some(isLockFile)) {
     for (const path of staged) {
-      if (path === LOCK_PATH || path === PENDING_PATH || isLocked(path)) continue;
+      if (isLockFile(path) || path === PENDING_PATH || isLocked(path)) continue;
       out.push(`${path} is staged with a lock row; commit harness changes alone`);
     }
   }
@@ -135,6 +205,30 @@ export function checkBase(): string | undefined {
 
 export const readWorking = <T>(path: string): T | null =>
   existsSync(join(ROOT, path)) ? readJson<T>(join(ROOT, path)) : null;
+
+const streamOf = (path: string): string => path.slice(LOCK_PATH.length + 1, -'.json'.length);
+
+export function readLock(): SpecLock | null {
+  const dir = join(ROOT, LOCK_PATH);
+  const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')) : [];
+  if (names.length === 0) return null;
+  return Object.fromEntries(
+    names.map((n) => [n.slice(0, -'.json'.length), readJson<LockFile>(join(dir, n))]),
+  );
+}
+
+export function readLockAt(ref: string): SpecLock | null {
+  const paths = git(['ls-tree', '-z', '--name-only', ref, '--', `${LOCK_PATH}/`])
+    .split('\0')
+    .filter((p) => p.endsWith('.json'));
+  if (paths.length > 0) {
+    return Object.fromEntries(paths.map((p) => [streamOf(p), readAt<LockFile>(ref, p)!]));
+  }
+  const old = readAt<LockFile>(ref, LEGACY_LOCK_PATH);
+  if (!old) return null;
+  const { webOnly, initial, rows } = old;
+  return { [SEED]: { webOnly, initial, rows } };
+}
 
 function currentFiles(): Record<string, string> {
   const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
@@ -170,10 +264,10 @@ function webOnlyNow(files: Record<string, string>): number {
 }
 
 export function specLockHits(): string[] {
-  const lock = readWorking<SpecLock>(LOCK_PATH);
+  const lock = readLock();
   const base = checkBase();
   if (!base) return ['no base to compare the lock with: check out with full history'];
-  const head = readAt<SpecLock>(base, LOCK_PATH);
+  const head = readLockAt(base);
   if (!lock && !head) return [];
   const current = currentFiles();
   return lockViolations({
@@ -185,36 +279,57 @@ export function specLockHits(): string[] {
   });
 }
 
+function writeStream(stream: string, file: LockFile): void {
+  mkdirSync(join(ROOT, LOCK_PATH), { recursive: true });
+  writeJson(join(ROOT, LOCK_PATH, `${stream}.json`), file);
+}
+
+function addRows(lock: SpecLock, stream: string, reason: string): number {
+  const current = currentFiles();
+  const initial = lock[SEED]?.initial ?? {};
+  const all = rowsOf(lock);
+  const rows: LockRow[] = [];
+  for (const path of lockedPaths(lock, current)) {
+    const at = ends(path, initial[path] ?? null, all);
+    const is = current[path] ?? null;
+    if (at.length !== 1 || at[0]![1] !== 1) {
+      console.error(
+        `specLock: the rows of ${path} fork: two streams changed it from one id. Set the old id ` +
+          'of your own unlanded row to the new id of the landed one, then run this again',
+      );
+      return 1;
+    }
+    if (at[0]![0] !== is) rows.push({ path, old: at[0]![0], new: is, reason });
+  }
+  const own = lock[stream] ?? { rows: [] };
+  const drop = webOnlyAllowed(lock) - webOnlyNow(current);
+  const next: LockFile = { ...own, rows: [...own.rows, ...rows] };
+  if (drop > 0) next.webOnlyDropped = (own.webOnlyDropped ?? 0) + drop;
+  writeStream(stream, next);
+  console.log(`specLock: ${rows.length} rows added to ${stream}.json`);
+  return 0;
+}
+
 function main(argv: string[]): number {
-  const lock = readWorking<SpecLock>(LOCK_PATH);
+  const lock = readLock();
   if (argv[0] === '--write') {
     if (lock) {
-      console.error(`specLock: ${LOCK_PATH} exists; add rows with --row <reason>`);
+      console.error(`specLock: ${LOCK_PATH} exists; add rows with --row <stream> <reason>`);
       return 1;
     }
     const files = currentFiles();
-    const first = { webOnly: webOnlyNow(files), initial: files, files, rows: [] };
-    writeJson(join(ROOT, LOCK_PATH), first);
+    writeStream(SEED, { webOnly: webOnlyNow(files), initial: files, rows: [] });
     console.log(`specLock: ${Object.keys(files).length} files locked`);
     return 0;
   }
   if (argv[0] === '--row') {
-    const reason = argv[1]?.trim();
-    if (!lock || !reason) {
-      console.error('specLock: --row <reason> needs a lock and a reason');
+    const [, stream, text] = argv;
+    const reason = text?.trim();
+    if (!lock || !stream || !STREAM_NAME.test(stream) || !reason) {
+      console.error('specLock: --row <stream> <reason> needs a lock, a stream name and a reason');
       return 1;
     }
-    const files = currentFiles();
-    const rows: LockRow[] = [];
-    for (const path of new Set([...Object.keys(lock.files), ...Object.keys(files)])) {
-      const [was, is] = [lock.files[path] ?? null, files[path] ?? null];
-      if (was !== is) rows.push({ path, old: was, new: is, reason });
-    }
-    const webOnly = Math.min(lock.webOnly, webOnlyNow(files));
-    const next = { ...lock, webOnly, files, rows: [...lock.rows, ...rows] };
-    writeJson(join(ROOT, LOCK_PATH), next);
-    console.log(`specLock: ${rows.length} rows added`);
-    return 0;
+    return addRows(lock, stream, reason);
   }
   const hits = specLockHits();
   for (const hit of hits) console.error(`specLock: ${hit}`);
