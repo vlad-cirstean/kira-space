@@ -89,6 +89,24 @@
       "old": "759f7e19cc019faa47e1962d00b36de247145ced",
       "new": "86b3b80af2e49c01c557d295d5d322687ff44a0d",
       "reason": "exec pane specs scroll to content below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-cli.spec.ts",
+      "old": "9c76d6e39f50ac81e00294183f4eb85ff0069c50",
+      "new": "c0e56eac98d741d14dac0d5a922ea2bd3d59382e",
+      "reason": "scroll to content below the fold, select inputs without their wrappers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-sections.spec.ts",
+      "old": "6f8a71094fcb855fe91a0ce7ea3471061936d57e",
+      "new": "23b9dd5bc11880d6ebee1421d40afc75df9e7947",
+      "reason": "scroll to content below the fold, select inputs without their wrappers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/e2e-review-request.spec.ts",
+      "old": "aae8125b052453c3c93eaca2a95c650a420f06e5",
+      "new": "c04d5ce7add61de97da7b644bc7c869984a0e12d",
+      "reason": "scroll to content below the fold, select inputs without their wrappers"
     }
   ]
 }

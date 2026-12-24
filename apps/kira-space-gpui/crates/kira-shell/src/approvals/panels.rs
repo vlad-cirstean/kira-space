@@ -17,7 +17,10 @@ use kira_ui::tokens::lengths;
 
 use super::kinds::{Input, manage_kept};
 
-const NAME: f32 = 192.0;
+/// The advance of one monospaced character at the panel's text size.
+const MONO_ADVANCE: f32 = 8.4;
+/// A longer name breaks inside its column.
+const NAME_MAX: f32 = 192.0;
 
 struct Typed {
     name: String,
@@ -73,6 +76,17 @@ impl InputsPanel {
             .collect();
         let (item, view) = (item.to_owned(), view.clone());
         Some(cx.new(|cx| {
+            // An answered card drops the typed values, so the inputs drop their text.
+            let settled = cx.observe_in(&view, window, |panel: &mut Self, view, window, cx| {
+                for field in &panel.fields {
+                    let held = view.read(cx).has_input(&panel.item, &field.name);
+                    if !held && !field.input.read(cx).value().trim().is_empty() {
+                        field
+                            .input
+                            .update(cx, |input, cx| input.set_value("", window, cx));
+                    }
+                }
+            });
             let subscriptions = states
                 .iter()
                 .map(|(name, _, input)| {
@@ -84,6 +98,7 @@ impl InputsPanel {
                         }
                     })
                 })
+                .chain([settled])
                 .collect();
             let fields = states
                 .into_iter()
@@ -117,6 +132,12 @@ impl InputsPanel {
         cx.notify();
     }
 
+    /// One label column, as wide as the longest name in the monospaced face.
+    fn label_width(&self) -> f32 {
+        let longest = self.fields.iter().map(|f| f.name.chars().count()).max();
+        longest.map_or(0.0, |chars| (chars as f32 * MONO_ADVANCE).min(NAME_MAX))
+    }
+
     fn row(&self, field: &Typed, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (panel, name) = (cx.weak_entity(), field.name.clone());
         let input = secret_input(
@@ -140,13 +161,15 @@ impl InputsPanel {
             .flex()
             .items_center()
             .gap(px(lengths::S_3))
-            .child(
+            .child(mark(
+                "field-label",
                 div()
                     .flex_none()
-                    .w(px(NAME))
+                    .w(px(self.label_width()))
+                    .overflow_hidden()
                     .font_family("JetBrains Mono")
                     .child(text(field.name.clone())),
-            )
+            ))
             .child(div().flex_1().min_w_0().child(input));
         mark(format!("api-approval-input-{}", field.name), row)
     }
@@ -162,7 +185,7 @@ impl Render for InputsPanel {
         if stored > 0 {
             let count = [("count", kira_i18n::Arg::Count(stored as i64))];
             let panel = cx.weak_entity();
-            let mut replace = disclosure("api-approval-input-replace")
+            let mut replace = disclosure("api-approval-input-replace-toggle")
                 .label(t(cx, studio::KEPT_INPUT_REPLACE_LABEL, &count))
                 .meta(true)
                 .open(self.replacing)
@@ -175,11 +198,18 @@ impl Render for InputsPanel {
                         .ok();
                 });
             if self.replacing {
-                for field in self.fields.iter().filter(|f| f.stored) {
-                    replace = replace.child(self.row(field, cx));
-                }
+                let rows: Vec<_> = self
+                    .fields
+                    .iter()
+                    .filter(|f| f.stored)
+                    .map(|field| self.row(field, cx))
+                    .collect();
+                let content = div().flex().flex_col().gap(px(lengths::S_3)).children(rows);
+                replace = replace.child(
+                    mark("api-approval-stored-inputs", content).data("slot", "collapsible-content"),
+                );
             }
-            body = body.child(replace);
+            body = body.child(mark("api-approval-input-replace", div().child(replace)));
         }
         let minutes = [("minutes", kira_i18n::Arg::Count(self.keep_minutes))];
         let kept = action_button("api-approval-inputs-kept-for")

@@ -113,7 +113,9 @@ impl KeptPane {
                         cx,
                         |this: &mut Self| &mut this.clear,
                         |cx| client::call(KEPT_VARS_SERVICE_CLEAR_ALL, [(); 0], cx).wait(),
-                        |_, _, _| {},
+                        |_, _, cx| {
+                            client::invalidate(&Prefix::method(KEPT_VARS_SERVICE_LIST), cx);
+                        },
                     );
                 })
                 .ok();

@@ -151,6 +151,7 @@ impl Approvals {
                     who = t(cx, common::ORIGIN_AGENT_LABEL, &[]);
                 }
                 TabSpec::new(key.clone(), format!("{who} {}", items.len()))
+                    .testid(format!("approvals-session-{key}"))
             })
             .collect();
         let firsts: Vec<(String, String)> = groups

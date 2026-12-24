@@ -128,7 +128,7 @@ pub(super) fn filter(prefix: &str, filter: &Filter, cx: &App) -> Option<AnyEleme
     }
     let row = |testid: String, label: SharedString, value: String| {
         let value = div().font_family("JetBrains Mono").child(text(value));
-        mark(testid, detail_row(label.into(), value)).into_any_element()
+        detail_row(label.into(), mark(testid, value)).into_any_element()
     };
     let mut column = div();
     if !keeps.is_empty() {
