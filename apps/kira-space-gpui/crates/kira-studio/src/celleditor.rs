@@ -14,7 +14,7 @@ pub use detect::{DetectInput, Guess, describe_value, detect};
 pub use format::{CellFormat, FORMAT_GROUPS, beautify_for};
 pub use generate::Generator;
 pub use timestamp::{
-    Shape, ShapeKind, Zone, encode_timestamp, from_editable, local_text, parse_timestamp,
+    Shape, ShapeKind, Zone, encode_timestamp, from_editable, iso_utc, local_text, parse_timestamp,
     to_editable, utc_text,
 };
 pub use validate::{FormatProblem, validate};

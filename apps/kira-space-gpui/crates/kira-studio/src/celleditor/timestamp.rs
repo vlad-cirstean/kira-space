@@ -243,7 +243,7 @@ pub fn encode_timestamp(shape: &Shape, ms: i64) -> Option<String> {
 }
 
 /// `2024-01-15T10:23:45.123Z`, as the web's `toISOString`.
-pub(super) fn iso_utc(ms: i64) -> String {
+pub fn iso_utc(ms: i64) -> String {
     let mut shape = Shape::plain(ShapeKind::Iso8601);
     shape.fraction = "000".to_owned();
     encode_timestamp(&shape, ms).unwrap_or_default()
