@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
-    Subscription, TaskExt as _, Window, div, px,
+    KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, SharedString,
+    Styled as _, Subscription, TaskExt as _, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
@@ -43,6 +43,7 @@ use kira_wire::connfiles::View;
 
 use crate::datagrip::DatagripImport;
 use crate::dialogs::Dialogs;
+use crate::drag::DropAt;
 use crate::menu::{self, Ctx};
 use crate::row::{self, Under};
 
@@ -64,6 +65,7 @@ pub(crate) struct ProjectPanel {
     new_chord: Option<Registration>,
     import: Entity<DatagripImport>,
     import_chord: Option<Registration>,
+    drop: Option<DropAt>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -121,6 +123,7 @@ impl ProjectPanel {
             error: None,
             new_chord: None,
             import_chord: None,
+            drop: None,
             import,
             _subscriptions: subscriptions,
         };
@@ -158,14 +161,19 @@ impl ProjectPanel {
         self.rows.iter().find(|r| r.key == key)
     }
 
-    /// Moves the dragged connection before or after the connection of the row it landed on.
-    fn reorder(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
-        let (Some(dragged), Some(target)) = (self.rows.get(from), self.rows.get(to)) else {
+    pub(crate) fn hover(&mut self, drop: Option<DropAt>, cx: &mut Context<Self>) {
+        if self.drop != drop {
+            self.drop = drop;
+            cx.notify();
+        }
+    }
+
+    /// Moves the dragged connection to where the drop line is.
+    pub(crate) fn reorder(&mut self, dragged: &str, cx: &mut Context<Self>) {
+        let Some(drop) = self.drop.take() else {
             return;
         };
-        if dragged.kind != "connection" || !self.ctx.tree.read(cx).query().trim().is_empty() {
-            return;
-        }
+        cx.notify();
         let ids: Vec<String> = self
             .ctx
             .connections
@@ -174,16 +182,21 @@ impl ProjectPanel {
             .iter()
             .map(|r| r.id.clone())
             .collect();
-        let Some(next) = moved(
-            &ids,
-            &dragged.connection_id,
-            &target.connection_id,
-            to > from,
-        ) else {
+        let Some(next) = moved(&ids, dragged, &drop.connection_id, drop.after) else {
             return;
         };
         let task = self.ctx.connections.update(cx, |c, cx| c.reorder(next, cx));
         task.detach_and_log_err(cx);
+    }
+
+    /// Escape drops a drag without moving anything.
+    fn cancel_drag(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.key == "escape" && cx.has_active_drag() {
+            cx.stop_active_drag(window);
+            cx.stop_propagation();
+            self.drop = None;
+            cx.notify();
+        }
     }
 
     fn broken_files(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -356,6 +369,8 @@ impl ProjectPanel {
             status,
             status_detail,
             unreadable: unreadable.contains(&row.connection_id),
+            draggable: false,
+            drop_after: None,
         }
     }
 
@@ -402,6 +417,9 @@ impl ProjectPanel {
                     .collect()
             })
             .unwrap_or_default();
+        // A search shows a subset, so a move would have no clear meaning.
+        let draggable = query.trim().is_empty();
+        let drop = self.drop.clone().filter(|_| cx.has_active_drag());
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());
         let list = {
@@ -409,7 +427,12 @@ impl ProjectPanel {
             let selected = selected.clone();
             virtual_list("tree-list", list_rows, height, move |at, _, cx| {
                 let row = &rows[at.index];
-                let under = Self::under(connections.read(cx), &unreadable, row);
+                let mut under = Self::under(connections.read(cx), &unreadable, row);
+                under.draggable = draggable;
+                under.drop_after = drop
+                    .as_ref()
+                    .filter(|d| row.kind == "connection" && d.connection_id == row.connection_id)
+                    .map(|d| d.after);
                 let on = selected.as_deref() == Some(row.key.as_str());
                 row::render(row, &under, &query, on, &weak, cx)
             })
@@ -435,14 +458,8 @@ impl ProjectPanel {
                 }
             }
         };
-        let reorder = weak.clone();
         let list = list
             .handle(&self.list)
-            .on_reorder(move |from, to, _, cx| {
-                reorder
-                    .update(cx, |this, cx| this.reorder(from, to, cx))
-                    .ok();
-            })
             .on_select(select)
             .on_open(open)
             .on_toggle(move |index, _, window, cx| toggle(index, window, cx))
@@ -454,6 +471,7 @@ impl ProjectPanel {
             .flex_col()
             .size_full()
             .on_action(cx.listener(Self::chord))
+            .capture_key_down(cx.listener(Self::cancel_drag))
             .child(mark(
                 "tree-background",
                 div()

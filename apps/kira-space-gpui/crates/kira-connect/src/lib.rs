@@ -7,6 +7,7 @@ mod config_form;
 mod credentials_dialog;
 mod datagrip;
 mod dialogs;
+mod drag;
 mod engines;
 mod file_dialog;
 mod file_form;

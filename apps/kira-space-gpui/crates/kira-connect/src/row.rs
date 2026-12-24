@@ -1,9 +1,9 @@
 //! One row of the project tree.
 
 use gpui::{
-    AnyElement, App, HighlightStyle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
-    Window, div, px,
+    AnyElement, App, AppContext as _, Div, DragMoveEvent, HighlightStyle, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
@@ -15,6 +15,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::tokens::{colours, lengths};
 
+use crate::drag::{DraggedConnection, DropAt};
 use crate::engines::by_kind;
 use crate::panel::ProjectPanel;
 
@@ -33,6 +34,10 @@ pub(crate) struct Under {
     pub(crate) status_detail: Option<String>,
     /// The connection's file has an error; the row keeps its last valid name and colour.
     pub(crate) unreadable: bool,
+    /// The row can be picked up to reorder.
+    pub(crate) draggable: bool,
+    /// The drop line of a drag over this row: after it, else before.
+    pub(crate) drop_after: Option<bool>,
 }
 
 fn node_icon(row: &TreeRow) -> &'static str {
@@ -300,6 +305,44 @@ fn meta(value: &str) -> gpui::Div {
         .child(text(value.to_owned()))
 }
 
+/// Every row watches the drag, so a child row takes the line away; only a connection shows one.
+fn drag_target(
+    mut el: Stateful<Div>,
+    row: &TreeRow,
+    name: &str,
+    draggable: bool,
+    panel: &WeakEntity<ProjectPanel>,
+) -> Stateful<Div> {
+    let target = (row.kind == "connection").then(|| row.connection_id.clone());
+    if draggable && let Some(id) = &target {
+        let dragged = DraggedConnection {
+            id: id.clone(),
+            name: SharedString::from(name.to_owned()),
+        };
+        el = el.on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
+    }
+    let (watch, dropped) = (panel.clone(), panel.clone());
+    el.on_drag_move(move |event: &DragMoveEvent<DraggedConnection>, _, cx| {
+        let (bounds, at) = (event.bounds, event.event.position);
+        if !bounds.contains(&at) {
+            return;
+        }
+        let dragged = event.drag(cx).id.clone();
+        let drop = target
+            .clone()
+            .filter(|id| *id != dragged)
+            .map(|connection_id| DropAt {
+                connection_id,
+                after: at.y > bounds.center().y,
+            });
+        watch.update(cx, |panel, cx| panel.hover(drop, cx)).ok();
+    })
+    .on_drop(move |dragged: &DraggedConnection, _, cx| {
+        let id = dragged.id.clone();
+        dropped.update(cx, |panel, cx| panel.reorder(&id, cx)).ok();
+    })
+}
+
 fn problem(cx: &App) -> impl IntoElement {
     let why = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
     mark(
@@ -356,7 +399,18 @@ pub(crate) fn render(
         None if selected => el.bg(colours::SELECT.hsla()),
         None => el.hover(|el| el.bg(colours::BG_INPUT.hsla())),
     };
+    el = drag_target(el, row, &name, under.draggable, panel);
     el = el.child(twisty(row, panel, cx));
+    if let Some(after) = under.drop_after {
+        let line = div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .h(px(2.0))
+            .bg(colours::ACCENT.hsla());
+        let line = if after { line.bottom_0() } else { line.top_0() };
+        el = el.child(mark("tree-drop-indicator", line));
+    }
     if connection {
         el = el.child(status(under));
         if let Some(engine) = by_kind(&under.engine) {
