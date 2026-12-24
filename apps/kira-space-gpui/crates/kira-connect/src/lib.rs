@@ -5,6 +5,7 @@ use kira_markdown as _;
 
 mod config_form;
 mod credentials_dialog;
+mod datagrip;
 mod dialogs;
 mod engines;
 mod file_dialog;
@@ -53,7 +54,8 @@ impl Slice for ConnectSlice {
                 let dialogs = dialogs::Dialogs::of(&win.key, cx);
                 let mode = win.stores.mode.clone();
                 let tabs = win.stores.tabs.clone();
-                cx.new(|cx| panel::ProjectPanel::new(dialogs, mode, tabs, window, cx))
+                let import = datagrip::DatagripImport::of(&win.key, cx);
+                cx.new(|cx| panel::ProjectPanel::new(dialogs, import, mode, tabs, window, cx))
                     .into()
             },
         ));
@@ -64,9 +66,8 @@ impl Slice for ConnectSlice {
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
-        let dialogs = dialogs::Dialogs::of(&win.key, cx);
         vec![
-            cx.new(|cx| dialogs::ConnectHost::new(dialogs, window, cx))
+            cx.new(|cx| dialogs::ConnectHost::new(&win.key, window, cx))
                 .into(),
         ]
     }

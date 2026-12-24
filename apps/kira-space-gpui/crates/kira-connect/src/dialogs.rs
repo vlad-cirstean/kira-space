@@ -6,8 +6,11 @@ use gpui::{
 };
 use kira_core::per_window::PerWindow;
 use kira_core::view::layers::{HostLayers, LayerSlot};
+use kira_query::hub;
+use kira_wire::channels::MENU_IMPORT_DATA_GRIP;
 
 use crate::credentials_dialog::CredentialsDialog;
+use crate::datagrip::DatagripImport;
 use crate::file_dialog::FileDialog;
 use crate::new_dialog::NewDialog;
 use kira_core::view::overlays::OverlayRegistry;
@@ -73,7 +76,9 @@ pub(crate) struct ConnectHost {
     new: Option<Entity<NewDialog>>,
     file: Option<(String, Entity<FileDialog>)>,
     credentials: Option<Entity<CredentialsDialog>>,
+    import: Entity<DatagripImport>,
     new_layer: LayerSlot,
+    import_layer: LayerSlot,
     credentials_layer: LayerSlot,
     file_layer: LayerSlot,
     layers: HostLayers,
@@ -81,19 +86,36 @@ pub(crate) struct ConnectHost {
 }
 
 impl ConnectHost {
-    pub(crate) fn new(
-        dialogs: Entity<Dialogs>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub(crate) fn new(window_key: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let dialogs = Dialogs::of(window_key, cx);
+        let import = DatagripImport::of(window_key, cx);
         let layers = HostLayers::of(window, cx);
-        let subscriptions = vec![cx.observe_in(&dialogs, window, Self::sync)];
+        let (key, handle, chosen) = (
+            window_key.to_owned(),
+            window.window_handle(),
+            import.clone(),
+        );
+        let subscriptions = vec![
+            cx.observe_in(&dialogs, window, Self::sync),
+            cx.observe_in(&import, window, |this, import, window, cx| {
+                let open = import.read(cx).open();
+                this.layers.sync(&mut this.import_layer, open, window, cx);
+                cx.notify();
+            }),
+            hub::subscribe(MENU_IMPORT_DATA_GRIP, cx, move |push, cx| {
+                if push.reaches(&key, handle, cx) {
+                    chosen.update(cx, |import, cx| import.choose(cx));
+                }
+            }),
+        ];
         Self {
             dialogs,
             new: None,
             file: None,
             credentials: None,
+            import,
             new_layer: LayerSlot::default(),
+            import_layer: LayerSlot::default(),
             credentials_layer: LayerSlot::default(),
             file_layer: LayerSlot::default(),
             layers,
@@ -160,6 +182,11 @@ impl Render for ConnectHost {
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
         if let Some(view) = &self.credentials {
             return view.clone().into_any_element();
+        }
+        if self.import.read(cx).open() {
+            let top = self.layers.is_top(&self.import_layer, cx);
+            self.import.update(cx, |v, cx| v.set_top(top, cx));
+            return self.import.clone().into_any_element();
         }
         match (&self.new, &self.file) {
             (_, Some((_, view))) => view.clone().into_any_element(),

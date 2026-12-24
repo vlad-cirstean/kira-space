@@ -40,6 +40,7 @@ use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
 use kira_wire::channels::CONNECTION_CONFIG_CHANGED;
 use kira_wire::connfiles::View;
 
+use crate::datagrip::DatagripImport;
 use crate::dialogs::Dialogs;
 use crate::menu::{self, Ctx};
 use crate::row::{self, Under};
@@ -60,12 +61,15 @@ pub(crate) struct ProjectPanel {
     error: Option<(String, Point<Pixels>)>,
     /// New connection's chord, held while the panel's module is the shown one.
     new_chord: Option<Registration>,
+    import: Entity<DatagripImport>,
+    import_chord: Option<Registration>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl ProjectPanel {
     pub(crate) fn new(
         dialogs: Entity<Dialogs>,
+        import: Entity<DatagripImport>,
         mode: Entity<ModeStore>,
         tabs: Entity<TabsStore>,
         window: &mut Window,
@@ -115,6 +119,8 @@ impl ProjectPanel {
             rows: Rc::default(),
             error: None,
             new_chord: None,
+            import_chord: None,
+            import,
             _subscriptions: subscriptions,
         };
         panel.hold_chord(window, cx);
@@ -124,7 +130,19 @@ impl ProjectPanel {
     fn hold_chord(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.mode.read(cx).active() != "studio" {
             self.new_chord = None;
-        } else if self.new_chord.is_none() {
+            self.import_chord = None;
+            return;
+        }
+        if self.import_chord.is_none() {
+            let import = self.import.clone();
+            self.import_chord = Some(Commands::register(
+                window,
+                ShortcutId::AppImport,
+                move |_, cx| import.update(cx, |import, cx| import.choose(cx)),
+                cx,
+            ));
+        }
+        if self.new_chord.is_none() {
             let dialogs = self.ctx.dialogs.clone();
             self.new_chord = Some(Commands::register(
                 window,
