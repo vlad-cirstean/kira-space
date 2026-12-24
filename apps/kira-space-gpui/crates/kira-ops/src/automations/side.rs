@@ -1181,11 +1181,12 @@ fn script_row(
     if script.kind == "smart" {
         title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
     }
-    title = title.child(
+    title = title.child(mark(
+        "script-row-name",
         div()
             .truncated(Truncate::End)
             .child(text(script.name.clone())),
-    );
+    ));
     if script.mcp.as_ref().is_some_and(|m| m.enabled) {
         title = title.child(mark("script-mcp-badge", icon("plug").size(12.0)));
     }
