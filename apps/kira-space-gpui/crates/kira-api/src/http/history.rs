@@ -15,7 +15,7 @@ use kira_core::view::relative::RelativeTime;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator, format};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_studio::api::request::ResponsePane;
 use kira_studio::environments::matrix::history_at;
@@ -158,24 +158,36 @@ impl HttpView {
         cx.notify();
     }
 
+    /// After a delete: reads the list again, and stops showing what `dropped` covers (all, when
+    /// `None`).
+    fn history_written(
+        &mut self,
+        answer: Result<(), CallError>,
+        dropped: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        match answer {
+            Ok(()) => {
+                let history = &mut self.response.history;
+                if dropped.is_none_or(|id| history.viewing_id() == Some(id)) {
+                    history.viewing = None;
+                }
+                self.read_history(cx);
+            }
+            Err(error) => {
+                self.response.history.error = Some(error_text(&error));
+                cx.notify();
+            }
+        }
+    }
+
     fn delete_entry(&mut self, id: String, cx: &mut Context<Self>) {
         let args = ResponseHistoryIdArgs { id: id.clone() };
         let call = client::call(RESPONSE_HISTORY_SERVICE_DELETE, (args,), cx);
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
-            this.update(cx, |view, cx| match answer {
-                Ok(()) => {
-                    if view.response.history.viewing_id() == Some(id.as_str()) {
-                        view.response.history.viewing = None;
-                    }
-                    view.read_history(cx);
-                }
-                Err(error) => {
-                    view.response.history.error = Some(error_text(&error));
-                    cx.notify();
-                }
-            })
-            .ok();
+            this.update(cx, |view, cx| view.history_written(answer, Some(&id), cx))
+                .ok();
         })
         .detach();
     }
@@ -215,17 +227,8 @@ impl HttpView {
         let call = client::call(RESPONSE_HISTORY_SERVICE_CLEAR, (self.scope_args(),), cx);
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
-            this.update(cx, |view, cx| match answer {
-                Ok(()) => {
-                    view.response.history.viewing = None;
-                    view.read_history(cx);
-                }
-                Err(error) => {
-                    view.response.history.error = Some(error_text(&error));
-                    cx.notify();
-                }
-            })
-            .ok();
+            this.update(cx, |view, cx| view.history_written(answer, None, cx))
+                .ok();
         })
         .detach();
     }

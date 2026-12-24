@@ -15,6 +15,7 @@ use kira_studio::api::request::ResponsePane;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
 
+use super::pane::pressed;
 use super::view::HttpView;
 
 /// What the marks were last painted for.
@@ -200,12 +201,7 @@ impl HttpView {
             regex: self.response.find.regex,
         };
         let view = cx.weak_entity();
-        let press = |run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
-            let view = view.clone();
-            move |window: &mut Window, cx: &mut App| {
-                view.update(cx, |view, cx| run(view, window, cx)).ok();
-            }
-        };
+        let press = |run| pressed(view.clone(), run);
         let toggled = view.clone();
         let bar = find_bar("http-find", &self.response.find.input, counter, labels)
             .options(options, move |option, _, cx| {

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    Render, StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::commands::Commands;
@@ -46,6 +46,16 @@ fn row() -> gpui::Div {
         .h(px(lengths::BAR_H))
         .border_b_1()
         .border_color(colours::BORDER.hsla())
+}
+
+/// A button press that runs `run` on the view.
+pub(super) fn pressed(
+    view: WeakEntity<HttpView>,
+    run: fn(&mut HttpView, &mut Window, &mut Context<HttpView>),
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    move |window, cx| {
+        view.update(cx, |view, cx| run(view, window, cx)).ok();
+    }
 }
 
 impl HttpView {
@@ -172,13 +182,8 @@ impl HttpView {
                 .size(ButtonSize::KiraIcon)
                 .tooltip(tooltip_card(label))
         };
-        let view = cx.entity().downgrade();
-        let press = |run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
-            let view = view.clone();
-            move |window: &mut Window, cx: &mut App| {
-                view.update(cx, |view, cx| run(view, window, cx)).ok();
-            }
-        };
+        let view = cx.weak_entity();
+        let press = |run| pressed(view.clone(), run);
         let running = self.run.running;
         let mut bar = row()
             .child(
