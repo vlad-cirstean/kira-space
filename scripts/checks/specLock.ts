@@ -176,9 +176,36 @@ export function lockViolations({ lock, head, current, webOnly, staged }: LockSta
 
   out.push(...historyViolations(lock, head));
   if (newRows(lock, head).length > 0 && staged.some(isLockFile)) {
-    for (const path of staged) {
-      if (isLockFile(path) || path === PENDING_PATH || isLocked(path)) continue;
+    for (const path of besideRow(staged)) {
       out.push(`${path} is staged with a lock row; commit harness changes alone`);
+    }
+  }
+  return out;
+}
+
+/** What a commit that adds lock rows may not touch. */
+export const besideRow = (paths: readonly string[]): string[] =>
+  paths.filter((p) => !isLockFile(p) && p !== PENDING_PATH && !isLocked(p));
+
+/** Commits authored before this were never held to the rule one by one. An author date, as a
+ * rebase keeps it. */
+export const PER_COMMIT_SINCE = Date.parse('2026-12-24T18:15:00Z') / 1000;
+
+/** The rule read over each commit since `base`: a CI checkout and a replayed join stage nothing. */
+export function commitViolations(base: string): string[] {
+  const log = git(['log', '--no-merges', '--format=%H %at', `${base}..HEAD`, '--', LOCK_PATH]);
+  const out: string[] = [];
+  for (const line of log.split('\n').filter(Boolean)) {
+    const [commit, at] = line.split(' ') as [string, string];
+    if (Number(at) < PER_COMMIT_SINCE) continue;
+    const was = readLockAt(`${commit}^`);
+    const is = readLockAt(commit);
+    if (!was || !is || newRows(is, was).length === 0) continue;
+    const paths = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', commit]);
+    for (const path of besideRow(paths.split('\0').filter(Boolean))) {
+      out.push(
+        `${path} is in commit ${commit.slice(0, 9)} with a lock row; commit harness changes alone`,
+      );
     }
   }
   return out;
@@ -270,13 +297,14 @@ export function specLockHits(): string[] {
   const head = readLockAt(base);
   if (!lock && !head) return [];
   const current = currentFiles();
-  return lockViolations({
+  const hits = lockViolations({
     lock,
     head,
     current,
     webOnly: webOnlyNow(current),
     staged: git(['diff', '--cached', '--name-only']).split('\n').filter(Boolean),
   });
+  return [...hits, ...commitViolations(base)];
 }
 
 function writeStream(stream: string, file: LockFile): void {
