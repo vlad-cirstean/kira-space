@@ -32,7 +32,7 @@ interface TimelineFx {
     finishOf?: string;
     text?: string;
   }[];
-  steps: { name: string }[];
+  steps: Record<string, unknown>[];
   playbook?: string;
   playbookFound?: boolean;
   stepsText: string;
