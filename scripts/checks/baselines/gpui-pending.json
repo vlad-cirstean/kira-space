@@ -1,5 +1,5 @@
 {
-  "base": "623c57afb8f32f25d6dda35509d9df4f16f84deb",
+  "base": "2f6a02faa448c318a1571278e24d93f471529353",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -689,14 +689,6 @@
     "color-rails.spec.ts › databases module › tree and script rows share one band ground": 1,
     "color-rails.spec.ts › repo, worktree, script and nav rows and the repo tab share one band ground": 1,
     "config-sync-repos.spec.ts › contract: Copy for shared config writes the backend text to the clipboard": 1,
-    "config-sync-repos.spec.ts › contract: the pane offers Keep local and Combined for repository settings": 1,
-    "config-sync-repos.spec.ts › contract: the review window groups repository rows, flags commands and pulls with the token": 1,
-    "config-sync.spec.ts › contract: Pull applies a pull without conflicts in place": 1,
-    "config-sync.spec.ts › contract: a pull with a conflict opens the review window instead": 1,
-    "config-sync.spec.ts › contract: the pane shows the repository, the changes and each module": 1,
-    "config-sync.spec.ts › contract: the review row names the shared secret that has no local value": 1,
-    "config-sync.spec.ts › contract: the review window lists the units and pulls with the token": 1,
-    "config-sync.spec.ts › contract: the toast offers Review and Dismiss for the fetched commit": 1,
     "consistency-git.spec.ts › a dirty git dialog asks before Esc discards it": 1,
     "consistency-git.spec.ts › an empty tag name shows the catalog error": 1,
     "consistency-git.spec.ts › commit row menu offers New branch…": 1,
