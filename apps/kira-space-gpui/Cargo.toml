@@ -68,6 +68,7 @@ sha2 = "0.10"
 sqlformat = "=0.5.1"
 lsp-types = "=0.97.0"
 similar = "=2.7.0"
+tree-sitter = "=0.27.3"
 qrcode = { version = "=0.14.1", default-features = false }
 sys-locale = "=0.3.2"
 unicode-normalization = "0.1"
