@@ -32,6 +32,7 @@ use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
 use super::acts;
+use super::branches::branch_menu_button;
 use super::pr_tip::{self, PrTip};
 use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
@@ -684,8 +685,9 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = (!hovered.is_empty() || review.is_some()).then(|| {
+    let cluster = {
         let cluster = revealed(div().flex(), ROW_GROUP)
+            .child(branch_menu_button(row, view, cx))
             .children(
                 hovered
                     .iter()
@@ -693,7 +695,7 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
             )
             .children(review);
         mark("ade-branch-actions", cluster)
-    });
+    };
     div()
         .flex()
         .flex_none()
@@ -703,7 +705,7 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
                 .iter()
                 .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
         )
-        .children(cluster)
+        .child(cluster)
 }
 
 fn tag_redundant(row: &BranchLine) -> bool {

@@ -1,5 +1,5 @@
 {
-  "base": "626dfca116f8887ebdd8bf3060abb805631c06ca",
+  "base": "d5dd8a59741c99a9f7b015e226e9c68a00ded45d",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -21,9 +21,6 @@
     "ade-v2-automations.spec.ts › contract: a smart script runs in the task worktree, Running chip then Succeeded": 1,
     "ade-v2-automations.spec.ts › the task panel lists the task automations and stops a running one": 1,
     "ade-v2-board-coalesce.spec.ts › a push naming other tasks leaves this panel and the change requests alone": 1,
-    "ade-v2-branch-sessions.spec.ts › contract: the glyph opens that session in the Sessions tab": 1,
-    "ade-v2-branch-sessions.spec.ts › contract: the row holding a session shows its glyph, the other row none": 1,
-    "ade-v2-branch-sessions.spec.ts › the glyph tooltip says it opens the session, not the task list": 1,
     "ade-v2-card-icons.spec.ts › state glyphs and danger actions stay visible; the action cluster shows on hover or keyboard focus": 1,
     "ade-v2-details-autoupdate.spec.ts › a board push for another task does not refetch this task proofs": 1,
     "ade-v2-details-autoupdate.spec.ts › a hidden Activity tab skips the push and refetches the artifacts when shown again": 1,
@@ -109,7 +106,6 @@
     "ade-v2-review.spec.ts › the review dialog resizes from its edges": 1,
     "ade-v2-review.spec.ts › the review gutter has no glyph margin and a hunk row holds the mark": 1,
     "ade-v2-review.spec.ts › the title bar follows the task window structure": 1,
-    "ade-v2-row-actions.spec.ts › the row pencil opens Change branch under itself and sends the existing branch": 1,
     "ade-v2-shell-bar.spec.ts › at 900px every top bar control is visible and inside the window": 1,
     "ade-v2-task-file-edit.spec.ts › a focus refetch with a new hash while dirty shows the conflict strip": 1,
     "ade-v2-task-files-window.spec.ts › an archived task's window shows the kind only": 1,

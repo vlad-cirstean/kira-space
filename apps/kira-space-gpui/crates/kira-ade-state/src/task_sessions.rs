@@ -68,6 +68,29 @@ pub fn task_sessions_of<'a>(sessions: impl IntoIterator<Item = &'a Session>) -> 
     TaskSessions { state, count }
 }
 
+/// The session the sessions glyph opens: the most recent asking, else working, else unseen, else
+/// open one. Empty with none.
+pub fn lead_session_of<'a>(sessions: impl IntoIterator<Item = &'a Session>) -> &'a str {
+    let mut lead: Option<(u8, &Session)> = None;
+    for session in sessions {
+        let kind = activity_kind(session);
+        let live = session.state == "running";
+        let rank = match kind {
+            ActivityKind::Input if live => 3,
+            ActivityKind::Working | ActivityKind::Waiting if live => 2,
+            ActivityKind::Unseen => 1,
+            _ if live => 0,
+            _ => continue,
+        };
+        if lead.is_none_or(|(held, other)| {
+            rank > held || (rank == held && session.last_active_at > other.last_active_at)
+        }) {
+            lead = Some((rank, session));
+        }
+    }
+    lead.map_or("", |(_, session)| session.id.as_str())
+}
+
 /// The session that spoke last: the newest message, ties by recent activity.
 pub fn last_said_of<'a>(sessions: impl IntoIterator<Item = &'a Session>) -> Option<&'a Session> {
     sessions
