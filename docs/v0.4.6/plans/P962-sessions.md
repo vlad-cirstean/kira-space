@@ -22,7 +22,7 @@ Redistributed 2026-12-24 after the pause.
 | Main | O, A, B (rest), G then E (`kira-ade-task`, `kira-ade`, `kira-ade-state`), and the ADE pieces O and B wait on |
 | Helper | D, C, F to the end, with their red tests and `lint:dup` clones; then P967 |
 
-| Wire | P963 rest, then stop |
+| Wire | P963 rest, then stop for good: no later work (owner). Later work splits between main and helper only |
 
 - At most 3 agents per session (`P962-sessions-speed.md`).
 
