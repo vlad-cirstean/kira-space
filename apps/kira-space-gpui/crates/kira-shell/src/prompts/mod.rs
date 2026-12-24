@@ -16,7 +16,7 @@ use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
     Render, Styled as _, Subscription, Window, div, px,
 };
-use kira_core::slices::SliceWindow;
+use kira_core::slices::{Contributions, PromptFactory, RoutedPrompt, SliceWindow};
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
@@ -35,15 +35,25 @@ pub(crate) use typing::{Typing, in_text_surface, toast};
 
 use crate::approvals::Approvals;
 
-fn supported(kind: &Kind) -> bool {
-    [
-        Kind::GIT_CREDENTIAL,
-        Kind::MOBILE_PAIRING,
-        Kind::QUIT,
-        Kind::STOP_WORK,
-        Kind::UPDATE,
-    ]
-    .contains(kind)
+fn supported(kind: &Kind, cx: &App) -> bool {
+    contributed(kind, cx).is_some()
+        || [
+            Kind::GIT_CREDENTIAL,
+            Kind::MOBILE_PAIRING,
+            Kind::QUIT,
+            Kind::STOP_WORK,
+            Kind::UPDATE,
+        ]
+        .contains(kind)
+}
+
+/// The dialog a slice states for `kind`.
+fn contributed(kind: &Kind, cx: &App) -> Option<PromptFactory> {
+    let prompts = &cx.try_global::<Contributions>()?.prompts;
+    prompts
+        .iter()
+        .find(|(of, _)| of == kind)
+        .map(|(_, view)| view.clone())
 }
 
 /// The user's own act: never deferred.
@@ -144,7 +154,9 @@ impl PromptHost {
             .entries(cx)
             .iter()
             .filter(|p| {
-                p.target == self.window_key && supported(&p.kind) && !self.hidden.contains(&p.id)
+                p.target == self.window_key
+                    && supported(&p.kind, cx)
+                    && !self.hidden.contains(&p.id)
             })
             .cloned()
             .collect();
@@ -186,7 +198,14 @@ impl PromptHost {
         };
         self.stacks = head.kind != Kind::UPDATE;
         let top = self.top.clone();
-        let view: AnyView = if head.kind == Kind::GIT_CREDENTIAL {
+        let view: AnyView = if let Some(view) = contributed(&head.kind, cx) {
+            let routed = RoutedPrompt {
+                prompt: head,
+                top,
+                hide: Rc::new(hide),
+            };
+            view(routed, window, cx)
+        } else if head.kind == Kind::GIT_CREDENTIAL {
             let more = self.more.clone();
             cx.new(|cx| {
                 git_credential::CredentialPrompt::new(head.r#ref, more, top, hide, window, cx)

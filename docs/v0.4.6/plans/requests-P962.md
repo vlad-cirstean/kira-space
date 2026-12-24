@@ -199,3 +199,20 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - F2 `base64` in `kira-ops`: granted to F2. `base64.workspace = true` in `crates/kira-ops/Cargo.toml`
   and its `"base64 0.22.1",` line in `Cargo.lock`, in the commit that first uses it (added unused it
   fails `cargo-shear`).
+
+## Owner answers, C2 and D2 (O)
+
+- C2 masking prompt: `Slice::prompts` returns `(Kind::MASKING, factory)`. The factory gets
+  `RoutedPrompt { prompt, top, hide }` and returns the dialog view. Title is `prompt.title`,
+  connection is `prompt.r#ref`. Done.
+- D2 `secret_input`: the eye states `aria-pressed`, and a disabled eye shows `reveal_label` as its
+  tooltip, so pass the "can't be shown" wording as the label when nothing can be revealed. Done.
+- D2 menu ArrowRight: menu rows hold the focus while keys move the highlight, and a row a spec
+  focuses is where the next key starts. Done.
+- D1-10 auto scroll: `kira_ui::list::edge_scroll(&ScrollHandle, window)`, called each frame while the
+  drag is active; `kira-ade` uses it. Done.
+- D1, D3 and B1 sticky rows: `TreePanel::STICKY` (most pinned ancestors) and `sticky_row(index, ..)`.
+  `virtual_list(..).sticky` marks stay as they were. Done.
+- B (from O): `lint:dup` is red on the chapter tip `1de914022` (`rs.prod` 75, baseline 30): clones
+  between `kira-review` `diff_view.rs`, `file_view.rs`, `diff_io.rs`, `file_io.rs`, `multi_diff.rs`,
+  and one `kira-ade` pair (`plan/archive.rs`, `plan/rowact.rs`). Owner of those files clears it.

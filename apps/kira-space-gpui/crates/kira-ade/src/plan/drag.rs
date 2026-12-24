@@ -17,6 +17,7 @@ use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::list::edge_scroll;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::SetPlanArgs;
@@ -24,10 +25,6 @@ use kira_wire::bridge;
 
 use super::PlanView;
 use super::model::{BandModel, PlanModel};
-
-/// How near an edge a drag scrolls, and by how much a frame.
-const EDGE: f32 = 56.;
-const STEP: f32 = 14.;
 
 /// The card being dragged; it draws itself under the pointer.
 #[derive(Clone)]
@@ -141,31 +138,15 @@ impl PlanView {
         if !self.drag.active(cx) {
             return;
         }
+        if !edge_scroll(&self.scroll, window) {
+            return;
+        }
         let pointer = window.mouse_position();
-        let bounds = self.scroll.bounds();
-        if !bounds.contains(&pointer) {
-            return;
-        }
-        let step = if pointer.y < bounds.top() + px(EDGE) {
-            px(STEP)
-        } else if pointer.y > bounds.bottom() - px(EDGE) {
-            px(-STEP)
-        } else {
-            return;
-        };
-        let mut offset = self.scroll.offset();
-        let next = (offset.y + step).clamp(-self.scroll.max_offset().y, px(0.));
-        if next == offset.y {
-            return;
-        }
-        offset.y = next;
-        self.scroll.set_offset(offset);
         // The cards moved under a still pointer.
         let slots = self.drag.geometry.borrow().slots();
         if let Some((dragged, target)) = &mut self.drag.held {
             *target = resolve_slot(&slots, pointer.y.into(), dragged);
         }
-        window.request_animation_frame();
     }
 
     pub(super) fn drop_task(&mut self, dragged: &Dragged, cx: &mut Context<Self>) {

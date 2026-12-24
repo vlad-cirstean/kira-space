@@ -5,10 +5,12 @@
 //! gpui's `uniform_list` and adds what the web list has: a container that holds focus, names
 //! the active row, and runs the key table of `keys`.
 
+mod edge;
 mod keys;
 mod sticky;
 mod virtual_list;
 
+pub use edge::edge_scroll;
 pub use keys::{NavAction, NavRow, Typeahead, navigate};
 pub use sticky::STICKY_MAX_ROWS;
 pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};
