@@ -1,6 +1,7 @@
 //! The grid data view: the `data` tab of a table or view.
 
 mod columns;
+mod committed;
 mod dirty;
 mod edit;
 mod fk;
@@ -33,7 +34,7 @@ use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::studio;
-use kira_query::client;
+use kira_query::{client, hub};
 use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, TabularPage};
@@ -47,6 +48,7 @@ use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
+use kira_wire::channels::MASK_RULES_CHANGED;
 use kira_wire::model::{ObjectMeta, SortSpec, TabRecord};
 use serde_json::json;
 
@@ -197,6 +199,8 @@ pub(crate) struct DataView {
     fk_preview: Option<fk::Preview>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
+    /// Waiting for a page: a newer load takes these over from the one it supersedes.
+    after_load: Vec<Then>,
     tr: Translator,
     /// Redraws the elapsed time while an op of this tab runs.
     tick: Option<Interval>,
@@ -262,6 +266,15 @@ impl DataView {
                 }
             }),
         ];
+        let rules = cx.entity().downgrade();
+        subscriptions.push(hub::subscribe(MASK_RULES_CHANGED, cx, move |push, cx| {
+            if let Ok(event) = push.payload {
+                rules
+                    .update(cx, |view, cx| view.rules_changed(event, cx))
+                    .ok();
+            }
+        }));
+        subscriptions.push(committed::observe(cx));
         subscriptions.extend(filters.subscribe(window, cx));
         subscriptions.push(SettingsStore::observe(cx));
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
@@ -300,6 +313,7 @@ impl DataView {
             columns_key: None,
             fk_preview: None,
             loading: None,
+            after_load: Vec::new(),
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
             counting: None,
@@ -349,12 +363,13 @@ impl DataView {
             cursor: to.cursor,
         };
         let reply = data::read(&read, cx);
+        self.after_load.extend(then);
         self.loading = Some(cx.spawn(async move |this, cx| {
             let reply = reply.await;
             this.update(cx, |view, cx| {
                 let landed = view.landed(&op_id, before, reply, cx);
                 view.loading = None;
-                if let Some(then) = then {
+                for then in std::mem::take(&mut view.after_load) {
                     then(view, landed, cx);
                 }
             })
@@ -399,9 +414,9 @@ impl DataView {
     }
 
     fn show(&mut self, page: TabularPage, cx: &mut Context<Self>) {
+        self.drop_editor(cx);
         let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
         self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
-        self.edit.clear(&self.grid, cx);
         // Another page's records: nothing to carry the selection over to.
         self.shown = None;
         find::rescan(self, cx);
@@ -427,8 +442,9 @@ impl DataView {
             .filter(|meta| !meta.referenced_by.is_empty())
             .map_or_else(Vec::new, |meta| meta.primary_key.clone());
         let next = self.find.filtered().map(Rc::new);
-        // A changed filter moves records; the selection follows them.
-        let selected = (next != self.shown).then(|| {
+        // A changed filter moves records; the selection and an open editor follow them.
+        let moved = next != self.shown;
+        let selected = moved.then(|| {
             let selection = self.grid.read(cx).selection();
             selection.map_rows(|at| Some(self.data_row(at) as u64))
         });
@@ -470,6 +486,9 @@ impl DataView {
                 self.display_row(row).map(|at| at as u64)
             });
             self.grid.update(cx, |grid, cx| grid.select(selected, cx));
+        }
+        if moved {
+            self.follow_editor(cx);
         }
         cx.notify();
     }

@@ -116,6 +116,9 @@ impl Selection {
                 if !rows.remove(&row) {
                     rows.insert(row);
                 }
+                if rows.is_empty() {
+                    return Self::None;
+                }
                 Self::Rows { rows, anchor: row }
             }
             _ => Self::Rows {
@@ -136,6 +139,9 @@ impl Selection {
                 let mut columns = columns.clone();
                 if !columns.remove(&column) {
                     columns.insert(column);
+                }
+                if columns.is_empty() {
+                    return Self::None;
                 }
                 Self::Columns {
                     columns,

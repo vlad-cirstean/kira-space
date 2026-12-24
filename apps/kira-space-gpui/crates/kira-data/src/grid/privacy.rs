@@ -3,14 +3,15 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{Context, Window};
+use gpui::{Context, Task, Window};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::mask::{self, MaskKind, MaskingRule};
 use kira_wire::bridge::{
     MASK_RULES_SERVICE_CORRELATION_KEY, MASK_RULES_SERVICE_DELETE, MASK_RULES_SERVICE_LIST,
-    MASK_RULES_SERVICE_UPSERT, MaskRulesDeleteArgs, MaskRulesListArgs, MaskRulesUpsertArgs,
+    MASK_RULES_SERVICE_UPSERT, MaskRulesChangedEvent, MaskRulesDeleteArgs, MaskRulesListArgs,
+    MaskRulesUpsertArgs,
 };
 use kira_wire::model::{self, MaskRule, MaskRuleFields};
 
@@ -43,6 +44,10 @@ impl Masks {
         Self { by_column, key }
     }
 
+    pub(crate) fn covers(&self, column: &str) -> bool {
+        self.by_column.contains_key(&column.to_lowercase())
+    }
+
     /// The text to show for `value`, `None` when the column has no rule.
     pub(crate) fn apply(&self, column: &str, value: &str) -> Option<String> {
         let rule = *self.by_column.get(&column.to_lowercase())?;
@@ -55,6 +60,8 @@ pub(crate) struct Privacy {
     rules: Vec<MaskRule>,
     /// `Some` while the preview is on.
     pub(crate) masks: Option<Rc<Masks>>,
+    /// The key being fetched to turn the preview on, or to renew its masks.
+    loading: Option<Task<()>>,
 }
 
 impl Privacy {
@@ -120,12 +127,26 @@ impl DataView {
         .detach();
     }
 
-    /// Fails closed: a preview that cannot be drawn is turned off and says why.
+    /// A failed rule call leaves the preview as it is: turning it off would show raw values.
     fn privacy_failed(&mut self, error: String, cx: &mut Context<Self>) {
-        if self.privacy.masks.take().is_some() {
-            self.redraw(true, cx);
-        }
         self.edit.error = Some(error);
+        cx.notify();
+    }
+
+    /// The rules changed here or in another window. New masks draw at once, under the held key
+    /// unless it was regenerated, then the key is fetched again.
+    pub(super) fn rules_changed(&mut self, event: MaskRulesChangedEvent, cx: &mut Context<Self>) {
+        if event.connection_id != self.connection_id {
+            return;
+        }
+        self.privacy.rules = event.rules;
+        if let Some(held) = &self.privacy.masks {
+            let key = held.key.clone().filter(|_| !event.key_regenerated);
+            self.privacy.masks = Some(Rc::new(Masks::new(&self.privacy.rules, key)));
+            find::rescan(self, cx);
+            self.redraw(true, cx);
+            self.show_masked(cx);
+        }
         cx.notify();
     }
 
@@ -135,30 +156,42 @@ impl DataView {
             connection_id: self.connection_id.clone(),
         };
         let call = client::call(MASK_RULES_SERVICE_CORRELATION_KEY, (args,), cx);
-        cx.spawn(async move |this, cx| {
+        self.privacy.loading = Some(cx.spawn(async move |this, cx| {
             let reply = call.wait().await;
-            this.update(cx, |view, cx| match reply {
-                // A value staged meanwhile must not be hidden behind a mask.
-                Ok(hex) if view.pending.is_empty() => {
-                    let masks = Masks::new(&view.privacy.rules, bytes(&hex));
-                    view.privacy.masks = Some(Rc::new(masks));
-                    view.edit.clear(&view.grid, cx);
-                    find::rescan(view, cx);
-                    view.redraw(true, cx);
+            this.update(cx, |view, cx| {
+                view.privacy.loading = None;
+                match reply {
+                    // A value staged meanwhile must not be hidden behind a mask.
+                    Ok(hex) if view.pending.is_empty() => {
+                        let masks = Masks::new(&view.privacy.rules, bytes(&hex));
+                        view.privacy.masks = Some(Rc::new(masks));
+                        view.drop_editor(cx);
+                        find::rescan(view, cx);
+                        view.redraw(true, cx);
+                    }
+                    Ok(_) => {}
+                    // Without its key the preview cannot be drawn: it turns off and says why.
+                    Err(error) => {
+                        if view.privacy.masks.take().is_some() {
+                            find::rescan(view, cx);
+                            view.redraw(true, cx);
+                        }
+                        view.privacy_failed(error.to_string(), cx);
+                    }
                 }
-                Ok(_) => {}
-                Err(error) => view.privacy_failed(error.to_string(), cx),
             })
             .ok();
-        })
-        .detach();
+        }));
     }
 
     pub(super) fn toggle_mask_preview(&mut self, cx: &mut Context<Self>) {
-        if self.privacy.masks.take().is_some() {
+        let drawn = self.privacy.masks.take().is_some();
+        // A second press before the key arrived takes the first one back.
+        let asked = self.privacy.loading.take().is_some();
+        if drawn {
             find::rescan(self, cx);
             self.redraw(true, cx);
-        } else if self.pending.is_empty() {
+        } else if !asked && self.pending.is_empty() {
             self.show_masked(cx);
         }
     }

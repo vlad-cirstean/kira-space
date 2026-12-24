@@ -140,6 +140,37 @@ pub struct Edit {
     pub expect: RowValues,
 }
 
+impl Edit {
+    fn of(key: &RowValues) -> Self {
+        Self {
+            key: key.clone(),
+            changes: RowValues::default(),
+            original: RowValues::default(),
+            expect: RowValues::default(),
+        }
+    }
+
+    fn record(&mut self, rows: &RowIndex, row: usize, column: &str, value: Option<String>) {
+        let Some(col) = rows.column(column) else {
+            return;
+        };
+        if get(&self.original, column).is_none() {
+            let loaded = rows.loaded(row, col);
+            set(&mut self.original, column, loaded.clone());
+            if !rows.truncated(row, col) && guarded(rows.page.columns[col].type_class) {
+                set(&mut self.expect, column, loaded);
+            }
+        }
+        if get(&self.original, column) == Some(&value) {
+            remove(&mut self.changes, column);
+            remove(&mut self.original, column);
+            remove(&mut self.expect, column);
+            return;
+        }
+        set(&mut self.changes, column, value);
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Delete {
     pub key: RowValues,
@@ -254,53 +285,51 @@ impl Pending {
             return;
         }
         let at = self.edits.iter().position(|(i, _)| i == id);
-        let mut edit = at.map_or_else(
-            || Edit {
-                key: key.clone(),
-                changes: RowValues::default(),
-                original: RowValues::default(),
-                expect: RowValues::default(),
-            },
-            |at| self.edits[at].1.clone(),
-        );
-        let Some(col) = rows.column(column) else {
-            return;
-        };
-        if get(&edit.original, column).is_none() {
-            let loaded = rows.loaded(row, col);
-            set(&mut edit.original, column, loaded.clone());
-            if !rows.truncated(row, col) && guarded(rows.page.columns[col].type_class) {
-                set(&mut edit.expect, column, loaded);
-            }
-        }
-        if get(&edit.original, column) == Some(&value) {
-            if get(&edit.changes, column).is_some() {
-                self.revert_cell(rows, row, column);
-            }
-            return;
-        }
-        set(&mut edit.changes, column, value);
+        let mut edit = at.map_or_else(|| Edit::of(key), |at| self.edits[at].1.clone());
+        edit.record(rows, row, column, value);
         match at {
+            Some(at) if edit.changes.0.is_empty() => {
+                self.edits.remove(at);
+            }
             Some(at) => self.edits[at].1 = edit,
+            None if edit.changes.0.is_empty() => {}
             None => self.edits.push((id.clone(), edit)),
         }
     }
 
-    /// Unstages one column; the row's edit goes with its last column.
-    pub fn revert_cell(&mut self, rows: &RowIndex, row: usize, column: &str) {
-        let Some((id, _)) = rows.key(row) else {
-            return;
-        };
-        let Some(at) = self.edits.iter().position(|(i, _)| i == id) else {
-            return;
-        };
-        let edit = &mut self.edits[at].1;
-        remove(&mut edit.changes, column);
-        remove(&mut edit.original, column);
-        remove(&mut edit.expect, column);
-        if edit.changes.0.is_empty() {
-            self.edits.remove(at);
+    /// Stages NULL in `columns` of every row of `marked`, inserts included, in one pass.
+    pub fn stage_nulls(&mut self, rows: &RowIndex, marked: &[usize], columns: &[String]) {
+        let mut slots: HashMap<String, usize> = self
+            .edits
+            .iter()
+            .enumerate()
+            .map(|(at, (id, _))| (id.clone(), at))
+            .collect();
+        let deleted: HashSet<&str> = self.deletes.iter().map(|(id, _)| id.as_str()).collect();
+        for &row in marked {
+            if let Some(at) = row.checked_sub(rows.page.row_count) {
+                if let Some(insert) = self.inserts.get_mut(at) {
+                    columns
+                        .iter()
+                        .for_each(|c| set(&mut insert.values, c, None));
+                }
+                continue;
+            }
+            let Some((id, key)) = rows.key(row) else {
+                continue;
+            };
+            if deleted.contains(id.as_str()) {
+                continue;
+            }
+            let at = *slots.entry(id.clone()).or_insert_with(|| {
+                self.edits.push((id.clone(), Edit::of(key)));
+                self.edits.len() - 1
+            });
+            for column in columns {
+                self.edits[at].1.record(rows, row, column, None);
+            }
         }
+        self.edits.retain(|(_, e)| !e.changes.0.is_empty());
     }
 
     pub fn revert_row(&mut self, rows: &RowIndex, row: usize) {
@@ -316,12 +345,14 @@ impl Pending {
                 continue;
             };
             self.edits.retain(|(i, _)| i != id);
-            if !self.deleted(id) {
-                let delete = Delete {
-                    key: key.clone(),
-                    expect: rows.guard(row),
-                };
-                self.deletes.push((id.clone(), delete));
+            let delete = Delete {
+                key: key.clone(),
+                expect: rows.guard(row),
+            };
+            // Marking again guards what the user sees now, not what the first mark saw.
+            match self.deletes.iter_mut().find(|(i, _)| i == id) {
+                Some(held) => held.1 = delete,
+                None => self.deletes.push((id.clone(), delete)),
             }
         }
     }
@@ -621,7 +652,8 @@ impl PasteTarget {
         Self {
             start_column: column,
             rows,
-            next: page_rows,
+            // A block that starts in a new row goes on from there.
+            next: row.max(page_rows),
         }
     }
 
@@ -733,6 +765,43 @@ mod tests {
         assert_eq!(verdict.keep_unresolved(), None);
         pending.drop_unresolved(&verdict.unresolved);
         assert_eq!(pending.len(), 1);
+    }
+
+    /// Clearing many cells at once stages what clearing them one by one would.
+    #[test]
+    fn staging_nulls_skips_deleted_rows_and_unstages_loaded_nulls() {
+        let rows = page(&[("1", Some("a")), ("2", None), ("3", Some("c"))]);
+        let mut pending = Pending::default();
+        pending.stage(&rows, 1, "name", text("b"));
+        pending.delete(&rows, &[2]);
+        pending.add_insert(["name"]);
+        pending.stage_nulls(&rows, &[0, 1, 2, 3], &["name".to_owned()]);
+        assert_eq!(pending.staged(&rows, 0, "name"), Some(&None));
+        assert_eq!(pending.staged(&rows, 1, "name"), None);
+        assert_eq!(pending.len(), 3);
+    }
+
+    /// A paste from a new row goes on into the rows after it, never back to the first new one.
+    #[test]
+    fn paste_from_the_second_new_row_keeps_the_first() {
+        let rows = page(&[("1", Some("a"))]);
+        let columns = vec!["id".to_owned(), "name".to_owned()];
+        let mut pending = Pending::default();
+        pending.add_insert(["name"]);
+        pending.add_insert(["name"]);
+        let target = PasteTarget::block(2, 1, None, 1);
+        pending.paste(
+            &rows,
+            &columns,
+            &target,
+            &[vec!["x".into()], vec!["y".into()]],
+        );
+        let names: Vec<_> = pending
+            .inserts()
+            .iter()
+            .map(|i| get(&i.values, "name").cloned().flatten())
+            .collect();
+        assert_eq!(names, [None, text("x"), text("y")]);
     }
 
     /// A paste runs past the page into new rows, and an empty field is NULL.

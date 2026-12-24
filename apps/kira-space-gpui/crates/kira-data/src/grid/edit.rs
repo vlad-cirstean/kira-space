@@ -137,10 +137,13 @@ impl DataView {
         all.read(cx).has_cap(&self.connection_id, cap)
     }
 
+    /// A new row needs no key; nothing may be staged against operations on the wire.
+    pub(super) fn can_insert(&self, cx: &mut gpui::App) -> bool {
+        self.writable(cx) && !self.edit.committing
+    }
+
     pub(super) fn can_edit(&self, cx: &mut gpui::App) -> bool {
-        self.writable(cx)
-            && !self.edit.committing
-            && self.rows.as_ref().is_some_and(|r| r.has_primary_key())
+        self.can_insert(cx) && self.rows.as_ref().is_some_and(|r| r.has_primary_key())
     }
 
     pub(super) fn can_delete(&self, cx: &mut gpui::App) -> bool {
@@ -166,9 +169,13 @@ impl DataView {
 
     /// The staged or loaded value shown at a cell, `None` for NULL.
     pub(super) fn value_at(&self, row: usize, column: usize) -> Option<String> {
+        self.value_of(row, *self.order().get(column)?)
+    }
+
+    /// [`Self::value_at`] by page column.
+    pub(super) fn value_of(&self, row: usize, source: usize) -> Option<String> {
         let rows = self.rows.as_ref()?;
         let page = rows.page();
-        let source = *self.order().get(column)?;
         let name = &page.columns.get(source)?.name;
         if let Some(at) = row.checked_sub(page.row_count) {
             let insert = self.pending.inserts().get(at)?;
@@ -189,13 +196,18 @@ impl DataView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.can_edit(cx) {
+        let at_display = row;
+        let row = self.data_row(row);
+        let allowed = if row < self.page_rows() {
+            self.can_edit(cx)
+        } else {
+            self.can_insert(cx)
+        };
+        if !allowed {
             return;
         }
         // Moving to another cell commits the one being typed, as leaving an input does.
         self.end_edit(true, window, cx);
-        let at_display = row;
-        let row = self.data_row(row);
         let Some((rows, source)) = self.source_column(column) else {
             return;
         };
@@ -253,10 +265,50 @@ impl DataView {
         }
     }
 
+    /// Drops an editor whose page is going away, and says so when it held typed text.
+    pub(super) fn drop_editor(&mut self, cx: &mut Context<Self>) {
+        let typed = self.edit.open.as_ref().is_some_and(|open| {
+            let typed = open.editor.read(cx).input.read(cx).value();
+            let held = self.value_at(open.row, open.column).unwrap_or_default();
+            typed.as_ref() != held.as_str()
+        });
+        if typed {
+            self.edit.error = Some(say(studio::GRID_EDIT_NOT_STAGED_ERROR, cx).to_string());
+        }
+        self.edit.clear(&self.grid, cx);
+    }
+
+    /// Keeps the editor over its record once a search filter moved it. Hidden by the filter,
+    /// what was typed is staged.
+    pub(super) fn follow_editor(&mut self, cx: &mut Context<Self>) {
+        let Some(open) = &self.edit.open else {
+            return;
+        };
+        let (row, column) = (open.row, open.column);
+        let view: gpui::AnyView = open.editor.clone().into();
+        if let Some(at) = self.display_row(row) {
+            let at = Pos {
+                row: at as u64,
+                column,
+            };
+            self.grid
+                .update(cx, |grid, cx| grid.set_editor(Some((at, view)), cx));
+            return;
+        }
+        let typed = open.editor.read(cx).input.read(cx).value().to_string();
+        self.edit.clear(&self.grid, cx);
+        if !(typed.is_empty() && self.value_at(row, column).is_none()) {
+            self.stage(row, column, Some(typed), cx);
+        }
+    }
+
     fn stage(&mut self, row: usize, column: usize, value: Option<String>, cx: &mut Context<Self>) {
         let (Some(rows), Some(name)) = (self.rows.clone(), self.column_name(column)) else {
             return;
         };
+        if self.edit.committing {
+            return;
+        }
         if let Some(at) = row.checked_sub(rows.page().row_count) {
             if let Some(id) = self.pending.inserts().get(at).map(|i| i.id) {
                 self.pending.set_insert(id, &name, value);
@@ -291,32 +343,50 @@ impl DataView {
         self.stage(row, column, None, cx);
     }
 
-    /// Delete: whole rows are marked for delete, cells are set to NULL.
+    /// Delete over cells sets them to NULL. A row selection wants the row delete chord.
     pub(super) fn clear_selection(&mut self, cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
         let grid = self.grid.read(cx);
         let count = grid.source().row_count();
         let columns = grid.source().columns().len();
         let selection = grid.selection().clone();
-        let rows: Vec<usize> = selection
+        if matches!(selection, Selection::Rows { .. }) || !self.can_edit(cx) {
+            return;
+        }
+        let marked: Vec<usize> = selection
             .rows(count)
             .into_iter()
             .map(|r| self.data_row(r))
             .collect();
-        if matches!(selection, Selection::Rows { .. }) {
-            self.delete_rows(&rows, cx);
-            return;
-        }
-        let spanned = selection.columns(columns);
-        for row in rows {
-            for &column in &spanned {
-                self.set_null(row, column, cx);
+        let order = self.order();
+        let (mut cleared, mut refused) = (Vec::new(), Vec::new());
+        for column in selection.columns(columns) {
+            let Some(described) = order.get(column).map(|&c| &rows.page().columns[c]) else {
+                continue;
+            };
+            if described.generated {
+                continue;
             }
+            let into = if described.nullable {
+                &mut cleared
+            } else {
+                &mut refused
+            };
+            into.push(described.name.clone());
         }
+        self.pending.stage_nulls(&rows, &marked, &cleared);
+        self.edit.error = (!refused.is_empty()).then(|| {
+            let args = [("columns", Arg::from(refused.join(", ").as_str()))];
+            say_with(studio::GRID_SET_NULL_ERROR, &args, cx)
+        });
+        self.redraw(true, cx);
     }
 
     /// Marks page rows for delete and discards inserted ones.
     pub(super) fn delete_rows(&mut self, marked: &[usize], cx: &mut Context<Self>) {
-        let Some(rows) = self.rows.clone() else {
+        let Some(rows) = self.rows.clone().filter(|_| !self.edit.committing) else {
             return;
         };
         let base = rows.page().row_count;
@@ -336,7 +406,7 @@ impl DataView {
     }
 
     pub(super) fn duplicate_rows(&mut self, marked: &[usize], cx: &mut Context<Self>) {
-        let Some(rows) = self.rows.clone() else {
+        let Some(rows) = self.rows.clone().filter(|_| !self.edit.committing) else {
             return;
         };
         for &row in marked.iter().filter(|&&r| r < rows.page().row_count) {
@@ -346,7 +416,7 @@ impl DataView {
     }
 
     pub(super) fn revert_rows(&mut self, marked: &[usize], cx: &mut Context<Self>) {
-        let Some(rows) = self.rows.clone() else {
+        let Some(rows) = self.rows.clone().filter(|_| !self.edit.committing) else {
             return;
         };
         for &row in marked {
@@ -356,7 +426,7 @@ impl DataView {
     }
 
     pub(super) fn add_row(&mut self, cx: &mut Context<Self>) {
-        let Some(rows) = self.rows.clone() else {
+        let Some(rows) = self.rows.clone().filter(|_| self.can_insert(cx)) else {
             return;
         };
         let columns = rows.page().columns.iter().filter(|c| !c.generated);
@@ -399,14 +469,12 @@ impl DataView {
                 let marked = selection.rows(count).into_iter();
                 PasteTarget::rows(marked.map(|r| self.data_row(r)).collect(), page_rows)
             }
-            Selection::Cells { anchor, .. } => {
-                let row = self.data_row(anchor.row);
-                PasteTarget::block(row, anchor.column, shown, page_rows)
+            Selection::Cells { anchor, head } => {
+                let row = self.data_row(anchor.row.min(head.row));
+                PasteTarget::block(row, anchor.column.min(head.column), shown, page_rows)
             }
-            _ => {
-                let first = shown.and_then(|s| s.first().copied()).unwrap_or(0);
-                PasteTarget::block(first, 0, shown, page_rows)
-            }
+            // Nothing says where a paste would start.
+            Selection::None | Selection::Columns { .. } => return,
         };
         let names: Vec<String> = self
             .order()
@@ -523,8 +591,11 @@ impl DataView {
     fn committed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pending = Default::default();
         self.edit.error = None;
-        self.reload_after_mutation(window, cx, |view, _, _, cx| {
+        self.reload_after_mutation(window, cx, |view, landed, _, cx| {
             view.edit.committing = false;
+            if landed {
+                view.announce_commit(cx);
+            }
             cx.notify();
         });
     }
@@ -556,21 +627,26 @@ impl DataView {
             this.update(cx, |view, cx| {
                 let at = Move::to(view.page_index, view.page_size);
                 let done = Box::new(move |view: &mut Self, landed, cx: &mut Context<Self>| {
-                    let emptied = landed && view.page_rows() == 0 && view.page_index > 0;
-                    if emptied {
-                        view.load(Move::to(view.page_index - 1, view.page_size), cx);
-                    }
                     if view.state.count.is_some() {
                         view.count(cx);
                     }
-                    let entity = cx.entity();
-                    cx.defer(move |cx| {
-                        handle
-                            .update(cx, |_, window, cx| {
-                                entity.update(cx, |view, cx| then(view, landed, window, cx));
-                            })
-                            .ok();
+                    let settle: super::Then = Box::new(move |_, landed, cx| {
+                        let entity = cx.entity();
+                        cx.defer(move |cx| {
+                            handle
+                                .update(cx, |_, window, cx| {
+                                    entity.update(cx, |view, cx| then(view, landed, window, cx));
+                                })
+                                .ok();
+                        });
                     });
+                    if landed && view.page_rows() == 0 && view.page_index > 0 {
+                        // A delete emptied the page: what follows reads the one before it.
+                        let back = Move::to(view.page_index - 1, view.page_size);
+                        view.load_then(back, Some(settle), cx);
+                    } else {
+                        settle(view, landed, cx);
+                    }
                 });
                 view.load_then(at, Some(done), cx);
             })

@@ -20,6 +20,14 @@ use super::sql::qualified_name;
 use super::tools::sort_by;
 use crate::view::{counted, say};
 
+#[derive(Clone, Copy)]
+enum Format {
+    Tsv,
+    Csv,
+    Json,
+    Insert,
+}
+
 fn item(id: &'static str, label: gpui::SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
     let entry = Entry {
         id: id.into(),
@@ -73,9 +81,8 @@ fn write_clipboard(text: String, said: SharedString, cx: &mut App) {
     announce(said, cx);
 }
 
-/// What a copy of `rows` says: the cut cells when it holds any, `plain` else.
-fn copied(rows: &[RowSnapshot], plain: Message, cx: &App) -> SharedString {
-    let cut: usize = rows.iter().map(|r| r.truncated.len()).sum();
+/// What a copy says: its cut cells when it holds any, `plain` else.
+fn copied(cut: usize, plain: Message, cx: &App) -> SharedString {
     if cut > 0 {
         counted(studio::COPY_TRUNCATED_ANNOUNCE, cut as i64, cx)
     } else {
@@ -91,8 +98,8 @@ impl DataView {
         let rows = selection.rows(grid.source().row_count());
         let columns = selection.columns(grid.source().columns().len());
         let rows: Vec<usize> = rows.into_iter().map(|r| self.data_row(r)).collect();
-        let snapshots = self.snapshots(&rows, &columns);
-        let said = copied(&snapshots, studio::COPY_SELECTION_ANNOUNCE, cx);
+        let cut = self.cut_cells(&rows, &columns);
+        let said = copied(cut, studio::COPY_SELECTION_ANNOUNCE, cx);
         announce(said, cx);
         cx.notify();
     }
@@ -132,6 +139,22 @@ impl DataView {
         }
     }
 
+    fn cut_cells(&self, rows: &[usize], columns: &[usize]) -> usize {
+        let Some(index) = &self.rows else {
+            return 0;
+        };
+        let page = index.page();
+        let order = self.order();
+        let chunks: Vec<_> = columns
+            .iter()
+            .filter_map(|&c| page.chunks.get(*order.get(c)?))
+            .collect();
+        rows.iter()
+            .filter(|&&row| row < page.row_count)
+            .map(|&row| chunks.iter().filter(|c| c.is_truncated(row)).count())
+            .sum()
+    }
+
     /// The staged or loaded values of `rows`, in the `columns` shown.
     fn snapshots(&self, rows: &[usize], columns: &[usize]) -> Vec<RowSnapshot> {
         let Some(index) = &self.rows else {
@@ -139,18 +162,21 @@ impl DataView {
         };
         let page = index.page();
         let order = self.order();
-        let names: Vec<String> = columns
+        let sources: Vec<usize> = columns
             .iter()
-            .filter_map(|&c| Some(page.columns.get(*order.get(c)?)?.name.clone()))
+            .filter_map(|&c| order.get(c).copied())
+            .collect();
+        let names: Vec<String> = sources
+            .iter()
+            .filter_map(|&c| Some(page.columns.get(c)?.name.clone()))
             .collect();
         rows.iter()
             .map(|&row| {
                 let mut truncated = HashSet::new();
                 let mut binary = HashSet::new();
-                let values = columns
+                let values = sources
                     .iter()
-                    .filter_map(|&c| {
-                        let source = *order.get(c)?;
+                    .filter_map(|&source| {
                         let described = page.columns.get(source)?;
                         if described.type_class == TypeClass::Binary {
                             binary.insert(described.name.clone());
@@ -160,7 +186,7 @@ impl DataView {
                         if cut {
                             truncated.insert(described.name.clone());
                         }
-                        Some(self.shown_at(row, c))
+                        Some(self.shown_of(row, source))
                     })
                     .collect();
                 RowSnapshot {
@@ -207,13 +233,13 @@ impl DataView {
             return Vec::new();
         };
         let shown = self.shown_at(row, column).unwrap_or_default();
-        let snapshot = self.snapshots(&[row], &[column]);
         // One cell copies as the bare JSON value.
         let null = self.value_at(row, column).is_none();
         let json = serde_json::to_string(&(!null).then_some(&shown)).unwrap_or_default();
-        let cell_said = copied(&snapshot, studio::COPY_CELL_ANNOUNCE, cx);
+        let cut = self.cut_cells(&[row], &[column]);
+        let cell_said = copied(cut, studio::COPY_CELL_ANNOUNCE, cx);
         let header_said = say(studio::COPY_WITH_HEADER_ANNOUNCE, cx);
-        let json_said = copied(&snapshot, common::COPY_COPIED_JSON_ANNOUNCE, cx);
+        let json_said = copied(cut, common::COPY_COPIED_JSON_ANNOUNCE, cx);
         let editable = self.can_edit(cx)
             && self.rows.as_ref().is_some_and(|rows| {
                 let source = self.order().get(column).copied();
@@ -260,7 +286,12 @@ impl DataView {
             say(common::ACTION_EDIT_LABEL, cx),
             window,
             cx,
-            move |view, window, cx| view.begin_edit(row as u64, column, window, cx),
+            move |view, window, cx| {
+                // `row` is the record; the editor opens where it is drawn now.
+                if let Some(at) = view.display_row(row) {
+                    view.begin_edit(at as u64, column, window, cx);
+                }
+            },
         );
         items.push(with(enabled(edit, editable), ShortcutId::GridEdit));
         let null = self.action(
@@ -314,54 +345,33 @@ impl DataView {
         } else {
             vec![row]
         };
-        let all: Vec<usize> = (0..self.order().len()).collect();
-        let snapshots = self.snapshots(&marked, &all);
-        let (tsv, csv, json) = (
-            rows_to_tsv(&snapshots),
-            rows_to_csv(&snapshots),
-            rows_to_json(&snapshots),
-        );
-        let writer = self.sql_writer(cx);
-        let insert = rows_to_insert(&qualified_name(&self.path), &snapshots, &writer);
-        let insert_said = copied(&snapshots, studio::COPY_INSERT_ANNOUNCE, cx);
-        let tsv_said = copied(&snapshots, studio::COPY_TSV_ANNOUNCE, cx);
-        let csv_said = copied(&snapshots, studio::COPY_CSV_ANNOUNCE, cx);
-        let json_said = copied(&snapshots, common::COPY_COPIED_JSON_ANNOUNCE, cx);
         // The copy chord takes a row selection only: over cells it copies the cells.
         let by_rows = matches!(self.grid.read(cx).selection(), Selection::Rows { .. });
-        let mut formats = vec![
-            with(
-                item(
-                    "copy-rows-tsv",
-                    say(studio::COPY_FORMAT_TSV_LABEL, cx),
-                    move |cx| {
-                        write_clipboard(tsv.clone(), tsv_said.clone(), cx);
-                    },
-                ),
-                ShortcutId::GridCopy,
-            ),
-            item(
-                "copy-rows-csv",
-                say(studio::COPY_FORMAT_CSV_LABEL, cx),
-                move |cx| {
-                    write_clipboard(csv.clone(), csv_said.clone(), cx);
-                },
-            ),
-            item(
+        let mut formats: Vec<MenuItem> = [
+            ("copy-rows-tsv", studio::COPY_FORMAT_TSV_LABEL, Format::Tsv),
+            ("copy-rows-csv", studio::COPY_FORMAT_CSV_LABEL, Format::Csv),
+            (
                 "copy-rows-json",
-                say(common::COPY_FORMAT_JSON_LABEL, cx),
-                move |cx| {
-                    write_clipboard(json.clone(), json_said.clone(), cx);
-                },
+                common::COPY_FORMAT_JSON_LABEL,
+                Format::Json,
             ),
-            item(
+            (
                 "copy-rows-insert",
-                say(studio::COPY_INSERT_LABEL, cx),
-                move |cx| {
-                    write_clipboard(insert.clone(), insert_said.clone(), cx);
-                },
+                studio::COPY_INSERT_LABEL,
+                Format::Insert,
             ),
-        ];
+        ]
+        .into_iter()
+        .map(|(id, label, format)| {
+            let rows = marked.clone();
+            self.action(id, say(label, cx), window, cx, move |view, _, cx| {
+                view.copy_rows(&rows, format, cx);
+            })
+        })
+        .collect();
+        if let Some(first) = formats.first_mut() {
+            *first = with(first.clone(), ShortcutId::GridCopy);
+        }
         if !by_rows && let Some(MenuItem::Item { shortcut, .. }) = formats.first_mut() {
             *shortcut = None;
         }
@@ -412,6 +422,35 @@ impl DataView {
                 ShortcutId::GridDeleteRows,
             ),
         ]
+    }
+
+    fn copy_rows(&mut self, rows: &[usize], format: Format, cx: &mut Context<Self>) {
+        let all: Vec<usize> = (0..self.order().len()).collect();
+        let snapshots = self.snapshots(rows, &all);
+        let (text, said) = match format {
+            Format::Tsv => (rows_to_tsv(&snapshots), studio::COPY_TSV_ANNOUNCE),
+            Format::Csv => (rows_to_csv(&snapshots), studio::COPY_CSV_ANNOUNCE),
+            Format::Json => (rows_to_json(&snapshots), common::COPY_COPIED_JSON_ANNOUNCE),
+            Format::Insert => {
+                let writer = self.sql_writer(cx);
+                let text = rows_to_insert(&qualified_name(&self.path), &snapshots, &writer);
+                (text, studio::COPY_INSERT_ANNOUNCE)
+            }
+        };
+        let said = copied(self.cut_cells(rows, &all), said, cx);
+        write_clipboard(text, said, cx);
+    }
+
+    fn copy_column(&mut self, column: usize, cx: &mut Context<Self>) {
+        let Some(source) = self.order().get(column).copied() else {
+            return;
+        };
+        let count = self.shown.as_ref().map_or(self.page_rows(), |s| s.len());
+        let values: Vec<String> = (0..count as u64)
+            .map(|at| self.shown_of(self.data_row(at), source).unwrap_or_default())
+            .collect();
+        let said = say(studio::COPY_COLUMN_VALUES_ANNOUNCE, cx);
+        write_clipboard(values.join("\n"), said, cx);
     }
 
     pub(super) fn header_menu(
@@ -472,20 +511,14 @@ impl DataView {
             say(studio::COPY_COLUMN_NAME_LABEL, cx),
             move |cx| write_clipboard(named.clone(), named_said.clone(), cx),
         ));
-        let count = self.shown.as_ref().map_or(self.page_rows(), |s| s.len());
-        let values: Vec<String> = (0..count as u64)
-            .map(|at| self.shown_at(self.data_row(at), column).unwrap_or_default())
-            .collect();
-        let values = values.join("\n");
-        let values_said = say(studio::COPY_COLUMN_VALUES_ANNOUNCE, cx);
-        items.push(with(
-            item(
-                "copy-column-values",
-                say(studio::COPY_COLUMN_VALUES_LABEL, cx),
-                move |cx| write_clipboard(values.clone(), values_said.clone(), cx),
-            ),
-            ShortcutId::GridCopy,
-        ));
+        let values = self.action(
+            "copy-column-values",
+            say(studio::COPY_COLUMN_VALUES_LABEL, cx),
+            window,
+            cx,
+            move |view, _, cx| view.copy_column(column, cx),
+        );
+        items.push(with(values, ShortcutId::GridCopy));
         items.push(MenuItem::Separator);
         items.push(self.mask_submenu(&name, window, cx));
         self.open_menu(at, items, window, cx);
@@ -493,9 +526,15 @@ impl DataView {
 
     /// The value as the grid shows it: what may leave the app.
     pub(super) fn shown_at(&self, row: usize, column: usize) -> Option<String> {
-        let value = self.value_at(row, column)?;
+        self.shown_of(row, *self.order().get(column)?)
+    }
+
+    /// [`Self::shown_at`] by page column.
+    fn shown_of(&self, row: usize, source: usize) -> Option<String> {
+        let value = self.value_of(row, source)?;
         let masks = self.privacy.masks.as_ref();
-        let masked = masks.and_then(|m| m.apply(&self.column_name(column)?, &value));
+        let name = || Some(&self.rows.as_ref()?.page().columns.get(source)?.name);
+        let masked = masks.and_then(|m| m.apply(name()?, &value));
         Some(masked.unwrap_or(value))
     }
 }

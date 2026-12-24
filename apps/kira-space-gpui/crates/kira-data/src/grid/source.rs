@@ -213,9 +213,15 @@ impl RowSource for PageSource {
                 .name(column)
                 .is_some_and(|name| self.staged(row, name).is_some());
         let chunk = page.chunks.get(source);
-        // A long loaded value is read as a prefix, never cloned whole for drawing.
+        let hidden = self
+            .meta
+            .masks
+            .as_ref()
+            .is_some_and(|m| self.name(column).is_some_and(|name| m.covers(name)));
+        // A long loaded value is read as a prefix, never cloned whole for drawing. A masked one
+        // is read whole, so the screen and a copy mask the same text.
         let text = match chunk {
-            Some(chunk) if loaded && !staged => {
+            Some(chunk) if loaded && !staged && !hidden => {
                 (!chunk.is_null(row)).then(|| chunk.prefix(row, CELL_BYTES).into_owned())
             }
             _ => self.value(row, column),
@@ -226,6 +232,7 @@ impl RowSource for PageSource {
         let masked = mask.is_some() && !null;
         if let Some(mask) = mask {
             text = mask;
+            text.truncate(text.floor_char_boundary(CELL_BYTES));
         }
         Cell {
             null,
