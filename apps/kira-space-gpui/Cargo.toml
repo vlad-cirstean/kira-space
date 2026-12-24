@@ -92,7 +92,6 @@ unused_dependencies = "deny"
 
 [profile.release]
 strip = "symbols"
-lto = "thin"
 codegen-units = 1
 
 [profile.dev]
