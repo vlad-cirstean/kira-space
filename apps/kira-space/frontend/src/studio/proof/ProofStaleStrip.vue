@@ -9,7 +9,7 @@ defineEmits<{ reload: [] }>();
 </script>
 
 <template>
-  <Alert strip variant="warn" data-testid="proof-stale" :data-state="state">
+  <Alert strip variant="warn" data-testid="proof-stale" :data-stale="state">
     <AlertDescription>{{
       t(
         state === 'changed'

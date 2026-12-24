@@ -513,31 +513,31 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
   await expect(filterObjectRow(WIDE_TABLE_PATH)).toBeVisible();
   await filterObjectCheckbox(APP_PATH).click();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'off');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'off');
   await cancelFilters(true);
   expect(opsCount(control.log())).toBe(opsBeforeDialog);
   await openFilters(APP_PATH);
   await expect(filterObjectCheckbox(APP_PATH)).toBeChecked();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'on');
   await cancelFilters(false);
 
   await openFilters(APP_PATH);
   await filterObjectCheckbox(APP_PATH).click();
   await filterObjectCheckbox(ANALYTICS_PATH).click();
-  await expect(filterObjectRow(DB_PATH)).toHaveAttribute('data-state', 'partial');
+  await expect(filterObjectRow(DB_PATH)).toHaveAttribute('data-check', 'partial');
   await filterObjectCheckbox(DB_PATH).click();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
-  await expect(filterObjectRow(ANALYTICS_PATH)).toHaveAttribute('data-state', 'on');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'on');
+  await expect(filterObjectRow(ANALYTICS_PATH)).toHaveAttribute('data-check', 'on');
   await saveFilters();
 
   // Unticking a type hides its objects and folder; a node hidden by kind says so; the strip counts
   // what the tree shows.
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
-  await expect(filterKindRow('sequence')).toHaveAttribute('data-state', 'off');
+  await expect(filterKindRow('sequence')).toHaveAttribute('data-check', 'off');
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
   await expect(filterObjectCheckbox(SEQUENCE_PATH)).toBeDisabled();
-  await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-state', 'off');
+  await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-check', 'off');
   await page.mouse.move(0, 0);
   await filterObjectRow(SEQUENCE_PATH)
     .locator(`${part('object-checkbox-label')}`)
@@ -572,7 +572,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await openFilters('');
   await filterObjectRow(DB_PATH).locator('[data-testid="tree-twisty"]').click();
   await filterObjectCheckbox(ANALYTICS_PATH).click();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'on');
   await saveFilters();
 
   expect(await page.locator(`[data-path="${ANALYTICS_PATH}"]`).count()).toBe(0);
