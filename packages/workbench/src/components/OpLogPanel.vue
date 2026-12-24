@@ -408,6 +408,7 @@ function alignClass(column: OpLogColumn): string {
               :aria-expanded="expandedIds.has(entry.item.row.record.id)"
               :data-state="isSelected(entry.item.row.record.id) ? 'selected' : undefined"
               v-bind="nav.rowProps(entry.item.row.record.id)"
+              :data-tabstop="nav.rowProps(entry.item.row.record.id).tabindex === 0 || undefined"
               @click="toggleExpanded(entry.item.row.record)"
               @contextmenu.prevent="onRowContextMenu(entry.item.row.record, $event)"
             >

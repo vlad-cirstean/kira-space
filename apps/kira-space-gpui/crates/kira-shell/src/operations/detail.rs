@@ -2,7 +2,7 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement as _, Render, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, list, px,
 };
@@ -290,10 +290,16 @@ impl OpsPanel {
         let row = row
             .child(hover)
             .id(SharedString::from(format!("op-row-{id}")))
-            .on_click(cx.listener(move |this: &mut Self, _, window, cx| {
-                this.select(&press, window, cx);
-                this.toggle(&press, cx);
-            }))
+            .on_click(
+                cx.listener(move |this: &mut Self, event: &ClickEvent, window, cx| {
+                    // The panel's keys toggle: a keyboard click would toggle back.
+                    if event.is_keyboard() {
+                        return;
+                    }
+                    this.select(&press, window, cx);
+                    this.toggle(&press, cx);
+                }),
+            )
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this: &mut Self, event: &MouseDownEvent, window, cx| {
@@ -308,7 +314,9 @@ impl OpsPanel {
             .data("depth", item.row.depth.to_string())
             .flag("expanded", self.expanded.contains(&id));
         if active {
-            row.focus(&self.focus).into_any_element()
+            row.data("tabstop", "true")
+                .focus(&self.focus)
+                .into_any_element()
         } else {
             row.into_any_element()
         }
