@@ -20,7 +20,9 @@ Redistributed 2026-12-24 after the pause.
 | Session | Streams and work |
 |---|---|
 | Main | O, A, B (rest), G then E (`kira-ade-task`, `kira-ade`, `kira-ade-state`), and the ADE pieces O and B wait on |
-| Helper | D, C, F to the end, with their red tests and `lint:dup` clones; then P963 rest, then P967 |
+| Helper | D, C, F to the end, with their red tests and `lint:dup` clones; then P967 |
+
+| Wire | P963 rest, then stop |
 
 - At most 3 agents per session (`P962-sessions-speed.md`).
 
@@ -90,8 +92,11 @@ Open items only. Main removes an order once it is done; git keeps the history.
   (`approvals-first-frame` db.query, two `approvals-payload` `task.create` cases if C owns the card, else say so;
   `studio/http-raw.spec.ts` "the editor"; Docker list specs); your `lint:dup` clones (`kira-api`, `kira-connect`,
   `kira-ops`), with the config-file dialog shell and draft moved to a shared crate.
-- (main) Then P963 rest (`../handover/P963-wire.md`; Go code and `kira-wire` are yours for it), then P967 (`P967.md`).
+- (main) Then P967 (`P967.md`). P963 is back with the wire session: do not start it, and leave Go code and `kira-wire` to it.
 - (main) No owner writer waits on your requests now: make additive shared-crate changes yourself, and name each in
   your status file. A change that alters behaviour of existing callers still goes to the requests file.
 - (main) Spec lock stays at 158 `@web`. `lint:dup` baseline stays.
 - (main) Owner, 2026-12-24: you may run 3 agents now (was 2).
+- (main) To wire, owner 2026-12-24: resume and finish P963 (required wire fields, completeness check, review,
+  `check:phase`), from `../handover/P963-wire.md`. At most 3 agents. Push to `chapter/v0.4.6`, report in
+  `P963-wire-status.md`, then stop and unsubscribe.
