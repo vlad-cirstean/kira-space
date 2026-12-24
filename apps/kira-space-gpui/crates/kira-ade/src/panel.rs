@@ -223,7 +223,12 @@ impl PlanView {
         if let Some(estimate) = &mut self.panel.estimate {
             estimate.follow(&task.est, span, window, cx);
         }
-        self.ensure_links(&task, false, window, cx);
+        // The Sessions tab draws no artifacts: their read is dropped, so a push skips it.
+        if self.panel_tab(&task.id) == PanelTab::Sessions {
+            self.panel.links = Default::default();
+        } else {
+            self.ensure_links(&task, false, window, cx);
+        }
         self.ensure_setups(&task.id, cx);
         if self.panel_tab(&task.id) == PanelTab::Main {
             self.ensure_rail(&task.id, cx);
