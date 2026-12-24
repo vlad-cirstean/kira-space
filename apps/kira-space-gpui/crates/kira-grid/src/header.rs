@@ -155,10 +155,9 @@ impl GridView {
                 }),
             );
         let sort = info.sortable.then(|| {
-            let (name, colour) = match info.sort {
-                Some((false, _)) => ("arrow-up", colours::FG),
-                Some((true, _)) => ("arrow-down", colours::FG),
-                None => ("arrow-swap", colours::FG_SUBTLE),
+            let colour = match info.sort {
+                Some(_) => colours::FG,
+                None => colours::FG_SUBTLE,
             };
             let button = div()
                 .id(("header-sort", column))
@@ -167,9 +166,19 @@ impl GridView {
                 .items_center()
                 .text_color(colour)
                 .child(match info.sort {
-                    Some((false, _)) => mark("grid-sort-asc", icon(name)).into_any_element(),
-                    Some((true, _)) => mark("grid-sort-desc", icon(name)).into_any_element(),
-                    None => icon(name).into_any_element(),
+                    Some((false, _)) => mark("grid-sort-asc", icon("arrow-up")).into_any_element(),
+                    Some((true, _)) => {
+                        mark("grid-sort-desc", icon("arrow-down")).into_any_element()
+                    }
+                    // At rest both arrows stack, small, as the web header draws them.
+                    None => div()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap(px(1.0))
+                        .child(icon("arrow-up").size(7.0))
+                        .child(icon("arrow-down").size(7.0))
+                        .into_any_element(),
                 })
                 .children(
                     info.sort
