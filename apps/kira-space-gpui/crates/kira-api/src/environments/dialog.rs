@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _, IntoElement,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Toggled, WeakEntity, Window, div, px,
 };
@@ -16,8 +16,8 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::DialogView;
 use kira_core::view::hue::hue;
-use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, workbench};
@@ -53,53 +53,26 @@ const COLOURS: [&str; 12] = [
     "grey",
 ];
 
-/// The window's holder of the dialog; its view is a window host.
-pub(crate) struct DialogHost {
-    open: Option<(Entity<FileDialog>, Subscription)>,
-    slot: LayerSlot,
-    layers: HostLayers,
+pub(crate) type DialogHost = kira_core::view::dialog_host::DialogHost<FileDialog>;
+
+/// Opens `file` on `section`: `environment`, `agent` or `yaml`.
+pub(crate) fn open_file(
+    host: &mut DialogHost,
+    file: String,
+    section: String,
+    window: &mut Window,
+    cx: &mut Context<DialogHost>,
+) {
+    host.open(
+        |host, window, cx| FileDialog::new(file, section, host, window, cx),
+        window,
+        cx,
+    );
 }
 
-impl DialogHost {
-    pub(crate) fn new(window: &Window, cx: &mut Context<Self>) -> Self {
-        Self {
-            open: None,
-            slot: LayerSlot::default(),
-            layers: HostLayers::of(window, cx),
-        }
-    }
-
-    /// Opens `file` on `section`: `environment`, `agent` or `yaml`.
-    pub(crate) fn open(
-        &mut self,
-        file: String,
-        section: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let host = cx.entity().downgrade();
-        let view = cx.new(|cx| FileDialog::new(file, section, host, window, cx));
-        let subscription = cx.observe(&view, |_, _, cx| cx.notify());
-        self.open = Some((view, subscription));
-        self.layers.sync(&mut self.slot, true, window, cx);
-        cx.notify();
-    }
-
-    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open = None;
-        self.layers.sync(&mut self.slot, false, window, cx);
-        cx.notify();
-    }
-}
-
-impl Render for DialogHost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some((view, _)) = &self.open else {
-            return Empty.into_any_element();
-        };
-        let top = self.layers.is_top(&self.slot, cx);
-        view.update(cx, |view, _| view.top = top);
-        view.clone().into_any_element()
+impl DialogView for FileDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 
@@ -113,7 +86,7 @@ fn cache_file(detail: &bridge::ApiFileDetail, cx: &App) {
     }
 }
 
-struct FileDialog {
+pub(crate) struct FileDialog {
     file: String,
     /// The section asked for; only a readable environment file has the first two.
     wanted: String,

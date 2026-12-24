@@ -80,7 +80,7 @@ const CONTROL: ControlSnapshot[] = [
   },
   {
     channel: IPC.collectionsSaveRequest,
-    args: { ...SAVE_ARGS, expect: null, expectName: null },
+    args: SAVE_ARGS,
     response: { ...ITEM, url: guarded.request.url },
   },
 ];

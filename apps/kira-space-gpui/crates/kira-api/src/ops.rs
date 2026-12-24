@@ -2,7 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use gpui::{App, Context};
+use gpui::{App, Context, Entity};
+use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, shared, studio};
@@ -23,7 +24,7 @@ use kira_wire::bridge::{
     FILES_SERVICE_CHOOSE_OPEN_MANY, FILES_SERVICE_CHOOSE_SAVE, FileFilter, FilesChooseOpenArgs,
     FilesChooseSaveArgs,
 };
-use kira_wire::model::CollectionItem;
+use kira_wire::model::{CollectionItem, SavedGrpcRequest, SavedRequest};
 
 use crate::panel::CollectionsPanel;
 use crate::tabs;
@@ -292,19 +293,37 @@ impl CollectionsPanel {
         let (id, name) = (row.id.clone(), row.name.clone());
         if row.grpc {
             let call = client::call(COLLECTIONS_SERVICE_GET_GRPC_REQUEST, (args,), cx);
-            self.open_loaded(call, kind, id, name, cx);
+            let bind =
+                |tabs: &Entity<TabsStore>, id: &str, name: &str, saved: Option<_>, cx: &mut App| {
+                    match saved {
+                        Some::<SavedGrpcRequest>(saved) => {
+                            tabs::open_saved(tabs, tabs::GRPC, id, name, &saved, cx)
+                        }
+                        None => tabs::open_saved(tabs, tabs::GRPC, id, name, &(), cx),
+                    }
+                };
+            self.open_loaded(call, kind, id, name, bind, cx);
         } else {
             let call = client::call(COLLECTIONS_SERVICE_GET_REQUEST, (args,), cx);
-            self.open_loaded(call, kind, id, name, cx);
+            let bind = |tabs: &Entity<TabsStore>,
+                        id: &str,
+                        name: &str,
+                        saved: Option<SavedRequest>,
+                        cx: &mut App| {
+                tabs::open_saved_http(tabs, id, name, &saved.unwrap_or_default(), cx)
+            };
+            self.open_loaded(call, kind, id, name, bind, cx);
         }
     }
 
-    fn open_loaded<R: serde::Serialize + serde::de::DeserializeOwned + 'static>(
+    fn open_loaded<R: serde::de::DeserializeOwned + 'static>(
         &mut self,
         call: Call<R>,
         kind: &'static str,
         id: String,
         name: String,
+        bind: impl Fn(&Entity<TabsStore>, &str, &str, Option<R>, &mut App) -> serde_json::Result<()>
+        + 'static,
         cx: &mut Context<Self>,
     ) {
         cx.spawn(async move |this, cx| {
@@ -315,9 +334,9 @@ impl CollectionsPanel {
                     return;
                 }
                 let opened = match loaded {
-                    Ok(saved) => tabs::open_saved(&this.tabs, kind, &id, &name, &saved, cx),
+                    Ok(saved) => bind(&this.tabs, &id, &name, Some(saved), cx),
                     Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
-                        tabs::open_saved(&this.tabs, kind, &id, &name, &(), cx)
+                        bind(&this.tabs, &id, &name, None, cx)
                     }
                     Err(error) => return this.fail(&error, cx),
                 };
@@ -333,6 +352,28 @@ impl CollectionsPanel {
     }
 
     /// Imports the chosen Postman files. Only paths cross: the backend reads them.
+    pub(crate) fn import_curl(&mut self, cx: &mut Context<Self>) {
+        let (handle, key, tabs) = (self.window, self.win_key.clone(), self.tabs.clone());
+        cx.defer(move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    crate::http::open_import(&key, tabs, window, cx)
+                })
+                .ok();
+        });
+    }
+
+    pub(crate) fn dynamic_values(&mut self, cx: &mut Context<Self>) {
+        let (handle, key) = (self.window, self.win_key.clone());
+        cx.defer(move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    crate::http::open_dynamic_values(&key, window, cx);
+                })
+                .ok();
+        });
+    }
+
     pub(crate) fn import(&mut self, cx: &mut Context<Self>) {
         // Overlapping imports would interleave their reports.
         if self.busy {

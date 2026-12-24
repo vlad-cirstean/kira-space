@@ -16,7 +16,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{self, ApiConfigFile, ApiConfigView};
 
 use super::data::follow;
-use super::dialog::DialogHost;
+use super::dialog::{DialogHost, open_file};
 use super::dialog_host;
 
 pub(crate) struct ConfigProblems {
@@ -56,7 +56,7 @@ impl ConfigProblems {
             .on_press(move |window, cx| {
                 let file = file.clone();
                 dialogs.update(cx, |host, cx| {
-                    host.open(file, "yaml".to_owned(), window, cx);
+                    open_file(host, file, "yaml".to_owned(), window, cx);
                 });
             })
             .into_any_element()

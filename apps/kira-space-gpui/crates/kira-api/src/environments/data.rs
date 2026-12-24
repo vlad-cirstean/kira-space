@@ -18,7 +18,7 @@ use kira_wire::bridge::{
     VARIABLES_SERVICE_LIST, VariablesScopeArgs,
 };
 use kira_wire::channels::{API_DATA_CHANGED, ENVIRONMENTS_CHANGED};
-use kira_wire::model::{Environment, Variable, VariableScope};
+use kira_wire::model::{CollectionItem, Environment, Variable, VariableScope};
 
 /// Re-asks every read the backend's variables feed.
 pub(crate) fn refresh(cx: &mut App) {
@@ -103,6 +103,13 @@ impl EnvData {
             .as_ref()
             .and_then(|q| q.state(cx).data)
             .map_or(&[], |tree| tree.collections.as_slice())
+    }
+
+    pub(crate) fn items<'a>(&'a self, cx: &'a App) -> &'a [CollectionItem] {
+        self.collections
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .map_or(&[], |tree| tree.items.as_slice())
     }
 
     pub(crate) fn config<'a>(&'a self, cx: &'a App) -> Option<&'a ApiConfigView> {

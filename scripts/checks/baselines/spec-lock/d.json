@@ -41,6 +41,24 @@
       "old": "b3166d567dc4007b82a663d42a03fce2c033d5b9",
       "new": "aba3c03da50b34a47f0e05a65cb6b2e43b1fa2de",
       "reason": "variables specs: tabs state aria-pressed, a settle for the typing pause, the decode answer after a save"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-conflict.spec.ts",
+      "old": "a2b8a66e600ff78f17f257816357559d1b48fa61",
+      "new": "02bc2122665a3d8e6d6a23a994965ad78bf6396b",
+      "reason": "request view specs: tabs state aria-pressed, data-source on variable rows, a kept save mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "aaada33b06e8fd1c6f2ff8a629eed4e5034b3fec",
+      "new": "8674e8694d1a980d9d4183c101e9cc6c69b39d24",
+      "reason": "request view specs: tabs state aria-pressed, data-source on variable rows, a kept save mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "aba3c03da50b34a47f0e05a65cb6b2e43b1fa2de",
+      "new": "1fe61930fd18e79a1ca6f5bb86540c52daedf954",
+      "reason": "request view specs: tabs state aria-pressed, data-source on variable rows, a kept save mock"
     }
   ]
 }

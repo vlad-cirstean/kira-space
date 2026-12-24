@@ -322,7 +322,7 @@ test('the request popover adds a missing variable to the active environment', as
   await page.locator('[data-testid="collection-row"][data-id="item-1"]').dblclick();
   await page.click('[data-testid="http-unresolved-chip"]');
   await expect(page.locator('[data-testid="request-var-page_size"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'missing',
   );
   await page.locator('[data-testid="request-var-fix-input"]').fill('100');

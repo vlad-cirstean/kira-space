@@ -11,12 +11,15 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::workbench as text;
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::headers::explicit_content_type;
+use kira_studio::api::template;
 use kira_studio::shell_words::{self, Unterminated};
+use kira_wire::httpclient;
 use kira_wire::model::{SavedField, SavedFile, SavedFormField, SavedHeader, SavedRequest};
 
 use flags::{Flag, Known};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum WarningKind {
     ShellOperator,
     UnknownFlag,
@@ -656,4 +659,101 @@ pub fn parse_curl(command: &str) -> Result<ParsedCurl, &'static str> {
         request,
         warnings: walk.warnings,
     })
+}
+
+/// A resolved request as a curl command; unresolved `{{ }}` references stay verbatim, so a masked
+/// form is still copyable. `default_content_type` is the body mode's, `""` for none.
+pub fn to_curl(
+    method: &str,
+    url: &str,
+    headers: &[httpclient::Header],
+    body: &httpclient::Body,
+    default_content_type: &str,
+) -> String {
+    let inferred = if body.mode == "none" { "GET" } else { "POST" };
+    let multipart = |value: &str| {
+        value
+            .split(';')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .eq_ignore_ascii_case("multipart/form-data")
+    };
+    let content_type = |name: &str| name.trim().eq_ignore_ascii_case("content-type");
+    let headers: Vec<_> = headers
+        .iter()
+        .filter(|h| !(body.mode == "formdata" && content_type(&h.name) && multipart(&h.value)))
+        .collect();
+    let mut flags: Vec<(&str, String)> = headers
+        .iter()
+        .map(|h| ("-H", format!("{}: {}", h.name, h.value)))
+        .collect();
+    if !headers.iter().any(|h| content_type(&h.name)) {
+        if body.mode == "file" {
+            // The empty value removes the header curl adds on its own for a bare `--data-binary`.
+            flags.push(("-H", "Content-Type:".to_owned()));
+        } else if body.mode != "none" && body.mode != "formdata" && !default_content_type.is_empty()
+        {
+            flags.push(("-H", format!("Content-Type: {default_content_type}")));
+        }
+    }
+    match body.mode.as_str() {
+        "raw" => flags.push(("--data-raw", body.raw.clone())),
+        "code" => flags.push(("--data-raw", body.code.clone())),
+        "urlencoded" => {
+            let encoded = body
+                .url_encoded
+                .iter()
+                .map(|f| {
+                    format!(
+                        "{}={}",
+                        template::query_escape(&f.name),
+                        template::query_escape(&f.value)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("&");
+            flags.push(("--data-raw", encoded));
+        }
+        "formdata" => {
+            for f in &body.form_data {
+                if f.kind == "file" {
+                    let kind = match f.content_type.as_str() {
+                        "" => String::new(),
+                        t => format!(";type={t}"),
+                    };
+                    flags.push(("-F", format!("{}=@{}{kind}", f.name, f.path)));
+                } else if !f.content_type.is_empty()
+                    && !f.value.starts_with(['@', '<'])
+                    && !f.value.contains(';')
+                {
+                    let value = format!("{}={};type={}", f.name, f.value, f.content_type);
+                    flags.push(("-F", value));
+                } else {
+                    // `-F` reads a leading `@` or `<`, which `--form-string` does not.
+                    flags.push(("--form-string", format!("{}={}", f.name, f.value)));
+                }
+            }
+        }
+        "file" => flags.push(("--data-binary", format!("@{}", body.file))),
+        _ => {}
+    }
+    let mut first = vec!["curl".to_owned(), "-L".to_owned()];
+    if !method.eq_ignore_ascii_case(inferred) {
+        first.extend(["-X".to_owned(), method.to_owned()]);
+    }
+    first.push(url.to_owned());
+    let mut lines = vec![
+        first
+            .iter()
+            .map(|w| shell_words::quote(w))
+            .collect::<Vec<_>>()
+            .join(" "),
+    ];
+    lines.extend(
+        flags
+            .iter()
+            .map(|(flag, value)| format!("{flag} {}", shell_words::quote(value))),
+    );
+    lines.join(" \\\n  ")
 }
