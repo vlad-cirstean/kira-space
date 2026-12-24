@@ -12,6 +12,8 @@ use gpui::{
 };
 use gpui_component::resizable::{ResizableState, h_resizable, resizable_panel, v_resizable};
 
+use gpui_base::{ResizeHandleRenderer, ResizeHandleState};
+
 use crate::mark::{Widget, mark};
 use crate::tokens::colours;
 
@@ -159,6 +161,28 @@ struct Divider {
     range: (f32, Option<f32>, f32),
 }
 
+/// The pointer handle's line by drag state: nothing at rest, where the pane's border shows. It
+/// starts a pixel back, on that border and under the divider's mark.
+fn hairline() -> ResizeHandleRenderer {
+    Rc::new(|handle, _, _| {
+        let colour = match handle.state() {
+            ResizeHandleState::Idle => None,
+            ResizeHandleState::Hovered => Some(colours::RESIZE_HOVER),
+            ResizeHandleState::Pressed | ResizeHandleState::Dragging => {
+                Some(colours::RESIZE_ACTIVE)
+            }
+        };
+        let line = div()
+            .flex_none()
+            .when_some(colour, |line, colour| line.bg(colour.hsla()));
+        let line = match handle.axis() {
+            Axis::Horizontal => line.w(px(1.0)).h_full().ml(px(-1.0)),
+            Axis::Vertical => line.h(px(1.0)).w_full().mt(px(-1.0)),
+        };
+        Some(line.into_any_element())
+    })
+}
+
 /// The keyboard's hold on a divider, over the hairline. The pointer drag is the library's.
 fn divider(
     testid: &SharedString,
@@ -262,7 +286,8 @@ impl RenderOnce for SplitPanes {
             Axis::Horizontal => h_resizable(id),
             Axis::Vertical => v_resizable(id),
         }
-        .with_state(&state);
+        .with_state(&state)
+        .with_handle_appearance(hairline());
         // Like the web divider, a 1px hairline takes layout space at the end of each pane that
         // has another one after it; the handle sits on the pane's far edge.
         let shown: Vec<bool> = self.panes.iter().map(|pane| pane.visible).collect();
