@@ -128,6 +128,17 @@ impl Paint {
                 }
             }
         }
+        // GPUI draws a narrow rounded fill as a top and a bottom border that all but meet.
+        if painted.fill.is_none()
+            && f32::from(bounds.size.width) <= STRIP
+            && let (Some((top, _)), Some((bottom, colour))) =
+                (painted.sides.get("top"), painted.sides.get("bottom"))
+            && top + bottom >= f32::from(bounds.size.height) - STRIP
+        {
+            painted.fill = Some(*colour);
+            painted.border = None;
+            painted.sides.clear();
+        }
         painted
     }
 }

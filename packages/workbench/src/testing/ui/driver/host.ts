@@ -42,6 +42,10 @@ export interface MarkNode {
   border?: string;
   /** What an icon paints with; only a mark with one has it. */
   ink?: string;
+  /** Effective alpha; absent when opaque. */
+  opacity?: number;
+  /** Each side that draws a border, width in logical px. */
+  borders?: Partial<Record<'top' | 'right' | 'bottom' | 'left', { width: number; color: string }>>;
   scroll?: { left: number; top: number; width: number; height: number };
   children?: Array<MarkNode | TextNode>;
 }

@@ -135,6 +135,8 @@ test('a merge the agent finished is recorded, and a refusal is told', async ({ r
     .click();
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
+  // The turn watch arms on the start reply; the dialog closes after it.
+  await expect(page.locator(t('ade-dialog'))).toBeHidden();
   await emitAgentSessions(page, ['term-tk01']);
   await emitAgentEvent(page, 'term-tk01', 'Stop');
   await expect.poll(() => calls(control, IPC.adeTaskRecordMerge)).toHaveLength(1);
@@ -168,9 +170,11 @@ test('Merge from the fix menu: Go prompt, grant, recorded only after a Stop', as
   await expect(target).toHaveAttribute('data-slot', 'secondary-tabs');
   const newSession = target.getByRole('button').filter({ hasText: 'new session' });
   await newSession.click();
-  await expect(newSession).toHaveClass(/data-\[state=on\]:bg-select/);
+  await expect(newSession).toHaveAttribute('aria-pressed', 'true');
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
+  // The turn watch arms on the start reply; the dialog closes after it.
+  await expect(page.locator(t('ade-dialog'))).toBeHidden();
   expect(calls(control, IPC.adeTaskBeginMerge)[0]?.args).toEqual({
     branchId: 'b_authui',
     target: 'develop',
@@ -199,6 +203,8 @@ test('a session that ends first records nothing and says so', async ({ relaunch 
     .click();
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
+  // The turn watch arms on the start reply; the dialog closes after it.
+  await expect(page.locator(t('ade-dialog'))).toBeHidden();
   await openCard(page, 'T_auth');
   await emitAgentEvent(page, 'term-tk01', 'SessionEnd');
   await expect(page.locator(t('ade-panel-action-error'))).toContainText(

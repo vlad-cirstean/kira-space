@@ -1,4 +1,4 @@
-import { expect, style, test, type UiLocator, type UiPage, webEval } from './fixtures';
+import { expect, style, test, type UiLocator, type UiPage } from './fixtures';
 import { type AdeBoardFx, adeBoard, adeFixture, menuItem as item, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
@@ -34,8 +34,8 @@ async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit) {
 }
 
 /** Left edge of the PR slot, read by position: the grid cell has no mark of its own. */
-const prSlotLeft = (row: UiLocator) =>
-  webEval(row, (el) => el.children[1]?.children[3]?.getBoundingClientRect().x);
+const prSlotLeft = async (row: UiLocator) =>
+  (await row.locator(t('ade-branch-pr-slot')).boundingBox())?.x;
 
 test('the left action column is gone', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -76,14 +76,17 @@ test('each branch row has one tag; kinds map to glyphs and urgent ones are solid
       .count();
     await expect(rows.nth(i).locator(t('ade-tag'))).toHaveCount(prMerged ? 0 : 1);
   }
-  const tags = await Promise.all(
-    (await page.locator(`${t('ade-branch-row')} ${t('ade-tag')}`).all()).map(async (e) => ({
+  const tags: { kind: string; icon: string; urgent: boolean; solid: boolean }[] = [];
+  for (const e of await page.locator(`${t('ade-branch-row')} ${t('ade-tag')}`).all()) {
+    // A colour reads off what is painted, so the tag is on screen first.
+    await e.scrollIntoViewIfNeeded();
+    tags.push({
       kind: (await e.getAttribute('data-kind')) ?? '',
       icon: (await e.getAttribute('data-icon')) ?? '',
       urgent: (await e.getAttribute('data-urgent')) !== null,
-      solid: /-solid/.test((await e.getAttribute('class')) ?? ''),
-    })),
-  );
+      solid: (await style(e, 'background-color')) !== 'rgba(0, 0, 0, 0)',
+    });
+  }
   const conflictFamily = new Set(['conflict', 'rebaseConflicts', 'reviewConflict']);
   const byIcon = new Map<string, Set<string>>();
   for (const x of tags) {

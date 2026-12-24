@@ -69,7 +69,8 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   const { window: page, control } = await openPlan(relaunch);
   await revealHead(page, 'T_notif', 'ade-card-est');
   await page.locator(`${card('T_notif')} ${t('ade-card-est')}`).click();
-  const field = page.locator(t('ade-estimate-num'));
+  // The panel behind the popover carries the same field.
+  const field = page.locator(`${t('ade-row-est')} ${t('ade-estimate-num')}`);
   await field.fill('3');
   await field.press('Enter');
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);

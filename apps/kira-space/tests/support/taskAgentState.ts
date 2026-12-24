@@ -1,4 +1,5 @@
-import { expect, type Locator } from '@playwright/test';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 
 // Task agent indicator both surfaces assert: an empty grey circle is no agent open, a check is an
 // agent open and none running; input, working and unseen win in that order. The running tip and
@@ -118,9 +119,14 @@ export function sessionsOf(taskId: string, c: AgentCase): Record<string, unknown
   }));
 }
 
-/** Asserts one indicator against its case: state, tooltip, glyph and count. */
-export async function expectAgentMark(mark: Locator, c: AgentCase): Promise<void> {
-  await expect(mark, c.name).toHaveAttribute('data-state', c.state);
+/** Asserts one indicator against its case: state, tooltip, glyph and count. The desktop button
+ * names its state `data-sessions`, since its tooltip owns `data-state`. */
+export async function expectAgentMark(
+  mark: UiLocator,
+  c: AgentCase,
+  stateAttribute = 'data-sessions',
+): Promise<void> {
+  await expect(mark, c.name).toHaveAttribute(stateAttribute, c.state);
   await expect(mark, c.name).toHaveAttribute('aria-label', c.tip);
   await expect(mark.locator('[data-glyph]'), c.name).toHaveAttribute('data-glyph', c.glyph);
   const count = mark.locator('[data-testid="task-sessions-count"]');

@@ -54,7 +54,7 @@ async function dayInfo(el: UiLocator) {
     (await el.locator('[data-testid="ade-card"], [data-testid="ade-span-row"]').all()).map(rect),
   );
   const head = el.locator('[data-testid="ade-band-head"]');
-  const rule = head.locator(':scope > [aria-hidden="true"]');
+  const rule = head.locator(':scope > [data-testid="ade-band-rule"]');
   const headBox = await rect(head);
   return {
     key: await el.getAttribute('data-ade-day'),
@@ -261,7 +261,10 @@ test('the Plan shows 7 days; later work sits in Later with its date; no date con
 }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator('[data-testid="ade-load-all"]').click();
-  for (let k = 0; k <= 6; k++) await expect(bandOf(page, k)).toBeVisible();
+  for (let k = 0; k <= 6; k++) {
+    await bandOf(page, k).scrollIntoViewIfNeeded();
+    await expect(bandOf(page, k)).toBeVisible();
+  }
   await expect(bandOf(page, 7)).toHaveCount(0);
   await expect(bandOf(page, 8)).toHaveCount(0);
   const later = bandOf(page, 9999);
@@ -836,7 +839,7 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
   await expect(today).toHaveCount(1);
   const ruleColor = (band: import('@workbench/testing/ui/driver/api').UiLocator) =>
     uiStyle(
-      band.locator('[data-testid="ade-band-head"] > [aria-hidden="true"]'),
+      band.locator('[data-testid="ade-band-head"] > [data-testid="ade-band-rule"]'),
       'background-color',
     );
   const other = page.locator('[data-testid="ade-day-band"]:not([data-today])').first();

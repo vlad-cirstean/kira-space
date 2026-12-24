@@ -226,7 +226,7 @@ test('branch rows start with the depth indent, no lead cell', async ({ relaunch 
   const { window: page } = await openPlan(relaunch);
   await expect(page.locator(t('ade-branch-lead'))).toHaveCount(0);
   const row = page.locator(`${t('ade-branch-row')}[data-depth="0"]`).first();
-  const body = row.locator(':scope > :nth-child(2)');
+  const body = row.locator(t('ade-branch-grid'));
   const rowBox = await row.boundingBox();
   const bodyBox = (await body.count()) > 0 ? await body.boundingBox() : null;
   const start = bodyBox && rowBox ? bodyBox.x - rowBox.x : -1;

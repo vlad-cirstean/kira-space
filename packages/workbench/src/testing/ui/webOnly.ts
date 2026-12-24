@@ -67,8 +67,14 @@ export async function recordClipboard(
 /** The last recorded write, or the clipboard itself where nothing records. */
 export const lastClipboardWrite = (page: UiPage): Promise<string> => clipboard.read(page);
 
-/** Every write since `recordClipboard`. Web only: a clipboard keeps no history. */
+/** Every write since `recordClipboard`. Another driver's clipboard keeps no history, so there it
+ * is the one value held since the reset. */
 export async function clipboardWrites(page: UiPage): Promise<string[]> {
+  const other = otherDriver(page);
+  if (other) {
+    const text = await other.clipboardRead(page);
+    return text ? [text] : [];
+  }
   return webPage(page).evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard);
 }
 

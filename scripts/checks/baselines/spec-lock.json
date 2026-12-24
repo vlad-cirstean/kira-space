@@ -909,7 +909,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "134b37e7f973c49244757dc7a94eaec69df93e88",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "185581e9a79cc0ee730e754680ff14950f96bec1",
-    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "9a8598b5aaa614aede53919305c1195a6f0b87ff",
+    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "96a8b8d8574dc1e5a0483788bd8d5a16ed643f17",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
@@ -1229,7 +1229,7 @@
     "apps/kira-space/tests/support/encodeFrame.ts": "3376a86dd3f0c260d7a62b607b3ce7c6688bcf98",
     "apps/kira-space/tests/support/seeds/md5Rows.ts": "48b0a5e94d4776fdae753735617b7419e2e5993e",
     "apps/kira-space/tests/support/stepsText.ts": "1e51b73e8379313d292c993ca807d13071448f23",
-    "apps/kira-space/tests/support/taskAgentState.ts": "d9eafdfb3162ab00d44c992be08317f43448a4d3",
+    "apps/kira-space/tests/support/taskAgentState.ts": "66ea8f6821c101e4bc2824eb3d877c4623bfc407",
     "apps/kira-space/tests/support/taskLayout.ts": "176c9989e6a81bc9538039ebf6a852c8a09d469f",
     "apps/kira-space/tests/ui/ade-agent-context.spec.ts": "d6906cf75f075aba84300c7949150803974ed89a",
     "apps/kira-space/tests/ui/ade-agent-port.spec.ts": "df1420db9249efcf2e1101318e59bff65609a39a",
@@ -1254,7 +1254,7 @@
     "apps/kira-space/tests/ui/ade-v2-board-coalesce.spec.ts": "f53e975e3a421b5ee532752916c8b2d9a574f89b",
     "apps/kira-space/tests/ui/ade-v2-branch-picker.spec.ts": "ca8ea173a85b44dad0857d3d07089998451a20ec",
     "apps/kira-space/tests/ui/ade-v2-branch-sessions.spec.ts": "dcec10630dd990d09a89cd987ff016b2719f7c2a",
-    "apps/kira-space/tests/ui/ade-v2-card-icons.spec.ts": "398108b96f5acee03fa40722ac0d1af61ddd3852",
+    "apps/kira-space/tests/ui/ade-v2-card-icons.spec.ts": "c29f361cc710cf51caf9bb3252fe831eb42bebee",
     "apps/kira-space/tests/ui/ade-v2-db-audit.spec.ts": "4e0f4121d8c686a8b76abc72849380bb8615d531",
     "apps/kira-space/tests/ui/ade-v2-details-autoupdate.spec.ts": "2b25677a38d9b4edd20198e99d2c3a6a5216f028",
     "apps/kira-space/tests/ui/ade-v2-details-files.spec.ts": "d668dce45dd6393e8041a0a7e14117340d708bb4",
@@ -1263,7 +1263,7 @@
     "apps/kira-space/tests/ui/ade-v2-details-open.spec.ts": "2ce27e763aa641c68311c0dc90fc75ce5a2dfacd",
     "apps/kira-space/tests/ui/ade-v2-details-rules.spec.ts": "8cea4c0444f440ef9e1e5e818fba605ade9bc6d2",
     "apps/kira-space/tests/ui/ade-v2-details-watch.spec.ts": "5626259d45c773796cdaef7543a402fa2ba60033",
-    "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts": "a8802be5823ab6a21e96f7303ccd2f9690fde594",
+    "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts": "89f2afeb62ef717199893d55165bc24b15726b14",
     "apps/kira-space/tests/ui/ade-v2-force-push.spec.ts": "3a16a773b88c352bd6b36b885a4a2facb8317e5c",
     "apps/kira-space/tests/ui/ade-v2-found-links.spec.ts": "2a59cf2320376eaba1d61f47e595a88c188e8d66",
     "apps/kira-space/tests/ui/ade-v2-git-exec.spec.ts": "bf0ca0acb13589ab27572b48fdc7a92baf3073e7",
@@ -1279,7 +1279,7 @@
     "apps/kira-space/tests/ui/ade-v2-many-branches.spec.ts": "afc1d6b3777a26733f9eb6852943f9fa828aecf6",
     "apps/kira-space/tests/ui/ade-v2-merged.spec.ts": "3e512e649497bad9c65f445495c9c91fe848b534",
     "apps/kira-space/tests/ui/ade-v2-multi-worktree.spec.ts": "f2c5b1c84861301d74127c7049918369fd0724d6",
-    "apps/kira-space/tests/ui/ade-v2-needs-chip.spec.ts": "8f2658a688373e2d1d76b240b9766f64de8a1af8",
+    "apps/kira-space/tests/ui/ade-v2-needs-chip.spec.ts": "b3377ec0a6fefb3365233f50f80cbccb3ac058f0",
     "apps/kira-space/tests/ui/ade-v2-notes.spec.ts": "4144389e63bc3cbcaa521fd98b191614df1f650b",
     "apps/kira-space/tests/ui/ade-v2-op-kinds.spec.ts": "980c196163180f2a851fa601f524c723f371ebec",
     "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts": "148b3771669bcac55c40fc355399a94c29750c90",
@@ -1290,7 +1290,7 @@
     "apps/kira-space/tests/ui/ade-v2-panel.spec.ts": "642f2f8d988c5b5d5901b9b01ddf67d6970d32b7",
     "apps/kira-space/tests/ui/ade-v2-passive-base.spec.ts": "8db22c2c14c10c33f73690136734ef7d0201cc5b",
     "apps/kira-space/tests/ui/ade-v2-passive-git.spec.ts": "417b209f3dd043fbf89dbde1ff3abb09bb05a50c",
-    "apps/kira-space/tests/ui/ade-v2-plan.spec.ts": "8008e93462d793a38b78fa42c1e42ee90576cf12",
+    "apps/kira-space/tests/ui/ade-v2-plan.spec.ts": "38b1f446c0d09d05df063b68ffe1742cba419cfd",
     "apps/kira-space/tests/ui/ade-v2-pr-glyph.spec.ts": "121410828d07b0ec99a38334438a04d996747278",
     "apps/kira-space/tests/ui/ade-v2-proof-chain.spec.ts": "0df9c0e4b2d4dbaf73a12fd9198e969cae7b0919",
     "apps/kira-space/tests/ui/ade-v2-repo-script.spec.ts": "7ccae0a8c28ce58cb852aaa75b45e820bff8e4bc",
@@ -1308,7 +1308,7 @@
     "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts": "2f1a9529aae1418bd7128c2cde55c649a71c879c",
     "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts": "f80b7ea623bd8babff86d49ef37a11e7a85a3a95",
     "apps/kira-space/tests/ui/ade-v2-review.spec.ts": "bc992b110176828a1ea2a737b33d3b2de22a68fb",
-    "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "f3f94ff89159fe193eac5142f87212aae117ad1f",
+    "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "1b2454f6aab0c65b0bbae1efcb31fa495c8deb75",
     "apps/kira-space/tests/ui/ade-v2-row-tips.spec.ts": "0e541bc9c16f28ef4f553e6aaa8b4866cac5ac32",
     "apps/kira-space/tests/ui/ade-v2-sandbox.spec.ts": "c5b5cbc25b0153720b69bafe1c26b4d5c3c65a99",
     "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts": "0537190c3ed05db662858fb2a1a6edd7ee792cc2",
@@ -1329,7 +1329,7 @@
     "apps/kira-space/tests/ui/ade-v2-task-launch.spec.ts": "4b0cff0365380dfea5b2f933f97d1cc0501c6fd4",
     "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts": "277d878265324f476a29f5f376770b5cca747b71",
     "apps/kira-space/tests/ui/ade-v2-task-panel.spec.ts": "59090663f618a1ac836927bdbeca9361176e1c0c",
-    "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts": "e1beef2cfba91f7068357c2780fe7878ce76bed0",
+    "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts": "5790ef85cda8c517dd4e3d93df2deffc631108da",
     "apps/kira-space/tests/ui/ade-v2-task-start.spec.ts": "aa4ab56cbfee46d92600015e0c6904b8fb3cd3e6",
     "apps/kira-space/tests/ui/ade-v2-task-step.spec.ts": "d372ff8cd12cdef2361e3a85409069e8756dd3e0",
     "apps/kira-space/tests/ui/ade-v2-task-title-line.spec.ts": "4d96db3d7b75bf2fa8fafed41d5ce8d5f196a37c",
@@ -1790,12 +1790,12 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "dfcb4755af4aee9854a1959882665ea3f30a054f",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
-    "packages/workbench/src/testing/ui/driver/host.ts": "35f2cc768b62ab58b9044f4cb32798e7c01fd685",
+    "packages/workbench/src/testing/ui/driver/host.ts": "2e6778ee66db9377857197af8e7b112bf97e32dd",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
     "packages/workbench/src/testing/ui/driver/selectors.ts": "6cdee81161b122bd75d622f137abd23b57ddfc0b",
-    "packages/workbench/src/testing/ui/driver/style.ts": "addc04710142aa161fd455dd81bf081e2d462c87",
+    "packages/workbench/src/testing/ui/driver/style.ts": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
     "packages/workbench/src/testing/ui/driver/web.ts": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
@@ -1829,7 +1829,7 @@
     "packages/workbench/src/testing/ui/scenarios/terminalLinks.ts": "705f07b7c1f6268c18a8ccc0fc2b9eae5e3657e4",
     "packages/workbench/src/testing/ui/server.ts": "055336ad5ab7e3c5a671d64784a27c25a9161604",
     "packages/workbench/src/testing/ui/styleProbe.ts": "8b2abae5b3822255ad68d4c6d0099e714ac8192a",
-    "packages/workbench/src/testing/ui/webOnly.ts": "2b7428692898edf0d6a3cb46f1f5b1deaab153ca",
+    "packages/workbench/src/testing/ui/webOnly.ts": "d5dc3eff2c9a7b9f2e38fb3e9c59e36332635566",
     "scripts/checks/gpuiPending.ts": "c70eb1d3f1306365b14ffea8f4c5e91915d4da35",
     "scripts/checks/specLock.ts": "3a757cc88e715c5542de2bbdd00117639a14a423",
     "scripts/checks/specNeutral.ts": "d801eadb195c06a7644b874ed3d3fec4c5c69fa2",
@@ -3227,6 +3227,72 @@
       "old": "91d00405647927c284cb266d25f9f8e9d19c0ab3",
       "new": "2e2c919bdb576de68e526e0ebb73e50f684c3194",
       "reason": "drop an unused test import"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "9a8598b5aaa614aede53919305c1195a6f0b87ff",
+      "new": "96a8b8d8574dc1e5a0483788bd8d5a16ed643f17",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/support/taskAgentState.ts",
+      "old": "d9eafdfb3162ab00d44c992be08317f43448a4d3",
+      "new": "66ea8f6821c101e4bc2824eb3d877c4623bfc407",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-card-icons.spec.ts",
+      "old": "398108b96f5acee03fa40722ac0d1af61ddd3852",
+      "new": "c29f361cc710cf51caf9bb3252fe831eb42bebee",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "a8802be5823ab6a21e96f7303ccd2f9690fde594",
+      "new": "89f2afeb62ef717199893d55165bc24b15726b14",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-needs-chip.spec.ts",
+      "old": "8f2658a688373e2d1d76b240b9766f64de8a1af8",
+      "new": "b3377ec0a6fefb3365233f50f80cbccb3ac058f0",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "8008e93462d793a38b78fa42c1e42ee90576cf12",
+      "new": "38b1f446c0d09d05df063b68ffe1742cba419cfd",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "f3f94ff89159fe193eac5142f87212aae117ad1f",
+      "new": "1b2454f6aab0c65b0bbae1efcb31fa495c8deb75",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts",
+      "old": "e1beef2cfba91f7068357c2780fe7878ce76bed0",
+      "new": "5790ef85cda8c517dd4e3d93df2deffc631108da",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "35f2cc768b62ab58b9044f4cb32798e7c01fd685",
+      "new": "2e6778ee66db9377857197af8e7b112bf97e32dd",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "addc04710142aa161fd455dd81bf081e2d462c87",
+      "new": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "2b7428692898edf0d6a3cb46f1f5b1deaab153ca",
+      "new": "d5dc3eff2c9a7b9f2e38fb3e9c59e36332635566",
+      "reason": "driver-neutral ports: tag fill, day bar, button role, toggle state, branch columns, estimate popover scope, dialog close wait; harness reads opacity, border widths and narrow fills"
     }
   ]
 }

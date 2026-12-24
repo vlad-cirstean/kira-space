@@ -2,12 +2,14 @@
 import type { MarkNode } from './host.ts';
 import { textsOf } from './selectors.ts';
 
-const SUPPORTED = ['color', 'background-color', 'border-color', 'width', 'height'];
+const BORDER_WIDTH = /^border-(top|right|bottom|left)-width$/;
+const SUPPORTED = ['color', 'background-color', 'border-color', 'width', 'height', 'opacity'];
 
 export function checkStyleProperty(property: string): void {
-  if (!SUPPORTED.includes(property)) {
+  if (!SUPPORTED.includes(property) && !BORDER_WIDTH.test(property)) {
     throw new Error(
-      `CSS property "${property}" cannot be read from a GPUI mark (only ${SUPPORTED.join(', ')}); ` +
+      `CSS property "${property}" cannot be read from a GPUI mark ` +
+        `(only ${SUPPORTED.join(', ')} and border side widths); ` +
         'assert a data-* value, or tag the test @web',
     );
   }
@@ -23,6 +25,9 @@ function rgb(hex: string | undefined): string {
 
 export function styleOf(mark: MarkNode, property: string): string {
   checkStyleProperty(property);
+  if (property === 'opacity') return String(mark.opacity ?? 1);
+  const side = BORDER_WIDTH.exec(property)?.[1] as 'top' | 'right' | 'bottom' | 'left' | undefined;
+  if (side) return `${mark.borders?.[side]?.width ?? 0}px`;
   if (property === 'width') return `${mark.box.w}px`;
   if (property === 'height') return `${mark.box.h}px`;
   if (property === 'background-color') return rgb(mark.background);
