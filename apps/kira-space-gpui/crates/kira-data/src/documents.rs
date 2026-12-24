@@ -3,18 +3,15 @@
 mod edit;
 mod menu;
 mod projection;
-mod rows;
 mod tools;
 
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyWindowHandle, App, Context, Entity, FocusHandle, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, SharedString, Subscription,
+    Task, Window, div,
 };
-use gpui_component::VirtualListScrollHandle;
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
@@ -25,25 +22,30 @@ use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
+use kira_core::view::overlays::open_menu;
 use kira_i18n::Translator;
-use kira_i18n::messages::catalog::studio;
+use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Read, Scope};
-use kira_studio::document::{self, Node};
 use kira_studio::engine::EngineError;
 use kira_studio::page::{DocumentPage, Page, Strategy};
 use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, Move, PagedState, Status};
-use kira_ui::controls::{AlertVariant, alert};
+use kira_ui::controls::{
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::model::{SortSpec, TabRecord};
 use serde_json::json;
 
+use crate::doc_list::{self, Doc, DocList, ListState};
+use crate::documents::edit::EDITOR_HEIGHT;
 use crate::pager::{self, PAGE_SIZES, Paged, sync_jump};
-use crate::view::{self, patch_tab};
+use crate::view::{self, patch_tab, say};
 use crate::{committed, dirty};
 
 pub(crate) const KIND: &str = "document";
@@ -117,40 +119,16 @@ impl TabKind for DocumentKind {
     }
 }
 
-/// One document of the shown page.
-pub(crate) struct Doc {
-    /// Canonical EJSON.
-    id: String,
-    body: String,
-    truncated: bool,
-    /// Missing when the body does not parse, as a cut one does not.
-    root: Option<Node>,
-    id_label: SharedString,
-}
-
 /// The page on screen.
 pub(crate) struct Shown {
-    docs: Vec<Doc>,
+    docs: Rc<Vec<Doc>>,
     strategy: Strategy,
 }
 
 impl Shown {
     fn new(page: &DocumentPage) -> Self {
-        let docs = (0..page.row_count)
-            .map(|row| {
-                let id = page.ids.text(row).into_owned();
-                let body = page.bodies.text(row).into_owned();
-                Doc {
-                    id_label: document::id_label(&id).0.into(),
-                    root: document::parse(&body),
-                    truncated: page.bodies.is_truncated(row),
-                    id,
-                    body,
-                }
-            })
-            .collect();
         Self {
-            docs,
+            docs: Rc::new(doc_list::docs_of(page)),
             strategy: page.position.strategy,
         }
     }
@@ -168,13 +146,10 @@ pub(crate) struct DocumentView {
     search: String,
     sort: Option<SortSpec>,
     projection: Option<Vec<String>>,
-    /// The ids of the documents closed; every other one is open.
-    closed: HashSet<String>,
-    /// Per row, the nested paths opened.
-    opened: std::collections::HashMap<usize, HashSet<String>>,
     state: PagedState,
     shown: Option<Rc<Shown>>,
-    selected: Option<usize>,
+    /// Every document is open unless closed.
+    list: ListState,
     action_error: Option<String>,
     fields: Option<projection::Draft>,
     creating: Option<edit::Draft>,
@@ -184,8 +159,6 @@ pub(crate) struct DocumentView {
     save_key: Option<Registration>,
     jump: Entity<InputState>,
     filters: tools::Filters,
-    scroll: VirtualListScrollHandle,
-    focus: FocusHandle,
     reconnecting: bool,
     refresh_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
@@ -216,7 +189,8 @@ impl DocumentView {
                     .filter_map(|v| v.as_str().map(str::to_owned))
                     .collect()
             });
-        let closed = saved
+        let mut list = ListState::new(true, cx);
+        list.toggled = saved
             .get("expanded")
             .and_then(Json::as_object)
             .into_iter()
@@ -264,11 +238,9 @@ impl DocumentView {
             search: search.to_owned(),
             sort,
             projection,
-            closed,
-            opened: Default::default(),
             state: PagedState::default(),
             shown: None,
-            selected: None,
+            list,
             action_error: None,
             fields: None,
             creating: None,
@@ -277,8 +249,6 @@ impl DocumentView {
             save_key: None,
             jump,
             filters,
-            scroll: VirtualListScrollHandle::new(),
-            focus: cx.focus_handle(),
             reconnecting: false,
             refresh_key: None,
             loading: None,
@@ -351,8 +321,8 @@ impl DocumentView {
         let error = match reply {
             Ok(Page::Document(page)) => {
                 if self.state.apply(op_id, &page.position) {
-                    self.opened.clear();
-                    self.selected = None;
+                    self.list.opened.clear();
+                    self.list.selected = None;
                     self.shown = Some(Rc::new(Shown::new(&page)));
                     // An edited document that left the page takes its draft with it.
                     if self.editing.is_some() && self.editing_row().is_none() {
@@ -492,30 +462,10 @@ impl DocumentView {
         }
     }
 
-    fn is_open(&self, id: &str) -> bool {
-        !self.closed.contains(id)
-    }
-
-    fn toggle_document(&mut self, id: &str, cx: &mut Context<Self>) {
-        if !self.closed.remove(id) {
-            self.closed.insert(id.to_owned());
-        }
-        self.save_closed(cx);
-    }
-
-    fn set_all_open(&mut self, open: bool, cx: &mut Context<Self>) {
-        match &self.shown {
-            Some(shown) if !open => {
-                self.closed.extend(shown.docs.iter().map(|d| d.id.clone()));
-            }
-            _ => self.closed.clear(),
-        }
-        self.save_closed(cx);
-    }
-
     fn save_closed(&self, cx: &mut Context<Self>) {
         let expanded: serde_json::Map<String, Json> = self
-            .closed
+            .list
+            .toggled
             .iter()
             .map(|id| (id.clone(), Json::Bool(false)))
             .collect();
@@ -523,12 +473,118 @@ impl DocumentView {
         cx.notify();
     }
 
-    fn toggle_path(&mut self, row: usize, path: &str, cx: &mut Context<Self>) {
-        let paths = self.opened.entry(row).or_default();
-        if !paths.remove(path) {
-            paths.insert(path.to_owned());
-        }
+    fn body_list(&self, cx: &mut Context<Self>) -> AnyElement {
+        let docs = self.shown.as_ref().map(|s| s.docs.len());
+        let body = match docs {
+            Some(count @ 1..) => doc_list::list(self, (0..count).collect(), cx),
+            _ => {
+                let title = match docs {
+                    Some(_) => say(studio::DOCUMENTS_EMPTY, cx),
+                    None => say(common::STATE_LOADING_LOADING, cx),
+                };
+                empty_state(title)
+                    .icon("json")
+                    .loading(docs.is_none())
+                    .fill(true)
+                    .into_any_element()
+            }
+        };
+        mark("document-list", div().size_full().child(body)).into_any_element()
+    }
+}
+
+impl DocList for DocumentView {
+    const ROW: &'static str = "document-row";
+
+    fn docs(&self) -> Option<Rc<Vec<Doc>>> {
+        self.shown.as_ref().map(|s| s.docs.clone())
+    }
+
+    fn list_state(&self) -> Option<&ListState> {
+        Some(&self.list)
+    }
+
+    fn list_state_mut(&mut self) -> Option<&mut ListState> {
+        Some(&mut self.list)
+    }
+
+    fn open_changed(&mut self, cx: &mut Context<Self>) {
+        self.save_closed(cx);
+    }
+
+    fn open_row_menu(
+        &mut self,
+        row: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.list.selected = Some(row);
+        let items = self.row_menu(row, cx);
+        open_menu(window, at, items, cx);
         cx.notify();
+    }
+
+    fn row_extras(&mut self, row: usize, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let badge = self.editing_row().filter(|&at| at == row).map(|_| {
+            badge("document-editing-badge")
+                .label(say(studio::DOCUMENTS_EDITING_STATUS, cx))
+                .variant(BadgeVariant::Warn)
+                .into_any_element()
+        });
+        badge.into_iter().chain(self.row_actions(row, cx)).collect()
+    }
+
+    fn editing(&self) -> Option<(usize, f32)> {
+        self.editing_row().map(|row| (row, EDITOR_HEIGHT))
+    }
+
+    fn row_editor(&mut self, row: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
+        (self.editing_row() == Some(row)).then(|| self.editor_panel(false, cx))
+    }
+}
+
+impl DocumentView {
+    /// Edit and delete, at the end of a head line.
+    fn row_actions(&mut self, row: usize, cx: &mut Context<Self>) -> [AnyElement; 2] {
+        let gates = self.gates(cx);
+        let edit_off = self.edit_off(&gates, row, cx);
+        let view = cx.entity();
+        let press = |f: fn(&mut Self, usize, &mut Window, &mut Context<Self>)| {
+            let view = view.clone();
+            move |window: &mut Window, cx: &mut App| {
+                view.update(cx, |view, cx| f(view, row, window, cx));
+            }
+        };
+        let button = |id: &'static str,
+                      icon: &'static str,
+                      off: Option<SharedString>,
+                      label: SharedString| {
+            action_button(id)
+                .icon(icon)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::default())
+                .disabled(off.is_some())
+                .tooltip(tooltip_card(off.unwrap_or(label)))
+        };
+        let edit = button(
+            "document-edit",
+            "edit",
+            edit_off,
+            say(common::ACTION_EDIT_LABEL, cx),
+        )
+        .on_press(press(Self::start_edit));
+        let delete = button(
+            "document-delete",
+            "trash",
+            gates.delete,
+            say(common::ACTION_DELETE_LABEL, cx),
+        )
+        .on_press(press(Self::delete));
+        [
+            mark("document-edit-wrap", div().flex_none().child(edit)).into_any_element(),
+            mark("document-delete-wrap", div().flex_none().child(delete)).into_any_element(),
+        ]
     }
 }
 
@@ -628,7 +684,7 @@ impl Render for DocumentView {
             );
             mark("document-reconnect", div().size_full().child(panel)).into_any_element()
         } else {
-            self.list(cx)
+            self.body_list(cx)
         };
         let root = root
             .children(self.new_panel(cx))

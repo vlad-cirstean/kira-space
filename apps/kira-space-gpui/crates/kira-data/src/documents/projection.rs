@@ -26,7 +26,7 @@ pub(super) struct Draft {
 
 impl DocumentView {
     pub(super) fn open_fields(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let docs = self.shown.iter().flat_map(|s| &s.docs);
+        let docs = self.shown.iter().flat_map(|s| s.docs.iter());
         let mut names = document::field_names(docs.map(|d| d.body.as_str()));
         let initial = self.projection.clone().unwrap_or_else(|| names.clone());
         for name in &initial {

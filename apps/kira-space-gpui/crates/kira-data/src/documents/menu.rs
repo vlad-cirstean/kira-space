@@ -1,30 +1,14 @@
 //! The right-click menu of a document.
 
-use gpui::{ClipboardItem, Context, Pixels, Point, SharedString, Window};
-use kira_core::announce::announce;
-use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::view::overlays::open_menu;
+use gpui::{Context, SharedString, Window};
+use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::{beautify, document};
 
+use crate::doc_list::{DocList as _, copy_document_menu};
 use crate::documents::DocumentView;
-use crate::view::{menu_item, on_view, say};
+use crate::view::{copy_item, menu_item, on_view, say};
 
 impl DocumentView {
-    /// A copy changes nothing on screen, so it is announced.
-    fn copy_item(
-        &self,
-        id: &'static str,
-        label: SharedString,
-        said: SharedString,
-        text: impl Fn() -> String + 'static,
-    ) -> MenuItem {
-        menu_item(id, label, move |cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(text()));
-            announce(said.clone(), cx);
-        })
-    }
-
     fn view_item(
         &self,
         id: &'static str,
@@ -63,42 +47,13 @@ impl DocumentView {
         entry
     }
 
-    fn row_menu(&self, row: usize, cx: &mut Context<Self>) -> Vec<MenuItem> {
+    pub(super) fn row_menu(&self, row: usize, cx: &mut Context<Self>) -> Vec<MenuItem> {
         let Some(doc) = self.shown.as_ref().and_then(|s| s.docs.get(row)) else {
             return Vec::new();
         };
-        let (id, body) = (doc.id.clone(), doc.body.clone());
+        let id = doc.id.clone();
         let id_text = doc.id_label.to_string();
-        let format = |id, label, said, to: fn(&str) -> String| {
-            let body = body.clone();
-            self.copy_item(id, label, said, move || to(&body))
-        };
-        let formats = vec![
-            format(
-                "copy-plain-json",
-                say(studio::COPY_PLAIN_JSON_LABEL, cx),
-                say(studio::COPY_PLAIN_JSON_ANNOUNCE, cx),
-                document::plain_json,
-            ),
-            format(
-                "copy-document",
-                say(studio::COPY_SHELL_MODE_LABEL, cx),
-                say(studio::COPY_SHELL_MODE_ANNOUNCE, cx),
-                document::shell_text,
-            ),
-            format(
-                "copy-as-json",
-                say(studio::COPY_CANONICAL_JSON_LABEL, cx),
-                say(studio::COPY_CANONICAL_JSON_ANNOUNCE, cx),
-                beautify::pretty_json,
-            ),
-            format(
-                "copy-relaxed-json",
-                say(studio::COPY_RELAXED_JSON_LABEL, cx),
-                say(studio::COPY_RELAXED_JSON_ANNOUNCE, cx),
-                document::relaxed_text,
-            ),
-        ];
+        let formats = copy_document_menu(&doc.body, cx);
         let toggled = id.clone();
         let gates = self.gates(cx);
         let edit_off = self.edit_off(&gates, row, cx);
@@ -140,36 +95,17 @@ impl DocumentView {
                 move |view, cx| view.toggle_document(&toggled, cx),
             ),
             MenuItem::Separator,
-            MenuItem::Submenu {
-                entry: Entry {
-                    id: "copy-document-submenu".into(),
-                    label: say(studio::COPY_DOCUMENT_LABEL, cx),
-                    ..Entry::default()
-                },
-                items: formats,
-            },
-            self.copy_item(
+            formats,
+            copy_item(
                 "copy-id",
-                say(common::ACTION_COPY_ID_LABEL, cx),
-                say(common::COPY_COPIED_ID_ANNOUNCE, cx),
+                common::ACTION_COPY_ID_LABEL,
+                common::COPY_COPIED_ID_ANNOUNCE,
                 move || id_text.clone(),
+                cx,
             ),
             MenuItem::Separator,
             edit,
             delete,
         ]
-    }
-
-    pub(super) fn open_row_menu(
-        &mut self,
-        row: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.selected = Some(row);
-        let items = self.row_menu(row, cx);
-        open_menu(window, at, items, cx);
-        cx.notify();
     }
 }

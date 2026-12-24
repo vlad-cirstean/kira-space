@@ -1,6 +1,7 @@
 //! The SQL console: the `console` tab of a connection.
 
 mod cell;
+mod documents;
 mod explain;
 mod plan;
 mod results;
@@ -10,9 +11,11 @@ mod search;
 mod session;
 pub(super) use schema::{Held, hold};
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::celleditor::{self, CellPanel, Selected};
+use crate::doc_list::ListState;
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
@@ -143,6 +146,8 @@ pub(crate) struct ConsoleView {
     warning: Option<explain::Warning>,
     /// The check's own operation, which Stop cancels too.
     explain_op: Option<String>,
+    /// The list state of each document result, by its `seq`.
+    lists: HashMap<u64, ListState>,
     plan: plan::PlanUi,
     saved: saved::Saved,
     schema: schema::Schema,
@@ -242,6 +247,7 @@ impl ConsoleView {
             can_explain: None,
             warning: None,
             explain_op: None,
+            lists: HashMap::new(),
             plan: plan::PlanUi::default(),
             saved: saved::Saved::default(),
             schema: schema::Schema::default(),

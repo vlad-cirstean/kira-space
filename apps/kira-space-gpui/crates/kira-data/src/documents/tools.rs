@@ -17,6 +17,7 @@ use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::model::SortSpec;
 
+use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
@@ -92,7 +93,7 @@ impl SuggestSource for FieldSource {
         let fields = self
             .view
             .read_with(cx, |view, _| {
-                let docs = view.shown.iter().flat_map(|s| &s.docs);
+                let docs = view.shown.iter().flat_map(|s| s.docs.iter());
                 document::field_names(docs.map(|d| d.body.as_str()))
             })
             .ok()?;
@@ -298,7 +299,7 @@ impl DocumentView {
         let shown = self.projection.as_ref().map(Vec::len);
         let tip = match shown {
             Some(shown) => {
-                let docs = self.shown.iter().flat_map(|s| &s.docs);
+                let docs = self.shown.iter().flat_map(|s| s.docs.iter());
                 let total = document::field_names(docs.map(|d| d.body.as_str())).len();
                 let args = [
                     ("shown", Arg::from(shown as i64)),

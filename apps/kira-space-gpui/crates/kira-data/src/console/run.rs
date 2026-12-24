@@ -3,10 +3,11 @@
 
 use std::rc::Rc;
 
+use crate::doc_list::{self, Doc};
 use gpui::{App, Task};
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, Frame, Payload, Transaction};
-use kira_studio::page::{Page, TabularPage};
+use kira_studio::page::{DocumentPage, Page, TabularPage};
 use kira_studio::sql::{LexOptions, RunOutcome, SqlDialect, split_statements, statement_at_cursor};
 use kira_studio::view_op::{Failed, PagedState, Status};
 use kira_wire::queryplan;
@@ -22,6 +23,7 @@ pub struct PlanResult {
 /// What a result set holds: a page of rows, or a plan. A page of another shape draws nothing.
 pub enum Body {
     Page(Option<Rc<TabularPage>>),
+    Documents(Documents),
     Plan(Rc<PlanResult>),
 }
 
@@ -29,7 +31,41 @@ impl Body {
     pub(super) fn table(&self) -> Option<&Rc<TabularPage>> {
         match self {
             Self::Page(table) => table.as_ref(),
+            Self::Documents(_) | Self::Plan(_) => None,
+        }
+    }
+
+    pub(super) fn documents(&self) -> Option<&Documents> {
+        match self {
+            Self::Documents(documents) => Some(documents),
+            Self::Page(_) | Self::Plan(_) => None,
+        }
+    }
+
+    /// The rows a cut result holds; `None` when it is whole.
+    pub(super) fn cut_at(&self) -> Option<usize> {
+        match self {
+            Self::Page(table) => table
+                .as_ref()
+                .filter(|page| page.position.truncated)
+                .map(|page| page.row_count),
+            Self::Documents(documents) => documents.cut_at,
             Self::Plan(_) => None,
+        }
+    }
+}
+
+/// A page of documents.
+pub struct Documents {
+    pub(super) docs: Rc<Vec<Doc>>,
+    cut_at: Option<usize>,
+}
+
+impl Documents {
+    fn new(page: &DocumentPage) -> Self {
+        Self {
+            docs: Rc::new(doc_list::docs_of(page)),
+            cut_at: page.position.truncated.then_some(page.row_count),
         }
     }
 }
@@ -264,11 +300,10 @@ impl ConsoleRun {
                 let pages = executed
                     .pages
                     .into_iter()
-                    .map(|page| {
-                        Body::Page(match page {
-                            Page::Tabular(table) => Some(Rc::new(table)),
-                            _ => None,
-                        })
+                    .map(|page| match page {
+                        Page::Tabular(table) => Body::Page(Some(Rc::new(table))),
+                        Page::Document(page) => Body::Documents(Documents::new(&page)),
+                        _ => Body::Page(None),
                     })
                     .collect();
                 self.results.push(pages, append);

@@ -1,9 +1,10 @@
 //! What the data views share.
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, WeakEntity, Window, div, px,
+    AnyElement, AnyWindowHandle, App, ClipboardItem, Context, Entity, IntoElement as _,
+    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, div, px,
 };
+use kira_core::announce::announce;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -287,5 +288,21 @@ pub(crate) fn type_text(data_type: &str, cx: &App) -> Option<String> {
             let args = [("element", Arg::from(element.as_str()))];
             say_with(studio::TYPE_GLOSSARY_ARRAY_OF_DESCRIPTION, &args, cx)
         }
+    })
+}
+
+/// A menu entry that puts `text` on the clipboard and says `said`.
+/// `value` is built on the click, not as the menu opens.
+pub(crate) fn copy_item(
+    id: &'static str,
+    label: Message,
+    said: Message,
+    value: impl Fn() -> String + 'static,
+    cx: &App,
+) -> MenuItem {
+    let said = say(said, cx);
+    menu_item(id, say(label, cx), move |cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string(value()));
+        announce(said.clone(), cx);
     })
 }

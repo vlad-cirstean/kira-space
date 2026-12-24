@@ -1,6 +1,7 @@
 use serde_json::{Map, Value};
 
 use super::{Kind, Node, date_millis, finite, is_code, number, only, only_str, parse, str_in};
+use crate::beautify::{self, Mode};
 use crate::celleditor::iso_utc;
 
 fn shell_node(node: &Node, depth: usize, out: &mut String) {
@@ -120,4 +121,38 @@ pub fn relaxed_text(body: &str) -> String {
 /// The document as plain JSON; the raw body when it does not parse.
 pub fn plain_json(body: &str) -> String {
     rewritten(body, plain)
+}
+
+/// How every document of a page copies at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyAll {
+    Plain,
+    Shell,
+    Canonical,
+    Relaxed,
+}
+
+/// `[`, each item comma joined and indented, `]`.
+fn json_array(items: impl Iterator<Item = String>) -> String {
+    let items: Vec<String> = items
+        .map(|item| format!("  {}", item.replace('\n', "\n  ")))
+        .collect();
+    format!("[\n{}\n]", items.join(",\n"))
+}
+
+/// Shell copies one compact literal a line, what pasting several into mongosh takes.
+pub fn copy_all(format: CopyAll, bodies: &[&str]) -> String {
+    let each = bodies.iter().copied();
+    match format {
+        CopyAll::Plain => json_array(each.map(plain_json)),
+        CopyAll::Relaxed => json_array(each.map(relaxed_text)),
+        CopyAll::Canonical => json_array(each.map(beautify::pretty_json)),
+        CopyAll::Shell => each
+            .map(|body| {
+                let indented = shell_text(body);
+                beautify::shell(&indented, Mode::Compact).unwrap_or(indented)
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
 }

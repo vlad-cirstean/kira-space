@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 
 use crate::celleditor::{CellFormat, iso_utc, parse_timestamp};
 
-pub use text::{plain_json, relaxed_text, shell_text};
+pub use text::{CopyAll, copy_all, plain_json, relaxed_text, shell_text};
 
 /// The BSON type a value resolved to; `Json` is a plain value with no wrapper.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,8 +203,8 @@ fn wrapper(map: &Map<String, Value>) -> Option<Scalar> {
 
 /// A number as the web prints one: no `.0` on a whole value.
 fn number(n: f64) -> Value {
-    const SAFE: f64 = 9_007_199_254_740_991.0;
-    if n.fract() == 0.0 && n.abs() <= SAFE {
+    // A whole number prints without a fraction, as `JSON.stringify` writes it.
+    if n.fract() == 0.0 && n.abs() < i64::MAX as f64 {
         return Value::from(n as i64);
     }
     serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number)

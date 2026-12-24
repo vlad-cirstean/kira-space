@@ -1,13 +1,12 @@
 //! The data grid as a search host, and what covers it when the search hides every row.
 
-use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, div};
+use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div};
 use kira_i18n::messages::catalog::studio;
-use kira_studio::page::TabularPage;
+use kira_studio::search::Scan;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
 use kira_ui::mark;
 
 use super::DataView;
-use super::privacy::Masks;
 use crate::find::{self, FindHost, find_fields};
 use crate::view::say;
 
@@ -16,12 +15,22 @@ impl FindHost for DataView {
 
     find_fields!();
 
-    fn find_page(&self) -> Option<&TabularPage> {
-        self.rows.as_ref().map(|rows| &**rows.page())
+    fn find_rows(&self) -> Option<usize> {
+        self.rows.as_ref().map(|rows| rows.page().row_count)
     }
 
-    fn find_masks(&self) -> Option<&Masks> {
-        self.privacy.masks.as_deref()
+    fn find_step(&self, scan: &mut Scan) {
+        if let Some(rows) = &self.rows {
+            find::step_table(scan, rows.page(), self.privacy.masks.as_deref());
+        }
+    }
+
+    fn find_reveal(&mut self, row: usize, column: usize, cx: &mut Context<Self>) {
+        find::reveal_cell(&self.grid, row, column, cx);
+    }
+
+    fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.grid.update(cx, |grid, cx| grid.focus(window, cx));
     }
 
     fn find_masked(&self) -> bool {

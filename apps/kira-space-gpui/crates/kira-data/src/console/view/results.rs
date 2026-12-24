@@ -3,11 +3,10 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div,
     relative,
 };
-use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
 use kira_grid::{
@@ -19,29 +18,15 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::{icon, mark, text};
 
 use super::ConsoleView;
 use crate::console::run::{Body, ResultSet, Results};
+use crate::doc_list::DocList as _;
 use crate::find;
-use crate::view::menu_item;
+use crate::view::copy_item;
 use crate::view::{self, say, say_with};
-
-/// A menu entry that puts `text` on the clipboard and says `said`.
-/// `value` is built on the click, not as the menu opens.
-fn copy(
-    id: &'static str,
-    label: Message,
-    said: Message,
-    value: impl Fn() -> String + 'static,
-    cx: &App,
-) -> MenuItem {
-    let said = say(said, cx);
-    menu_item(id, say(label, cx), move |cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(value()));
-        announce(said.clone(), cx);
-    })
-}
 
 impl ConsoleView {
     fn close_results(&mut self, close: impl FnOnce(&mut Results<Body>), cx: &mut Context<Self>) {
@@ -115,12 +100,19 @@ impl ConsoleView {
             .items()
             .iter()
             .any(|r| r.seq == seq && matches!(r.page, Body::Plan(_)));
+        let listed = self
+            .run
+            .results
+            .items()
+            .iter()
+            .any(|r| r.seq == seq && r.page.documents().is_some());
         let name = div()
             .id(("console-result", seq))
             .flex()
             .items_center()
             .gap_1()
             .children(planned.then(|| icon("list-tree")))
+            .children(listed.then(|| icon("json")))
             .child(text(label))
             .on_click(move |_, _, cx| {
                 select.update(cx, |view, cx| {
@@ -181,13 +173,30 @@ impl ConsoleView {
         if let Some(status) = status {
             strip = strip.child(mark("console-status", div().ml_auto().child(text(status))));
         }
-        let truncated = self
-            .run
-            .results
-            .active()
-            .and_then(|r| r.page.table())
-            .filter(|page| page.position.truncated)
-            .map(|page| page.row_count);
+        if self.docs().is_some() {
+            let all = |id: &'static str, label: Message, open: bool| {
+                let view = cx.entity();
+                action_button(id)
+                    .icon(if open { "expand-all" } else { "collapse-all" })
+                    .variant(ButtonVariant::Toolbar)
+                    .tooltip(tooltip_card(say(label, cx)))
+                    .on_press(move |_, cx| {
+                        view.update(cx, |view, cx| view.open_all_documents(open, cx));
+                    })
+            };
+            strip = strip
+                .child(all(
+                    "console-expand-all",
+                    common::ACTION_EXPAND_ALL_LABEL,
+                    true,
+                ))
+                .child(all(
+                    "console-collapse-all",
+                    common::ACTION_COLLAPSE_ALL_LABEL,
+                    false,
+                ));
+        }
+        let truncated = self.run.results.active().and_then(|r| r.page.cut_at());
         let truncated = truncated.map(|count| {
             let body = say_with(
                 studio::CONSOLE_RESULT_TRUNCATED_BODY,
@@ -204,8 +213,10 @@ impl ConsoleView {
             }) => Some((*seq, plan.clone())),
             _ => None,
         };
+        let documents = self.docs().is_some();
         let shown = match plan {
             Some((seq, plan)) => self.plan_view(seq, &plan, cx),
+            None if documents => self.document_result(cx),
             None => {
                 let grid = div().size_full().child(self.grid.clone());
                 mark("console-result-grid", grid).into_any_element()
@@ -305,21 +316,21 @@ impl ConsoleView {
         };
         let items = if matches!(selection, Selection::Rows { .. }) {
             let formats = vec![
-                copy(
+                copy_item(
                     "copy-rows-tsv",
                     studio::COPY_FORMAT_TSV_LABEL,
                     studio::COPY_TSV_ANNOUNCE,
                     of(rows_to_tsv),
                     cx,
                 ),
-                copy(
+                copy_item(
                     "copy-rows-csv",
                     studio::COPY_FORMAT_CSV_LABEL,
                     studio::COPY_CSV_ANNOUNCE,
                     of(rows_to_csv),
                     cx,
                 ),
-                copy(
+                copy_item(
                     "copy-rows-json",
                     common::COPY_FORMAT_JSON_LABEL,
                     common::COPY_COPIED_JSON_ANNOUNCE,
@@ -336,7 +347,7 @@ impl ConsoleView {
                 items: formats,
             }]
         } else {
-            let mut items = vec![copy(
+            let mut items = vec![copy_item(
                 "copy",
                 common::ACTION_COPY_LABEL,
                 if single {
@@ -349,7 +360,7 @@ impl ConsoleView {
             )];
             if single {
                 let picked = picked.clone();
-                items.push(copy(
+                items.push(copy_item(
                     "copy-with-header",
                     studio::COPY_WITH_HEADER_LABEL,
                     studio::COPY_WITH_HEADER_ANNOUNCE,
@@ -361,7 +372,7 @@ impl ConsoleView {
                     cx,
                 ));
             } else {
-                items.push(copy(
+                items.push(copy_item(
                     "copy-as-csv",
                     studio::COPY_AS_CSV_LABEL,
                     studio::COPY_CSV_ANNOUNCE,
@@ -370,7 +381,7 @@ impl ConsoleView {
                 ));
             }
             let json = picked.clone();
-            items.push(copy(
+            items.push(copy_item(
                 "copy-as-json",
                 common::ACTION_COPY_AS_JSON_LABEL,
                 common::COPY_COPIED_JSON_ANNOUNCE,
@@ -404,14 +415,14 @@ impl ConsoleView {
         let rows: Vec<u64> = (0..source.row_count()).collect();
         let picked = self.snapshots(&rows, &[column], cx);
         let items = vec![
-            copy(
+            copy_item(
                 "copy-column",
                 studio::COPY_COLUMN_LABEL,
                 studio::COPY_COLUMN_ANNOUNCE,
                 move || rows_to_tsv(&picked),
                 cx,
             ),
-            copy(
+            copy_item(
                 "copy-column-name",
                 studio::COPY_COLUMN_NAME_LABEL,
                 studio::COPY_COLUMN_NAME_ANNOUNCE,

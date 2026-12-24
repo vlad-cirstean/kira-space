@@ -23,7 +23,7 @@ use kira_ui::{mark, text};
 use crate::grid::privacy::Masks;
 use crate::view::{counted, say, say_with};
 
-/// The three reads of a `find: Find` and a `grid: Entity<GridView>` field.
+/// What a host with a `find: Find` and a `grid: Entity<GridView>` field has in common.
 macro_rules! find_fields {
     () => {
         fn find(&self) -> &crate::find::Find {
@@ -33,28 +33,23 @@ macro_rules! find_fields {
         fn find_mut(&mut self) -> &mut crate::find::Find {
             &mut self.find
         }
-
-        fn find_grid(&self) -> gpui::Entity<kira_grid::GridView> {
-            self.grid.clone()
-        }
     };
 }
 pub(crate) use find_fields;
 
-/// A view that shows one page in a grid and searches it.
+/// A view that searches the page it shows.
 pub(crate) trait FindHost: Sized + 'static {
     /// Ahead of the bar's test ids.
     const PREFIX: &'static str;
 
     fn find(&self) -> &Find;
     fn find_mut(&mut self) -> &mut Find;
-    fn find_grid(&self) -> Entity<GridView>;
-    fn find_page(&self) -> Option<&TabularPage>;
 
-    /// The preview's masks: what is drawn is what is searched.
-    fn find_masks(&self) -> Option<&Masks> {
-        None
-    }
+    /// The rows of the searched page; `None` without one.
+    fn find_rows(&self) -> Option<usize>;
+
+    /// Scans the next chunk of the page.
+    fn find_step(&self, scan: &mut Scan);
 
     fn find_masked(&self) -> bool {
         false
@@ -63,9 +58,40 @@ pub(crate) trait FindHost: Sized + 'static {
     /// The display position of a page cell.
     fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)>;
 
-    /// Draws the grid again after the marks or the filtered rows changed. `keep` holds the
-    /// selection on its records.
+    /// Brings a display position into view.
+    fn find_reveal(&mut self, row: usize, column: usize, cx: &mut Context<Self>);
+
+    /// Where the keyboard goes as the bar closes.
+    fn find_focus(&self, window: &mut Window, cx: &mut Context<Self>);
+
+    /// Draws again after the marks or the filtered rows changed. `keep` holds the selection on its
+    /// records.
     fn find_redraw(&mut self, keep: bool, cx: &mut Context<Self>);
+}
+
+/// Scans the next chunk of a table: what is drawn, so a masked value is searched as its mask.
+pub(crate) fn step_table(scan: &mut Scan, page: &TabularPage, masks: Option<&Masks>) {
+    scan.step(page.row_count, page.columns.len(), |row, column| {
+        let chunk = page.chunks.get(column)?;
+        if chunk.is_null(row) {
+            return None;
+        }
+        let value = chunk.text(row);
+        let name = &page.columns.get(column)?.name;
+        let masked = masks.and_then(|m| m.apply(name, &value));
+        Some(masked.unwrap_or_else(|| value.into_owned()))
+    });
+}
+
+pub(crate) fn reveal_cell(grid: &Entity<GridView>, row: usize, column: usize, cx: &mut gpui::App) {
+    let at = Pos {
+        row: row as u64,
+        column,
+    };
+    grid.update(cx, |grid, cx| {
+        grid.select(Selection::cell(at), cx);
+        grid.show_cell(at, cx);
+    });
 }
 
 pub(crate) struct Find {
@@ -114,6 +140,18 @@ impl Find {
         scan.done.then(|| scan.rows.clone())
     }
 
+    /// Whether a row holds a match, and whether it is the one the bar stands on.
+    pub(crate) fn matched(&self, row: usize) -> Option<bool> {
+        let held = self
+            .scan
+            .as_ref()?
+            .borrow()
+            .rows
+            .binary_search(&row)
+            .is_ok();
+        held.then(|| self.current().is_some_and(|(at, _)| at == row))
+    }
+
     /// The match the bar stands on, as page row and column.
     pub(crate) fn current(&self) -> Option<(usize, usize)> {
         let scan = self.scan.as_ref()?.borrow();
@@ -137,8 +175,7 @@ pub(crate) fn close<H: FindHost>(view: &mut H, window: &mut Window, cx: &mut Con
     let input = find.input.clone();
     input.update(cx, |input, cx| input.set_value("", window, cx));
     research(view, cx);
-    view.find_grid()
-        .update(cx, |grid, cx| grid.focus(window, cx));
+    view.find_focus(window, cx);
 }
 
 /// Shows every loaded row again, the search staying open.
@@ -154,7 +191,7 @@ fn research<H: FindHost>(view: &mut H, cx: &mut Context<H>) {
 
 /// Starts the scan of the shown page again; dropping the old task stops it.
 pub(crate) fn rescan<H: FindHost>(view: &mut H, cx: &mut Context<H>) {
-    let loaded = view.find_page().is_some();
+    let loaded = view.find_rows().is_some();
     let find = view.find_mut();
     find.task = None;
     find.scan = None;
@@ -176,14 +213,14 @@ pub(crate) fn rescan<H: FindHost>(view: &mut H, cx: &mut Context<H>) {
     let pause = Duration::from_millis(1);
     let task = Interval::new(pause, cx, move |view: &mut H, cx| {
         // The rows are gone: the scan would never finish.
-        if view.find_page().is_none() {
+        if view.find_rows().is_none() {
             let find = view.find_mut();
             find.task = None;
             find.scan = None;
             cx.notify();
             return;
         }
-        scan_step(view, &scan);
+        view.find_step(&mut scan.borrow_mut());
         if scan.borrow().done {
             view.find_mut().task = None;
             view.find_redraw(true, cx);
@@ -195,24 +232,6 @@ pub(crate) fn rescan<H: FindHost>(view: &mut H, cx: &mut Context<H>) {
     cx.notify();
 }
 
-fn scan_step<H: FindHost>(view: &H, scan: &Rc<RefCell<Scan>>) {
-    let Some(page) = view.find_page() else {
-        return;
-    };
-    let masks = view.find_masks();
-    scan.borrow_mut().step(page, |row, column| {
-        let chunk = page.chunks.get(column)?;
-        if chunk.is_null(row) {
-            return None;
-        }
-        let value = chunk.text(row);
-        let name = &page.columns.get(column)?.name;
-        // Under the preview the mask is what is searched.
-        let masked = masks.and_then(|m| m.apply(name, &value));
-        Some(masked.unwrap_or_else(|| value.into_owned()))
-    });
-}
-
 /// The display position of the current match.
 pub(crate) fn current_match<H: FindHost>(view: &H) -> Option<(usize, usize)> {
     let (row, column) = view.find().current()?;
@@ -220,17 +239,9 @@ pub(crate) fn current_match<H: FindHost>(view: &H) -> Option<(usize, usize)> {
 }
 
 fn go_to_match<H: FindHost>(view: &mut H, cx: &mut Context<H>) {
-    let Some((row, column)) = current_match(view) else {
-        return;
-    };
-    let at = Pos {
-        row: row as u64,
-        column,
-    };
-    view.find_grid().update(cx, |grid, cx| {
-        grid.select(Selection::cell(at), cx);
-        grid.show_cell(at, cx);
-    });
+    if let Some((row, column)) = current_match(view) {
+        view.find_reveal(row, column, cx);
+    }
 }
 
 fn step_match<H: FindHost>(view: &mut H, by: isize, cx: &mut Context<H>) {
@@ -249,7 +260,7 @@ fn step_match<H: FindHost>(view: &mut H, by: isize, cx: &mut Context<H>) {
 }
 
 fn scope_line<H: FindHost>(view: &H, cx: &mut Context<H>) -> String {
-    let rows = view.find_page().map_or(0, |page| page.row_count) as i64;
+    let rows = view.find_rows().unwrap_or(0) as i64;
     match view.find().filtered() {
         Some(shown) => {
             let args = [

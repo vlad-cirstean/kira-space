@@ -10,6 +10,7 @@ mod committed;
 pub mod console;
 mod definition;
 mod dirty;
+mod doc_list;
 mod documents;
 mod find;
 mod grid;

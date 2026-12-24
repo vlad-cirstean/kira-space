@@ -174,7 +174,9 @@ impl DocumentView {
             return;
         };
         let (id, body) = (doc.id.clone(), document::shell_text(&doc.body));
-        self.closed.remove(&id);
+        if !self.list.is_open(&id) {
+            self.list.toggle(&id);
+        }
         let draft = self.draft(Some(id), body, window, cx);
         self.editing = Some(draft);
         self.publish_dirty(cx);
