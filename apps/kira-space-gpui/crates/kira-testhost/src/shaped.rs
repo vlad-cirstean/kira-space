@@ -38,6 +38,7 @@ impl Shaped {
                     && !known(text)
                     && !width_probe(text)
                     && !wrap_probe(text)
+                    && !record::cuts_long_line(text)
                     && !(checking && text.len() == 1 && text.is_ascii())
             })
             .collect();

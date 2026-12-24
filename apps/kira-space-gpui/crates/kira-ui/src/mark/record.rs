@@ -135,6 +135,18 @@ pub fn shows(c: char) -> bool {
     with(|store| store.known.iter().any(|line| line.contains(c)))
 }
 
+/// Whether `text` is a piece of a shown line too long for one row. Where the soft wrapper cannot
+/// use its width table it measures such pieces to find the breaks, and draws none of them.
+pub fn cuts_long_line(text: &str) -> bool {
+    const LONG: usize = 80;
+    with(|store| {
+        store
+            .known
+            .iter()
+            .any(|line| line.len() >= LONG && line.len() > text.len() && line.contains(text))
+    })
+}
+
 /// Those of `shaped` that are visual rows of a soft-wrapped shown line.
 pub fn wrapped_rows<'a>(shaped: &[&'a str]) -> HashSet<&'a str> {
     with(|store| {
