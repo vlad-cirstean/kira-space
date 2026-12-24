@@ -248,6 +248,13 @@ impl DataView {
         };
         let edges = self.edges(&name, NavKind::Fk);
         if edges.is_empty() {
+            // One referencing edge needs no choosing.
+            if let [edge] = self.edges(&name, NavKind::Pk).as_slice() {
+                if let Some(target) = self.edge_target(row, edge, cx) {
+                    self.open_target(&target, false, cx);
+                }
+                return;
+            }
             let items = self.inbound_items(row, &name, window, cx);
             self.open_menu(at, items, window, cx);
             return;
