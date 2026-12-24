@@ -226,12 +226,6 @@ impl DocumentView {
                 view.focus.focus(window, cx);
                 cx.notify();
             }))
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |view, event: &MouseDownEvent, window, cx| {
-                    view.open_row_menu(row, event.position, window, cx);
-                }),
-            )
             .child(twisty(
                 "document-toggle-expand",
                 format!("document-twisty:{row}"),
@@ -269,6 +263,12 @@ impl DocumentView {
             .flex_col()
             .w_full()
             .h_full()
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |view, event: &MouseDownEvent, window, cx| {
+                    view.open_row_menu(row, event.position, window, cx);
+                }),
+            )
             .child(head)
             .children(body);
         mark("document-row", element)

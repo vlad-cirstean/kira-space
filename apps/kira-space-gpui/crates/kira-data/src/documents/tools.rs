@@ -295,6 +295,28 @@ impl DocumentView {
                 button("document-count", "symbol-number", count_tip)
                     .on_press(press(|view, _, cx| view.count(cx))),
             );
+        let shown = self.projection.as_ref().map(Vec::len);
+        let tip = match shown {
+            Some(shown) => {
+                let docs = self.shown.iter().flat_map(|s| &s.docs);
+                let total = document::field_names(docs.map(|d| d.body.as_str())).len();
+                let args = [
+                    ("shown", Arg::from(shown as i64)),
+                    ("total", Arg::from(total.max(shown) as i64)),
+                ];
+                say_with(studio::DOCUMENTS_PROJECTION_SHOWN_TOOLTIP, &args, cx).into()
+            }
+            None => say(studio::COMMON_FIELDS_LABEL, cx),
+        };
+        let open = view.clone();
+        bar = bar.child(
+            button("document-toolbar-projection", "list-selection", tip)
+                .name(say(studio::COMMON_FIELDS_LABEL, cx))
+                .pressed(shown.is_some())
+                .on_press(move |window, cx| {
+                    open.update(cx, |view, cx| view.open_fields(window.mouse_position(), cx));
+                }),
+        );
         if let Some(count) = &self.state.count {
             let label = view::counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
             bar = bar.child(badge("document-row-count-badge").label(label));

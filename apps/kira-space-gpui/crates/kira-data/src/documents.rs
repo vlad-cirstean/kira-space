@@ -2,6 +2,7 @@
 
 mod edit;
 mod menu;
+mod projection;
 mod rows;
 mod tools;
 
@@ -175,6 +176,7 @@ pub(crate) struct DocumentView {
     shown: Option<Rc<Shown>>,
     selected: Option<usize>,
     action_error: Option<String>,
+    fields: Option<projection::Draft>,
     creating: Option<edit::Draft>,
     editing: Option<edit::Draft>,
     /// A write is on its way.
@@ -268,6 +270,7 @@ impl DocumentView {
             shown: None,
             selected: None,
             action_error: None,
+            fields: None,
             creating: None,
             editing: None,
             saving: false,
@@ -630,6 +633,6 @@ impl Render for DocumentView {
         let root = root
             .children(self.new_panel(cx))
             .child(div().flex_1().min_h_0().child(body));
-        mark("document-view", root).data("path", self.path.clone())
+        mark("document-view", root.children(self.fields_menu(cx))).data("path", self.path.clone())
     }
 }
