@@ -13,6 +13,8 @@ const panelSizesSchema = /*#__PURE__*/ z.object({
 });
 const panelProjectSchema = /*#__PURE__*/ z.object({ visible: z.boolean() });
 const panelOperationsSchema = /*#__PURE__*/ z.object({ visible: z.boolean() });
+// ADE panel width; 0 = the list's own.
+const panelAdeSchema = /*#__PURE__*/ z.object({ width: z.number() });
 // Height stays user-adjustable and persisted like the other panels.
 const panelCellEditorSchema = /*#__PURE__*/ z.object({ height: z.number() });
 
@@ -20,6 +22,7 @@ export const layoutSchema = /*#__PURE__*/ z.object({
   panel: /*#__PURE__*/ z.object({
     project: panelProjectSchema,
     operations: panelOperationsSchema,
+    ade: panelAdeSchema,
     cellEditor: panelCellEditorSchema,
   }),
   modes: /*#__PURE__*/ z.record(z.string(), panelSizesSchema),
@@ -32,6 +35,7 @@ export const layoutPatchSchema = /*#__PURE__*/ z.object({
     .object({
       project: panelProjectSchema.partial().optional(),
       operations: panelOperationsSchema.partial().optional(),
+      ade: panelAdeSchema.partial().optional(),
       cellEditor: panelCellEditorSchema.partial().optional(),
     })
     .optional(),
@@ -56,6 +60,7 @@ export const defaultLayout: Layout = {
   panel: {
     project: { visible: true },
     operations: { visible: false },
+    ade: { width: 0 },
     cellEditor: { height: 180 },
   },
   modes: {},
