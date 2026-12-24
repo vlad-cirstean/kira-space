@@ -1,0 +1,58 @@
+#!/bin/sh
+# bench-gpui.sh: builds kira-bench and the backend, runs every subject in a real window under
+# Xvfb, and judges the medians against apps/kira-space-gpui/bench/limits.json.
+# Usage: scripts/bench-gpui.sh [subject...]   subjects: the first word of a case below
+# KIRA_BENCH_OUT keeps the raw lines, KIRA_BENCH_RUNS sets the runs per case (3).
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+# Nothing may compile while this measures, and this builds first: one exclusive section.
+exec sh scripts/build-gate.sh batch sh -eu -c '
+  out="${KIRA_BENCH_OUT:-$(mktemp)}"
+  runs="${KIRA_BENCH_RUNS:-3}"
+  : >"$out"
+  home="$(mktemp -d)"
+  trap "rm -rf \"$home\"" EXIT
+
+  sh scripts/cargo.sh build --release --locked -p kira-bench
+  target="$(sh scripts/cargo.sh target-dir)/release"
+  backend="$target/kira-bench-backend"
+  go build -o "$backend" ./apps/kira-space/cmd/kira-backend
+
+  wanted=" $* "
+  while read -r subject args; do
+    case "$wanted" in
+      "  " | *" $subject "*) ;;
+      *) continue ;;
+    esac
+    run=0
+    while [ "$run" -lt "$runs" ]; do
+      run=$((run + 1))
+      echo "bench-gpui: $subject $args ($run/$runs)" >&2
+      rm -rf "$home/data" && mkdir -p "$home/data"
+      # shellcheck disable=SC2086
+      HOME="$home" KIRA_SPACE_HOME="$home/data" timeout 900 \
+        xvfb-run -a -s "-screen 0 1280x800x24" "$target/kira-bench" "$subject" $args </dev/null >>"$out"
+    done
+  done <<CASES
+grid --rows 100000
+grid --rows 1000000
+grid --rows 1000000 --cols 200
+editor-small
+editor-large
+diff-split
+diff-unified
+terminal
+graph --rows 1000 --lanes repo
+graph --rows 49000 --lanes repo
+graph --rows 50000 --lanes repo
+graph --rows 200000 --lanes repo
+graph --rows 1000 --lanes busy
+graph --rows 49000 --lanes busy
+graph --rows 50000 --lanes busy
+graph --rows 200000 --lanes busy
+log --rows 100000
+start --backend $backend
+CASES
+  echo "bench-gpui: raw lines in $out" >&2
+  bun apps/kira-space-gpui/bench/judge.ts "$out" apps/kira-space-gpui/bench/limits.json
+' bench-gpui "$@"

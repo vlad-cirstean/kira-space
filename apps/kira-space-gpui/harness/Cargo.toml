@@ -14,10 +14,8 @@ gpui-kit-assets.workspace = true
 serde_json.workspace = true
 async-channel.workspace = true
 anyhow.workspace = true
-hdrhistogram = { workspace = true, optional = true }
 
 [features]
-bench = ["gpui/profiler", "dep:hdrhistogram"]
 # Compiles Metal shaders at run time, for a macOS host without the Metal toolchain.
 runtime_shaders = ["gpui_platform/runtime_shaders"]
 

@@ -2923,7 +2923,6 @@ dependencies = [
  "gpui-component",
  "gpui-kit-assets",
  "gpui_platform",
- "hdrhistogram",
  "kira-css",
  "kira-ui",
  "serde_json",
@@ -4033,6 +4032,33 @@ dependencies = [
  "kira-backend",
  "kira-wire",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "kira-bench"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "async-channel",
+ "base64 0.22.1",
+ "flatbuffers",
+ "gpui",
+ "gpui-component",
+ "gpui-kit-assets",
+ "gpui_platform",
+ "hdrhistogram",
+ "kira-app",
+ "kira-backend",
+ "kira-core",
+ "kira-editor",
+ "kira-git",
+ "kira-git-state",
+ "kira-grid",
+ "kira-query",
+ "kira-terminal",
+ "kira-ui",
+ "kira-wire",
  "serde_json",
 ]
 
