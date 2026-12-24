@@ -11,10 +11,11 @@ use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{field, form_checkbox, form_input};
+use kira_ui::forms::{field, form_input};
 use kira_ui::overlay::dialog::{DialogSize, dialog};
 use kira_ui::tokens::lengths;
 
+use crate::dialogs::{closable, close_on_success, flag_box};
 use crate::repo_settings::Closed;
 
 pub(crate) struct StashDialog {
@@ -58,33 +59,7 @@ impl StashDialog {
             paths: Vec::new(),
         };
         let done = self.ops.update(cx, |ops, cx| ops.run_stash_push(push, cx));
-        cx.spawn(async move |this, cx| {
-            if done.recv().await.is_ok_and(|result| result.ok) {
-                this.update(cx, |_, cx| cx.emit(Closed)).ok();
-            }
-        })
-        .detach();
-    }
-
-    fn option(
-        &self,
-        id: &'static str,
-        message: kira_i18n::message::Message,
-        flag: &'static str,
-        checked: bool,
-        set: fn(&mut Self, bool),
-        cx: &Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let this = cx.entity().downgrade();
-        form_checkbox(id, t(cx, message, &[("flag", Arg::from(flag))]))
-            .checked(checked)
-            .on_change(move |checked, _, cx| {
-                this.update(cx, |this, cx| {
-                    set(this, checked);
-                    cx.notify();
-                })
-                .ok();
-            })
+        close_on_success(done, cx);
     }
 }
 
@@ -105,39 +80,40 @@ impl Render for StashDialog {
                 field(label.clone())
                     .child(form_input("stash-message-input", &self.message).label(label)),
             )
-            .child(self.option(
+            .child(flag_box(
                 "stash-untracked",
-                git::DIALOG_STASH_UNTRACKED_LABEL,
-                "-u",
+                t(
+                    cx,
+                    git::DIALOG_STASH_UNTRACKED_LABEL,
+                    &[("flag", Arg::from("-u"))],
+                ),
                 self.include_untracked,
                 |this, on| this.include_untracked = on,
                 cx,
             ))
-            .child(self.option(
+            .child(flag_box(
                 "stash-keep-index",
-                git::DIALOG_STASH_KEEP_INDEX_LABEL,
-                "--keep-index",
+                t(
+                    cx,
+                    git::DIALOG_STASH_KEEP_INDEX_LABEL,
+                    &[("flag", Arg::from("--keep-index"))],
+                ),
                 self.keep_index,
                 |this, on| this.keep_index = on,
                 cx,
             ));
-        let closed = cx.entity().downgrade();
         let submit = cx.entity().downgrade();
-        let discard = cx.entity().downgrade();
-        dialog(
-            "stash-dialog",
-            t(cx, git::TOOLBAR_STASH_TOOLTIP, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        closable(
+            dialog(
+                "stash-dialog",
+                t(cx, git::TOOLBAR_STASH_TOOLTIP, &[]),
+                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            )
+            .top(self.top)
+            .size(DialogSize::Md)
+            .dirty(!self.message.read(cx).value().is_empty()),
+            cx,
         )
-        .top(self.top)
-        .size(DialogSize::Md)
-        .dirty(!self.message.read(cx).value().is_empty())
-        .on_discard(crate::dialogs::ask_then(move |cx| {
-            discard.update(cx, |_, cx| cx.emit(Closed)).ok();
-        }))
-        .on_close(move |_, cx| {
-            closed.update(cx, |_, cx| cx.emit(Closed)).ok();
-        })
         .body(body)
         .footer(
             action_button("stash-confirm")
