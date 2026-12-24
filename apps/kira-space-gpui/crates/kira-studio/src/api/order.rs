@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kira_core::behaviour::reorder::move_block_beside;
 use kira_wire::bridge::CollectionsMoveItemsArgs;
 use kira_wire::model::CollectionItem;
 
@@ -207,16 +208,7 @@ pub fn collection_order_for(
     target: &str,
     edge: Edge,
 ) -> Option<Vec<String>> {
-    if moved.iter().any(|id| id == target) || !order.iter().any(|id| id == target) {
-        return None;
-    }
-    let (block, mut result): (Vec<String>, Vec<String>) =
-        order.iter().cloned().partition(|id| moved.contains(id));
-    if block.is_empty() {
-        return None;
-    }
-    let at = result.iter().position(|id| id == target)? + usize::from(edge == Edge::After);
-    result.splice(at..at, block);
+    let result = move_block_beside(order, moved, target, edge == Edge::After);
     (result != order).then_some(result)
 }
 
