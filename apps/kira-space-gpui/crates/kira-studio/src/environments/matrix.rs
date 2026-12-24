@@ -198,3 +198,10 @@ impl Matrix {
 
 #[cfg(test)]
 mod tests;
+
+/// Milliseconds since the epoch of a history entry's timestamp; `0` when unreadable.
+pub fn history_at(recorded_at: &str) -> i64 {
+    recorded_at
+        .parse::<jiff::Timestamp>()
+        .map_or(0, jiff::Timestamp::as_millisecond)
+}
