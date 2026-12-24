@@ -89,6 +89,8 @@ pub enum TreeEvent {
 }
 
 type OnEvent = Rc<dyn Fn(TreeEvent, &mut Window, &mut App)>;
+/// The row at an index.
+pub type ItemAt = Rc<dyn Fn(usize, &App) -> Item>;
 
 pub struct FileRows {
     /// Also the prefix of the row marks: `<testid>-row`.
@@ -99,7 +101,7 @@ pub struct FileRows {
     /// One per row, keyed by path, with depth and folder state for the arrow keys.
     pub rows: Vec<ListRow>,
     /// The row at an index, read only for the rows in view.
-    pub item: Rc<dyn Fn(usize, &App) -> Item>,
+    pub item: ItemAt,
     pub selected: Option<usize>,
     pub handle: ListHandle,
 }
