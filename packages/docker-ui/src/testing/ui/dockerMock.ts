@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { runtimeErrorBody } from '@workbench/testing/ui/mockRuntime';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { serveService } from '@workbench/testing/ui/mockRuntime';
 
 export interface DockerMockError {
   error: { code: string; message: string; details?: unknown };
@@ -34,57 +34,27 @@ const FIRE_AND_FORGET = [
 const isMockError = (v: unknown): v is DockerMockError =>
   typeof v === 'object' && v !== null && 'error' in v;
 
-/** Registers a `page.route` for `DockerService.*` calls; Playwright runs later routes first, so
- * call after `relaunch()`. */
+/** Serves the `DockerService.*` calls on either driver; call after `relaunch()`. */
 export async function installDockerMocks(
-  page: Page,
+  page: UiPage,
   options: InstallDockerMocksOptions,
 ): Promise<DockerMockHandle> {
   const prefix = `${options.bridgePkg}.DockerService.`;
   const log: Array<{ method: string; args: unknown }> = [];
 
-  await page.route('**/wails/runtime', async (route) => {
-    const request = route.request();
-    if (request.method() !== 'POST') return route.fallback();
-    const body = JSON.parse(request.postData() ?? '{}') as {
-      args?: { methodName?: string; args?: unknown[] };
-    };
-    const name = body.args?.methodName;
-    if (!name?.startsWith(prefix)) return route.fallback();
-
-    const method = name.slice(prefix.length);
-    const args = body.args?.args?.[0];
+  await serveService(page, prefix, async (method, args) => {
     log.push({ method, args });
-
     const handler = options.handlers[method];
     if (!handler) {
       if (FIRE_AND_FORGET.includes(method) || method === 'Contexts') {
-        return route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: method === 'Contexts' ? '[]' : 'null',
-        });
+        return { kind: 'value', json: method === 'Contexts' ? '[]' : 'null' };
       }
-      return route.fulfill({
-        status: 422,
-        contentType: 'application/json',
-        body: runtimeErrorBody('E_FIXTURE_MISS', `no docker mock handler for ${method}`),
-      });
+      const message = `no docker mock handler for ${method}`;
+      return { kind: 'error', error: { code: 'E_FIXTURE_MISS', message } };
     }
     const result = await handler(args);
-    if (isMockError(result)) {
-      const { code, message, details } = result.error;
-      return route.fulfill({
-        status: 422,
-        contentType: 'application/json',
-        body: runtimeErrorBody(code, message, details),
-      });
-    }
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: result === undefined ? 'null' : JSON.stringify(result),
-    });
+    if (isMockError(result)) return { kind: 'error', error: result.error };
+    return { kind: 'value', json: result === undefined ? 'null' : JSON.stringify(result) };
   });
 
   return {

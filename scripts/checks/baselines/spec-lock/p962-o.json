@@ -11,6 +11,90 @@
       "old": "3a757cc88e715c5542de2bbdd00117639a14a423",
       "new": "c90a45430d5bd3b650ae643e8bc8f026505e8cc8",
       "reason": "spec lock split into per-stream files, ids read from the tree; pending list conflict resolver"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "3840e42d519439c9758e5d4b335df3732646096b",
+      "new": "d3634ca26d5af02758925ed426ffde4c482562ac",
+      "reason": "test host opens the app under each content window name"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs",
+      "old": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
+      "new": "217e3b705383e8ee3800728de79217cff2bf9362",
+      "reason": "test host opens the app under each content window name"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "d3634ca26d5af02758925ed426ffde4c482562ac",
+      "new": "94724dbaa4463c4be55ae59e265577b30cd6bc8e",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "1c362b325736e74c46591db01222e5a454ed88ef",
+      "new": "20c2d60c11c04fcdede96fcf2287f81b4e553d88",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "bd59a226ba46e256b74c3b230633cafb8c533df3",
+      "new": "54ca12f95629651ac03e9f7d8e8a7aa419abe7b8",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
+      "new": "bd429273ff72820deed178293cce9a19ddd29b9c",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "7c45a9ec40734811d526f17f1119b693ad073038",
+      "new": "8bf90a4d95371a281d5a192edf94fcbe88c147bc",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "54ca12f95629651ac03e9f7d8e8a7aa419abe7b8",
+      "new": "e953cffa8e7689e217cafc17c0bf4ba0c5fc167a",
+      "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "855ea6af3bb956784e43b1d67b9d993441f997dd",
+      "new": "f227f6417acb60d120eaa335f116c1f271d8d7a9",
+      "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/mockRuntime.ts",
+      "old": "e0d986e2cb35a725664f586dfe5660db1d35bae9",
+      "new": "0f5ab170738da6c7e432b3607e5991013f287ec4",
+      "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "d6f709824a594cde782bb2e2081ee1091153361a",
+      "new": "ecec11d82288022e65c8f27bd1979d66d1b8402d",
+      "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "ac9d8532e54b88fb3163e2a4a081331b444566b8",
+      "new": "3dc30d6f77586c7616fdf10159b1fc7cc48f6743",
+      "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "2cb86d5718072e93dd15f101e03edb694cef508a",
+      "new": "f885114d9e6983801e0471438bb9a99d46eefdd7",
+      "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "2bbd0b2ac92766732cd0fd2df442ffd47b9362d5",
+      "new": "2bbde14749fdd70a442154b5a9c57020484c8c51",
+      "reason": "automations checks use state both drivers report"
     }
   ]
 }

@@ -291,6 +291,8 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
         .bg(gpui::transparent_black())
         .border_0()
         .p_0()
+        // The wrapper follows the pointer; this keeps the card clear of its trigger.
+        .py(px(lengths::S_2))
         .shadow_none()
         .build(window, cx)
     }

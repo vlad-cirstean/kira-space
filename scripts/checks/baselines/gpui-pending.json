@@ -1285,7 +1285,6 @@
     "studio/copy-coverage-docker-automations.spec.ts › run file dialog uses catalog text": 1,
     "studio/copy-coverage-docker-automations.spec.ts › run script dialog uses catalog text": 1,
     "studio/copy-coverage-docker-automations.spec.ts › tab menu uses catalog text": 1,
-    "studio/copy-coverage-docker-automations.spec.ts › update dialog and prompt host use catalog text": 1,
     "studio/copy-wording-docker-automations.spec.ts › container context menu labels and order": 1,
     "studio/copy-wording-docker-automations.spec.ts › empty container list says what to do next": 1,
     "studio/copy-wording-docker-automations.spec.ts › recreate confirm: title, body and buttons": 1,
