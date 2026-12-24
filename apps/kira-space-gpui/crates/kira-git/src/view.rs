@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render,
-    ScrollStrategy, Size, Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
+    ScrollStrategy, Size, Styled as _, Subscription, WeakEntity, Window, WindowId, div, point, px,
 };
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
@@ -470,8 +470,7 @@ impl RepoGraphView {
         }
         if let Some(row) = kept_scroll {
             self.pending_scroll = None;
-            self.scroll
-                .scroll_to_item(row as usize, ScrollStrategy::Top);
+            self.align_top(row, cx);
         }
 
         let loads = matches!(loading, Loading::LoadingMore | Loading::Refreshing);
@@ -503,14 +502,23 @@ impl RepoGraphView {
             let graph = self.session.read(cx).graph.read(cx);
             if let Some(row) = graph.store().row_of_sha(sha) {
                 let row = graph.order().plan().containing_display_row(row);
-                self.scroll
-                    .scroll_to_item(row as usize, ScrollStrategy::Top);
+                self.align_top(row, cx);
             }
         }
         if loading == Loading::Idle {
             self.anchor = None;
         }
         cx.notify();
+    }
+
+    /// Puts `row` at the top edge. The list's `ScrollStrategy::Top` leaves a row already in view
+    /// where it is.
+    fn align_top(&mut self, row: u32, cx: &mut Context<Self>) {
+        let sizes = self.row_sizes(cx);
+        let above = sizes.iter().take(row as usize);
+        let top = above.fold(px(0.), |sum, size| sum + size.height);
+        let x = self.scroll.offset().x;
+        self.scroll.set_offset(point(x, -top));
     }
 
     /// Keeps the top row's commit, saved so a restart opens where the reader was.

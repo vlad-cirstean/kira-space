@@ -4,7 +4,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, MouseButton,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, MouseButton, Overflow,
     ParentElement as _, Pixels, Role, SharedString, Size, StatefulInteractiveElement as _,
     Styled as _, div, prelude::FluentBuilder as _, px, size,
 };
@@ -153,7 +153,8 @@ impl RepoGraphView {
 
     pub(crate) fn commit_list(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let sizes = self.row_sizes(cx);
-        let list = v_virtual_list(
+        let rows = sizes.len();
+        let mut list = v_virtual_list(
             cx.entity(),
             "commit-rows",
             sizes,
@@ -162,7 +163,11 @@ impl RepoGraphView {
                 range.map(|row| this.commit_row(row as u32, cx)).collect()
             },
         )
+        // Rows are full width, so no measuring pass: it would shape row 0 unpainted. That switch
+        // drops the list's own scrolling, which the two lines below restore.
+        .with_scroll_handle(&self.scroll)
         .track_scroll(&self.scroll);
+        list.style().overflow.y = Some(Overflow::Scroll);
         let viewport = mark(
             "grid-viewport",
             div().flex_1().min_h_0().relative().child(list),
@@ -173,6 +178,7 @@ impl RepoGraphView {
             "grid-host",
             div().flex().flex_col().flex_1().min_h_0().child(viewport),
         )
+        .data("rowcount", rows.to_string())
         .into_any_element()
     }
 
