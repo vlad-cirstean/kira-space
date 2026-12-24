@@ -1346,6 +1346,7 @@
     "apps/kira-space/tests/ui/approvals-first-frame.spec.ts": "685a4b0dd1113d4017d2c608b6a631b455f64d7f",
     "apps/kira-space/tests/ui/approvals-one-at-a-time.spec.ts": "3c542c9418275552437d834e9ef185bddf0a4156",
     "apps/kira-space/tests/ui/approvals-payload.spec.ts": "249e9fe7a6b92c22b015dbfd29ea5555fa776db3",
+    "apps/kira-space/tests/ui/approvals-unseen.spec.ts": "a465ed72311a228350e2c02c0af1d380766c003a",
     "apps/kira-space/tests/ui/approvals.spec.ts": "10a8d10121b60cf46023fcf73e957b191cb5224e",
     "apps/kira-space/tests/ui/automations-environment.spec.ts": "6c77074768a3323ace5e75de0f1ac5fff3d2b4ec",
     "apps/kira-space/tests/ui/automations-file.spec.ts": "0a33c45a84216e41f2c872ef73a469b2c1e51fd0",
@@ -3070,6 +3071,12 @@
       "old": "0ab4dd8563b045b3738a6349aa46331492c1ad4c",
       "new": "df8478f87265208250ace8dcbdb529017deb8763",
       "reason": "duplicate-in-flight check must not outlast the commit"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-unseen.spec.ts",
+      "old": null,
+      "new": "a465ed72311a228350e2c02c0af1d380766c003a",
+      "reason": "feat: approval card coverage spec for review findings"
     }
   ]
 }
