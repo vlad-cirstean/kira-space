@@ -143,6 +143,12 @@
       "old": "36ee4b476495732232035e3da6ae0b69407610d8",
       "new": "b37b1f1adbc2ee30da8b42469ad10bc6e7d53743",
       "reason": "drop a needless deref clippy rejects in the text mark"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "0ce7201b5d70573bcd76e07d20e0cdbd2812c198",
+      "new": "f41e9d79173c2e4d4f0c726cf78679cbbb3ab2ca",
+      "reason": "a query for :root answers the page itself in the GPUI driver"
     }
   ]
 }

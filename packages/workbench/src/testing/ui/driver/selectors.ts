@@ -310,7 +310,8 @@ function keep(doc: Doc, element: Element, filter: Filter): boolean {
 function apply(doc: Doc, found: Element[], step: Step, scopes: Element[]): Element[] {
   switch (step.kind) {
     case 'css':
-      return css(doc, found, step.selector);
+      // The page itself: a query looks below its scopes, which the root is never below.
+      return step.selector === ':root' ? [doc.root] : css(doc, found, step.selector);
     case 'testid':
       return found.flatMap(descendants).filter((element) => {
         const id = element.attribs['data-testid'];
