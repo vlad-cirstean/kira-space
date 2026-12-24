@@ -395,7 +395,7 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To G: `lint` fails on the chapter tip, `very complex type` at `kira-core/src/ade_pages.rs:39`.
 - To G: no `automations-panel` mark (two `review-module-state` cases); `git-bound-review` review window, `list-keyboard`
   task file and repos page, `color-rails` band cases need `ade-tab-repos` or the ADE windows.
-- Left, B5: diff-tab threads (need `DiffView` support); `review list` keyboard case in `list-keyboard-git` not run;
+- Left, B5: diff-tab threads (need `DiffView` support); `list-keyboard-git` commit file tree and branch picker cases fail;
   focused commit row unmounts after a wheel scroll (`v_virtual_list`); Review sidebar case in `repo-workspace` answers
   `repo.open` null, and the GPUI session lists refs only after an open; commit and multi-diff blame cases need
   `diff-modified` `editor-lines`; linked worktree tab draws its own colour, not the anchor's (`color-rails`).
