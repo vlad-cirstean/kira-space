@@ -128,6 +128,13 @@ pub(crate) struct RefsPopover {
 
 impl EventEmitter<Close> for RefsPopover {}
 
+/// One list of the open tab.
+struct Section {
+    id: &'static str,
+    label: Message,
+    empty: Message,
+}
+
 impl RefsPopover {
     pub(crate) fn new(
         session: Entity<GitSession>,
@@ -336,12 +343,9 @@ impl RefsPopover {
     }
 
     /// The capped rows of one section, its empty line and the button for the rest.
-    #[allow(clippy::too_many_arguments)]
     fn section<T>(
         &mut self,
-        id: &'static str,
-        label: Message,
-        empty: Message,
+        Section { id, label, empty }: Section,
         rows: &[T],
         cx: &mut Context<Self>,
         mut draw: impl FnMut(&mut Self, &T, &mut Context<Self>) -> AnyElement,
@@ -414,9 +418,11 @@ impl RefsPopover {
                 let current = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
                 let worktree = t(cx, common::WORKTREE_LABEL, &[]);
                 let local = self.section(
-                    "local",
-                    common::MODULE_BRANCHES_LABEL,
-                    git::PICKER_BRANCHES_EMPTY,
+                    Section {
+                        id: "local",
+                        label: common::MODULE_BRANCHES_LABEL,
+                        empty: git::PICKER_BRANCHES_EMPTY,
+                    },
                     &lists.local,
                     cx,
                     |this, row: &RefRow, cx| {
@@ -442,9 +448,11 @@ impl RefsPopover {
                 let locals: Vec<String> =
                     lists.local.iter().map(|r| r.short_name.clone()).collect();
                 let remote = self.section(
-                    "remote",
-                    git::PICKER_REMOTE_BRANCHES_LABEL,
-                    git::PICKER_REMOTE_BRANCHES_EMPTY,
+                    Section {
+                        id: "remote",
+                        label: git::PICKER_REMOTE_BRANCHES_LABEL,
+                        empty: git::PICKER_REMOTE_BRANCHES_EMPTY,
+                    },
                     &lists.remote,
                     cx,
                     |this, row: &RefRow, cx| {
@@ -476,9 +484,11 @@ impl RefsPopover {
                 vec![local, remote]
             }
             Tab::Tags => vec![self.section(
-                "tags",
-                git::TAG_LIST_LABEL,
-                git::TAG_LIST_EMPTY,
+                Section {
+                    id: "tags",
+                    label: git::TAG_LIST_LABEL,
+                    empty: git::TAG_LIST_EMPTY,
+                },
                 &lists.tags,
                 cx,
                 |this, row: &RefRow, cx| {
@@ -493,9 +503,11 @@ impl RefsPopover {
                 },
             )],
             Tab::Stashes => vec![self.section(
-                "stashes",
-                git::STASH_LIST_LABEL,
-                git::STASH_LIST_EMPTY,
+                Section {
+                    id: "stashes",
+                    label: git::STASH_LIST_LABEL,
+                    empty: git::STASH_LIST_EMPTY,
+                },
                 &lists.stashes,
                 cx,
                 |this, entry: &StashEntry, cx| {
@@ -512,9 +524,11 @@ impl RefsPopover {
                 },
             )],
             Tab::Worktrees => vec![self.section(
-                "worktrees",
-                common::MODULE_WORKTREES_LABEL,
-                git::WORKTREE_LIST_EMPTY,
+                Section {
+                    id: "worktrees",
+                    label: common::MODULE_WORKTREES_LABEL,
+                    empty: git::WORKTREE_LIST_EMPTY,
+                },
                 &lists.worktrees,
                 cx,
                 |this, entry: &WorktreeEntry, cx| {
