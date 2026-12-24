@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "d5460339040298d64e6aa3e9fa207dc71dc2cc44",
+      "new": "a12d7262b74d246d08a3c7c457d6f5865758bb58",
+      "reason": "mock gaps: scriptRuns restoreState and grpcHistory default answers, partial custom script snapshots completed as Go sends them"
+    }
+  ]
+}

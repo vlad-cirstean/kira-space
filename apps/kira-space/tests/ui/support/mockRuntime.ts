@@ -575,6 +575,8 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.layoutSet]: JSON.stringify(defaultLayout),
   [IPC.settingsSet]: JSON.stringify(defaultSettings),
   [IPC.opsRecent]: '[]',
+  [IPC.scriptRunsRestoreState]: '{"items":[]}',
+  [IPC.grpcHistoryList]: '[]',
   [IPC.mobileStatusGet]: JSON.stringify({
     enabled: false,
     running: false,
@@ -796,11 +798,18 @@ function completeSummaries(snapshot: ControlSnapshot): ControlSnapshot {
   return { ...snapshot, response };
 }
 
+// Specs snapshot only the scripts and collections they look at; Go sends every field.
+function completeScripts(snapshot: ControlSnapshot): ControlSnapshot {
+  if (snapshot.channel !== IPC.customScriptsList) return snapshot;
+  const empty = JSON.parse(WILDCARD_DEFAULTS[IPC.customScriptsList]) as object;
+  return { ...snapshot, response: { ...empty, ...(snapshot.response as object) } };
+}
+
 export async function installControlMocks(
   page: UiPage,
   snapshots: readonly ControlSnapshot[],
 ): Promise<ControlMockHandle> {
-  return sharedInstallControlMocks(page, snapshots.map(completeSummaries), {
+  return sharedInstallControlMocks(page, snapshots.map(completeSummaries).map(completeScripts), {
     fqnToChannel: FQN_TO_CHANNEL,
     wildcardDefaults: WILDCARD_DEFAULTS,
     runtimeJsPath: WAILS_RUNTIME_JS,
