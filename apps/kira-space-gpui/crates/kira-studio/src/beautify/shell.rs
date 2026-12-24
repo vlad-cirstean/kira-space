@@ -212,12 +212,7 @@ fn render(value: &Value<'_>, mode: Mode, depth: usize, out: &mut String) {
         match value {
             Value::Object(members) => {
                 let (key, member) = &members[i];
-                // Keys come out double quoted.
-                let bare = key
-                    .strip_prefix(['"', '\''])
-                    .and_then(|k| k.strip_suffix(['"', '\'']))
-                    .unwrap_or(key);
-                out.push_str(&serde_json::Value::from(bare).to_string());
+                push_key(out, key);
                 out.push_str(match mode {
                     Mode::Indented => ": ",
                     Mode::Compact => ":",
@@ -232,6 +227,29 @@ fn render(value: &Value<'_>, mode: Mode, depth: usize, out: &mut String) {
         line(out, depth);
     }
     out.push(close);
+}
+
+/// A key double quoted. Its escapes stay as typed; a bare `"` or control character gains one.
+fn push_key(out: &mut String, key: &str) {
+    let body = key
+        .strip_prefix(['"', '\''])
+        .and_then(|k| k.strip_suffix(['"', '\'']))
+        .unwrap_or(key);
+    out.push('"');
+    let mut escaped = false;
+    for c in body.chars() {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if c == '"' || c < ' ' {
+            let quoted = serde_json::Value::from(c.to_string()).to_string();
+            out.push_str(&quoted[1..quoted.len() - 1]);
+            continue;
+        }
+        out.push(c);
+    }
+    out.push('"');
 }
 
 /// The byte offset where the text stops reading, when it does.

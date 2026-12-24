@@ -1,10 +1,12 @@
 //! XML and HTML reindented from exact source slices. The tokenizer reads markup as `htmlparser2`
 //! does in XML mode, lenient enough for pasted HTML; no XML crate of the workspace accepts that.
 
+use std::collections::HashMap;
+
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::studio;
 
-use super::{Mode, reason, shown_offset};
+use super::{Mode, bounded, indent, reason, shown_offset};
 use crate::sql::Reason;
 
 /// Deeper than any real document.
@@ -41,6 +43,8 @@ struct Tree<'a> {
     open_start: usize,
     /// Names of the tags open in the source, void ones included.
     names: Vec<&'a str>,
+    /// How many of `names` each name has, so a stray close tag costs no scan.
+    open_names: HashMap<&'a str, usize>,
     root: Vec<Node<'a>>,
     stack: Vec<Element<'a>>,
 }
@@ -102,10 +106,11 @@ impl<'a> Tree<'a> {
         if self.start > self.done {
             return Err(self.skipped(self.done));
         }
-        let end = end.min(self.text.len());
+        // Compared unclamped: a section cut off at the very end yields empty text, then fails.
         if end <= self.done {
             return Ok(None);
         }
+        let end = end.min(self.text.len());
         let raw = &self.text[self.done..end];
         self.done = end;
         Ok(Some(raw))
@@ -187,6 +192,15 @@ impl<'a> Tree<'a> {
         self.end = end;
         self.open_start = self.start;
         self.names.push(name);
+        *self.open_names.entry(name).or_default() += 1;
+    }
+
+    fn pop_name(&mut self) -> Option<&'a str> {
+        let name = self.names.pop()?;
+        if let Some(count) = self.open_names.get_mut(name) {
+            *count -= 1;
+        }
+        Some(name)
     }
 
     /// The `>` of an open tag; a self-closing one is closed at once.
@@ -196,7 +210,7 @@ impl<'a> Tree<'a> {
         let name = self.names.last().copied().unwrap_or_default();
         self.opened(name)?;
         if self_closing {
-            self.names.pop();
+            self.pop_name();
             self.closed(name, true)?;
         }
         self.start = at + 1;
@@ -205,9 +219,11 @@ impl<'a> Tree<'a> {
 
     fn close_name(&mut self, name: &str, end: usize) -> Parsed {
         self.end = end;
-        if let Some(position) = self.names.iter().rposition(|open| *open == name) {
+        if self.open_names.get(name).is_some_and(|&count| count > 0)
+            && let Some(position) = self.names.iter().rposition(|open| *open == name)
+        {
             while self.names.len() > position {
-                let Some(open) = self.names.pop() else { break };
+                let Some(open) = self.pop_name() else { break };
                 self.closed(open, self.names.len() > position)?;
             }
         }
@@ -308,7 +324,7 @@ impl<'a> Tree<'a> {
 
     fn finish(&mut self) -> Parsed {
         self.end = self.start;
-        while let Some(name) = self.names.pop() {
+        while let Some(name) = self.pop_name() {
             self.closed(name, true)?;
         }
         if self.done < self.text.len() {
@@ -644,6 +660,7 @@ fn parse(text: &str) -> Parsed<Vec<Node<'_>>> {
         ending: false,
         open_start: 0,
         names: Vec::new(),
+        open_names: HashMap::new(),
         root: Vec::new(),
         stack: Vec::new(),
     };
@@ -676,10 +693,17 @@ fn trimmed(text: &str) -> &str {
     text.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
 }
 
-fn render(nodes: &[Node], mode: Mode, depth: usize, out: &mut Vec<String>) {
-    let pad = match mode {
-        Mode::Indented => "  ".repeat(depth),
-        Mode::Compact => String::new(),
+/// Each node on its own line when indented.
+fn render(nodes: &[Node], mode: Mode, depth: usize, first: &mut bool, out: &mut dyn FnMut(&str)) {
+    let line = |first: &mut bool, out: &mut dyn FnMut(&str), piece: &str| {
+        if mode == Mode::Indented {
+            if !*first {
+                out("\n");
+            }
+            indent(depth, &mut |spaces| out(spaces));
+        }
+        *first = false;
+        out(piece);
     };
     for node in nodes {
         match node {
@@ -691,14 +715,14 @@ fn render(nodes: &[Node], mode: Mode, depth: usize, out: &mut Vec<String>) {
                     Mode::Indented => trimmed(raw),
                     Mode::Compact => raw,
                 };
-                out.push(format!("{pad}{text}"));
+                line(first, out, text);
             }
-            Node::Raw(raw) => out.push(format!("{pad}{raw}")),
+            Node::Raw(raw) => line(first, out, raw),
             Node::Element(element) => {
-                out.push(format!("{pad}{}", element.open));
+                line(first, out, element.open);
                 if let Some(close) = element.close {
-                    render(&element.children, mode, depth + 1, out);
-                    out.push(format!("{pad}{close}"));
+                    render(&element.children, mode, depth + 1, first, out);
+                    line(first, out, close);
                 }
             }
         }
@@ -706,10 +730,6 @@ fn render(nodes: &[Node], mode: Mode, depth: usize, out: &mut Vec<String>) {
 }
 
 pub fn xml(text: &str, mode: Mode) -> Result<String, Reason> {
-    let mut out = Vec::new();
-    render(&parse(text)?, mode, 0, &mut out);
-    Ok(out.join(match mode {
-        Mode::Indented => "\n",
-        Mode::Compact => "",
-    }))
+    let nodes = parse(text)?;
+    bounded(|out| render(&nodes, mode, 0, &mut true, out))
 }

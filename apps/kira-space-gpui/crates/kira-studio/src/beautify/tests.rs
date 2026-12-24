@@ -14,12 +14,20 @@ struct Corpus {
     xml: Vec<String>,
     #[serde(rename = "xmlInvalid")]
     xml_invalid: Vec<String>,
+    shell: Vec<String>,
 }
 
 #[derive(Deserialize)]
 struct Golden {
     json: HashMap<String, JsonGolden>,
     xml: HashMap<String, XmlGolden>,
+    shell: HashMap<String, ShellGolden>,
+}
+
+#[derive(Deserialize)]
+struct ShellGolden {
+    indented: Outcome,
+    compact: Outcome,
 }
 
 #[derive(Deserialize)]
@@ -123,6 +131,33 @@ fn corpus_matches_the_web_golden() {
         check(input, xml(input, Mode::Compact), &want.compact);
         assert_eq!(is_xml(input), want.scan_ok, "{input:?}");
     }
+    for input in &corpus.shell {
+        let want = &golden.shell[input];
+        check(input, shell(input, Mode::Indented), &want.indented);
+        check(input, shell(input, Mode::Compact), &want.compact);
+    }
+}
+
+#[test]
+fn oversized_output_is_refused() {
+    let too_large = studio::BEAUTIFY_NESTED_TOO_DEEP_ERROR.key();
+    let items = "1,".repeat(300_000);
+    let text = format!("{}{items}1{}", "[".repeat(999), "]".repeat(999));
+    assert_eq!(
+        json(&text, Mode::Indented).unwrap_err().message.key(),
+        too_large
+    );
+    assert_eq!(json(&text, Mode::Compact).unwrap(), text);
+    let text = format!(
+        "{}{}{}",
+        "<a>".repeat(999),
+        "<b/>".repeat(300_000),
+        "</a>".repeat(999)
+    );
+    assert_eq!(
+        xml(&text, Mode::Indented).unwrap_err().message.key(),
+        too_large
+    );
 }
 
 #[test]

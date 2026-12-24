@@ -3,11 +3,11 @@
 
 use kira_i18n::messages::catalog::studio;
 
-use super::{Mode, reason, shown_offset};
+use super::{Mode, bounded, indent, reason, shown_offset};
 use crate::sql::Reason;
 
 /// Past any real document.
-const MAX_DEPTH: usize = 1000;
+const MAX_DEPTH: usize = 10_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -126,126 +126,171 @@ fn next_token(bytes: &[u8], mut at: usize) -> Token {
     }
 }
 
-struct Parser<'a> {
+struct Parser<'a, S> {
     bytes: &'a [u8],
-    tokens: Vec<Token>,
+    at: usize,
+    sink: S,
 }
 
-impl Parser<'_> {
+impl<S: FnMut(Token)> Parser<'_, S> {
     fn next(&mut self) -> Token {
-        let from = self.tokens.last().map_or(0, |token| token.end);
-        let token = next_token(self.bytes, from);
-        self.tokens.push(token);
+        let token = next_token(self.bytes, self.at);
+        self.at = token.end;
+        if token.kind != Kind::End {
+            (self.sink)(token);
+        }
         token
     }
 
-    fn value(&mut self, token: Token, depth: usize) -> Result<(), Failed> {
-        let close = match token.kind {
-            Kind::Text | Kind::Scalar => return Ok(()),
-            Kind::OpenObject => Kind::CloseObject,
-            Kind::OpenArray => Kind::CloseArray,
-            _ => return Err(Failed::At(token.start)),
-        };
-        if depth >= MAX_DEPTH {
-            return Err(Failed::TooDeep);
+    /// A member's value token, past its key and colon when `close` ends an object.
+    fn item(&mut self, first: Token, close: Kind) -> Result<Token, Failed> {
+        if close != Kind::CloseObject {
+            return Ok(first);
         }
-        let mut item = self.next();
-        if item.kind == close {
-            return Ok(());
+        if first.kind != Kind::Text {
+            return Err(Failed::At(first.start));
         }
+        let colon = self.next();
+        if colon.kind != Kind::Colon {
+            return Err(Failed::At(colon.start));
+        }
+        Ok(self.next())
+    }
+
+    fn document(&mut self) -> Result<(), Failed> {
+        // The closer of each open container.
+        let mut open: Vec<Kind> = Vec::new();
+        let mut token = self.next();
         loop {
-            if close == Kind::CloseObject {
-                if item.kind != Kind::Text {
-                    return Err(Failed::At(item.start));
+            let close = match token.kind {
+                Kind::Text | Kind::Scalar => None,
+                Kind::OpenObject => Some(Kind::CloseObject),
+                Kind::OpenArray => Some(Kind::CloseArray),
+                _ => return Err(Failed::At(token.start)),
+            };
+            if let Some(close) = close {
+                if open.len() >= MAX_DEPTH {
+                    return Err(Failed::TooDeep);
                 }
-                let colon = self.next();
-                if colon.kind != Kind::Colon {
-                    return Err(Failed::At(colon.start));
+                let first = self.next();
+                if first.kind != close {
+                    open.push(close);
+                    token = self.item(first, close)?;
+                    continue;
                 }
-                item = self.next();
             }
-            self.value(item, depth + 1)?;
-            let after = self.next();
-            if after.kind == close {
-                return Ok(());
+            // A value ended: close what it completes, then read the next one.
+            loop {
+                let Some(&close) = open.last() else {
+                    let end = self.next();
+                    return match end.kind {
+                        Kind::End => Ok(()),
+                        _ => Err(Failed::At(end.start)),
+                    };
+                };
+                let after = self.next();
+                if after.kind == close {
+                    open.pop();
+                    continue;
+                }
+                if after.kind != Kind::Comma {
+                    return Err(Failed::At(after.start));
+                }
+                let first = self.next();
+                token = self.item(first, close)?;
+                break;
             }
-            if after.kind != Kind::Comma {
-                return Err(Failed::At(after.start));
-            }
-            item = self.next();
         }
     }
 }
 
-/// The tokens of one valid document, without the closing end token.
-fn parse(text: &str) -> Result<Vec<Token>, Failed> {
-    let mut parser = Parser {
+/// Walks one document, handing each token to `sink` as far as it reads.
+fn parse(text: &str, sink: impl FnMut(Token)) -> Result<(), Failed> {
+    Parser {
         bytes: text.as_bytes(),
-        tokens: Vec::new(),
-    };
-    let first = parser.next();
-    parser.value(first, 0)?;
-    let end = parser.next();
-    if end.kind != Kind::End {
-        return Err(Failed::At(end.start));
+        at: 0,
+        sink,
     }
-    parser.tokens.pop();
-    Ok(parser.tokens)
+    .document()
 }
 
 /// The app's one "is this JSON": the error is the offset to show, none when nesting is too deep.
 pub fn scan_json(text: &str) -> Result<(), Option<usize>> {
-    match parse(text) {
-        Ok(_) => Ok(()),
+    match parse(text, |_| {}) {
+        Ok(()) => Ok(()),
         Err(Failed::At(at)) => Err(Some(shown_offset(text, at))),
         Err(Failed::TooDeep) => Err(None),
     }
 }
 
+/// Writes tokens out with the whitespace of `mode`.
+struct Printer<'a> {
+    text: &'a str,
+    mode: Mode,
+    eol: &'static str,
+    depth: usize,
+    /// The last token opened a container.
+    open: bool,
+}
+
+impl<'a> Printer<'a> {
+    fn new(text: &'a str, mode: Mode) -> Self {
+        // The first line break of the input decides the output's.
+        let eol = match text.find(['\r', '\n']).map(|at| &text[at..]) {
+            Some(rest) if rest.starts_with("\r\n") => "\r\n",
+            Some(rest) if rest.starts_with('\r') => "\r",
+            _ => "\n",
+        };
+        Self {
+            text,
+            mode,
+            eol,
+            depth: 0,
+            open: false,
+        }
+    }
+
+    fn line(&self, out: &mut impl FnMut(&str)) {
+        out(self.eol);
+        indent(self.depth, out);
+    }
+
+    fn token(&mut self, token: Token, out: &mut impl FnMut(&str)) {
+        let closing = matches!(token.kind, Kind::CloseObject | Kind::CloseArray);
+        if self.mode == Mode::Indented {
+            if closing {
+                self.depth = self.depth.saturating_sub(1);
+            }
+            // An empty container stays on one line.
+            if self.open != closing {
+                self.line(out);
+            }
+        }
+        out(&self.text[token.start..token.end]);
+        self.open = matches!(token.kind, Kind::OpenObject | Kind::OpenArray);
+        if self.mode == Mode::Indented {
+            self.depth += usize::from(self.open);
+            match token.kind {
+                Kind::Colon => out(" "),
+                Kind::Comma => self.line(out),
+                _ => {}
+            }
+        }
+    }
+}
+
 pub fn json(text: &str, mode: Mode) -> Result<String, Reason> {
-    let tokens = parse(text).map_err(|failed| match failed {
+    parse(text, |_| {}).map_err(|failed| match failed {
         Failed::At(at) => reason(
             studio::BEAUTIFY_INVALID_JSON_ERROR,
             &[("offset", &shown_offset(text, at).to_string())],
         ),
         Failed::TooDeep => reason(studio::BEAUTIFY_NESTED_TOO_DEEP_ERROR, &[]),
     })?;
-    let mut out = String::with_capacity(text.len());
-    let mut depth = 0usize;
-    // The first line break of the input decides the output's.
-    let eol = match text.find(['\r', '\n']).map(|at| &text[at..]) {
-        Some(rest) if rest.starts_with("\r\n") => "\r\n",
-        Some(rest) if rest.starts_with('\r') => "\r",
-        _ => "\n",
-    };
-    let line = |out: &mut String, depth: usize| {
-        out.push_str(eol);
-        out.extend(std::iter::repeat_n("  ", depth));
-    };
-    let mut open = false;
-    for token in tokens {
-        let closing = matches!(token.kind, Kind::CloseObject | Kind::CloseArray);
-        if mode == Mode::Indented {
-            if closing {
-                depth = depth.saturating_sub(1);
-            }
-            // An empty container stays on one line.
-            if open != closing {
-                line(&mut out, depth);
-            }
-        }
-        out.push_str(&text[token.start..token.end]);
-        open = matches!(token.kind, Kind::OpenObject | Kind::OpenArray);
-        if mode == Mode::Indented {
-            depth += usize::from(open);
-            match token.kind {
-                Kind::Colon => out.push(' '),
-                Kind::Comma => line(&mut out, depth),
-                _ => {}
-            }
-        }
-    }
-    Ok(out)
+    bounded(|out| {
+        let mut printer = Printer::new(text, mode);
+        parse(text, |token| printer.token(token, &mut |piece| out(piece))).ok();
+    })
 }
 
 /// JSON re-indented with values byte for byte, none when it is not JSON.

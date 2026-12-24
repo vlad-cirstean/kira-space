@@ -8,6 +8,7 @@ import {
   scanJson,
   scanXml,
 } from '../../../frontend/src/studio/beautify';
+import { beautifyShellText } from '../../../frontend/src/studio/views/shared/document/ejson';
 
 // Golden output from the pre-library implementation; guards a jsonc-parser or htmlparser2 upgrade
 // against byte drift.
@@ -17,6 +18,7 @@ interface Corpus {
   jsonInvalid: string[];
   xml: string[];
   xmlInvalid: string[];
+  shell: string[];
 }
 interface JsonGolden {
   indented: BeautifyResult;
@@ -31,9 +33,11 @@ interface XmlGolden {
 
 const dir = join(import.meta.dir, 'testdata', 'beautify');
 const corpus: Corpus = JSON.parse(readFileSync(join(dir, 'corpus.json'), 'utf8'));
-const golden: { json: Record<string, JsonGolden>; xml: Record<string, XmlGolden> } = JSON.parse(
-  readFileSync(join(dir, 'golden.json'), 'utf8'),
-);
+const golden: {
+  json: Record<string, JsonGolden>;
+  xml: Record<string, XmlGolden>;
+  shell: Record<string, Omit<XmlGolden, 'scanOk'>>;
+} = JSON.parse(readFileSync(join(dir, 'golden.json'), 'utf8'));
 
 test('json corpus matches golden output', () => {
   for (const t of [...corpus.json, ...corpus.jsonInvalid]) {
@@ -54,6 +58,15 @@ test('xml corpus matches golden output', () => {
       compact: beautifyXml(t, 'compact'),
       scanOk: scanXml(t).ok,
     }).toEqual(g);
+  }
+});
+
+test('shell corpus matches golden output', () => {
+  for (const t of corpus.shell) {
+    expect({
+      indented: beautifyShellText(t, 'indented'),
+      compact: beautifyShellText(t, 'compact'),
+    }).toEqual(golden.shell[t]);
   }
 });
 

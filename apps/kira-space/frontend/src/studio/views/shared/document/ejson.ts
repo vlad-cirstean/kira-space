@@ -624,9 +624,15 @@ export function tryParseShellText(text: string): ParseResult {
   return tryParse(text, parseShellValue, skipWs, ShellScanError);
 }
 
-// An unquoted/single-quoted raw key goes through JSON.stringify: beautify/minify always emit a
-// double-quoted key.
-const shellKeyText = (raw: string): string => JSON.stringify(raw.replace(/^['"]|['"]$/g, ''));
+// Beautify/minify always emit a double-quoted key. Its escapes stay as typed; a bare `"` or control
+// character gains one.
+const shellKeyText = (raw: string): string => {
+  const body = raw.replace(/^['"]|['"]$/g, '');
+  const quoted = body.replace(/\\[\s\S]|"|\p{Cc}/gu, (m) =>
+    m.startsWith('\\') ? m : JSON.stringify(m).slice(1, -1),
+  );
+  return `"${quoted}"`;
+};
 
 /**
  * Beautify/Minify for the edit buffer: reindents shell literal text without re-serialising a value;

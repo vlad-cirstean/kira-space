@@ -15,6 +15,32 @@ use kira_i18n::messages::catalog::studio;
 
 use crate::sql::Reason;
 
+/// The longest output, about where the web's engine refuses to build a string.
+const MAX_OUTPUT: usize = 1 << 29;
+
+/// Two spaces per level, in pieces.
+fn indent(depth: usize, out: &mut impl FnMut(&str)) {
+    const SPACES: &str = "                                                                ";
+    let mut left = depth * 2;
+    while left > 0 {
+        let take = left.min(SPACES.len());
+        out(&SPACES[..take]);
+        left -= take;
+    }
+}
+
+/// `print` run twice: sized, then written, so output past `MAX_OUTPUT` is refused unallocated.
+fn bounded(print: impl Fn(&mut dyn FnMut(&str))) -> Result<String, Reason> {
+    let mut len = 0usize;
+    print(&mut |piece| len = len.saturating_add(piece.len()));
+    if len > MAX_OUTPUT {
+        return Err(reason(studio::BEAUTIFY_NESTED_TOO_DEEP_ERROR, &[]));
+    }
+    let mut out = String::with_capacity(len);
+    print(&mut |piece| out.push_str(piece));
+    Ok(out)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Indented,

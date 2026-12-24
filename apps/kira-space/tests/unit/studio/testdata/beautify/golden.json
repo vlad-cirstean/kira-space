@@ -1550,6 +1550,96 @@
         }
       },
       "scanOk": false
+    },
+    "<!doctype a [-->\"<!--]>": {
+      "indented": {
+        "text": "<!doctype a [-->\"<!--]>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedComment.error",
+          "params": {
+            "offset": 23
+          }
+        }
+      },
+      "compact": {
+        "text": "<!doctype a [-->\"<!--]>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedComment.error",
+          "params": {
+            "offset": 23
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<!doctype a [<!---><![CDATA[]>": {
+      "indented": {
+        "text": "<!doctype a [<!---><![CDATA[]>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedSection.error",
+          "params": {
+            "keyword": "CDATA",
+            "offset": 30
+          }
+        }
+      },
+      "compact": {
+        "text": "<!doctype a [<!---><![CDATA[]>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedSection.error",
+          "params": {
+            "keyword": "CDATA",
+            "offset": 30
+          }
+        }
+      },
+      "scanOk": false
+    }
+  },
+  "shell": {
+    "{\"a\\\"b\": 1}": {
+      "indented": {
+        "text": "{\n  \"a\\\"b\": 1\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\\\"b\":1}",
+        "ok": true
+      }
+    },
+    "{\"c\\u00e9\": 1, \"d\\\\e\": 2}": {
+      "indented": {
+        "text": "{\n  \"c\\u00e9\": 1,\n  \"d\\\\e\": 2\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"c\\u00e9\":1,\"d\\\\e\":2}",
+        "ok": true
+      }
+    },
+    "{'it\\'s': 1, 'say \"x\"': 2, plain: 3}": {
+      "indented": {
+        "text": "{\n  \"it\\'s\": 1,\n  \"say \\\"x\\\"\": 2,\n  \"plain\": 3\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"it\\'s\":1,\"say \\\"x\\\"\":2,\"plain\":3}",
+        "ok": true
+      }
+    },
+    "{'line\nbreak\ttab': 1}": {
+      "indented": {
+        "text": "{\n  \"line\\nbreak\\ttab\": 1\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"line\\nbreak\\ttab\":1}",
+        "ok": true
+      }
     }
   }
 }
