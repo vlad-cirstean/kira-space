@@ -2,12 +2,18 @@
 // unseen.
 
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test } from '../fixtures';
+import { expect, part, studioTest } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { withGrpcHistory } from './grpcHistory';
 import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
+
+const test = studioTest.extend({
+  relaunch: async ({ relaunch }, use) =>
+    use((options) => relaunch({ ...options, control: withGrpcHistory(options?.control) })),
+});
 
 const scenario = 'api-grpc-two-windows';
 const conflict = contract<{ code: string; message: string; details: { changed: boolean } }>(

@@ -6,6 +6,7 @@ import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { withGrpcHistory } from './grpcHistory';
 import { openHttpMode, openHttpModeAndNewRequest, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm, chooseSecondary } from './support/dialogs';
@@ -252,7 +253,7 @@ test('a Save that fails keeps the tab open with the error shown', async ({ relau
 });
 
 test('a modified gRPC tab asks on close and Discard closes it', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: BASE });
+  const { window: page } = await relaunch({ control: withGrpcHistory(BASE) });
   await expandCollection(page);
   await collectionRow(page, 'item-grpc').dblclick();
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
