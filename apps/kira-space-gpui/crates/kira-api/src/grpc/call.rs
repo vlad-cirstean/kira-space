@@ -116,7 +116,7 @@ impl GrpcView {
             started,
             ..CallRun::default()
         };
-        self.history.viewing = None;
+        self.history.show_live();
         let answered = id.clone();
         self.run.task = Some(self.run_resolved(
             move |view, scope, collection_id, environment_id, cx| {
@@ -226,10 +226,14 @@ impl GrpcView {
                 .running
                 .remove(&self.core.tab_id);
             self.run.running = false;
-            match (event.error, event.status) {
-                (Some(error), _) if error.code == CANCELLED_CODE => self.run.cancelled = true,
-                (Some(error), _) => self.run.error = Some(error.message),
-                (None, status) => self.run.result = status,
+            // A failed call may still carry its status and trailers.
+            if event.status.is_some() {
+                self.run.result = event.status;
+            }
+            match event.error {
+                Some(error) if error.code == CANCELLED_CODE => self.run.cancelled = true,
+                Some(error) => self.run.error = Some(error.message),
+                None => {}
             }
             self.run.note();
         }

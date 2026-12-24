@@ -7,14 +7,15 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
 import {
+  test as baseTest,
   expect,
   type KiraApp,
   type RelaunchOptions,
   scroll,
   settle,
   style,
-  test,
 } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { openSettings } from './studio/support/settings';
@@ -22,6 +23,12 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { dragSelect, longLog, longLogText, openRunLog, stubClipboard } from './support/logSpecs';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const file = (key: string) =>
   contract('runs-form', `file#${key}`, { schema: scriptFileViewSchema });

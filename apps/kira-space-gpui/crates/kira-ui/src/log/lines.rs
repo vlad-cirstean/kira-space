@@ -581,7 +581,7 @@ impl RenderOnce for LogLines {
                 .child(text(self.empty.clone()))
                 .into_any_element()
         } else if let Some(wrapped) = &wrapped {
-            // The list is held by the state: a strong handle here would keep both alive.
+            // Weak: the list is held by the state its handler repaints.
             let (notify, again) = (self.on_follow.clone(), state.downgrade());
             let was = following;
             wrapped.set_scroll_handler(move |event, window, cx| {

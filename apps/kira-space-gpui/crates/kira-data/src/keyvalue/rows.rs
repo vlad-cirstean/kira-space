@@ -11,6 +11,7 @@ use kira_ui::{mark, text};
 
 use super::KeyValuePane;
 use crate::find;
+use crate::find::FindHost as _;
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{copy_item, say};
 

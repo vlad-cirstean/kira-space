@@ -2,6 +2,7 @@ import { scriptFileViewSchema, scriptsSnapshotSchema } from '@shared/domain/scri
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../codeEditor';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -20,7 +21,8 @@ export interface Options {
 // A run is a YAML file. Backend half: termflow TestRunsConfigFile writes a valid file, one edited
 // to error on line 3, and the fix.
 export function registerFileScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const snapshot = (key: string) =>
     contract('runs-file', `snapshot#${key}`, { schema: scriptsSnapshotSchema });

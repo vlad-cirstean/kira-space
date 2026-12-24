@@ -133,6 +133,20 @@ impl Docker {
         cx.notify();
     }
 
+    /// Closes every shell of a container that is gone.
+    pub(super) fn exec_close_all(&mut self, container_id: &str, cx: &mut Context<Self>) {
+        let ids: Vec<String> = self
+            .execs
+            .sessions
+            .iter()
+            .filter(|s| s.container_id == container_id)
+            .map(|s| s.id.clone())
+            .collect();
+        for id in ids {
+            self.exec_close(&id, cx);
+        }
+    }
+
     fn exec_show(&mut self, container_id: &str, id: &str, cx: &mut Context<Self>) {
         self.execs
             .shown

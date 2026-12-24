@@ -1,0 +1,52 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-conflict.spec.ts",
+      "old": "02bc2122665a3d8e6d6a23a994965ad78bf6396b",
+      "new": "85d01dab6ca60ff4677dc86e1aa77db4e01919b0",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-tab-close.spec.ts",
+      "old": "fd9c5b5bf2740bc9f4964f5461c4a9b39ffedea9",
+      "new": "e08d6353c471164f95fcc45ca6eabb3a3f4a9384",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "bac333009515027c5cdae3f163c09f6bcacdcbbd",
+      "new": "6a76f87cc5afa74665984dd4970641653e31b1bd",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-history.spec.ts",
+      "old": "a425ce7e7f1eb9283a06548fb59e5d5dc441b946",
+      "new": "266995f804985e2a89bf29af2007ff2bddee455b",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-raw.spec.ts",
+      "old": "615aa025b700dc42b2efde61eafa6921ce1835f3",
+      "new": "572e682fb997e08bf0659b47056a0a77fd479258",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "18822641e3a9a70bf3705448fcb455bde402dc8d",
+      "new": "3d76e1fb354a4f0ad39e20e2d386fb7e73c9d58c",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/apiMode.ts",
+      "old": "bb3006f71f30f8549c66f9b4c62cda8725dadc78",
+      "new": "fc90fb8c26b3d236f285192efa0bb0155dde3ca7",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "08cf1f7d7301cb80a50605752ebf2ee43aa59206",
+      "new": "2d94d127f8ab5395ff0f2f8a506346bbc52d45b7",
+      "reason": "state the wire fields strict decoding requires and answer the run restore in the api, grpc, http and tab move mocks"
+    }
+  ]
+}

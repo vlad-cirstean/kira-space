@@ -137,13 +137,7 @@ impl Filters {
         window: &mut Window,
         cx: &mut Context<DocumentView>,
     ) -> Self {
-        let mut input = |value: String, placeholder: &'static str| {
-            cx.new(|cx| {
-                InputState::new(window, cx)
-                    .placeholder(placeholder)
-                    .default_value(value)
-            })
-        };
+        let mut input = |value, placeholder| view::filled_input(value, placeholder, window, cx);
         let search = input(search.to_owned(), SEARCH_EXAMPLE);
         let order = input(document::sort_text(sort), SORT_EXAMPLE);
         let view = cx.entity().downgrade();

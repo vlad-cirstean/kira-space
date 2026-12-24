@@ -77,10 +77,10 @@ pub(crate) struct Approvals {
     prompts: Hydrated<Vec<Routed>>,
     view: Entity<ApprovalsView>,
     typing: Typing,
-    /// The group last shown: an answered item leaves the list, so focus alone cannot say where to
-    /// stay.
     /// The prompt host's layer is the top one.
     top: bool,
+    /// The group last shown: an answered item leaves the list, so focus alone cannot say where to
+    /// stay.
     group: Option<String>,
     bodies: HashMap<String, Body>,
     /// The item whose details are open.

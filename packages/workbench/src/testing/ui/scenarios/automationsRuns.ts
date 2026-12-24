@@ -3,7 +3,8 @@ import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -25,7 +26,8 @@ export interface Options {
 }
 
 export function registerRunsScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   // Automations runs on the mocked bridge: push events emitted by hand; terminal id is the client
   // tab id from the terminalOpen call.
@@ -112,7 +114,9 @@ export function registerRunsScenarios(env: Env, options: Options): void {
   const modeTab = options.modeTab;
 
   test('the module is named Runs', async ({ relaunch }) => {
-    const { window: page } = await relaunch({ control: [] });
+    const { window: page } = await relaunch({
+      control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }],
+    });
     await expect(modeTab(page)).toHaveAccessibleName('Runs');
     await modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toContainText('Runs');
@@ -132,7 +136,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     const open = control.log().find((e) => e.channel === IPC.terminalOpen);
     expect((open?.args as { scriptId?: string } | undefined)?.scriptId).toBe(SCRIPT.id);
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run(terminalId, 'running'));
+    await emitComplete(page, IPC.scriptRunsChanged, run(terminalId, 'running'));
     await expect(
       page.locator(`[data-testid="script-${SCRIPT.id}"] [data-testid="script-running"]`),
     ).toBeVisible();
@@ -142,7 +146,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
       page.locator('[data-testid="script-run-strip"] [data-testid="run-status"]'),
     ).toHaveText('Running');
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run(terminalId, 'done'));
+    await emitComplete(page, IPC.scriptRunsChanged, run(terminalId, 'done'));
     await expect(page.locator('[data-testid="status-ops"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="run-row"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="script-run-outcome"]')).toBeVisible();
@@ -154,7 +158,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     await modeTab(page).click();
     const terminalId = await startRun(page, control);
     await recordClipboard(page);
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run(terminalId, 'failed', {
@@ -182,7 +186,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     const { window: page, control } = await relaunch({ control: BASE });
     await modeTab(page).click();
     const terminalId = await startRun(page, control);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run(terminalId, 'failed'));
+    await emitComplete(page, IPC.scriptRunsChanged, run(terminalId, 'failed'));
     await page.locator('[data-testid="script-run-outcome"] [data-testid="run-again"]').click();
     await expect
       .poll(() => control.log().filter((e) => e.channel === IPC.terminalOpen).length)
@@ -195,7 +199,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     });
     await modeTab(page).click();
     const terminalId = await startRun(page, control);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run(terminalId, 'running'));
+    await emitComplete(page, IPC.scriptRunsChanged, run(terminalId, 'running'));
     await page.locator('[data-testid="run-row"] [data-testid="run-stop"]').click();
     await expect
       .poll(() => control.log().find((e) => e.channel === IPC.scriptRunsStop)?.args)
@@ -262,7 +266,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
         .not.toBe('');
 
       const times = { createdAt: 1_000, startedAt: 1_000 };
-      await emitWailsEvent(page, IPC.scriptRunsChanged, {
+      await emitComplete(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         terminalId,
@@ -271,7 +275,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
         finishedAt: null,
       });
       await expect(page.locator('[data-testid="status-ops"]')).toHaveText('1');
-      await emitWailsEvent(page, IPC.scriptRunsChanged, {
+      await emitComplete(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         terminalId,

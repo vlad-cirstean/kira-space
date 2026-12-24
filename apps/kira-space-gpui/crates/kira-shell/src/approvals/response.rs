@@ -22,8 +22,8 @@ use serde::Deserialize;
 use super::exec::{self, View};
 use super::exec_card::ExecCard;
 use super::kinds::{
-    KeptRow, Removed, Request, RequestView, request_box, result_verdict, staged_list, staged_rows,
-    unreadable, where_data,
+    KeptRow, Removed, Request, RequestView, client_where, request_box, result_verdict, send_labels,
+    staged_list, staged_rows, toggling, unreadable, where_data,
 };
 
 #[derive(Default, Deserialize)]
@@ -91,21 +91,14 @@ impl ApprovalKind for ExecResponse {
         if let Some(response) = p.response {
             out.push(where_data(response.host, "host"));
         } else {
-            for (value, label) in [(p.tool, "tool"), (p.server, "server")] {
-                if !value.is_empty() {
-                    out.push(where_data(value, label));
-                }
-            }
+            out.extend(client_where(p.tool, p.server));
         }
         out.retain(|part| part.text.as_ref() != item.target.name);
         out
     }
 
     fn labels(&self, _: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
-        Some((
-            t(cx, studio::DB_MCP_PREVIEW_SEND_LABEL, &[]).into(),
-            t(cx, studio::DB_MCP_PREVIEW_WITHHOLD_LABEL, &[]).into(),
-        ))
+        Some(send_labels(cx))
     }
 
     fn content(
@@ -273,14 +266,7 @@ impl Render for ResponseBody {
             let list = staged_list("exec-review-keep", &self.keep, cx);
             body = body.child(boxed("exec-review-box-keep", list));
         }
-        let me = cx.weak_entity();
-        let toggle = move |_: &mut Window, cx: &mut App| {
-            me.update(cx, |this, cx| {
-                this.request_open = !this.request_open;
-                cx.notify();
-            })
-            .ok();
-        };
+        let toggle = toggling(|this: &mut Self| &mut this.request_open, cx);
         let content = self.request_open.then(|| {
             let request = self.request.as_ref().map(|r| r.element(cx));
             let call = div().children(request).children(self.card.clone());

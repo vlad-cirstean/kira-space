@@ -25,6 +25,7 @@ use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
 
+use crate::dialogs::{closable, close_on_success};
 use crate::ref_menu::WorktreeSeed;
 use crate::repo_settings::Closed;
 
@@ -204,12 +205,7 @@ impl WorktreeDialog {
     fn run(&mut self, op: OpRequest, cx: &mut Context<Self>) {
         let ops = self.session.read(cx).ops.clone();
         let done = ops.update(cx, |ops, cx| ops.run_worktree_add(op, cx));
-        cx.spawn(async move |this, cx| {
-            if done.recv().await.is_ok_and(|result| result.ok) {
-                this.update(cx, |_, cx| cx.emit(Closed)).ok();
-            }
-        })
-        .detach();
+        close_on_success(done, cx);
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
@@ -514,23 +510,18 @@ impl Render for WorktreeDialog {
                 _ => self.branch != self.seeded_branch,
             };
         let ready = self.ready(cx);
-        let closed = cx.entity().downgrade();
         let submit = cx.entity().downgrade();
-        let discard = cx.entity().downgrade();
-        dialog(
-            "worktree-dialog",
-            say(cx, git::DIALOG_WORKTREE_TITLE),
-            say(cx, common::ACTION_CLOSE_LABEL),
+        closable(
+            dialog(
+                "worktree-dialog",
+                say(cx, git::DIALOG_WORKTREE_TITLE),
+                say(cx, common::ACTION_CLOSE_LABEL),
+            )
+            .top(self.top)
+            .size(DialogSize::Md)
+            .dirty(dirty),
+            cx,
         )
-        .top(self.top)
-        .size(DialogSize::Md)
-        .dirty(dirty)
-        .on_discard(crate::dialogs::ask_then(move |cx| {
-            discard.update(cx, |_, cx| cx.emit(Closed)).ok();
-        }))
-        .on_close(move |_, cx| {
-            closed.update(cx, |_, cx| cx.emit(Closed)).ok();
-        })
         .body(body)
         .footer(
             action_button("worktree-create-confirm")

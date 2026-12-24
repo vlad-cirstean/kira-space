@@ -155,6 +155,12 @@ impl GrpcView {
             },
         ];
         subscriptions.extend(Self::follow_subscriptions(&core, window, cx));
+        // A closed tab's Describe is not left running.
+        subscriptions.push(cx.on_release(|this: &mut Self, cx| {
+            if let Some(op) = this.schema.op.take() {
+                kira_studio::data::cancel(&op, cx);
+            }
+        }));
         let schema_inputs = SchemaInputs::new(window, cx);
         let history = History::new(window, cx);
         let find = Find::new(window, cx);

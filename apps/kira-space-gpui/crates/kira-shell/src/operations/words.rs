@@ -19,6 +19,7 @@ pub(super) fn module_name(id: &str, cx: &App) -> String {
         "files" => common::MODULE_FILES_LABEL,
         "vscode" => space::OPERATIONS_MODULE_NAME_VSCODE_LABEL,
         "app" => space::OPERATIONS_MODULE_NAME_APP_LABEL,
+        "automations" => common::MODULE_AUTOMATIONS_LABEL,
         "database" => common::MODULE_CONNECTIONS_LABEL,
         "exec" => studio::SETTINGS_NAV_STUDIO_MCP_EXEC_LABEL,
         _ => return id.to_owned(),

@@ -157,6 +157,17 @@ pub(crate) fn term(model: &Rc<RefCell<Model>>) -> std::cell::RefMut<'_, term::Te
     std::cell::RefMut::map(model.borrow_mut(), |model| &mut model.term)
 }
 
+/// The last `count` lines a tab's terminal shows; empty for a tab without a screen.
+pub fn tail_text(tab_id: &str, count: usize, cx: &App) -> String {
+    let Some(screen) = cx
+        .try_global::<Screens>()
+        .and_then(|screens| screens.by_tab.get(tab_id))
+    else {
+        return String::new();
+    };
+    crate::serialize::tail(&screen.read(cx).model.borrow().term, count)
+}
+
 struct Screens {
     by_tab: HashMap<String, Entity<Screen>>,
     _watch: Subscription,

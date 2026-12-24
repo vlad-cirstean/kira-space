@@ -1,39 +1,54 @@
 #!/bin/sh
-# sign-bundle.sh: one deep codesign over the whole bundle. Paths follow <app
-# dir>/build/darwin/Taskfile.yml's create:app:bundle output layout. macOS only.
+# sign-bundle.sh: ad-hoc signs one .app, inside out, or one .dmg, and verifies it. macOS only.
+# Usage: scripts/sign-bundle.sh <path.app|path.dmg>
+#        scripts/sign-bundle.sh <app dir> <name>    <app dir>/bin/<name>.app and .dmg
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-APP_DIR="${1:-apps/kira-space}"
-APP_NAME="${2:-Kira Space}"
-
-APP="$ROOT_DIR/$APP_DIR/bin/$APP_NAME.app"
-DMG="$ROOT_DIR/$APP_DIR/bin/$APP_NAME.dmg"
-
-if [ ! -d "$APP" ]; then
-  echo "sign-bundle.sh: \"$APP\" not found — run 'cd $APP_DIR && wails3 task darwin:package:dmg' first" >&2
+die() {
+  echo "sign-bundle.sh: $1" >&2
   exit 1
-fi
+}
 
-if [ "$(uname -s)" != "Darwin" ]; then
-  echo "sign-bundle.sh: codesign is macOS-only; nothing to do on $(uname -s)" >&2
-  exit 1
-fi
+sign_image() {
+  codesign --force --sign - "$1"
+  codesign --verify --strict "$1"
+  echo "sign-bundle.sh: signed and verified \"$1\""
+}
 
-codesign --force --deep --sign - "$APP"
-codesign --verify --deep --strict "$APP"
+sign_app() {
+  # Inner code first: the outer signature seals it. No --deep, which would replace the backend's
+  # identifier.
+  runner="$1/Contents/Resources/runner/darwin-arm64/kira-runner"
+  [ ! -f "$runner" ] || codesign --force --sign - "$runner"
+  backend="$1/Contents/MacOS/kira-backend"
+  [ ! -f "$backend" ] || codesign --force --sign - --identifier com.kirathecat.kira-space.backend "$backend"
+  codesign --force --sign - "$1"
+  codesign --verify --deep --strict "$1"
+  echo "sign-bundle.sh: signed and verified \"$1\""
+}
 
-echo "sign-bundle.sh: signed and verified \"$APP\""
+[ "$(uname -s)" = "Darwin" ] || die "codesign is macOS-only; nothing to do on $(uname -s)"
 
-# The .app inside the image is signed before `create:dmg` copies it, and re-signing the outer .app
-# cannot reach that copy, hence signing the image.
-if [ -f "$DMG" ]; then
-  codesign --force --sign - "$DMG"
-  codesign --verify --strict "$DMG"
-  echo "sign-bundle.sh: signed and verified \"$DMG\""
-else
-  echo "sign-bundle.sh: no \"$DMG\" to sign — 'wails3 task darwin:package' builds only the .app; 'darwin:package:dmg' builds both" >&2
-fi
+case "${1:-}" in
+  *.app)
+    [ -d "$1" ] || die "\"$1\" not found"
+    sign_app "$1"
+    ;;
+  *.dmg)
+    [ -f "$1" ] || die "\"$1\" not found"
+    sign_image "$1"
+    ;;
+  *)
+    base="$ROOT_DIR/${1:-apps/kira-space}/bin/${2:-Kira Space}"
+    [ -d "$base.app" ] || die "\"$base.app\" not found"
+    sign_app "$base.app"
+    # The .app inside the image was signed before it was copied; the image is signed on its own.
+    if [ -f "$base.dmg" ]; then
+      sign_image "$base.dmg"
+    fi
+    ;;
+esac

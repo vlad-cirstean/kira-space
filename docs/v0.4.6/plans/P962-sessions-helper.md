@@ -4,17 +4,10 @@ Helper session writes here.
 
 ## Status
 
-- Running, 3 agents (this session's user allowed 3): (1) F leftovers: Automations bugs, script-run rows, shared form flow,
-  plus main's three red specs (wt-3);
-  (2) P967 writer (wt-2, `stream/p967`); (3) Opus reviewer of D3-D5, C3-C5, F2-F4 (wt-1).
-- D and C leftovers done as far as possible; causes in `review-P962-{c,d}.md`.
-- `lint:rules` red on the chapter, not ours: `cmd/genwire/rust.go:84` (N23), spec-lock rows for 7 specs.
-- `lint:dup` red (`rs.prod`, `family.cache`, `ts.test`).
-- `tests/support/mockRuntime.ts` got two additive proof mocks.
-
-| Stream | State |
-|---|---|
-| D | D1 to D5 landed; `http-raw` and keys blocked on `kira-ui` marks pending |
-| C | C1 to C5 landed; screenshots, task band (main's), `tree` sticky order pending |
-| F | F1 to F4 landed; Automations leftovers running |
-| P967 | running |
+- Running 1 agent (limit 2): fixer merging `fix/p962-r2` (round 2 findings, form-flow seam unify, spec fixtures).
+- Landed: F leftovers (tip `19875ffe2c`), P967 A to C plus LTO drop and N27 fix. `lint:rules` green.
+  The N27 fix is a copy of `95bc19365e` (a cherry-pick, against the git rule); expect identical hunks when D lands.
+- P967 packet D held on `stream/p967` (`95bc19365e`, local) until P964 and P965 are Done. P967 stays Open:
+  `check:phase` stops at `lint:dup`.
+- Specs: F run 101 passed, 23 failed; fixer run 39 passed, 34 failed, mostly partial mocks after strict wire.
+- Review: `review-P962-helper-r2-findings.md`. Some `kira-ops` files not read.

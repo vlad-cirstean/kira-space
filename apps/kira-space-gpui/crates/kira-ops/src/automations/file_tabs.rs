@@ -59,7 +59,7 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let value = text_at(&self.model, path);
+        let value = text_at(&self.form.model, path);
         let state = self.line(
             testid,
             &value,
@@ -71,7 +71,7 @@ impl FileDialog {
     }
 
     fn binding(&self) -> String {
-        let chosen = text_at(&self.model, &["environment"]);
+        let chosen = text_at(&self.form.model, &["environment"]);
         if chosen.is_empty() {
             BINDING_OFF.to_owned()
         } else {
@@ -175,12 +175,12 @@ impl FileDialog {
     }
 
     fn body_uses(&self, body: &str, cx: &Context<Self>) -> Option<String> {
-        let mut known: Vec<String> = list_at(&self.model, &["params"])
+        let mut known: Vec<String> = list_at(&self.form.model, &["params"])
             .iter()
             .map(|p| text_at(p, &["name"]))
             .collect();
         known.extend(BUILTIN_VARS.iter().map(|v| (*v).to_owned()));
-        let used: Vec<String> = if is_smart(&self.model) {
+        let used: Vec<String> = if is_smart(&self.form.model) {
             vars_used(body)
                 .into_iter()
                 .filter(|v| known.iter().any(|k| k == v))
@@ -203,7 +203,7 @@ impl FileDialog {
     }
 
     pub(super) fn script_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let smart = is_smart(&self.model);
+        let smart = is_smart(&self.form.model);
         let mut out = column();
         let mut name = field(
             t(cx, common::FIELD_NAME_LABEL, &[]),
@@ -217,7 +217,7 @@ impl FileDialog {
             t(cx, common::COLLECTION_LABEL, &[]),
             self.text_line("script-dialog-collection", &["collection"], window, cx),
         );
-        let color = text_at(&self.model, &["color"]);
+        let color = text_at(&self.form.model, &["color"]);
         let weak = cx.weak_entity();
         let swatches = swatch_row(
             "script-dialog-color",
@@ -269,7 +269,7 @@ impl FileDialog {
         out = out.child(environment);
 
         let key = if smart { "prompt" } else { "command" };
-        let body = text_at(&self.model, &[key]);
+        let body = text_at(&self.form.model, &[key]);
         let state = self.area(
             "script-dialog-command",
             &body,
@@ -348,7 +348,7 @@ impl FileDialog {
         if self.folder.is_none() {
             self.ask_folder(cx);
         }
-        let fixed = text_at(&self.model, &["dir"]) == "fixed";
+        let fixed = text_at(&self.form.model, &["dir"]) == "fixed";
         let items = [
             ("kira", t(cx, msg::DIR_KIRA_LABEL, &[])),
             ("fixed", t(cx, msg::DIALOG_SCRIPT_CHOOSE_FOLDER_LABEL, &[])),
@@ -372,7 +372,7 @@ impl FileDialog {
         );
         let dir = self.folder.clone().unwrap_or_default();
         if fixed {
-            let path = text_at(&self.model, &["path"]);
+            let path = text_at(&self.form.model, &["path"]);
             let shown = if path.is_empty() {
                 t(cx, msg::DIALOG_SCRIPT_NO_FOLDER_STATUS, &[])
             } else {
@@ -416,7 +416,7 @@ impl FileDialog {
         let ade = Self::check(
             "script-use-ade-dir",
             t(cx, msg::DIALOG_SCRIPT_USE_ADE_DIR_LABEL, &[]),
-            flag_at(&self.model, &["use_ade_dir"]),
+            flag_at(&self.form.model, &["use_ade_dir"]),
             false,
             |this, on, cx| this.set(&["use_ade_dir"], Some(Json::Bool(on)), cx),
             cx,
@@ -425,7 +425,7 @@ impl FileDialog {
     }
 
     pub(super) fn mcp_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let enabled = flag_at(&self.model, &["mcp", "enabled"]);
+        let enabled = flag_at(&self.form.model, &["mcp", "enabled"]);
         let mut out = column()
             .child(Self::check(
                 "script-mcp-enabled",
@@ -442,7 +442,7 @@ impl FileDialog {
             }
             return mark("run-tab-mcp", out).into_any_element();
         }
-        let description = text_at(&self.model, &["mcp", "description"]);
+        let description = text_at(&self.form.model, &["mcp", "description"]);
         let state = self.area(
             "script-mcp-description",
             &description,
@@ -462,7 +462,7 @@ impl FileDialog {
         }
         out = out.child(block);
 
-        let run = text_at(&self.model, &["mcp", "run"]);
+        let run = text_at(&self.form.model, &["mcp", "run"]);
         let items = [
             ("prompt", t(cx, common::MCP_ASK_FIRST_LABEL, &[])),
             ("allow", t(cx, msg::FORM_MCP_ALLOW_LABEL, &[])),
@@ -483,7 +483,7 @@ impl FileDialog {
         }
         out = out.child(block);
 
-        let long = text_at(&self.model, &["mcp", "mode"]) == "long";
+        let long = text_at(&self.form.model, &["mcp", "mode"]) == "long";
         let items = [
             ("short", t(cx, msg::FORM_MCP_SHORT_LABEL, &[])),
             ("long", t(cx, msg::FORM_MCP_LONG_LABEL, &[])),

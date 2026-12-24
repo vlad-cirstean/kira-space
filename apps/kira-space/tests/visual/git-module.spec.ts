@@ -4,6 +4,7 @@ import { test } from '../ui/fixtures';
 import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../ui/support/types';
+import { graphMockResults, graphParents, graphTab, graphViewState } from './support/gitGraph';
 
 // Mocked git transport; commit times sit a fixed 3.5h before the run, so the date column reads
 // "3h".
@@ -42,7 +43,7 @@ const SUBJECTS = [
 const rows = SUBJECTS.map((subject, n) => ({
   sha: sha(n),
   subject,
-  parents: n === 0 ? [sha(1), sha(2)] : n === 1 || n === 2 ? [sha(3)] : n < 9 ? [sha(n + 1)] : [],
+  parents: graphParents(sha, n),
   decoration:
     n === 0
       ? [
@@ -75,107 +76,25 @@ const rows = SUBJECTS.map((subject, n) => ({
             : [],
 }));
 
-const FILES = [
-  { kind: 'modified', path: 'src/App.vue' },
-  {
-    kind: 'added',
-    path: 'src/components/SearchBox.vue',
-  },
-  { kind: 'deleted', path: 'src/legacy/search.ts' },
-  { kind: 'modified', path: 'README.md' },
-].map((f) => ({ ...f, originalPath: undefined, similarity: undefined }));
-
-const ref = (
-  shortName: string,
-  refname: string,
-  kind: string,
-  objectId: string,
-  isHead = false,
-) => ({
-  refname,
-  kind,
-  shortName,
-  objectId,
-  peeledObjectId: undefined,
-  upstream: undefined,
-  track: undefined,
-  committerDate: IDENTITY.timestamp,
-  isHead,
-  checkedOutIn: undefined,
-  annotation: undefined,
+const MOCK_RESULTS = graphMockResults({
+  repo: REPO,
+  identity: IDENTITY,
+  subjects: SUBJECTS,
+  rows,
+  sha,
+  tag: 'v1.0.0',
+  body: 'Adds a search box to the toolbar with case, word and regex toggles.\n\nThe row list filters as you type.',
+  trailers: [{ token: 'Co-authored-by', value: 'Fake Author <fake@example.com>' }],
 });
-
-const MOCK_RESULTS = {
-  'repo.open': {
-    kind: 'ok',
-    repo: {
-      repoId: REPO.repoId,
-      root: REPO.root,
-      gitDir: `${REPO.root}/.git`,
-      commonDir: `${REPO.root}/.git`,
-      isBare: false,
-      isLinkedWorktree: false,
-      head: { kind: 'branch', name: 'main' },
-    },
-  },
-  'refs.list': {
-    branches: [
-      ref('main', 'refs/heads/main', 'branch', sha(0), true),
-      ref('feature/search', 'refs/heads/feature/search', 'branch', sha(1)),
-    ],
-    remoteBranches: [ref('origin/main', 'refs/remotes/origin/main', 'remoteBranch', sha(0))],
-    tags: [ref('v1.0.0', 'refs/tags/v1.0.0', 'tag', sha(6))],
-    head: { kind: 'branch', name: 'main' },
-  },
-  'graph.refresh': {},
-  'graph.status': { loaded: rows.length, remaining: 0, exhausted: true },
-  'status.get': {
-    head: { kind: 'branch', name: 'main' },
-    upstream: { name: 'origin/main', ahead: 0, behind: 0 },
-    counts: { staged: 1, unstaged: 2, untracked: 0, unmerged: 0 },
-    isClean: false,
-    dirtyPaths: ['src/App.vue', 'README.md', 'src/components/SearchBox.vue'],
-    dirtyTruncated: false,
-    inProgress: null,
-    autoFetch: null,
-  },
-  'stash.list': { entries: [] },
-  'working.detail': { files: FILES.slice(0, 3) },
-  'commit.detail': {
-    sha: sha(1),
-    parents: [sha(3)],
-    author: IDENTITY,
-    committer: IDENTITY,
-    subject: SUBJECTS[1],
-    body: 'Adds a search box to the toolbar with case, word and regex toggles.\n\nThe row list filters as you type.',
-    trailers: [{ token: 'Co-authored-by', value: 'Fake Author <fake@example.com>' }],
-    signature: { status: 'N', signer: '' },
-    decoration: rows[1].decoration,
-    parentIndex: 0,
-    files: FILES,
-  },
-};
 
 const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
 
-const VIEW_STATE = {
-  version: 8,
-  repoId: REPO.repoId,
-  loadedRows: rows.length,
-  detailOpen: false,
-  scrollRow: 0,
-  selectedSha: null,
-  columnWidths: { author: 140, date: 152, graph: 60 },
-  dateFormat: 'relative',
-  detailWidth: 380,
-  fileListMode: 'tree',
-  searchCaseSensitive: false,
-  searchWholeWord: false,
-  searchRegex: false,
-  searchScope: 'both',
-  searchOpen: false,
-  collapseBranches: false,
-};
+const VIEW_STATE = graphViewState(
+  REPO.repoId,
+  rows.length,
+  { author: 140, date: 152, graph: 60 },
+  380,
+);
 
 async function openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const { window: win } = await relaunch({
@@ -183,18 +102,7 @@ async function openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['re
       ...CONTROL,
       {
         channel: IPC.tabsList,
-        response: [
-          {
-            id: 'visual-repo-graph',
-            kind: 'repo-graph',
-            connectionId: null,
-            path: '',
-            order: 0,
-            active: true,
-            workspaceId: REPO.id,
-            state: { viewState: VIEW_STATE, reviewSession: null },
-          },
-        ],
+        response: [graphTab('visual-repo-graph', REPO.id, VIEW_STATE)],
       },
     ],
     gitStream: {

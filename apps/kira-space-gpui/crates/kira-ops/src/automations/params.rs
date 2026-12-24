@@ -13,6 +13,7 @@ use kira_ui::forms::{
     ToggleItem, form_checkbox, form_input, secret_input, sync_placeholder, toggle_group,
 };
 use kira_ui::mark::{mark, text};
+use kira_ui::picker::{ComboboxLabels, PickerOption, combobox, picker_popover};
 use kira_ui::tokens::lengths;
 use kira_wire::scripts::Param;
 
@@ -21,6 +22,9 @@ struct Field {
     visible: bool,
     _subscription: Subscription,
 }
+
+/// A select with more choices than this is a list, not a toggle group.
+const TOGGLE_CHOICES: usize = 5;
 
 /// A value changed.
 pub(crate) struct Changed;
@@ -141,6 +145,44 @@ impl ParamsForm {
             "text" => {
                 let state = self.input(p, window, cx).state.clone();
                 form_input(input_id, &state).into_any_element()
+            }
+            "select" if p.options.len() > TOGGLE_CHOICES => {
+                let none: SharedString = t(cx, common::STATE_NONE_OPTION, &[]).into();
+                let options = std::rc::Rc::new(
+                    (!p.required)
+                        .then(|| PickerOption::new("", none.clone()))
+                        .into_iter()
+                        .chain(
+                            p.options
+                                .iter()
+                                .map(|o| PickerOption::new(o.clone(), o.clone())),
+                        )
+                        .collect::<Vec<_>>(),
+                );
+                let labels = ComboboxLabels::new(
+                    t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
+                    t(cx, common::PICKER_CURRENT_LABEL, &[]),
+                );
+                let shown = current
+                    .first()
+                    .map_or_else(|| none.clone(), |v| v.clone().into());
+                let pick = cx.weak_entity();
+                let key = name.clone();
+                let list = format!("run-param-options-{name}");
+                let picker = picker_popover(input_id.clone(), shown, move |close, _, _| {
+                    let (close, pick, key) = (close.clone(), pick.clone(), key.clone());
+                    combobox(list.clone(), options.clone(), labels.clone())
+                        .on_select(move |value, window, cx| {
+                            close.close(window, cx);
+                            let value = (!value.is_empty()).then(|| value.to_owned());
+                            pick.update(cx, |this, cx| {
+                                this.set_value(&key, value.into_iter().collect(), cx);
+                            })
+                            .ok();
+                        })
+                        .into_any_element()
+                });
+                div().child(picker).into_any_element()
             }
             "select" => {
                 let none = t(cx, common::STATE_NONE_OPTION, &[]);

@@ -760,6 +760,38 @@ fn connection_where(item: &Item, host: String, path: String) -> Vec<WherePart> {
     out
 }
 
+/// The client and server a call came through, for those it named.
+pub(super) fn client_where(tool: String, server: String) -> impl Iterator<Item = WherePart> {
+    [(tool, "tool"), (server, "server")]
+        .into_iter()
+        .filter(|(value, _)| !value.is_empty())
+        .map(|(value, label)| where_data(value, label))
+}
+
+/// The answers of an approval that holds back a result.
+pub(super) fn send_labels(cx: &App) -> (SharedString, SharedString) {
+    (
+        t(cx, studio::DB_MCP_PREVIEW_SEND_LABEL, &[]).into(),
+        t(cx, studio::DB_MCP_PREVIEW_WITHHOLD_LABEL, &[]).into(),
+    )
+}
+
+/// A press that opens or shuts the flag `open` points at.
+pub(super) fn toggling<V: 'static>(
+    open: fn(&mut V) -> &mut bool,
+    cx: &mut Context<V>,
+) -> impl Fn(&mut Window, &mut App) + 'static + use<V> {
+    let view = cx.weak_entity();
+    move |_, cx| {
+        view.update(cx, |this, cx| {
+            let flag = open(this);
+            *flag = !*flag;
+            cx.notify();
+        })
+        .ok();
+    }
+}
+
 pub(super) fn where_data(text: String, label: &'static str) -> WherePart {
     WherePart {
         text: text.into(),
@@ -1149,11 +1181,7 @@ impl ApprovalKind for ExecRun {
             out.push(where_data(request.host, "host"));
         } else {
             let binary = p.stage.map(|s| s.binary).unwrap_or_default();
-            for (value, label) in [(binary, "tool"), (p.server, "server")] {
-                if !value.is_empty() {
-                    out.push(where_data(value, label));
-                }
-            }
+            out.extend(client_where(binary, p.server));
         }
         out.retain(|part| part.text.as_ref() != item.target.name);
         out
@@ -2029,8 +2057,7 @@ fn heading(label: String) -> gpui::Div {
         .child(text(label))
 }
 
-/// The variables a request reads, above its text, so they are seen before the answer.
-/// A card's variables in their box, first above what reads them.
+/// A card's variables in their box, above what reads them, so they are seen before the answer.
 fn kept_box(testid: &'static str, kept: &Option<Entity<KeptPanel>>) -> Option<AnyElement> {
     kept.clone().map(|kept| boxed(testid, div().child(kept)))
 }
@@ -2162,10 +2189,7 @@ impl ApprovalKind for DbResponse {
     }
 
     fn labels(&self, _item: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
-        Some((
-            t(cx, studio::DB_MCP_PREVIEW_SEND_LABEL, &[]).into(),
-            t(cx, studio::DB_MCP_PREVIEW_WITHHOLD_LABEL, &[]).into(),
-        ))
+        Some(send_labels(cx))
     }
 
     fn content(
@@ -2374,14 +2398,7 @@ impl ResponseBody {
     }
 
     fn request(&self, cx: &mut Context<Self>) -> AnyElement {
-        let me = cx.weak_entity();
-        let toggle = move |_: &mut Window, cx: &mut App| {
-            me.update(cx, |this, cx| {
-                this.request_open = !this.request_open;
-                cx.notify();
-            })
-            .ok();
-        };
+        let toggle = toggling(|this: &mut Self| &mut this.request_open, cx);
         let content = self.request_open.then(|| {
             let body = mark("db-mcp-approval-body", div().child(self.statement.clone()));
             div().child(body).into_any_element()

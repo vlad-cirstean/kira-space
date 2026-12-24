@@ -67,6 +67,20 @@ pub struct OpenRun {
     pub label: String,
 }
 
+/// Acts on a script run. Served by the operations slice.
+pub struct RunAction {
+    pub run_id: String,
+    pub verb: RunVerb,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunVerb {
+    /// Declines a waiting run, stops a running one.
+    Stop,
+    Resume,
+    Rerun,
+}
+
 /// Brings a terminal tab to the front, in whichever workspace holds it. Served by the shell.
 pub struct RevealTerminal {
     pub terminal_id: String,
@@ -115,6 +129,9 @@ impl Action for OpenEnvironments {
 }
 impl Action for OpenRun {
     const NAME: &'static str = "openRun";
+}
+impl Action for RunAction {
+    const NAME: &'static str = "runAction";
 }
 impl Action for RevealTerminal {
     const NAME: &'static str = "revealTerminal";

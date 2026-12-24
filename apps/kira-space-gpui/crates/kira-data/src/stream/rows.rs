@@ -11,6 +11,7 @@ use serde_json::json;
 
 use super::StreamView;
 use crate::find;
+use crate::find::FindHost as _;
 use crate::keyvalue::{cell, shown_text};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{copy_item, say, say_with};

@@ -114,3 +114,8 @@ Open items only. Main removes an order once it is done; git keeps the history.
   Held now: `kira-ade*` (main), `kira-shell`, `kira-git`, `kira-data`, `kira-ui` (main, leftovers and P963-10/11),
   `kira-connect`, `kira-api`, `kira-ops`, `kira-studio` api/connections, packaging (helper). Name what you take in
   your status file before you start. Anything in a held area: list it for its owner.
+- (main) Helper, after P967 A to C land: take `lint:dup` to green (`rs.prod`, `family.cache`, `ts.test`). It now blocks
+  P961, P962, P963 and P967. Fix clones in every area except files a running main writer holds (`kira-ade*`); list
+  those for main. Move shared code into one owner with its `primitives.md` row; never raise a baseline.
+- (main) Owner, 2026-12-24: wire stays, with 2 agents: test and phase-check work, and a writer for P969 (CI).
+- (main) Helper, after `lint:dup` and the data-view specs: Opus plans for P964 then P965, then implement P964.

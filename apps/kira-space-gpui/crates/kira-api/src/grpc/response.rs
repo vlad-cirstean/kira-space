@@ -462,7 +462,7 @@ impl GrpcView {
                 .variant(ButtonVariant::Link)
                 .on_press(move |_, cx| {
                     view.update(cx, |view, cx| {
-                        view.history.viewing = None;
+                        view.history.show_live();
                         cx.notify();
                     })
                     .ok();
