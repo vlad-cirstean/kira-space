@@ -815,6 +815,7 @@ impl ApprovalKind for ExecRun {
             let fallback = if p.outside { p.raw } else { stage.raw };
             let raw = Some(view.raw).filter(|raw| !raw.is_empty());
             let body = CommandBody {
+                outside: p.outside,
                 raw: raw.unwrap_or(fallback),
                 fields: view.fields,
                 notes: p.notes.unwrap_or_default(),
@@ -884,6 +885,7 @@ impl ApprovalKind for ExecRun {
 }
 
 struct CommandBody {
+    outside: bool,
     raw: String,
     fields: Vec<exec::Field>,
     notes: Vec<exec::Note>,
@@ -905,7 +907,14 @@ impl Render for CommandBody {
                 .flex()
                 .flex_col()
                 .gap(px(lengths::S_2))
-                .child(boxed("exec-approval-box-command", body))
+                .child(boxed(
+                    if self.outside {
+                        "exec-approval-box-raw"
+                    } else {
+                        "exec-approval-box-command"
+                    },
+                    body,
+                ))
                 .children(exec::filter("exec", &self.filter, cx)),
         )
     }
