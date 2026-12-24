@@ -142,11 +142,12 @@ const nav = useListNavigation<DockerContainer>({
           :style="{ transform: `translateY(${item.start - scrollMargin}px)` }"
           data-testid="docker-table-row"
           :data-name="c.name"
-          :data-state="c.state"
+          :data-container-state="c.state"
           role="option"
           :aria-selected="false"
           v-bind="nav.rowProps(c.id)"
           :tabindex="nav.tabindexFor(c.id)"
+          :data-tabindex="nav.tabindexFor(c.id)"
           @click="open(c)"
           @dblclick="open(c, 'logs')"
         >
