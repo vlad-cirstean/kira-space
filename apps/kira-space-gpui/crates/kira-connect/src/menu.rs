@@ -20,6 +20,7 @@ use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
 use kira_wire::model::ConnectionSummary;
 
 use crate::dialogs::Dialogs;
+use crate::engines::{is_aws, is_file};
 use crate::recent;
 use crate::uri;
 
@@ -442,6 +443,24 @@ fn connection_menu(at: &At, row: &TreeRow, window: AnyWindowHandle, cx: &App) ->
     items.push(item(edit, None, false, move |cx| {
         dialogs.update(cx, |d, cx| d.open_file(&file, cx));
     }));
+
+    // Only a network kind in fields mode has a user and password of its own.
+    let takes_credentials = record
+        .as_ref()
+        .is_some_and(|r| r.mode == "fields" && !is_file(&r.kind) && !is_aws(&r.kind));
+    if takes_credentials {
+        let (dialogs, id) = (ctx.dialogs.clone(), row.connection_id.clone());
+        items.push(item(
+            entry(
+                "update-credentials",
+                t(cx, studio::PROJECT_MENU_UPDATE_CREDENTIALS_LABEL, &[]),
+                "key",
+            ),
+            None,
+            false,
+            move |cx| dialogs.update(cx, |d, cx| d.open_credentials(&id, cx)),
+        ));
+    }
 
     let duplicated = at.clone();
     items.push(item(

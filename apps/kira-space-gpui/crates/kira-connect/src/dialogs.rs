@@ -7,6 +7,7 @@ use gpui::{
 use kira_core::per_window::PerWindow;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 
+use crate::credentials_dialog::CredentialsDialog;
 use crate::file_dialog::FileDialog;
 use crate::new_dialog::NewDialog;
 use kira_core::view::overlays::OverlayRegistry;
@@ -27,6 +28,8 @@ pub(crate) struct Dialogs {
     new_open: bool,
     /// The connection file open in the file dialog.
     file: Option<String>,
+    /// The connection whose credentials are being updated.
+    credentials: Option<String>,
 }
 
 impl Dialogs {
@@ -49,6 +52,16 @@ impl Dialogs {
         cx.notify();
     }
 
+    pub(crate) fn open_credentials(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.credentials = Some(id.to_owned());
+        cx.notify();
+    }
+
+    pub(crate) fn close_credentials(&mut self, cx: &mut Context<Self>) {
+        self.credentials = None;
+        cx.notify();
+    }
+
     pub(crate) fn close_file(&mut self, cx: &mut Context<Self>) {
         self.file = None;
         cx.notify();
@@ -59,7 +72,9 @@ pub(crate) struct ConnectHost {
     dialogs: Entity<Dialogs>,
     new: Option<Entity<NewDialog>>,
     file: Option<(String, Entity<FileDialog>)>,
+    credentials: Option<Entity<CredentialsDialog>>,
     new_layer: LayerSlot,
+    credentials_layer: LayerSlot,
     file_layer: LayerSlot,
     layers: HostLayers,
     _subscriptions: Vec<Subscription>,
@@ -77,7 +92,9 @@ impl ConnectHost {
             dialogs,
             new: None,
             file: None,
+            credentials: None,
             new_layer: LayerSlot::default(),
+            credentials_layer: LayerSlot::default(),
             file_layer: LayerSlot::default(),
             layers,
             _subscriptions: subscriptions,
@@ -85,10 +102,19 @@ impl ConnectHost {
     }
 
     fn sync(&mut self, dialogs: Entity<Dialogs>, window: &mut Window, cx: &mut Context<Self>) {
-        let (new_open, file) = {
+        let (new_open, file, credentials) = {
             let d = dialogs.read(cx);
-            (d.new_open, d.file.clone())
+            (d.new_open, d.file.clone(), d.credentials.clone())
         };
+        match (credentials, self.credentials.is_some()) {
+            (Some(id), false) => {
+                let dialogs = self.dialogs.clone();
+                self.credentials =
+                    Some(cx.new(|cx| CredentialsDialog::new(dialogs, id, window, cx)));
+            }
+            (None, true) => self.credentials = None,
+            _ => {}
+        }
         match (new_open, self.new.is_some()) {
             (true, false) => {
                 let dialogs = self.dialogs.clone();
@@ -110,6 +136,9 @@ impl ConnectHost {
             .sync(&mut self.new_layer, self.new.is_some(), window, cx);
         self.layers
             .sync(&mut self.file_layer, self.file.is_some(), window, cx);
+        let open = self.credentials.is_some();
+        self.layers
+            .sync(&mut self.credentials_layer, open, window, cx);
         cx.notify();
     }
 }
@@ -124,7 +153,14 @@ impl Render for ConnectHost {
         if let Some((_, view)) = &self.file {
             view.update(cx, |v, cx| v.set_top(file_top, cx));
         }
+        if let Some(view) = &self.credentials {
+            let top = self.layers.is_top(&self.credentials_layer, cx);
+            view.update(cx, |v, cx| v.set_top(top, cx));
+        }
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
+        if let Some(view) = &self.credentials {
+            return view.clone().into_any_element();
+        }
         match (&self.new, &self.file) {
             (_, Some((_, view))) => view.clone().into_any_element(),
             (Some(view), None) => view.clone().into_any_element(),

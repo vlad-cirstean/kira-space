@@ -4,6 +4,7 @@
 use kira_markdown as _;
 
 mod config_form;
+mod credentials_dialog;
 mod dialogs;
 mod engines;
 mod file_dialog;
@@ -12,6 +13,7 @@ mod file_secrets;
 mod menu;
 mod new_dialog;
 mod panel;
+mod paste_panel;
 mod recent;
 mod row;
 mod start;
