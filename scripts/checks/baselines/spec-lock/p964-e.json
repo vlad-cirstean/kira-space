@@ -53,6 +53,42 @@
       "old": null,
       "new": "acae23b18b49ffe1bb649d138e069275046599f1",
       "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "00c3f153677d848477621404320e4201d30ef99d",
+      "new": "9feefef9637c19760b5fdec6b1e638c6a5bba088",
+      "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "78477c18bb22833a4a06046e649b26da096f74c3",
+      "new": "d888acd57e7bc7b45440dcb33623de7dbb63fa2c",
+      "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/main.rs",
+      "old": "0efba3b357649bedaecf20330b54cd1dce59e085",
+      "new": "8f04b21f548b24a3fbf0a55a49be3c32264f730b",
+      "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "0c106e6cf49460db6635caedf48b96c1ed1ac4b1",
+      "new": "646ca8cec72cc817d7be139c851107422251dc4c",
+      "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "b56b382fa1a11efdcdaafc130bb0d0cf3caa67b6",
+      "new": "9761db2a88294f3c37093275b5c51018e5c39261",
+      "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "283158e61f59c4f690cc58ddeaab13877f38ae86",
+      "new": "25f7b1ea5996c35d9b166c723ee77a7b050a6f59",
+      "reason": "merge of the chapter: the real-window host answers storage and refuses screenshot, and both sides' harness changes stand together"
     }
   ]
 }
