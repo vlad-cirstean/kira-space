@@ -634,3 +634,21 @@ Not done:
   asks line 1, not 2 (`review.spec` 308, `review-working` 124).
 - `ui-leftovers-git` branch picker asserts a class.
 - Title bar and title band cases: `taskWindowTitleBar.ts` edit waits for the user.
+
+## Handover, git screens and review/Files writer, second pass
+
+Landed: task diff blame through `AdeTaskService.TaskFileBlame` (`kira_review::TaskBlame`); selecting a changed file
+opens its folded folders; the two off-screen row cases were virtualisation only, the specs now scroll; context menu
+flips as the web does and the picker popup fits a narrow window; live `localStorage` read on the GPUI driver
+(testhost `storage`); diff layout, toggle state and picker trigger look read as facts both apps give; picker
+triggers take the control height; `border-radius` on GPUI marks. Git graph "No repository open" was a fixture gap
+(`hidden`, decoration `index`/`isHead`, `githost:providers`), not a restore bug. These supersede the matching
+"Not done" lines above.
+
+Not done:
+- `ade-v2-review-since`: all five cases. Four read the reviewed rail, which the GPUI diff does not draw (`mark`
+  slice, D2 to D4). "an added file colours every line the same" finds no line `three` in the GPUI diff: not
+  examined, possibly a product gap.
+- `windowEvent` cases ("the review dialog resizes from its edges", "a deleted file restored on disk switches to a
+  diff", the focus refetch): need window activate and deactivate commands on the GPUI driver.
+- `padding-left` and title band cases: wait for the user.
