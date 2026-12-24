@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{AppContext as _, TestAppContext, UpdateGlobal as _};
+use gpui::{App, AppContext as _, TestAppContext, UpdateGlobal as _};
 use kira_backend::Backend;
 use kira_backend::fake::Fake;
 use kira_backend::relay::{QUIT_HELD, REOPENED, RESTARTED};
@@ -24,16 +24,29 @@ use kira_wire::bridge::TERMINAL_SERVICE_OPEN;
 use kira_wire::hostcall::{WindowKind, WindowOpenArgs};
 use kira_wire::model::TabRecord;
 
+fn start(fake: &Arc<Fake>, cx: &mut App) {
+    gpui_component::init(cx);
+    Clock::install_system(cx);
+    Persisted::set_global(cx, Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
+    kira_app::start(fake.clone() as Arc<dyn Backend>, cx);
+}
+
+fn open_window(key: &str, cx: &mut App) {
+    let args = WindowOpenArgs {
+        kind: WindowKind::NORMAL,
+        record: WindowRecord {
+            key: key.into(),
+            ..WindowRecord::default()
+        },
+    };
+    kira_app::window::open(&args, cx);
+}
+
 #[gpui::test]
 fn a_restart_ends_terminals_and_closes_what_only_the_old_backend_held(cx: &mut TestAppContext) {
     let fake = Fake::new();
     fake.hold(TERMINAL_SERVICE_OPEN);
-    cx.update(|cx| {
-        gpui_component::init(cx);
-        Clock::install_system(cx);
-        Persisted::set_global(cx, Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
-        kira_app::start(fake.clone() as Arc<dyn Backend>, cx);
-    });
+    cx.update(|cx| start(&fake, cx));
     let roles = [
         ("main", WindowRole::Main),
         ("popup", WindowRole::Capture),
@@ -41,14 +54,7 @@ fn a_restart_ends_terminals_and_closes_what_only_the_old_backend_held(cx: &mut T
         ("task", WindowRole::TaskFiles),
     ];
     for (key, _) in roles {
-        let args = WindowOpenArgs {
-            kind: WindowKind::NORMAL,
-            record: WindowRecord {
-                key: key.into(),
-                ..WindowRecord::default()
-            },
-        };
-        cx.update(|cx| kira_app::window::open(&args, cx));
+        cx.update(|cx| open_window(key, cx));
         cx.run_until_parked();
     }
     let store = cx.update(|cx| {
@@ -91,18 +97,8 @@ fn a_restart_ends_terminals_and_closes_what_only_the_old_backend_held(cx: &mut T
 fn a_quit_waits_for_what_is_unsaved(cx: &mut TestAppContext) {
     let fake = Fake::new();
     cx.update(|cx| {
-        gpui_component::init(cx);
-        Clock::install_system(cx);
-        Persisted::set_global(cx, Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
-        kira_app::start(fake.clone() as Arc<dyn Backend>, cx);
-        let args = WindowOpenArgs {
-            kind: WindowKind::NORMAL,
-            record: WindowRecord {
-                key: "main".into(),
-                ..WindowRecord::default()
-            },
-        };
-        kira_app::window::open(&args, cx);
+        start(&fake, cx);
+        open_window("main", cx);
     });
     cx.run_until_parked();
     let buffers = cx.update(|cx| {
