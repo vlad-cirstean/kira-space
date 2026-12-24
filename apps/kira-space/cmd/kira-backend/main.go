@@ -24,6 +24,11 @@ func main() {
 	if code, ok := appwire.RunArgvShim(os.Args); ok {
 		os.Exit(code)
 	}
+	// Lets packaging checks read the stamped version: -trimpath drops the ldflags from build info.
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println(buildinfo.Version)
+		return
+	}
 	os.Exit(run())
 }
 
