@@ -2,7 +2,12 @@ import { dragTab } from '@workbench/testing/ui/drag';
 import { defaultSettings } from '../support/appConstants';
 import { expect, part, settle, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
-import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
+import {
+  gitStreamParams,
+  gitStreamRequests,
+  installGitStreamMock,
+  repoOpenOk,
+} from './support/gitStreamMock';
 import {
   buildGraphStreamChunk,
   buildMultiBranchChunk,
@@ -134,7 +139,7 @@ test('a repo workspace: switching the panel to Review mounts the review sidebar'
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  await installGitStreamMock(page, REPO.repoId, { 'repo.open': null });
+  await installGitStreamMock(page, REPO.repoId, { 'repo.open': repoOpenOk(REPO) });
 
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-review"]').click();
@@ -497,7 +502,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -556,7 +561,7 @@ test('a worktree imported in an earlier session lists only under its parent', as
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -658,7 +663,7 @@ test("a worktree row's menu opens a terminal there, and both rows show the indic
   const { window: page, control } = await relaunch({ control: [...CONTROL, TERMINAL_OPEN_OK] });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -729,7 +734,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': {
       worktrees: [
         {

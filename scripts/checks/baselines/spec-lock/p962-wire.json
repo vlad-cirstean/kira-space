@@ -85,12 +85,6 @@
       "reason": "Mocks send every wire field Go always sends; data only"
     },
     {
-      "path": "apps/kira-space/tests/ui/color-rails.spec.ts",
-      "old": "f6ab9c736634196aa7b507808730fff07ae87502",
-      "new": "b8002ef2f6cf073b605804f7ea847460d39fffda",
-      "reason": "Mocks send every wire field Go always sends; data only"
-    },
-    {
       "path": "apps/kira-space/tests/ui/consistency-git.spec.ts",
       "old": "e95a9317cc060da6518de48bc419232371d31c02",
       "new": "902a0e1570260799821179403b07bed4db3e6daa",
@@ -677,6 +671,30 @@
       "old": "83f8ee0d324c6c1da4bf4b7871dcfa4d2e281464",
       "new": "b50c31e578b3a19b83cf562fdb29de6d480287b1",
       "reason": "Mocks send remaining required wire fields; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-order.spec.ts",
+      "old": "51ae1de068e2a6af3a02f5583b8a00514b572014",
+      "new": "65e6b3df9dc22fc1972998e7c2f027e140c06523",
+      "reason": "Mocks complete connection summaries and repo.open answers as Go sends them"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "52fa17175e4c5076ffb6212eb474944ff9777dce",
+      "new": "abf473045760752396db694f217b1f6cb5f2e5df",
+      "reason": "Mocks complete connection summaries and repo.open answers as Go sends them"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitStreamMock.ts",
+      "old": "618bd52749100cc9d70150615c144ca3afd6b8ec",
+      "new": "39320e4abf39a29e966b06da0273da2e4c070370",
+      "reason": "Mocks complete connection summaries and repo.open answers as Go sends them"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "60e73e09b1d8a8c417e03d8717bf03295cc0c62d",
+      "new": "d5460339040298d64e6aa3e9fa207dc71dc2cc44",
+      "reason": "Mocks complete connection summaries and repo.open answers as Go sends them"
     }
   ]
 }
