@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use kira_core::behaviour::query::Needle;
-use kira_studio::tree::Tree;
+use kira_studio::tree::{Tree, is_leaf};
 use kira_wire::model::{TreeNode, TreeVisibility};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -50,16 +50,8 @@ pub(crate) struct Source<'a> {
 }
 
 impl<'a> Source<'a> {
-    fn leaf(&self, node: &TreeNode) -> bool {
-        if node.kind == "table" {
-            return !node.has_children;
-        }
-        (self.key_browser && matches!(node.kind.as_str(), "database" | "bucket"))
-            || matches!(node.kind.as_str(), "view" | "matview" | "topic")
-    }
-
     fn children(&self, node: &TreeNode) -> Option<&'a [TreeNode]> {
-        if self.leaf(node) {
+        if is_leaf(node, self.key_browser) {
             return None;
         }
         self.tree.children(self.connection_id, &node.path)
@@ -174,7 +166,7 @@ impl<'a> Source<'a> {
                 name: node.name.clone(),
                 kind: node.kind.clone(),
                 depth,
-                has_children: !self.leaf(node) && node.has_children,
+                has_children: !is_leaf(node, self.key_browser) && node.has_children,
                 child_count: children.map_or(0, <[TreeNode]>::len),
                 state,
                 blocked,

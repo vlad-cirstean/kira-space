@@ -2,23 +2,23 @@
 
 use std::collections::HashSet;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
+    div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use kira_core::behaviour::reorder::move_block_beside;
 use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::mode::ModeStore;
-use kira_core::shortcuts::{Scope, Shortcut, ShortcutId, chord};
+use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::row_height;
+use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -26,16 +26,11 @@ use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::tree::{Tree, TreeRow};
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
-};
-use kira_ui::forms::search_field;
-use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
+use kira_ui::list::{ListHandle, ListRow, RowCtx};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
-use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
-use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
 use kira_wire::channels::CONNECTION_CONFIG_CHANGED;
@@ -47,14 +42,10 @@ use crate::drag::DropAt;
 use crate::menu::{self, Ctx};
 use crate::row::{self, Under};
 
-const SEARCH_DEBOUNCE: Duration = Duration::from_millis(150);
-
 pub(crate) struct ProjectPanel {
     ctx: Ctx,
     mode: Entity<ModeStore>,
-    search: Entity<InputState>,
-    show_search: bool,
-    debounce: Debounce<Self>,
+    search: SearchField<Self>,
     list: ListHandle,
     /// Every connection file, for those that hold no connection.
     files: Option<Query<View>>,
@@ -82,7 +73,12 @@ impl ProjectPanel {
         let connections = Connections::shared(cx);
         let confirm =
             OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm);
-        let search = cx.new(|cx| InputState::new(window, cx));
+        let (search, typed) = SearchField::new(
+            window,
+            cx,
+            |this: &mut Self| &mut this.search,
+            |this, query, cx| this.ctx.tree.update(cx, |t, cx| t.set_query(query, cx)),
+        );
         let files = Key::new(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0])
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
@@ -92,14 +88,7 @@ impl ProjectPanel {
             cx.observe_in(&mode, window, |this, _, window, cx| {
                 this.hold_chord(window, cx);
             }),
-            cx.subscribe(&search, |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.debounce.call(cx, |this, cx| {
-                        let query = this.search.read(cx).value().to_string();
-                        this.ctx.tree.update(cx, |t, cx| t.set_query(&query, cx));
-                    });
-                }
-            }),
+            typed,
             hub::subscribe(CONNECTION_CONFIG_CHANGED, cx, |_, cx| {
                 client::invalidate(&Prefix::service("ConnectionConfigService"), cx);
             }),
@@ -115,8 +104,6 @@ impl ProjectPanel {
             },
             mode,
             search,
-            show_search: false,
-            debounce: Debounce::new(SEARCH_DEBOUNCE),
             list: ListHandle::new(),
             files,
             rows: Rc::default(),
@@ -278,97 +265,6 @@ impl ProjectPanel {
         cx.notify();
     }
 
-    /// Double click and Enter: open a tab, else expand or collapse.
-    fn open(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(row) = self.row(key).cloned() else {
-            return;
-        };
-        match menu::tab_kind(&self.ctx, &row, cx).filter(|_| row.kind != "group") {
-            Some(kind) => {
-                menu::open(&self.ctx, kind, &row.connection_id, &row.path, true, cx);
-            }
-            None if row.has_children => self.toggle(key, window, cx),
-            None => {}
-        }
-    }
-
-    fn open_menu(
-        &mut self,
-        key: &str,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(row) = self.row(key).cloned() else {
-            return;
-        };
-        self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
-        let items = menu::for_row(&self.ctx, &row, window.window_handle(), cx);
-        open_menu(window, at, items, cx);
-    }
-
-    fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
-        use kira_core::dialogs::context_menu::MenuItem;
-        let dialogs = self.ctx.dialogs.clone();
-        let (tree, connections) = (self.ctx.tree.clone(), self.ctx.connections.clone());
-        let label = t(
-            cx,
-            studio::PROJECT_CONNECTION_DIALOG_NEW_CONNECTION_TITLE,
-            &[],
-        );
-        let items = vec![
-            MenuItem::Item {
-                entry: menu::entry("new-connection", label, "add"),
-                danger: false,
-                shortcut: Some(ShortcutId::AppNew),
-                run: Rc::new(move |cx| dialogs.update(cx, |d, cx| d.open_new(cx))),
-            },
-            MenuItem::item(
-                menu::entry(
-                    "refresh-all",
-                    t(cx, common::REFRESH_ALL_LABEL, &[]),
-                    "refresh",
-                ),
-                move |cx| {
-                    let ids: Vec<String> = connections
-                        .read(cx)
-                        .records()
-                        .iter()
-                        .map(|r| r.id.clone())
-                        .collect();
-                    tree.update(cx, |tree, cx| {
-                        for id in ids {
-                            tree.refresh_connection(&id, cx);
-                        }
-                    });
-                },
-            ),
-            menu::collapse_all(&self.ctx.tree, cx),
-        ];
-        open_menu(window, at, items, cx);
-    }
-
-    /// The tree's chords, bound in the tree's key context.
-    fn chord(&mut self, chord: &Shortcut, window: &mut Window, cx: &mut Context<Self>) {
-        let key = self
-            .list
-            .active()
-            .map(|k| k.to_string())
-            .or_else(|| self.ctx.tree.read(cx).selected().map(str::to_owned));
-        let Some(row) = key.and_then(|k| self.row(&k).cloned()) else {
-            cx.propagate();
-            return;
-        };
-        if chord.id == ShortcutId::TreeOpen {
-            self.open(&row.key, window, cx);
-            return;
-        }
-        let items = menu::for_row(&self.ctx, &row, window.window_handle(), cx);
-        if !kira_core::dialogs::context_menu::run_shortcut(&items, chord.id, cx) {
-            cx.propagate();
-        }
-    }
-
     fn under(connections: &Connections, unreadable: &HashSet<String>, row: &TreeRow) -> Under {
         let record = connections.record(&row.connection_id);
         let state = connections.state(&row.connection_id);
@@ -416,7 +312,6 @@ impl ProjectPanel {
                 row
             })
             .collect();
-        let height = row_height(cx);
 
         let unreadable: HashSet<String> = self
             .files
@@ -432,14 +327,13 @@ impl ProjectPanel {
             .unwrap_or_default();
         // A search shows a subset, so a move would have no clear meaning.
         // Read off the field, not the tree: its query lags behind the typing.
-        let draggable = self.search.read(cx).value().trim().is_empty();
+        let draggable = self.search.input.read(cx).value().trim().is_empty();
         let drop = self.drop.clone().filter(|_| cx.has_active_drag());
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());
-        let list = {
-            let weak = weak.clone();
+        let row = {
             let selected = selected.clone();
-            virtual_list("tree-list", list_rows, height, move |at, _, cx| {
+            move |at: RowCtx, _: &mut Window, cx: &mut App| {
                 let row = &rows[at.index];
                 let mut under = Self::under(connections.read(cx), &unreadable, row);
                 under.draggable = draggable;
@@ -449,56 +343,10 @@ impl ProjectPanel {
                     .map(|d| d.after);
                 let on = selected.as_deref() == Some(row.key.as_str());
                 row::render(row, &under, &query, on, &weak, cx)
-            })
-        };
-        let keyed = |f: fn(&mut Self, &str, &mut Window, &mut Context<Self>)| {
-            let (weak, rows) = (weak.clone(), self.rows.clone());
-            move |index: usize, window: &mut Window, cx: &mut App| {
-                if let Some(row) = rows.get(index) {
-                    weak.update(cx, |this, cx| f(this, &row.key, window, cx))
-                        .ok();
-                }
             }
         };
-        let select = keyed(|this, key, _, cx| this.ctx.tree.update(cx, |t, cx| t.select(key, cx)));
-        let open = keyed(|this, key, window, cx| this.open(key, window, cx));
-        let toggle = keyed(|this, key, window, cx| this.toggle(key, window, cx));
-        let menu = {
-            let (weak, rows) = (weak.clone(), self.rows.clone());
-            move |index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
-                if let Some(row) = rows.get(index) {
-                    weak.update(cx, |this, cx| this.open_menu(&row.key, at, window, cx))
-                        .ok();
-                }
-            }
-        };
-        let list = list
-            .handle(&self.list)
-            .on_select(select)
-            .on_open(open)
-            .on_toggle(move |index, _, window, cx| toggle(index, window, cx))
-            .on_menu(menu);
-
-        let mut view = div()
-            .key_context(Scope::Tree.key_context().unwrap_or_default())
-            .flex()
-            .flex_col()
-            .size_full()
-            .on_action(cx.listener(Self::chord))
-            .capture_key_down(cx.listener(Self::cancel_drag))
-            .child(mark(
-                "tree-background",
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
-                            this.background_menu(event.position, window, cx);
-                        }),
-                    )
-                    .child(list),
-            ));
+        let mut view = tree_scope("tree-list", list_rows, row, self, cx)
+            .capture_key_down(cx.listener(Self::cancel_drag));
         if shown.incomplete {
             view = view.child(mark(
                 "search-incomplete-note",
@@ -565,16 +413,143 @@ fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec
     (next != ids).then_some(next)
 }
 
+impl TreePanel for ProjectPanel {
+    fn list(&self) -> &ListHandle {
+        &self.list
+    }
+
+    fn key_at(&self, index: usize) -> Option<SharedString> {
+        self.rows.get(index).map(|r| r.key.clone().into())
+    }
+
+    fn select(&mut self, key: &str, _: &mut Window, cx: &mut Context<Self>) {
+        self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
+    }
+
+    /// Double click and Enter: open a tab, else expand or collapse.
+    fn open(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(row) = self.row(key).cloned() else {
+            return;
+        };
+        match menu::tab_kind(&self.ctx, &row, cx).filter(|_| row.kind != "group") {
+            Some(kind) => {
+                menu::open(&self.ctx, kind, &row.connection_id, &row.path, true, cx);
+            }
+            None if row.has_children => self.toggle(key, window, cx),
+            None => {}
+        }
+    }
+
+    fn set_open(&mut self, key: &str, _: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.toggle(key, window, cx);
+    }
+
+    fn row_menu(
+        &mut self,
+        key: &str,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(row) = self.row(key).cloned() else {
+            return;
+        };
+        self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
+        // A relation's menu lists its saved filters: read before it opens.
+        let relation = matches!(row.kind.as_str(), "table" | "view" | "matview");
+        let load = relation.then(|| {
+            self.ctx.tree.update(cx, |t, cx| {
+                t.load_saved_queries(&row.connection_id, &row.path, cx)
+            })
+        });
+        let Some(load) = load else {
+            let items = menu::for_row(&self.ctx, &row, window.window_handle(), cx);
+            open_menu(window, at, items, cx);
+            return;
+        };
+        cx.spawn_in(window, async move |this, cx| {
+            load.await;
+            this.update_in(cx, |this, window, cx| {
+                let items = menu::for_row(&this.ctx, &row, window.window_handle(), cx);
+                open_menu(window, at, items, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        let dialogs = self.ctx.dialogs.clone();
+        let (tree, connections) = (self.ctx.tree.clone(), self.ctx.connections.clone());
+        let label = t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_NEW_CONNECTION_TITLE,
+            &[],
+        );
+        let items = vec![
+            MenuItem::action(
+                Entry::new("new-connection", label, "add"),
+                Some(ShortcutId::AppNew),
+                false,
+                move |cx| dialogs.update(cx, |d, cx| d.open_new(cx)),
+            ),
+            MenuItem::item(
+                Entry::new(
+                    "refresh-all",
+                    t(cx, common::REFRESH_ALL_LABEL, &[]),
+                    "refresh",
+                ),
+                move |cx| {
+                    let ids: Vec<String> = connections
+                        .read(cx)
+                        .records()
+                        .iter()
+                        .map(|r| r.id.clone())
+                        .collect();
+                    tree.update(cx, |tree, cx| {
+                        for id in ids {
+                            tree.refresh_connection(&id, cx);
+                        }
+                    });
+                },
+            ),
+            menu::collapse_all(&self.ctx.tree, cx),
+        ];
+        open_menu(window, at, items, cx);
+    }
+
+    /// The tree's chords, bound in the tree's key context.
+    fn chord(&mut self, chord: &Shortcut, window: &mut Window, cx: &mut Context<Self>) {
+        let key = self
+            .list
+            .active()
+            .map(|k| k.to_string())
+            .or_else(|| self.ctx.tree.read(cx).selected().map(str::to_owned));
+        let Some(row) = key.and_then(|k| self.row(&k).cloned()) else {
+            cx.propagate();
+            return;
+        };
+        if chord.id == ShortcutId::TreeOpen {
+            self.open(&row.key, window, cx);
+            return;
+        }
+        let items = menu::for_row(&self.ctx, &row, window.window_handle(), cx);
+        if !kira_core::dialogs::context_menu::run_shortcut(&items, chord.id, cx) {
+            cx.propagate();
+        }
+    }
+}
+
 impl PanelSearch for ProjectPanel {
     fn search_input(&self) -> &Entity<InputState> {
-        &self.search
+        &self.search.input
     }
 
     fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
         if self.ctx.connections.read(cx).records().is_empty() {
             return false;
         }
-        self.show_search = true;
+        self.search.shown = true;
         true
     }
 
@@ -586,28 +561,15 @@ impl PanelSearch for ProjectPanel {
 impl Render for ProjectPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = self.ctx.connections.read(cx).records().is_empty();
-        let add_label = SharedString::from(t(
+        let add_label = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_NEW_CONNECTION_TITLE,
             &[],
-        ));
-        let search_label = if self.show_search {
-            t(cx, common::ACTION_HIDE_SEARCH_LABEL, &[])
-        } else {
-            t(cx, common::ACTION_SEARCH_LABEL, &[])
-        };
+        );
         let toggle = cx.listener(|this, _: &(), window, cx| {
-            this.show_search =
-                !this.show_search && !this.ctx.connections.read(cx).records().is_empty();
-            if this.show_search {
-                this.search
-                    .read(cx)
-                    .presentation()
-                    .focus_handle()
-                    .clone()
-                    .focus(window, cx);
-            } else {
-                this.search.update(cx, |s, cx| s.set_value("", window, cx));
+            let searchable = !this.ctx.connections.read(cx).records().is_empty();
+            this.search.toggle(searchable, window, cx);
+            if !this.search.shown {
                 this.ctx.tree.update(cx, |t, cx| t.set_query("", cx));
             }
             cx.notify();
@@ -620,14 +582,7 @@ impl Render for ProjectPanel {
                 .into_any_element()
         } else {
             let mut column = div().flex().flex_col().size_full();
-            if self.show_search {
-                column = column.child(div().p(px(lengths::S_2)).child(search_field(
-                    "tree-search",
-                    &self.search,
-                    t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                    t(cx, common::ACTION_CLOSE_LABEL, &[]),
-                )));
-            }
+            column = column.children(self.search.field("tree-search", cx));
             column
                 .child(div().flex_1().min_h_0().child(self.tree(cx)))
                 .into_any_element()
@@ -646,22 +601,19 @@ impl Render for ProjectPanel {
                     t(cx, common::MODULE_CONNECTIONS_LABEL, &[]),
                 )
                 .action(
-                    action_button("toggle-search")
-                        .icon("search")
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::KiraIcon)
-                        .pressed(self.show_search)
-                        .label(search_label)
+                    self.search
+                        .button(cx)
                         .on_press(move |window, cx| toggle(&(), window, cx)),
                 )
                 .action(
-                    action_button("add-connection")
-                        .icon("add")
-                        .label(add_label.clone())
-                        .tooltip(tooltip_card(add_label).shortcut(chord(ShortcutId::AppNew, cx)))
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::KiraIcon)
-                        .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_new(cx))),
+                    header_button(
+                        "add-connection",
+                        "add",
+                        add_label,
+                        Some(ShortcutId::AppNew),
+                        cx,
+                    )
+                    .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_new(cx))),
                 )
                 .body(body),
             )
