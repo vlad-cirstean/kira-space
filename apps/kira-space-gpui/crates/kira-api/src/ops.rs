@@ -53,23 +53,7 @@ impl CollectionsPanel {
         );
     }
 
-    /// Reads a saved request ahead of a write: nothing to list again, and a row deleted since the
-    /// listing says so.
-    fn read_saved<R: serde::de::DeserializeOwned + 'static>(
-        &mut self,
-        call: Call<R>,
-        cx: &mut Context<Self>,
-        done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
-    ) {
-        let failed = |error: &CallError, cx: &App| match error {
-            CallError::Remote(error) if error.code == "E_NOT_FOUND" => {
-                t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
-            }
-            error => error_text(error),
-        };
-        self.answer(call, cx, failed, done);
-    }
-
+    /// Awaits `call`; `failed` words the strip's line.
     fn answer<R: serde::de::DeserializeOwned + 'static>(
         &mut self,
         call: Call<R>,
@@ -270,7 +254,7 @@ impl CollectionsPanel {
             self.run(call, cx, |_, _, _| {});
         } else if row.grpc {
             let saved = client::call(COLLECTIONS_SERVICE_GET_GRPC_REQUEST, (item,), cx);
-            self.read_saved(saved, cx, move |this, request, cx| {
+            self.answer(saved, cx, saved_gone, move |this, request, cx| {
                 let args = CollectionsCreateGrpcItemArgs {
                     collection_id,
                     parent_id,
@@ -282,7 +266,7 @@ impl CollectionsPanel {
             });
         } else {
             let saved = client::call(COLLECTIONS_SERVICE_GET_REQUEST, (item,), cx);
-            self.read_saved(saved, cx, move |this, request, cx| {
+            self.answer(saved, cx, saved_gone, move |this, request, cx| {
                 let args = CollectionsCreateItemArgs {
                     collection_id,
                     parent_id,
@@ -465,6 +449,16 @@ impl CollectionsPanel {
         for key in reveal_keys(collection_id, parent, self.items(cx)) {
             self.expand(&key, cx);
         }
+    }
+}
+
+/// A request is read ahead of a write, and may have been deleted since the listing.
+fn saved_gone(error: &CallError, cx: &App) -> String {
+    match error {
+        CallError::Remote(error) if error.code == "E_NOT_FOUND" => {
+            t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[])
+        }
+        error => error_text(error),
     }
 }
 
