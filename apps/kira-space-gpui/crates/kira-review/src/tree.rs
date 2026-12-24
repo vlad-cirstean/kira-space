@@ -5,8 +5,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
     prelude::FluentBuilder as _, px,
 };
 use kira_ui::forms::form_checkbox;
@@ -134,11 +134,16 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
     let folders = rows.clone();
     let draw = item.clone();
     let checked = on_event.clone();
+    let (keys, stops) = (rows.clone(), handle.clone());
     let list = virtual_list(
         format!("{testid}-list"),
         rows,
         px(lengths::ROW_HEIGHT),
         move |at, _, cx| {
+            // Each row holds the focus itself, the stop alone in the tab order.
+            let focus = keys
+                .get(at.index)
+                .map(|row| (stops.row_focus(&row.key, at.active, cx), at.active));
             let shown = Shown {
                 selected: selected == Some(at.index),
                 active: at.active && at.focused,
@@ -147,7 +152,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
                 let (checked, at) = (checked.clone(), at.index);
                 move |window: &mut Window, cx: &mut App| checked(TreeEvent::Check(at), window, cx)
             };
-            row(&prefix, draw(at.index, cx), tree, shown, press)
+            row(&prefix, draw(at.index, cx), tree, shown, focus, press)
         },
     )
     .handle(&handle)
@@ -209,6 +214,7 @@ fn row(
     item: Item,
     tree: bool,
     shown: Shown,
+    focus: Option<(FocusHandle, bool)>,
     press: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let Shown { selected, active } = shown;
@@ -314,10 +320,20 @@ fn row(
                 })
         }
     };
-    mark(format!("{testid}-row"), body)
+    let (body, focus) = match focus {
+        Some((handle, stop)) => (body.track_focus(&handle), Some((handle, stop))),
+        None => (body, None),
+    };
+    let marked = mark(format!("{testid}-row"), body)
         .data("path", path)
         .depth(depth)
         .flag("selected", selected)
-        .role(role, name)
-        .into_any_element()
+        .role(role, name);
+    match focus {
+        Some((handle, stop)) => marked
+            .focus(&handle)
+            .data("tabindex", if stop { "0" } else { "-1" })
+            .into_any_element(),
+        None => marked.into_any_element(),
+    }
 }

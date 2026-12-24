@@ -197,6 +197,19 @@ impl ReviewView {
                 })
                 .collect(),
         );
+        let kept = self
+            .focused_offscreen(&sizes, window, cx)
+            .map(|(row, top)| {
+                let element = self.commit_row(row, count, &heights, window, cx);
+                let height = sizes[row as usize].height;
+                div()
+                    .absolute()
+                    .left_0()
+                    .right_0()
+                    .top(top)
+                    .h(height)
+                    .child(element)
+            });
         let drawn = heights.clone();
         let mut list = v_virtual_list(
             cx.entity(),
@@ -219,7 +232,10 @@ impl ReviewView {
             .on_key_down(cx.listener(Self::commit_key))
             .flex_1()
             .min_h_0()
-            .child(list);
+            .relative()
+            .overflow_hidden()
+            .child(list)
+            .children(kept);
         let viewport =
             mark("review-commit-rows", viewport).scroll(self.commits.scroll.base_handle());
         let banner = stale.then(|| {
@@ -273,6 +289,27 @@ impl ReviewView {
             .child(viewport)
             .children(load)
             .into_any_element()
+    }
+
+    /// The focused row and its top from the viewport's, once it scrolls out of view: the list
+    /// unmounts it, and the focus and its keys would go with it.
+    fn focused_offscreen(
+        &self,
+        sizes: &[Size<Pixels>],
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Option<(u32, Pixels)> {
+        let sha = self.commits.handle.focused_row(window)?;
+        let store = self.review.read(cx).store();
+        let row = (0..store.len()).find(|row| store.sha(*row) == sha.as_ref())?;
+        let scroll = self.commits.scroll.base_handle();
+        let top: Pixels = sizes[..row as usize].iter().map(|s| s.height).sum();
+        let top = top + scroll.offset().y;
+        // The list draws the rows crossing the viewport and one past it.
+        let next = sizes.get(row as usize).map_or(px(0.0), |s| s.height);
+        let above = top + next <= px(0.0);
+        let below = top - next >= scroll.bounds().size.height;
+        (above || below).then_some((row, top))
     }
 
     fn date(&self, seconds: i64, cx: &Context<Self>) -> String {

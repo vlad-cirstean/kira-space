@@ -124,6 +124,8 @@ impl Queries {
     }
 }
 
+pub(crate) use add::watched;
+
 pub(crate) struct PlanView {
     tab: Tab,
     /// Built at the first visit of its tab.

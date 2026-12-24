@@ -848,9 +848,11 @@ impl RepoList {
         if let Some(view) = self.reviews.get(code_repo_id) {
             return Some(view.clone());
         }
-        let root = self.repos.read(cx).record(code_repo_id)?.root.clone();
+        let record = self.repos.read(cx).record(code_repo_id)?;
+        let (root, git_id) = (record.root.clone(), record.repo_id.clone());
         let (key, tabs) = (self.window_key.clone(), self.tabs.clone());
-        let view = cx.new(|cx| ReviewView::new(&key, code_repo_id, &root, tabs, window, cx));
+        let view =
+            cx.new(|cx| ReviewView::new(&key, code_repo_id, &git_id, &root, tabs, window, cx));
         self.reviews.insert(code_repo_id.to_owned(), view.clone());
         Some(view)
     }

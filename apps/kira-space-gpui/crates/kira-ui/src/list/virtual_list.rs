@@ -150,8 +150,8 @@ impl ListHandle {
         own.then(|| self.row_focus(key, true, cx))
     }
 
-    /// The row whose own handle holds the focus.
-    fn focused_row(&self, window: &Window) -> Option<SharedString> {
+    /// The row whose own handle holds the focus, for a host whose list drops rows out of view.
+    pub fn focused_row(&self, window: &Window) -> Option<SharedString> {
         let requests = self.0.borrow();
         let mut rows = requests.rows.iter();
         rows.find_map(|(key, handle)| handle.is_focused(window).then(|| key.clone()))

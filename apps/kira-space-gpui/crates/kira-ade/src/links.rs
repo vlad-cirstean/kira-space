@@ -35,7 +35,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
-use crate::plan::PlanView;
+use crate::plan::{PlanView, watched};
 
 const BOX_MAX: usize = 5;
 const KINDS: [&str; 6] = [
@@ -212,13 +212,7 @@ impl PlanView {
             let args = TaskArgs {
                 task_id: task.id.clone(),
             };
-            let query = Key::new(bridge::ADE_TASK_SERVICE_ARTIFACTS, &(args,))
-                .ok()
-                .map(|key| {
-                    let query = Query::new(&key, Keep::Idle, cx);
-                    let changes = query.observe(cx);
-                    (query, changes)
-                });
+            let query = watched!(bridge::ADE_TASK_SERVICE_ARTIFACTS, &(args,), cx);
             self.panel.links = Links {
                 task: task.id.clone(),
                 query,
@@ -229,7 +223,7 @@ impl PlanView {
         let data = state.as_ref().and_then(|s| s.data.cloned());
         let failed = state
             .as_ref()
-            .and_then(|s| s.error.clone())
+            .and_then(|s| s.error)
             .map(kira_query::error::error_text);
         let own = self.own_urls(task, cx);
         let artifacts = data.as_ref().map_or(&[][..], |d| &d.artifacts[..]);
@@ -495,13 +489,17 @@ impl PlanView {
     fn commit_link(&mut self, item: &LinkItem, value: String, cx: &mut Context<Self>) {
         let task_id = self.panel.links.task.clone();
         let item = item.clone();
+        self.write_links(cx, move |cx| write_link(task_id, &item, value, cx));
+    }
+
+    fn write_links<F>(&mut self, cx: &mut Context<Self>, work: impl FnOnce(&mut Context<Self>) -> F)
+    where
+        F: Future<Output = Result<(), kira_backend::CallError>> + 'static,
+    {
         self.panel.links.writing.run(
             cx,
             |this: &mut Self| &mut this.panel.links.writing,
-            move |cx| {
-                let call = write_link(task_id, &item, value, cx);
-                async move { call.await }
-            },
+            work,
             |(), _, cx| refetch(cx),
         );
         cx.notify();
@@ -577,16 +575,10 @@ impl PlanView {
             text: String::new(),
             kind: kind.to_owned(),
         };
-        self.panel.links.writing.run(
-            cx,
-            |this: &mut Self| &mut this.panel.links.writing,
-            move |cx| {
-                let call = client::call(bridge::ADE_TASK_SERVICE_EDIT_LINK, (args,), cx);
-                async move { call.await.map(drop) }
-            },
-            |(), _, cx| refetch(cx),
-        );
-        cx.notify();
+        self.write_links(cx, move |cx| {
+            let call = client::call(bridge::ADE_TASK_SERVICE_EDIT_LINK, (args,), cx);
+            async move { call.await.map(drop) }
+        });
     }
 
     /// Files a found link as a main link, as a paste would.
@@ -604,16 +596,10 @@ impl PlanView {
             task_id: self.panel.links.task.clone(),
             url: item.url.clone(),
         };
-        self.panel.links.writing.run(
-            cx,
-            |this: &mut Self| &mut this.panel.links.writing,
-            move |cx| {
-                let call = client::call(bridge::ADE_TASK_SERVICE_DISMISS_FOUND_LINK, (args,), cx);
-                async move { call.await }
-            },
-            |(), _, cx| refetch(cx),
-        );
-        cx.notify();
+        self.write_links(cx, move |cx| {
+            let call = client::call(bridge::ADE_TASK_SERVICE_DISMISS_FOUND_LINK, (args,), cx);
+            async move { call.await }
+        });
     }
 
     pub(crate) fn link_strip(&self, cx: &mut Context<Self>) -> AnyElement {
