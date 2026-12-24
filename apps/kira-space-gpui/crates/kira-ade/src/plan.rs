@@ -48,7 +48,9 @@ use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
+use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
@@ -195,6 +197,11 @@ impl PlanView {
                 cx.notify();
             }),
         ];
+        let id = window.window_handle().window_id();
+        subscriptions.extend(
+            Shared::<OpLog>::try_get(cx)
+                .map(|log| cx.observe(&log, move |this, _, cx| this.mirror_ops(id, cx))),
+        );
         let weak = cx.entity().downgrade();
         subscriptions.push(hub::subscribe(AGENT_EVENT, cx, move |push, cx| {
             if let Ok(event) = push.payload {
@@ -255,6 +262,7 @@ impl PlanView {
             _subscriptions: subscriptions,
         };
         view.take_asked(cx);
+        view.mirror_ops(window.window_handle().window_id(), cx);
         view
     }
 
