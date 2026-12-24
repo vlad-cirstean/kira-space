@@ -103,6 +103,16 @@ impl Render for DialogHost {
     }
 }
 
+/// Puts an answer in the file read's cache, so that the form never follows an older text.
+fn cache_file(detail: &bridge::ApiFileDetail, cx: &App) {
+    let args = ApiFileArgs {
+        file: detail.file.clone(),
+    };
+    if let Ok(key) = Key::new(bridge::API_CONFIG_SERVICE_FILE, &(args,)) {
+        client::set(&key, detail.clone(), cx);
+    }
+}
+
 struct FileDialog {
     file: String,
     /// The section asked for; only a readable environment file has the first two.
@@ -370,8 +380,12 @@ impl FileDialog {
                 }
                 Err(error) => {
                     this.problem = Some(problem_of(error_text(&error)));
-                    this.apply_again = false;
-                    this.save_after = false;
+                    // Text typed during the failed call still has to be sent.
+                    if std::mem::take(&mut this.apply_again) {
+                        this.apply_model(cx);
+                    } else {
+                        this.save_after = false;
+                    }
                     cx.notify();
                     return;
                 }
@@ -425,7 +439,9 @@ impl FileDialog {
                 };
                 let call = app
                     .update(|cx| client::call(bridge::API_CONFIG_SERVICE_SAVE_FILE, (args,), cx));
-                Ok(call.wait().await?.hash)
+                let saved = call.wait().await?;
+                app.update(|cx| cache_file(&saved, cx));
+                Ok(saved.hash)
             },
             |_, cx| refresh(cx),
         );
@@ -443,6 +459,7 @@ impl FileDialog {
             this.update_in(cx, |this, window, cx| {
                 match result {
                     Ok(fresh) => {
+                        cache_file(&fresh, cx);
                         let source = Source {
                             value: fresh.text,
                             hash: fresh.hash,
@@ -528,7 +545,12 @@ impl FileDialog {
                         .child(text(errors.to_string())),
                 ));
             }
-            row = row.child(mark(format!("api-tab-{id}"), tab).selected(on));
+            let state = if on { "on" } else { "off" };
+            row = row.child(
+                mark(format!("api-tab-{id}"), tab)
+                    .selected(on)
+                    .data("state", state),
+            );
         }
         row.into_any_element()
     }

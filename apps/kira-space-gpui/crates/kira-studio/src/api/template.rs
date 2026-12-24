@@ -81,7 +81,7 @@ fn apply(transform: Transform, text: &str) -> Option<String> {
 /// other `=` fails.
 fn decode_base64(text: &str) -> Option<Vec<u8>> {
     let clean: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
-    let body = if clean.len() % 4 == 0 {
+    let body = if clean.len().is_multiple_of(4) {
         clean
             .strip_suffix("==")
             .or_else(|| clean.strip_suffix('='))
