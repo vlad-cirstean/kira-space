@@ -31,3 +31,9 @@ Seams later slices must keep open for ADE:
 - File view (B2): the core takes reads, writes, blame and the reading-mode setting from a trait, and takes the testid prefix. Web
   users `RepoFileView`, `LocalFileView` and `AdeFileViewer` differ only there.
 - Diff with threads (B5): the diff and its threads come from a source trait, as `reviewSource.loadDiff` does.
+
+- B5 packet 1: base b73903a05, tip 5321edf9b, tier high. Slices: review tab (commits, files, comments, reviewBranch
+  menu item); split and column resize values; repo specs answering git calls through the stream mock; file filter
+  placeholder language and status letter class. Web lines not counted. `lint:dup` `rs.prod` 1117 over baseline 30, no listed
+  clone in B5 files. Specs passed: repo-review-interaction (all but one), git-bound-review (2 of 4), repo-resize,
+  repo-workspace (8 unpended), list-keyboard git repo list, copy-coverage-git. Keys left: see `requests-P962.md`.
