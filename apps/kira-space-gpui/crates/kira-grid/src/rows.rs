@@ -211,6 +211,13 @@ impl GridView {
                     grid.select(next, cx);
                 }),
             )
+            .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
+                let dragging = event.pressed_button == Some(MouseButton::Left);
+                if dragging && matches!(grid.selection, Selection::Rows { .. }) {
+                    let next = grid.selection.click_row(row, true, false);
+                    grid.select(next, cx);
+                }
+            }))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |grid, event: &MouseDownEvent, window, cx| {

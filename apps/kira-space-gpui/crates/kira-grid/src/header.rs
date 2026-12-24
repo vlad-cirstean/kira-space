@@ -223,9 +223,14 @@ impl GridView {
         } else {
             cell
         };
-        mark(self.marks.header, cell)
+        let marked = mark(self.marks.header, cell)
             .data("column", meta.key.clone())
-            .dragging(dragged.is_some_and(|d| d.from == column))
-            .into_any_element()
+            .dragging(dragged.is_some_and(|d| d.from == column));
+        match info.sort {
+            Some((false, _)) => marked.data("sort", "asc"),
+            Some((true, _)) => marked.data("sort", "desc"),
+            None => marked,
+        }
+        .into_any_element()
     }
 }

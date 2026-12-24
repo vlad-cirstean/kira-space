@@ -392,6 +392,10 @@ impl GridView {
                 });
                 return true;
             }
+            "d" if command && !self.selection.is_empty() => {
+                cx.emit(GridEvent::DuplicateRows);
+                return true;
+            }
             "escape" => {
                 self.select(Selection::None, cx);
                 return true;

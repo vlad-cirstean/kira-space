@@ -3,10 +3,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
+    AppContext as _, ClipboardItem, Context, Entity, EventEmitter, Focusable as _,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _,
+    Subscription, Window, div,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::{InputEvent, Textarea, TextareaState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_grid::{Pos, Selection, parse_delimited};
@@ -17,7 +18,7 @@ use kira_studio::data::{self, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
-use kira_ui::forms::{InputAppearance, form_input};
+use kira_ui::mark;
 use kira_wire::model::MutationRowOp;
 
 use super::DataView;
@@ -35,7 +36,7 @@ pub(crate) enum Done {
 /// The input drawn over the edited cell.
 pub(crate) struct CellEditor {
     testid: &'static str,
-    input: Entity<InputState>,
+    input: Entity<TextareaState>,
     _subscription: Subscription,
 }
 
@@ -43,10 +44,19 @@ impl EventEmitter<Done> for CellEditor {}
 
 impl CellEditor {
     fn new(testid: &'static str, value: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).default_value(value.to_owned()));
+        // Enter commits; Shift+Enter breaks the line.
+        let input = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .submit_on_enter(true)
+                .soft_wrap(false)
+                .default_value(value.to_owned())
+        });
         input.update(cx, |input, cx| input.focus(window, cx));
         let subscription = cx.subscribe(&input, |_, _, event, cx| {
-            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+            if matches!(
+                event,
+                InputEvent::PressEnter { shift: false, .. } | InputEvent::Blur
+            ) {
                 cx.emit(Done::Commit);
             }
         });
@@ -60,15 +70,24 @@ impl CellEditor {
 
 impl Render for CellEditor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Not `form_textarea`: its box is at least 64 px, taller than a row.
+        let field = Textarea::new(&self.input).appearance(false).h_full();
+        let field = mark(self.testid, div().size_full().child(field))
+            .focus(&self.input.focus_handle(cx))
+            .text_input(self.input.read(cx).value());
         div()
             .size_full()
             .capture_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {
-                if event.keystroke.key == "escape" {
+                let key = &event.keystroke;
+                if key.key == "escape" {
                     cx.stop_propagation();
                     cx.emit(Done::Cancel);
+                } else if key.key == "enter" && !key.modifiers.shift {
+                    // A submitting Enter propagates, and would then type its newline.
+                    cx.stop_propagation();
                 }
             }))
-            .child(form_input(self.testid, &self.input).appearance(InputAppearance::Inline))
+            .child(field)
     }
 }
 

@@ -187,6 +187,8 @@ pub enum GridEvent {
     Clear,
     /// Cmd or Ctrl with Delete: the rows under the selection, whatever it spans.
     DeleteRows,
+    /// Cmd or Ctrl with D: the rows under the selection.
+    DuplicateRows,
     /// The paste key: the host reads the clipboard.
     Paste,
     /// The selection went to the clipboard.

@@ -684,6 +684,12 @@ impl DataView {
                 let rows = self.selected_rows(cx);
                 self.delete_rows(&rows, cx);
             }
+            GridEvent::DuplicateRows => {
+                if self.writable(cx) {
+                    let rows = self.selected_rows(cx);
+                    self.duplicate_rows(&rows, cx);
+                }
+            }
             GridEvent::Paste => self.paste(cx),
             GridEvent::Copied => self.announce_selection(cx),
             GridEvent::Nav { row, column, at } => {
