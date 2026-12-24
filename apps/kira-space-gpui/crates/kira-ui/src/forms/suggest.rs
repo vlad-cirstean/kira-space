@@ -24,6 +24,7 @@ use gpui_component::input::{
 };
 
 use crate::forms::{InputSize, form_input, form_textarea};
+use crate::mark::mark;
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
@@ -72,6 +73,8 @@ pub struct Offers {
 pub struct Tint {
     pub range: Range<usize>,
     pub colour: Hsla,
+    /// The mark the range carries, naming what it is.
+    pub part: &'static str,
 }
 
 /// The input modes a field draws: one line, or a growing box.
@@ -484,21 +487,35 @@ impl<M: SuggestMode> SuggestField<M> {
         }
         let input = self.input.clone();
         let paint = canvas(
-            move |_, _, cx| {
+            move |_, window, cx| {
                 let input = input.read(cx);
+                let clip = input.input_bounds();
                 let found = tints
                     .iter()
-                    .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour)))
-                    .collect::<Vec<(Bounds<Pixels>, Hsla)>>();
-                (input.input_bounds(), found)
+                    .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour, t.part)))
+                    .collect::<Vec<(Bounds<Pixels>, Hsla, &'static str)>>();
+                let ranges = found.iter().map(|&(at, _, part)| {
+                    let at = div()
+                        .absolute()
+                        .left(at.origin.x - clip.origin.x)
+                        .top(at.origin.y - clip.origin.y)
+                        .w(at.size.width)
+                        .h(at.size.height);
+                    mark(part, at)
+                });
+                let layer = div().relative().size_full().children(ranges);
+                let mut overlay = mark("highlight-overlay", layer).into_any_element();
+                overlay.prepaint_as_root(clip.origin, clip.size.into(), window, cx);
+                (clip, found, overlay)
             },
             // A range scrolled out of the box paints nothing over its neighbours.
-            |_, (clip, found), window, _| {
+            |_, (clip, found, mut overlay), window, cx| {
                 window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
-                    for (bounds, colour) in found {
+                    for (bounds, colour, _) in found {
                         window.paint_quad(fill(bounds, colour));
                     }
                 });
+                overlay.paint(window, cx);
             },
         );
         Some(paint.absolute().size_full().into_any_element())
