@@ -652,3 +652,27 @@ Not done:
 - `windowEvent` cases ("the review dialog resizes from its edges", "a deleted file restored on disk switches to a
   diff", the focus refetch): need window activate and deactivate commands on the GPUI driver.
 - `padding-left` and title band cases: wait for the user.
+
+## Handover, ADE writer (p962e14)
+
+Landed: task parent chip and children; More, Archive and Files header actions; main and task agents; proofs and DB
+audit; notes and timeline; artifacts and details-files; run dialog ADE fields and automations; branch row sessions,
+host notices, row menus; archived parent chip and origin session; Start gate and setup wait in the review window;
+git-host-provider; Review code hand-off and shortcut; review r3 I4, I5, M12 to M18, M20, M21, M35, M36. These
+supersede the "`kira-ade` owned" and Start gate lines above.
+
+Not done:
+- M19: board and repos are shared with the cache now; `sessions` still copies per call, and `PlanModel` is still built
+  per notify.
+- M37, M38: wait for the other fixer.
+- `specLock` fails on the chapter tip: `ade-v2-review-working`, `ade-v2-task-file-edit` and `ade-v2-task-files` specs
+  changed with no lock row (commits of 2026-12-24T22:32Z). Their writer adds the rows.
+- `card-icons` hover case and other `toBeHidden` checks on hover actions: `kira_ui::style::revealed` sets opacity,
+  which GPUI marks do not record. Needs the mark layer or testhost.
+- `ade-v2-archived` "opens on Activity, read-only": GPUI marks have no `contenteditable`. An editable editor could
+  record a data flag that the driver maps; needs a `kira-ui` mark change and the driver.
+- Driver gaps behind other pending ADE cases: `data-state`, `aria-current="step"`, `evaluateAll`, `class`,
+  `padding-left`, line clamp, `webPage`, rich editor (notes are plain Markdown).
+- Not looked into: `task-menu` Shift+F10 case (menu opens on inspection, the second key press shows none), timeline
+  status chips "clipped out of view".
+- Repo settings form test support still waits for the user.
