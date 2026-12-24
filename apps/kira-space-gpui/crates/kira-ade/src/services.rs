@@ -177,7 +177,7 @@ impl PlanView {
             row = row.child(div().text_color(colours::ERROR.hsla()).child(text(line)));
         }
         mark("ade-services-gate-row", row)
-            .data("state", service.state.clone())
+            .data("run-state", service.state.clone())
             .into_any_element()
     }
 
