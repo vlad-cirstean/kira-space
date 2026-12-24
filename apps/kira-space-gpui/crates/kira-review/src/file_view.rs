@@ -5,29 +5,38 @@ use std::rc::Rc;
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
+    Subscription, Window, div,
 };
 use kira_core::behaviour::action::is_conflict;
+use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::tabs::buffers::{FileBuffers, FileDropped};
-use kira_core::text::t;
+use kira_core::text::{t, toggle_items};
 use kira_core::view::confirm::ask_discard;
+use kira_core::view::overlays;
+use kira_core::work::blame::{BlameLine, clamp_subject};
 use kira_core::work::file_edit::{EditConflict, FileEdit};
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::{Translator, format};
 use kira_markdown::{Fit, Flavour, Markdown};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state, save_error,
 };
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
+use kira_ui::style::sr_only;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::codeworkspace::{EditContent, FileContent};
 
+use crate::blame::{BlameSource, LineBlame};
 use crate::file_io::FileIo;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +79,9 @@ enum Phase {
     Failed(SharedString),
 }
 
+/// Shows a commit, by id, in its repository's graph.
+pub type Reveal = Rc<dyn Fn(&str, &mut gpui::App)>;
+
 pub struct FileView {
     spec: FileSpec,
     io: Rc<dyn FileIo>,
@@ -89,8 +101,14 @@ pub struct FileView {
     error: Option<SharedString>,
     reveal_line: Option<i64>,
     line: u32,
+    /// What blames the saved text; dropped while the buffer differs from it.
+    blame_source: Option<Rc<dyn BlameSource>>,
+    blame: Option<(Entity<LineBlame>, Subscription)>,
+    annotation: Option<SharedString>,
+    reveal_commit: Option<Reveal>,
+    translator: Translator,
     save_key: Option<Registration>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl EventEmitter<FileViewEvent> for FileView {}
@@ -148,6 +166,7 @@ impl FileView {
             }
         });
         let discard = cx.observe_in(&edit, window, Self::follow_discard);
+        let settings = SettingsStore::observe(cx);
         let mut view = Self {
             reading: spec.reading,
             reveal_line: spec.reveal_line,
@@ -166,11 +185,114 @@ impl FileView {
             busy: false,
             error: None,
             line: 1,
+            blame_source: None,
+            blame: None,
+            annotation: None,
+            reveal_commit: None,
+            translator: Translator::new(Clock::locale(cx).clone()),
             save_key: None,
-            _subscriptions: [activation, discard],
+            _subscriptions: [activation, discard, settings],
         };
         view.load(window, cx);
         view
+    }
+
+    /// Blames the caret's line with `source`, for the file as last saved.
+    /// `reveal` shows a commit in its graph.
+    pub fn set_blame_source(
+        &mut self,
+        source: Rc<dyn BlameSource>,
+        reveal: Reveal,
+        cx: &mut Context<Self>,
+    ) {
+        self.blame_source = Some(source);
+        self.reveal_commit = Some(reveal);
+        self.sync_blame(cx);
+    }
+
+    /// Blame runs for a clean, read buffer while the setting is on.
+    fn sync_blame(&mut self, cx: &mut Context<Self>) {
+        let wanted = matches!(self.phase, Phase::Shown)
+            && !self.editing(cx)
+            && SettingsStore::get(cx).appearance.inline_blame;
+        match (&self.blame_source, wanted) {
+            (Some(source), true) if self.blame.is_none() => {
+                let (source, line) = (source.clone(), self.line);
+                let blame = cx.new(|cx| LineBlame::new(source, line, cx));
+                let shown = cx.observe(&blame, |this, _, cx| this.paint_blame(cx));
+                self.blame = Some((blame, shown));
+            }
+            (_, false) => self.blame = None,
+            _ => {}
+        }
+        self.paint_blame(cx);
+    }
+
+    fn paint_blame(&mut self, cx: &mut Context<Self>) {
+        self.annotation = self
+            .blame
+            .as_ref()
+            .and_then(|(blame, _)| self.annotate(blame.read(cx).shown(), cx))
+            .map(Into::into);
+        if let Some(editor) = &self.editor {
+            let text = self.annotation.clone();
+            editor.update(cx, |editor, cx| editor.set_blame(text, cx));
+        }
+        cx.notify();
+    }
+
+    fn blame_menu(&self, at: Point<Pixels>, window: &Window, cx: &mut gpui::App) {
+        let Some((blame, _)) = &self.blame else {
+            return;
+        };
+        let (BlameLine::Resolved { sha, .. }, Some(reveal)) =
+            (blame.read(cx).shown(), &self.reveal_commit)
+        else {
+            return;
+        };
+        let (sha, reveal) = (sha.clone(), reveal.clone());
+        let entry = Entry {
+            id: "blame-reveal".into(),
+            label: t(cx, space::REPO_BLAME_OPEN_IN_GRAPH_LABEL, &[]).into(),
+            ..Entry::default()
+        };
+        let items = vec![MenuItem::item(entry, move |cx| reveal(&sha, cx))];
+        overlays::open_menu(window, at, items, cx);
+    }
+
+    /// `<author>, <age> · <subject>`.
+    fn annotate(&self, shown: &BlameLine, cx: &gpui::App) -> Option<String> {
+        match shown {
+            BlameLine::None => None,
+            BlameLine::Uncommitted { .. } => Some(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[])),
+            BlameLine::Resolved {
+                author,
+                author_time_seconds,
+                summary,
+                ..
+            } => {
+                let now = Clock::now(cx).as_millisecond();
+                let age = format::age_compact(&self.translator, *author_time_seconds, now);
+                let subject = clamp_subject(summary);
+                Some(if subject.is_empty() {
+                    t(
+                        cx,
+                        common::COMMA_PAIR_LABEL,
+                        &[("first", author.as_str().into()), ("second", age.into())],
+                    )
+                } else {
+                    t(
+                        cx,
+                        space::REPO_BLAME_LINE_LABEL,
+                        &[
+                            ("author", author.as_str().into()),
+                            ("when", age.into()),
+                            ("subject", subject.into()),
+                        ],
+                    )
+                })
+            }
+        }
     }
 
     pub fn editor(&self) -> Option<&Entity<Editor>> {
@@ -249,6 +371,7 @@ impl FileView {
         if let Some(line) = self.reveal_line.take() {
             self.reveal(line, window, cx);
         }
+        self.sync_blame(cx);
         self.show_markdown(window, cx);
         cx.notify();
     }
@@ -282,6 +405,8 @@ impl FileView {
         }
         self.editor_events = Some(cx.subscribe(&editor, Self::on_editor));
         self.editor = Some(editor);
+        // A new editor shows no annotation until painted.
+        self.paint_blame(cx);
         cx.emit(FileViewEvent::Editor);
     }
 
@@ -299,6 +424,10 @@ impl FileView {
                 let before = &text.as_bytes()[..(*offset).min(text.len())];
                 let line = before.iter().filter(|b| **b == b'\n').count() + 1;
                 self.line = u32::try_from(line).unwrap_or(u32::MAX);
+                if let Some((blame, _)) = &self.blame {
+                    let line = self.line;
+                    blame.update(cx, |blame, cx| blame.at(line, cx));
+                }
                 cx.emit(FileViewEvent::Cursor(self.line));
             }
             EditorEvent::Focus | EditorEvent::Blur => {}
@@ -312,6 +441,12 @@ impl FileView {
             cx.notify();
         });
         FileBuffers::shared(cx).update(cx, |buffers, cx| buffers.set_dirty(&id, dirty, cx));
+        if dirty {
+            self.blame = None;
+            self.paint_blame(cx);
+        } else if self.spec.mode == Mode::Always {
+            self.sync_blame(cx);
+        }
         cx.notify();
     }
 
@@ -402,6 +537,7 @@ impl FileView {
                 edit.begin(&id, fresh.hash, 0);
                 cx.notify();
             });
+            this.sync_blame(cx);
             this.build_editor(this.saved.clone(), false, window, cx);
             if let Some(editor) = &this.editor {
                 editor.update(cx, |editor, cx| editor.focus(window, cx));
@@ -419,6 +555,7 @@ impl FileView {
         if self.spec.mode == Mode::Toggle {
             self.build_editor(self.saved.clone(), true, window, cx);
         }
+        self.sync_blame(cx);
         self.show_markdown(window, cx);
     }
 
@@ -652,18 +789,13 @@ impl FileView {
             .border_color(colours::BORDER.hsla());
         if markdown {
             let view = cx.entity();
-            let items = vec![
-                ToggleItem {
-                    value: "source".into(),
-                    label: t(cx, common::FIELD_SOURCE_LABEL, &[]).into(),
-                    icon: None,
-                },
-                ToggleItem {
-                    value: "reading".into(),
-                    label: t(cx, space::REPO_VIEW_READING_LABEL, &[]).into(),
-                    icon: None,
-                },
-            ];
+            let items = toggle_items(
+                &[
+                    ("source", common::FIELD_SOURCE_LABEL),
+                    ("reading", space::REPO_VIEW_READING_LABEL),
+                ],
+                cx,
+            );
             let shown = if self.reading { "reading" } else { "source" };
             let toggle = toggle_group(format!("{prefix}-view"), items, vec![shown.into()])
                 .on_change(move |selected, window, cx| {
@@ -840,6 +972,15 @@ impl Render for FileView {
             return root.child(self.unavailable(cx));
         }
         let prefix = self.spec.prefix;
+        let root = root.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "f10" && event.keystroke.modifiers.shift {
+                this.blame_menu(window.mouse_position(), window, cx);
+            }
+        }));
+        let annotation = self
+            .annotation
+            .clone()
+            .map(|text| mark("editor-blame", sr_only(text)));
         let body = match (&self.markdown, &self.editor) {
             (Some(markdown), _) if self.reading && self.is_markdown() => {
                 Some(markdown.clone().into_any_element())
@@ -847,7 +988,11 @@ impl Render for FileView {
             (_, Some(editor)) => Some(
                 mark(
                     format!("{prefix}-editor"),
-                    div().size_full().child(editor.clone()),
+                    div()
+                        .relative()
+                        .size_full()
+                        .child(editor.clone())
+                        .children(annotation),
                 )
                 .into_any_element(),
             ),

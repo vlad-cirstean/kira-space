@@ -8,12 +8,14 @@ use gpui::{
 };
 use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
-use kira_core::tabs::kinds::{LOCAL_FILE, REPO_FILE};
+use kira_core::tabs::kinds::{LOCAL_FILE, REPO_FILE, REPO_GRAPH};
 use kira_core::tabs::state::{LocalFileState, RepoFileState};
 use kira_core::tabs::store::{TabsEvent, TabsStore};
 use kira_git_state::client::GitWindow;
+use kira_git_state::session::GitSessions;
+use kira_review::blame::{BlameSource, GitBlame};
 use kira_review::file_io::{FileIo, LocalFileIo, RepoFileIo, RevisionFileIo};
-use kira_review::file_view::{FileSpec, FileView, FileViewEvent, Mode};
+use kira_review::file_view::{FileSpec, FileView, FileViewEvent, Mode, Reveal};
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
@@ -34,6 +36,7 @@ impl FileTab {
         window: &mut Window,
         cx: &mut gpui::App,
     ) -> Option<Entity<Self>> {
+        let mut blame = None;
         let (kind, spec, io) = if tab.kind == LOCAL_FILE {
             let state: LocalFileState =
                 serde_json::from_value(tab.state.clone()).unwrap_or_default();
@@ -66,19 +69,33 @@ impl FileTab {
                 reveal_line: state.reveal_line,
             };
             let path = tab.path.clone();
+            // The worktree view works without a repository record; a revision and blame need one.
+            let held = Shared::<CodeRepos>::try_get(cx)
+                .and_then(|repos| repos.read(cx).record(&repo_id).cloned())
+                .map(|record| {
+                    let git = GitWindow::of(window_key, cx);
+                    let hold = Rc::new(git.update(cx, |git, cx| git.hold(&record.root, cx)));
+                    (git, hold, record.repo_id)
+                });
+            blame = held.as_ref().map(|(git, hold, git_repo_id)| {
+                let reveal = reveal_in_graph(window_key, &repo_id, hold.path(), tabs.clone());
+                let source = Rc::new(GitBlame {
+                    git: git.clone(),
+                    hold: hold.clone(),
+                    repo_id: git_repo_id.clone(),
+                    rev: state.rev.clone().unwrap_or_default(),
+                    path: path.clone(),
+                }) as Rc<dyn BlameSource>;
+                (source, reveal)
+            });
             let io: Rc<dyn FileIo> = match state.rev {
                 None => Rc::new(RepoFileIo { repo_id, path }),
                 Some(rev) => {
-                    let record = Shared::<CodeRepos>::try_get(cx)?
-                        .read(cx)
-                        .record(&repo_id)?
-                        .clone();
-                    let git = GitWindow::of(window_key, cx);
-                    let hold = Rc::new(git.update(cx, |git, cx| git.hold(&record.root, cx)));
+                    let (git, hold, git_repo_id) = held?;
                     Rc::new(RevisionFileIo {
                         git,
                         hold,
-                        repo_id: record.repo_id,
+                        repo_id: git_repo_id,
                         rev,
                         path,
                     })
@@ -89,6 +106,9 @@ impl FileTab {
         let id = tab.id.clone();
         Some(cx.new(|cx| {
             let view = cx.new(|cx| FileView::new(spec, io, window, cx));
+            if let Some((blame, reveal)) = blame {
+                view.update(cx, |view, cx| view.set_blame_source(blame, reveal, cx));
+            }
             let events = cx.subscribe(&view, Self::on_view);
             let reveals = cx.subscribe_in(&tabs, window, Self::on_tabs);
             Self {
@@ -137,4 +157,33 @@ impl Render for FileTab {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div().size_full().child(self.view.clone())
     }
+}
+
+/// Opens the repository's graph tab on a commit.
+fn reveal_in_graph(
+    window_key: &str,
+    code_repo_id: &str,
+    root: &str,
+    tabs: Entity<TabsStore>,
+) -> Reveal {
+    let (window_key, repo_id, root) = (
+        window_key.to_owned(),
+        code_repo_id.to_owned(),
+        root.to_owned(),
+    );
+    Rc::new(move |sha, cx| {
+        let session = GitSessions::of(&window_key, &repo_id, &root, cx);
+        session.update(cx, |session, cx| session.request_reveal(sha, cx));
+        tabs.update(cx, |tabs, cx| {
+            tabs.ensure_workspace_shell(&repo_id, cx);
+            let graph = tabs
+                .tabs_for_workspace(&repo_id)
+                .iter()
+                .find(|tab| tab.kind == REPO_GRAPH)
+                .map(|tab| tab.id.clone());
+            if let Some(graph) = graph {
+                tabs.activate(&graph, cx);
+            }
+        });
+    })
 }

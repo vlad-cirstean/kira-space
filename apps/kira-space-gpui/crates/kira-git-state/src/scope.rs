@@ -44,7 +44,7 @@ pub(crate) fn on_repo_event<V: 'static, E: DeserializeOwned + 'static>(
 }
 
 /// Runs `changed` for each change to the repository, with the change's kind.
-pub(crate) fn on_repo_changed<V: 'static>(
+pub fn on_repo_changed<V: 'static>(
     cx: &mut Context<V>,
     repo_id: fn(&V) -> Option<&str>,
     changed: impl Fn(&mut V, &str, &mut Context<V>) + 'static,
