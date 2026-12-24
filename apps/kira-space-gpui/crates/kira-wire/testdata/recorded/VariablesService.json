@@ -82,7 +82,7 @@
     "result": {
       "error": null,
       "outcome": "revealed",
-      "value": "from-dev"
+      "value": "<masked>"
     }
   },
   "VariablesService.RevealHistory": {
@@ -95,7 +95,7 @@
     "result": {
       "error": null,
       "outcome": "revealed",
-      "value": "legacy-old"
+      "value": "<masked>"
     }
   }
 }

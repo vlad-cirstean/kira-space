@@ -1,9 +1,7 @@
-//go:build server
-
 // Package wirerecord records one value of every wire message by running the flow tests with a build
 // overlay that reports bound calls, events and stream frames. No shipped code knows about it.
 //
-//	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
+//	KIRA_WIRE_RECORD=write go test ./apps/kira-space/cmd/wirerecord -run TestRecord
 //
 // KIRA_WIRE_METHODS=Service.Method,… limits the run to those methods. KIRA_WIRE_RAW=<dir> keeps the
 // reported values there; KIRA_WIRE_RECORD=merge rebuilds the data from them without running flows.
@@ -21,6 +19,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
@@ -28,26 +27,8 @@ import (
 const (
 	flowPackages = "./apps/kira-space/internal/flows/..."
 	recordedDir  = "apps/kira-space-gpui/crates/kira-wire/testdata/recorded"
-	recordCmd    = "KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord"
+	recordCmd    = "KIRA_WIRE_RECORD=write go test ./apps/kira-space/cmd/wirerecord -run TestRecord"
 )
-
-func repoRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir
-		}
-		up := filepath.Dir(dir)
-		if up == dir {
-			t.Fatal("no go.mod above the working directory")
-		}
-		dir = up
-	}
-}
 
 func boundServices() ([]boundmethods.Method, map[string]reflect.Type) {
 	services := (&appwire.Wired{}).Bound()
@@ -65,7 +46,7 @@ func TestRecord(t *testing.T) {
 		t.Logf("nothing to record: %s", recordCmd)
 		return
 	}
-	root := repoRoot(t)
+	root := reporoot.Dir(t)
 	methods, receivers := boundServices()
 	var only []string
 	if list := os.Getenv("KIRA_WIRE_METHODS"); list != "" {

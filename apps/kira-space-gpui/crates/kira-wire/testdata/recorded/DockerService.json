@@ -110,75 +110,56 @@
     ],
     "result": [
       {
-        "composeProject": "",
-        "composeService": "",
+        "composeProject": "kiraflow-TestContainerActions",
+        "composeService": "db",
         "created": 1700000000,
         "id": "0000000000000000000000000000000000000000000000000000000000000001",
         "image": "mirror.gcr.io/library/alpine:3.20",
         "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
-        "name": "kira-flow-<id:1>-quit",
+        "name": "kira-flow-<id:1>-db",
+        "networks": ["bridge"],
+        "origin": "compose",
+        "originName": "kiraflow-TestContainerActions",
+        "ports": [
+          {
+            "ip": "0.0.0.0",
+            "privatePort": 1,
+            "publicPort": 1,
+            "type": "tcp"
+          }
+        ],
+        "state": "running",
+        "status": "Up 1 second"
+      },
+      {
+        "composeProject": "kiraflow-TestContainerActions",
+        "composeService": "web",
+        "created": 1700000000,
+        "id": "0000000000000000000000000000000000000000000000000000000000000003",
+        "image": "mirror.gcr.io/library/alpine:3.20",
+        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+        "name": "kira-flow-<id:1>-web",
+        "networks": ["bridge"],
+        "origin": "compose",
+        "originName": "kiraflow-TestContainerActions",
+        "ports": [],
+        "state": "running",
+        "status": "Up 1 second"
+      },
+      {
+        "composeProject": "",
+        "composeService": "",
+        "created": 1700000000,
+        "id": "0000000000000000000000000000000000000000000000000000000000000004",
+        "image": "mirror.gcr.io/library/alpine:3.20",
+        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+        "name": "kira-flow-<id:1>-plain",
         "networks": ["bridge"],
         "origin": "",
         "originName": "",
         "ports": [],
-        "state": "running",
-        "status": "Up Less than a second"
-      },
-      {
-        "composeProject": "",
-        "composeService": "",
-        "created": 1700000000,
-        "id": "0000000000000000000000000000000000000000000000000000000000000003",
-        "image": "clickhouse/clickhouse-server:26.3.58",
-        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000004",
-        "name": "zealous_lalande",
-        "networks": ["bridge"],
-        "origin": "testcontainers",
-        "originName": "0000000000000000000000000000000000000000000000000000000000000005",
-        "ports": [
-          {
-            "ip": "0.0.0.0",
-            "privatePort": 1,
-            "publicPort": 1,
-            "type": "tcp"
-          },
-          {
-            "ip": "0.0.0.0",
-            "privatePort": 1,
-            "publicPort": 1,
-            "type": "tcp"
-          },
-          {
-            "ip": "",
-            "privatePort": 1,
-            "publicPort": 0,
-            "type": "tcp"
-          }
-        ],
-        "state": "running",
-        "status": "Up 9 seconds"
-      },
-      {
-        "composeProject": "",
-        "composeService": "",
-        "created": 1700000000,
-        "id": "0000000000000000000000000000000000000000000000000000000000000006",
-        "image": "redis:8.10.2",
-        "imageId": "sha256:0000000000000000000000000000000000000000000000000000000000000007",
-        "name": "charming_yonath",
-        "networks": ["bridge"],
-        "origin": "testcontainers",
-        "originName": "0000000000000000000000000000000000000000000000000000000000000005",
-        "ports": [
-          {
-            "ip": "0.0.0.0",
-            "privatePort": 1,
-            "publicPort": 1,
-            "type": "tcp"
-          }
-        ],
-        "state": "running",
-        "status": "Up 34 seconds"
+        "state": "exited",
+        "status": "Exited (137) Less than a second ago"
       }
     ]
   },
@@ -283,28 +264,12 @@
   "DockerService.Images": {
     "result": [
       {
-        "containers": 0,
-        "created": 1700000000,
-        "dangling": false,
-        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
-        "size": 454878901,
-        "tags": ["mariadb:11.4.13"]
-      },
-      {
         "containers": 1,
         "created": 1700000000,
         "dangling": false,
-        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
-        "size": 423837051,
-        "tags": ["postgres:17.11-alpine"]
-      },
-      {
-        "containers": 0,
-        "created": 1700000000,
-        "dangling": false,
-        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
-        "size": 1182178009,
-        "tags": ["mongo:7.0.45"]
+        "id": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+        "size": 1024,
+        "tags": ["kira-flowtest-<id:1>/img:latest", "mirror.gcr.io/library/alpine:3.20"]
       }
     ]
   },
@@ -358,12 +323,12 @@
         {
           "aliases": [],
           "gateway": "172.17.0.1",
-          "ipAddress": "172.17.0.8",
-          "macAddress": "b2:6e:28:88:57:d9",
+          "ipAddress": "172.17.0.9",
+          "macAddress": "b6:99:e4:a8:ad:ca",
           "network": "bridge"
         }
       ],
-      "raw": "{\n  \"Id\": \"0000000000000000000000000000000000000000000000000000000000000001\",\n  \"Created\": \"<time>\",\n  \"Path\": \"sh\",\n  \"Args\": [\n    \"-c\",\n    \"echo ready; exec sleep 300\"\n  ],\n  \"State\": {\n    \"Status\": \"running\",\n    \"Running\": true,\n    \"Paused\": false,\n    \"Restarting\": false,\n    \"OOMKilled\": false,\n    \"Dead\": false,\n    \"Pid\": 21191,\n    \"ExitCode\": 0,\n    \"Error\": \"\",\n    \"StartedAt\": \"<time>\",\n    \"FinishedAt\": \"<time>\"\n  },\n  \"Image\": \"",
+      "raw": "{\n  \"Id\": \"0000000000000000000000000000000000000000000000000000000000000001\",\n  \"Created\": \"<time>\",\n  \"Path\": \"sh\",\n  \"Args\": [\n    \"-c\",\n    \"echo ready; exec sleep 300\"\n  ],\n  \"State\": {\n    \"Status\": \"running\",\n    \"Running\": true,\n    \"Paused\": false,\n    \"Restarting\": false,\n    \"OOMKilled\": false,\n    \"Dead\": false,\n    \"Pid\": 26401,\n    \"ExitCode\": 0,\n    \"Error\": \"\",\n    \"StartedAt\": \"<time>\",\n    \"FinishedAt\": \"<time>\"\n  },\n  \"Image\": \"",
       "restartPolicy": "no",
       "startedAt": "<time>",
       "tty": false,
@@ -393,10 +358,21 @@
   "DockerService.Networks": {
     "result": [
       {
+        "builtin": false,
+        "containers": 1,
+        "driver": "bridge",
+        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "internal": false,
+        "name": "kira-flow-<id:1>-net",
+        "scope": "local",
+        "subnets": ["172.18.0.0/16"],
+        "usedBy": ["kira-flow-<id:1>-netbox"]
+      },
+      {
         "builtin": true,
         "containers": 0,
         "driver": "null",
-        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "id": "0000000000000000000000000000000000000000000000000000000000000002",
         "internal": false,
         "name": "none",
         "scope": "local",
@@ -407,27 +383,12 @@
         "builtin": true,
         "containers": 0,
         "driver": "host",
-        "id": "0000000000000000000000000000000000000000000000000000000000000002",
+        "id": "0000000000000000000000000000000000000000000000000000000000000003",
         "internal": false,
         "name": "host",
         "scope": "local",
         "subnets": [],
         "usedBy": []
-      },
-      {
-        "builtin": true,
-        "containers": 3,
-        "driver": "bridge",
-        "id": "0000000000000000000000000000000000000000000000000000000000000003",
-        "internal": false,
-        "name": "bridge",
-        "scope": "local",
-        "subnets": ["172.17.0.0/16"],
-        "usedBy": [
-          "romantic_morse",
-          "reaper_0000000000000000000000000000000000000000000000000000000000000004",
-          "quizzical_leavitt"
-        ]
       }
     ]
   },
@@ -623,19 +584,19 @@
         "source": "env"
       },
       "engine": {
-        "apiVersion": "1.57",
+        "apiVersion": "1.51",
         "arch": "x86_64",
-        "containers": 6,
+        "containers": 1,
         "cpus": 4,
-        "images": 10,
-        "kernelVersion": "6.18.44-fc-v5705",
-        "memTotal": 16868499456,
-        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "images": 1,
+        "kernelVersion": "6.0.0",
+        "memTotal": 8589934592,
+        "operatingSystem": "Docker Engine",
         "os": "linux",
         "paused": 0,
-        "running": 6,
+        "running": 1,
         "stopped": 0,
-        "version": "29.10.2"
+        "version": "29.0.0"
       },
       "state": "ok"
     }
@@ -721,19 +682,19 @@
         "source": "env"
       },
       "engine": {
-        "apiVersion": "1.57",
+        "apiVersion": "1.51",
         "arch": "x86_64",
-        "containers": 8,
+        "containers": 1,
         "cpus": 4,
-        "images": 10,
-        "kernelVersion": "6.18.44-fc-v5705",
-        "memTotal": 16868499456,
-        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "images": 1,
+        "kernelVersion": "6.0.0",
+        "memTotal": 8589934592,
+        "operatingSystem": "Docker Engine",
         "os": "linux",
         "paused": 0,
-        "running": 8,
+        "running": 1,
         "stopped": 0,
-        "version": "29.10.2"
+        "version": "29.0.0"
       },
       "state": "ok"
     }
@@ -750,28 +711,6 @@
         "name": "kira-flow-<id:1>-vol",
         "scope": "local",
         "usedBy": ["kira-flow-<id:1>-netbox"]
-      },
-      {
-        "created": "<time>",
-        "driver": "local",
-        "labels": {
-          "com.docker.volume.anonymous": ""
-        },
-        "mountpoint": "/var/lib/docker/volumes/0000000000000000000000000000000000000000000000000000000000000001/_data",
-        "name": "0000000000000000000000000000000000000000000000000000000000000001",
-        "scope": "local",
-        "usedBy": ["quizzical_leavitt"]
-      },
-      {
-        "created": "<time>",
-        "driver": "local",
-        "labels": {
-          "com.docker.volume.anonymous": ""
-        },
-        "mountpoint": "/var/lib/docker/volumes/0000000000000000000000000000000000000000000000000000000000000002/_data",
-        "name": "0000000000000000000000000000000000000000000000000000000000000002",
-        "scope": "local",
-        "usedBy": ["romantic_morse"]
       }
     ]
   },

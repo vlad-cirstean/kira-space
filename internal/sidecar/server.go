@@ -240,21 +240,25 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 		}
 		return nil
 	}
+	// One parse for a good message: the loose one only finds what a refused one was.
 	var m inbound
-	if err := json.Unmarshal(body, &m); err != nil {
-		return fmt.Errorf("%w: lane %d message %d", lenframe.ErrMalformed, lane, id)
+	cause := jsonx.Strict(body, &m)
+	if cause != nil {
+		m = inbound{}
+		if err := json.Unmarshal(body, &m); err != nil {
+			return fmt.Errorf("%w: lane %d message %d", lenframe.ErrMalformed, lane, id)
+		}
 	}
 	if lane == LaneHost {
-		s.hostAnswer(id, m, body)
+		s.hostAnswer(id, m, cause)
 		return nil
 	}
 	var report windowMessage
-	strict := any(&inbound{})
 	if m.T == tWindow {
-		strict = &report
+		cause = jsonx.Strict(body, &report)
 	}
-	if err := jsonx.Strict(body, strict); err != nil {
-		s.refuse(id, m, body, err)
+	if cause != nil {
+		s.refuse(id, m, body, cause)
 		return nil
 	}
 	switch m.T {
