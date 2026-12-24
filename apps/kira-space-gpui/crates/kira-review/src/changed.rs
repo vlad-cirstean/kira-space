@@ -145,6 +145,13 @@ impl ChangedFiles {
         cx.notify();
     }
 
+    pub fn clear_selection(&mut self, cx: &mut Context<Self>) {
+        if self.selected.take().is_some() {
+            self.selected_at = None;
+            cx.notify();
+        }
+    }
+
     /// The files in the order the rows show them, folded ones included.
     pub fn ordered_paths(&self, cx: &App) -> Vec<String> {
         let shown = model::filtered(&self.files, self.filter_text(cx).as_str());

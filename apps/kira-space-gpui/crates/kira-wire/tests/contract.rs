@@ -224,48 +224,55 @@ fn complete(value: &mut Value, full: &Value) {
     }
 }
 
-fn recorded() -> BTreeMap<String, Recorded> {
+/// A missing or unreadable fixture fails the test with its path.
+fn read(path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn json<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
+    serde_json::from_str(&read(path)?).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn listed(dir: &Path) -> Result<Vec<std::path::PathBuf>, String> {
+    std::fs::read_dir(dir)
+        .and_then(|entries| entries.map(|entry| entry.map(|e| e.path())).collect())
+        .map_err(|error| format!("{}: {error}", dir.display()))
+}
+
+fn recorded() -> Result<BTreeMap<String, Recorded>, String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(RECORDED);
     let mut files = BTreeMap::new();
-    for entry in std::fs::read_dir(&root).expect("recorded directory") {
-        let path = entry.expect("recorded directory").path();
+    for path in listed(&root)? {
         if path.extension().is_none_or(|e| e != "json") {
             continue;
         }
         let file = path.file_name().unwrap_or_default().to_string_lossy();
-        let text = std::fs::read_to_string(&path).expect("recorded file");
-        files.insert(
-            file.into_owned(),
-            serde_json::from_str(&text).expect("recorded file"),
-        );
+        files.insert(file.into_owned(), json(&path)?);
     }
-    files
+    Ok(files)
 }
 
 #[test]
-fn contracts_round_trip() {
+fn contracts_round_trip() -> Result<(), String> {
     let strict = cfg!(feature = "strict");
     assert!(strict, "run with `--features kira-wire/strict`");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let table = std::fs::read_to_string(root.join(TABLE)).expect("contract table");
-    let table: Table = serde_json::from_str(&table).expect("contract table");
+    let table: Table = json(&root.join(TABLE))?;
 
-    let mut files: Vec<_> = std::fs::read_dir(root.join(CONTRACTS))
-        .expect("contract directory")
-        .map(|entry| entry.expect("contract directory").path())
+    let mut files: Vec<_> = listed(&root.join(CONTRACTS))?
+        .into_iter()
         .filter(|path| path.extension().is_some_and(|e| e == "json"))
         .collect();
     files.sort();
 
-    let samples = recorded();
+    let samples = recorded()?;
     let mut failures = Vec::new();
     let mut used = BTreeSet::new();
     let mut counts = BTreeMap::<&str, usize>::new();
     let mut untyped = BTreeMap::<&str, usize>::new();
     for path in &files {
         let file = path.file_name().unwrap_or_default().to_string_lossy();
-        let text = std::fs::read_to_string(path).expect("contract file");
-        let entries: BTreeMap<String, Value> = serde_json::from_str(&text).expect("contract file");
+        let entries: BTreeMap<String, Value> = json(path)?;
         for (key, want) in &entries {
             // A row for one file reads "<file> <key>": scenarios reuse short keys for unlike
             // values.
@@ -339,16 +346,17 @@ fn contracts_round_trip() {
         failures.len(),
         failures.join("\n")
     );
+    Ok(())
 }
 
 /// Name to direction to value, as one recorded file holds them.
 type Recorded = BTreeMap<String, BTreeMap<String, Value>>;
 
 #[test]
-fn every_message_has_a_recorded_value_that_round_trips() {
+fn every_message_has_a_recorded_value_that_round_trips() -> Result<(), String> {
     let strict = cfg!(feature = "strict");
     assert!(strict, "run with `--features kira-wire/strict`");
-    let mut files = recorded();
+    let mut files = recorded()?;
     let mut failures = Vec::new();
     for &(file, name, direction, decoder) in registry::RECORDED {
         let value = files
@@ -383,4 +391,5 @@ fn every_message_has_a_recorded_value_that_round_trips() {
         failures.len(),
         failures.join("\n")
     );
+    Ok(())
 }

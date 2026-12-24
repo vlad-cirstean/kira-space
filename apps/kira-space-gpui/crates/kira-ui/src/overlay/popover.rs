@@ -27,7 +27,9 @@ const GAP: f32 = 6.0;
 pub struct PointPopover {
     testid: SharedString,
     at: Point<Pixels>,
+    width: f32,
     flush: bool,
+    body_focus: bool,
     top: bool,
     inline: bool,
     children: Vec<AnyElement>,
@@ -38,7 +40,9 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
     PointPopover {
         testid: testid.into(),
         at,
+        width: WIDTH,
         flush: false,
+        body_focus: false,
         top: true,
         inline: false,
         children: Vec::new(),
@@ -49,6 +53,9 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
 setters!(PointPopover {
     /// A list popover with its own header, scroll list and footer rows: no padding or gap.
     flush: val(bool),
+    width: val(f32),
+    /// The body takes the keyboard itself, not the surface.
+    body_focus: val(bool),
     top: val(bool),
     /// Draws the surface where it stands: the gallery.
     inline: val(bool),
@@ -65,14 +72,14 @@ impl PointPopover {
 
 impl RenderOnce for PointPopover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = open_focus(&self.testid, !self.inline, window, cx);
+        let focus = open_focus(&self.testid, !self.inline && !self.body_focus, window, cx);
         let (top, on_key, on_back) = (self.top, self.on_close.clone(), self.on_close);
         let surface = div()
             .id(SharedString::from(format!("{}:surface", self.testid)))
             .track_focus(&focus)
             .flex()
             .flex_col()
-            .w(px(WIDTH))
+            .w(px(self.width))
             .max_w_full()
             .floating_surface()
             .text_scale(TextSize::Md)

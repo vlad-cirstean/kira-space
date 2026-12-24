@@ -6,4 +6,5 @@ pub mod file_edit;
 pub mod git_credential;
 pub mod keep_awake;
 pub mod review_nav;
+pub mod review_pane;
 pub mod running_ops;

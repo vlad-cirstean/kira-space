@@ -24,6 +24,8 @@ mod review;
 mod review_comments_pane;
 mod review_commits;
 mod review_files_pane;
+mod review_pane;
+mod review_working;
 mod search_box;
 mod start;
 mod stash_dialog;
@@ -81,6 +83,7 @@ impl Slice for GitSlice {
     ) -> Vec<Registration> {
         // At window start: the backend drops what an earlier load left held, before any git view.
         hold_window(&win.key, window, cx);
+        review_pane::provide(cx);
         let ready = GitWindow::of(&win.key, cx).update(cx, |git, cx| git.when_ready(cx));
         cx.spawn(async move |_| {
             if let Err(error) = ready.await {

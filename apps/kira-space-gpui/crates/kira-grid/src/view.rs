@@ -6,8 +6,8 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyView, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString, Styled as _,
-    Window, canvas, div, px,
+    MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px,
 };
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{Density, KiraStyle as _, TextSize, mark, text};
@@ -83,6 +83,8 @@ pub struct GridView {
     pub(crate) resize: Option<Resize>,
     pub(crate) drag: Option<Drag>,
     pub(crate) thumb: Option<scrollbar::Grab>,
+    /// The pointer is inside the body: the thumbs show.
+    hovered: bool,
     /// The host's input, drawn over its cell.
     editor: Option<(Pos, AnyView)>,
     /// The row count [`GridEvent::NearEnd`] was last sent for.
@@ -144,6 +146,7 @@ impl GridView {
             resize: None,
             drag: None,
             thumb: None,
+            hovered: false,
             editor: None,
             ended_at: None,
             coloured: true,
@@ -503,7 +506,7 @@ impl GridView {
         }
     }
 
-    fn released(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn released(&mut self, cx: &mut Context<Self>) {
         if self.resize.take().is_some() {
             cx.emit(GridEvent::Resized);
         }
@@ -521,7 +524,7 @@ impl GridView {
         cx.notify();
     }
 
-    fn moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+    pub(crate) fn moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
         if event.pressed_button != Some(MouseButton::Left) {
             self.resize = None;
             self.drag = None;
@@ -607,12 +610,24 @@ impl Render for GridView {
                     }
                 });
             },
-            |_, (), _, _| {},
+            {
+                let grid = cx.entity().downgrade();
+                let held = self.thumb.is_some();
+                move |_, (), window, _| {
+                    if held {
+                        scrollbar::follow(grid, window);
+                    }
+                }
+            },
         )
         .absolute()
         .size_full();
         let body = div()
             .id("body")
+            .on_hover(cx.listener(|grid, over: &bool, _, cx| {
+                grid.hovered = *over;
+                cx.notify();
+            }))
             .relative()
             .w_full()
             .flex_1()
@@ -639,7 +654,12 @@ impl Render for GridView {
                 div().absolute().inset_0().children(lines),
             ))
             .children((rows == 0).then(|| self.empty_state()).flatten())
-            .children(self.scrollbars(cx));
+            .children(
+                (self.hovered || self.thumb.is_some())
+                    .then(|| self.scrollbars(cx))
+                    .into_iter()
+                    .flatten(),
+            );
         let host = div()
             .id("grid-host")
             .size_full()

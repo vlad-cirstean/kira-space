@@ -31,6 +31,9 @@ pub(crate) enum OpKind {
     Archive,
     AgentApproval,
     AgentReconcile,
+    /// Of one session: the op's target.
+    RestartSession,
+    CloseSession,
 }
 
 impl OpKind {
@@ -41,6 +44,8 @@ impl OpKind {
             Self::Archive => "archive",
             Self::AgentApproval => "agentApproval",
             Self::AgentReconcile => "agentReconcile",
+            Self::RestartSession => "restartSession",
+            Self::CloseSession => "closeSession",
         }
     }
 
@@ -51,6 +56,8 @@ impl OpKind {
             Self::Archive => space::ADE_OPS_ARCHIVE_LOADING,
             Self::AgentApproval => space::ADE_OPS_AGENT_APPROVAL_LOADING,
             Self::AgentReconcile => space::ADE_OPS_AGENT_RECONCILE_LOADING,
+            Self::RestartSession => space::ADE_OPS_RESTART_SESSION_LOADING,
+            Self::CloseSession => space::ADE_OPS_CLOSE_SESSION_LOADING,
         };
         t(cx, message, &[])
     }
@@ -69,6 +76,15 @@ pub(crate) struct Ops {
     mine: Vec<Op>,
     /// Running backend agent ops of the op log, by record id.
     agent: HashMap<String, (OpKind, String)>,
+}
+
+/// The chip of a running op.
+pub(crate) fn chip(kind: OpKind, cx: &App) -> impl IntoElement + use<> {
+    badge("ade-op-status")
+        .variant(BadgeVariant::Info)
+        .icon("loading")
+        .attr("op", kind.name())
+        .label(kind.loading(cx))
 }
 
 /// The chip a backend record shows; a new backend op is one arm.
@@ -133,13 +149,7 @@ impl PlanView {
             let mut agent = self.ops.agent.values();
             agent.find(|(_, task)| task == task_id).map(|(k, _)| *k)
         })?;
-        Some(
-            badge("ade-op-status")
-                .variant(BadgeVariant::Info)
-                .icon("loading")
-                .attr("op", kind.name())
-                .label(kind.loading(cx)),
-        )
+        Some(chip(kind, cx))
     }
 
     /// Follows the op log: an op already finished when first seen is never tracked, so a restart

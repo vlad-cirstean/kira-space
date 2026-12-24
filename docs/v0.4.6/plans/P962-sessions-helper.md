@@ -4,17 +4,17 @@ Helper session writes here.
 
 ## Status
 
-- 2 agents. Now: F3, F4 (Automations); D and C leftovers (pending keys, our `lint:dup` clones).
-- Next: P963 rest, P967.
-- `lint:rules` red on main's `kira-ade`: `panel.rs:36` (`lint:skips`), `links.rs` (`tokens`).
-- `lint:dup` red (`rs.prod` about 1360, baseline 30).
-- `tests/support/mockRuntime.ts` got two additive proof mocks (stream C).
-- Shared additions since the split are named in the streams' `review-P962-{c,d,f}.md`.
-- Requests open: `requests-P962.md` (window capture or drop screenshot cases, `grid-cell-selected` selector,
-  `kira-ade` `#[expect]`, text-cell wrap in `kira-ui`, dialog discard confirm z-order).
+- Running, 3 agents (this session's user allowed 3): (1) F leftovers: Automations bugs, script-run rows, shared form flow,
+  plus main's three red specs (wt-3);
+  (2) P967 writer (wt-2, `stream/p967`); (3) Opus reviewer of D3-D5, C3-C5, F2-F4 (wt-1).
+- D and C leftovers done as far as possible; causes in `review-P962-{c,d}.md`.
+- `lint:rules` red on the chapter, not ours: `cmd/genwire/rust.go:84` (N23), spec-lock rows for 7 specs.
+- `lint:dup` red (`rs.prod`, `family.cache`, `ts.test`).
+- `tests/support/mockRuntime.ts` got two additive proof mocks.
 
-| Stream | Worktree | State |
-|---|---|---|
-| D | wt-1 | D1 to D5 landed; `http-raw` (2 tests) and some `grpc-*`, `api-*` keys pending |
-| C | wt-2 | C1 to C5 landed; screenshots, task band (main's), saved-view and `tree` tests pending |
-| F | wt-3 | F1, F2 landed; F3, F4 running |
+| Stream | State |
+|---|---|
+| D | D1 to D5 landed; `http-raw` and keys blocked on `kira-ui` marks pending |
+| C | C1 to C5 landed; screenshots, task band (main's), `tree` sticky order pending |
+| F | F1 to F4 landed; Automations leftovers running |
+| P967 | running |

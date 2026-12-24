@@ -22,9 +22,9 @@ Redistributed 2026-12-24 after the pause.
 | Main | O, A, B (rest), G then E (`kira-ade-task`, `kira-ade`, `kira-ade-state`), and the ADE pieces O and B wait on |
 | Helper | D, C, F to the end, with their red tests and `lint:dup` clones; then P967 |
 
-| Wire | P963 rest, then stop |
+| Wire | P963 rest, then the full UI runs and phase checks (compute); stays in the split |
 
-- At most 3 agents per session (`P962-sessions-speed.md`).
+- At most 2 agents per session (`P962-sessions-speed.md`).
 
 ## Machine time
 
@@ -96,7 +96,6 @@ Open items only. Main removes an order once it is done; git keeps the history.
 - (main) No owner writer waits on your requests now: make additive shared-crate changes yourself, and name each in
   your status file. A change that alters behaviour of existing callers still goes to the requests file.
 - (main) Spec lock stays at 158 `@web`. `lint:dup` baseline stays.
-- (main) Owner, 2026-12-24: you may run 3 agents now (was 2).
 - (main) To wire, owner 2026-12-24: resume and finish P963 (required wire fields, completeness check, review,
   `check:phase`), from `../handover/P963-wire.md`. At most 3 agents. Push to `chapter/v0.4.6`, report in
   `P963-wire-status.md`, then stop and unsubscribe.
@@ -105,3 +104,9 @@ Open items only. Main removes an order once it is done; git keeps the history.
   the delete-connection confirm leaks its entity at teardown.
 - (main) Full GPUI run on e4d9bbb7e: 1575 passed, 8 failed. Yours: `approvals-one-at-a-time.spec.ts:18`,
   `module-actions.spec.ts:193` (Docker), `studio/http-raw.spec.ts:169`. The other five are main's.
+- (main) Owner, 2026-12-24, replaces every earlier agent count: 2 agents per session, three sessions. Helper: let the
+  running ones finish, do not replace the third.
+- (main) To wire, after P963: stay. Run the full GPUI suite (`bun run test:ui:gpui -- --workers=2 --reporter=line
+  --trace off`) and the phase checks on a pinned tip, mostly in the background with no agent. Put each failure, one
+  line with spec and likely owner (main or helper), in `P963-wire-status.md`; fix none that another session owns.
+  Rerun when the tip has moved on. Check git every 20 minutes.

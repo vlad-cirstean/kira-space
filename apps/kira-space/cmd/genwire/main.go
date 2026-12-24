@@ -35,29 +35,20 @@ var schemaFiles = []string{"packages/shared/protocol/wire.fbs", "packages/git-ip
 var moduleAlias = map[string]string{}
 
 // streamTypes are the JSON structs of the engine and git graph streams. Engine responses travel as
-// FlatBuffers.
-var streamTypes = []string{
-	spacePkg + "adapterhost.requestFrame",
-	spacePkg + "adapterhost.ReadRequestWire",
-	spacePkg + "adapterhost.CountRequestWire",
-	spacePkg + "adapterhost.InvalidateRequestWire",
-	spacePkg + "adapterhost.PreviewRequestWire",
-	spacePkg + "adapterhost.MutateRequestWire",
-	spacePkg + "adapterhost.ExecuteRequestWire",
-	spacePkg + "adapterhost.ObjectDownloadRequestWire",
-	spacePkg + "graphplane.inFrame",
-	spacePkg + "graphplane.outHeader",
-	spacePkg + "gitrpc.GraphStreamParams",
-	spacePkg + "gitrpc.graphChunk",
-}
-
-// streamDirection names who reads a stream struct: everything but the graph chunks goes to Go.
-func streamDirection(key string) string {
-	switch key {
-	case spacePkg + "graphplane.outHeader", spacePkg + "gitrpc.graphChunk":
-		return "toUi"
-	}
-	return "toGo"
+// FlatBuffers. A struct the UI reads must say "toUi": only those are marked sent.
+var streamTypes = []streamType{
+	{spacePkg + "adapterhost.requestFrame", "toGo"},
+	{spacePkg + "adapterhost.ReadRequestWire", "toGo"},
+	{spacePkg + "adapterhost.CountRequestWire", "toGo"},
+	{spacePkg + "adapterhost.InvalidateRequestWire", "toGo"},
+	{spacePkg + "adapterhost.PreviewRequestWire", "toGo"},
+	{spacePkg + "adapterhost.MutateRequestWire", "toGo"},
+	{spacePkg + "adapterhost.ExecuteRequestWire", "toGo"},
+	{spacePkg + "adapterhost.ObjectDownloadRequestWire", "toGo"},
+	{spacePkg + "graphplane.inFrame", "toGo"},
+	{spacePkg + "graphplane.outHeader", "toUi"},
+	{spacePkg + "gitrpc.GraphStreamParams", "toGo"},
+	{spacePkg + "gitrpc.graphChunk", "toUi"},
 }
 
 var loadPatterns = []string{

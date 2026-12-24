@@ -1,11 +1,12 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll, webPage } from '@workbench/testing/ui/driver/web';
+import { otherDriver, scroll, webPage } from '@workbench/testing/ui/driver/web';
 import { webLocator } from '@workbench/testing/ui/webOnly';
-import type { ScenarioTest } from './env';
+import type { ScenarioFixtures, ScenarioTest } from './env';
 
-// Native scrollbar thumbs show only while the pointer is inside the scroller (base.css); the probe
-// runs the real bundled CSS, no backend half.
+// Scrollbar thumbs show only while the pointer is inside the scroller, no backend half. The browser
+// probes injected scrollers under the bundled CSS (base.css); without a DOM the app's data grid is
+// the scroller and `openGrid` gets to it.
 
 const GUTTER = 12;
 
@@ -71,7 +72,63 @@ async function thumbPixels(page: UiPage, box: Box, edge: 'right' | 'bottom'): Pr
   }, png);
 }
 
-export function registerScrollbarScenarios(env: { test: ScenarioTest }): void {
+// Without a browser a thumb is a mark that exists only while it is drawn.
+const thumbs = (page: UiPage, axis: 'x' | 'y') => page.getByTestId(`grid-scrollbar-${axis}`);
+
+async function gridShows(page: UiPage, count: number): Promise<void> {
+  await expect(thumbs(page, 'y')).toHaveCount(count);
+  await expect(thumbs(page, 'x')).toHaveCount(count);
+}
+
+async function gridKeepsItsGutter(page: UiPage): Promise<void> {
+  const viewport = page.getByTestId('grid-viewport');
+  const size = () =>
+    scroll(viewport)
+      .read()
+      .then((s) => [s.clientWidth, s.clientHeight]);
+  await page.mouse.move(5, 5);
+  await gridShows(page, 0);
+  const idle = await size();
+
+  await viewport.hover();
+  await gridShows(page, 1);
+  expect(await size()).toEqual(idle);
+
+  await page.mouse.move(5, 5);
+  await gridShows(page, 0);
+}
+
+async function gridKeepsADraggedThumb(page: UiPage): Promise<void> {
+  const viewport = page.getByTestId('grid-viewport');
+  await viewport.hover();
+  await expect(thumbs(page, 'y')).toBeVisible();
+
+  const box = await thumbs(page, 'y').boundingBox();
+  if (!box) throw new Error('no box for the thumb');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(5, y + 150, { steps: 5 });
+  await expect(thumbs(page, 'y')).toBeVisible();
+  await expect
+    .poll(() =>
+      scroll(viewport)
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(0);
+
+  await page.mouse.up();
+  await page.mouse.move(10, y + 160);
+  await gridShows(page, 0);
+}
+
+export function registerScrollbarScenarios(env: {
+  test: ScenarioTest;
+  /** Mocks `openGrid` needs, with the app's own stream mocks. */
+  launch: NonNullable<Parameters<ScenarioFixtures['relaunch']>[0]> & { stream?: unknown };
+  openGrid(page: UiPage): Promise<void>;
+}): void {
   const { test } = env;
 
   const shown = (page: UiPage, selector: string, edge: 'right' | 'bottom') =>
@@ -89,7 +146,12 @@ export function registerScrollbarScenarios(env: { test: ScenarioTest }): void {
   test('a scrollbar is hidden until the pointer is inside its scroller, and keeps its gutter', async ({
     relaunch,
   }) => {
-    const { window: page } = await relaunch();
+    const { window: page } = await relaunch(env.launch);
+    if (otherDriver(page)) {
+      await env.openGrid(page);
+      await gridKeepsItsGutter(page);
+      return;
+    }
     const a = await addProbe(page, 'sb-a', 40);
     await addProbe(page, 'sb-b', 300);
     await page.mouse.move(5, 5);
@@ -126,7 +188,12 @@ export function registerScrollbarScenarios(env: { test: ScenarioTest }): void {
   test('a dragged thumb stays shown after the pointer leaves the scroller', async ({
     relaunch,
   }) => {
-    const { window: page } = await relaunch();
+    const { window: page } = await relaunch(env.launch);
+    if (otherDriver(page)) {
+      await env.openGrid(page);
+      await gridKeepsADraggedThumb(page);
+      return;
+    }
     const a = await addProbe(page, 'sb-a', 40);
     await centre(page, '#sb-a');
     await shown(page, '#sb-a', 'right');

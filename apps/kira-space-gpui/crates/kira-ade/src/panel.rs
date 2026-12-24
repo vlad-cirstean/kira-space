@@ -105,6 +105,7 @@ impl Panel {
     pub(crate) fn show_session(&mut self, task_id: &str, session_id: &str) {
         self.tabs.insert(task_id.to_string(), PanelTab::Sessions);
         self.sessions.pick(task_id, session_id);
+        self.sessions.reveal(task_id, session_id);
         self.sessions.request_focus(task_id);
     }
 }
@@ -347,7 +348,9 @@ impl PlanView {
                 let body = task.map(|task| match self.panel_tab(&task.id) {
                     PanelTab::Main => self.main_tab(&task, cx).into_any_element(),
                     PanelTab::Activity => self.activity_tab(&task.id, window, cx),
-                    PanelTab::Sessions => self.sessions_tab(&task.id, cx).into_any_element(),
+                    PanelTab::Sessions => {
+                        self.sessions_tab(&task.id, window, cx).into_any_element()
+                    }
                 });
                 div()
                     .flex()

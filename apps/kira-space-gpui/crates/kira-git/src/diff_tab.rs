@@ -14,7 +14,7 @@ use kira_git_state::client::GitWindow;
 use kira_git_state::host::Host;
 use kira_review::blame::{BlameSource, GitBlame};
 use kira_review::diff_io::{DiffIo, HeadDiffIo, RevisionDiffIo, WorkingDiffIo};
-use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile};
+use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile, ReviewSite};
 use kira_review::multi_diff::{MultiDiff, OpenPane};
 use kira_wire::model::TabRecord;
 
@@ -140,6 +140,10 @@ pub(crate) fn view(
     let state: RepoDiffState = serde_json::from_value(tab.state.clone()).unwrap_or_default();
     let path = tab.path.clone();
     let uncommitted = state.working.is_some();
+    let review = state.review.is_some().then(|| ReviewSite {
+        window_key: repo.window_key.clone(),
+        repo_id: repo.repo_id.clone(),
+    });
     type Blamed = Option<Rc<dyn BlameSource>>;
     let (io, go, blame): (Rc<dyn DiffIo>, Option<GoToFile>, Blamed) =
         match (&state.working, &state.left) {
@@ -172,6 +176,7 @@ pub(crate) fn view(
         prefix: "repo-diff",
         uncommitted,
         blame,
+        review,
     };
     Some(cx.new(|cx| DiffPane::new(spec, io, go, window, cx)).into())
 }
@@ -192,6 +197,7 @@ fn multi(
             prefix: "repo-multi-diff",
             uncommitted: false,
             blame: Some(Repo::blame(&held, &right, path)),
+            review: None,
         };
         cx.new(|cx| DiffPane::new(spec, io, Some(go), window, cx))
     });

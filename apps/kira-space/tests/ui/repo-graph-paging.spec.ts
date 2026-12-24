@@ -87,7 +87,6 @@ const MOCK_RESULTS = {
     tags: [],
     head: { kind: 'branch', name: 'main' },
   },
-  'graph.refresh': {},
   'graph.loadMore': { started: true },
   'graph.status': { loaded: PAGING_ROWS, remaining: 0, exhausted: true },
 };

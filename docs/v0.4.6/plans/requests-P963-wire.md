@@ -47,3 +47,16 @@ here. P963 is not complete until it lands.
 - P963-7. `primitives.md` row "repo root in Go tools": `apps/kira-space/internal/reporoot` (`Dir`).
 - P963-5. `primitives.md` row "recorded wire values": `kira-wire/testdata/recorded`, `apps/kira-space/cmd/wirerecord`.
 - P963-6. Notice: a new bound method or channel needs a recorded value.
+- P963-8. Events refused by decode are only logged (`kira-query` `hub::subscribe`). State fed only by events (gRPC
+  call in `kira-api/src/grpc/view.rs`, git change in `kira-git-state`) needs a refetch or failed state.
+
+## `check:phase` at the end of P963 (base `bca85ca9`), not wire's
+
+- P963-9. `lint:dup`: `family.cache` 107 (106), `rs.prod` 2036 (30), `ts.test` 14403 (14380).
+- P963-10. `lint:crates`: `kira-ade`, `kira-data`, `kira-git` depend on `kira-backend`.
+- P963-11. Rust tests: gallery entries missing (`controls::clamped`, `forms::sync_placeholder`,
+  `tree::row_shell_marked`); `kira-ui` `icon::tests::every_named_icon_is_a_codicon`; `kira-git-state`
+  `working::tests::files_follow_the_selection` (`no state of type kira_query::hub::HubHandle`).
+- P963-12. UI specs failing with and without the wire change: `graph-blank-rows.spec.ts:241`,
+  `repo-graph-badges.spec.ts:133`, `:144`, `repo-graph-columns.spec.ts:241`,
+  `studio/api-variables-matrix.spec.ts:288`, `studio/tab-window-move.spec.ts:516`.
