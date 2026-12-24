@@ -2,6 +2,7 @@
 //! and refreshes that move it.
 
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{AppContext as _, Context, Entity, EventEmitter, Subscription, Task};
@@ -74,6 +75,23 @@ pub enum RevealStart {
     Paging(async_channel::Receiver<Revealed>),
 }
 
+/// A store this large takes about 10 ms to lay out, so the work leaves the UI thread.
+const OFF_THREAD_ROWS: u32 = 50_000;
+
+/// The rows the plan on screen was built from, while a newer plan is being built.
+struct Shown {
+    store: Arc<CommitStore>,
+    generation: u64,
+}
+
+/// A plan and layout built off the UI thread, with the rows they describe.
+struct Built {
+    store: Arc<CommitStore>,
+    generation: u64,
+    order: GraphOrder,
+    layout: LayoutStore,
+}
+
 pub struct GraphView {
     window: Entity<GitWindow>,
     streams: Entity<Streams<GraphPlane>>,
@@ -81,6 +99,15 @@ pub struct GraphView {
     packed: PackedStream,
     layout: LayoutStore,
     order: GraphOrder,
+    off_thread_rows: u32,
+    shown: Option<Shown>,
+    job: Option<Task<()>>,
+    /// The rows or the order changed while `job` ran.
+    dirty: bool,
+    /// The load ended while `job` ran; it turns idle once the rows are laid out.
+    idle_wanted: bool,
+    /// A reveal's answer, sent once its row is laid out.
+    revealed: Option<(async_channel::Sender<Revealed>, Revealed)>,
     loading: Loading,
     failure: Option<GraphFailure>,
     /// Counts failures, so a repeat of a dismissed one is told apart.
@@ -122,6 +149,12 @@ impl GraphView {
             packed: PackedStream::default(),
             layout: LayoutStore::default(),
             order: GraphOrder::default(),
+            off_thread_rows: OFF_THREAD_ROWS,
+            shown: None,
+            job: None,
+            dirty: false,
+            idle_wanted: false,
+            revealed: None,
             loading: Loading::Idle,
             failure: None,
             failures: 0,
@@ -142,8 +175,11 @@ impl GraphView {
         self.repo_id.as_deref()
     }
 
+    /// The rows the plan and layout describe.
     pub fn store(&self) -> &CommitStore {
-        self.packed.store()
+        self.shown
+            .as_ref()
+            .map_or_else(|| self.packed.store(), |shown| &shown.store)
     }
 
     pub fn walk(&self) -> &Walk {
@@ -151,7 +187,9 @@ impl GraphView {
     }
 
     pub fn generation(&self) -> u64 {
-        self.packed.generation()
+        self.shown
+            .as_ref()
+            .map_or_else(|| self.packed.generation(), |shown| shown.generation)
     }
 
     pub fn order(&self) -> &GraphOrder {
@@ -202,6 +240,11 @@ impl GraphView {
         self.repo_id = None;
         self.refresh_wanted = false;
         self.refresh_timer.cancel();
+        self.job = None;
+        self.shown = None;
+        self.dirty = false;
+        self.idle_wanted = false;
+        self.revealed = None;
         self.packed.reset();
         self.order.reset();
         self.layout.clear();
@@ -281,6 +324,7 @@ impl GraphView {
         rows: Option<&crate::store::PackedChunk>,
         cx: &mut Context<Self>,
     ) -> bool {
+        self.hold(rows.map_or(0, |rows| rows.to.saturating_sub(rows.from)));
         match self.packed.apply(walk, rows) {
             Applied::Corrupted => {
                 log::warn("graphView", "a page did not fit; walking from row 0", None);
@@ -364,6 +408,13 @@ impl GraphView {
     }
 
     fn set_idle(&mut self, cx: &mut Context<Self>) {
+        if self.job.is_some() {
+            self.idle_wanted = true;
+            return;
+        }
+        if let Some((done, revealed)) = self.revealed.take() {
+            done.try_send(revealed).ok();
+        }
         self.loading = Loading::Idle;
         // The gap runs from the end of a refresh, however long it took.
         if self.auto_refreshing {
@@ -375,26 +426,70 @@ impl GraphView {
         cx.notify();
     }
 
-    fn rebuild(&mut self, cx: &mut Context<Self>) {
-        let source = self.packed.pending().unwrap_or_else(|| self.packed.store());
-        self.order.rebuild(source);
-        let plan = self.order.plan();
-        let (offsets, rows) = project_layout_input(plan, source, source.len());
-        let input = LayoutInput {
-            from: 0,
-            to: plan.len(),
-            parent_offsets: &offsets,
-            parent_rows: &rows,
-            resolved_slots: &[],
-        };
-        let chunk = layout_append(input, &mut Frontier::default());
-        self.layout.clear();
-        if self.layout.append(&chunk).is_err() {
-            log::error("graphView", "the layout did not start at row 0", None);
+    /// Keeps the rows on screen as they are before a change that will be laid out off thread.
+    fn hold(&mut self, incoming: u32) {
+        let rows = self.packed.store().len().saturating_add(incoming);
+        if self.shown.is_none() && rows >= self.off_thread_rows {
+            self.shown = Some(Shown {
+                store: self.packed.snapshot(),
+                generation: self.packed.generation(),
+            });
         }
+    }
+
+    fn rebuild(&mut self, cx: &mut Context<Self>) {
+        if self.job.is_some() {
+            self.dirty = true;
+            return;
+        }
+        let pending = self.packed.pending().map_or(0, CommitStore::len);
+        self.hold(pending.saturating_sub(self.packed.store().len()));
         self.packed.commit_staged();
+        let store = self.packed.snapshot();
+        if store.len() < self.off_thread_rows {
+            self.shown = None;
+            self.order.rebuild(&store);
+            self.layout = lay_out(&self.order, &store);
+            cx.emit(Published);
+            cx.notify();
+            return;
+        }
+        let generation = self.packed.generation();
+        let mut order = self.order.clone();
+        self.job = Some(cx.spawn(async move |this, cx| {
+            let built = cx
+                .background_spawn(async move {
+                    order.rebuild(&store);
+                    let layout = lay_out(&order, &store);
+                    Built {
+                        store,
+                        generation,
+                        order,
+                        layout,
+                    }
+                })
+                .await;
+            this.update(cx, |this, cx| this.publish(built, cx)).ok();
+        }));
+    }
+
+    fn publish(&mut self, built: Built, cx: &mut Context<Self>) {
+        self.job = None;
+        self.order.adopt(built.order);
+        self.layout = built.layout;
+        let dirty = std::mem::take(&mut self.dirty);
+        self.shown = dirty.then_some(Shown {
+            store: built.store,
+            generation: built.generation,
+        });
         cx.emit(Published);
         cx.notify();
+        if dirty {
+            self.rebuild(cx);
+        }
+        if self.job.is_none() && std::mem::take(&mut self.idle_wanted) {
+            self.set_idle(cx);
+        }
     }
 
     pub fn load_more(&mut self, pages: u32, cx: &mut Context<Self>) {
@@ -453,7 +548,7 @@ impl GraphView {
                 let cancelled = answer.is_err();
                 let outcome = answer.unwrap_or(Ok(()));
                 let Ok((walk, before)) = this.update(cx, |this, cx| {
-                    let before = this.store().len();
+                    let before = this.packed.store().len();
                     // A walk restarted after a bad page must not fill the store beside this one.
                     this.stream = None;
                     (this.read_walk(before, cx), before)
@@ -478,7 +573,7 @@ impl GraphView {
                     cx.notify();
                     let wanted = match &load {
                         Load::All => true,
-                        Load::Until(sha) => this.store().row_of_sha(sha).is_none(),
+                        Load::Until(sha) => this.packed.store().row_of_sha(sha).is_none(),
                         Load::More(_) | Load::Refresh => false,
                     };
                     stopped = cancelled || this.request.is_none();
@@ -487,7 +582,7 @@ impl GraphView {
                         && outcome.is_ok()
                         && !stopped
                         && !this.walk().exhausted
-                        && this.store().len() != before
+                        && this.packed.store().len() != before
                 });
                 if !matches!(again, Ok(true)) {
                     break;
@@ -499,14 +594,14 @@ impl GraphView {
                         Revealed::Failed(detail)
                     } else if stopped {
                         Revealed::Cancelled
-                    } else if this.store().row_of_sha(sha).is_some() {
+                    } else if this.packed.store().row_of_sha(sha).is_some() {
                         Revealed::Found
                     } else if let Some(failure) = &this.failure {
                         Revealed::Failed(failure.detail.clone().unwrap_or_default())
                     } else {
                         Revealed::NotFound
                     };
-                    done.try_send(revealed).ok();
+                    this.revealed = Some((done, revealed));
                 }
                 this.set_idle(cx);
             })
@@ -608,6 +703,24 @@ impl GraphView {
         self.refresh(cx);
         self.auto_refreshing = true;
     }
+}
+
+fn lay_out(order: &GraphOrder, store: &CommitStore) -> LayoutStore {
+    let plan = order.plan();
+    let (offsets, rows) = project_layout_input(plan, store, store.len());
+    let input = LayoutInput {
+        from: 0,
+        to: plan.len(),
+        parent_offsets: &offsets,
+        parent_rows: &rows,
+        resolved_slots: &[],
+    };
+    let chunk = layout_append(input, &mut Frontier::default());
+    let mut layout = LayoutStore::default();
+    if layout.append(&chunk).is_err() {
+        log::error("graphView", "the layout did not start at row 0", None);
+    }
+    layout
 }
 
 #[cfg(test)]

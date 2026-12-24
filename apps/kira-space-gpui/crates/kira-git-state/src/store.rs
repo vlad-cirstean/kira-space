@@ -85,7 +85,7 @@ pub struct Identity<'a> {
     pub timestamp: u32,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Interner {
     ids: HashMap<Box<str>, u32>,
     values: Vec<Box<str>>,
@@ -142,6 +142,7 @@ pub struct CommitRecord {
     pub decoration: Vec<DecorationRef>,
 }
 
+#[derive(Clone)]
 pub struct CommitStore {
     width: usize,
     shas: Vec<u8>,

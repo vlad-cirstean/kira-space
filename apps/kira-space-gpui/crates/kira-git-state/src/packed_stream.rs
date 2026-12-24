@@ -1,6 +1,8 @@
 //! Pages of a graph walk into a commit store. A walk that starts over is collected aside and
 //! swapped in whole, so the shown rows never shrink mid-walk.
 
+use std::sync::Arc;
+
 use crate::store::{ChunkError, CommitStore, PackedChunk};
 
 /// What a page says about the walk.
@@ -33,7 +35,8 @@ struct Staging {
 
 #[derive(Default)]
 pub struct PackedStream {
-    store: CommitStore,
+    /// Shared with a rebuild in flight; an append then writes to a copy.
+    store: Arc<CommitStore>,
     walk: Walk,
     /// Grows each time the store's rows are replaced.
     generation: u64,
@@ -54,6 +57,10 @@ impl PackedStream {
 
     pub fn store(&self) -> &CommitStore {
         &self.store
+    }
+
+    pub fn snapshot(&self) -> Arc<CommitStore> {
+        self.store.clone()
     }
 
     pub fn walk(&self) -> &Walk {
@@ -89,7 +96,7 @@ impl PackedStream {
         let Some(staging) = self.staging.take_if(|s| s.ready) else {
             return false;
         };
-        self.store = staging.store;
+        self.store = Arc::new(staging.store);
         if let Some(walk) = staging.walk {
             self.walk = walk;
         }
@@ -104,7 +111,7 @@ impl PackedStream {
     }
 
     fn clear(&mut self) {
-        self.store.clear();
+        self.store = Arc::default();
         self.walk = Walk::default();
         self.generation += 1;
     }
@@ -126,7 +133,7 @@ impl PackedStream {
         }
         let into = match &mut self.staging {
             Some(staging) => &mut staging.store,
-            None => &mut self.store,
+            None => Arc::make_mut(&mut self.store),
         };
         if let Some(rows) = rows {
             let appended: Result<_, ChunkError> = into.append_packed(rows);
