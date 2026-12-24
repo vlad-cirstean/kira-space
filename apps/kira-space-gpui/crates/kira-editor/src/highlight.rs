@@ -3,6 +3,7 @@
 
 use std::ops::Range;
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 use gpui::{Context, HighlightStyle, Window};
 use gpui_component::highlighter::LanguageRegistry;
@@ -34,11 +35,20 @@ fn sql_query(query: &str) -> String {
     query
 }
 
+/// The SQL query as bundled, read once: the registry holds the renamed one after `register_sql`.
+fn bundled_sql() -> Option<&'static str> {
+    static BUNDLED: OnceLock<Option<String>> = OnceLock::new();
+    let read = || LanguageRegistry::singleton().language("sql");
+    BUNDLED
+        .get_or_init(|| read().map(|config| config.highlights.to_string()))
+        .as_deref()
+}
+
 /// Registers the bundled SQL grammar again with the renamed query.
 pub(crate) fn register_sql() {
     let registry = LanguageRegistry::singleton();
-    if let Some(mut config) = registry.language("sql") {
-        config.highlights = sql_query(&config.highlights).into();
+    if let (Some(query), Some(mut config)) = (bundled_sql(), registry.language("sql")) {
+        config.highlights = sql_query(query).into();
         registry.register("sql", &config);
     }
 }
@@ -189,13 +199,11 @@ mod tests {
 
     #[test]
     fn the_bundled_sql_query_still_has_the_captures_renamed() {
-        let config = LanguageRegistry::singleton()
-            .language("sql")
-            .expect("the grammar is bundled");
+        let query = bundled_sql().expect("the grammar is bundled");
         for (from, _) in RENAMES {
-            assert!(config.highlights.contains(from), "{from} is gone");
+            assert!(query.contains(from), "{from} is gone");
         }
-        assert!(config.highlights.contains(STRING_ALL));
+        assert!(query.contains(STRING_ALL));
         register_sql();
     }
 }
