@@ -249,7 +249,7 @@ pub(crate) fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a Node> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{ParentElement as _, TestAppContext, div, point, px, size};
+    use gpui::{TestAppContext, div, point, px, size};
 
     use super::{Child, find, reset, tree};
     use crate::style::faded;

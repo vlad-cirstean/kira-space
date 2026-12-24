@@ -916,7 +916,7 @@
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "acf613fe68837aa8df781f1aa8eabdb74eb17612",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "268431a3ebb3c4491dffab423d9d7fec1b202bda",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "91d00405647927c284cb266d25f9f8e9d19c0ab3",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "2e2c919bdb576de68e526e0ebb73e50f684c3194",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
@@ -3221,6 +3221,12 @@
       "old": "da6e99f7add2e8a9c98d022b8c7fcb4c00f8c464",
       "new": "3c7e7c238040a2d450358dcc05411cdb82cbb3d3",
       "reason": "test: scenarios hold on the web target too"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "91d00405647927c284cb266d25f9f8e9d19c0ab3",
+      "new": "2e2c919bdb576de68e526e0ebb73e50f684c3194",
+      "reason": "drop an unused test import"
     }
   ]
 }
