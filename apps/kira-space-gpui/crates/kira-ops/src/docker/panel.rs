@@ -372,7 +372,6 @@ impl DockerPanel {
     }
 
     /// One of the image, volume and network lists: an icon, then the cells of each row.
-    #[allow(clippy::too_many_arguments)]
     fn resources(
         &self,
         testid: &'static str,
@@ -712,7 +711,6 @@ fn group_row(
         .into_any_element()
 }
 
-#[allow(clippy::too_many_arguments)]
 fn container_row(
     container: &Container,
     grouped: bool,

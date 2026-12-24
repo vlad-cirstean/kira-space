@@ -22,11 +22,11 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, CardVariant, InlineKind, Tone, action_button, alert,
     card, inline_state, status_dot,
 };
-use kira_ui::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{Density, KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::{faded, icon};
 use kira_wire::docker::{Container, Status};
 
 use super::store::Docker;
@@ -146,7 +146,7 @@ pub(super) fn origin_icon(testid: &'static str, container: &Container, cx: &App)
 }
 
 /// The fill of a meter: calm until it nears the limit.
-fn usage_colour(percent: f64) -> Hsla {
+fn usage_colour(percent: f64) -> Colour {
     if percent >= 90.0 {
         colours::ERROR
     } else if percent >= 70.0 {
@@ -154,7 +154,6 @@ fn usage_colour(percent: f64) -> Hsla {
     } else {
         colours::INFO
     }
-    .hsla()
 }
 
 pub(super) fn usage_bar(percent: f64) -> AnyElement {
@@ -168,13 +167,35 @@ pub(super) fn usage_bar(percent: f64) -> AnyElement {
             div()
                 .h_full()
                 .w(gpui::relative(shown as f32 / 100.0))
-                .bg(usage_colour(shown)),
+                .bg(usage_colour(shown).hsla()),
         );
     mark("docker-usage-bar", track).into_any_element()
 }
 
 /// The last samples as a filled line, scaled to the highest of them.
 pub(super) fn sparkline(values: Vec<f64>, colour: Hsla, height: Pixels) -> AnyElement {
+    let area = div()
+        .absolute()
+        .size_full()
+        .child(trace(values.clone(), colour, Trace::Area));
+    div()
+        .relative()
+        .w_full()
+        .h(height)
+        .child(faded(area, AREA_ALPHA))
+        .child(trace(values, colour, Trace::Line))
+        .into_any_element()
+}
+
+const AREA_ALPHA: f32 = 0.15;
+
+#[derive(Clone, Copy)]
+enum Trace {
+    Area,
+    Line,
+}
+
+fn trace(values: Vec<f64>, colour: Hsla, kind: Trace) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, (), window, _| {
@@ -190,28 +211,31 @@ pub(super) fn sparkline(values: Vec<f64>, colour: Hsla, height: Pixels) -> AnyEl
                     bounds.origin.y + bounds.size.height * (1.0 - level),
                 )
             };
-            let mut area = PathBuilder::fill();
-            area.move_to(point(bounds.origin.x, bounds.bottom()));
-            for i in 0..values.len() {
-                area.line_to(at(i));
-            }
-            area.line_to(point(bounds.right(), bounds.bottom()));
-            if let Ok(path) = area.build() {
-                window.paint_path(path, colour.opacity(0.15));
-            }
-            let mut line = PathBuilder::stroke(px(1.0));
-            line.move_to(at(0));
+            let mut path = match kind {
+                Trace::Area => {
+                    let mut area = PathBuilder::fill();
+                    area.move_to(point(bounds.origin.x, bounds.bottom()));
+                    area.line_to(at(0));
+                    area
+                }
+                Trace::Line => {
+                    let mut line = PathBuilder::stroke(px(1.0));
+                    line.move_to(at(0));
+                    line
+                }
+            };
             for i in 1..values.len() {
-                line.line_to(at(i));
+                path.line_to(at(i));
             }
-            if let Ok(path) = line.build() {
+            if matches!(kind, Trace::Area) {
+                path.line_to(point(bounds.right(), bounds.bottom()));
+            }
+            if let Ok(path) = path.build() {
                 window.paint_path(path, colour);
             }
         },
     )
-    .w_full()
-    .h(height)
-    .into_any_element()
+    .size_full()
 }
 
 fn engine_tone(status: Option<&Status>) -> (Tone, &'static str) {

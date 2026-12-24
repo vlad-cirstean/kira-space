@@ -473,7 +473,6 @@ const CPU_W: f32 = 96.0;
 const MEM_W: f32 = 112.0;
 const ACTIONS_W: f32 = 64.0;
 
-#[allow(clippy::too_many_arguments)]
 fn table_row(
     container: &Container,
     sample: Option<&StatsSample>,
