@@ -16,6 +16,7 @@ use kira_wire::model::TabRecord;
 
 use super::hue::hue;
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem};
+use crate::shortcuts::ShortcutId;
 use crate::tabs::repo::WORKBENCH_TAB_SCOPE;
 use crate::tabs::store::TabsStore;
 use crate::tabs::window_move::MoveTo;
@@ -251,6 +252,9 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
             },
         ),
     ];
+    if let Some(MenuItem::Item { shortcut, .. }) = items.first_mut() {
+        *shortcut = Some(ShortcutId::TabClose);
+    }
     items.extend(move_items(store, std::slice::from_ref(&tab.id), false, cx));
     items.push(copy_name);
     if let Some(kind) = kind {

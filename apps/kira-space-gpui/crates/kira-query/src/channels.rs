@@ -2,6 +2,7 @@
 
 use gpui::App;
 use kira_backend::message::Event;
+use kira_wire::Json;
 use kira_wire::channels as w;
 
 use crate::client::Client;
@@ -79,7 +80,16 @@ pub const ROUTES: &[Route] = &[
         w::OPENED_FILES_ARRIVED.name(),
         &["OpenedFilesService.Pending"],
     ),
-    route(w::ADETASK_BOARD.name(), &["AdeTaskService"]),
+    route(
+        w::ADETASK_BOARD.name(),
+        &[
+            "AdeTaskService.Board",
+            "AdeTaskService.Timeline",
+            "AdeTaskService.PanelForward",
+            "AdeTaskService.ChangeRequests",
+            "AdeTaskService.History",
+        ],
+    ),
     route(w::ADETASK_REPOS.name(), &["AdeTaskService"]),
     route(w::ADETASK_SESSIONS.name(), &["AdeTaskService"]),
     route(w::ADETASK_WORKFLOWS.name(), &["AdeTaskService"]),
@@ -147,8 +157,21 @@ pub const UNROUTED: &[(&str, &str)] = &[
     (w::WINDOW_FLUSH_BEFORE_CLOSE.name(), COMMAND),
 ];
 
-/// The prefixes `channel` renews; `None` for a channel that renews nothing.
-pub fn renews(channel: &str) -> Option<Vec<Prefix>> {
+/// The reads an event renews only when its payload flags that they changed.
+const FLAGGED: &[(&str, &str)] = &[
+    ("AdeTaskService.ChangeRequests", "refs"),
+    ("AdeTaskService.History", "history"),
+];
+
+/// The prefixes `channel` renews for `payload`; `None` for a channel that renews nothing. A flag
+/// the payload lacks reads as changed.
+pub fn renews(channel: &str, payload: &Json) -> Option<Vec<Prefix>> {
+    let changed = |name: &str| {
+        FLAGGED
+            .iter()
+            .find(|(read, _)| *read == name)
+            .is_none_or(|(_, flag)| payload.get(flag).and_then(Json::as_bool) != Some(false))
+    };
     ROUTES
         .iter()
         .find(|route| route.channel == channel)
@@ -156,6 +179,7 @@ pub fn renews(channel: &str) -> Option<Vec<Prefix>> {
             route
                 .renews
                 .iter()
+                .filter(|name| changed(name))
                 .map(|name| Prefix::named(name))
                 .collect()
         })
@@ -163,7 +187,10 @@ pub fn renews(channel: &str) -> Option<Vec<Prefix>> {
 
 /// Marks the keys of `event`'s channel stale. A no-op before the cache is installed.
 pub(crate) fn renew(event: &Event, cx: &App) {
-    let (Some(client), Some(prefixes)) = (cx.try_global::<Client>(), renews(&event.channel)) else {
+    let (Some(client), Some(prefixes)) = (
+        cx.try_global::<Client>(),
+        renews(&event.channel, &event.payload),
+    ) else {
         return;
     };
     for prefix in prefixes {

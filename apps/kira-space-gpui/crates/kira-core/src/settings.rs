@@ -196,6 +196,12 @@ impl SettingsStore {
         live.ready(cx)
     }
 
+    /// Takes the settings a write outside [`Self::patch`] answered with.
+    pub fn apply(settings: Settings, cx: &mut App) {
+        let live = cx.global::<Self>().live.clone();
+        live.set(settings, cx);
+    }
+
     /// Writes `patch`, after the writes before it.
     pub fn patch(patch: SettingsPatch, cx: &mut App) {
         let writes = cx.global::<Self>().writes.clone();

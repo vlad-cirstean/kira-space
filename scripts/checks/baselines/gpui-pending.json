@@ -1,5 +1,5 @@
 {
-  "base": "e8d4051b67b7372a257b02572dfce47c45872761",
+  "base": "6ade2d33ccc76a7d50064557b40379a536072f49",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -72,7 +72,6 @@
     "ade-v2-archived.spec.ts › a refused Restore shows the error and keeps the archived panel": 1,
     "ade-v2-archived.spec.ts › a refused Resume shows the error and launches nothing": 1,
     "ade-v2-archived.spec.ts › an archived task opens on Activity, read-only": 1,
-    "ade-v2-archived.spec.ts › archived history refetches only on a push that flags it": 1,
     "ade-v2-archived.spec.ts › finding a task archived today opens History on Today": 1,
     "ade-v2-archived.spec.ts › picking an old archived task reveals its day and opens its panel": 1,
     "ade-v2-artifacts-open.spec.ts › contract: Main shows the stored and notes links before the host answered, the PR joins on the push": 1,

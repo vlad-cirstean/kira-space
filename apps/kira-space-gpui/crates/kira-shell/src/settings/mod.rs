@@ -303,7 +303,8 @@ impl SettingsView {
                         let call = cx.update(|cx| {
                             client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx)
                         });
-                        call.wait().await?;
+                        let settings = call.wait().await?;
+                        cx.update(|cx| SettingsStore::apply(settings, cx));
                     }
                     Ok(())
                 })
