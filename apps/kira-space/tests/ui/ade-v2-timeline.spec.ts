@@ -32,7 +32,7 @@ interface TimelineFx {
     finishOf?: string;
     text?: string;
   }[];
-  steps: { name: string }[];
+  steps: Record<string, unknown>[];
   playbook?: string;
   playbookFound?: boolean;
   stepsText: string;
@@ -128,9 +128,18 @@ test('the current step is marked and a repeat shows its count', async ({ relaunc
   const { window: page } = await openPlan(relaunch, [
     timelineSnapshot((tl) => {
       tl.stepsText = '[x] 1 plan\n[>] 2 build  x2';
-      tl.steps = [{ name: 'plan' }, { name: 'build' }];
-      Object.assign(tl.steps[0] as object, { mark: 'done', repeats: 1 });
-      Object.assign(tl.steps[1] as object, { mark: 'current', repeats: 2 });
+      // Whole steps: the wire's decoder refuses one with fields left out.
+      const step = {
+        ...(fx().steps[0] as object),
+        divergence: '',
+        offPlaybook: false,
+        reason: '',
+        steps: [],
+      };
+      tl.steps = [
+        { ...step, name: 'plan', mark: 'done', repeats: 1 },
+        { ...step, name: 'build', mark: 'current', repeats: 2 },
+      ];
     }),
   ]);
   await openTask(page, TASK);
@@ -190,11 +199,12 @@ test('a board task flagged needsYou shows the review requested chip on its card'
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await expect(
-    page.locator(
-      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
-    ),
-  ).toBeVisible();
+  const chip = page.locator(
+    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
+  );
+  // The card can sit below the board's fold.
+  await chip.scrollIntoViewIfNeeded();
+  await expect(chip).toBeVisible();
 });
 
 test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({
@@ -263,11 +273,12 @@ test('contract: a stop reminder shows a timeline line and a stopped chip on the 
     }),
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await expect(
-    page.locator(
-      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
-    ),
-  ).toBeVisible();
+  const chip = page.locator(
+    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
+  );
+  // The card can sit below the board's fold.
+  await chip.scrollIntoViewIfNeeded();
+  await expect(chip).toBeVisible();
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(

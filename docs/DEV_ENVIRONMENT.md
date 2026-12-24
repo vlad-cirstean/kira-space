@@ -1180,3 +1180,13 @@ Unused dependencies need `cargo-shear` as well as the `unused_dependencies` lint
 unused dependency that another dependency also pulls in. `scripts/install-cargo-shear.sh` builds the pinned version
 into `.tools/` on first use (about a minute).
 
+### GPUI real-window specs
+
+`bun run test:gpui:desktop` runs `specs/shell.spec.ts` and `specs/terminal.spec.ts`: the real app and a real
+`kira-backend` on a private X display, under the exclusive compile gate. Linux only. `check:phase` runs it when Rust or
+Go changed. Besides the README's packages:
+
+- `apt-get install -y openbox vim less tmux`
+- `claude` and `node` on `PATH` for the start-screen case. It runs with an empty `HOME`, sends no prompt and costs no
+  tokens.
+

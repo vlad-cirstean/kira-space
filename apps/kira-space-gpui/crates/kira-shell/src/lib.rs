@@ -4,6 +4,7 @@
 use kira_studio as _;
 
 // Window.
+mod agent_usage;
 mod approvals;
 mod capture_window;
 mod config_sync;
@@ -69,6 +70,15 @@ impl Slice for ShellSlice {
                 side: StatusSide::Left,
                 order: 0,
                 view: Rc::new(|_, _, cx| cx.new(status::UpdateItem::new).into()),
+            },
+            StatusItem {
+                side: StatusSide::Left,
+                order: 20,
+                view: Rc::new(|win, window, cx| {
+                    let win = win.clone();
+                    cx.new(|cx| agent_usage::AgentUsageItem::new(&win, window, cx))
+                        .into()
+                }),
             },
             StatusItem {
                 side: StatusSide::Right,

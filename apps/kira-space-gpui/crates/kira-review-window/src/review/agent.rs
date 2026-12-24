@@ -8,6 +8,7 @@ use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div, px,
 };
+use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
 use kira_core::log;
 use kira_core::terminals::{Launch, Status, TerminalSession, TerminalStore, hand_over};
@@ -351,7 +352,7 @@ impl ServiceNames for AgentPane {
         self.repos
             .as_ref()
             .and_then(|q| q.state(cx).data)
-            .and_then(|repos| queries::repo_label(repos, code_repo_id))
+            .and_then(|repos| repo_label(&repos.repos, code_repo_id))
             .unwrap_or_else(|| code_repo_id.to_owned())
     }
 }

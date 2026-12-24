@@ -5,9 +5,6 @@ use gpui::{
     ParentElement as _, Styled as _, Window, div, point, px,
 };
 use gpui_component::input::InputState;
-use kira_core::behaviour::action::is_conflict;
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
-use kira_core::view::overlays::OverlayRegistry;
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -19,22 +16,16 @@ use kira_ui::overlay::{point_popover, text_prompt};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE,
-    QUERIES_SERVICE_TOUCH, QUERIES_SERVICE_UPDATE, QueriesIdArgs, QueriesListArgs,
-    QueriesSaveConsoleArgs,
+    QUERIES_SERVICE_TOUCH, QueriesIdArgs, QueriesListArgs, QueriesSaveConsoleArgs,
 };
 use kira_wire::model::{ConsoleBody, SavedQuery};
-use kira_wire::{Json, Method};
-use serde_json::json;
 use std::rc::Rc;
 
 use super::ConsoleView;
 use super::schema::{Held, hold};
 use crate::paged::RowStop;
-use crate::saved_row::{Acts, saved_row};
+use crate::saved_row::{Acts, Guarded, saved_row, update_saved};
 use crate::view::say;
-
-/// The web sends an update's absent fields as `null`; the generated argument type omits them.
-const UPDATE: Method<(Json,), SavedQuery> = Method::new(QUERIES_SERVICE_UPDATE.name());
 
 /// What the name prompt is for.
 enum Naming {
@@ -145,58 +136,15 @@ impl ConsoleView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let guarded = json!({
-            "id": entry.id,
-            "name": name,
-            "pinned": pinned,
-            "expect": { "name": entry.name, "pinned": entry.pinned },
+        update_saved(&entry, name, pinned, window, cx, |view, outcome, cx| {
+            view.saved.asking = matches!(outcome, Guarded::Asking);
+            match outcome {
+                Guarded::Asking => {}
+                Guarded::Written => view.saved_ok(cx),
+                Guarded::Declined => renew(cx),
+                Guarded::Failed(error) => view.saved_failed(error, cx),
+            }
         });
-        let mut plain = guarded.clone();
-        plain["expect"] = Json::Null;
-        let call = client::call(UPDATE, (guarded,), cx);
-        let handle = window.window_handle();
-        cx.spawn(async move |this, cx| {
-            let reply = call.wait().await;
-            this.update(cx, |view, cx| match reply {
-                Ok(_) => view.saved_ok(cx),
-                Err(error) if is_conflict(&error) => {
-                    let message = error_text(&error);
-                    let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
-                        return view.saved_failed(message, cx);
-                    };
-                    let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
-                    let question = Question {
-                        title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
-                        message: format!("{message} {body}"),
-                        confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
-                        tone: Tone::Danger,
-                        secondary_label: String::new(),
-                        run: None,
-                    };
-                    view.saved.asking = true;
-                    let view = cx.entity().downgrade();
-                    let answer = move |choice: Choice, cx: &mut App| {
-                        let yes = choice == Choice::Confirm;
-                        view.update(cx, |view, cx| {
-                            view.saved.asking = false;
-                            if yes {
-                                let call = client::call(UPDATE, (plain,), cx);
-                                view.written(call.wait(), cx);
-                            } else {
-                                renew(cx);
-                            }
-                        })
-                        .ok();
-                    };
-                    overlays
-                        .confirm
-                        .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
-                }
-                Err(error) => view.saved_failed(error, cx),
-            })
-            .ok();
-        })
-        .detach();
     }
 
     /// Replaces the document as one edit, so undo brings the typed text back.

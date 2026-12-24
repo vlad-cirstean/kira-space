@@ -49,8 +49,8 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   await expect.poll(() => openCalls(control)).toHaveLength(1);
   // The contract's args carry the backend's id; the fixture branch keeps its own.
   const sent = openCalls(control)[0]?.args as object;
-  expect(Object.keys(sent)).toEqual(
-    Object.keys(contract(SCENARIO, 'args:AdeTaskService.OpenReviewWindow')),
+  expect(Object.keys(sent).sort()).toEqual(
+    Object.keys(contract<object>(SCENARIO, 'args:AdeTaskService.OpenReviewWindow')).sort(),
   );
   expect(sent).toMatchObject({ branchId: 'b_deps', agent: null });
 });
@@ -75,7 +75,10 @@ test('a branch with nothing to review stays disabled', async ({ relaunch }) => {
   await expect(btn).toBeDisabled();
   await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('no uncommitted changes');
+  // The menu command takes the selected task: it must be the one under test.
+  await selectTask(page, 'T_deps');
   await emitWailsEvent(page, IPC.reviewCode, null);
+  await expect(btn).toBeDisabled();
   expect(openCalls(control)).toHaveLength(0);
 });
 

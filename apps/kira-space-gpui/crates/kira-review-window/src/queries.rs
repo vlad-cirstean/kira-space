@@ -70,15 +70,3 @@ pub(crate) fn task_face(
     .unwrap_or(untitled);
     Some((title.to_owned(), hue_name(task.color)))
 }
-
-/// The name a repository shows under: its nickname, else its name.
-pub(crate) fn repo_label(repos: &ReposResult, code_repo_id: &str) -> Option<String> {
-    let repo = repos
-        .repos
-        .iter()
-        .find(|r| r.code_repo_id == code_repo_id)?;
-    [&repo.nickname, &repo.name]
-        .into_iter()
-        .find(|label| !label.is_empty())
-        .cloned()
-}

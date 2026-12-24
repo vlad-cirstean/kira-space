@@ -27,11 +27,6 @@ use crate::app::written;
 use crate::protocol::{Button, Command, Error, ErrorKind, MouseKind, Phase, Reply};
 use crate::tree;
 
-/// The backend must be built with the same version.
-const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
-    Some(version) => version,
-    None => "0.0.0-dev",
-};
 /// How long the app gets to take an input in before the reply reads it.
 const TAKE_IN: Duration = Duration::from_millis(30);
 /// Real frames add to the mark record and nothing clears it: the app's windows hold no frame mark.
@@ -42,7 +37,7 @@ const DETENT: f32 = 40.0;
 
 pub(crate) fn run(backend: PathBuf) -> ExitCode {
     let data_dir = desktop::data_dir([]);
-    let desktop = match Desktop::launch(VERSION, Some(backend), &data_dir) {
+    let desktop = match Desktop::launch(desktop::VERSION, Some(backend), &data_dir) {
         Ok(desktop) => desktop,
         Err(failure) => {
             eprintln!("kira-testhost: {}", failure.message);

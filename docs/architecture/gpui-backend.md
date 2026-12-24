@@ -56,7 +56,8 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
 - **Handshake.** Each side sends `hello` first. A different `protocol` (1) or `schema` ends the process with a clear
   error on stderr and in the log. No call runs before it.
 - **Order.** Control, event and host frames share one queue, first in first out. So an event sent before a result
-  arrives before it.
+  arrives before it. One exception: with events queued, the hub that reads them gives the window a 1 ms turn every
+  8 ms (`kira-query/src/hub.rs`), so under a flood a result can be handled before an event still queued.
 - **Priority.** Before each frame the writer takes from that queue, then round-robin from the bulk queues: each engine
   or graph stream, and each control payload over 64 KiB. A big result never delays a small call by more than one chunk.
 - **Chunks** of one `(lane, id)` stay in order. Chunks of different ids may interleave.

@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, gitOk, ROOT, readJson, writeJson } from '../dedup/config';
 import { dotted, type Node, parseTs, walk } from './astWalk';
-import { DESCRIBE_CALL, isWebTagged, TEST_CALL } from './specNeutral';
+import { DESCRIBE_CALL, isDesktopTagged, isWebTagged, TEST_CALL } from './specNeutral';
 
 export const LOCK_PATH = 'scripts/checks/baselines/spec-lock';
 /** The single-file lock; a base commit from before the split still holds it. */
@@ -57,6 +57,9 @@ export interface LockFile {
   initial?: Record<string, string>;
   /** `@web` tests this stream removed; may only grow. */
   webOnlyDropped?: number;
+  /** `@desktop` tests this stream added and removed; each may only grow. */
+  desktopAdded?: number;
+  desktopDropped?: number;
   rows: LockRow[];
 }
 
@@ -77,6 +80,11 @@ export function newRows(lock: SpecLock, head: SpecLock | null): LockRow[] {
 
 const webOnlyAllowed = (lock: SpecLock): number =>
   Object.values(lock).reduce((n, f) => n - (f.webOnlyDropped ?? 0), lock[SEED]?.webOnly ?? 0);
+
+const desktopAllowed = (lock: SpecLock): number =>
+  Object.values(lock).reduce((n, f) => n + (f.desktopAdded ?? 0) - (f.desktopDropped ?? 0), 0);
+
+const COUNTS = ['webOnlyDropped', 'desktopAdded', 'desktopDropped'] as const;
 
 type Id = string | null;
 
@@ -130,9 +138,11 @@ function fileViolations(lock: SpecLock): string[] {
     if (stream !== SEED && (file.initial !== undefined || file.webOnly !== undefined)) {
       out.push(`only ${SEED}.json holds first ids or an @web count, not ${stream}.json`);
     }
-    const dropped = file.webOnlyDropped ?? 0;
-    if (!Number.isInteger(dropped) || dropped < 0) {
-      out.push(`${stream}.json has a webOnlyDropped that is not a count`);
+    for (const key of COUNTS) {
+      const count = file[key] ?? 0;
+      if (!Number.isInteger(count) || count < 0) {
+        out.push(`${stream}.json has a ${key} that is not a count`);
+      }
     }
   }
   return out;
@@ -148,8 +158,10 @@ function historyViolations(lock: SpecLock, head: SpecLock): string[] {
     if (JSON.stringify(is?.rows.slice(0, was.rows.length)) !== JSON.stringify(was.rows)) {
       out.push(`lock rows are append-only (${stream}.json)`);
     }
-    if ((is?.webOnlyDropped ?? 0) < (was.webOnlyDropped ?? 0)) {
-      out.push(`the @web count of the lock may only shrink (${stream}.json)`);
+    for (const key of COUNTS) {
+      if ((is?.[key] ?? 0) < (was[key] ?? 0)) {
+        out.push(`${key} of the lock never goes down (${stream}.json)`);
+      }
     }
   }
   return out;
@@ -164,14 +176,23 @@ export interface LockState {
   /** Blob ids of the locked files in the working tree. */
   current: Record<string, string>;
   webOnly: number;
+  desktopOnly: number;
+  /** Tests tagged both ways. */
+  bothTags: number;
   staged: readonly string[];
 }
 
-export function lockViolations({ lock, head, current, webOnly, staged }: LockState): string[] {
+export function lockViolations(state: LockState): string[] {
+  const { lock, head, current, webOnly, desktopOnly, bothTags, staged } = state;
   if (!lock) return head ? [`${LOCK_PATH} is gone`] : [];
   const out = [...fileViolations(lock), ...chainViolations(lock, current)];
   const allowed = webOnlyAllowed(lock);
   if (webOnly > allowed) out.push(`@web tests rose to ${webOnly}, lock allows ${allowed}`);
+  const desktop = desktopAllowed(lock);
+  if (desktopOnly > desktop) {
+    out.push(`@desktop tests rose to ${desktopOnly}, lock allows ${desktop} (specLock.ts --row)`);
+  }
+  if (bothTags > 0) out.push(`${bothTags} tests are tagged @web and @desktop: they run nowhere`);
   if (!head) return out;
 
   out.push(...historyViolations(lock, head));
@@ -269,25 +290,35 @@ function currentFiles(): Record<string, string> {
   return Object.fromEntries(files.map((f, i) => [f, ids[i] as string]));
 }
 
-/** Tests a browser alone runs: each `test` call that is tagged or sits in a tagged `describe`. */
-export function countWebOnly(sources: Iterable<string>): number {
-  let n = 0;
+export interface TagCounts {
+  web: number;
+  desktop: number;
+  both: number;
+}
+
+/** Tests one driver alone runs: each `test` call that is tagged or sits in a tagged `describe`. */
+export function countTagged(sources: Iterable<string>): TagCounts {
+  const counts: TagCounts = { web: 0, desktop: 0, both: 0 };
   const isCall = (node: Node, name: RegExp): boolean =>
     node.type === 'CallExpression' && name.test(dotted(node.callee));
   for (const source of sources) {
     walk(parseTs(source), (node, ancestors) => {
       const body = node.arguments?.at(-1) as Node | undefined;
       if (!isCall(node, TEST_CALL) || !/Function/.test(body?.type ?? '')) return;
-      const tagged = [node, ...ancestors.filter((a) => isCall(a, DESCRIBE_CALL))];
-      if (tagged.some(isWebTagged)) n++;
+      const scopes = [node, ...ancestors.filter((a) => isCall(a, DESCRIBE_CALL))];
+      const web = scopes.some(isWebTagged);
+      const desktop = scopes.some(isDesktopTagged);
+      if (web) counts.web++;
+      if (desktop) counts.desktop++;
+      if (web && desktop) counts.both++;
     });
   }
-  return n;
+  return counts;
 }
 
-function webOnlyNow(files: Record<string, string>): number {
+function taggedNow(files: Record<string, string>): TagCounts {
   const specs = Object.keys(files).filter((f) => f.endsWith('.spec.ts'));
-  return countWebOnly(specs.map((f) => readFileSync(join(ROOT, f), 'utf8')));
+  return countTagged(specs.map((f) => readFileSync(join(ROOT, f), 'utf8')));
 }
 
 export function specLockHits(): string[] {
@@ -297,11 +328,14 @@ export function specLockHits(): string[] {
   const head = readLockAt(base);
   if (!lock && !head) return [];
   const current = currentFiles();
+  const tagged = taggedNow(current);
   const hits = lockViolations({
     lock,
     head,
     current,
-    webOnly: webOnlyNow(current),
+    webOnly: tagged.web,
+    desktopOnly: tagged.desktop,
+    bothTags: tagged.both,
     staged: git(['diff', '--cached', '--name-only']).split('\n').filter(Boolean),
   });
   return [...hits, ...commitViolations(base)];
@@ -330,9 +364,13 @@ function addRows(lock: SpecLock, stream: string, reason: string): number {
     if (at[0]![0] !== is) rows.push({ path, old: at[0]![0], new: is, reason });
   }
   const own = lock[stream] ?? { rows: [] };
-  const drop = webOnlyAllowed(lock) - webOnlyNow(current);
+  const tagged = taggedNow(current);
+  const drop = webOnlyAllowed(lock) - tagged.web;
+  const added = tagged.desktop - desktopAllowed(lock);
   const next: LockFile = { ...own, rows: [...own.rows, ...rows] };
   if (drop > 0) next.webOnlyDropped = (own.webOnlyDropped ?? 0) + drop;
+  if (added > 0) next.desktopAdded = (own.desktopAdded ?? 0) + added;
+  if (added < 0) next.desktopDropped = (own.desktopDropped ?? 0) - added;
   writeStream(stream, next);
   console.log(`specLock: ${rows.length} rows added to ${stream}.json`);
   return 0;
@@ -346,7 +384,8 @@ function main(argv: string[]): number {
       return 1;
     }
     const files = currentFiles();
-    writeStream(SEED, { webOnly: webOnlyNow(files), initial: files, rows: [] });
+    const { web, desktop } = taggedNow(files);
+    writeStream(SEED, { webOnly: web, desktopAdded: desktop, initial: files, rows: [] });
     console.log(`specLock: ${Object.keys(files).length} files locked`);
     return 0;
   }

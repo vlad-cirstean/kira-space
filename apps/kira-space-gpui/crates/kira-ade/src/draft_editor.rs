@@ -14,7 +14,8 @@ use kira_ui::controls::{SaveError, save_error};
 pub(crate) trait DraftPane: Sized + 'static {
     fn doc(&mut self) -> &mut DraftEditor;
     fn save(&mut self, cx: &mut Context<Self>);
-    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces it.
+    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
+    /// it.
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>);
 }
 

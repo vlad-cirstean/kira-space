@@ -3,13 +3,7 @@
 use std::process::ExitCode;
 use std::sync::atomic::Ordering;
 
-use kira_app::desktop::{self, Desktop};
-
-/// The shell's version, which the backend must share. The packaging script sets it.
-const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
-    Some(version) => version,
-    None => "0.0.0-dev",
-};
+use kira_app::desktop::{self, Desktop, VERSION};
 
 fn main() -> ExitCode {
     let data_dir = desktop::data_dir(std::env::args_os().skip(1));

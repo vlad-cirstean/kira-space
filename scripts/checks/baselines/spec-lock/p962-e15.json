@@ -1,0 +1,70 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts",
+      "old": "2f1a9529aae1418bd7128c2cde55c649a71c879c",
+      "new": "e28339bd4b0ef307be323557d1f425171a08ccd7",
+      "reason": "review uncommitted: the menu command targets the selected task, so the spec selects the task under test before emitting; OpenReviewWindow args keys compared as a set, key order is not wire contract"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-backend/src/fake.rs",
+      "old": "b35a691886991e282674aeb45fd7e90d2d6166fb",
+      "new": "2491a8ba7000c7234421a9230ed9be2850dafae8",
+      "reason": "the fake backend records reported OS events, for the held-events test of 7020473f62"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-backend/src/fake.rs",
+      "old": "2491a8ba7000c7234421a9230ed9be2850dafae8",
+      "new": "b35a691886991e282674aeb45fd7e90d2d6166fb",
+      "reason": "cancels the row above: wt3-relay.json records the same change"
+    },
+    {
+      "path": "apps/kira-space/tests/support/stepsText.ts",
+      "old": "1e51b73e8379313d292c993ca807d13071448f23",
+      "new": "2c9cfdbf655d31cf4666195cc33f2b35e6102c0d",
+      "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-timeline.spec.ts",
+      "old": "483494ce6b76ca2e1a1d6f8c1af42f093db42129",
+      "new": "6ac65d8c7c492c2d41b28b595003c9240311a634",
+      "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "150cbd76a95c96b7c97b3b805d4091715bd3567e",
+      "new": "d77107f604cb806017620767df7ced4cff2010e3",
+      "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-timeline.spec.ts",
+      "old": "6ac65d8c7c492c2d41b28b595003c9240311a634",
+      "new": "07bc9fea9aceadfce0c2f98ab3d14aa80c23bd8b",
+      "reason": "timeline mock steps typed as whole wire steps"
+    },
+    {
+      "path": "apps/kira-space/tests/support/taskLayout.ts",
+      "old": "176c9989e6a81bc9538039ebf6a852c8a09d469f",
+      "new": "3aa52d36b4b192f52f51e4fbff55b0b30648d17d",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel-tabs.spec.ts",
+      "old": "90a9002d40422feafc09d325487b72153d4ef007",
+      "new": "1d957f1d915f8d5cb77e3cfde636ae2f1ef3448b",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "0bad3541b77f035507625ac8f4729b59bbb45924",
+      "new": "aafb04ad0517c3a55fdcd3793dcfb3631ea53fa2",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "d77107f604cb806017620767df7ced4cff2010e3",
+      "new": "e3c8b8758c1881129e0a7416b4f060444bd0be92",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    }
+  ]
+}

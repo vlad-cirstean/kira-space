@@ -5,7 +5,17 @@ import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type App, find, type Node, rows, sleep, textOf, until, useStage } from './desktop';
+import {
+  type App,
+  committedRepo,
+  find,
+  type Node,
+  rows,
+  sleep,
+  textOf,
+  until,
+  useStage,
+} from './desktop';
 
 let app: App;
 const stage = useStage(() => app);
@@ -322,6 +332,19 @@ const restarted = (old: number) =>
     (pids) => pids.length === 1,
   );
 
+/** A call the backend that is up now answers. */
+const answers = () =>
+  until(
+    'a new call works',
+    async () =>
+      call('OpenedFilesService.TerminalResolve', {
+        terminalId: 'none',
+        fallbackCwd: app.home,
+        paths: ['note.md'],
+      }).catch((error: Error) => error.message),
+    (answer) => typeof answer === 'object',
+  );
+
 test('a killed backend leaves windows and edits, ends the terminal and answers again', async () => {
   app = await stage().launch({ shell: ECHO });
   await app.openTerminal('READY');
@@ -333,25 +356,58 @@ test('a killed backend leaves windows and edits, ends the terminal and answers a
   expect(keys()).toEqual(before);
   expect(await editorText(n)).toBe('hello\nx');
   expect(find(app.tree, 'tab')[0]?.attrs?.['data-dirty']).toBe('true');
-  await until(
-    'a new call works',
-    async () =>
-      call('OpenedFilesService.TerminalResolve', {
-        terminalId: 'none',
-        fallbackCwd: app.home,
-        paths: ['note.md'],
-      }).catch((error: Error) => error.message),
-    (answer) => typeof answer === 'object',
+  await answers();
+}, 120_000);
+
+test('a restarted backend keeps unsaved edits of a repository file and is read again', async () => {
+  app = await stage().launch();
+  await app.waitFor('workbench-shell', 0);
+  const root = committedRepo(join(app.home, 'demo-repo'), 'a.ts', 'hello\n');
+  await call('CodeWorkspaceService.ImportRepo', { path: root });
+  await call('OpenedFilesService.TerminalOpen', {
+    terminalId: 'none',
+    fallbackCwd: root,
+    path: 'a.ts',
+    line: 0,
+    col: 0,
+  });
+  await windows(2);
+  const n = app.windows.find((open) => open.key?.startsWith('files-'))?.n as number;
+  /** The names in the first window's repository list. */
+  const listed = async () =>
+    find(await app.look(0), 'repo-row')
+      .map(textOf)
+      .join();
+  await until('the repository is listed', listed, (names) => names.includes('demo-repo'));
+  await app.clickOn('repo-file-edit', n);
+  await app.clickOn('editor-lines', n);
+  await app.key('secondary-end', n);
+  await app.type('unsaved', n);
+  await app.waitFor('repo-file-modified', n);
+
+  // Written behind the backend's back, so no push tells it: only a read after the restart shows it.
+  const db = new Database(join(app.home, '.kira-space', 'kira.db'));
+  db.run("UPDATE code_repos SET name = 'renamed-repo'");
+  db.close();
+  await restarted(await killBackend());
+
+  await until('the repository list is read again', listed, (names) =>
+    names.includes('renamed-repo'),
   );
+  expect(await editorText(n)).toBe('hello\nunsaved');
+  expect(find(app.tree, 'repo-file-modified')).toHaveLength(1);
+  expect(find(app.tree, 'tab-badge')).toHaveLength(1);
+  await answers();
+  expect(readFileSync(join(root, 'a.ts'), 'utf8')).toBe('hello\n');
 }, 120_000);
 
 test('three backend deaths in a row end in the failure view and exit code 5', async () => {
   app = await stage().launch();
   await app.waitFor('workbench-shell', 0);
-  let old = 0;
-  for (let death = 0; death < 3; death++) {
-    old = await killBackend();
-    await restarted(old);
+  // A backend that answered was up, so its death is a crash and not a start that failed.
+  for (let death = 0; death < 2; death++) {
+    await restarted(await killBackend());
+    await answers();
   }
   await killBackend();
   const quit = await app.waitFor('boot-failure-quit');

@@ -19,6 +19,7 @@ use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
     Render, Styled as _, Subscription, Window, div,
 };
+use kira_ade_state::repos::repo_label;
 use kira_core::repos::CodeRepos;
 use kira_core::slices::{SliceWindow, Slices};
 use kira_core::stores::Shared;
@@ -373,7 +374,7 @@ impl ReviewWindow {
             .repos
             .as_ref()
             .and_then(|q| q.state(cx).data)
-            .and_then(|repos| queries::repo_label(repos, code_repo_id));
+            .and_then(|repos| repo_label(&repos.repos, code_repo_id));
         configured
             .or_else(|| {
                 let repos = Shared::<CodeRepos>::try_get(cx)?;

@@ -139,8 +139,8 @@ impl Render for StatusView {
         }
         action_button("status-environment")
             .label(label.clone())
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::Inline)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Status)
             .data("value", id)
             .tooltip(tooltip_card(label).hint(hint))
             .content(content)

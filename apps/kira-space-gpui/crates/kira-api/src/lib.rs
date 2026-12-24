@@ -131,8 +131,8 @@ impl Slice for ApiSlice {
 
     fn status_items(&self) -> Vec<StatusItem> {
         vec![StatusItem {
-            side: StatusSide::Right,
-            order: 70,
+            side: StatusSide::Left,
+            order: 10,
             view: Rc::new(|win, window, cx| {
                 cx.new(|cx| environments::StatusView::new(win, window, cx))
                     .into()
