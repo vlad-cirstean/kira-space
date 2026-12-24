@@ -525,8 +525,10 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           </TooltipIconButton>
           <slot />
         </div>
-        <span :class="SLOT"><AdeBranchPr :row="row" /></span>
-        <span :class="SLOT"><AdeTagIcon v-if="!tagRedundant" v-bind="tagProps" /></span>
+        <span :class="SLOT" data-testid="ade-branch-pr-slot"><AdeBranchPr :row="row" /></span>
+        <span :class="SLOT" data-testid="ade-branch-tag-slot"
+          ><AdeTagIcon v-if="!tagRedundant" v-bind="tagProps" /></span
+        >
         <AdeBranchTip v-if="twoLine" :row="row" :hue="hue">
           <div
             class="col-start-2 col-end-[-1] flex h-4.5 min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap"

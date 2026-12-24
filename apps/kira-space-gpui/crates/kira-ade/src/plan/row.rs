@@ -4,9 +4,9 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, div,
-    point, px,
+    AnyElement, App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
+    MouseDownEvent, ParentElement as _, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, div, point, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -27,7 +27,7 @@ use kira_ui::controls::{
 };
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::style::revealed;
-use kira_ui::tokens::{Colour, colours};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
@@ -295,6 +295,44 @@ fn tag_glyph(tag: &Tag) -> &'static str {
         "checkFailed" => "question",
         _ => "check",
     }
+}
+
+fn is_urgent(tag: &Tag) -> bool {
+    matches!(
+        tag.kind(),
+        "worktreeFailed"
+            | "setupFailed"
+            | "reviewConflict"
+            | "conflict"
+            | "rebaseConflicts"
+            | "rebasePending"
+            | "rebaseInProgress"
+            | "baseMissing"
+    )
+}
+
+/// The `--color-tone-*-solid` fill of a tone.
+fn solid_colour(tone: Tone) -> Colour {
+    match tone {
+        Tone::Red => colours::ERROR,
+        Tone::Amber => colours::WARN,
+        Tone::Blue => colours::INFO,
+        Tone::Grey => colours::FG_SUBTLE,
+        Tone::Green => colours::OK,
+        Tone::Purple => colours::STATUS_PURPLE,
+    }
+}
+
+/// A fixed column of the row, held even when empty so rows line up.
+fn slot(testid: &'static str, child: Option<AnyElement>) -> impl IntoElement {
+    let body = div()
+        .flex()
+        .flex_none()
+        .w(px(lengths::CONTROL_H))
+        .items_center()
+        .justify_center()
+        .children(child);
+    mark(testid, body)
 }
 
 fn text_of(value: &str) -> Arg {
@@ -689,19 +727,33 @@ pub(super) fn draw(
         marker
     });
     let tip = tag_tip(&row.tag, cx);
-    let tag = mark(
-        "ade-tag",
-        div()
-            .id(SharedString::from(format!("ade-tag-{}", row.id)))
-            .flex_none()
-            .role(Role::Image)
-            .aria_label(SharedString::from(tag_label(&row.tag, cx)))
-            .text_color(tone_colour(row.tag.tone()).hsla())
-            .tooltip(tooltip(tip, None))
-            .child(icon(tag_glyph(&row.tag))),
-    )
-    .kind(row.tag.kind())
-    .tone(row.tag.tone().name());
+    let (glyph, urgent) = (tag_glyph(&row.tag), is_urgent(&row.tag));
+    let body = div()
+        .id(SharedString::from(format!("ade-tag-{}", row.id)))
+        .flex_none()
+        .role(Role::Image)
+        .aria_label(SharedString::from(tag_label(&row.tag, cx)))
+        .tooltip(tooltip(tip, None))
+        .child(icon(glyph));
+    // An urgent state fills its circle; the rest only colour the glyph.
+    let body = if urgent {
+        body.size(px(20.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .bg(solid_colour(row.tag.tone()).hsla())
+            .text_color(colours::BG_CHROME.hsla())
+    } else {
+        body.text_color(tone_colour(row.tag.tone()).hsla())
+    };
+    let mut tag = mark("ade-tag", body)
+        .kind(row.tag.kind())
+        .tone(row.tag.tone().name())
+        .data("icon", glyph);
+    if urgent {
+        tag = tag.data("urgent", "true");
+    }
     // A merged request's glyph already says so.
     let merged_pr = row.pr.as_ref().is_some_and(|pr| pr.look.state == "merged");
     let redundant = merged_pr && row.tag == Tag::Merged;
@@ -779,8 +831,16 @@ pub(super) fn draw(
         .gap_2()
         .child(facts)
         .child(actions(row, view, cx))
-        .children(row.pr.as_ref().map(|pr| pr_glyph(&row.id, pr)))
-        .children((!redundant).then_some(tag));
+        .child(slot(
+            "ade-branch-pr-slot",
+            row.pr
+                .as_ref()
+                .map(|pr| pr_glyph(&row.id, pr).into_any_element()),
+        ))
+        .child(slot(
+            "ade-branch-tag-slot",
+            (!redundant).then(|| tag.into_any_element()),
+        ));
     let chips = !row.merged.is_empty() || !row.deployed.is_empty();
     let second = chips.then(|| {
         mark(

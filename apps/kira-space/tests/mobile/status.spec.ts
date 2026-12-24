@@ -131,6 +131,6 @@ test('the task agent indicator follows the shared table', async ({ app, page, se
     await page.locator(t('tab-plan')).click();
     const row = page.locator(`${t('plan-task')}[data-task-id="T_csv"]`);
     const mark = row.locator(t('plan-sessions'));
-    await expectAgentMark(mark, c);
+    await expectAgentMark(mark, c, 'data-state');
   }
 });

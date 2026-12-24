@@ -56,7 +56,7 @@ const open = computed({
         <CodiconIcon name="watch" :size="13" />
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="start" class="w-auto" @click.stop>
+    <PopoverContent align="start" class="w-auto" data-testid="ade-row-est" @click.stop>
       <AdeEstimateField
         :est="card.task.est"
         :days="card.entry.span"

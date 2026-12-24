@@ -58,7 +58,7 @@ const ruleClass = computed(() => {
       {{ band.label }}
     </div>
     <div v-if="sub" class="text-kira-sm" :class="subClass">{{ sub }}</div>
-    <span class="h-px flex-1" :class="ruleClass" aria-hidden="true" />
+    <span class="h-px flex-1" :class="ruleClass" aria-hidden="true" data-testid="ade-band-rule" />
     <slot />
   </div>
 </template>

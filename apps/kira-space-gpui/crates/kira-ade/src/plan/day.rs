@@ -111,7 +111,7 @@ impl PlanView {
             .when(!sub.is_empty(), |el| {
                 el.child(div().text_color(sub_colour.hsla()).child(text(sub.clone())))
             })
-            .child(div().h_px().flex_1().bg(rule));
+            .child(mark("ade-band-rule", div().h_px().flex_1().bg(rule)));
         mark("ade-band-head", body)
     }
 

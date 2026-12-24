@@ -40,9 +40,9 @@ use kira_ui::forms::InlineEdit;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    WeakEntity, Window, WindowId, div, px,
+    AnyElement, AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
 };
 use kira_ade_state::activity::{HookState, with_tui_activity};
 use kira_ade_state::board::calendar::LATER;
@@ -756,12 +756,18 @@ impl Render for PlanView {
         {
             self.select_shelved(model);
         }
-        let content = div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .bg(colours::BG_CHROME.hsla())
-            .child(self.shell_bar(cx));
+        // The shell bar sits above the plan, outside its mark.
+        let shell_bar = self.shell_bar(cx).into_any_element();
+        let frame = |body: AnyElement| {
+            div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .bg(colours::BG_CHROME.hsla())
+                .child(shell_bar)
+                .child(body)
+        };
+        let content = div().flex().flex_col().flex_1().min_h_0();
         let content = match (&model, error) {
             (Some(model), _) if self.tab == Tab::Later => {
                 content.child(self.later_page(model, window, cx))
@@ -781,7 +787,8 @@ impl Render for PlanView {
                             .track_scroll(&self.scroll)
                             .flex()
                             .flex_col()
-                            .px_3()
+                            // Room for the day bar, which hangs 10px left of its band.
+                            .px(px(12.))
                             .children(self.plan_error(cx))
                             .child(bands)
                             .child(self.footer(model, cx)),
@@ -808,7 +815,7 @@ impl Render for PlanView {
             .children(self.add_popover(cx))
             .children(self.card_add_menu(cx));
         if self.tab == Tab::Later {
-            return content.into_any_element();
+            return frame(content.into_any_element()).into_any_element();
         }
         let content = content
             .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
@@ -817,7 +824,7 @@ impl Render for PlanView {
         if self.drag.active(cx) {
             plan = plan.data("dragging", "true");
         }
-        plan.into_any_element()
+        frame(plan.into_any_element()).into_any_element()
     }
 }
 
