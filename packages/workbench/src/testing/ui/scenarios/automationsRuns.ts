@@ -128,7 +128,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
       page.locator(`[data-testid="script-${SCRIPT.id}"] [data-testid="script-running"]`),
     ).toBeVisible();
     await expect(page.locator('[data-testid="status-ops"]')).toHaveText('1');
-    await expect(page.locator('[data-testid="run-row"][data-state="running"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="running"]')).toHaveCount(1);
     await expect(
       page.locator('[data-testid="script-run-strip"] [data-testid="run-status"]'),
     ).toHaveText('Running');

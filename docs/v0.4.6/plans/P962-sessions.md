@@ -148,4 +148,5 @@ Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
 
 ## Orders
 
-- (main) 0b not landed; helper not started yet.
+- (main) 0b landed at b71d4fe55 (item 6 partial, see "Step 0b, left open" in requests-P962.md). Start D, C, F now.
+- (main) Packet O1 (step 0b) is under review: build on it, merge lane work only once this file says "O1 reviewed".

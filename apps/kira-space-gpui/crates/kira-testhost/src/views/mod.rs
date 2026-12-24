@@ -25,7 +25,8 @@ pub(crate) fn build(
     cx: &mut App,
 ) -> Option<AnyView> {
     match name {
-        "app" => {
+        // The app picks a window's content by the role its backend answers for the key.
+        name if is_window(name) => {
             let env = cx.global::<Env>();
             let (backend, key) = (env.backend.clone(), env.window_key.clone());
             kira_app::start(backend, cx);
@@ -43,8 +44,22 @@ fn gallery_page(view: &str) -> Option<Page> {
     view.strip_prefix("gallery-").and_then(Page::parse)
 }
 
+/// The names a spec opens the app under: the main window and each content window's kind.
+pub(crate) fn is_window(view: &str) -> bool {
+    matches!(
+        view,
+        "app"
+            | "ade-review-window"
+            | "ade-files-window"
+            | "opened-files-window"
+            | "config-sync-window"
+    )
+}
+
 pub(crate) fn is_built(view: &str) -> bool {
-    matches!(view, "app" | "grid" | "probe" | "gallery-log-live") || gallery_page(view).is_some()
+    is_window(view)
+        || matches!(view, "grid" | "probe" | "gallery-log-live")
+        || gallery_page(view).is_some()
 }
 
 /// `cx.listener` for a button press, which carries no event.

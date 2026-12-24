@@ -31,3 +31,20 @@ Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
 - Failed save, `kira_ui::controls`: `save_error(prefix,message).variant(..).conflict(refresh,on_refresh,overwrite,on_overwrite).action(el)`.
 - Markdown, `kira_markdown`: `Markdown::new(prefix,description,Flavour::{Proof,Reading},Fit::{Pane,Content})`, `set_text(text,window,cx)`, `scroll()`, events `MarkdownEvent::{Ready,Scrolled}`; `Diagram::new(prefix,source,description,fit,window,cx)`, event `DiagramReady`.
 - Approval card parts, `kira_core::view::approval`: `detail_row(label,value)`, `boxed(testid,div)`, `tone_colour(Tone)`; `kira_editor::FittedCode::new(testid,language,value,label,window,cx)`, `.element(cx)`.
+
+- Secondary window content: `kira_core::slices::Slice::window_content(&self, win, window, cx) -> Option<AnyView>`
+  replaces the workbench in a window whose role is not `Main`; `SliceWindow::role(cx)` says which. The view draws its
+  own title bar and footer, under the window's layers. The test host opens the app under `ade-review-window`,
+  `ade-files-window`, `opened-files-window` and `config-sync-window`; proof and capture open it as `app`.
+
+## Step 0b, left open
+
+- Test seams on both drivers: a computed mock uses `serveService` (`mockRuntime.ts`), never `page.route`. A check
+  reads `aria-*`, `toBeChecked` or a `data-*` name of its own, never `data-state` or a class.
+- `form_select` has no option groups (`repo-script-picker` "grouped by collection"). Owner O, on request.
+- `toHaveCSS` answers colour, size, opacity and border sides only. `cursor`, `display`, outline, padding, overflow,
+  `row-gap` and text alignment have no mark field: assert a `data-*` value or tag `@web`.
+- Helpers that still read the browser, ported by the lane that builds the view: `support/taskKey.ts` (E),
+  `studio/support/proof.ts` `diffClipboardImage`, `studio/support/approvalItems.ts`, `measure.ts`, `grid.ts`
+  (C or A), `support/logSpecs.ts`, `selection.ts` (F). `firstFrame`, `freezeProbe`, `layoutWorkerProbe` and the
+  scrollbar pixel scenario probe the browser itself: their specs are `@web`.

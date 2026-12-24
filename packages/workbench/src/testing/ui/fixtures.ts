@@ -217,9 +217,6 @@ export function createUiFixtures<
       const launch = async (options?: TOptions): Promise<KiraApp<TExtra>> => {
         await closeCurrent();
         launches++;
-        if (options?.timezoneId || options?.locale) {
-          throw new Error('timezoneId and locale have no meaning on GPUI');
-        }
         const session = new GpuiSession(testHost(), consoleErrors, {
           blank: process.env.KIRA_UI_BLANK === '1',
         });
@@ -234,6 +231,8 @@ export function createUiFixtures<
           now:
             options?.clockTime === undefined ? Date.now() : new Date(options.clockTime).getTime(),
           windowKey: 'main',
+          timezone: options?.timezoneId,
+          locale: options?.locale,
         });
         await session.page.waitForSelector(readySelector);
         return { window: page, ...extra } as KiraApp<TExtra>;
