@@ -1,0 +1,450 @@
+//! What the panel asks of the backend. Every write re-lists, so the tree cannot drift.
+
+use std::collections::{HashMap, HashSet};
+
+use gpui::{App, Context};
+use kira_core::text::t;
+use kira_i18n::format::join_sentences;
+use kira_i18n::messages::catalog::{common, shared, studio};
+use kira_query::client::{self, Call, CallError};
+use kira_query::error::error_text;
+use kira_query::key::Prefix;
+use kira_studio::api::order::{Picked, RowKind, topmost};
+use kira_studio::api::tree::{Row, collection_key, item_key, reveal_keys, subtree_ids};
+use kira_wire::bridge::{
+    COLLECTIONS_SERVICE_CREATE_COLLECTION, COLLECTIONS_SERVICE_CREATE_GRPC_ITEM,
+    COLLECTIONS_SERVICE_CREATE_ITEM, COLLECTIONS_SERVICE_DELETE_MANY, COLLECTIONS_SERVICE_EXPORT,
+    COLLECTIONS_SERVICE_GET_GRPC_REQUEST, COLLECTIONS_SERVICE_GET_REQUEST,
+    COLLECTIONS_SERVICE_IMPORT, COLLECTIONS_SERVICE_MOVE_ITEMS, COLLECTIONS_SERVICE_RENAME,
+    COLLECTIONS_SERVICE_REORDER_COLLECTIONS, CollectionsCreateCollectionArgs,
+    CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs, CollectionsDeleteManyArgs,
+    CollectionsExportArgs, CollectionsImportArgs, CollectionsItemArgs, CollectionsMoveItemsArgs,
+    CollectionsReorderCollectionsArgs, CollectionsTargetArgs, ExportReport,
+    FILES_SERVICE_CHOOSE_OPEN_MANY, FILES_SERVICE_CHOOSE_SAVE, FileFilter, FilesChooseOpenArgs,
+    FilesChooseSaveArgs,
+};
+
+use crate::panel::CollectionsPanel;
+use crate::tabs;
+
+/// Refetches what reads the collections.
+pub(crate) fn refresh(cx: &mut App) {
+    client::invalidate(&Prefix::service("CollectionsService"), cx);
+}
+
+impl CollectionsPanel {
+    /// Awaits `call`; a success re-lists and runs `done`, a failure shows on the strip.
+    fn run<R: serde::de::DeserializeOwned + 'static>(
+        &mut self,
+        call: Call<R>,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let result = call.wait().await;
+            this.update(cx, |this, cx| {
+                match result {
+                    Ok(value) => {
+                        this.error = None;
+                        refresh(cx);
+                        done(this, value, cx);
+                    }
+                    Err(error) => this.error = Some(error_text(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn fail(&mut self, error: &CallError, cx: &mut Context<Self>) {
+        self.error = Some(error_text(error));
+        cx.notify();
+    }
+
+    pub(crate) fn create_collection(&mut self, cx: &mut Context<Self>) {
+        let args = CollectionsCreateCollectionArgs {
+            name: t(cx, common::NEW_COLLECTION_LABEL, &[]),
+        };
+        let call = client::call(COLLECTIONS_SERVICE_CREATE_COLLECTION, (args,), cx);
+        self.run(call, cx, |this, made, _| {
+            this.selection.only(&collection_key(&made.id));
+        });
+    }
+
+    /// `kind` is `request` or `folder`.
+    pub(crate) fn create_item(
+        &mut self,
+        collection_id: String,
+        parent_id: Option<String>,
+        kind: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let name = if kind == "folder" {
+            t(cx, studio::API_COLLECTIONS_NEW_FOLDER_LABEL, &[])
+        } else {
+            t(cx, studio::API_COMMON_NEW_REQUEST_LABEL, &[])
+        };
+        let args = CollectionsCreateItemArgs {
+            collection_id: collection_id.clone(),
+            parent_id: parent_id.clone(),
+            kind: kind.to_owned(),
+            name,
+            request: None,
+        };
+        let call = client::call(COLLECTIONS_SERVICE_CREATE_ITEM, (args,), cx);
+        self.run(call, cx, move |this, made, cx| {
+            this.reveal(&collection_id, parent_id.as_deref(), cx);
+            this.selection.only(&item_key(&made.id));
+        });
+    }
+
+    pub(crate) fn create_grpc_item(
+        &mut self,
+        collection_id: String,
+        parent_id: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let args = CollectionsCreateGrpcItemArgs {
+            collection_id: collection_id.clone(),
+            parent_id: parent_id.clone(),
+            name: t(cx, shared::GRPC_NEW_REQUEST_TITLE, &[]),
+            request: None,
+        };
+        let call = client::call(COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, (args,), cx);
+        self.run(call, cx, move |this, made, cx| {
+            this.reveal(&collection_id, parent_id.as_deref(), cx);
+            this.selection.only(&item_key(&made.id));
+        });
+    }
+
+    pub(crate) fn rename(&mut self, row: &Row, name: String, cx: &mut Context<Self>) {
+        let target = if row.kind == RowKind::Collection {
+            "collection"
+        } else {
+            "item"
+        };
+        let args = CollectionsTargetArgs {
+            id: row.id.clone(),
+            target: target.to_owned(),
+            name,
+        };
+        let call = client::call(COLLECTIONS_SERVICE_RENAME, (args,), cx);
+        self.run(call, cx, |_, (), _| {});
+    }
+
+    /// Requests and folders with their subtrees. A move into another collection file makes new
+    /// rows, which tabs and the selection follow.
+    pub(crate) fn move_items(&mut self, args: CollectionsMoveItemsArgs, cx: &mut Context<Self>) {
+        let (ids, collection_id, parent_id) = (
+            args.item_ids.clone(),
+            args.collection_id.clone(),
+            args.parent_id.clone(),
+        );
+        let call = client::call(COLLECTIONS_SERVICE_MOVE_ITEMS, (args,), cx);
+        self.run(call, cx, move |this, moved, cx| {
+            let moved: HashMap<String, String> = moved.into_iter().collect();
+            tabs::remap(&this.tabs, &moved, cx);
+            this.reveal(&collection_id, parent_id.as_deref(), cx);
+            let keys = ids
+                .iter()
+                .map(|id| item_key(moved.get(id).unwrap_or(id)))
+                .collect();
+            this.selection.many(keys);
+        });
+    }
+
+    pub(crate) fn move_to_collection(
+        &mut self,
+        rows: &[Picked],
+        collection_id: String,
+        cx: &mut Context<Self>,
+    ) {
+        let args = CollectionsMoveItemsArgs {
+            item_ids: rows.iter().map(|r| r.id.clone()).collect(),
+            collection_id,
+            parent_id: None,
+            before_id: None,
+        };
+        self.move_items(args, cx);
+    }
+
+    pub(crate) fn move_to_new_collection(&mut self, rows: Vec<Picked>, cx: &mut Context<Self>) {
+        let args = CollectionsCreateCollectionArgs {
+            name: t(cx, common::NEW_COLLECTION_LABEL, &[]),
+        };
+        let call = client::call(COLLECTIONS_SERVICE_CREATE_COLLECTION, (args,), cx);
+        self.run(call, cx, move |this, made, cx| {
+            this.move_to_collection(&rows, made.id.clone(), cx);
+            this.begin_rename(collection_key(&made.id), cx);
+        });
+    }
+
+    pub(crate) fn reorder_collections(&mut self, ids: Vec<String>, cx: &mut Context<Self>) {
+        let args = CollectionsReorderCollectionsArgs { ids };
+        let call = client::call(COLLECTIONS_SERVICE_REORDER_COLLECTIONS, (args,), cx);
+        self.run(call, cx, |_, (), _| {});
+    }
+
+    /// The topmost of `rows` and every item id their delete removes.
+    pub(crate) fn delete_plan(&self, rows: &[Picked], cx: &App) -> (Vec<Picked>, HashSet<String>) {
+        let items = self.items(cx);
+        let top = topmost(rows, items);
+        let ids = top.iter().flat_map(|row| subtree_ids(row, items)).collect();
+        (top, ids)
+    }
+
+    pub(crate) fn delete(&mut self, top: &[Picked], cx: &mut Context<Self>) {
+        let ids = |collections: bool| {
+            top.iter()
+                .filter(|r| (r.kind == RowKind::Collection) == collections)
+                .map(|r| r.id.clone())
+                .collect::<Vec<_>>()
+        };
+        let args = CollectionsDeleteManyArgs {
+            collection_ids: ids(true),
+            item_ids: ids(false),
+        };
+        let call = client::call(COLLECTIONS_SERVICE_DELETE_MANY, (args,), cx);
+        self.run(call, cx, |_, (), _| {});
+    }
+
+    pub(crate) fn duplicate(&mut self, row: &Row, cx: &mut Context<Self>) {
+        let name = t(
+            cx,
+            studio::API_COLLECTIONS_COPY_NAME_LABEL,
+            &[("name", row.name.clone().into())],
+        );
+        let (collection_id, parent_id) = (row.collection_id.clone(), row.parent_id.clone());
+        let item = CollectionsItemArgs {
+            item_id: row.id.clone(),
+        };
+        if row.kind == RowKind::Folder {
+            let args = CollectionsCreateItemArgs {
+                collection_id,
+                parent_id,
+                kind: "folder".to_owned(),
+                name,
+                request: None,
+            };
+            let call = client::call(COLLECTIONS_SERVICE_CREATE_ITEM, (args,), cx);
+            self.run(call, cx, |_, _, _| {});
+        } else if row.grpc {
+            let saved = client::call(COLLECTIONS_SERVICE_GET_GRPC_REQUEST, (item,), cx);
+            self.run(saved, cx, move |this, request, cx| {
+                let args = CollectionsCreateGrpcItemArgs {
+                    collection_id,
+                    parent_id,
+                    name,
+                    request: Some(request),
+                };
+                let call = client::call(COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, (args,), cx);
+                this.run(call, cx, |_, _, _| {});
+            });
+        } else {
+            let saved = client::call(COLLECTIONS_SERVICE_GET_REQUEST, (item,), cx);
+            self.run(saved, cx, move |this, request, cx| {
+                let args = CollectionsCreateItemArgs {
+                    collection_id,
+                    parent_id,
+                    kind: "request".to_owned(),
+                    name,
+                    request: Some(request),
+                };
+                let call = client::call(COLLECTIONS_SERVICE_CREATE_ITEM, (args,), cx);
+                this.run(call, cx, |_, _, _| {});
+            });
+        }
+    }
+
+    /// A row deleted since the listing opens empty under its name, ready to save anew.
+    pub(crate) fn open_request(&mut self, row: &Row, cx: &mut Context<Self>) {
+        let kind = if row.grpc { tabs::GRPC } else { tabs::HTTP };
+        if tabs::activate_bound(&self.tabs, kind, &row.id, cx) {
+            return;
+        }
+        let args = CollectionsItemArgs {
+            item_id: row.id.clone(),
+        };
+        let (id, name) = (row.id.clone(), row.name.clone());
+        if row.grpc {
+            let call = client::call(COLLECTIONS_SERVICE_GET_GRPC_REQUEST, (args,), cx);
+            self.open_loaded(call, kind, id, name, cx);
+        } else {
+            let call = client::call(COLLECTIONS_SERVICE_GET_REQUEST, (args,), cx);
+            self.open_loaded(call, kind, id, name, cx);
+        }
+    }
+
+    fn open_loaded<R: serde::Serialize + serde::de::DeserializeOwned + 'static>(
+        &mut self,
+        call: Call<R>,
+        kind: &'static str,
+        id: String,
+        name: String,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let loaded = call.wait().await;
+            this.update(cx, |this, cx| {
+                // Another open of the same row may have landed while this one loaded.
+                if tabs::activate_bound(&this.tabs, kind, &id, cx) {
+                    return;
+                }
+                let opened = match loaded {
+                    Ok(saved) => tabs::open_saved(&this.tabs, kind, &id, &name, &saved, cx),
+                    Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
+                        tabs::open_saved(&this.tabs, kind, &id, &name, &(), cx)
+                    }
+                    Err(error) => return this.fail(&error, cx),
+                };
+                match opened {
+                    Ok(()) => this.error = None,
+                    Err(error) => this.error = Some(error.to_string()),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Imports the chosen Postman files. Only paths cross: the backend reads them.
+    pub(crate) fn import(&mut self, cx: &mut Context<Self>) {
+        // Overlapping imports would interleave their reports.
+        if self.busy {
+            return;
+        }
+        let args = FilesChooseOpenArgs {
+            title: t(cx, studio::API_COLLECTIONS_IMPORT_TITLE, &[]),
+            filters: vec![FileFilter {
+                name: t(cx, studio::API_COLLECTIONS_POSTMAN_FILTER_LABEL, &[]),
+                extensions: vec!["json".to_owned()],
+            }],
+        };
+        let chosen = client::call(FILES_SERVICE_CHOOSE_OPEN_MANY, (args,), cx);
+        self.busy = true;
+        cx.spawn(async move |this, cx| {
+            let paths: Option<Vec<String>> = match chosen.wait().await {
+                Ok(c) if !c.canceled && !c.files.is_empty() => {
+                    Some(c.files.into_iter().map(|f| f.path).collect())
+                }
+                Ok(_) => None,
+                Err(error) => {
+                    this.update(cx, |this, cx| this.fail(&error, cx)).ok();
+                    None
+                }
+            };
+            let call = match paths {
+                Some(paths) => {
+                    let args = CollectionsImportArgs { paths };
+                    Some(cx.update(|cx| client::call(COLLECTIONS_SERVICE_IMPORT, (args,), cx)))
+                }
+                None => None,
+            };
+            let result = match call {
+                Some(call) => Some(call.wait().await),
+                None => None,
+            };
+            this.update(cx, |this, cx| {
+                this.busy = false;
+                match result {
+                    Some(Ok(result)) => {
+                        this.error = None;
+                        if let Some(first) = result.files.iter().find_map(|f| f.collection.as_ref())
+                        {
+                            let key = collection_key(&first.collection_id);
+                            this.expand(&key, cx);
+                            this.selection.only(&key);
+                        }
+                        this.report = Some(result);
+                    }
+                    Some(Err(error)) => this.error = Some(error_text(&error)),
+                    None => return cx.notify(),
+                }
+                // A partial import's rows must show too.
+                refresh(cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Writes Postman v2.1; secrets export without values and gRPC requests are skipped.
+    pub(crate) fn export(&mut self, row: &Row, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        let args = FilesChooseSaveArgs {
+            default_name: format!("{}.postman_collection.json", row.name),
+        };
+        let chosen = client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx);
+        let collection_id = row.id.clone();
+        self.busy = true;
+        cx.spawn(async move |this, cx| {
+            let path = match chosen.wait().await {
+                Ok(c) if !c.canceled => c.file_path.filter(|p| !p.is_empty()),
+                Ok(_) => None,
+                Err(error) => {
+                    this.update(cx, |this, cx| this.fail(&error, cx)).ok();
+                    None
+                }
+            };
+            let call = path.map(|path| {
+                let args = CollectionsExportArgs {
+                    collection_id,
+                    path,
+                };
+                cx.update(|cx| client::call(COLLECTIONS_SERVICE_EXPORT, (args,), cx))
+            });
+            let result = match call {
+                Some(call) => Some(call.wait().await),
+                None => None,
+            };
+            this.update(cx, |this, cx| {
+                this.busy = false;
+                match result {
+                    Some(Ok(report)) => {
+                        this.error = None;
+                        this.export_warning = export_warning(&report, cx);
+                    }
+                    Some(Err(error)) => this.error = Some(error_text(&error)),
+                    None => {}
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn reveal(&mut self, collection_id: &str, parent: Option<&str>, cx: &mut Context<Self>) {
+        for key in reveal_keys(collection_id, parent, self.items(cx)) {
+            self.expand(&key, cx);
+        }
+    }
+}
+
+fn export_warning(report: &ExportReport, cx: &App) -> Option<String> {
+    let mut notes = Vec::new();
+    for (count, message) in [
+        (
+            report.secret_count,
+            studio::API_COLLECTIONS_EXPORT_SECRETS_BODY,
+        ),
+        (
+            report.skipped_grpc,
+            studio::API_COLLECTIONS_EXPORT_SKIPPED_GRPC_BODY,
+        ),
+    ] {
+        if count > 0 {
+            notes.push(t(cx, message, &[("count", count.into())]));
+        }
+    }
+    let notes: Vec<&str> = notes.iter().map(String::as_str).collect();
+    (!notes.is_empty()).then(|| join_sentences(&notes))
+}
