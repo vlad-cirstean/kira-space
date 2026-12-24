@@ -5,6 +5,9 @@ Paths are under `apps/kira-space-gpui/crates/` unless they start with `apps/` or
 
 Counts: critical 0, important 2, minor 7, nit 2.
 
+State after the round 1 fixer: A1-1, A1-2, A1-6, A1-7, A1-9, A1-10, A1-11 fixed. A1-8 requested from the owner (`requests-P962.md`).
+A1-3 and A1-5 open: each needs the web's behaviour changed. A1-4 open: needs a decision.
+
 Method: read in full against `apps/kira-space/frontend/src/studio/beautify.ts`, `ejson.ts`, `rawTree.ts`, `jsonc-parser` 3.3.1 and
 `htmlparser2` 12.0.0. No Rust built or run. `json.rs` and `xml.rs` were transliterated to TypeScript by hand and run against the web module:
 2.6 million random JSON and XML inputs, both modes, text, message key and params compared. JSON: no difference. XML: only A1-10.
@@ -31,14 +34,18 @@ its code read where noted.
 - **A1-3** `kira-studio/src/beautify/xml.rs:198-200`. A self-closing element inside a parent of the same name is refused: `<a><a/></a>` and
   `<div>x<div/></div>` give "mismatched close", and `is_xml` says false for valid XML. `closed(name, true)` matches the parent on the stack.
   Web too, same cause. Skip `closed` for a self-closing tag; nothing was pushed for it.
+  Open: the fix changes the web too (`onclosetag`). A fix must still pop `<a / >`, which `opened` pushes.
 - **A1-4** `kira-studio/src/beautify/xml.rs:686-695`. Whitespace that is content is changed, though `beautify.rs:1` says values keep their
   source text. Compact drops blank text: `<p><b>a</b> <i>b</i></p>` loses the space between words, `<a> </a>` becomes `<a></a>`. Indented
   trims and pads a leaf: `<a>  x  </a>` becomes `<a>\n  x\n</a>`, `xml:space="preserve"` and `<pre>` included. Web too, and the golden
   corpus locks it. Needs a decision before A1 lets the cell editor save the result: keep a text-only element on one line and keep blank
   text beside a non-blank sibling, or state the loss in the doc comment.
+  Open, needs a decision: web behaviour kept. Decide before the cell editor (A1) saves formatted XML, since a save writes the
+  changed whitespace to the database.
 - **A1-5** `kira-data/src/console/mongo.rs:335`. With two or more arguments, `replace('\n', "\n  ")` also indents inside a string that holds a
   raw line break. `db.c.updateOne({a: "x<LF>y"}, {b: 1})` rewrites the value to `x<LF>  y`. `string_end` and Go both accept a raw line
   break in a string. Web too (`format.ts`, read). Render the arguments at depth 1 instead of patching text.
+  Open: the fix changes the web too (`format.ts` splits the rendered text on line breaks).
 - **A1-6** `kira-studio/src/beautify/json.rs:9`. Depth cap 1,000 refuses JSON the web formats: `[` x 1,001 passes there, as does depth 10,000
   (measured in bun; 20,000 fails). `scan_json` then reports it is not JSON. State the difference in `requests-P962.md` as accepted, or
   walk with an explicit stack; output size (A1-2) is the real limit.

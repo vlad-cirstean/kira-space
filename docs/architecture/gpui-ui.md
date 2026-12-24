@@ -33,7 +33,7 @@ No dual-licensed edition, no non-commercial tier, no feature gated behind a paid
 | `async-channel` | `2.5.0` | Apache-2.0 OR MIT | none | `kira-backend`, terminal, windows | locked |
 | `alacritty_terminal` | `=0.26.0` | Apache-2.0 | none | `kira-terminal` (wave 1, stream 3) | example pins |
 | `merman` | `=0.13.1` | MIT OR Apache-2.0 | `parity-svg` | `kira-markdown` diagrams | locked |
-| `roxmltree` | `0.21` | MIT OR Apache-2.0 | none | `kira-markdown` diagram SVG, `kira-studio` XML beautify | locked |
+| `roxmltree` | `0.21` | MIT OR Apache-2.0 | none | `kira-markdown` diagram SVG | locked |
 | `url` | `2.5` | MIT OR Apache-2.0 | none | `kira-api` address display | locked |
 | `global-hotkey` | `=0.11.0` | Apache-2.0 OR MIT | none | shortcut and capture (M7) | example pins |
 | `x11rb` | `0.13.2` | MIT OR Apache-2.0 | `xtest` | tier B window specs, Linux only | example pins |
