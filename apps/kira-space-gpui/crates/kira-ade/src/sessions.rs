@@ -369,18 +369,21 @@ impl PlanView {
         let mut tab = div().flex().flex_col().flex_1().min_h_0();
         let id = current.as_ref().map_or("", |s| s.id.as_str());
         let menu = self.sessions_menu_trigger(task_id, id, window, cx);
-        if menu.is_some() {
-            let strip = self.strip(task_id, &running, id, cx);
-            tab = tab.child(mark(
-                "ade-session-bar-row",
-                div()
-                    .flex()
-                    .items_center()
-                    .bg(colours::BG_CHROME.hsla())
-                    .child(strip)
-                    .children(menu),
-            ));
-        }
+        let strip = menu
+            .is_some()
+            .then(|| self.strip(task_id, &running, id, cx));
+        let launch = self.launch_button(task_id, cx);
+        tab = tab.child(mark(
+            "ade-session-bar-row",
+            div()
+                .flex()
+                .items_center()
+                .pr(px(6.))
+                .bg(colours::BG_CHROME.hsla())
+                .children(strip)
+                .children(menu)
+                .child(div().ml_auto().flex_none().child(launch)),
+        ));
         match current {
             Some(session) => tab = tab.child(self.tui_pane(&session, cx)),
             None => {
@@ -613,7 +616,7 @@ impl PlanView {
 }
 
 /// Keeps what a session op refused on the task's panel too.
-fn refused<T>(
+pub(crate) fn refused<T>(
     result: Result<T, String>,
     view: &WeakEntity<PlanView>,
     task_id: &str,

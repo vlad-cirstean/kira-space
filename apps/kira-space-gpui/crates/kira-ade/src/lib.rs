@@ -8,6 +8,7 @@ mod agents;
 mod approvals;
 mod confirm;
 mod forward;
+mod launch;
 mod links;
 mod ops;
 mod panel;
