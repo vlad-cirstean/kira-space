@@ -16,6 +16,7 @@ mod filter_history;
 mod find;
 mod grid;
 mod keyvalue;
+mod objects;
 mod pager;
 mod run_state;
 mod saved_row;
@@ -33,6 +34,7 @@ use kira_core::slices::{Slice, SliceWindow};
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
+use kira_studio::objects::Uploads;
 use kira_studio::sql::OpenSchema;
 use kira_wire::model::TabRecord;
 
@@ -119,13 +121,16 @@ impl Slice for DataSlice {
         vec![schema, rerun]
     }
 
-    fn window_hosts(&self, _: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+    fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         let host = cx.new(|cx| console::SchemaHost::new(window, cx));
         let id = window.window_handle().window_id();
         cx.default_global::<SchemaHosts>()
             .0
             .insert(id, host.downgrade());
-        vec![host.into()]
+        let uploads = Uploads::of(&win.key, cx);
+        let tabs = win.stores.tabs.clone();
+        let upload = cx.new(|cx| objects::UploadHost::new(uploads, tabs, window, cx));
+        vec![host.into(), upload.into()]
     }
 
     fn tab_view(
@@ -153,14 +158,16 @@ impl Slice for DataSlice {
             keyvalue::KIND => Some(
                 cx.new(|cx| {
                     let layout = win.stores.layout.clone();
-                    keyvalue::KeyValuePane::tab(tab, tabs, layout, window, cx)
+                    let uploads = Uploads::of(&win.key, cx);
+                    keyvalue::KeyValuePane::tab(tab, tabs, uploads, layout, window, cx)
                 })
                 .into(),
             ),
             browse::KIND => Some(
                 cx.new(|cx| {
                     let layout = win.stores.layout.clone();
-                    browse::BrowseView::new(tab, tabs, layout, window, cx)
+                    let uploads = Uploads::of(&win.key, cx);
+                    browse::BrowseView::new(tab, tabs, uploads, layout, window, cx)
                 })
                 .into(),
             ),

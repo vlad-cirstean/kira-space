@@ -23,6 +23,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Cursor, Read, Scope};
 use kira_studio::engine::EngineError;
+use kira_studio::objects::Uploads;
 use kira_studio::page::{KeyValuePage, Page, RedisType, Strategy};
 use kira_studio::path;
 use kira_studio::search::Scan;
@@ -88,6 +89,8 @@ pub(crate) struct Host {
     pub connection_id: String,
     pub path: String,
     pub tabs: Entity<TabsStore>,
+    /// Where an object pane asks for an upload.
+    pub uploads: Entity<Uploads>,
     /// A browse selection: no chrome, no saved page.
     pub preview: bool,
 }
@@ -98,6 +101,8 @@ pub(crate) struct KeyValuePane {
     page_size: i64,
     state: PagedState,
     shown: Option<Rc<KeyValuePage>>,
+    /// The session the page was read under.
+    read_in: Option<i64>,
     list: ListHandle,
     action_error: Option<String>,
     draft: Option<edit::Draft>,
@@ -127,6 +132,7 @@ impl KeyValuePane {
     pub(crate) fn tab(
         tab: &TabRecord,
         tabs: Entity<TabsStore>,
+        uploads: Entity<Uploads>,
         layout: Entity<LayoutStore>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -138,6 +144,7 @@ impl KeyValuePane {
             connection_id: tab.connection_id.clone().unwrap_or_default(),
             path: tab.path.clone(),
             tabs,
+            uploads,
             preview: false,
         };
         let mut pane = Self::new(host, layout, window, cx);
@@ -171,6 +178,7 @@ impl KeyValuePane {
             page_size: SettingsStore::get(cx).data.default_page_size,
             state: PagedState::default(),
             shown: None,
+            read_in: None,
             list: ListHandle::new(),
             action_error: None,
             draft: None,
@@ -215,7 +223,7 @@ impl KeyValuePane {
 
     /// The shown page no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
-        self.shown.is_some() && !view::connected(&self.host.connection_id, cx)
+        self.shown.is_some() && view::outdated(&self.host.connection_id, self.read_in, cx)
     }
 
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
@@ -273,6 +281,7 @@ impl KeyValuePane {
                     // A draft belongs to the page it was typed over.
                     self.object_draft = None;
                     self.object_error = None;
+                    self.read_in = view::session(&self.host.connection_id, cx);
                     self.shown = Some(Rc::new(page));
                     find::rescan(self, cx);
                 }

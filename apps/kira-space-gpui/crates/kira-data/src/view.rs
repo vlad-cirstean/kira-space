@@ -35,6 +35,18 @@ pub(crate) fn connected(connection_id: &str, cx: &mut App) -> bool {
     Connections::shared(cx).read(cx).status(connection_id) == "connected"
 }
 
+/// The session a read was made under.
+pub(crate) fn session(connection_id: &str, cx: &mut App) -> Option<i64> {
+    let all = Connections::shared(cx);
+    all.read(cx).state(connection_id).map(|s| s.since)
+}
+
+/// Rows read under `read_in` no longer reflect the connection: it dropped, or came back as a new
+/// session.
+pub(crate) fn outdated(connection_id: &str, read_in: Option<i64>, cx: &mut App) -> bool {
+    !connected(connection_id, cx) || session(connection_id, cx) != read_in
+}
+
 /// A tab wears its connection's colour.
 pub(crate) fn rail_colour(tab: &TabRecord, cx: &App) -> Option<SharedString> {
     let all = Shared::<Connections>::try_get(cx)?;

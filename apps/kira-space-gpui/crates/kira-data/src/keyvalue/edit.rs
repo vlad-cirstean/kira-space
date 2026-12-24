@@ -8,11 +8,10 @@ use kira_core::tabs::OpenTab;
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client;
-use kira_query::error::error_text;
 use kira_studio::api::template::encode_component;
 use kira_studio::data::{self, Scope};
 use kira_studio::engine::EngineError;
+use kira_studio::objects::Upload;
 use kira_studio::page::RedisType;
 use kira_studio::{Connections, path};
 use kira_ui::controls::{ButtonVariant, action_button, alert};
@@ -20,12 +19,11 @@ use kira_ui::forms::{form_input, form_textarea};
 use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
-use kira_wire::bridge::{FILES_SERVICE_CHOOSE_SAVE, FilesChooseSaveArgs};
 use kira_wire::model::MutationRowOp;
 
 use super::KeyValuePane;
-use crate::committed;
 use crate::view::{self, confirm, row_values, say, say_with};
+use crate::{committed, objects};
 
 /// A larger object body is read-only in the editor.
 const OBJECT_BODY_EDIT_BYTES: f64 = 1024.0 * 1024.0;
@@ -187,7 +185,24 @@ impl KeyValuePane {
         );
     }
 
+    /// Add: a popover for a key, the upload dialog for an object.
     pub(super) fn add_key(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_object() {
+            let container = self
+                .host
+                .path
+                .rsplit_once('/')
+                .map_or("", |(parent, _)| parent);
+            let upload = Upload {
+                connection_id: self.host.connection_id.clone(),
+                container: container.to_owned(),
+                from_listing: true,
+            };
+            self.host
+                .uploads
+                .update(cx, |uploads, cx| uploads.show(upload, cx));
+            return;
+        }
         let name = self.input(String::new(), Self::save_new_key, window, cx);
         let value = self.input(String::new(), Self::save_new_key, window, cx);
         let at = window.mouse_position();
@@ -455,41 +470,14 @@ impl KeyValuePane {
         });
     }
 
-    /// Asks where to save, then streams the object there.
     pub(super) fn download(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        let args = FilesChooseSaveArgs {
-            default_name: self.key_name(),
-        };
-        let chosen = client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let chosen = chosen.wait().await;
-            let written = this.update(cx, |view, cx| match chosen {
-                Ok(c) => {
-                    let dest = c.file_path.filter(|p| !c.canceled && !p.is_empty())?;
-                    Some(data::object_download(
-                        &view.host.view_key,
-                        &view.host.connection_id,
-                        &view.host.path,
-                        &dest,
-                        cx,
-                    ))
-                }
-                Err(error) => {
-                    view.action_error = Some(error_text(&error));
-                    cx.notify();
-                    None
-                }
-            });
-            if let Ok(Some(written)) = written {
-                let written = written.await;
-                this.update(cx, |view, cx| {
-                    view.action_error = written.err().map(|e| e.message);
-                    cx.notify();
-                })
-                .ok();
-            }
-        })
-        .detach();
+        objects::download(
+            self.host.view_key.clone(),
+            self.host.connection_id.clone(),
+            self.host.path.clone(),
+            |view: &mut Self, failed| view.action_error = failed,
+            cx,
+        );
     }
 
     pub(super) fn draft_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

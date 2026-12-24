@@ -321,3 +321,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - B3 left: pull, push, stash and auto-fetch toolbar buttons; force-push and pull dialogs; uncommitted-changes strip,
   working pane, stash tab. Commit menu still lacks New branch, New tag and Create worktree (B4).
 - B4, B5: not started.
+
+## Lane A, key-value, browse and S3 (landed)
+
+- To C: `kira-connect` edited additively. `row.rs` `node_icon` calls `kira_studio::glossary::node_icon`; the bucket row
+  menu has "Upload file" (`kira_studio::objects::upload_item`), with `Uploads` passed through `ProjectPanel::new`.
+- To O, `primitives.md` rows: `keyvalue::KeyValuePane`, `view::{write_gate, confirm, row_values, connected, session,
+  outdated}`, `find::no_matches`, `pager::page_size_of`, `run_state::observe_ops`, `glossary::node_icon`,
+  `objects::{Uploads, upload_item}`.
+- To O: rows read under an older connection session count as stale in browse and key-value (`view::outdated`). Grid,
+  documents and definition still compare the status only.
+- `studio/s3-object-edit.spec.ts` stays pending: it blurs through `webEval`. Both cases pass with that line replaced
+  by a click on `keyvalue-status`; needs a driver-neutral blur.
+- The key-value edit popover takes a textarea: a single-line `gpui-component` input drops tabs and line breaks.

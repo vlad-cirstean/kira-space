@@ -19,6 +19,7 @@ pub mod frame;
 pub mod gate;
 pub mod glossary;
 pub mod mask;
+pub mod objects;
 pub mod page;
 pub mod page_store;
 pub mod path;

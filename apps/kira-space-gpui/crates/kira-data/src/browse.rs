@@ -10,19 +10,24 @@ use std::time::Duration;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Axis, Context, Entity, SharedString, Subscription, Task, Window, div, px,
+    AnyElement, AnyWindowHandle, App, Axis, Context, Entity, SharedString, Subscription, Task,
+    Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::Registration;
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
+use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
+use kira_studio::data;
 use kira_studio::glossary::node_icon;
+use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::path;
 use kira_studio::tree::reveal_menu;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
@@ -36,7 +41,7 @@ use kira_wire::Json;
 use kira_wire::bridge::{
     TREE_SERVICE_CHILDREN, TREE_SERVICE_KEY_TYPES, TreeChildrenArgs, TreeKeyTypesArgs,
 };
-use kira_wire::model::{TabRecord, TreeNode};
+use kira_wire::model::{MutationRowOp, TabRecord, TreeNode};
 use serde_json::json;
 
 use crate::keyvalue::{Host, KeyValuePane};
@@ -100,8 +105,12 @@ pub(crate) struct BrowseView {
     level: String,
     width: f64,
     tabs: Entity<TabsStore>,
+    uploads: Entity<Uploads>,
+    window: AnyWindowHandle,
     layout: Entity<LayoutStore>,
     nodes: Rc<Vec<TreeNode>>,
+    /// The session the listing was read under.
+    read_in: Option<i64>,
     /// The listing stopped at the engine's round budget.
     truncated: bool,
     loaded: bool,
@@ -128,6 +137,7 @@ impl BrowseView {
     pub(crate) fn new(
         tab: &TabRecord,
         tabs: Entity<TabsStore>,
+        uploads: Entity<Uploads>,
         layout: Entity<LayoutStore>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -152,8 +162,11 @@ impl BrowseView {
             level: level.to_owned(),
             width: width.filter(|w| *w > 0.0).unwrap_or(LIST_WIDTH),
             tabs,
+            uploads,
+            window: window.window_handle(),
             layout,
             nodes: Rc::default(),
+            read_in: None,
             truncated: false,
             loaded: false,
             error: None,
@@ -178,7 +191,7 @@ impl BrowseView {
 
     /// The shown level no longer reflects a live connection.
     fn stale(&self, cx: &mut App) -> bool {
-        !self.nodes.is_empty() && !view::connected(&self.connection_id, cx)
+        !self.nodes.is_empty() && view::outdated(&self.connection_id, self.read_in, cx)
     }
 
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
@@ -217,6 +230,7 @@ impl BrowseView {
     ) {
         match result {
             Ok(answer) => {
+                self.read_in = view::session(&self.connection_id, cx);
                 self.nodes = Rc::new(answer.nodes);
                 self.truncated = answer.truncated;
                 self.loaded = true;
@@ -303,6 +317,7 @@ impl BrowseView {
                 connection_id: self.connection_id.clone(),
                 path: path.clone(),
                 tabs: self.tabs.clone(),
+                uploads: self.uploads.clone(),
                 preview: true,
             };
             let (layout, size) = (self.layout.clone(), self.preview_size);
@@ -393,6 +408,15 @@ impl BrowseView {
             .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
             .shortcut(chord(ShortcutId::ViewRefresh, cx))
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
+        let upload = objects::accepts_upload(&self.connection_id, cx).then(|| {
+            let view = cx.entity();
+            action_button("browse-upload")
+                .icon("cloud-upload")
+                .variant(ButtonVariant::Toolbar)
+                .disabled(self.stale(cx))
+                .tooltip(tooltip_card(say(studio::BROWSE_UPLOAD_LABEL, cx)))
+                .on_press(move |_, cx| view.update(cx, |view, cx| view.upload(cx)))
+        });
         let filter = action_button("browse-filter-toggle")
             .icon("search")
             .variant(ButtonVariant::Toolbar)
@@ -410,6 +434,7 @@ impl BrowseView {
             .h(px(30.0))
             .child(refresh)
             .child(filter)
+            .children(upload)
             .into_any_element()
     }
 
@@ -421,6 +446,75 @@ impl BrowseView {
                 .update(cx, |input, cx| input.set_value("", window, cx));
         }
         cx.notify();
+    }
+
+    /// The level as an upload fills it.
+    fn upload_into(&self, container: String) -> Upload {
+        Upload {
+            connection_id: self.connection_id.clone(),
+            container,
+            from_listing: true,
+        }
+    }
+
+    fn upload(&mut self, cx: &mut Context<Self>) {
+        let upload = self.upload_into(self.level.clone());
+        self.uploads
+            .update(cx, |uploads, cx| uploads.show(upload, cx));
+    }
+
+    fn download(&mut self, path: String, cx: &mut Context<Self>) {
+        crate::objects::download(
+            self.tab_id.clone(),
+            self.connection_id.clone(),
+            path,
+            |view: &mut Self, failed| view.action_error = failed,
+            cx,
+        );
+    }
+
+    fn ask_delete(&mut self, node: &TreeNode, window: &mut Window, cx: &mut Context<Self>) {
+        let args = [("name", Arg::from(node.name.as_str()))];
+        let body = view::say_with(studio::BROWSE_DELETE_OBJECT_CONFIRM_BODY, &args, cx);
+        let irreversible = say(common::CONFIRM_IRREVERSIBLE_BODY, cx);
+        let question = Question::delete(
+            say(studio::BROWSE_DELETE_OBJECT_CONFIRM_TITLE, cx).to_string(),
+            format!("{body} {irreversible}"),
+            cx,
+        );
+        let (path, name) = (node.path.clone(), node.name.clone());
+        view::confirm(question, window, cx, move |view, _, cx| {
+            view.delete(&path, &name, cx);
+        });
+    }
+
+    fn delete(&mut self, path: &str, name: &str, cx: &mut Context<Self>) {
+        // The connection may have dropped while the question was open.
+        if self.stale(cx) {
+            let lost = say(studio::COMMON_CONNECTION_LOST_ERROR, cx);
+            self.action_error = Some(lost.to_string());
+            cx.notify();
+            return;
+        }
+        let op = MutationRowOp {
+            kind: "delete".to_owned(),
+            key: Some(view::row_values(&[("_key", name)])),
+            ..MutationRowOp::default()
+        };
+        let ops = std::slice::from_ref(&op);
+        let reply = data::mutate(&self.tab_id, &self.connection_id, path, ops, cx);
+        cx.spawn(async move |this, cx| {
+            let reply = reply.await;
+            this.update(cx, |view, cx| match reply {
+                Ok(_) => view.load(true, cx),
+                Err(error) => {
+                    view.action_error = Some(error.message);
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn strips(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {

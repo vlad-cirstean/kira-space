@@ -13,6 +13,7 @@ use kira_query::client;
 use kira_query::client::CallError;
 use kira_studio::Connections;
 use kira_studio::console_defaults;
+use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::sql::{OpenSchema, SqlDialect};
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::{Tree, TreeRow, group_parent};
@@ -34,6 +35,7 @@ pub(crate) struct Ctx {
     pub(crate) connections: Entity<Connections>,
     pub(crate) dialogs: Entity<Dialogs>,
     pub(crate) tabs: Entity<TabsStore>,
+    pub(crate) uploads: Entity<Uploads>,
     pub(crate) confirm: Option<Entity<ConfirmDialog>>,
 }
 
@@ -661,6 +663,14 @@ pub(crate) fn for_row(
                 ));
             }
             items.push(listing_refresh(cx));
+            if row.kind == "bucket" {
+                let upload = Upload {
+                    connection_id: row.connection_id.clone(),
+                    container: row.path.clone(),
+                    from_listing: false,
+                };
+                items.extend(objects::upload_item(&ctx.uploads, upload, cx));
+            }
             items.extend(copy_name(row, false, cx));
             items.push(filters(&at, cx));
             items.extend(console(ctx, row, cx));

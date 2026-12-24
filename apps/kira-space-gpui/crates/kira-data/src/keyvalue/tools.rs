@@ -140,11 +140,16 @@ impl KeyValuePane {
         } else {
             studio::KEY_VALUE_DELETE_KEY_TOOLTIP
         };
+        let add = if object {
+            studio::KEY_VALUE_UPLOAD_TOOLTIP
+        } else {
+            studio::KEY_VALUE_ADD_TOOLTIP
+        };
         let mut items = vec![
             (
                 "keyvalue-add",
                 "add",
-                say(studio::KEY_VALUE_ADD_TOOLTIP, cx),
+                say(add, cx),
                 gates.add,
                 Self::add_key as fn(&mut Self, &mut Window, &mut Context<Self>),
             ),
@@ -175,8 +180,6 @@ impl KeyValuePane {
         }
         items
             .into_iter()
-            // An object is added by upload, which the browse list owns.
-            .filter(|(id, ..)| !(object && *id == "keyvalue-add"))
             .map(|(id, icon, label, off, run)| {
                 button(id, icon, off.clone().unwrap_or(label))
                     .disabled(off.is_some())
