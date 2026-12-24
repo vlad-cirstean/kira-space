@@ -73,6 +73,20 @@ impl ConsoleView {
             .filter(|statement| is_explainable(statement))
     }
 
+    /// Asked on every draw, so a long script is split once per edit and caret move.
+    pub(super) fn can_explain(&mut self, cx: &gpui::App) -> bool {
+        let editor = self.editor.read(cx);
+        let (text, cursor) = (editor.text(cx), editor.cursor(cx));
+        match &self.can_explain {
+            Some((seen, at, can)) if *at == cursor && *seen == text => *can,
+            _ => {
+                let can = self.explainable(cx).is_some();
+                self.can_explain = Some((text, cursor, can));
+                can
+            }
+        }
+    }
+
     pub(super) fn explains(&self) -> bool {
         SqlDialect::of_kind(&self.kind).is_some()
     }

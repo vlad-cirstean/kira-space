@@ -1,7 +1,8 @@
 //! The saved queries popover: apply, pin, rename or delete one, or save the document under a name.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement, Window, point, px,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement,
+    ParentElement as _, Window, div, point, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::action::is_conflict;
@@ -13,7 +14,7 @@ use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::overlay::{point_popover, text_prompt};
-use kira_ui::text;
+use kira_ui::{mark, text};
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE,
     QUERIES_SERVICE_TOUCH, QUERIES_SERVICE_UPDATE, QueriesIdArgs, QueriesListArgs,
@@ -84,6 +85,13 @@ impl ConsoleView {
         cx.notify();
     }
 
+    /// A write landed: the list is read again and an older failure no longer holds.
+    fn saved_ok(&mut self, cx: &mut Context<Self>) {
+        self.saved.error = None;
+        renew(cx);
+        cx.notify();
+    }
+
     /// Runs a write of the list, then reads it again.
     fn written<R: 'static, E: std::fmt::Display + 'static>(
         &mut self,
@@ -93,7 +101,7 @@ impl ConsoleView {
         cx.spawn(async move |this, cx| {
             let reply = write.await;
             this.update(cx, |view, cx| match reply {
-                Ok(_) => renew(cx),
+                Ok(_) => view.saved_ok(cx),
                 Err(error) => view.saved_failed(error, cx),
             })
             .ok();
@@ -123,7 +131,7 @@ impl ConsoleView {
         cx.spawn(async move |this, cx| {
             let reply = call.wait().await;
             this.update(cx, |view, cx| match reply {
-                Ok(_) => renew(cx),
+                Ok(_) => view.saved_ok(cx),
                 Err(error) if is_conflict(&error) => {
                     let message = error_text(&error);
                     let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
@@ -259,7 +267,7 @@ impl ConsoleView {
             None => (None, None),
         };
         if let Some(error) = self.saved.error.clone().or(failed) {
-            popover = popover.child(text(error));
+            popover = popover.child(mark("console-saved-error", div().child(text(error))));
         }
         if let Some(entries) = &entries {
             if entries.is_empty() {

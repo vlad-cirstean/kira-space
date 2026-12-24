@@ -19,19 +19,16 @@ pub struct PlanResult {
     pub threshold_rows: i64,
 }
 
-/// What a result set holds: a page of rows, or a plan.
+/// What a result set holds: a page of rows, or a plan. A page of another shape draws nothing.
 pub enum Body {
-    Page(Box<Page>),
+    Page(Option<Rc<TabularPage>>),
     Plan(Rc<PlanResult>),
 }
 
 impl Body {
-    pub(super) fn table(&self) -> Option<&TabularPage> {
+    pub(super) fn table(&self) -> Option<&Rc<TabularPage>> {
         match self {
-            Self::Page(page) => match &**page {
-                Page::Tabular(table) => Some(table),
-                _ => None,
-            },
+            Self::Page(table) => table.as_ref(),
             Self::Plan(_) => None,
         }
     }
@@ -267,7 +264,12 @@ impl ConsoleRun {
                 let pages = executed
                     .pages
                     .into_iter()
-                    .map(|p| Body::Page(Box::new(p)))
+                    .map(|page| {
+                        Body::Page(match page {
+                            Page::Tabular(table) => Some(Rc::new(table)),
+                            _ => None,
+                        })
+                    })
                     .collect();
                 self.results.push(pages, append);
                 Failed::Shown

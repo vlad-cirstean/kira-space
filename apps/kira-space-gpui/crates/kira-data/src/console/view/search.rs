@@ -24,7 +24,7 @@ impl ConsoleView {
     /// Points the grid at the result the strip shows.
     pub(super) fn show_active(&mut self, cx: &mut Context<Self>) {
         let page = self.run.results.active().and_then(|r| r.page.table());
-        self.shown.rows = page.map(|page| Rc::new(RowIndex::new(Rc::new(page.clone()), None)));
+        self.shown.rows = page.map(|page| Rc::new(RowIndex::new(page.clone(), None)));
         self.shown.filtered = None;
         find::rescan(self, cx);
         self.draw(true, cx);

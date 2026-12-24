@@ -1,5 +1,7 @@
 //! The result strip over one grid, and what the grid copies.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, App, ClipboardItem, Context, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -34,10 +36,17 @@ fn item(id: &'static str, label: SharedString, run: impl Fn(&mut App) + 'static)
 }
 
 /// A menu entry that puts `text` on the clipboard and says `said`.
-fn copy(id: &'static str, label: Message, said: Message, value: String, cx: &App) -> MenuItem {
+/// `value` is built on the click, not as the menu opens.
+fn copy(
+    id: &'static str,
+    label: Message,
+    said: Message,
+    value: impl Fn() -> String + 'static,
+    cx: &App,
+) -> MenuItem {
     let said = say(said, cx);
     item(id, say(label, cx), move |cx| {
-        cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
+        cx.write_to_clipboard(ClipboardItem::new_string(value()));
         announce(said.clone(), cx);
     })
 }
@@ -137,6 +146,7 @@ impl ConsoleView {
         let (middle, menu) = (cx.entity(), cx.entity());
         div()
             .id(("console-result-chip", seq))
+            .flex_none()
             .on_mouse_down(MouseButton::Middle, move |_, _, cx| {
                 middle.update(cx, |view, cx| {
                     view.close_results(|results| results.close(seq), cx);
@@ -155,7 +165,14 @@ impl ConsoleView {
     pub(super) fn results(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let active = self.run.results.active().map(|r| r.seq);
         let items: Vec<u64> = self.run.results.items().iter().map(|r| r.seq).collect();
-        let mut strip = div().flex().items_center().gap_1().px_2();
+        let mut strip = div()
+            .id("console-result-strip")
+            .flex()
+            .items_center()
+            .gap_1()
+            .px_2()
+            .min_w_0()
+            .overflow_x_scroll();
         for (at, &seq) in items.iter().enumerate() {
             strip = strip.child(self.chip(at, seq, Some(seq) == active, cx));
         }
@@ -295,28 +312,32 @@ impl ConsoleView {
         } else {
             (rows, columns)
         };
-        let picked = self.snapshots(&rows, &columns, cx);
+        let picked = Rc::new(self.snapshots(&rows, &columns, cx));
+        let of = |format: fn(&[RowSnapshot]) -> String| {
+            let picked = picked.clone();
+            move || format(&picked)
+        };
         let items = if matches!(selection, Selection::Rows { .. }) {
             let formats = vec![
                 copy(
                     "copy-rows-tsv",
                     studio::COPY_FORMAT_TSV_LABEL,
                     studio::COPY_TSV_ANNOUNCE,
-                    rows_to_tsv(&picked),
+                    of(rows_to_tsv),
                     cx,
                 ),
                 copy(
                     "copy-rows-csv",
                     studio::COPY_FORMAT_CSV_LABEL,
                     studio::COPY_CSV_ANNOUNCE,
-                    rows_to_csv(&picked),
+                    of(rows_to_csv),
                     cx,
                 ),
                 copy(
                     "copy-rows-json",
                     common::COPY_FORMAT_JSON_LABEL,
                     common::COPY_COPIED_JSON_ANNOUNCE,
-                    rows_to_json(&picked),
+                    of(rows_to_json),
                     cx,
                 ),
             ];
@@ -329,7 +350,6 @@ impl ConsoleView {
                 items: formats,
             }]
         } else {
-            let tsv = rows_to_tsv(&picked);
             let mut items = vec![copy(
                 "copy",
                 common::ACTION_COPY_LABEL,
@@ -338,16 +358,20 @@ impl ConsoleView {
                 } else {
                     studio::COPY_SELECTION_ANNOUNCE
                 },
-                tsv.clone(),
+                of(rows_to_tsv),
                 cx,
             )];
             if single {
-                let header = picked.first().map(|r| r.columns.join("\t"));
+                let picked = picked.clone();
                 items.push(copy(
                     "copy-with-header",
                     studio::COPY_WITH_HEADER_LABEL,
                     studio::COPY_WITH_HEADER_ANNOUNCE,
-                    format!("{}\n{tsv}", header.unwrap_or_default()),
+                    move || {
+                        let header = picked.first().map(|r| r.columns.join("\t"));
+                        let tsv = rows_to_tsv(&picked);
+                        format!("{}\n{tsv}", header.unwrap_or_default())
+                    },
                     cx,
                 ));
             } else {
@@ -355,21 +379,22 @@ impl ConsoleView {
                     "copy-as-csv",
                     studio::COPY_AS_CSV_LABEL,
                     studio::COPY_CSV_ANNOUNCE,
-                    rows_to_csv(&picked),
+                    of(rows_to_csv),
                     cx,
                 ));
             }
+            let json = picked.clone();
             items.push(copy(
                 "copy-as-json",
                 common::ACTION_COPY_AS_JSON_LABEL,
                 common::COPY_COPIED_JSON_ANNOUNCE,
                 // One cell copies as the bare JSON value.
-                match picked.first() {
+                move || match json.first() {
                     Some(row) if single => {
                         let value = row.values.first().and_then(Option::as_ref);
                         serde_json::to_string(&value).unwrap_or_default()
                     }
-                    _ => rows_to_json(&picked),
+                    _ => rows_to_json(&json),
                 },
                 cx,
             ));
@@ -397,14 +422,14 @@ impl ConsoleView {
                 "copy-column",
                 studio::COPY_COLUMN_LABEL,
                 studio::COPY_COLUMN_ANNOUNCE,
-                rows_to_tsv(&picked),
+                move || rows_to_tsv(&picked),
                 cx,
             ),
             copy(
                 "copy-column-name",
                 studio::COPY_COLUMN_NAME_LABEL,
                 studio::COPY_COLUMN_NAME_ANNOUNCE,
-                name,
+                move || name.clone(),
                 cx,
             ),
         ];

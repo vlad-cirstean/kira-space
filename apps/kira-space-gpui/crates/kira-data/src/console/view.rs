@@ -123,6 +123,8 @@ pub(crate) struct ConsoleView {
     format_warning: Option<String>,
     format_note: Option<String>,
     explain_error: Option<String>,
+    /// Whether Explain takes the statement, for the text and caret last looked at.
+    can_explain: Option<(SharedString, usize, bool)>,
     /// What the check before the last run found.
     warning: Option<explain::Warning>,
     /// The check's own operation, which Stop cancels too.
@@ -205,6 +207,7 @@ impl ConsoleView {
             format_warning: None,
             format_note: None,
             explain_error: None,
+            can_explain: None,
             warning: None,
             explain_op: None,
             plan: plan::PlanUi::default(),
@@ -421,7 +424,8 @@ impl ConsoleView {
         active.is_some_and(|r| matches!(r.page, Body::Plan(_)))
     }
 
-    fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn toolbar(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let can = self.can_explain(cx);
         let view = cx.entity();
         let press = |run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
             let view = view.clone();
@@ -484,7 +488,6 @@ impl ConsoleView {
                     .on_press(press(Self::format))
             }))
             .children(self.explains().then(|| {
-                let can = self.explainable(cx).is_some();
                 let tip = if self.busy() {
                     studio::CONSOLE_EXPLAIN_RUNNING_TOOLTIP
                 } else if can {
