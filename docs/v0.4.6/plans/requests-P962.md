@@ -414,3 +414,34 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
   `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
 - To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
+## E4, task.create and Agents page (landed)
+
+- Shared, additive: `kira_core::view::config_secrets::ConfigSecrets` (`kira-api` `environments/secrets.rs` can adopt
+  it; needs its `primitives.md` row), `GuardedDraft::base_hash`, `kira_markdown::hard_breaks`; `Markdown` states its
+  plain text unseen in recording builds, so specs read documents.
+- Left in E4: workflows page and tab, `ade-v2-dialogs`, board rows (orchestrator badge and children), port links in
+  settings (G3). E1, E2, E3, G3, G1, G2 not started.
+- `ade-repos` against `kira-git` `repo_list.rs` duplication (writes, remove confirm) still to move to `kira-core`.
+- `lint:dup`: `rs.prod` reads 1339 (1079 at the last note), `family.cache` 107; no clone is in the new files.
+
+## Lane B, B6 writer
+
+- Merged: `RepoFileBuilder` alias; Git start import and repo "Configure" open the Repositories page.
+- Not merged: repo settings form on `stream/p962-b6-config`. Lint clean; 9 of 31 cases in `ade-repos`,
+  `repo-config-form`, `repo-script-picker` pass. All 14 `ade-repos` fail on unmocked `repoConfigForm`, so it cannot merge yet.
+- Needs the user (auto mode denied the edit): default `repoConfigForm` mock in `adeV2Control`; `selectOption` in the
+  GPUI driver plus a select value mark; `kira-ade/src/repos.rs` scroll mark (likely cause of "not visible" on
+  `repo-env` script mode and `repo-file-save`, unproven).
+- Open on that branch: `primitives.md` rows (`ConfigDraft`, `config_form`, `LineMark`); `lint:dup` clones of
+  `config_draft` with `kira-connect/src/file_dialog.rs` and `kira-api/src/environments/dialog.rs`.
+- Left: diff-tab threads and diff blame (need `DiffView` line support), wheel-scroll focus, Review sidebar,
+  `list-keyboard-git`.
+
+## E1, task panel frame and header (landed)
+
+- The panel lives in `kira-ade` (`panel.rs`), not `kira-ade-task`: it reads the plan's cards and status cells, and one
+  slice cannot use another.
+- Shared, additive: `SplitPane::divider_testid`, `split_panes` reports sizes after a keyboard resize too,
+  `InlineEdit::sync`; two `kira-core` clippy fixes.
+- Left in E1: tabs, Main tab (links, branches, estimate, step), header actions and forward bar, Activity, row, menu,
+  step, links and rules specs. E2, E3 and E4's workflows page, dialogs and board rows not started.

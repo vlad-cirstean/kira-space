@@ -88,7 +88,7 @@ impl TaskTag {
 impl PlanView {
     /// The step, the wait chips, the untracked badge of a parked task and the waiting mark; the
     /// card under it tells every wait.
-    pub(super) fn status_cell(&self, card: &Card, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(crate) fn status_cell(&self, card: &Card, cx: &Context<Self>) -> impl IntoElement + use<> {
         let chips = card.chips.iter().enumerate().map(|(i, kind)| {
             let testid = if i == 0 {
                 "ade-task-status"

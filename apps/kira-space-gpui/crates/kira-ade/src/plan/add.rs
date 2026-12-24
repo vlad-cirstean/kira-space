@@ -707,7 +707,7 @@ impl PlanView {
         };
         let tab = |testid: &'static str, message, tab: AddTab, cx: &mut Context<Self>| {
             let label = t(cx, message, &[]);
-            tab_button(testid, label, current == tab, cx, move |this, cx| {
+            tab_button(testid, label, current == tab, cx, move |this, _, cx| {
                 if let Some(add) = &mut this.add
                     && add.tab != tab
                 {

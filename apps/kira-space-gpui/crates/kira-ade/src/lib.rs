@@ -3,9 +3,11 @@
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_editor as _;
 
+mod agents;
 mod approvals;
 mod confirm;
 mod ops;
+mod panel;
 mod plan;
 mod repos;
 mod status;

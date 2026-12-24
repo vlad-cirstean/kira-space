@@ -33,6 +33,7 @@ pub(super) enum Tab {
     Later,
     Plan,
     Repos,
+    Agents,
 }
 
 pub(super) struct Capture {
@@ -120,10 +121,17 @@ impl PlanView {
                 "ade-tab-repos",
                 t(cx, common::MODULE_REPOSITORIES_LABEL, &[]),
             ),
+            Tab::Agents => ("ade-tab-agents", t(cx, space::ADE_AGENTS_TAB_LABEL, &[])),
         };
-        tab_button(testid, label, self.tab == tab, cx, move |this, cx| {
-            this.switch_tab(tab, cx);
-        })
+        tab_button(
+            testid,
+            label,
+            self.tab == tab,
+            cx,
+            move |this, window, cx| {
+                this.switch_tab(tab, window, cx);
+            },
+        )
     }
 
     pub(super) fn shell_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -192,7 +200,8 @@ impl PlanView {
                     .flex_row()
                     .flex_1()
                     .justify_end()
-                    .child(self.view_tab(Tab::Repos, cx)),
+                    .child(self.view_tab(Tab::Repos, cx))
+                    .child(self.view_tab(Tab::Agents, cx)),
             );
         mark("ade-shell-bar", bar)
     }
@@ -214,13 +223,16 @@ impl PlanView {
 }
 
 /// One tab of a row of tabs, the chosen one marked.
-pub(super) fn tab_button<F: Fn(&mut PlanView, &mut Context<PlanView>) + 'static>(
+pub(crate) fn tab_button<V: 'static, F>(
     testid: &'static str,
     label: String,
     on: bool,
-    cx: &mut Context<PlanView>,
+    cx: &mut Context<V>,
     pick: F,
-) -> impl IntoElement + use<F> {
+) -> impl IntoElement + use<V, F>
+where
+    F: Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+{
     let body = div()
         .id(testid)
         .role(Role::Tab)
@@ -236,7 +248,7 @@ pub(super) fn tab_button<F: Fn(&mut PlanView, &mut Context<PlanView>) + 'static>
             colours::FG_MUTED.hsla()
         })
         .when(on, |tab| tab.bg(colours::SELECT.hsla()))
-        .on_click(cx.listener(move |this, _, _, cx| pick(this, cx)))
+        .on_click(cx.listener(move |this, _, window, cx| pick(this, window, cx)))
         .child(text(label.clone()));
     mark(testid, body).role(Role::Tab, label).selected(on)
 }

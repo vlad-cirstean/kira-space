@@ -8,7 +8,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 
-use super::input::{InputAppearance, InputSize, error_text, form_input};
+use super::input::{InputAppearance, InputSize, error_text, form_input, sync_placeholder};
 
 /// What a key or blur asks the owner to do.
 #[derive(Debug, Eq, PartialEq)]
@@ -187,6 +187,23 @@ impl InlineEdit {
 
     pub fn is_pending(&self) -> bool {
         self.logic.is_pending()
+    }
+
+    /// Follows the stored value and its placeholder; an unsaved edit stays.
+    pub fn sync(
+        &mut self,
+        source: &str,
+        placeholder: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        sync_placeholder(&self.state, placeholder, window, cx);
+        self.logic.set_source(source);
+        if self.state.read(cx).value() != self.logic.text() {
+            let text = self.logic.text().to_string();
+            self.state
+                .update(cx, |state, cx| state.set_value(text, window, cx));
+        }
     }
 
     /// Focuses the field with its whole text selected, as a rename opens.

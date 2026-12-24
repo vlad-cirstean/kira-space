@@ -9,10 +9,11 @@ use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::repo::OpenTerminal;
 use kira_core::text::t;
 use kira_core::view::hue;
-use kira_i18n::messages::catalog::common;
+use kira_i18n::messages::catalog::{common, space};
 
 use super::RepoList;
 use crate::repo_rows::Item;
+use crate::start::show_repos;
 
 impl RepoList {
     /// The menu of the row, which its chords run too.
@@ -46,6 +47,7 @@ impl RepoList {
                 ));
                 items.push(copy_path(&root, cx));
                 items.push(self.open_terminal(id.clone(), root, cx));
+                items.push(self.configure(id.clone(), cx));
                 items.push(colour_menu(&view, &id, &color, cx));
                 let (key, label, glyph) = if hidden {
                     ("show", common::ACTION_SHOW_LABEL, "eye")
@@ -98,6 +100,19 @@ impl RepoList {
             _ => {}
         }
         items
+    }
+
+    fn configure(&self, repo: String, cx: &App) -> MenuItem {
+        let (mode, key) = (self.mode.clone(), self.window_key.clone());
+        let item = entry(
+            "configure",
+            space::REPO_PANEL_CONFIGURE_LABEL,
+            "settings-gear",
+            cx,
+        );
+        MenuItem::item(item, move |cx| {
+            show_repos(&mode, &key, Some(repo.clone()), cx);
+        })
     }
 
     /// Rename, close and remove of an imported repository.
