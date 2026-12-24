@@ -14,7 +14,7 @@ use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::{client, error::error_text};
+use kira_query::{client, error::error_text, key::Prefix};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
@@ -623,12 +623,26 @@ impl PlanView {
 fn attach(view: &WeakEntity<PlanView>, args: AttachWorktreeArgs, cx: &mut App) {
     view.update(cx, |this, cx| {
         this.panel.attaching.clone_from(&args.task_id);
+        // The row leaves before the write answers; the read after it puts a refused one back.
+        if let Some(mut board) = this.board(cx).map(|board| (*board).clone()) {
+            board
+                .unattached
+                .retain(|w| w.code_repo_id != args.code_repo_id || w.path != args.path);
+            client::set_answer(bridge::ADE_TASK_SERVICE_BOARD, [(); 0], board, cx);
+        }
         this.panel.attach.run(
             cx,
             |this: &mut PlanView| &mut this.panel.attach,
             |cx| {
                 let call = client::call(bridge::ADE_TASK_SERVICE_ATTACH_WORKTREE, (args,), cx);
-                async move { call.await }
+                cx.spawn(async move |_, cx| {
+                    let done = call.await;
+                    cx.update(|cx| {
+                        let board = Prefix::method(bridge::ADE_TASK_SERVICE_BOARD);
+                        client::invalidate(&board, cx);
+                    });
+                    done
+                })
             },
             |_, _, _| {},
         );

@@ -17,6 +17,12 @@
       "old": "7c1c41eb842c86d71b6ec40c0176b58fe6cc8d58",
       "new": "b433c33c841640e09e8df64866af29798693da20",
       "reason": "git-host-provider: the change-request mock carries the fields Go always sends"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-passive-git.spec.ts",
+      "old": "417b209f3dd043fbf89dbde1ff3abb09bb05a50c",
+      "new": "93fc79aa4a9f717b5f748924bc0250fa3551b0de",
+      "reason": "the passive-git Attach case mocks the call it sends"
     }
   ]
 }

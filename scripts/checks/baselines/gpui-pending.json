@@ -43,7 +43,6 @@
     "ade-v2-notes.spec.ts › the composer draft survives a switch to the Sessions tab and back": 1,
     "ade-v2-panel-tabs.spec.ts › contract: Main holds the links, Activity holds notes, proof and timeline": 1,
     "ade-v2-panel.spec.ts › a note typed in the composer is sent once, as AddNote": 1,
-    "ade-v2-passive-git.spec.ts › contract: an unattached worktree waits on each candidate and Attach posts its args": 1,
     "ade-v2-proof-chain.spec.ts › the markdown step draws at full height": 1,
     "ade-v2-repo-script.spec.ts › contract: a repo file with an invalid Run script reference shows its error": 1,
     "ade-v2-review-deleted.spec.ts › a committed deleted file reads as its old text": 1,
