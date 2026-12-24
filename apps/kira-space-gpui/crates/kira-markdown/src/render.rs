@@ -110,7 +110,6 @@ fn site_config() -> Value {
         "htmlLabels": false,
         "maxTextSize": MAX_SOURCE_CHARS,
         "maxEdges": 500,
-        "layout": "dagre",
         "theme": "base",
         "fontFamily": FONT,
         "suppressErrorRendering": true,
@@ -162,6 +161,52 @@ mod tests {
         let svg = super::svg(&init).unwrap();
         assert!(!svg.to_lowercase().contains(&other));
         assert!(svg.contains(&colours::BG_ELEVATED.hex()));
+    }
+
+    #[test]
+    fn every_diagram_kind_draws_in_the_theme_colours() {
+        let (fill, line) = (colours::BG_ELEVATED.hex(), colours::FG_MUTED.hex());
+        let (text, border) = (colours::FG.hex(), colours::BORDER.hex());
+        let all = [&fill, &line, &text];
+        // Mermaid draws sequence lifelines in the border colour. The journey chart colours its
+        // sections from a scale of its own.
+        for (source, roles) in [
+            (
+                "flowchart TD\n  A --> B{Ok?}\n  subgraph s [Store]\n    B -->|yes| C[(Db)]\n  end\n",
+                &all[..],
+            ),
+            (
+                "sequenceDiagram\n  C->>+S: Open\n  Note over C,S: Checked\n  S-->>-C: Ready\n",
+                &[&fill, &border, &text][..],
+            ),
+            (
+                "classDiagram\n  class Adapter {\n    <<interface>>\n    +Connect() error\n  }\n  Adapter <|.. Postgres\n",
+                &all[..],
+            ),
+            (
+                "stateDiagram-v2\n  [*] --> Idle\n  Idle --> Running: start\n  note right of Idle\n    Waits\n  end note\n",
+                &all[..],
+            ),
+            (
+                "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER {\n    int id PK\n  }\n",
+                &all[..],
+            ),
+            (
+                "journey\n  title Day\n  section Morning\n    Connect: 5: Analyst\n",
+                &[&text][..],
+            ),
+        ] {
+            let drawn = svg(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
+            let drawn = drawn.to_lowercase();
+            for colour in roles {
+                assert!(
+                    drawn.contains(colour.as_str()),
+                    "{colour} missing: {source}"
+                );
+            }
+        }
+        let bad = svg("flowchart TD\n  A[unclosed --> B\n");
+        assert!(matches!(bad, Err(Failure::Invalid(_))));
     }
 
     #[test]
