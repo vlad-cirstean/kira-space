@@ -1,7 +1,7 @@
 //! What the tab strip and the editor's slice share about file tabs: which hold unsaved edits, and
 //! which closed. The slice marks the former and drops its editor and model on [`FileDropped`].
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use gpui::{App, AppContext as _, Context, Entity, EventEmitter};
 
@@ -12,6 +12,8 @@ pub struct FileDropped(pub String);
 #[derive(Default)]
 pub struct FileBuffers {
     dirty: HashSet<String>,
+    /// Files a window edits outside its tabs, by id, with that window's key.
+    held: HashMap<String, String>,
 }
 
 impl EventEmitter<FileDropped> for FileBuffers {}
@@ -41,8 +43,22 @@ impl FileBuffers {
         }
     }
 
+    /// Counts `id`'s unsaved edits for window `key`, where no tab holds the file.
+    pub fn hold(&mut self, id: &str, key: &str) {
+        self.held.insert(id.to_owned(), key.to_owned());
+    }
+
+    /// The unsaved files window `key` holds outside its tabs.
+    pub fn held_dirty<'a>(&'a self, key: &'a str) -> impl Iterator<Item = &'a str> {
+        self.held
+            .iter()
+            .filter(move |(id, held)| *held == key && self.dirty.contains(*id))
+            .map(|(id, _)| id.as_str())
+    }
+
     pub fn drop_tab(&mut self, tab_id: &str, cx: &mut Context<Self>) {
         self.set_dirty(tab_id, false, cx);
+        self.held.remove(tab_id);
         cx.emit(FileDropped(tab_id.to_owned()));
     }
 }

@@ -11,6 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenario as flows/adeflow TestTaskFileEdit: the task Files viewer edits a worktree file and
@@ -132,6 +133,26 @@ test('contract: a file changed on disk offers Refresh and Overwrite', async ({ r
   await expect(page.locator(t('ade-files-save-error'))).toHaveCount(0);
   await expect(page.locator(t('ade-files-unsaved'))).toHaveCount(0);
   expect(writes(control).at(-1)?.args).toMatchObject({ baseHash: CHANGED.stat.hash });
+});
+
+test('unsaved edits are reported, and a held window close asks to discard them', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openFilesWindow(
+    relaunch,
+    taskFilesControl(readSnap(read)),
+  );
+  await openTaskFile(page, FILE);
+  await expect(lines(page)).toContainText('the needle is here');
+  await typeAtEnd(page, 'x');
+  await expect
+    .poll(() => calls(control, IPC.lifecycleSetUnsaved).at(-1)?.args)
+    .toMatchObject({ count: 1 });
+  await emitWailsEvent(page, IPC.windowCloseHeld, null);
+  await expect(page.locator(t('confirm-dialog-message'))).toContainText('unsaved');
+  await page.locator(t('confirm-dialog-confirm')).click();
+  await expect.poll(() => calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(1);
+  await expect(page.locator(t('ade-files-unsaved'))).toHaveCount(0);
 });
 
 test('opening another file with unsaved edits asks; Cancel keeps the draft', async ({

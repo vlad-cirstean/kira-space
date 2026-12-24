@@ -29,15 +29,23 @@ struct Open {
 
 pub(super) struct Viewer {
     branch_id: String,
+    /// The window's key, under which its unsaved edits are counted.
+    window_key: String,
     /// The task runs on a host, whose files are not edited from here.
     host_task: bool,
     open: Option<Open>,
 }
 
 impl Viewer {
-    pub(super) fn new(branch_id: String, host_task: bool, _: &mut Context<Self>) -> Self {
+    pub(super) fn new(
+        branch_id: String,
+        window_key: String,
+        host_task: bool,
+        _: &mut Context<Self>,
+    ) -> Self {
         Self {
             branch_id,
+            window_key,
             host_task,
             open: None,
         }
@@ -102,6 +110,7 @@ impl Viewer {
     ) {
         self.close(cx);
         let tab_id = format!("ade-file:{}:{path}", self.branch_id);
+        FileBuffers::shared(cx).update(cx, |buffers, _| buffers.hold(&tab_id, &self.window_key));
         let io = TaskFileIo {
             branch_id: self.branch_id.clone(),
             path: path.clone(),
