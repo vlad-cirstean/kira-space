@@ -2,6 +2,7 @@ use std::sync::mpsc;
 
 use super::*;
 use crate::fake::Fake;
+use kira_wire::hostcall::OsEventKind;
 
 const NAMES: Channel<String> = Channel::new("test:names");
 
@@ -116,6 +117,10 @@ fn what_is_said_to_a_dead_backend_waits_for_the_next() {
         key: "w".into(),
         ..WindowState::default()
     });
+    relay.report_os(OsEvent {
+        event: OsEventKind::REOPEN,
+        ..OsEvent::default()
+    });
     go.send(()).unwrap();
 
     let events = relay.events();
@@ -123,6 +128,7 @@ fn what_is_said_to_a_dead_backend_waits_for_the_next() {
     assert_eq!(channel(&events).as_deref(), Some(QUIT_HELD.name()));
     assert_eq!(first.quits(), 0);
     assert_eq!(second.windows().len(), 1);
+    assert_eq!(second.os_events().len(), 1);
 }
 
 #[test]
