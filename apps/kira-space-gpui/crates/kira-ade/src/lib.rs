@@ -6,13 +6,14 @@ use kira_editor as _;
 mod confirm;
 mod ops;
 mod plan;
+mod status;
 mod text;
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Global};
-use kira_core::slices::{ModuleDef, Slice};
+use kira_core::slices::{ModuleDef, Slice, StatusItem, StatusSide};
 use kira_i18n::messages::catalog::common;
 
 /// The task each window's board has selected, and one asked of it from outside.
@@ -55,5 +56,16 @@ impl Slice for AdeSlice {
             cx.new(|cx| plan::PlanView::new(key, window, cx)).into()
         }));
         vec![module]
+    }
+
+    fn status_items(&self) -> Vec<StatusItem> {
+        vec![StatusItem {
+            side: StatusSide::Right,
+            order: 80,
+            view: Rc::new(|win, _, cx| {
+                let win = win.clone();
+                cx.new(|cx| status::AgentsItem::new(&win, cx)).into()
+            }),
+        }]
     }
 }

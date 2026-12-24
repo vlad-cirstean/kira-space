@@ -157,6 +157,26 @@ pub(crate) struct PlanView {
     _subscriptions: Vec<Subscription>,
 }
 
+/// The listed sessions, a terminal agent's activity taken from its hooks.
+pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Session> {
+    let mut sessions = listed.to_vec();
+    for session in &mut sessions {
+        let hook = hooks.activity_for(&session.terminal_id).map(|a| HookState {
+            phase: match a.phase {
+                Phase::Idle => "idle",
+                Phase::Working => "working",
+                Phase::Attention => "attention",
+                Phase::Waiting => "waiting",
+            }
+            .to_string(),
+            background: a.background,
+            at: Some(a.at),
+        });
+        with_tui_activity(session, hook.as_ref());
+    }
+    sessions
+}
+
 impl PlanView {
     pub(crate) fn new(window_key: String, window: &Window, cx: &mut Context<Self>) -> Self {
         let queries = Queries::new(cx)
@@ -299,23 +319,7 @@ impl PlanView {
         else {
             return Vec::new();
         };
-        let hooks = self.hooks.read(cx);
-        let mut sessions = data.sessions.clone();
-        for session in &mut sessions {
-            let hook = hooks.activity_for(&session.terminal_id).map(|a| HookState {
-                phase: match a.phase {
-                    Phase::Idle => "idle",
-                    Phase::Working => "working",
-                    Phase::Attention => "attention",
-                    Phase::Waiting => "waiting",
-                }
-                .to_string(),
-                background: a.background,
-                at: Some(a.at),
-            });
-            with_tui_activity(session, hook.as_ref());
-        }
-        sessions
+        with_hooks(&data.sessions, self.hooks.read(cx))
     }
 
     /// The coding agent's name, as the app words it.
