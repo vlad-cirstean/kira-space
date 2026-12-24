@@ -1,0 +1,1 @@
+base b39f3793; tip 06bc8e23; slice F early work (Docker and automation rows); tier n/a; web lines about 600; rs.prod n/a; tests: none added (cargo check and lint -p kira-ops, lint:dup pass); left: restore rows (already in kira-shell restore/rows.rs), Operations rows of runs (shell, O), Docker edit diff (F2).

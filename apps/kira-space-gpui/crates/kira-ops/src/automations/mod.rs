@@ -1,0 +1,13 @@
+//! What the Automations panel and its runs show, derived from the run files and the run list.
+
+mod panel;
+mod runs;
+
+pub use panel::{
+    PanelRow, command_summary, config_name, free_collection_name, last_scheduled_run,
+    panel_is_empty, panel_rows, schedule_text,
+};
+pub use runs::{
+    elapsed_text, is_live, live_by_script, live_runs, run_report, run_trigger_note, state_label,
+    state_variant, upsert_run,
+};
