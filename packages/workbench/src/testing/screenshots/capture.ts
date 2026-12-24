@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { FONT_FAMILIES } from './fontFamilies.ts';
 
 // Presentation screenshots. Not a test helper: nothing here asserts app behaviour.
 
@@ -33,50 +34,59 @@ async function fontFile(pkg: string, file: string): Promise<string> {
   return (await readFile(join(dir, file))).toString('base64');
 }
 
-/** The apps use `-apple-system` and Menlo, which Linux lacks. */
-export async function installCaptureFonts(page: Page): Promise<void> {
+/** The apps use `-apple-system` and Menlo, which Linux lacks. `force` also wins over the data font
+ * the appearance setting writes inline. */
+export async function installCaptureFonts(
+  page: Page,
+  options: { force?: boolean } = {},
+): Promise<void> {
   const faces = [
     {
-      family: 'Inter',
+      family: FONT_FAMILIES.ui,
       weight: '100 900',
       data: await fontFile('@fontsource-variable/inter', 'inter-latin-wght-normal.woff2'),
     },
     {
-      family: 'JetBrains Mono',
+      family: FONT_FAMILIES.data,
       weight: '400',
       data: await fontFile('@fontsource/jetbrains-mono', 'jetbrains-mono-latin-400-normal.woff2'),
     },
     {
-      family: 'JetBrains Mono',
+      family: FONT_FAMILIES.data,
       weight: '700',
       data: await fontFile('@fontsource/jetbrains-mono', 'jetbrains-mono-latin-700-normal.woff2'),
     },
   ];
-  await page.addInitScript((list) => {
-    for (const f of list) {
-      const face = new FontFace(f.family, `url(data:font/woff2;base64,${f.data})`, {
-        weight: f.weight,
-      });
-      document.fonts.add(face);
-      void face.load();
-    }
-    const apply = () => {
-      const style = document.createElement('style');
-      // :root:root outranks tokens.css's plain :root, which loads after this script.
-      style.textContent =
-        ":root:root{--kira-font-ui:'Inter',sans-serif;--kira-font-family:'JetBrains Mono',monospace}";
-      (document.head ?? document.documentElement).appendChild(style);
-    };
-    if (document.documentElement) {
-      apply();
-    } else {
-      new MutationObserver((_records, observer) => {
-        if (!document.documentElement) return;
-        observer.disconnect();
+  // :root:root outranks tokens.css's plain :root, which loads after this script.
+  const end = options.force ? '!important' : '';
+  const root = options.force ? ':root:root:root' : ':root:root';
+  const rule = `${root}{--kira-font-ui:'${FONT_FAMILIES.ui}',sans-serif${end};--kira-font-family:'${FONT_FAMILIES.data}',monospace${end}}`;
+  await page.addInitScript(
+    ({ list, rule }) => {
+      for (const f of list) {
+        const face = new FontFace(f.family, `url(data:font/woff2;base64,${f.data})`, {
+          weight: f.weight,
+        });
+        document.fonts.add(face);
+        void face.load();
+      }
+      const apply = () => {
+        const style = document.createElement('style');
+        style.textContent = rule;
+        (document.head ?? document.documentElement).appendChild(style);
+      };
+      if (document.documentElement) {
         apply();
-      }).observe(document, { childList: true });
-    }
-  }, faces);
+      } else {
+        new MutationObserver((_records, observer) => {
+          if (!document.documentElement) return;
+          observer.disconnect();
+          apply();
+        }).observe(document, { childList: true });
+      }
+    },
+    { list: faces, rule },
+  );
 }
 
 /** Tue 2026-09-22, the day the committed ADE fixtures are anchored to (`FIXED_NOW` in
