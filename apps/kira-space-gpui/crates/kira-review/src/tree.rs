@@ -1,0 +1,271 @@
+//! The rows of a file tree: what each shows and what a pointer or key on it asks for. The owner
+//! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
+//! as well as a whole list.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    prelude::FluentBuilder as _, px,
+};
+use kira_ui::icon::icon;
+use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip;
+use kira_ui::tokens::{colours, lengths};
+
+/// The indent of one level.
+const INDENT: f32 = 12.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tone {
+    Added,
+    Changed,
+    Removed,
+}
+
+impl Tone {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Added => "added",
+            Self::Changed => "changed",
+            Self::Removed => "removed",
+        }
+    }
+
+    pub fn colour(self) -> Hsla {
+        match self {
+            Self::Added => colours::OK.hsla(),
+            Self::Changed => colours::WARN.hsla(),
+            Self::Removed => colours::ERROR.hsla(),
+        }
+    }
+}
+
+/// The letter at the end of a file row and what its tooltip says.
+#[derive(Clone, Debug)]
+pub struct Status {
+    pub letter: &'static str,
+    pub tone: Tone,
+    pub tip: SharedString,
+}
+
+#[derive(Clone, Debug)]
+pub enum Kind {
+    Dir {
+        expanded: bool,
+        /// The muted count at the end of the row.
+        files: Option<SharedString>,
+    },
+    File {
+        /// A rename reads `from -> name`.
+        from: Option<SharedString>,
+        /// The folder a flat row names after the file.
+        dir: Option<SharedString>,
+        status: Option<Status>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct Item {
+    /// The full path, and the row's identity.
+    pub path: SharedString,
+    pub name: SharedString,
+    pub depth: usize,
+    pub kind: Kind,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum TreeEvent {
+    /// A click, Space or an arrow key put the selection on a row; a file row previews.
+    Select(usize),
+    /// Open or close a folder.
+    Toggle(usize, bool),
+    /// Enter or a double click on a file row.
+    Open(usize),
+    /// A right click or the menu key.
+    Menu(usize, Point<Pixels>),
+}
+
+type OnEvent = Rc<dyn Fn(TreeEvent, &mut Window, &mut App)>;
+
+pub struct FileRows {
+    /// Also the prefix of the row marks: `<testid>-row`.
+    pub testid: SharedString,
+    /// What the list is named for a screen reader.
+    pub label: SharedString,
+    pub tree: bool,
+    /// One per row, keyed by path, with depth and folder state for the arrow keys.
+    pub rows: Vec<ListRow>,
+    /// The row at an index, read only for the rows in view.
+    pub item: Rc<dyn Fn(usize, &App) -> Item>,
+    pub selected: Option<usize>,
+    pub handle: ListHandle,
+}
+
+pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
+    let FileRows {
+        testid,
+        label,
+        tree,
+        rows,
+        item,
+        selected,
+        handle,
+    } = spec;
+    let row_testid: SharedString = format!("{testid}-row").into();
+    let folders: Rc<[Option<bool>]> = rows
+        .iter()
+        .map(|row| row.has_children.then_some(row.expanded))
+        .collect();
+    let draw = item.clone();
+    let list = virtual_list(
+        format!("{testid}-list"),
+        rows,
+        px(lengths::ROW_HEIGHT),
+        move |at, _, cx| {
+            row(
+                &row_testid,
+                draw(at.index, cx),
+                tree,
+                selected == Some(at.index),
+            )
+        },
+    )
+    .handle(&handle)
+    .tree(tree);
+    let select = {
+        let (on_event, folders) = (on_event.clone(), folders.clone());
+        move |at: usize, window: &mut Window, cx: &mut App| {
+            on_event(TreeEvent::Select(at), window, cx);
+            if let Some(Some(expanded)) = folders.get(at) {
+                on_event(TreeEvent::Toggle(at, !expanded), window, cx);
+            }
+        }
+    };
+    let moved = on_event.clone();
+    let open = {
+        let (on_event, folders) = (on_event.clone(), folders.clone());
+        move |at: usize, window: &mut Window, cx: &mut App| match folders.get(at) {
+            // A double click already toggled twice; only Enter still has to.
+            Some(Some(expanded)) => {
+                if window.last_input_was_keyboard() {
+                    on_event(TreeEvent::Toggle(at, !expanded), window, cx);
+                }
+            }
+            _ => on_event(TreeEvent::Open(at), window, cx),
+        }
+    };
+    let toggled = on_event.clone();
+    let list = list
+        .on_select(select)
+        .on_move(move |at, window, cx| moved(TreeEvent::Select(at), window, cx))
+        .on_open(open)
+        .on_menu(move |at, point, window, cx| on_event(TreeEvent::Menu(at, point), window, cx));
+    let list = if tree {
+        list.on_toggle(move |at, open, window, cx| toggled(TreeEvent::Toggle(at, open), window, cx))
+    } else {
+        list
+    };
+    div()
+        .id(testid)
+        .role(if tree { Role::Tree } else { Role::Group })
+        .aria_label(label)
+        .flex_1()
+        .min_h_0()
+        .child(list)
+}
+
+fn row(testid: &SharedString, item: Item, tree: bool, selected: bool) -> AnyElement {
+    let role = if tree {
+        Role::TreeItem
+    } else {
+        Role::ListBoxOption
+    };
+    let Item {
+        path,
+        name,
+        depth,
+        kind,
+    } = item;
+    let expanded = match &kind {
+        Kind::Dir { expanded, .. } => Some(*expanded),
+        Kind::File { .. } => None,
+    };
+    let body = div()
+        .id(path.clone())
+        .role(role)
+        .aria_selected(selected)
+        .when_some(expanded, |el, open| el.aria_expanded(open))
+        .when(tree, |el| el.aria_level(depth + 1))
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_2))
+        .size_full()
+        .pl(px(lengths::S_4 + INDENT * depth as f32))
+        .pr(px(lengths::S_4))
+        .cursor_pointer();
+    let body = if selected {
+        body.bg(colours::SELECT.hsla())
+    } else {
+        body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+    };
+    let muted = colours::FG_MUTED.hsla();
+    let body = match kind {
+        Kind::Dir { expanded, files } => body
+            .child(icon(if expanded {
+                "chevron-down"
+            } else {
+                "chevron-right"
+            }))
+            .child(icon(if expanded { "folder-opened" } else { "folder" }))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child(text(name.clone())),
+            )
+            .when_some(files, |el, files| {
+                el.child(div().flex_none().text_color(muted).child(text(files)))
+            }),
+        Kind::File { from, dir, status } => {
+            let named = div()
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .items_center()
+                .gap(px(lengths::S_2))
+                .when_some(from, |el, from| {
+                    el.child(div().truncate().text_color(muted).child(text(from)))
+                        .child(icon("arrow-small-right"))
+                })
+                .child(div().truncate().child(text(name.clone())))
+                .when_some(dir, |el, dir| {
+                    el.child(div().truncate().text_color(muted).child(text(dir)))
+                });
+            body.child(icon("file"))
+                .child(named)
+                .when_some(status, |el, status| {
+                    let letter = div()
+                        .id("status")
+                        .flex_none()
+                        .text_color(status.tone.colour())
+                        .tooltip(tooltip(status.tip.clone(), None))
+                        .child(text(status.letter));
+                    el.child(
+                        mark(format!("{testid}-status"), letter)
+                            .data("tone", status.tone.name())
+                            .data("kira-tip", status.tip),
+                    )
+                })
+        }
+    };
+    mark(testid.clone(), body)
+        .data("path", path)
+        .depth(depth)
+        .flag("selected", selected)
+        .role(role, name)
+        .into_any_element()
+}
