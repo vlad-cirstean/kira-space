@@ -540,3 +540,12 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - `repo-workspace.spec.ts`: 21 of 23 fail on `test:ui:gpui` at `be3ce9d86`, without review changes
   (rows never list). They are not in `gpui-pending.json`. `studio/http-history.spec.ts` "restore, and
   the storage notices" also fails (no status bar); not compared against a base.
+
+## E2, sessions menu and Take over (landed)
+
+- `kira-ade/src/sessions_menu.rs`: Sessions dropdown, Take over (retries while the worktree prepares), stopped-session
+  reveal, row menu; Restart and Close are ops with chips. All 12 `ade-v2-sessions-menu` cases pass.
+- Shared, additive: `combobox` `rows`/`unranked`/`searchable`/`on_row_menu`, `point_popover` `width`/`body_focus`.
+- `kira-wire/tests/contract.rs`: dropped the `expect_used` allow that failed `lint:skips`.
+- Left in E2: launch menu, phone hold overlay and host-link banner (`ade-tui-takeover`, 2 pending), services (with the
+  take over services gate), sandbox, setup, script; archived Resume. `ade-v2-sessions` keyboard-focus case still pending.
