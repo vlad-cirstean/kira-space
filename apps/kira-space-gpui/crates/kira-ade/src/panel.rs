@@ -23,6 +23,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
+use crate::forward::Forward;
 use crate::links::Links;
 use crate::plan::PlanView;
 use crate::plan::edit::{self, EstSlot, Estimating};
@@ -71,6 +72,7 @@ pub(crate) struct Panel {
     /// The task whose attach failed or is running.
     attaching: String,
     pub(crate) links: Links,
+    pub(crate) forward: Forward,
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -164,6 +166,7 @@ impl PlanView {
             estimate.follow(&task.est, span, window, cx);
         }
         self.ensure_links(&task, window, cx);
+        self.ensure_forward(&task.id, cx);
     }
 
     fn main_tab(&self, task: &TaskRecord, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -341,7 +344,8 @@ impl PlanView {
                     .px_3()
                     .py_1()
                     .children(self.unattached(&card.task_id, board.as_ref(), cx))
-                    .when_some(review, |el, note| el.child(note)),
+                    .when_some(review, |el, note| el.child(note))
+                    .children(self.forward_bar(cx)),
             )
     }
 
