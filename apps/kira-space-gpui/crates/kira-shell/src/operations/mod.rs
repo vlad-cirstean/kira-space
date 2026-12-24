@@ -57,6 +57,8 @@ pub(crate) struct OpsPanel {
     /// What the list draws, in order; `records` holds what `Item::row::at` indexes.
     items: Rc<Vec<Item>>,
     records: Rc<Vec<Record>>,
+    /// The log, the names it is searched by or the open rows changed since `arrange`.
+    stale: bool,
     list: ListState,
     /// The row holding the tab stop.
     active: Option<String>,
@@ -75,7 +77,10 @@ impl OpsPanel {
         let placeholder = t(cx, common::ACTION_FILTER_LABEL, &[]);
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let mut subscriptions = vec![
-            cx.observe(&connections, |_, _, cx| cx.notify()),
+            cx.observe(&connections, |this: &mut Self, _, cx| {
+                this.stale = true;
+                cx.notify();
+            }),
             cx.subscribe(&filter, |this: &mut Self, input, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     let value = input.read(cx).value().to_string();
@@ -95,6 +100,7 @@ impl OpsPanel {
             expanded: HashSet::new(),
             items: Rc::default(),
             records: Rc::default(),
+            stale: true,
             list: ListState::new(0, ListAlignment::Top, px(200.0)),
             active: None,
             focus: cx.focus_handle(),
@@ -137,6 +143,7 @@ impl OpsPanel {
                 |_: &mut Self, cx| cx.notify(),
             ));
         }
+        self.stale = true;
         for (at, item) in self.items.iter().enumerate() {
             if item.detail {
                 self.list.splice(at..at + 1, 1);
@@ -147,6 +154,9 @@ impl OpsPanel {
 
     /// The records the filters let through, as the list's items.
     fn arrange(&mut self, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.stale) {
+            return;
+        }
         let Some(log) = self.log.clone() else { return };
         let connections = self.connections.read(cx);
         let records: Vec<Record> = {
@@ -213,6 +223,7 @@ impl OpsPanel {
         } else {
             self.expanded.remove(id);
         }
+        self.stale = true;
         cx.notify();
     }
 
@@ -240,16 +251,20 @@ impl OpsPanel {
         let id = rows[at].id.clone();
         let key = event.keystroke.key.as_str();
         if key == "f10" && event.keystroke.modifiers.shift {
+            // The list counts the open rows' bodies too.
             let below = self
-                .list
-                .bounds_for_item(at)
+                .items
+                .iter()
+                .position(|i| i.id == id && !i.detail)
+                .and_then(|item| self.list.bounds_for_item(item))
                 .map(|b| b.bottom_left())
                 .unwrap_or_default();
             self.open_menu(Some(id), below, cx);
             cx.stop_propagation();
             return;
         }
-        if matches!(key, "enter" | "space") {
+        // A button inside an open row takes these keys itself.
+        if matches!(key, "enter" | "space") && self.focus.is_focused(window) {
             self.toggle(&id, cx);
             cx.stop_propagation();
             return;
