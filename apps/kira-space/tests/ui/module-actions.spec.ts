@@ -190,7 +190,16 @@ test('New in Git with no repository active opens nothing', async ({ relaunch }) 
 });
 
 test('New in Docker does nothing', async ({ relaunch }) => {
-  const { window: page } = await relaunch();
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.dockerWatch, response: null },
+      {
+        channel: IPC.dockerStatus,
+        response: { state: 'unavailable', reason: 'daemon-down', message: 'refused' },
+      },
+      { channel: IPC.dockerContexts, response: [] },
+    ],
+  });
   await modeTab(page, 'docker').click();
   await emitWailsEvent(page, IPC.new, undefined);
   await emitWailsEvent(page, IPC.newAlternate, undefined);
