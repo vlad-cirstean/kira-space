@@ -7,6 +7,7 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Tone;
+use kira_core::log;
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     SecretEntry, secret_delete_button, secret_set_button, secret_value_input, storage_off,
@@ -25,6 +26,8 @@ use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 use super::actions;
 use super::data::refresh;
 
+const SCOPE: &str = "api-secrets";
+
 #[derive(Clone, PartialEq, Eq)]
 struct Target {
     owner: String,
@@ -37,6 +40,8 @@ pub(super) struct SecretsSection {
     value: Entity<InputState>,
     visible: bool,
     saving: bool,
+    /// Moves with each open and close of the entry dialog: a save answers only its own.
+    opened: u64,
     error: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
@@ -62,6 +67,7 @@ impl SecretsSection {
             value,
             visible: false,
             saving: false,
+            opened: 0,
             error: None,
             _subscriptions: subscriptions,
         }
@@ -69,6 +75,8 @@ impl SecretsSection {
 
     fn open(&mut self, target: Target, window: &mut Window, cx: &mut Context<Self>) {
         self.target = Some(target);
+        self.opened += 1;
+        self.saving = false;
         self.error = None;
         self.clear(window, cx);
         let focus = self.value.clone();
@@ -88,6 +96,8 @@ impl SecretsSection {
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.target = None;
+        self.opened += 1;
+        self.saving = false;
         self.clear(window, cx);
         cx.notify();
     }
@@ -103,6 +113,7 @@ impl SecretsSection {
         }
         self.saving = true;
         self.error = None;
+        let opened = self.opened;
         let args = ApiSecretArgs {
             name: target.name,
             value: value.take(),
@@ -112,11 +123,19 @@ impl SecretsSection {
         cx.spawn_in(window, async move |this, cx| {
             let result = call.wait().await;
             this.update_in(cx, |this, window, cx| {
-                this.saving = false;
                 refresh(cx);
+                let own = this.opened == opened;
+                if own {
+                    this.saving = false;
+                }
                 match result {
-                    Ok(_) => this.close(window, cx),
-                    Err(error) => this.error = Some(error_text(&error)),
+                    Ok(_) if own => this.close(window, cx),
+                    Ok(_) => {}
+                    // A closed dialog's failure shows on the list; never under another secret.
+                    Err(error) if own || this.target.is_none() => {
+                        this.error = Some(error_text(&error));
+                    }
+                    Err(error) => log::error(SCOPE, "secret save failed", Some(&error.to_string())),
                 }
                 cx.notify();
             })

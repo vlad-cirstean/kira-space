@@ -25,6 +25,7 @@ use crate::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use crate::text::t;
 use crate::view::dialog_host::guarded;
 use crate::view::overlays::OverlayRegistry;
+use crate::work::git_credential::Secret;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SecretRow {
@@ -44,7 +45,7 @@ pub struct SecretList {
 
 /// One write the section asks of its owner.
 pub enum SecretChange {
-    Set { name: String, value: String },
+    Set { name: String, value: Secret },
     Delete { name: String },
 }
 
@@ -116,16 +117,16 @@ impl ConfigSecrets {
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let value = self.value.read(cx).value().to_string();
+        let value = Secret::from(self.value.read(cx).value().to_string());
         let Some(name) = self.target.clone().filter(|_| !value.is_empty()) else {
             return;
         };
-        let sent = (self.write)(SecretChange::Set { name, value }, cx);
+        let write = self.write.clone();
         let window = window.window_handle();
         self.action.run(
             cx,
             |this| &mut this.action,
-            |_| sent,
+            move |cx| write(SecretChange::Set { name, value }, cx),
             move |(), _, cx| {
                 let view = cx.weak_entity();
                 cx.defer(move |cx| {
@@ -163,9 +164,13 @@ impl ConfigSecrets {
                             return;
                         }
                         view.update(cx, |this, cx| {
-                            let sent = (this.write)(SecretChange::Delete { name }, cx);
-                            this.action
-                                .run(cx, |this| &mut this.action, |_| sent, |(), _, _| {});
+                            let write = this.write.clone();
+                            this.action.run(
+                                cx,
+                                |this| &mut this.action,
+                                move |cx| write(SecretChange::Delete { name }, cx),
+                                |(), _, _| {},
+                            );
                         })
                         .ok();
                     },

@@ -59,7 +59,7 @@ enum Body {
 
 pub(super) struct StepView {
     key: String,
-    step: Option<Result<StepDetail, String>>,
+    step: Option<Result<Rc<StepDetail>, String>>,
     states: Entity<ViewStates>,
     saver: Saver,
     persist: Debounce<StepView>,
@@ -121,7 +121,7 @@ impl StepView {
         };
         let call = client::call(PROOF_SERVICE_STEP, (args,), cx);
         cx.spawn(async move |this, cx| {
-            let step = call.wait().await.map_err(|e| error_text(&e));
+            let step = call.wait().await.map(Rc::new).map_err(|e| error_text(&e));
             this.update(cx, |this, cx| {
                 this.step = Some(step);
                 cx.notify();

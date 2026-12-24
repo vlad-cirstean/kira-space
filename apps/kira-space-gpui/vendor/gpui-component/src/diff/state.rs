@@ -963,6 +963,24 @@ impl DiffState {
         }
     }
 
+    /// Keeps a source line on screen, scrolling only as far as that takes.
+    /// `false`, and no scroll, for a line that no row shows (folded or absent).
+    pub fn step_to_line(&mut self, position: &DiffLinePosition, cx: &mut Context<Self>) -> bool {
+        let Some(ix) = self
+            .source_row(position)
+            .filter(|ix| matches!(self.rows.get(*ix), Some(DisplayRow::Code { .. })))
+        else {
+            return false;
+        };
+        let above = ix <= self.list.logical_scroll_top().item_ix;
+        self.list.scroll_to_reveal_item(ix);
+        if above {
+            self.clear_pinned_header();
+        }
+        cx.notify();
+        true
+    }
+
     /// Whether the patch carries the source line at `position`, shown or
     /// folded. A line beyond the context the patch was made with is not
     /// there to scroll to.

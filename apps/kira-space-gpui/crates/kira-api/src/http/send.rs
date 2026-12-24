@@ -13,6 +13,7 @@ use kira_studio::api::request::HttpState;
 use kira_studio::api::template::{Generate, Reference, Values, resolve};
 use kira_wire::bridge::{HTTP_SERVICE_SEND, HttpSendArgs};
 use kira_wire::httpclient::{Body, Header, Response};
+use std::rc::Rc;
 
 use super::view::HttpView;
 use crate::request::{RequestView as _, Shared, VarScope, is_private};
@@ -108,7 +109,7 @@ pub(super) struct Run {
     pub running: bool,
     pub cancelled: bool,
     pub error: Option<String>,
-    pub response: Option<Response>,
+    pub response: Option<Rc<Response>>,
     /// The op the backend was told of; `None` before the call leaves.
     op: Option<String>,
     task: Option<Task<()>>,
@@ -188,7 +189,7 @@ impl HttpView {
         self.run.op = None;
         match answer {
             Ok(response) => {
-                self.run.response = Some(response);
+                self.run.response = Some(Rc::new(response));
                 self.show_response(cx);
             }
             Err(CallError::Remote(e)) if e.code == CANCELLED_CODE => self.run.cancelled = true,

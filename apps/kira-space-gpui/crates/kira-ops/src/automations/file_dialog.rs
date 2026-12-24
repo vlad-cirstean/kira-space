@@ -2,22 +2,21 @@
 //! A form edit becomes node edits the server applies to the text, so comments and key order stay.
 
 use std::collections::BTreeMap;
-use std::future::Future;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div, px,
 };
-use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
-use kira_core::behaviour::form_flow::{FormFlow, FormParts};
+use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
+use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
 use kira_core::view::confirm::ask_discard;
 use kira_core::view::dialog_host::DialogView;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, Call, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
@@ -70,12 +69,7 @@ pub(crate) struct FileDialog {
     top: bool,
     section: &'static str,
     /// What the form shows, and what it last agreed with the text on.
-    pub(super) model: Json,
-    baseline: Json,
-    /// The draft text `model` was read from.
-    decoded: Option<String>,
-    problem: Option<Problem>,
-    queue: ApplyQueue,
+    pub(super) form: ConfigForm,
     apply: Debounce<Self>,
     reread: Debounce<Self>,
     pub(super) boxes: Boxes,
@@ -147,7 +141,7 @@ impl FileDialog {
                 let text = editor.read(cx).text(cx).to_string();
                 if text != *this.draft.draft() {
                     this.draft.edit(text);
-                    this.reread.call(cx, Self::read_form);
+                    this.reread.call(cx, config_draft::decode::<Self>);
                     cx.notify();
                 }
             }
@@ -164,11 +158,7 @@ impl FileDialog {
             error: None,
             top: true,
             section: "script",
-            model: Json::Null,
-            baseline: Json::Null,
-            decoded: None,
-            problem: None,
-            queue: ApplyQueue::default(),
+            form: ConfigForm::default(),
             apply: Debounce::new(APPLY_DELAY),
             reread: Debounce::new(APPLY_DELAY),
             boxes: Boxes::default(),
@@ -198,8 +188,8 @@ impl FileDialog {
         };
         self.draft.follow(Some(&source));
         self.show_draft(window, cx);
-        if !self.draft.dirty() && self.decoded.as_deref() != Some(self.draft.draft().as_str()) {
-            self.read_form(cx);
+        if !self.draft.dirty() && self.form.decoded() != Some(self.draft.draft().as_str()) {
+            config_draft::decode(self, cx);
         }
     }
 
@@ -213,14 +203,14 @@ impl FileDialog {
 
     /// Writes one key of the model; the text follows once the typing pauses.
     pub(super) fn set(&mut self, path: &[&str], value: Option<Json>, cx: &mut Context<Self>) {
-        put(&mut self.model, path, value);
-        self.apply.call(cx, Self::apply_form);
+        put(&mut self.form.model, path, value);
+        self.apply.call(cx, config_draft::apply::<Self>);
         cx.notify();
     }
 
     /// The typed secrets whose param is still a secret text.
     fn live_secrets(&self) -> BTreeMap<String, Option<String>> {
-        let live: Vec<String> = run_model::list_at(&self.model, &["params"])
+        let live: Vec<String> = run_model::list_at(&self.form.model, &["params"])
             .iter()
             .filter(|p| {
                 run_model::flag_at(p, &["secret"]) && run_model::text_at(p, &["type"]) == "text"
@@ -235,7 +225,7 @@ impl FileDialog {
     }
 
     fn can_save(&self) -> bool {
-        let text = self.draft.dirty() && !(self.section != "yaml" && self.problem.is_some());
+        let text = self.draft.dirty() && !(self.section != "yaml" && self.form.problem.is_some());
         !self.draft.saving() && (text || !self.live_secrets().is_empty())
     }
 
@@ -246,7 +236,18 @@ impl FileDialog {
         if self.section == "yaml" {
             self.commit(cx);
         } else {
-            self.save_form(cx);
+            // The form's last edit lands first.
+            self.apply.cancel();
+            config_draft::save(self, cx);
+        }
+    }
+
+    /// The file first, then the typed secrets; secrets alone leave the file as it is.
+    fn commit(&mut self, cx: &mut Context<Self>) {
+        if self.draft.dirty() {
+            self.write(cx);
+        } else {
+            self.flush_secrets(cx);
         }
     }
 
@@ -320,13 +321,15 @@ impl FileDialog {
                             hash: fresh.hash,
                         };
                         if keep {
+                            this.drop_form_calls();
                             this.draft.overwrite(&source);
                             this.draft.clear_error();
                             this.write(cx);
                         } else {
+                            this.drop_form_calls();
                             this.draft.reset_to(Some(&source));
                             this.show_draft(window, cx);
-                            this.read_form(cx);
+                            config_draft::decode(this, cx);
                         }
                     }
                     Err(error) => this.error = Some(error_text(&error)),
@@ -338,6 +341,14 @@ impl FileDialog {
         .detach();
     }
 
+    /// The draft is about to be replaced: neither a waiting edit nor an answer on its way belongs
+    /// to the new text.
+    fn drop_form_calls(&mut self) {
+        self.apply.cancel();
+        self.reread.cancel();
+        self.form.supersede();
+    }
+
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let source = self.view(cx).map(|v| Source {
             value: v.text.clone(),
@@ -345,9 +356,9 @@ impl FileDialog {
         });
         self.draft.reset_to(source.as_ref());
         self.secrets.clear();
-        self.apply.cancel();
+        self.drop_form_calls();
         self.show_draft(window, cx);
-        self.read_form(cx);
+        config_draft::decode(self, cx);
         cx.notify();
     }
 
@@ -357,15 +368,15 @@ impl FileDialog {
 
     fn show_section(&mut self, section: &'static str, cx: &mut Context<Self>) {
         self.section = section;
-        if section != "yaml" && self.decoded.as_deref() != Some(self.draft.draft().as_str()) {
+        if section != "yaml" && self.form.decoded() != Some(self.draft.draft().as_str()) {
             self.reread.cancel();
-            self.read_form(cx);
+            config_draft::decode(self, cx);
         }
         cx.notify();
     }
 
     fn sections(&self) -> Vec<&'static str> {
-        let smart = is_smart(&self.model);
+        let smart = is_smart(&self.form.model);
         let mut out = vec!["script"];
         if smart {
             out.push("smart");
@@ -382,17 +393,17 @@ impl FileDialog {
         if section == "yaml" {
             return 0;
         }
-        let server = self.problem.as_ref().is_some_and(|p| {
+        let server = self.form.problem.as_ref().is_some_and(|p| {
             !p.path.is_empty() && pointers(section).iter().any(|c| covers(&p.path, c))
         });
         let client = match section {
-            "smart" => usize::from(run_model::budget_error(&self.model, cx).is_some()),
-            "params" => run_model::param_errors(&self.model, cx)
+            "smart" => usize::from(run_model::budget_error(&self.form.model, cx).is_some()),
+            "params" => run_model::param_errors(&self.form.model, cx)
                 .iter()
                 .map(Vec::len)
                 .sum(),
             "schedule" => {
-                usize::from(run_model::cron_error(&self.model, cx).is_some())
+                usize::from(run_model::cron_error(&self.form.model, cx).is_some())
                     + usize::from(self.fires.error.is_some())
             }
             _ => 0,
@@ -402,7 +413,8 @@ impl FileDialog {
 
     /// The problem message naming `pointer` or a key under it.
     pub(super) fn error_for(&self, pointer: &str) -> Option<String> {
-        self.problem
+        self.form
+            .problem
             .as_ref()
             .filter(|p| !p.path.is_empty() && covers(&p.path, pointer))
             .map(|p| p.message.clone())
@@ -410,7 +422,7 @@ impl FileDialog {
 
     fn unclaimed(&self) -> Option<&Problem> {
         let sections = self.sections();
-        self.problem.as_ref().filter(|p| {
+        self.form.problem.as_ref().filter(|p| {
             !sections
                 .iter()
                 .flat_map(|s| pointers(s))
@@ -502,7 +514,7 @@ impl FileDialog {
                 mark("run-file-problem", alert(AlertVariant::Error).child(body)).into_any_element(),
             );
         }
-        if self.model.is_object() {
+        if self.form.model.is_object() {
             out.push(match self.section {
                 "smart" => self.smart_tab(window, cx),
                 "folder" => self.folder_tab(cx),
@@ -617,44 +629,27 @@ fn yaml_button(testid: &'static str, cx: &mut Context<FileDialog>) -> AnyElement
         .into_any_element()
 }
 
-impl FormFlow for FileDialog {
-    fn parts(&mut self) -> FormParts<'_, Self> {
-        FormParts {
-            draft: &mut self.draft,
-            queue: &mut self.queue,
-            apply: &mut self.apply,
-            model: &mut self.model,
-            baseline: &mut self.baseline,
-            problem: &mut self.problem,
-            decoded: &mut self.decoded,
-        }
+impl ConfigFormHost for FileDialog {
+    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
+        (&mut self.form, &mut self.draft)
     }
 
-    fn edits(&mut self) -> Vec<Edit> {
-        diff(LEAVES, &self.baseline, &self.model)
-    }
-
-    fn call_form(
-        &self,
-        text: String,
-        edits: Vec<Edit>,
-        cx: &mut Context<Self>,
-    ) -> impl Future<Output = Result<FormResult, String>> + 'static {
+    fn form_call(&self, text: String, edits: Vec<Edit>, cx: &App) -> Call<FormResult> {
         let args = FormArgs {
             file: self.file.clone(),
             text,
             edits,
         };
-        let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_FORM, (args,), cx);
-        async move { call.wait().await.map_err(|e| error_text(&e)) }
+        client::call(b::CUSTOM_SCRIPTS_SERVICE_FORM, (args,), cx)
     }
 
-    /// The file first, then the typed secrets; secrets alone leave the file as it is.
-    fn commit(&mut self, cx: &mut Context<Self>) {
-        if self.draft.dirty() {
-            self.write(cx);
-        } else {
-            self.flush_secrets(cx);
+    fn form_edits(baseline: &Json, model: &Json) -> Vec<Edit> {
+        diff(LEAVES, baseline, model)
+    }
+
+    fn form_applied(&mut self, cx: &mut Context<Self>) {
+        if self.form.problem.is_none() {
+            self.commit(cx);
         }
     }
 }
@@ -693,7 +688,7 @@ impl Render for FileDialog {
                 view.update(cx, |this, cx| this.close(cx)).ok();
             });
         });
-        if is_smart(&self.model) {
+        if is_smart(&self.form.model) {
             surface = surface.body(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         for child in body {

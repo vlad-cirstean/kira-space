@@ -3,7 +3,6 @@
 //! text back, so comments and key order stay.
 
 use std::collections::HashMap;
-use std::future::Future;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
@@ -13,8 +12,8 @@ use gpui::{
     Subscription, Toggled, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
-use kira_core::behaviour::form_flow::{FormFlow, FormParts};
+use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
+use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogView, guarded};
@@ -22,7 +21,7 @@ use kira_core::view::hue::hue;
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_query::client::{self, Keep};
+use kira_query::client::{self, Call, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
@@ -38,7 +37,7 @@ use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
-use kira_wire::configfs::FormResult;
+use kira_wire::configfs::{Edit, FormResult};
 use serde_json::{Value, json};
 
 use super::actions;
@@ -94,14 +93,7 @@ pub(crate) struct FileDialog {
     host: WeakEntity<DialogHost>,
     stored: Option<Query<bridge::ApiFileDetail>>,
     draft: GuardedDraft<String>,
-    /// The file's model and the one the draft text decodes to; edits are their difference.
-    model: Value,
-    baseline: Value,
-    problem: Option<kira_wire::configfs::Problem>,
-    undecodable: bool,
-    /// The text the model was last read from.
-    decoded: Option<String>,
-    queue: ApplyQueue,
+    form: ConfigForm,
     editor: Entity<Editor>,
     name: Entity<InputState>,
     description: Entity<InputState>,
@@ -187,12 +179,7 @@ impl FileDialog {
             host,
             stored,
             draft: GuardedDraft::new(String::new()),
-            model: Value::Null,
-            baseline: Value::Null,
-            problem: None,
-            undecodable: false,
-            decoded: None,
-            queue: ApplyQueue::default(),
+            form: ConfigForm::default(),
             editor,
             name,
             description,
@@ -234,7 +221,7 @@ impl FileDialog {
         };
         self.draft.follow(Some(&source));
         self.show_draft(window, cx);
-        if self.decoded.as_deref() != Some(self.draft.draft().as_str()) && !self.draft.dirty() {
+        if self.form.decoded() != Some(self.draft.draft().as_str()) && !self.draft.dirty() {
             self.read_draft_form(cx);
         }
     }
@@ -249,13 +236,13 @@ impl FileDialog {
     fn read_draft_form(&mut self, cx: &mut Context<Self>) {
         // Only an environment file has a form.
         if self.is_environment(cx) {
-            self.read_form(cx);
+            config_draft::decode(self, cx);
         }
     }
 
     fn set_model(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
         self.shown.insert(key.to_owned(), text_of(&value));
-        let Some(map) = self.model.as_object_mut() else {
+        let Some(map) = self.form.model.as_object_mut() else {
             return;
         };
         let empty = value.is_null() || value.as_str() == Some("");
@@ -268,12 +255,12 @@ impl FileDialog {
             map.insert(key.to_owned(), value);
         }
         // Typing sends one call once it pauses, not one per key.
-        self.apply.call(cx, Self::apply_form);
+        self.apply.call(cx, config_draft::apply::<Self>);
         cx.notify();
     }
 
     fn variables(&self) -> Vec<Value> {
-        self.model["variables"]
+        self.form.model["variables"]
             .as_array()
             .cloned()
             .unwrap_or_default()
@@ -290,7 +277,7 @@ impl FileDialog {
     fn can_save(&self, cx: &App) -> bool {
         !self.draft.saving()
             && self.draft.dirty()
-            && !(self.section(cx) != "yaml" && self.problem.is_some())
+            && !(self.section(cx) != "yaml" && self.form.problem.is_some())
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
@@ -300,7 +287,9 @@ impl FileDialog {
         if self.section(cx) == "yaml" {
             self.write(cx);
         } else {
-            self.save_form(cx);
+            // The form's last edit lands first.
+            self.apply.cancel();
+            config_draft::save(self, cx);
         }
     }
 
@@ -348,6 +337,7 @@ impl FileDialog {
                             this.draft.clear_error();
                             this.write(cx);
                         } else {
+                            this.supersede_form();
                             this.draft.reset_to(Some(&source));
                             this.show_draft(window, cx);
                             this.read_draft_form(cx);
@@ -363,8 +353,16 @@ impl FileDialog {
         .detach();
     }
 
+    /// Forgets the form edits not yet in the text, before the draft is dropped.
+    fn supersede_form(&mut self) {
+        self.apply.cancel();
+        self.decode.cancel();
+        self.form.supersede();
+    }
+
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
+        self.supersede_form();
         self.draft.reset_to(source.as_ref());
         self.show_draft(window, cx);
         self.read_draft_form(cx);
@@ -443,13 +441,13 @@ impl FileDialog {
     }
 
     fn error_for(&self, pointer: &str) -> Option<&str> {
-        let problem = self.problem.as_ref()?;
+        let problem = self.form.problem.as_ref()?;
         config_form::covers(&problem.path, pointer).then_some(problem.message.as_str())
     }
 
     /// The form's problem that no field claims.
     fn unclaimed(&self) -> Option<&kira_wire::configfs::Problem> {
-        let problem = self.problem.as_ref()?;
+        let problem = self.form.problem.as_ref()?;
         let claimed = ["environment", "agent"]
             .iter()
             .flat_map(|s| self.claims(s))
@@ -481,13 +479,13 @@ impl FileDialog {
             (self.name.clone(), "name"),
             (self.description.clone(), "description"),
         ] {
-            let value = text_of(&self.model[key]);
+            let value = text_of(&self.form.model[key]);
             if self.shown.get(key) != Some(&value) {
                 self.shown.insert(key.to_owned(), value.clone());
                 input.update(cx, |input, cx| input.set_value(value, window, cx));
             }
         }
-        let colour = match self.model["color"].as_str() {
+        let colour = match self.form.model["color"].as_str() {
             Some(c) if !c.is_empty() => c.to_owned(),
             _ => "none".to_owned(),
         };
@@ -575,7 +573,7 @@ impl FileDialog {
             icon: None,
         })
         .collect();
-        let chosen = self.model["agentReview"][class]
+        let chosen = self.form.model["agentReview"][class]
             .as_str()
             .filter(|v| !v.is_empty())
             .unwrap_or("inherit")
@@ -608,7 +606,7 @@ impl FileDialog {
             let chosen = if c == class {
                 value.to_owned()
             } else {
-                text_of(&self.model["agentReview"][c])
+                text_of(&self.form.model["agentReview"][c])
             };
             if !chosen.is_empty() && chosen != "inherit" {
                 next.insert(c.to_owned(), json!(chosen));
@@ -656,7 +654,7 @@ impl FileDialog {
             .variables()
             .iter()
             .position(|v| v["name"].as_str() == Some(name))?;
-        let hosts = self.model["variables"][index]["agentHosts"]
+        let hosts = self.form.model["variables"][index]["agentHosts"]
             .as_array()
             .map(|a| a.iter().map(text_of).collect())
             .unwrap_or_default();
@@ -819,7 +817,7 @@ impl FileDialog {
             ),
         )
         .checked(
-            self.model["agentAutoApproveReads"]
+            self.form.model["agentAutoApproveReads"]
                 .as_bool()
                 .unwrap_or(false),
         )
@@ -970,7 +968,7 @@ impl FileDialog {
                 );
             }
             // A text that does not decode gives the form nothing to edit.
-            if self.model.is_object() && !self.undecodable {
+            if self.form.model.is_object() && !self.form.undecodable {
                 out.push(if section == "agent" {
                     self.agent_form(window, cx)
                 } else {
@@ -1016,50 +1014,34 @@ impl FileDialog {
     }
 }
 
-impl FormFlow for FileDialog {
-    fn parts(&mut self) -> FormParts<'_, Self> {
-        FormParts {
-            draft: &mut self.draft,
-            queue: &mut self.queue,
-            apply: &mut self.apply,
-            model: &mut self.model,
-            baseline: &mut self.baseline,
-            problem: &mut self.problem,
-            decoded: &mut self.decoded,
-        }
+impl ConfigFormHost for FileDialog {
+    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
+        (&mut self.form, &mut self.draft)
     }
 
-    fn edits(&mut self) -> Vec<kira_wire::configfs::Edit> {
-        file_form::diff(&self.baseline, &self.model)
-    }
-
-    fn call_form(
-        &self,
-        text: String,
-        edits: Vec<kira_wire::configfs::Edit>,
-        cx: &mut Context<Self>,
-    ) -> impl Future<Output = Result<FormResult, String>> + 'static {
+    fn form_call(&self, text: String, edits: Vec<Edit>, cx: &App) -> Call<FormResult> {
         let args = ApiFormArgs {
             file: self.file.clone(),
             text,
             edits,
         };
-        let call = client::call(bridge::API_CONFIG_SERVICE_FORM, (args,), cx);
-        async move { call.wait().await.map_err(|e| error_text(&e)) }
+        client::call(bridge::API_CONFIG_SERVICE_FORM, (args,), cx)
     }
 
-    fn commit(&mut self, cx: &mut Context<Self>) {
-        self.write(cx);
+    fn form_edits(baseline: &Value, model: &Value) -> Vec<Edit> {
+        file_form::diff(baseline, model)
     }
 
-    fn read_failed(&mut self, failed: bool) {
-        self.undecodable = failed;
+    fn form_applied(&mut self, cx: &mut Context<Self>) {
+        if self.form.problem.is_none() {
+            self.write(cx);
+        }
     }
 }
 
 impl Render for FileDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let name = text_of(&self.model["name"]);
+        let name = text_of(&self.form.model["name"]);
         let name = if name.is_empty() {
             kira_studio::environments::environment_name(
                 self.detail(cx).map_or("", |d| d.file.as_str()),

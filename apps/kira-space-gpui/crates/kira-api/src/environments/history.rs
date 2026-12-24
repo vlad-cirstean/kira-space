@@ -42,6 +42,9 @@ impl EnvironmentsView {
         };
         let at = window.mouse_position();
         self.revealed.forget_history();
+        self.history = None;
+        self.history_asked += 1;
+        let asked = self.history_asked;
         let call = client::call(
             bridge::VARIABLES_SERVICE_HISTORY,
             (VariablesHistoryArgs { variable_id },),
@@ -50,6 +53,9 @@ impl EnvironmentsView {
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
+                if this.history_asked != asked {
+                    return;
+                }
                 match result {
                     Ok(entries) => {
                         let entries = entries
@@ -72,6 +78,7 @@ impl EnvironmentsView {
 
     fn close_history(&mut self, cx: &mut Context<Self>) {
         self.history = None;
+        self.history_asked += 1;
         self.revealed().forget_history();
         cx.notify();
     }

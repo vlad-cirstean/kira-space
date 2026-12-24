@@ -20,7 +20,7 @@ use kira_ui::tokens::{colours, lengths};
 
 use super::dialogs::{Frame, PREVIEW_DELAY_MS, show, warning_list};
 use super::view::HttpView;
-use crate::raw_text::{self, Parsed};
+use crate::raw_text::{self, ParseError, Parsed};
 
 /// What the editor was opened over.
 pub(super) struct RawSource {
@@ -43,8 +43,8 @@ struct EditRawDialog {
     frame: Frame,
     source: RawSource,
     editor: Entity<Editor>,
-    /// The text the preview was last read from.
-    previewed: String,
+    /// The preview, read when the text pauses rather than per draw.
+    parsed: Result<Parsed, ParseError>,
     preview: Debounce<Self>,
     _subscription: Subscription,
 }
@@ -59,7 +59,8 @@ impl EditRawDialog {
         let subscription = cx.subscribe(&editor, |this, _, event: &EditorEvent, cx| {
             if matches!(event, EditorEvent::Changed) {
                 this.preview.call(cx, |this, cx| {
-                    this.previewed = this.editor.read(cx).text(cx).to_string();
+                    let body = this.editor.read(cx).text(cx);
+                    this.parsed = raw_text::parse(&body, &this.source.url);
                     cx.notify();
                 });
                 cx.notify();
@@ -67,7 +68,7 @@ impl EditRawDialog {
         });
         Self {
             frame,
-            previewed: source.text.clone(),
+            parsed: raw_text::parse(&source.text, &source.url),
             source,
             editor,
             preview: Debounce::new(Duration::from_millis(PREVIEW_DELAY_MS)),
@@ -78,10 +79,13 @@ impl EditRawDialog {
     /// Patches the tab it was opened over; text that does not parse leaves the dialog open.
     fn apply(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let body = self.editor.read(cx).text(cx);
-        let Ok(parsed) = raw_text::parse(&body, &self.source.url) else {
-            self.previewed = body.to_string();
-            cx.notify();
-            return;
+        let parsed = match raw_text::parse(&body, &self.source.url) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                self.parsed = Err(error);
+                cx.notify();
+                return;
+            }
         };
         self.source
             .view
@@ -114,8 +118,7 @@ impl EditRawDialog {
 impl Render for EditRawDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let dirty = self.editor.read(cx).text(cx) != self.source.text.as_str();
-        let parsed = raw_text::parse(&self.previewed, &self.source.url);
-        let failed = parsed.is_err();
+        let failed = self.parsed.is_err();
         let title = t(cx, studio::API_EDIT_RAW_TITLE, &[]);
         let args = [("variables", Arg::from("{{variables}}"))];
         let hint = t(cx, studio::API_EDIT_RAW_HINT, &args);
@@ -135,7 +138,7 @@ impl Render for EditRawDialog {
                     .mt(px(lengths::S_2))
                     .child(self.editor.clone()),
             ));
-        match parsed {
+        match &self.parsed {
             Err(error) => {
                 let message = t(cx, error.message, &error.params);
                 view = view.body(mark(
