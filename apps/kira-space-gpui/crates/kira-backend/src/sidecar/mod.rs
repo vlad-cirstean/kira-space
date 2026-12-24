@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 
-use kira_wire::hostcall::{CloseAnswer, WindowEvent, WindowState};
+use kira_wire::hostcall::{CloseAnswer, OsEvent, WindowEvent, WindowState};
 use kira_wire::{Json, SCHEMA_HASH};
 
 use self::inbound::Inbound;
@@ -157,6 +157,12 @@ impl Shared {
 
     fn id(&self) -> u64 {
         self.ids.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// Sends a control message nothing answers.
+    fn tell(&self, message: &Control) {
+        let id = self.id();
+        self.control(Key::Call(id), Lane::Control, id, message);
     }
 
     /// Queues a control message; `false` when it is over the limit or cannot be written as JSON.
@@ -434,9 +440,11 @@ impl Backend for Sidecar {
     }
 
     fn report_window(&self, state: WindowState) {
-        let id = self.shared.id();
-        self.shared
-            .control(Key::Call(id), Lane::Control, id, &Control::Window(state));
+        self.shared.tell(&Control::Window(state));
+    }
+
+    fn report_os(&self, event: OsEvent) {
+        self.shared.tell(&Control::Os(event));
     }
 
     fn request_close(&self, key: &str) -> Call<CloseAnswer> {
@@ -458,9 +466,7 @@ impl Backend for Sidecar {
     }
 
     fn quit(&self) {
-        let id = self.shared.id();
-        self.shared
-            .control(Key::Call(id), Lane::Control, id, &Control::Quit);
+        self.shared.tell(&Control::Quit);
     }
 
     fn shutdown(&self) {

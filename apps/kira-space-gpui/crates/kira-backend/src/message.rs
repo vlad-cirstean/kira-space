@@ -1,7 +1,7 @@
 //! JSON payloads of the control, host and event lanes. A stream or call is named by its frame id.
 
 use kira_wire::Json;
-use kira_wire::hostcall::WindowState;
+use kira_wire::hostcall::{OsEvent, WindowState};
 use serde::{Deserialize, Serialize};
 
 /// A control message. The host lane uses `call`, `cancel`, `result` and `error` of the same shape,
@@ -33,6 +33,7 @@ pub enum Control {
         stream: StreamName,
     },
     Window(WindowState),
+    Os(OsEvent),
     Quit,
 }
 
