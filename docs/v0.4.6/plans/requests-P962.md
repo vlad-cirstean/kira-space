@@ -399,3 +399,13 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   focused commit row unmounts after a wheel scroll (`v_virtual_list`); Review sidebar case in `repo-workspace` answers
   `repo.open` null, and the GPUI session lists refs only after an open; commit and multi-diff blame cases need
   `diff-modified` `editor-lines`; linked worktree tab draws its own colour, not the anchor's (`color-rails`).
+
+## Stream C, C4 writer
+
+- Shared changes: `kira_core::windows::Windows::key_of` (additive); `RepoFileSlot` builder named as a type (lint).
+- To kira-ui: a discard confirm paints under a dialog opened inside Settings (both `Z_DIALOG`; the nested one defers
+  later), so Discard cannot be clicked (exec rule dialog, and any settings-pane dialog). Confirm needs a higher
+  priority. One `approvals-exec` case waits on it.
+- To kira-ui: a button's chord chip joins its label without a space ("Lift for this queryCtrl+Enter").
+- To harness/specs: `toHaveClass` (`approvals-exec`, `studio-mcp-settings`), `toHaveJSProperty` (`dbmcp-preview`) and
+  `dragAcross`/`webPage` (`studio-mcp-copy`) are web-only.
