@@ -85,17 +85,27 @@ impl RepoHeads {
         self.nested.contains(code_repo_id)
     }
 
+    /// A worktree just imported lacks its link until the next read; without this hint it would
+    /// show as a repository of its own meanwhile.
+    pub fn note_nested(&mut self, code_repo_id: String, cx: &mut Context<Self>) {
+        self.nested.insert(code_repo_id);
+        cx.notify();
+    }
+
     fn read_links(&mut self, cx: &mut Context<Self>) {
         let call = client::call(bridge::CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, [], cx);
         cx.spawn(async move |this, cx| {
             let read = call.wait().await;
             this.update(cx, |this, cx| match read {
                 Ok(links) => {
-                    this.nested = links
-                        .into_iter()
-                        .filter(|link| !link.parent_id.is_empty())
-                        .map(|link| link.id)
-                        .collect();
+                    // Merged, so that a link noted for a record the answer lacks stays.
+                    for link in links {
+                        if link.parent_id.is_empty() {
+                            this.nested.remove(&link.id);
+                        } else {
+                            this.nested.insert(link.id);
+                        }
+                    }
                     cx.notify();
                 }
                 // Every record stays a row, the safe side.

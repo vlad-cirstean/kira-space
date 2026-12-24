@@ -209,6 +209,7 @@ pub struct VirtualList {
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
+    drag_only: bool,
     handle: Option<ListHandle>,
     on_active: Option<OnActive>,
     on_menu: Option<OnMenu>,
@@ -234,6 +235,7 @@ pub fn virtual_list(
         on_open: None,
         on_toggle: None,
         on_reorder: None,
+        drag_only: false,
         handle: None,
         on_active: None,
         on_menu: None,
@@ -306,6 +308,13 @@ impl VirtualList {
     #[must_use]
     pub fn on_reorder(mut self, f: impl Fn(usize, usize, &mut Window, &mut App) + 'static) -> Self {
         self.on_reorder = Some(Rc::new(f));
+        self
+    }
+
+    /// Reorder by drag alone: Alt+Up and Alt+Down move nothing.
+    #[must_use]
+    pub fn drag_only(mut self, only: bool) -> Self {
+        self.drag_only = only;
         self
     }
 
@@ -515,7 +524,7 @@ impl RenderOnce for VirtualList {
             on_move: self.on_move,
             on_open: self.on_open,
             on_toggle: self.on_toggle,
-            on_reorder: self.on_reorder,
+            on_reorder: self.on_reorder.filter(|_| !self.drag_only),
             report: Report {
                 handle: self.handle,
                 on_active: self.on_active,

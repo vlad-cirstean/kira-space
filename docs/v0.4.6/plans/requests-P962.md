@@ -369,3 +369,6 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Docker's `RowFocus` (`kira-ops`) can move to `ListHandle::row_focus`. Paused session's crate. Open.
 - P961-2 and P961-3 (requests-P963-wire.md): served.
 - `lint:dup` inside `kira-data`: 31 pairs down to 17 (mostly `DataView` not on `PageHost`, and `use` blocks). Open.
+- Shared, B4 repo list: `VirtualList::drag_only` / `TreePanel::DRAG_ONLY`, `tree::row_shell_marked`, `hue::{CHOICES, label, resolved}` (`kira-connect` file form uses them; `kira-api` still has its own list), `context_menu::defer_shortcut` (the `kira-api` and `kira-connect` panels can adopt it).
+- Request to O, B4: unmocked `GitService.AppInit`/`RepoOpen` fail a GPUI spec where the web driver only logs (`list-keyboard` git repo list passes every step and fails on this alone; also several `repo-workspace` and `color-rails` cases).
+- Blocked, B4: config form, script picker, services and the repo menu's "Configure" need the ADE Repos page (`kira-ade` has none; slice E4).

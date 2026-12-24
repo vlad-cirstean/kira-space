@@ -30,6 +30,8 @@ const SEARCH_DEBOUNCE: Duration = Duration::from_millis(150);
 pub trait TreePanel: PanelSearch {
     /// Alt+Up, Alt+Down and a drag of one row onto another call [`TreePanel::reorder`].
     const REORDERS: bool = false;
+    /// Rows reorder by drag alone, not by Alt+Up and Alt+Down.
+    const DRAG_ONLY: bool = false;
     /// Most ancestors of the top row pinned over the list, each drawn by
     /// [`TreePanel::sticky_row`]; 0 pins none.
     const STICKY: usize = 0;
@@ -130,9 +132,11 @@ pub fn tree_scope<V: TreePanel>(
         });
     }
     if V::REORDERS {
-        list = list.on_reorder(move |from, to, _, cx| {
-            weak.update(cx, |v, cx| v.reorder(from, to, cx)).ok();
-        });
+        list = list
+            .drag_only(V::DRAG_ONLY)
+            .on_reorder(move |from, to, _, cx| {
+                weak.update(cx, |v, cx| v.reorder(from, to, cx)).ok();
+            });
     }
     div()
         .key_context(Scope::Tree.key_context().unwrap_or_default())

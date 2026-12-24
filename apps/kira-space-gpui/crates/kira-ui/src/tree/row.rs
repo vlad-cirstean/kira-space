@@ -39,6 +39,16 @@ pub fn row_shell(
     twisty_label: String,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+    row_shell_marked(shell, "tree-twisty", twisty_label, on_toggle)
+}
+
+/// [`row_shell`] with the twisty under its own test id.
+pub fn row_shell_marked(
+    shell: &RowShell,
+    twisty_testid: &'static str,
+    twisty_label: String,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
     let mut row = div()
         .id(ElementId::Name(format!("row:{}", shell.key).into()))
         .role(Role::TreeItem)
@@ -66,11 +76,12 @@ pub fn row_shell(
         None if shell.selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
     };
-    row.child(twisty(shell, twisty_label, on_toggle))
+    row.child(twisty(shell, twisty_testid, twisty_label, on_toggle))
 }
 
 fn twisty(
     shell: &RowShell,
+    testid: &'static str,
     label: String,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
@@ -93,7 +104,7 @@ fn twisty(
         icon(name).size(CHEVRON).into_any_element()
     };
     mark(
-        "tree-twisty",
+        testid,
         div()
             .id(ElementId::Name(format!("twisty:{}", shell.key).into()))
             .role(Role::Button)

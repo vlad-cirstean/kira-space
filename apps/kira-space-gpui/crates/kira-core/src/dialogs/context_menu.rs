@@ -154,6 +154,21 @@ pub fn run_shortcut(items: &[MenuItem], id: ShortcutId, cx: &mut App) -> bool {
     }
 }
 
+/// A row chord from a view's key handler: runs the menu row bound to `id` once the view is free
+/// again, as that row updates it; with none, the key goes on.
+pub fn defer_shortcut(items: Vec<MenuItem>, id: ShortcutId, cx: &mut App) {
+    let bound = items
+        .iter()
+        .any(|item| matches!(item, MenuItem::Item { shortcut, .. } if *shortcut == Some(id)));
+    if !bound {
+        cx.propagate();
+        return;
+    }
+    cx.defer(move |cx| {
+        run_shortcut(&items, id, cx);
+    });
+}
+
 #[derive(Default)]
 pub struct ContextMenu {
     open: bool,

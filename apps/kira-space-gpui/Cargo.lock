@@ -4117,6 +4117,7 @@ version = "0.0.0"
 dependencies = [
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-git-state",
  "kira-graph",

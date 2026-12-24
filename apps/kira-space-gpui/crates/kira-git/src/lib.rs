@@ -18,6 +18,7 @@ mod prompts;
 mod ref_menu;
 mod refs_popover;
 mod repo_list;
+mod repo_rows;
 mod repo_settings;
 mod search_box;
 mod start;

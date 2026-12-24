@@ -1,43 +1,81 @@
 //! The Git module's side panel: the code repositories, opened by a click or Enter.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Task, WeakEntity, Window, WindowId, div, px,
+    App, AppContext as _, ClipboardItem, Context, Entity, IntoElement, ParentElement as _, Pixels,
+    Point, Render, SharedString, Styled as _, Subscription, Task, WeakEntity, Window, WindowId,
+    div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::announce::announce;
 use kira_core::dialogs::confirm::{Question, Tone};
-use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
 use kira_core::repos::CodeRepos;
+use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
+use kira_core::tabs::store::TabsStore;
+use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::tree_panel::{TreePanel, tree_scope};
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
+use kira_git_state::client::GitWindow;
 use kira_git_state::repo_heads::RepoHeads;
+use kira_git_state::worktree::worktree_label;
+use kira_git_state::worktrees::Worktrees;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
-use kira_ui::forms::search_field;
-use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::forms::{InlineEdit, search_field};
+use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::text_prompt;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
-    ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_REMOVE_REPO,
-    CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, CodeWorkspaceIdArgs, CodeWorkspaceSetHiddenArgs,
+    ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
+    CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
+    CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN,
+    CodeWorkspaceIdArgs, CodeWorkspaceImportArgs, CodeWorkspaceRenameArgs,
+    CodeWorkspaceSetColorArgs, CodeWorkspaceSetHiddenArgs,
 };
 use kira_wire::model::CodeRepo;
+
+use crate::repo_rows::{Item, View, repo_row, state_row, worktree_row};
+
+mod menu;
+
+/// A repository whose worktrees show under its row.
+struct Expanded {
+    worktrees: Entity<Worktrees>,
+    _hold: kira_git_state::client::RepoHold,
+    /// Why the repository did not open, or the last switch failed.
+    failure: Option<String>,
+    _observed: Subscription,
+    _opening: Task<()>,
+}
 
 pub(crate) struct RepoList {
     repos: Entity<CodeRepos>,
     workspace: Entity<WorkspaceStore>,
+    tabs: Entity<TabsStore>,
     heads: Entity<RepoHeads>,
+    window_key: String,
+    expanded: HashMap<String, Expanded>,
+    open_before: Vec<String>,
+    /// The rows of the last draw, by index.
+    items: Rc<Vec<Item>>,
+    renaming: Option<(String, Option<Entity<InlineEdit>>)>,
+    /// The worktree record being renamed, and the prompt's input.
+    naming: Option<(String, Entity<InputState>)>,
+    layers: HostLayers,
+    slot: LayerSlot,
     list: ListHandle,
     search: Entity<InputState>,
     searching: bool,
@@ -52,18 +90,23 @@ impl RepoList {
         let workspace = win.stores.workspace.clone();
         let heads = cx.new(|cx| RepoHeads::new(&win.key, cx));
         let search = cx.new(|cx| InputState::new(window, cx));
+        let terminals = TerminalStore::shared(cx);
         let subscriptions = vec![
-            cx.observe(&repos, |this: &mut Self, _, cx| {
+            cx.observe(&repos, |this: &mut Self, repos, cx| {
+                this.expanded
+                    .retain(|id, _| repos.read(cx).record(id).is_some());
                 this.list_heads(cx);
                 this.hold_open(cx);
                 cx.notify();
             }),
             cx.observe(&workspace, |this: &mut Self, _, cx| {
+                this.drop_closed(cx);
                 this.hold_open(cx);
                 this.follow_active(cx);
                 cx.notify();
             }),
             cx.observe(&heads, |_, _, cx| cx.notify()),
+            cx.observe(&terminals, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     cx.notify();
@@ -73,7 +116,16 @@ impl RepoList {
         let mut this = Self {
             repos,
             workspace,
+            tabs: win.stores.tabs.clone(),
             heads,
+            window_key: win.key.clone(),
+            expanded: HashMap::new(),
+            open_before: Vec::new(),
+            items: Rc::default(),
+            renaming: None,
+            naming: None,
+            layers: HostLayers::of(window, cx),
+            slot: LayerSlot::default(),
             list: ListHandle::new(),
             search,
             searching: false,
@@ -150,63 +202,204 @@ impl RepoList {
             .any(|r| r.hidden && !heads.is_nested(&r.id))
     }
 
-    fn open(&mut self, id: &str, cx: &mut Context<Self>) {
+    fn drop_closed(&mut self, cx: &App) {
+        let open = self.workspace.read(cx).open_repos().to_vec();
+        for id in self.open_before.iter().filter(|id| !open.contains(id)) {
+            self.expanded.remove(id);
+        }
+        self.open_before = open;
+    }
+
+    fn set_expanded(&mut self, id: &str, open: bool, cx: &mut Context<Self>) {
+        cx.notify();
+        if !open {
+            self.expanded.remove(id);
+            return;
+        }
+        let record = self.repos.read(cx).record(id);
+        let Some((root, repo_id)) = record.map(|r| (r.root.clone(), r.repo_id.clone())) else {
+            return;
+        };
+        if self.expanded.contains_key(id) {
+            return;
+        }
+        let window = GitWindow::of(&self.window_key, cx);
+        let worktrees = cx.new(|cx| Worktrees::new(window.clone(), cx));
+        let hold = window.update(cx, |window, cx| window.hold(&root, cx));
+        let opened = hold.opened();
+        let key = id.to_owned();
+        let opening = cx.spawn(async move |this, cx| {
+            let Some(opened) = opened.await else {
+                return;
+            };
+            this.update(cx, |this, cx| {
+                let Some(entry) = this.expanded.get_mut(&key) else {
+                    return;
+                };
+                // The record's id names the repository, whatever the open reported.
+                match &opened {
+                    Ok(_) => entry
+                        .worktrees
+                        .update(cx, |list, cx| list.set_repo_id(Some(repo_id), cx)),
+                    Err(error) => entry.failure = Some(error_text(error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        });
+        let observed = cx.observe(&worktrees, |_, _, cx| cx.notify());
+        self.expanded.insert(
+            id.to_owned(),
+            Expanded {
+                worktrees,
+                _hold: hold,
+                failure: None,
+                _observed: observed,
+                _opening: opening,
+            },
+        );
+    }
+
+    /// Open itself, or through one of its worktrees.
+    fn is_open(&self, id: &str, cx: &App) -> bool {
+        self.workspace
+            .read(cx)
+            .open_repos()
+            .iter()
+            .any(|open| open == id)
+    }
+
+    fn open_repo(&mut self, id: &str, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |w, cx| w.open_repo_workspace(id, cx));
     }
 
-    fn row_menu(&self, id: &str, at: Point<Pixels>, window: &Window, cx: &mut Context<Self>) {
-        let Some(repo) = self.repos.read(cx).record(id) else {
-            return;
-        };
-        let (id, name, hidden) = (repo.id.clone(), repo.name.clone(), repo.hidden);
-        let open = self.workspace.read(cx).open_repos().contains(&id);
-        let view = cx.weak_entity();
-        let entry = |key: &str, label, glyph: &str, cx: &App| Entry {
-            id: key.to_owned().into(),
-            test_id: None,
-            label: t(cx, label, &[]).into(),
-            detail: None,
-            icon: Some(glyph.to_owned().into()),
-            swatch: None,
-            hint: None,
-            disabled: false,
-        };
-        let (key, label, glyph) = if hidden {
-            ("show", common::ACTION_SHOW_LABEL, "eye")
-        } else {
-            ("hide", common::ACTION_HIDE_LABEL, "eye-closed")
-        };
-        let mut items = vec![MenuItem::item(entry(key, label, glyph, cx), {
-            let (view, id) = (view.clone(), id.clone());
-            move |cx| {
-                view.update(cx, |this, cx| this.set_hidden(id.clone(), !hidden, cx))
-                    .ok();
-            }
-        })];
-        items.push(MenuItem::Separator);
-        if open {
-            let close = entry("close", common::ACTION_CLOSE_LABEL, "close", cx);
-            let (workspace, id) = (self.workspace.downgrade(), id.clone());
-            items.push(MenuItem::item(close, move |cx| {
-                workspace
-                    .update(cx, |w, cx| w.close_repo_workspace(&id, cx))
-                    .ok();
-            }));
+    fn activate(&mut self, key: &str, cx: &mut Context<Self>) {
+        match self.item(key).cloned() {
+            Some(Item::Repo(id)) => self.open_repo(&id, cx),
+            Some(Item::Worktree { repo, path, main }) => self.switch_to(repo, path, main, cx),
+            _ => {}
         }
-        let window_id = window.window_handle().window_id();
-        items.push(MenuItem::Item {
-            entry: entry("remove", common::ACTION_REMOVE_LABEL, "trash", cx),
-            danger: true,
-            shortcut: None,
-            run: Rc::new(move |cx| {
-                view.update(cx, |this, cx| {
-                    this.confirm_remove(id.clone(), name.clone(), window_id, cx);
-                })
-                .ok();
-            }),
-        });
-        overlays::open_menu(window, at, items, cx);
+    }
+
+    fn item(&self, key: &str) -> Option<&Item> {
+        self.items.iter().find(|item| item.key() == key)
+    }
+
+    /// A worktree is its own workspace: the record is imported on first use.
+    fn switch_to(&mut self, parent: String, path: String, main: bool, cx: &mut Context<Self>) {
+        if let Some(entry) = self.expanded.get_mut(&parent) {
+            entry.failure = None;
+        }
+        if let Some(id) = self
+            .repos
+            .read(cx)
+            .record_for_path(&path)
+            .map(|r| r.id.clone())
+        {
+            self.open_repo(&id, cx);
+            return;
+        }
+        let args = CodeWorkspaceImportArgs { path: path.clone() };
+        let call = client::call(CODE_WORKSPACE_SERVICE_IMPORT_REPO, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let mut imported = call.wait().await;
+            // Another window imported this root since the lookup: take its record.
+            if matches!(&imported, Err(kira_backend::CallError::Remote(e)) if e.code == "E_ALREADY_IMPORTED")
+            {
+                let listed =
+                    cx.update(|cx| client::call(CODE_WORKSPACE_SERVICE_LIST_REPOS, [], cx));
+                if let Ok(repos) = listed.wait().await {
+                    let mut found = CodeRepos::default();
+                    repos.into_iter().for_each(|repo| found.upsert(repo));
+                    if let Some(repo) = found.record_for_path(&path) {
+                        imported = Ok(repo.clone());
+                    }
+                }
+            }
+            this.update(cx, |this, cx| match imported {
+                Ok(repo) => {
+                    let id = repo.id.clone();
+                    if !main {
+                        this.heads
+                            .update(cx, |heads, cx| heads.note_nested(id.clone(), cx));
+                    }
+                    this.repos.update(cx, |repos, cx| {
+                        repos.upsert(repo);
+                        cx.notify();
+                    });
+                    this.open_repo(&id, cx);
+                }
+                Err(error) => {
+                    if let Some(entry) = this.expanded.get_mut(&parent) {
+                        entry.failure = Some(error_text(&error));
+                        cx.notify();
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn prompt_name(
+        &mut self,
+        id: String,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let input = cx.new(|cx| InputState::new(window, cx).default_value(name));
+        self.naming = Some((id, input));
+        cx.notify();
+    }
+
+    fn rename(
+        &mut self,
+        id: String,
+        name: String,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<(), SharedString>> {
+        let args = CodeWorkspaceRenameArgs {
+            id,
+            name: name.trim().to_owned(),
+        };
+        let call = client::call(CODE_WORKSPACE_SERVICE_RENAME_REPO, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let repo = call
+                .wait()
+                .await
+                .map_err(|error| SharedString::from(error_text(&error)))?;
+            this.update(cx, |this, cx| {
+                this.renaming = None;
+                this.repos.update(cx, |repos, cx| {
+                    repos.upsert(repo);
+                    cx.notify();
+                });
+            })
+            .ok();
+            Ok(())
+        })
+    }
+
+    fn set_color(&mut self, id: String, color: &str, cx: &mut Context<Self>) {
+        let args = CodeWorkspaceSetColorArgs {
+            id,
+            color: color.to_owned(),
+        };
+        let call = client::call(CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let result = call.wait().await;
+            this.update(cx, |this, cx| match result {
+                Ok(repo) => this.repos.update(cx, |repos, cx| {
+                    repos.upsert(repo);
+                    cx.notify();
+                }),
+                Err(error) => log::warn("git", "cannot set repo colour", Some(&error)),
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Hiding also closes the repository's workspace.
@@ -348,49 +541,201 @@ impl RepoList {
         header
     }
 
-    fn rows(&self, shown: Vec<CodeRepo>, cx: &mut Context<Self>) -> impl IntoElement {
-        let list_rows: Vec<ListRow> = shown
+    /// Each repository, its worktrees under it, and what a list still has to say.
+    fn build(&self, shown: &[CodeRepo], cx: &App) -> (Vec<Item>, Vec<ListRow>) {
+        let mut items = Vec::new();
+        let mut rows = Vec::new();
+        for repo in shown {
+            let expanded = self.expanded.get(&repo.id);
+            let item = Item::Repo(repo.id.clone());
+            let mut row = ListRow::new(item.key(), "repo-row");
+            row.label = Some(repo.name.clone().into());
+            row.has_children = true;
+            row.expanded = expanded.is_some();
+            items.push(item);
+            rows.push(row);
+            let Some(expanded) = expanded else { continue };
+            let list = expanded.worktrees.read(cx);
+            for entry in list.entries() {
+                let item = Item::Worktree {
+                    repo: repo.id.clone(),
+                    path: entry.path.clone(),
+                    main: entry.is_main,
+                };
+                let mut row = ListRow::new(item.key(), "repo-worktree-row");
+                row.label = Some(worktree_label(entry).into());
+                row.depth = 1;
+                items.push(item);
+                rows.push(row);
+            }
+            let failure = expanded
+                .failure
+                .clone()
+                .or_else(|| list.error().map(str::to_owned));
+            let state = match failure {
+                Some(error) => Some(("repo-worktree-error", error)),
+                None if !list.entries().is_empty() => None,
+                None if list.is_loading() => Some((
+                    "repo-worktree-loading",
+                    t(cx, common::STATE_LOADING_LOADING, &[]),
+                )),
+                None => Some((
+                    "repo-worktree-empty",
+                    t(cx, space::REPO_PANEL_NO_WORKTREES_EMPTY, &[]),
+                )),
+            };
+            if let Some((testid, message)) = state {
+                let item = Item::State {
+                    repo: repo.id.clone(),
+                    testid,
+                    message,
+                };
+                let mut row = ListRow::new(item.key(), testid);
+                row.depth = 1;
+                row.disabled = true;
+                items.push(item);
+                rows.push(row);
+            }
+        }
+        (items, rows)
+    }
+
+    fn rows(&mut self, shown: Vec<CodeRepo>, cx: &mut Context<Self>) -> impl IntoElement {
+        let (items, rows) = self.build(&shown, cx);
+        self.items = Rc::new(items);
+        let items = self.items.clone();
+        let repos: HashMap<String, CodeRepo> =
+            shown.into_iter().map(|r| (r.id.clone(), r)).collect();
+        let view = View {
+            list: self.list.clone(),
+            panel: cx.weak_entity(),
+            repos: self.repos.clone(),
+            workspace: self.workspace.clone(),
+            heads: self.heads.clone(),
+            renaming: self.renaming.clone(),
+        };
+        let expanded: Vec<(String, Entity<Worktrees>)> = self
+            .expanded
             .iter()
-            .map(|repo| {
-                let mut row = ListRow::new(repo.id.clone(), "repo-row");
-                row.label = Some(repo.name.clone().into());
-                row
-            })
+            .map(|(id, e)| (id.clone(), e.worktrees.clone()))
             .collect();
-        let shown = Rc::new(shown);
-        let view = cx.weak_entity();
-        let (repos, heads) = (shown.clone(), self.heads.clone());
-        let active = self.active.clone();
-        let list = virtual_list(
+        tree_scope(
             "repo-list",
-            list_rows,
-            px(lengths::ROW_HEIGHT),
-            move |at, _, cx| {
-                let repo = &repos[at.index];
-                let selected = active.as_deref() == Some(repo.id.as_str());
-                row(repo, selected, heads.read(cx).label(&repo.id, cx))
+            rows,
+            move |at, _, cx| match &items[at.index] {
+                Item::Repo(id) => repo_row(
+                    &view,
+                    &repos[id],
+                    expanded.iter().any(|(e, _)| e == id),
+                    at.active,
+                    cx,
+                ),
+                Item::Worktree { repo, path, .. } => {
+                    let entry = expanded
+                        .iter()
+                        .find(|(id, _)| id == repo)
+                        .and_then(|(_, list)| {
+                            list.read(cx)
+                                .entries()
+                                .iter()
+                                .find(|e| &e.path == path)
+                                .cloned()
+                        });
+                    worktree_row(&view, &repos[repo], entry, at.active, cx)
+                }
+                Item::State {
+                    testid, message, ..
+                } => state_row(testid, message).into_any_element(),
             },
-        );
-        let picked = |view: WeakEntity<Self>, shown: Rc<Vec<CodeRepo>>| {
-            move |index: usize, _: &mut Window, cx: &mut App| {
-                if let Some(repo) = shown.get(index) {
-                    view.update(cx, |this, cx| this.open(&repo.id, cx)).ok();
-                }
-            }
+            self,
+            cx,
+        )
+    }
+
+    pub(crate) fn toggle(&mut self, id: &str, cx: &mut Context<Self>) {
+        let open = !self.expanded.contains_key(id);
+        self.set_expanded(id, open, cx);
+    }
+}
+
+impl TreePanel for RepoList {
+    const REORDERS: bool = true;
+    const DRAG_ONLY: bool = true;
+
+    fn list(&self) -> &ListHandle {
+        &self.list
+    }
+
+    fn key_at(&self, index: usize) -> Option<SharedString> {
+        self.items.get(index).map(|item| item.key())
+    }
+
+    fn select(&mut self, key: &str, _: &mut Window, cx: &mut Context<Self>) {
+        self.activate(key, cx);
+    }
+
+    fn open(&mut self, key: &str, _: &mut Window, cx: &mut Context<Self>) {
+        self.activate(key, cx);
+    }
+
+    fn set_open(&mut self, key: &str, open: bool, _: &mut Window, cx: &mut Context<Self>) {
+        if let Some(Item::Repo(id)) = self.item(key).cloned() {
+            self.set_expanded(&id, open, cx);
+        }
+    }
+
+    fn row_menu(
+        &mut self,
+        key: &str,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let items = self.items_of(key, window.window_handle().window_id(), cx);
+        if !items.is_empty() {
+            overlays::open_menu(window, at, items, cx);
+        }
+    }
+
+    fn background_menu(&mut self, _: Point<Pixels>, _: &mut Window, _: &mut Context<Self>) {}
+
+    fn chord(&mut self, chord: &Shortcut, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(key) = self.list.active() else {
+            cx.propagate();
+            return;
         };
-        let menu = {
-            let (view, shown) = (view.clone(), shown.clone());
-            move |index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
-                if let Some(repo) = shown.get(index) {
-                    view.update(cx, |this, cx| this.row_menu(&repo.id, at, window, cx))
-                        .ok();
-                }
+        let id = chord.id;
+        if id == ShortcutId::TreeCopyName {
+            let name = match self.item(&key) {
+                Some(Item::Repo(repo)) => self.repos.read(cx).record(repo).map(|r| r.name.clone()),
+                Some(Item::Worktree { repo, path, .. }) => self.expanded.get(repo).and_then(|e| {
+                    let entries = e.worktrees.read(cx).entries();
+                    entries.iter().find(|w| &w.path == path).map(worktree_label)
+                }),
+                _ => None,
+            };
+            if let Some(name) = name {
+                cx.write_to_clipboard(ClipboardItem::new_string(name));
+                announce(t(cx, common::COPY_COPIED_ANNOUNCE, &[]), cx);
             }
-        };
-        list.handle(&self.list)
-            .on_select(picked(view.clone(), shown.clone()))
-            .on_open(picked(view, shown))
-            .on_menu(menu)
+            return;
+        }
+        let items = self.items_of(&key, window.window_handle().window_id(), cx);
+        defer_shortcut(items, id, cx);
+    }
+
+    /// Drag reorders the top-level repositories; a search shows a subset, so it pauses.
+    fn reorder(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
+        let repo_of = |at: usize| self.items.get(at).map(|item| item.repo().to_owned());
+        if self.searching || !matches!(self.items.get(from), Some(Item::Repo(_))) {
+            return;
+        }
+        if let (Some(from), Some(to)) = (repo_of(from), repo_of(to))
+            && from != to
+        {
+            self.repos
+                .update(cx, |repos, cx| repos.reorder(&from, &to, cx));
+        }
     }
 }
 
@@ -426,50 +771,6 @@ fn press(
     }
 }
 
-fn row(repo: &CodeRepo, selected: bool, head: String) -> gpui::AnyElement {
-    let mut body = div()
-        .id(gpui::SharedString::from(repo.id.clone()))
-        .role(Role::ListBoxOption)
-        .aria_selected(selected)
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_4))
-        .size_full()
-        .px(px(lengths::S_4))
-        .cursor_pointer()
-        .child(icon("source-control"))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .child(text(repo.name.clone())),
-        );
-    if repo.hidden {
-        body = body.child(mark("repo-hidden-mark", div().child(icon("eye-closed"))));
-    }
-    if !head.is_empty() {
-        body = body.child(mark(
-            "repo-head",
-            div()
-                .max_w(gpui::relative(5.0 / 12.0))
-                .truncate()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(head)),
-        ));
-    }
-    body = if selected {
-        body.bg(colours::SELECT.hsla())
-    } else {
-        body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-    };
-    mark("repo-row", body)
-        .data("repo-id", repo.id.clone())
-        .data("hue", repo.color.clone())
-        .flag("selected", selected)
-        .into_any_element()
-}
-
 impl PanelSearch for RepoList {
     fn search_input(&self) -> &Entity<InputState> {
         &self.search
@@ -485,13 +786,97 @@ impl PanelSearch for RepoList {
 }
 
 impl Render for RepoList {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.edit_name(window, cx);
+        self.layers
+            .sync(&mut self.slot, self.naming.is_some(), window, cx);
         let content = self.content(cx);
-        panel_search(div().size_full(), cx).child(content)
+        let prompt = self.name_prompt(cx);
+        panel_search(div().size_full(), cx)
+            .child(content)
+            .children(prompt)
     }
 }
 
 impl RepoList {
+    /// Opens the field of a pending rename; the menu that asked for it has closed by now.
+    fn edit_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((id, None)) = &self.renaming else {
+            return;
+        };
+        let id = id.clone();
+        let Some(name) = self.repos.read(cx).record(&id).map(|r| r.name.clone()) else {
+            self.renaming = None;
+            return;
+        };
+        let (commits, cancels, repo) = (cx.weak_entity(), cx.weak_entity(), id.clone());
+        let label = t(cx, common::FIELD_NAME_LABEL, &[]);
+        let editor = cx.new(|cx| {
+            InlineEdit::new(
+                "repo-rename-input",
+                label,
+                &name,
+                move |name, _, cx| {
+                    let (repo, name) = (repo.clone(), name.to_owned());
+                    commits
+                        .update(cx, |this, cx| this.rename(repo, name, cx))
+                        .unwrap_or_else(|_| Task::ready(Ok(())))
+                },
+                move |_, cx| {
+                    cancels
+                        .update(cx, |this, cx| {
+                            this.renaming = None;
+                            cx.notify();
+                        })
+                        .ok();
+                },
+                window,
+                cx,
+            )
+        });
+        editor.update(cx, |editor, cx| editor.focus(window, cx));
+        self.renaming = Some((id, Some(editor)));
+    }
+
+    fn name_prompt(&mut self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
+        let (id, input) = self.naming.clone()?;
+        let (submit, close) = (cx.weak_entity(), cx.weak_entity());
+        let top = self.layers.is_top(&self.slot, cx);
+        let value = input.clone();
+        Some(
+            text_prompt(
+                t(cx, space::REPO_PANEL_RENAME_TITLE, &[]),
+                &input,
+                t(cx, common::ACTION_CANCEL_LABEL, &[]),
+                t(cx, common::ACTION_SAVE_LABEL, &[]),
+                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            )
+            .top(top)
+            .on_submit(move |_, cx| {
+                let name = value.read(cx).value().to_string();
+                let id = id.clone();
+                submit
+                    .update(cx, |this, cx| {
+                        this.naming = None;
+                        if !name.trim().is_empty() {
+                            this.rename(id, name, cx).detach();
+                        }
+                        cx.notify();
+                    })
+                    .ok();
+            })
+            .on_close(move |_, cx| {
+                close
+                    .update(cx, |this, cx| {
+                        this.naming = None;
+                        cx.notify();
+                    })
+                    .ok();
+            })
+            .into_any_element(),
+        )
+    }
+
     fn content(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let shown = self.shown(cx);
         let records = self.repos.read(cx).records.is_empty();

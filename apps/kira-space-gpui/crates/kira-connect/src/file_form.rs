@@ -12,7 +12,7 @@ use gpui_component::input::Enter;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::hue::hue;
+use kira_core::view::hue::{self, hue};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, shared, studio};
@@ -37,30 +37,9 @@ use crate::engines::{Pick, by_kind, choose_sqlite, database_row, engine_grid, is
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
 
-const COLOURS: [&str; 12] = [
-    "none", "red", "orange", "amber", "lime", "green", "teal", "sky", "blue", "violet", "magenta",
-    "grey",
-];
 const THROTTLE_RANGE: (f64, f64) = (0.01, 1000.0);
 const THRESHOLD_RANGE: (f64, f64) = (1_000.0, 1_000_000_000.0);
 const DELAY_MAX: f64 = 300.0;
-
-fn colour_label(name: &str) -> Message {
-    match name {
-        "red" => common::COLOUR_RED_LABEL,
-        "orange" => common::COLOUR_ORANGE_LABEL,
-        "amber" => common::COLOUR_AMBER_LABEL,
-        "lime" => common::COLOUR_LIME_LABEL,
-        "green" => common::COLOUR_GREEN_LABEL,
-        "teal" => common::COLOUR_TEAL_LABEL,
-        "sky" => common::COLOUR_SKY_LABEL,
-        "blue" => common::COLOUR_BLUE_LABEL,
-        "violet" => common::COLOUR_VIOLET_LABEL,
-        "magenta" => common::COLOUR_MAGENTA_LABEL,
-        "grey" => common::COLOUR_GREY_LABEL,
-        _ => common::FIELD_NO_COLOUR_LABEL,
-    }
-}
 
 fn min_version(kind: &str) -> Option<Message> {
     Some(match kind {
@@ -536,9 +515,9 @@ impl FileDialog {
             .unwrap_or("none")
             .to_owned();
         let disabled = self.form.undecodable;
-        let dots = COLOURS.map(|name| {
+        let dots = hue::CHOICES.map(|name| {
             let checked = chosen == name;
-            let label = t(cx, colour_label(name), &[]);
+            let label = t(cx, hue::label(name), &[]);
             mark(
                 format!("color-{name}"),
                 div()
