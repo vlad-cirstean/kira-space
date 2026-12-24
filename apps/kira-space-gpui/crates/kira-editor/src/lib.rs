@@ -28,6 +28,7 @@ use tree_sitter::{InputEdit, Point};
 
 pub use diff::{DiffCaret, DiffView};
 pub use find::FindQuery;
+pub use find_panel::find_labels;
 pub use fitted::FittedCode;
 pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,

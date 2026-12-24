@@ -17,6 +17,42 @@
       "old": "b9eb92abb7097f1e7c89ecccf679fb5033916ac6",
       "new": "a8a70f64f9fa439419fc0bce865e80265f5d8abb",
       "reason": "agent access toggles read checked and pressed state, a tag is removed by its button, the saved file's decode is answered"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "6d8a383caccbd77ba50058c676c8b2de5a75fd19",
+      "new": "1db19991695888ae34d417822234d44c1a8ef825",
+      "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-tab-close.spec.ts",
+      "old": "381880f46c882062e6118d832353d876efdc37d9",
+      "new": "fd9c5b5bf2740bc9f4964f5461c4a9b39ffedea9",
+      "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "074ffbe78b98bfdb60fd2e3fa366d6200d1f9a54",
+      "new": "4a742603cecaa226303406601218e4535702e9d4",
+      "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts",
+      "old": "0b1234d15e9d689ad4a96b159d0c85ca3e49a2ff",
+      "new": "0dd19be089eb80e8eeca32f7f1ad2cad2fadf423",
+      "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "ba67f695990d9f1cb17dcb6b0ade89fc1d9e0eb6",
+      "new": "bac333009515027c5cdae3f163c09f6bcacdcbbd",
+      "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpcHistory.ts",
+      "old": null,
+      "new": "7f004f4b30d0552824b8ab2d36381d1fc69e35e2",
+      "reason": "gRPC tabs: tone and toggles read marks, a shared default answers the history read"
     }
   ]
 }

@@ -1,14 +1,10 @@
 //! The one HTTP status chip: tone by class, meaning as tooltip.
 
-use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
-    StatefulInteractiveElement as _, Styled as _, div,
-};
+use gpui::{AnyElement, App};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::shared;
-use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
+
+use crate::request::tone_chip;
 
 fn hint(status: i64) -> kira_i18n::message::Message {
     match status {
@@ -55,17 +51,11 @@ pub(super) fn status_chip(
     label: String,
     cx: &App,
 ) -> AnyElement {
-    let (tone, colour) = match status {
-        100..200 => ("info", colours::INFO),
-        200..300 => ("ok", colours::OK),
-        300..400 => ("warn", colours::WARN),
-        _ => ("error", colours::ERROR),
+    let tone = match status {
+        100..200 => "info",
+        200..300 => "ok",
+        300..400 => "warn",
+        _ => "error",
     };
-    let meaning = SharedString::from(t(cx, hint(status), &[]));
-    let chip = div()
-        .id(SharedString::from(format!("{testid}-chip")))
-        .text_color(colour.hsla())
-        .child(text(label))
-        .tooltip(tooltip_of(tooltip_card(meaning)));
-    mark(testid, chip).data("tone", tone).into_any_element()
+    tone_chip(testid, tone, label, t(cx, hint(status), &[]))
 }

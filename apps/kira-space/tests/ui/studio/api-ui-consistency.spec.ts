@@ -2,6 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { codicon, expect, part, apiTest as test, style as uiStyle, webEval } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
+import { withGrpcHistory } from './grpcHistory';
 import {
   grpcTab,
   httpResponse,
@@ -63,7 +64,7 @@ test('gRPC history row delete control is not nested inside a button (F20)', asyn
     { channel: IPC.tabsList, response: [grpcTab({})] },
     { channel: IPC.grpcHistoryList, args: scope, response: [GRPC_HISTORY_ENTRY] },
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   const row = page.locator('[data-testid="grpc-history-row"]');
   await expect(row).toHaveCount(1);
@@ -1035,7 +1036,7 @@ test('the gRPC target paints a resolved reference and an unknown one differently
     { channel: IPC.tabsList, response: [grpcTab({ environment: 'active' })] },
     ...grpcP18VariableControl(),
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   await page.fill('[data-testid="grpc-target"]', '{{target}}/{{not_defined}}');
 
@@ -1046,7 +1047,7 @@ test('the gRPC target paints a resolved reference and an unknown one differently
 
 test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [grpcTab({})] }];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   await page.click('[data-testid="grpc-request-pane-metadata"]');
   const nameInput = page.locator('[data-testid="grpc-metadata-name"]').first();

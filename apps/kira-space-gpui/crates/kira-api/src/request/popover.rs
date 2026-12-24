@@ -26,13 +26,13 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::environments::VariableEdit;
 use kira_wire::model::{Variable, VariableScope};
 
-use super::view::HttpView;
+use super::RequestView;
 use crate::environments::{report, send_edits};
 
 const MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
 
 /// The open popover and what has been typed into it.
-pub(super) struct VarPanel {
+pub(crate) struct VarPanel {
     pub at: Point<Pixels>,
     /// Where a typed value goes: an environment id, `""` for the collection default.
     target: Option<String>,
@@ -51,13 +51,13 @@ impl VarPanel {
     }
 }
 
-struct Target {
+pub(crate) struct Target {
     scope: VariableScope,
     id: String,
     name: String,
 }
 
-struct Row {
+pub(crate) struct Row {
     name: String,
     source: &'static str,
     variable: Option<Variable>,
@@ -65,7 +65,7 @@ struct Row {
 }
 
 /// What every row of the popover reads.
-struct RowScope<'a> {
+pub(crate) struct RowScope<'a> {
     target: &'a Target,
     environment_id: &'a str,
     collection_id: &'a str,
@@ -74,9 +74,10 @@ struct RowScope<'a> {
     readonly: bool,
 }
 
-impl HttpView {
-    pub(super) fn toggle_variables(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        self.popover = match self.popover {
+/// The popover behind the variables button, on either request view.
+pub(crate) trait VarPopover: RequestView {
+    fn toggle_variables(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        *self.panel_mut() = match self.panel() {
             Some(_) => None,
             None => Some(VarPanel::new(at)),
         };
@@ -96,11 +97,11 @@ impl HttpView {
     }
 
     fn variable_rows(&self, collection_id: &str, environment_id: &str, cx: &App) -> Vec<Row> {
-        let env = self.data.variables(environment_id, cx);
+        let env = self.env().variables(environment_id, cx);
         let base: &[Variable] = if collection_id.is_empty() {
             &[]
         } else {
-            self.data.variables(collection_id, cx)
+            self.env().variables(collection_id, cx)
         };
         let mut seen = HashSet::new();
         let mut rows: Vec<Row> = self
@@ -129,8 +130,7 @@ impl HttpView {
 
     fn target_of(&self, environment_id: &str, collection_id: &str, cx: &App) -> Target {
         let picked = self
-            .popover
-            .as_ref()
+            .panel()
             .and_then(|p| p.target.clone())
             .unwrap_or_else(|| environment_id.to_owned());
         if let Some(env) = self.environments(cx).iter().find(|e| e.id == picked) {
@@ -173,7 +173,7 @@ impl HttpView {
                 run: Rc::new(move |cx: &mut App| {
                     let chosen = chosen.clone();
                     view.update(cx, |view, cx| {
-                        if let Some(panel) = &mut view.popover {
+                        if let Some(panel) = view.panel_mut() {
                             panel.target = Some(chosen);
                             cx.notify();
                         }
@@ -230,7 +230,7 @@ impl HttpView {
                     cx.spawn(async move |cx| {
                         cx.update(|cx| {
                             view.update(cx, |view, cx| {
-                                if let Some(panel) = &mut view.popover {
+                                if let Some(panel) = view.panel_mut() {
                                     panel.editing = None;
                                 }
                                 let target = Target {
@@ -249,7 +249,7 @@ impl HttpView {
                 move |_, cx| {
                     cancels
                         .update(cx, |view, cx| {
-                            if let Some(panel) = &mut view.popover {
+                            if let Some(panel) = view.panel_mut() {
                                 panel.editing = None;
                             }
                             cx.notify();
@@ -265,14 +265,14 @@ impl HttpView {
         window.defer(cx, move |window, cx| {
             focus.update(cx, |field, cx| field.focus(window, cx));
         });
-        if let Some(panel) = &mut self.popover {
+        if let Some(panel) = self.panel_mut() {
             panel.editing = Some((name, field));
         }
         cx.notify();
     }
 
     fn add_missing(&mut self, name: &str, target: &Target, cx: &mut Context<Self>) {
-        let Some((input, _)) = self.popover.as_ref().and_then(|p| p.fix.get(name)) else {
+        let Some((input, _)) = self.panel().and_then(|p| p.fix.get(name)) else {
             return;
         };
         let value = input.read(cx).value().to_string();
@@ -280,7 +280,7 @@ impl HttpView {
             return;
         }
         self.set_variable(target, name, value, cx);
-        if let Some(panel) = &mut self.popover {
+        if let Some(panel) = self.panel_mut() {
             panel.fix.remove(name);
         }
         cx.notify();
@@ -293,7 +293,7 @@ impl HttpView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Entity<InputState>> {
-        if let Some((input, _)) = self.popover.as_ref()?.fix.get(name) {
+        if let Some((input, _)) = self.panel()?.fix.get(name) {
             let input = input.clone();
             input.update(cx, |i, cx| i.set_placeholder(placeholder, window, cx));
             return Some(input);
@@ -311,22 +311,22 @@ impl HttpView {
                 }
                 _ => {}
             });
-        self.popover
+        self.panel_mut()
             .as_mut()?
             .fix
             .insert(name.to_owned(), (input.clone(), Rc::new(subscription)));
         Some(input)
     }
 
-    pub(super) fn variables_popover(
+    fn variables_popover(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let at = self.popover.as_ref()?.at;
+        let at = self.panel()?.at;
         let collection_id = self.collection_id(cx);
         let environment_id = self.display_environment(cx);
-        self.data.ensure(&collection_id, cx);
+        self.env_mut().ensure(&collection_id, cx);
         let collection_name = self
             .collection(cx)
             .map(|c| c.name.clone())
@@ -337,7 +337,7 @@ impl HttpView {
             .find(|e| e.id == environment_id)
             .cloned();
         let target = self.target_of(&environment_id, &collection_id, cx);
-        let readonly = super::is_private(&self.tab_id);
+        let readonly = super::is_private(self.tab_id());
         let rows = self.variable_rows(&collection_id, &environment_id, cx);
 
         let chip = match &environment {
@@ -403,7 +403,7 @@ impl HttpView {
 
         let all = cx.weak_entity();
         let collection = collection_id.clone();
-        let handle = self.window;
+        let handle = self.window_of();
         let foot = div()
             .flex()
             .items_center()
@@ -427,7 +427,7 @@ impl HttpView {
                     .shortcut(kira_core::shortcuts::chord(ShortcutId::AppEnvironments, cx))
                     .on_press(move |_, cx| {
                         all.update(cx, |view, cx| {
-                            view.popover = None;
+                            *view.panel_mut() = None;
                             cx.notify();
                         })
                         .ok();
@@ -439,7 +439,7 @@ impl HttpView {
             );
 
         let mut popover = point_popover("request-variables", at).child(head);
-        if let Some(error) = self.error.clone() {
+        if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
             popover = popover.child(mark(
                 "request-variables-error",
                 div().child(alert(AlertVariant::Error).child(text(error))),
@@ -453,7 +453,7 @@ impl HttpView {
                 .on_close(move |_, cx| {
                     close
                         .update(cx, |view, cx| {
-                            view.popover = None;
+                            *view.panel_mut() = None;
                             cx.notify();
                         })
                         .ok();
@@ -571,8 +571,7 @@ impl HttpView {
             }
             Some(variable) => {
                 let editing = self
-                    .popover
-                    .as_ref()
+                    .panel()
                     .and_then(|p| p.editing.as_ref())
                     .filter(|(n, _)| *n == name)
                     .map(|(_, field)| field.clone());
@@ -652,3 +651,5 @@ impl HttpView {
             .into_any_element()
     }
 }
+
+impl<V: RequestView> VarPopover for V {}

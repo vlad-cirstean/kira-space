@@ -292,6 +292,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To O: `primitives.md` rows for `kira-data` `doc_list` (document list) and `filter_history` (filter history popover).
 - To O: `http-raw.spec.ts` "Http raw — the editor" is red on the chapter (`text no mark records: "Added"`), also with
   the lane's `input.rs` change reverted.
+- To O, stream D: `http-raw` "the editor" and no-edit Apply pass every assertion up to the end; both are red only on
+  unmarked wrap pieces from field table cells ("Added", "dded", "ept "). Final cells are wide (name 407 px, value 679
+  px), and a minimum cell width or a flex-column cell in `kira-ui` changes nothing, so the width guess is wrong.
+  Inference: an auto-grow `gpui-base` textarea gets one narrow measure pass. Needs the owner of `kira-ui` cells or of
+  the test host's wrap filter (`mark::wrapped_rows`).
 - Web-only: `ui-leftovers` "filter history: pin toggles the row" asserts `toHaveClass`; stays pending.
 - `lint:dup` is red on the chapter: `family.cache` 107 (baseline 106), `rs.prod` 1048 (baseline 30).
 

@@ -1,5 +1,6 @@
 //! The body pane: mode choice, the text editor of raw, JSON and code bodies, and the file body.
 
+use crate::request::RequestView as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -22,8 +23,8 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
-use super::variables::{BodySource, SharedScope};
 use super::view::HttpView;
+use crate::request::{BodySource, SharedScope};
 
 const CODE_LANGUAGES: [(&str, &str); 3] = [
     ("javascript", "JavaScript"),
@@ -177,8 +178,8 @@ fn pick_mode(state: &mut HttpState, value: &str) {
 
 impl HttpView {
     pub(super) fn beautify(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let source = self.state.code.clone();
-        let out = match self.state.code_language.as_str() {
+        let source = self.core.state.code.clone();
+        let out = match self.core.state.code_language.as_str() {
             "json" => beautify::json(&source, beautify::Mode::Indented),
             "xml" => beautify::xml(&source, beautify::Mode::Indented),
             _ => return,
@@ -202,7 +203,7 @@ impl HttpView {
 
     fn content_type_caption(&self, cx: &mut Context<Self>) -> Option<SharedString> {
         const HEADER: &str = "Content-Type";
-        let state = &self.state;
+        let state = &self.core.state;
         let user = state.user_content_type().unwrap_or_default();
         let user = user.trim();
         let (message, kind) = if !user.is_empty() {
@@ -222,7 +223,7 @@ impl HttpView {
     }
 
     pub(super) fn body_pane(&self, cx: &mut Context<Self>) -> AnyElement {
-        let state = &self.state;
+        let state = &self.core.state;
         let mode = state.body_mode;
         let item = |value: &'static str, label| ToggleItem {
             value: value.into(),
@@ -342,7 +343,7 @@ impl HttpView {
                             .ok();
                     }),
             );
-        if let Some(file) = &self.state.binary_file {
+        if let Some(file) = &self.core.state.binary_file {
             let caption = file_caption(&file.name, file.size);
             let path = SharedString::from(file.path.clone());
             let view = cx.weak_entity();

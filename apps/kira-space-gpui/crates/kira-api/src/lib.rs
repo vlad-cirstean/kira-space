@@ -2,12 +2,14 @@
 
 pub mod curl;
 mod environments;
+mod grpc;
 mod http;
 mod menu;
 mod ops;
 mod panel;
 mod raw_text;
 mod report;
+mod request;
 mod row;
 mod start;
 mod tabs;
@@ -48,7 +50,8 @@ impl Slice for ApiSlice {
     fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
         vec![
             Rc::new(environments::EnvironmentsKind),
-            Rc::new(http::HttpKind),
+            Rc::new(http::HTTP_KIND),
+            Rc::new(grpc::GRPC_KIND),
         ]
     }
 
@@ -72,6 +75,13 @@ impl Slice for ApiSlice {
             let id = tab.id.clone();
             return Some(
                 cx.new(|cx| http::HttpView::new(&id, win, window, cx))
+                    .into(),
+            );
+        }
+        if tab.kind == tabs::GRPC {
+            let id = tab.id.clone();
+            return Some(
+                cx.new(|cx| grpc::GrpcView::new(&id, win, window, cx))
                     .into(),
             );
         }
