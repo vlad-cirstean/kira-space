@@ -112,7 +112,9 @@ export function registerRunsScenarios(env: Env, options: Options): void {
   const modeTab = options.modeTab;
 
   test('the module is named Runs', async ({ relaunch }) => {
-    const { window: page } = await relaunch({ control: [] });
+    const { window: page } = await relaunch({
+      control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }],
+    });
     await expect(modeTab(page)).toHaveAccessibleName('Runs');
     await modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toContainText('Runs');
