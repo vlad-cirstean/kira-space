@@ -270,6 +270,7 @@ impl EnvironmentsView {
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
         let click_focus = focus.clone();
         let clickable = kind != "secret" && editing.is_none();
+        let editing_here = editing.is_some();
         let cell = div()
             .id(SharedString::from(cell_id.clone()))
             .track_focus(focus)
@@ -281,6 +282,10 @@ impl EnvironmentsView {
             .px(px(lengths::S_3))
             .focus_visible(|s| s.border_1().border_color(colours::ACCENT.hsla()))
             .on_click(cx.listener(move |this, _, window, cx| {
+                // A click inside the open field bubbles here; moving focus would close it.
+                if editing_here {
+                    return;
+                }
                 click_focus.focus(window, cx);
                 if clickable {
                     this.begin_cell(&owner_id, &name_owned, window, cx);
@@ -322,7 +327,15 @@ impl EnvironmentsView {
                         secret_input(
                             "matrix-cell-input",
                             input,
-                            t(cx, common::ACTION_SHOW_LABEL, &[]),
+                            t(
+                                cx,
+                                if saved && empty {
+                                    common::SECRET_NOT_REVEALABLE_TOOLTIP
+                                } else {
+                                    common::ACTION_SHOW_LABEL
+                                },
+                                &[],
+                            ),
                         )
                         .visible(show)
                         .revealable(!(saved && empty))

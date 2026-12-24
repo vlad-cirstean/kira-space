@@ -95,14 +95,17 @@ fn item(
         },
         move |cx| {
             let (view, run) = (view.clone(), run.clone());
-            let Some(handle) = view.upgrade().map(|v| v.read(cx).window) else {
-                return;
-            };
-            handle
-                .update(cx, |_, window, cx| {
-                    view.update(cx, |view, cx| run(view, window, cx)).ok();
-                })
-                .ok();
+            // A menu row runs inside its window's update, which cannot be entered twice.
+            cx.defer(move |cx| {
+                let Some(handle) = view.upgrade().map(|v| v.read(cx).window) else {
+                    return;
+                };
+                handle
+                    .update(cx, |_, window, cx| {
+                        view.update(cx, |view, cx| run(view, window, cx)).ok();
+                    })
+                    .ok();
+            });
         },
     )
 }
