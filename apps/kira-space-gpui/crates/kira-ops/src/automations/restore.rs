@@ -9,6 +9,8 @@ use gpui::{
 };
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
 use kira_core::tabs::repo::TerminalLaunch;
+use kira_core::terminals::registry::Status;
+use kira_core::terminals::{Launch, TerminalStore};
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
 use kira_core::view::dialog_host::DialogView;
@@ -27,6 +29,10 @@ use kira_wire::scriptruns::{RestoreArgs, RestoreChoice, RestoreItem, RestoreStat
 use super::dialogs::Dialogs;
 use super::flow::{self, TabKey, Win};
 use super::host::{Slot, close};
+
+/// The grid a terminal starts at before any view has measured one.
+const COLS: i64 = 80;
+const ROWS: i64 = 24;
 
 fn offer_query<V: 'static>(
     cx: &mut Context<V>,
@@ -117,6 +123,8 @@ pub(crate) struct RestoreSheet {
     pending: bool,
     dismissing: bool,
     call_error: String,
+    /// Started terminals still waiting for their shell: run id and tab id.
+    starting: Vec<(String, String)>,
     /// Failures of the last restore by run id.
     errors: HashMap<String, String>,
     top: bool,
@@ -141,7 +149,9 @@ impl Slot for RestoreSheet {
     }
 
     fn build((): (), win: &Win, _: &mut Window, cx: &mut Context<Self>) -> Self {
-        let (offer, watch) = offer_query(cx);
+        let (offer, mut watch) = offer_query(cx);
+        let terminals = TerminalStore::shared(cx);
+        watch.push(cx.observe(&terminals, |this, _, cx| this.answer(cx)));
         Self {
             win: win.clone(),
             offer,
@@ -149,6 +159,7 @@ impl Slot for RestoreSheet {
             pending: false,
             dismissing: false,
             call_error: String::new(),
+            starting: Vec::new(),
             errors: HashMap::new(),
             top: true,
             _watch: watch,
@@ -162,7 +173,7 @@ impl RestoreSheet {
     }
 
     /// Opens the started run's tab the way the run dialog does.
-    fn open_started(&self, item: &RestoreItem, started: Started, cx: &mut App) {
+    fn open_started(&mut self, item: &RestoreItem, started: Started, cx: &mut App) {
         let key = TabKey {
             script_id: item.script_id.clone(),
             task_id: item.task_id.clone(),
@@ -183,7 +194,54 @@ impl RestoreSheet {
             branch_id: key.branch_id,
             ..TerminalLaunch::default()
         };
-        flow::open_terminal(&self.win, terminal.cwd, launch, cx);
+        // Every restored script starts now: a tab's view would only start it once shown.
+        let start = Launch {
+            cwd: terminal.cwd.clone(),
+            cols: COLS,
+            rows: ROWS,
+            window_key: self.win.key.clone(),
+            command: launch.command.clone(),
+            launch_kind: "script".into(),
+            script_id: launch.script_id.clone(),
+            launch_token: launch.launch_token.clone(),
+            ..Launch::default()
+        };
+        let tab_id = flow::open_terminal(&self.win, terminal.cwd, launch, cx);
+        let start = Launch {
+            tab_id: tab_id.clone(),
+            ..start
+        };
+        self.starting.push((item.run_id.clone(), tab_id));
+        TerminalStore::shared(cx).update(cx, |store, cx| store.open(start, cx));
+    }
+
+    /// Takes the answers of the started terminals; closes the dialog when everything is up.
+    fn answer(&mut self, cx: &mut Context<Self>) {
+        if self.starting.is_empty() {
+            return;
+        }
+        let store = TerminalStore::shared(cx);
+        let store = store.read(cx);
+        let mut failed = Vec::new();
+        self.starting.retain(|(run, tab)| {
+            let Some(session) = store.session(tab) else {
+                return false;
+            };
+            if session.status == Status::Failed {
+                failed.push((run.clone(), session.error.clone().unwrap_or_default()));
+                return false;
+            }
+            session.status == Status::Starting && session.shell.is_empty()
+        });
+        self.errors.extend(failed);
+        if !self.starting.is_empty() {
+            return;
+        }
+        self.pending = false;
+        if self.errors.is_empty() {
+            self.shut(cx);
+        }
+        cx.notify();
     }
 
     fn body(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -257,7 +315,6 @@ impl RestoreDialog for RestoreSheet {
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
             this.update(cx, |this, cx| {
-                this.pending = false;
                 match answer {
                     Ok(result) => {
                         for outcome in result.items {
@@ -272,11 +329,15 @@ impl RestoreDialog for RestoreSheet {
                             }
                         }
                         settle(cx);
-                        if this.errors.is_empty() {
-                            this.shut(cx);
+                        if this.starting.is_empty() {
+                            this.pending = false;
+                            if this.errors.is_empty() {
+                                this.shut(cx);
+                            }
                         }
                     }
                     Err(error) => {
+                        this.pending = false;
                         this.call_error = error_text(&error);
                         settle(cx);
                     }

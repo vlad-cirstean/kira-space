@@ -227,7 +227,13 @@ pub(crate) fn open_listed_run(win: &Win, open: &OpenRun, cx: &mut App) {
 }
 
 /// The terminal tab of a script, whose command the backend runs in its resolved folder.
-pub(crate) fn open_terminal(win: &Win, cwd: String, launch: TerminalLaunch, cx: &mut App) {
+/// The id of the opened tab.
+pub(crate) fn open_terminal(
+    win: &Win,
+    cwd: String,
+    launch: TerminalLaunch,
+    cx: &mut App,
+) -> String {
     let key = TabKey {
         script_id: launch.script_id.clone(),
         task_id: launch.task_id.clone(),
@@ -240,7 +246,8 @@ pub(crate) fn open_terminal(win: &Win, cwd: String, launch: TerminalLaunch, cx: 
         launch: Some(launch),
         ..OpenTerminal::default()
     };
-    win.tabs.update(cx, |tabs, cx| tabs.open_terminal(open, cx));
+    win.tabs
+        .update(cx, |tabs, cx| tabs.open_terminal(open, cx).id)
 }
 
 /// Starts `script`. The error is the folder's blocker or the failed call.

@@ -4,9 +4,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Task, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::reorder::move_block;
@@ -46,7 +46,7 @@ use kira_wire::Method;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{NextFiresArgs, Run};
 use kira_wire::scripts::{
-    CreateArgs, CustomScript, CustomScriptFields, DeleteArgs, DeleteCollectionArgs, MoveArgs,
+    CustomScript, CustomScriptFields, DeleteArgs, DeleteCollectionArgs, MoveArgs,
     RenameCollectionArgs, Schedule,
 };
 use serde::Serialize;
@@ -315,12 +315,12 @@ impl SidePanel {
             collection: collection.to_owned(),
             ..CustomScriptFields::default()
         };
-        let args = CreateArgs {
-            fields,
-            ..CreateArgs::default()
-        };
+        // The web sends null, not an empty map, when no secret was typed.
+        let args = serde_json::json!({ "fields": fields, "secretValues": null });
+        let create: Method<(serde_json::Value,), CustomScript> =
+            Method::new(b::CUSTOM_SCRIPTS_SERVICE_CREATE.name());
         self.write(
-            b::CUSTOM_SCRIPTS_SERVICE_CREATE,
+            create,
             (args,),
             |this, created, cx| {
                 if !created.collection.is_empty() {
@@ -401,7 +401,10 @@ impl SidePanel {
                 cx,
             )
         });
-        editor.update(cx, |editor, cx| editor.focus(window, cx));
+        let focused = editor.clone();
+        window.defer(cx, move |window, cx| {
+            focused.update(cx, |editor, cx| editor.focus(window, cx));
+        });
         self.renaming = Some((name.to_owned(), editor));
         cx.notify();
     }
@@ -1018,20 +1021,32 @@ impl SidePanel {
         let panel = cx.weak_entity();
         let keys = self.keys.clone();
         let now = Clock::now(cx).as_millisecond();
+        let stops = self.list.clone();
         let render = {
             let panel = panel.clone();
             move |at: RowCtx, _: &mut Window, cx: &mut App| {
                 let key = keys[at.index].clone();
                 let chosen = selected.as_deref() == Some(key.as_ref());
+                // Each row holds the focus itself, so a focused row takes Enter.
+                let focus = stops.row_focus(&key, at.active, cx);
                 match &draws[at.index] {
-                    Draw::Script(row) => script_row(&key, row, chosen, now, &panel, cx),
-                    Draw::Broken(file) => broken_row(&key, file, chosen, cx),
+                    Draw::Script(row) => script_row(&key, &focus, row, chosen, now, &panel, cx),
+                    Draw::Broken(file) => broken_row(&key, &focus, file, chosen, cx),
                     Draw::Group { name, count, open } => {
                         let editor = renaming
                             .as_ref()
                             .filter(|(n, _)| n == name)
                             .map(|(_, e)| e.clone());
-                        group_row(&key, name, (*count, *open), chosen, editor, &panel, cx)
+                        group_row(
+                            &key,
+                            &focus,
+                            name,
+                            (*count, *open),
+                            chosen,
+                            editor,
+                            &panel,
+                            cx,
+                        )
                     }
                 }
             }
@@ -1098,6 +1113,7 @@ impl SidePanel {
 fn row_shelled(
     testid: String,
     shell: RowShell,
+    focus: &FocusHandle,
     toggle: Option<(gpui::WeakEntity<SidePanel>, String)>,
     cx: &App,
 ) -> (String, gpui::Stateful<gpui::Div>) {
@@ -1111,7 +1127,7 @@ fn row_shelled(
             panel.update(cx, |this, cx| this.toggle_group(key, cx)).ok();
         }
     });
-    (testid, row)
+    (testid, row.track_focus(focus))
 }
 
 fn muted(body: impl IntoElement) -> gpui::Div {
@@ -1124,6 +1140,7 @@ fn muted(body: impl IntoElement) -> gpui::Div {
 
 fn script_row(
     key: &SharedString,
+    focus: &FocusHandle,
     row: &ScriptRow,
     selected: bool,
     now: i64,
@@ -1144,6 +1161,7 @@ fn script_row(
             selected,
             band: hue,
         },
+        focus,
         None,
         cx,
     );
@@ -1220,6 +1238,7 @@ fn script_row(
     let command = script.command.clone();
     el = el.tooltip(tooltip_of(tooltip_card(command)));
     mark(testid, el)
+        .focus(focus)
         .data(
             "hue",
             if hue.is_some() {
@@ -1231,7 +1250,13 @@ fn script_row(
         .into_any_element()
 }
 
-fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyElement {
+fn broken_row(
+    key: &SharedString,
+    focus: &FocusHandle,
+    file: &str,
+    selected: bool,
+    cx: &App,
+) -> AnyElement {
     let name = config_name(file).to_owned();
     let (testid, el) = row_shelled(
         format!("script-broken-{file}"),
@@ -1245,6 +1270,7 @@ fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyEl
             selected,
             band: None,
         },
+        focus,
         None,
         cx,
     );
@@ -1271,11 +1297,12 @@ fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyEl
             common::CONFIG_FORM_UNREADABLE_STATUS,
             &[],
         ))));
-    mark(testid, el).into_any_element()
+    mark(testid, el).focus(focus).into_any_element()
 }
 
 fn group_row(
     key: &SharedString,
+    focus: &FocusHandle,
     name: &str,
     (count, open): (usize, bool),
     selected: bool,
@@ -1295,6 +1322,7 @@ fn group_row(
             selected,
             band: None,
         },
+        focus,
         Some((panel.clone(), key.to_string())),
         cx,
     );
@@ -1318,6 +1346,7 @@ fn group_row(
     };
     el = el.child(muted(text(count.to_string())).flex_none());
     mark(testid, el)
+        .focus(focus)
         .data("name", name.to_owned())
         .into_any_element()
 }
