@@ -53,3 +53,10 @@ Append only: need, slice, proposed signature.
 - O: `virtual_list` sticky ancestor rows, marked `tree-sticky-row` with `data-path`, `data-depth` (same as the B1 and D1 asks). Open.
 - O: GPUI path for `expectHighlighted` (`packages/workbench/src/testing/ui/codeEditor.ts`). Blocks `connection-files` and `connection-form` cases. Open.
 - `tabs-scope-db`: one case needs `api-start` (D), the v7 `terminalId` case belongs to the terminal owner. Open.
+
+## Slice F1 (branch held: spec-port question above)
+
+- `@web` count is 160, lock allows 158 (`specLock` fails). New tests at `docker-module.spec.ts:278` and `:388` (written before the 10:05 order). Wanted: fold into existing `@web` tests or drop, or raise the lock with `specLock.ts --row f`. Tied to the spec-port question. Open.
+- O: shared restore dialog. Move the drawing part of `kira-shell/src/restore/dialog.rs` to a shared crate or open it through a slice hook (rows, excluded ids, pending, call error, submit, dismiss). Blocks the F1 banner, F2, F4. Open.
+- O: `virtual_list`: a callback for click, Space and Enter only; `on_select` also fires on arrow moves. `kira-ops` works around it (`RowFocus::watch`). B's `on_move` may cover it. Open.
+- O: `kira_ui` `log_lines`: filter matches marked as `text-mark`. Open.
