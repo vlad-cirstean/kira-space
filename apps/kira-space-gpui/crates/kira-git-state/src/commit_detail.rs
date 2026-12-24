@@ -1,5 +1,7 @@
 //! The selected commit's detail, against one of its parents.
 
+use std::rc::Rc;
+
 use gpui::{Context, Entity, Task};
 use kira_wire::gitrpc;
 use kira_wire::porcelain::CommitDetail;
@@ -13,7 +15,7 @@ pub struct Detail {
     repo_id: Option<String>,
     sha: Option<String>,
     parent: i64,
-    detail: Option<CommitDetail>,
+    detail: Option<Rc<CommitDetail>>,
     error: Option<String>,
     pub cursor: FileCursor,
     reading: Option<Task<()>>,
@@ -52,7 +54,7 @@ impl Detail {
         self.parent
     }
 
-    pub fn detail(&self) -> Option<&CommitDetail> {
+    pub fn detail(&self) -> Option<&Rc<CommitDetail>> {
         self.detail.as_ref()
     }
 
@@ -85,6 +87,7 @@ impl Detail {
         let (Some(repo_id), Some(sha)) = (self.repo_id.clone(), self.sha.clone()) else {
             return;
         };
+        self.error = None;
         let params = gitrpc::CommitDetailParams {
             repo_id,
             sha,
@@ -98,7 +101,7 @@ impl Detail {
             cx
         );
         self.reading = Some(reading(call, cx, |this: &mut Self, read, _| match read {
-            Ok(detail) => this.detail = Some(detail),
+            Ok(detail) => this.detail = Some(Rc::new(detail)),
             Err(error) => this.error = Some(error),
         }));
     }

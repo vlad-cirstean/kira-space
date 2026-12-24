@@ -4,10 +4,11 @@
 mod dialog;
 mod rows;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{AppContext as _, Context, Entity, Subscription, Task, Window};
+use kira_core::restore::Picks;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::tabs::store::TabsStore;
@@ -35,11 +36,7 @@ pub(crate) struct RestoreHost {
     /// `None` until asked; then whether this window shows the offer.
     claim: Option<bool>,
     closed: bool,
-    /// Ids the person unchecked, so late rows start checked.
-    excluded: HashSet<String>,
-    /// Second choices the person set.
-    choices: HashMap<String, bool>,
-    show_unavailable: bool,
+    picks: Picks,
     pending: bool,
     call_error: String,
     /// Failures of the last restore by row or container id.
@@ -70,9 +67,7 @@ impl RestoreHost {
             state: None,
             claim: None,
             closed: false,
-            excluded: HashSet::new(),
-            choices: HashMap::new(),
-            show_unavailable: false,
+            picks: Picks::default(),
             pending: false,
             call_error: String::new(),
             errors: HashMap::new(),

@@ -109,7 +109,7 @@ impl CommitPane {
             let labels = self.parent_labels(&commit, cx);
             self.files.update(cx, |files, cx| {
                 files.set_parents(labels, parent, window, cx);
-                files.set_files(commit.files, cx);
+                files.set_files(&commit.files, cx);
             });
         }
         cx.notify();
@@ -213,9 +213,10 @@ impl CommitPane {
             },
             cx,
         );
+        // A preview follows every arrow key, so only a failure is said.
         let task = cx.spawn(async move |_, cx| {
-            let outcome = open.await;
-            Some(cx.update(|cx| opened(&path, outcome.err(), cx)))
+            let error = open.await.err()?;
+            Some(cx.update(|cx| opened(&path, Some(error), cx)))
         });
         self.announce_after(task, cx);
     }
@@ -780,28 +781,38 @@ impl Render for CommitPane {
         let detail = self.session.read(cx).detail.read(cx);
         let error = detail.error().map(str::to_owned);
         let commit = detail.detail().cloned();
+        let selected = detail.sha().is_some();
+        let failed = error.is_some();
         let mut pane = div().flex().flex_col().size_full().min_h_0();
-        pane = if let Some(error) = error {
+        if let Some(error) = error {
             let params = [("error", Arg::from(error.as_str()))];
             let message = t(cx, git::DETAIL_LOAD_ERROR_ERROR, &params);
-            pane.child(
+            pane = pane.child(
                 div()
                     .id("detail-error")
                     .role(Role::Alert)
                     .p(px(lengths::S_4))
                     .text_color(colours::ERROR.hsla())
                     .child(text(message)),
-            )
-        } else if let Some(commit) = commit {
+            );
+        }
+        // The commit and its parent selector stay under an error, so another parent can be picked.
+        pane = if let Some(commit) = commit {
             pane.child(self.meta(&commit, cx))
                 .child(div().flex_1().min_h_0().child(self.files.clone()))
+        } else if failed {
+            pane
         } else {
-            let loading = t(cx, common::STATE_LOADING_LOADING, &[]);
+            let message = if selected {
+                common::STATE_LOADING_LOADING
+            } else {
+                git::DETAIL_NO_SELECTION_EMPTY_HINT
+            };
             pane.child(
                 div()
                     .p(px(lengths::S_4))
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(text(loading)),
+                    .child(text(t(cx, message, &[]))),
             )
         };
         mark("detail-pane", pane)

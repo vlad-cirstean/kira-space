@@ -371,7 +371,14 @@ impl Rows {
                 crate::mark::record::note(ts);
             }
         }
-        let content = text(shown).highlights(styles);
+        let hits = styles
+            .iter()
+            .filter(|(_, style)| style.background_color == Some(search_match()))
+            .map(|(range, _)| range.clone())
+            .collect();
+        let content = text(shown)
+            .highlights(styles)
+            .mark_ranges("text-mark", hits);
         row = if self.wrap {
             row.child(div().flex_1().min_w_0().child(content))
         } else {
