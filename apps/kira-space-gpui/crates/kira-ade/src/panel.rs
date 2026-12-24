@@ -27,6 +27,7 @@ use kira_wire::adewire::{
 use kira_wire::bridge;
 
 use crate::activity::Activity;
+use crate::archived::Archived;
 use crate::forward::Forward;
 use crate::links::Links;
 use crate::plan::PlanView;
@@ -102,6 +103,7 @@ pub(crate) struct Panel {
     pub(crate) forward: Forward,
     pub(crate) sessions: Sessions,
     pub(crate) branches: Branches,
+    pub(crate) archived: Archived,
     /// Setup blocks of the selected task, by branch.
     pub(crate) setups: BTreeMap<String, Entity<Setup>>,
 }
@@ -146,6 +148,9 @@ impl PlanView {
     ) {
         let Some(card) = self.selected_card(model) else {
             self.panel.title = None;
+            if let Some(task_id) = self.archived_id(cx) {
+                self.ensure_archived(&task_id, window, cx);
+            }
             return;
         };
         let (task_id, span) = (card.task_id.clone(), card.span);
@@ -214,7 +219,7 @@ impl PlanView {
         if let Some(estimate) = &mut self.panel.estimate {
             estimate.follow(&task.est, span, window, cx);
         }
-        self.ensure_links(&task, window, cx);
+        self.ensure_links(&task, false, window, cx);
         self.ensure_setups(&task.id, cx);
         if self.panel_tab(&task.id) == PanelTab::Activity {
             self.keep_activity_scroll(&task.id);
@@ -271,8 +276,17 @@ impl PlanView {
         )
     }
 
-    fn panel_tab(&self, task_id: &str) -> PanelTab {
+    pub(crate) fn panel_tab(&self, task_id: &str) -> PanelTab {
         self.panel.tabs.get(task_id).copied().unwrap_or_default()
+    }
+
+    /// Shows a tab the person picked; Sessions puts its terminal on the keyboard.
+    pub(crate) fn pick_tab(&mut self, task_id: &str, tab: PanelTab, cx: &mut Context<Self>) {
+        if tab == PanelTab::Sessions {
+            self.panel.sessions.request_focus(task_id);
+        }
+        self.panel.tabs.insert(task_id.to_string(), tab);
+        cx.notify();
     }
 
     fn tab_row(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -302,14 +316,8 @@ impl PlanView {
                 "sessions" => PanelTab::Sessions,
                 _ => PanelTab::Main,
             };
-            view.update(cx, |this, cx| {
-                if tab == PanelTab::Sessions {
-                    this.panel.sessions.request_focus(&task_id);
-                }
-                this.panel.tabs.insert(task_id.clone(), tab);
-                cx.notify();
-            })
-            .ok();
+            view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
+                .ok();
         });
         div().px_3().bg(card.hue.bands().0.hsla()).child(row)
     }
@@ -383,6 +391,10 @@ impl PlanView {
                     .child(self.tab_row(card, cx))
                     .children(body)
                     .into_any_element()
+            }
+            (Some(_), None) if self.archived_id(cx).is_some() => {
+                let id = self.archived_id(cx).unwrap_or_default();
+                self.archived_panel(&id, window, cx)
             }
             (Some(_), None) => mark(
                 "ade-panel-empty",
@@ -465,7 +477,7 @@ impl PlanView {
             )
     }
 
-    fn action_error(&self, task_id: &str) -> Option<AnyElement> {
+    pub(crate) fn action_error(&self, task_id: &str) -> Option<AnyElement> {
         let error = self.panel.sessions.action_error(task_id)?;
         let body = div().child(alert(AlertVariant::Error).child(text(error.clone())));
         Some(mark("ade-panel-action-error", body).into_any_element())

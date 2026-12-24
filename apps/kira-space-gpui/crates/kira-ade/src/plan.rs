@@ -31,7 +31,8 @@ use drag::PlanDrag;
 use edit::Estimating;
 use kira_core::view::toasts::toast_error;
 use later::ShelfDrag;
-use shell::{Capture, Tab};
+use shell::Capture;
+pub(crate) use shell::Tab;
 
 use std::collections::{HashMap, HashSet};
 
@@ -99,10 +100,10 @@ use kira_wire::channels::AGENT_EVENT;
 use self::model::{BandModel, HistoryLine, Inputs, PlanModel};
 use crate::text::count;
 
-struct Queries {
+pub(crate) struct Queries {
     board: Query<Board>,
     sessions: Query<SessionsResult>,
-    history: Query<HistoryResult>,
+    pub(crate) history: Query<HistoryResult>,
     change_requests: Query<ChangeRequestsResult>,
     repos: Query<ReposResult>,
     approvals: Query<Vec<Item>>,
@@ -138,7 +139,7 @@ pub(crate) use add::watched;
 pub(crate) use flow::{launch_agent_terminal, open_agent_terminal};
 
 pub(crate) struct PlanView {
-    tab: Tab,
+    pub(crate) tab: Tab,
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
     agents_page: Option<Entity<AgentsPage>>,
@@ -175,7 +176,7 @@ pub(crate) struct PlanView {
     pending_estimate: Option<String>,
     /// Where the card menu last opened.
     menu_at: Point<Pixels>,
-    queries: Option<Queries>,
+    pub(crate) queries: Option<Queries>,
     hooks: Entity<AgentSessions>,
     pub(crate) selected: Option<String>,
     pub(crate) panel: Panel,
