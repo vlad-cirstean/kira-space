@@ -1,5 +1,7 @@
 //! Saved connections and their state.
 
+pub mod paste;
+
 use std::collections::{HashMap, HashSet};
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
@@ -216,6 +218,15 @@ impl Connections {
             Ok(())
         })
     }
+}
+
+/// A local file path in `database`: no host, port, username or password.
+pub fn is_file_kind(kind: &str) -> bool {
+    kind == "sqlite"
+}
+
+pub fn is_aws_kind(kind: &str) -> bool {
+    matches!(kind, "sqs" | "s3")
 }
 
 fn id_args(id: &str) -> ConnectionsIdArgs {

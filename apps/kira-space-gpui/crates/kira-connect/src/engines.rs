@@ -1,5 +1,6 @@
 //! What the dialogs and rows know of each engine.
 
+pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
 use kira_ui::tokens::{Colour, colours};
 
 pub(crate) struct Engine {
@@ -40,13 +41,4 @@ pub(crate) const ENGINES: [Engine; 10] = [
 
 pub(crate) fn by_kind(kind: &str) -> Option<&'static Engine> {
     ENGINES.iter().find(|e| e.kind == kind)
-}
-
-/// A local file path in `database`: no host, port, username or password.
-pub(crate) fn is_file(kind: &str) -> bool {
-    kind == "sqlite"
-}
-
-pub(crate) fn is_aws(kind: &str) -> bool {
-    matches!(kind, "sqs" | "s3")
 }
