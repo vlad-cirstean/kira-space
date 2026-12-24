@@ -400,10 +400,6 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To G: `lint` fails on the chapter tip, `very complex type` at `kira-core/src/ade_pages.rs:39`.
 - To G: no `automations-panel` mark (two `review-module-state` cases); `git-bound-review` review window, `list-keyboard`
   task file and repos page, `color-rails` band cases need `ade-tab-repos` or the ADE windows.
-- Left, B5: diff-tab threads (need `DiffView` support); `list-keyboard-git` commit file tree and branch picker cases fail;
-  focused commit row unmounts after a wheel scroll (`v_virtual_list`); Review sidebar case in `repo-workspace` answers
-  `repo.open` null, and the GPUI session lists refs only after an open; commit and multi-diff blame cases need
-  `diff-modified` `editor-lines`; linked worktree tab draws its own colour, not the anchor's (`color-rails`).
 
 ## Stream C, C4 writer
 
@@ -439,8 +435,12 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   `repo-env` script mode and `repo-file-save`, unproven).
 - Open on that branch: `primitives.md` rows (`ConfigDraft`, `config_form`, `LineMark`); `lint:dup` clones of
   `config_draft` with `kira-connect/src/file_dialog.rs` and `kira-api/src/environments/dialog.rs`.
-- Left: diff-tab threads and diff blame (need `DiffView` line support), wheel-scroll focus, Review sidebar,
-  `list-keyboard-git`.
+- B7 landed: diff blame (`DiffView` caret, `Diff::line_suffix` vendor patch), focused review row after a wheel scroll,
+  file tree and branch picker keys, review sidebar without an open reply.
+- Left: diff-tab review threads, not started. Web `reviewDecorations.ts`, `ReviewThread.vue`, `reviewSource.ts`
+  (about 1,360 lines) need their own plan; `ade-v2-review*` specs that cover them open the ADE review window, which
+  GPUI does not have.
+- Left: `color-rails` linked worktree tab colour; `list-keyboard` task file tree cases.
 
 ## E1, task panel frame and header (landed)
 
