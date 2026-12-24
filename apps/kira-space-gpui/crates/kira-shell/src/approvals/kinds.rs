@@ -283,6 +283,7 @@ fn risk(text: impl Into<SharedString>, tone: Tone, testid: &'static str) -> Risk
         tone,
         testid: Some(testid.into()),
         tooltip: None,
+        limit: None,
     }
 }
 
@@ -628,7 +629,10 @@ impl DbExemption {
         } else {
             studio::DB_MCP_APPROVAL_EXEMPTION_LIMIT_HIT_STATUS
         };
-        risk(t(cx, message, &args), Tone::Warn, "db-mcp-exemption-limit")
+        Risk {
+            limit: Some(limit.limit.clone().into()),
+            ..risk(t(cx, message, &args), Tone::Warn, "db-mcp-exemption-limit")
+        }
     }
 
     /// Why it asks, each limit it passes, then what the plan and the kept values add.

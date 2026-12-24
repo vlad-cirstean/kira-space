@@ -248,6 +248,8 @@ pub struct Risk {
     pub tone: Tone,
     pub testid: Option<SharedString>,
     pub tooltip: Option<SharedString>,
+    /// The connection limit a line reports, as its `data-limit`.
+    pub limit: Option<SharedString>,
 }
 
 /// How the card of one kind of approval reads. A slice lists it; the approvals dialog draws it.

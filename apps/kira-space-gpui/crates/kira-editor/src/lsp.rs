@@ -93,9 +93,9 @@ fn item(text: &Rope, replace: Range<usize>, at: usize, option: Completion) -> Co
         )
     };
     // The library's menu paints these, and no mark records them.
-    kira_ui::mark::painted(&option.label);
+    kira_ui::mark::painted_wrapping(&option.label);
     if let Some(detail) = &option.detail {
-        kira_ui::mark::painted(detail);
+        kira_ui::mark::painted_wrapping(detail);
     }
     let end = replace.end;
     let insert = option.insert.unwrap_or_else(|| option.label.clone());

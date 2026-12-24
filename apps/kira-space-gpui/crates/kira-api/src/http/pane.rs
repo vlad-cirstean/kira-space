@@ -81,7 +81,10 @@ impl HttpView {
             .child(self.method_picker(cx))
             .child(mark(
                 "url-field",
-                div().flex_1().min_w_0().child(self.url_field.clone()),
+                div().flex_1().min_w_0().child(mark(
+                    "field-box",
+                    div().w_full().child(self.url_field.clone()),
+                )),
             ));
         let settings = kira_core::settings::SettingsStore::get(cx).api;
         if !self
