@@ -269,8 +269,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'library-switch',
     // gpui-component's switch has no edge and a near-panel off track. Use `form_switch`.
-    rs: { body: /\bSwitch::new\(/ },
-    lib: { rs: /SwitchTrack::new/ },
+    rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
   },
   {
     id: 'natural-sort',
