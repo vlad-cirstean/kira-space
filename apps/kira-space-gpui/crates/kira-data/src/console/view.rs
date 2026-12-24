@@ -40,6 +40,7 @@ use super::run::Body;
 use super::{ConsoleRun, format_console, run, run_all, run_statement};
 use crate::find::{self, Find};
 use crate::grid::source::Empty;
+use crate::view::{self, patch_tab};
 use crate::view::{say, say_with};
 
 pub(crate) const KIND: &str = "console";
@@ -240,9 +241,7 @@ impl ConsoleView {
     }
 
     fn patch(&mut self, patch: Json, cx: &mut Context<Self>) {
-        self.tabs.update(cx, |tabs, cx| {
-            tabs.patch_tab_state(&self.tab_id, KIND, &patch, true, cx);
-        });
+        patch_tab(&self.tabs, &self.tab_id, KIND, &patch, cx);
     }
 
     fn edited(&mut self, cx: &mut Context<Self>) {
@@ -281,26 +280,17 @@ impl ConsoleView {
             return then(self, cx);
         }
         self.starting = true;
-        let done =
-            Connections::shared(cx).update(cx, |all, cx| all.connect(&self.connection_id, cx));
-        cx.spawn(async move |this, cx| {
-            let result = done.await;
-            this.update(cx, |view, cx| {
-                view.starting = false;
-                if view.connected(cx) {
-                    then(view, cx);
-                } else {
-                    view.connect_error = Some(result.err().map_or_else(
-                        || say(studio::CONSOLE_CONNECT_FAILED_ERROR, cx).to_string(),
-                        |error| error.to_string(),
-                    ));
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        view::connect(&self.connection_id, cx, |view: &mut Self, result, cx| {
+            view.starting = false;
+            if view.connected(cx) {
+                then(view, cx);
+            } else {
+                view.connect_error = Some(result.err().map_or_else(
+                    || say(studio::CONSOLE_CONNECT_FAILED_ERROR, cx).to_string(),
+                    |error| error,
+                ));
+            }
+        });
     }
 
     fn run_current(&mut self, cx: &mut Context<Self>) {

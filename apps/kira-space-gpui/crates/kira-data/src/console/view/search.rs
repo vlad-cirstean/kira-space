@@ -2,14 +2,13 @@
 
 use std::rc::Rc;
 
-use gpui::{Context, Entity};
-use kira_grid::GridView;
+use gpui::Context;
 use kira_i18n::messages::catalog::studio;
 use kira_studio::page::TabularPage;
 use kira_studio::pending::{Pending, RowIndex};
 
 use super::ConsoleView;
-use crate::find::{self, Find, FindHost};
+use crate::find::{self, FindHost, find_fields};
 use crate::grid::source::{Empty, Meta, PageSource, column_order};
 use crate::view::say;
 
@@ -68,17 +67,7 @@ impl ConsoleView {
 impl FindHost for ConsoleView {
     const PREFIX: &'static str = "console-";
 
-    fn find(&self) -> &Find {
-        &self.find
-    }
-
-    fn find_mut(&mut self) -> &mut Find {
-        &mut self.find
-    }
-
-    fn find_grid(&self) -> Entity<GridView> {
-        self.grid.clone()
-    }
+    find_fields!();
 
     fn find_page(&self) -> Option<&TabularPage> {
         self.shown.rows.as_ref().map(|rows| &**rows.page())

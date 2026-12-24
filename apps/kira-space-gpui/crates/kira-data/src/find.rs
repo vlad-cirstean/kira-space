@@ -23,6 +23,24 @@ use kira_ui::{mark, text};
 use crate::grid::privacy::Masks;
 use crate::view::{counted, say, say_with};
 
+/// The three reads of a `find: Find` and a `grid: Entity<GridView>` field.
+macro_rules! find_fields {
+    () => {
+        fn find(&self) -> &crate::find::Find {
+            &self.find
+        }
+
+        fn find_mut(&mut self) -> &mut crate::find::Find {
+            &mut self.find
+        }
+
+        fn find_grid(&self) -> gpui::Entity<kira_grid::GridView> {
+            self.grid.clone()
+        }
+    };
+}
+pub(crate) use find_fields;
+
 /// A view that shows one page in a grid and searches it.
 pub(crate) trait FindHost: Sized + 'static {
     /// Ahead of the bar's test ids.

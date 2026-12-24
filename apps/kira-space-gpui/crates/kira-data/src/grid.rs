@@ -52,6 +52,7 @@ use serde_json::json;
 
 use crate::find::{self, Find};
 use crate::view::say;
+use crate::view::{self, patch_tab};
 use source::{Empty, Meta, PageSource, column_order};
 
 pub(crate) const KIND: &str = "data";
@@ -548,9 +549,7 @@ impl DataView {
     }
 
     fn save(&self, patch: Json, cx: &mut Context<Self>) {
-        self.tabs.update(cx, |tabs, cx| {
-            tabs.patch_tab_state(&self.tab_id, KIND, &patch, true, cx);
-        });
+        patch_tab(&self.tabs, &self.tab_id, KIND, &patch, cx);
     }
 
     fn save_widths(&mut self, cx: &mut Context<Self>) {
@@ -645,33 +644,24 @@ impl DataView {
 
     fn reconnect(&mut self, cx: &mut Context<Self>) {
         self.reconnecting = true;
-        let done =
-            Connections::shared(cx).update(cx, |all, cx| all.connect(&self.connection_id, cx));
-        cx.spawn(async move |this, cx| {
-            let result = done.await;
-            this.update(cx, |view, cx| {
-                view.reconnecting = false;
-                match result {
-                    Ok(()) => {
-                        view.state.status = Status::Idle;
-                        view.rows = None;
-                        view.load_if_due(cx);
-                    }
-                    Err(error) => {
-                        view.state.status = Status::Error;
-                        view.state.error = Some(EngineError {
-                            code: String::new(),
-                            message: error.to_string(),
-                            details: None,
-                        });
-                    }
+        view::connect(&self.connection_id, cx, |view: &mut Self, result, cx| {
+            view.reconnecting = false;
+            match result {
+                Ok(()) => {
+                    view.state.status = Status::Idle;
+                    view.rows = None;
+                    view.load_if_due(cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+                Err(error) => {
+                    view.state.status = Status::Error;
+                    view.state.error = Some(EngineError {
+                        code: String::new(),
+                        message: error,
+                        details: None,
+                    });
+                }
+            }
+        });
     }
 
     fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {

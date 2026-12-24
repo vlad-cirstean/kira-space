@@ -1,7 +1,6 @@
 //! The data grid as a search host, and what covers it when the search hides every row.
 
-use gpui::{AnyElement, Context, Entity, IntoElement as _, ParentElement as _, Styled as _, div};
-use kira_grid::GridView;
+use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_i18n::messages::catalog::studio;
 use kira_studio::page::TabularPage;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
@@ -9,23 +8,13 @@ use kira_ui::mark;
 
 use super::DataView;
 use super::privacy::Masks;
-use crate::find::{self, Find, FindHost};
+use crate::find::{self, FindHost, find_fields};
 use crate::view::say;
 
 impl FindHost for DataView {
     const PREFIX: &'static str = "";
 
-    fn find(&self) -> &Find {
-        &self.find
-    }
-
-    fn find_mut(&mut self) -> &mut Find {
-        &mut self.find
-    }
-
-    fn find_grid(&self) -> Entity<GridView> {
-        self.grid.clone()
-    }
+    find_fields!();
 
     fn find_page(&self) -> Option<&TabularPage> {
         self.rows.as_ref().map(|rows| &**rows.page())
