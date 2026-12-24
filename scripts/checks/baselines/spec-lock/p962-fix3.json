@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "65fd070b406cc3cd15fefc52cce2f26748453f06",
+      "new": "3e462d6c19c86ef9cbbf58a22d213abefb23c74a",
+      "reason": "new assertions for unsaved edits held at window close, the host notice, a filtered folder that reads nothing and a comment opening the working diff"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-file-edit.spec.ts",
+      "old": "8e8f50ec2f546eca55022086f59048855a2a365b",
+      "new": "6c4a3e386116f07a3cf267f43c4ad8af64848d95",
+      "reason": "new assertions for unsaved edits held at window close, the host notice, a filtered folder that reads nothing and a comment opening the working diff"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files.spec.ts",
+      "old": "92949e80b359266babbcb684fee27100cfbfdf2d",
+      "new": "d9467c81da9ee78107972887017204a3283e0ed6",
+      "reason": "new assertions for unsaved edits held at window close, the host notice, a filtered folder that reads nothing and a comment opening the working diff"
+    }
+  ]
+}
