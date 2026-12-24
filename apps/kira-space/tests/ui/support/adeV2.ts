@@ -234,6 +234,7 @@ interface ContractRowFx {
 export function alertsApiContract(scenario: string, key: string) {
   const rows = contract<ContractRowFx[]>(scenario, key).filter((r) => r.name !== '');
   const main = rows.map((r, i) => ({
+    state: '',
     ...r,
     id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
     base: 'main',
