@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
+    IntoElement, ParentElement as _, Render, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
@@ -13,7 +13,6 @@ use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays;
 use kira_git_state::host::{CommitFile, GoneTo};
 use kira_git_state::session::GitSession;
 use kira_git_state::store::DecorationRef;
@@ -30,7 +29,7 @@ use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
 use crate::badges::{change_request_state, ref_badges};
 use crate::list::row_metrics;
-use crate::pane::{FilePane, PaneEvent, PaneFiles, copy_path_item, pane_head};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
 
 /// What the host of pull requests is called.
 struct Words {
@@ -670,6 +669,10 @@ fn links(line: &str) -> Vec<Range<usize>> {
 }
 
 impl FilePane for CommitPane {
+    fn files(&self) -> &PaneFiles {
+        &self.pane
+    }
+
     fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
         let Some(path) = self.pane.path(file, cx) else {
             return;
@@ -698,32 +701,18 @@ impl FilePane for CommitPane {
         self.announce_after(task, cx);
     }
 
-    fn file_menu(
-        &mut self,
-        file: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(path) = self.pane.path(file, cx) else {
-            return;
-        };
+    fn file_row(&self, path: &str, cx: &mut Context<Self>) -> Option<MenuItem> {
         let view = cx.weak_entity();
-        let entry = |id: &'static str, label: Message, icon: &'static str| {
-            Entry::new(id, t(cx, label, &[]), icon)
-        };
-        let go = {
-            let path = path.clone();
-            MenuItem::item(
-                entry("goToFile", common::GO_TO_FILE_LABEL, "go-to-file"),
-                move |cx| {
-                    view.update(cx, |this, cx| this.go_to_file(path.clone(), cx))
-                        .ok();
-                },
-            )
-        };
-        let copy = copy_path_item(path, cx);
-        overlays::open_menu(window, at, vec![go, copy], cx);
+        let entry = Entry::new(
+            "goToFile",
+            t(cx, common::GO_TO_FILE_LABEL, &[]),
+            "go-to-file",
+        );
+        let path = path.to_owned();
+        Some(MenuItem::item(entry, move |cx| {
+            view.update(cx, |this, cx| this.go_to_file(path.clone(), cx))
+                .ok();
+        }))
     }
 
     fn set_parent(&mut self, at: usize, cx: &mut Context<Self>) {

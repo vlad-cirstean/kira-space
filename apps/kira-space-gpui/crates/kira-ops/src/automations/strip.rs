@@ -4,11 +4,8 @@ use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div, px,
 };
-use kira_core::clock::Clock;
 use kira_core::slices::SliceWindow;
-use kira_core::text::t;
-use kira_ui::controls::badge;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
 use kira_ui::tokens::{colours, lengths};
@@ -16,7 +13,7 @@ use kira_ui::tokens::{colours, lengths};
 use super::data::Automations;
 use super::flow::Win;
 use super::outcome::RunResult;
-use super::{state_label, state_variant};
+use super::run_view::{elapsed_mark, status_mark};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Part {
@@ -84,17 +81,11 @@ impl Render for ScriptStrip {
                     .px(px(lengths::S_2))
                     .bg(colours::BG_ELEVATED.hsla())
                     .text_scale(TextSize::Sm)
-                    .child(mark(
-                        "run-status",
-                        badge("run-status-badge")
-                            .variant(state_variant(&run.state))
-                            .label(t(cx, state_label(&run.state), &[])),
-                    ))
-                    .child(mark(
-                        "run-elapsed",
-                        div().text_color(colours::FG_MUTED.hsla()).child(text(
-                            kira_core::runs::elapsed_text(&run, Clock::now(cx).as_millisecond()),
-                        )),
+                    .child(status_mark(&run, cx))
+                    .child(elapsed_mark(
+                        div().text_color(colours::FG_MUTED.hsla()),
+                        &run,
+                        cx,
                     )),
             ));
         }

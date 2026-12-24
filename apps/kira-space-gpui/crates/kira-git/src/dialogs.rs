@@ -2,11 +2,15 @@
 
 use std::rc::Rc;
 
+use gpui::SharedString;
 use gpui::{App, Context, EventEmitter, Window};
+use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
 use kira_git_state::Done;
+use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::{FormCheckbox, form_checkbox};
 use kira_ui::overlay::dialog::Dialog;
+use kira_ui::picker::{Combobox, ComboboxLabels, PickerOption, branch_picker};
 use kira_wire::gitsession::OpResult;
 
 use crate::repo_settings::Closed;
@@ -61,4 +65,31 @@ pub(crate) fn flag_box<V: 'static>(
             })
             .ok();
         })
+}
+
+/// Branch comboboxes over `options`, with the shared texts.
+pub(crate) fn branch_choices(
+    options: Rc<Vec<PickerOption>>,
+    cx: &App,
+) -> impl Fn(&'static str) -> Combobox + 'static {
+    let say = |message| SharedString::from(t(cx, message, &[]));
+    let local = say(common::MODULE_BRANCHES_LABEL);
+    let remote = say(git::PICKER_REMOTE_BRANCHES_LABEL);
+    let search = say(common::PICKER_FIND_BRANCH_PLACEHOLDER);
+    let empty = say(common::PICKER_NO_BRANCHES_EMPTY);
+    let labels = ComboboxLabels::new(
+        say(common::ACTION_SHOW_MORE_LABEL),
+        say(common::PICKER_CURRENT_LABEL),
+    );
+    move |testid| {
+        branch_picker(
+            testid,
+            options.clone(),
+            local.clone(),
+            remote.clone(),
+            labels.clone(),
+        )
+        .placeholder(search.clone())
+        .empty(empty.clone())
+    }
 }

@@ -34,10 +34,7 @@ impl FilesPane {
         });
         let subscriptions = [
             cx.subscribe(&tree, |this, tree, event: &FilesEvent, cx| {
-                let FilesEvent::Open { file, pinned } = *event else {
-                    return;
-                };
-                let Some(path) = tree.read(cx).file(file).map(|f| f.path.clone()) else {
+                let Some((path, pinned)) = tree.read(cx).opened(event) else {
                     return;
                 };
                 this.set_cursor(FileOrigin::Committed, path.clone(), cx);
