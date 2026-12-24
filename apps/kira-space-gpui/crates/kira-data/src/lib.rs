@@ -20,6 +20,7 @@ mod objects;
 mod pager;
 mod run_state;
 mod saved_row;
+mod stream;
 mod text_find;
 mod view;
 
@@ -71,6 +72,7 @@ impl Slice for DataSlice {
             Rc::new(documents::DocumentKind),
             Rc::new(keyvalue::KeyValueKind),
             Rc::new(browse::BrowseKind),
+            Rc::new(stream::StreamKind),
         ]
     }
 
@@ -160,6 +162,13 @@ impl Slice for DataSlice {
                     let layout = win.stores.layout.clone();
                     let uploads = Uploads::of(&win.key, cx);
                     keyvalue::KeyValuePane::tab(tab, tabs, uploads, layout, window, cx)
+                })
+                .into(),
+            ),
+            stream::KIND => Some(
+                cx.new(|cx| {
+                    let layout = win.stores.layout.clone();
+                    stream::StreamView::new(tab, tabs, layout, window, cx)
                 })
                 .into(),
             ),

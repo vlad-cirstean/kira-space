@@ -22,7 +22,7 @@ const FIELD: f32 = 224.0;
 /// Longer text freezes the shaper; the editor, copy and search keep all of it.
 const SHOWN_CHARS: usize = 2_000;
 
-fn shown_text(text: &str) -> String {
+pub(crate) fn shown_text(text: &str) -> String {
     match text.char_indices().nth(SHOWN_CHARS) {
         Some((end, _)) => format!("{}…", &text[..end]),
         None => text.to_owned(),
@@ -30,7 +30,7 @@ fn shown_text(text: &str) -> String {
 }
 
 /// The value column as the cell editor describes it.
-pub(super) fn value_column(name: String, data_type: String) -> ColumnDescriptor {
+pub(crate) fn value_column(name: String, data_type: String) -> ColumnDescriptor {
     ColumnDescriptor {
         name,
         data_type,
@@ -41,7 +41,7 @@ pub(super) fn value_column(name: String, data_type: String) -> ColumnDescriptor 
     }
 }
 
-fn cell(width: Option<f32>) -> gpui::Div {
+pub(crate) fn cell(width: Option<f32>) -> gpui::Div {
     let cell = div()
         .flex()
         .items_center()

@@ -210,10 +210,26 @@ pub(crate) fn page_sizes<V: 'static>(
     set: fn(&mut V, i64, &mut Window, &mut Context<V>),
     cx: &mut Context<V>,
 ) -> AnyElement {
+    page_sizes_up_to(prefix, size, None, set, cx)
+}
+
+/// The sizes a connection takes: all of them, or those up to `max`.
+pub(crate) fn sizes_up_to(max: Option<i64>) -> impl Iterator<Item = i64> {
+    PAGE_SIZES
+        .into_iter()
+        .filter(move |size| max.is_none_or(|max| *size <= max))
+}
+
+pub(crate) fn page_sizes_up_to<V: 'static>(
+    prefix: &str,
+    size: i64,
+    max: Option<i64>,
+    set: fn(&mut V, i64, &mut Window, &mut Context<V>),
+    cx: &mut Context<V>,
+) -> AnyElement {
     let host = cx.entity();
-    let items = PAGE_SIZES
-        .iter()
-        .map(|&size| ToggleItem {
+    let items = sizes_up_to(max)
+        .map(|size| ToggleItem {
             value: size.to_string().into(),
             label: match size / 1000 {
                 0 => size.to_string(),

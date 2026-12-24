@@ -4,6 +4,8 @@ mod edit;
 mod rows;
 mod tools;
 
+pub(crate) use rows::{cell, shown_text, value_column};
+
 use std::rc::Rc;
 
 use gpui::prelude::*;
