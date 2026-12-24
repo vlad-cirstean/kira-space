@@ -704,7 +704,7 @@ impl FileDialog {
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_LIMITS_SCOPE_BODY,
         ]
         .map(|m| hint(format!("• {}", t(cx, m, &[]))));
-        disclosure("connection-privacy-limits")
+        let notes = disclosure("connection-privacy-limits-toggle")
             .label(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_LIMITS_LABEL,
@@ -715,7 +715,7 @@ impl FileDialog {
             .child(mark(
                 "connection-privacy-enforce-masking",
                 div().flex().flex_col().children(lines),
-            ))
-            .into_any_element()
+            ));
+        mark("connection-privacy-limits", div().child(notes)).into_any_element()
     }
 }

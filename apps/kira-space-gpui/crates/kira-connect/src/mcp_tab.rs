@@ -1,7 +1,7 @@
 //! The MCP tab: what an AI client may do on this connection. A missing key takes its default.
 
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, div, px,
+    AnyElement, Context, Div, IntoElement, ParentElement as _, SharedString, Styled as _, div, px,
 };
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -32,7 +32,7 @@ fn mode_label(mode: &str) -> Message {
 }
 
 /// One segmented control: a button per value, `<testid>-<value>`.
-fn choice(
+fn choice_group(
     testid: &str,
     items: Vec<(&'static str, String)>,
     current: &str,
@@ -40,7 +40,7 @@ fn choice(
     pick: fn(&mut FileDialog, &'static [&'static str], &str, &mut Context<FileDialog>),
     path: &'static [&'static str],
     cx: &mut Context<FileDialog>,
-) -> AnyElement {
+) -> Div {
     let buttons = items.into_iter().map(|(value, label)| {
         let on = current == value;
         let this = cx.entity().downgrade();
@@ -58,13 +58,26 @@ fn choice(
                 this.update(cx, |this, cx| pick(this, path, value, cx)).ok();
             })
     });
+    div()
+        .flex()
+        .flex_wrap()
+        .gap(px(lengths::S_1))
+        .children(buttons)
+}
+
+/// The group marked `testid`.
+fn choice(
+    testid: &str,
+    items: Vec<(&'static str, String)>,
+    current: &str,
+    disabled: bool,
+    pick: fn(&mut FileDialog, &'static [&'static str], &str, &mut Context<FileDialog>),
+    path: &'static [&'static str],
+    cx: &mut Context<FileDialog>,
+) -> AnyElement {
     mark(
         testid.to_owned(),
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(px(lengths::S_1))
-            .children(buttons),
+        choice_group(testid, items, current, disabled, pick, path, cx),
     )
     .into_any_element()
 }
@@ -265,7 +278,7 @@ impl FileDialog {
         items.extend(MODE.map(|m| (m, t(cx, mode_label(m), &[]))));
         let current = self.mode_of(&["mcp", "masked"], "inherit");
         let supported = browsable(kind);
-        let group = choice(
+        let group = choice_group(
             "connection-mcp-masked",
             items,
             &current,
@@ -288,7 +301,7 @@ impl FileDialog {
             .flex_col()
             .gap(px(lengths::S_1))
             .child(hint(label))
-            .child(mark("connection-mcp-masked-value", div().child(group)));
+            .child(mark("connection-mcp-masked-value", group));
         if !supported {
             view = view.child(note(
                 "connection-mcp-masked-na",
@@ -542,7 +555,7 @@ impl FileDialog {
             Some(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TIMEOUT_RANGE_STATUS,
-                &[("max", TIMEOUT_MAX.to_string().into())],
+                &[("max", count(&system_locale(), TIMEOUT_MAX as i64).into())],
             ))
         } else {
             self.pointer_error("/mcp/statement_timeout_sec")

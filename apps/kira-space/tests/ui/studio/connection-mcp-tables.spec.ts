@@ -79,6 +79,8 @@ test('ticking a row and the select-all box change the count', async ({ relaunch 
 
 test('a kind without tables says there is nothing to limit', async ({ relaunch }) => {
   const page = await open(relaunch, 'redis');
-  await expect(page.locator('[data-testid="connection-mcp-tables-na"]')).toBeVisible();
+  const empty = page.locator('[data-testid="connection-mcp-tables-na"]');
+  await empty.scrollIntoViewIfNeeded();
+  await expect(empty).toBeVisible();
   await expect(page.locator('[data-testid="connection-mcp-tables-all"]')).toHaveCount(0);
 });
