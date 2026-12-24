@@ -79,7 +79,7 @@ impl CachePane {
             cx,
         );
         kira_studio::stream::install(cx);
-        let stats = kira_studio::stream::cache_stats(cx);
+        let stats = kira_studio::stream::page_usage(cx);
         let subscriptions = vec![
             cx.observe(&draft, |_, _, cx| cx.notify()),
             cx.observe(&stats, |_, _, cx| cx.notify()),
@@ -104,7 +104,7 @@ impl CachePane {
         self.reading = Some(cx.spawn(async move |this, cx| {
             let stats = answer.await.ok().and_then(|bytes| stats_in(&bytes));
             if let Some(stats) = stats {
-                this.update(cx, |_, cx| kira_studio::stream::set_cache_stats(stats, cx))
+                this.update(cx, |_, cx| kira_studio::stream::set_page_usage(stats, cx))
                     .ok();
             }
         }));

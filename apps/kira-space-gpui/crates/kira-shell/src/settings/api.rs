@@ -4,10 +4,6 @@ use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div, px,
 };
-use kira_core::settings::{SettingsStore, default_settings};
-use kira_core::slices::SettingsDraft;
-use kira_core::text::t;
-use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
@@ -16,6 +12,7 @@ use kira_ui::tokens::lengths;
 use kira_wire::model::{ApiPatch, ApiSettings};
 
 use super::draft::merged;
+use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::rows::{NumberField, SwitchRow, edit, headed, range_error, resetter};
 
 const HTTP_VERSIONS: [&str; 2] = ["1.1", "2"];

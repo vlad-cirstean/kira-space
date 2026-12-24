@@ -3,10 +3,11 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, AppContext as _, Entity, Global, Task};
+use gpui::{App, AppContext as _, Entity, Task};
 use kira_backend::CallError;
 use kira_backend::message::StreamName;
 use kira_core::log;
+use kira_core::stores::Shared;
 use kira_core::streams::{Inbound, Request, StreamProtocol, StreamSignal, Streams};
 use serde_json::{Value, json};
 
@@ -122,23 +123,18 @@ impl Engine for StreamEngine {
     }
 }
 
-/// The page cache's last reported usage, `None` until the engine says.
-struct CacheUsage(Entity<Option<CacheStats>>);
-
-impl Global for CacheUsage {}
-
-/// The store of [`CacheStats`]; observe it to follow the engine's reports.
-pub fn cache_stats(cx: &mut App) -> Entity<Option<CacheStats>> {
-    if let Some(usage) = cx.try_global::<CacheUsage>() {
-        return usage.0.clone();
+/// The page cache's last reported usage, `None` until the engine says. Observe to follow reports.
+pub fn page_usage(cx: &mut App) -> Entity<Option<CacheStats>> {
+    if let Some(usage) = Shared::try_get(cx) {
+        return usage;
     }
     let usage = cx.new(|_| None);
-    cx.set_global(CacheUsage(usage.clone()));
+    Shared::install(usage.clone(), cx);
     usage
 }
 
-pub fn set_cache_stats(stats: CacheStats, cx: &mut App) {
-    cache_stats(cx).update(cx, |held, cx| {
+pub fn set_page_usage(stats: CacheStats, cx: &mut App) {
+    page_usage(cx).update(cx, |held, cx| {
         *held = Some(stats);
         cx.notify();
     });
@@ -159,7 +155,7 @@ pub fn install(cx: &mut App) {
             ..
         }) = frame::decode(bytes)
         {
-            set_cache_stats(stats, cx);
+            set_page_usage(stats, cx);
         }
     })
     .detach();

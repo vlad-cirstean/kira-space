@@ -12,6 +12,7 @@ mod draft;
 mod file_types;
 mod llm;
 mod mobile;
+mod prelude;
 mod qr;
 mod rows;
 

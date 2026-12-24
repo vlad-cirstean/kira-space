@@ -7,10 +7,6 @@ use gpui::{
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::log;
-use kira_core::settings::{SettingsStore, default_settings};
-use kira_core::slices::SettingsDraft;
-use kira_core::text::t;
-use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -19,6 +15,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 
 use super::draft::merged;
+use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::reset_button;
 use super::rows::{SwitchRow, agent_names};
 use kira_ui::tokens::lengths;

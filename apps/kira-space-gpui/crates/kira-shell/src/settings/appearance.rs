@@ -6,10 +6,6 @@ use gpui::{
 };
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
-use kira_core::settings::{SettingsStore, default_settings};
-use kira_core::slices::SettingsDraft;
-use kira_core::text::t;
-use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
@@ -19,6 +15,7 @@ use kira_wire::model::{Appearance, AppearancePatch};
 
 use super::draft::merged;
 use super::muted;
+use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
 use super::rows::{NumberField, SwitchRow, choice, edit, headed, range_error};
 
 /// One on/off appearance setting.
