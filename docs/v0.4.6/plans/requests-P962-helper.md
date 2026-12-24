@@ -130,3 +130,8 @@ Append only: need, slice, proposed signature.
 
 - `spec-lock/p962-a.json` has no row for `kira-ui/src/mark/record.rs` from `209b7dc4` to `475f3698`, so
   `specLock.ts --row` refuses for every stream. The owner of that change must add it, with the other missing rows.
+
+## C3 still blocked on `kira-shell`
+
+- 6 specs fail only for lack of the seams: `approvals-db-select` (2), `connection-mcp-{expensive,timeout,masked}`,
+  `connection-mask-review` (masking prompt). C3 `db.response` needs `query_body` too.
