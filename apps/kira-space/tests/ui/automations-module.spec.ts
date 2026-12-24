@@ -53,6 +53,8 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
+const TERMINAL_RESIZE_OK: ControlSnapshot = { channel: IPC.terminalResize, response: null };
+
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },
@@ -99,6 +101,7 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
     control: [
       { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       TERMINAL_OPEN_OK,
+      TERMINAL_RESIZE_OK,
       REFUSED_CLAIM,
     ],
   });
@@ -139,6 +142,7 @@ test('running a script opens a terminal titled with its name, at its own working
   const { window: page, control } = await relaunch({
     control: [
       TERMINAL_OPEN_OK,
+      TERMINAL_RESIZE_OK,
       REFUSED_CLAIM,
       RESOLVED_DIR,
       { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
@@ -261,6 +265,7 @@ test('contract: an unscoped terminal opens at the default directory', async ({ r
       { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.terminalDefaultCwd, response: home },
       TERMINAL_OPEN_OK,
+      TERMINAL_RESIZE_OK,
       REFUSED_CLAIM,
     ],
   });

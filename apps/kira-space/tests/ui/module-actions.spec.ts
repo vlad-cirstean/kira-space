@@ -206,6 +206,17 @@ test('New in Docker does nothing', async ({ relaunch }) => {
         response: { state: 'unavailable', reason: 'daemon-down', message: 'refused' },
       },
       { channel: IPC.dockerContexts, response: [] },
+      {
+        channel: IPC.dockerRestoreState,
+        response: {
+          state: 'idle',
+          engineId: '',
+          context: '',
+          detectedAt: 0,
+          bootAt: 0,
+          items: [],
+        },
+      },
     ],
   });
   await modeTab(page, 'docker').click();

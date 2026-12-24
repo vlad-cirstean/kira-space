@@ -47,6 +47,7 @@ export async function openRunLog(
 ): Promise<{ page: UiPage; log: UiLocator }> {
   const { window: page } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
       { channel: IPC.scriptRunsList, response: [run] },
       { channel: IPC.scriptRunsReadLog, response: { chunks, truncated: false } },
