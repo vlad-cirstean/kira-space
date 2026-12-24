@@ -259,4 +259,26 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   expect(await keyboardCopy()).toBe('2');
   expect(await menuCopy(gridCell(page, 1, 'id'), 'copy')).toBe('2');
   expect(await menuCopy(gridCell(page, 1, 'id'), 'copy-as-json')).toBe('"2"');
+
+  // Room for the menu right of the cell, none for its submenu: the submenu takes the other side.
+  await gutterCell(page, 0).click();
+  await gutterCell(page, 1).click({ modifiers: ['Shift'] });
+  const cell = gridCell(page, 0, 'id');
+  const at = await cell.boundingBox();
+  if (!at) throw new Error('no cell box');
+  await page.setViewportSize({ width: Math.round(at.x + at.width / 2) + 260, height: 700 });
+  await cell.click({ button: 'right' });
+  await page.locator('[data-testid="menu-item-copy-rows"]').hover();
+  const sub = page.locator('[data-testid="context-submenu"]');
+  await expect(sub).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [menu, opened] = await Promise.all([
+        page.locator('[data-testid="context-menu"]').boundingBox(),
+        sub.boundingBox(),
+      ]);
+      if (!menu || !opened) return Number.POSITIVE_INFINITY;
+      return Math.min(menu.x + menu.width, opened.x + opened.width) - Math.max(menu.x, opened.x);
+    })
+    .toBeLessThanOrEqual(4);
 });

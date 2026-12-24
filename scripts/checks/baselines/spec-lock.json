@@ -1577,7 +1577,7 @@
     "apps/kira-space/tests/ui/studio/grid-commit-roundtrip.spec.ts": "34c230c8d7691c5f6e128af4c5126ef4efa87ee3",
     "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts": "471f3dd28da74ee28b212c52cf1307fc9839eacc",
     "apps/kira-space/tests/ui/studio/grid-copy-insert.spec.ts": "8aa81d9770e5386ff9cfc06e2a2cbc3fdda3835c",
-    "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts": "aafb732b6034d4a6b0ddf9abf9b4aed045b58a5b",
+    "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts": "d0ebb94dc5e45d2bc012c546d0f700a2776974a5",
     "apps/kira-space/tests/ui/studio/grid-copy-truncated.spec.ts": "72eab2e9a5efcaa65b23aaa1849f24d667082eb6",
     "apps/kira-space/tests/ui/studio/grid-filter-by-value.spec.ts": "27df84ae5afdbea5f929e176fe787cee8f7a3e42",
     "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "3dc20553af208d8f473146697de81e09e5a373c6",
@@ -3505,6 +3505,12 @@
       "old": "afcb5a250c0487635864c76745029b3e62009711",
       "new": "22f87a069519532c2d0d011904155d26a3d1e820",
       "reason": "operations-db: a multi-line command shows on one line in the activity row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts",
+      "old": "aafb732b6034d4a6b0ddf9abf9b4aed045b58a5b",
+      "new": "d0ebb94dc5e45d2bc012c546d0f700a2776974a5",
+      "reason": "grid-copy-menu: a submenu with no room on the right opens beside its parent, not over it"
     }
   ]
 }
