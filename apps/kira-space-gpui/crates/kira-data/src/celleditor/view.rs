@@ -38,7 +38,7 @@ pub(super) fn note(note: &Note, cx: &App) -> String {
     t(cx, note.message, &note.params)
 }
 
-pub(super) fn reason(reason: &kira_studio::sql::Reason, cx: &App) -> SharedString {
+pub(crate) fn reason(reason: &kira_studio::sql::Reason, cx: &App) -> SharedString {
     t(cx, reason.message, &reason.params).into()
 }
 

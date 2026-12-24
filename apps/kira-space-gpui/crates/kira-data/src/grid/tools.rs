@@ -15,7 +15,6 @@ use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::SuggestField;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
@@ -340,7 +339,7 @@ impl DataView {
                 .disabled(!loading)
                 .on_press(press(|view, _, cx| view.stop(cx))),
             )
-            .child(separator())
+            .child(pager::separator())
             .child(pager::pager("", self, has_page, strategy, cx))
             .child(pager::page_sizes("", self, cx))
             .child(
@@ -579,15 +578,4 @@ impl DataView {
     pub(super) fn end_editing_before_redraw(&mut self, cx: &mut Context<Self>) {
         self.edit.clear(&self.grid, cx);
     }
-}
-
-fn separator() -> impl IntoElement {
-    mark(
-        "toolbar-separator",
-        div()
-            .flex_none()
-            .w(px(1.0))
-            .h(px(14.0))
-            .bg(colours::BORDER.hsla()),
-    )
 }

@@ -1,8 +1,8 @@
 //! What the data views share.
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, SharedString,
-    Styled as _, Window, div, px,
+    AnyElement, AnyWindowHandle, App, Context, Entity, IntoElement as _, ParentElement as _,
+    SharedString, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::ShortcutId;
@@ -14,6 +14,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
+use kira_studio::engine::EngineError;
 use kira_studio::glossary::{Described, describe};
 use kira_studio::path;
 use kira_ui::controls::{
@@ -86,6 +87,28 @@ pub(crate) fn command<V: 'static>(
         view.update(cx, |view, cx| run(view, window, cx)).ok();
     };
     Commands::register(window, id, handler, cx)
+}
+
+/// Runs `work` on the view once the window's current update ended: a menu item and a dialog answer
+/// both arrive inside it. A closed window or view has nothing left to act on.
+pub(crate) fn on_view<V: 'static>(
+    view: WeakEntity<V>,
+    handle: AnyWindowHandle,
+    cx: &mut App,
+    work: impl FnOnce(&mut V, &mut Window, &mut Context<V>) + 'static,
+) {
+    cx.defer(move |cx| {
+        handle
+            .update(cx, |_, window, cx| {
+                view.update(cx, |view, cx| work(view, window, cx)).ok();
+            })
+            .ok();
+    });
+}
+
+/// Whether the server's error carries `flag` in its details.
+pub(crate) fn detail(error: &EngineError, flag: &str) -> bool {
+    error.details.as_ref().is_some_and(|d| d[flag] == true)
 }
 
 /// What a disconnected view with nothing to show offers.

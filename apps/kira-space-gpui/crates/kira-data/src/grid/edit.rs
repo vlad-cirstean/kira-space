@@ -15,18 +15,16 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{self, Scope};
-use kira_studio::engine::EngineError;
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
 use kira_ui::mark;
 use kira_wire::model::MutationRowOp;
 
 use super::DataView;
-use super::menu::on_view;
 use super::preview::Preview;
 use super::source::column_order;
 use crate::committed;
-use crate::view::{say, say_with};
+use crate::view::{detail, on_view, say, say_with};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Done {
@@ -117,10 +115,6 @@ impl EditState {
             grid.update(cx, |grid, cx| grid.set_editor(None, cx));
         }
     }
-}
-
-fn detail(error: &EngineError, flag: &str) -> bool {
-    error.details.as_ref().is_some_and(|d| d[flag] == true)
 }
 
 impl DataView {

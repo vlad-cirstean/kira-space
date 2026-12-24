@@ -3,9 +3,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui::{
-    AnyWindowHandle, App, ClipboardItem, Context, Pixels, Point, SharedString, WeakEntity, Window,
-};
+use gpui::{App, ClipboardItem, Context, Pixels, Point, SharedString, Window};
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -18,6 +16,7 @@ use kira_studio::page::TypeClass;
 use super::DataView;
 use super::sql::qualified_name;
 use super::tools::sort_by;
+use crate::view::on_view;
 use crate::view::{counted, say};
 
 #[derive(Clone, Copy)]
@@ -56,23 +55,6 @@ fn danger(mut item: MenuItem) -> MenuItem {
         *danger = true;
     }
     item
-}
-
-/// Runs `work` on the view once the window's current update ended: a menu item and a dialog answer
-/// both arrive inside it. A closed window or view has nothing left to act on.
-pub(super) fn on_view(
-    view: WeakEntity<DataView>,
-    handle: AnyWindowHandle,
-    cx: &mut App,
-    work: impl FnOnce(&mut DataView, &mut Window, &mut Context<DataView>) + 'static,
-) {
-    cx.defer(move |cx| {
-        handle
-            .update(cx, |_, window, cx| {
-                view.update(cx, |view, cx| work(view, window, cx)).ok();
-            })
-            .ok();
-    });
 }
 
 /// Puts `text` on the clipboard and says so: a menu copy changes nothing on screen.

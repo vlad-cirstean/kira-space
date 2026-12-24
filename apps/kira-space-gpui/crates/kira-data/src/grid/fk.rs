@@ -17,9 +17,9 @@ use kira_ui::overlay::point_popover;
 use kira_ui::{KiraStyle as _, Truncate, mark, text};
 use kira_wire::model::ForeignKeyMeta;
 
-use super::menu::on_view;
 use super::sql::qualified_name;
 use super::{DataView, KIND, state_of};
+use crate::view::on_view;
 use crate::view::{say, say_with};
 
 /// The row count the preview asks for; the smallest page the engine accepts.

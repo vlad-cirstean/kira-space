@@ -10,6 +10,7 @@ mod committed;
 pub mod console;
 mod definition;
 mod dirty;
+mod documents;
 mod find;
 mod grid;
 mod pager;
@@ -62,6 +63,7 @@ impl Slice for DataSlice {
             Rc::new(grid::DataKind),
             Rc::new(console::ConsoleKind),
             Rc::new(definition::DefinitionKind),
+            Rc::new(documents::DocumentKind),
         ]
     }
 
@@ -137,6 +139,10 @@ impl Slice for DataSlice {
             ),
             grid::KIND => Some(
                 cx.new(|cx| grid::DataView::new(tab, tabs, win.stores.layout.clone(), window, cx))
+                    .into(),
+            ),
+            documents::KIND => Some(
+                cx.new(|cx| documents::DocumentView::new(tab, tabs, window, cx))
                     .into(),
             ),
             console::KIND => {

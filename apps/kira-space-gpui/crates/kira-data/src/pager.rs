@@ -13,6 +13,7 @@ use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 use crate::view::{say, say_with};
@@ -30,6 +31,18 @@ pub(crate) trait Paged: Sized + 'static {
     /// Loads `to`, when there is such a page.
     fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>);
     fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>);
+}
+
+/// The line between toolbar groups.
+pub(crate) fn separator() -> impl IntoElement {
+    mark(
+        "toolbar-separator",
+        div()
+            .flex_none()
+            .w(px(1.0))
+            .h(px(14.0))
+            .bg(colours::BORDER.hsla()),
+    )
 }
 
 pub(crate) fn strategy_name(strategy: Strategy) -> &'static str {

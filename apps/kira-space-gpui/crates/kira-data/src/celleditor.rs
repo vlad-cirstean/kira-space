@@ -30,6 +30,8 @@ mod date_picker;
 mod timestamp;
 mod view;
 
+pub(crate) use view::reason;
+
 /// The height range of the dock.
 const DOCK_MIN: f32 = 120.0;
 const DOCK_MAX: f32 = 480.0;
