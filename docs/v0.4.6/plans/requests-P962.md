@@ -346,3 +346,14 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   confirm and the dialog take focus from each other and the host hangs.
 - Untagged catalog text in the commit detail (`file-filter` name, `file-tree-status` letters) keeps
   `copy-coverage-git` "commit detail and the row menus" pending.
+
+## Lane A, after A2, A4 to A6 (at cc490a80b)
+
+- `kira_ui::list::virtual_list` keeps focus on the list (`activedescendant`); `list-keyboard.spec` databases cases (keyvalue, browse, stream,
+  console key-value result, saved queries popover) need focus and `tabindex` per row. Frozen crate and `gpui.ts`. Open.
+- `copy-coverage.spec` stream view: the GPUI scan (`SKIP_MARKS`) does not skip data cells as web skips `.slick-cell` (`stream-headers`),
+  and the find tooltip's `kbd` has no `-shortcut` test id. Open.
+- Web-only driver calls keep these pending: `sqs-poll-visibility` read-only case (`blur`, passed with Tab instead), `s3-object-edit`
+  (`webEval`), `grid-commit-in-flight` dock edit (`webPage`). Open.
+- Stream filter has no calendar button (`stream-filter-timestamp-calendar`): GPUI has no date-time picker. Open.
+- `console-large-result` document, tabular, documents and key-value cases: still pending, not tried (disk under 4 GB). Open.
