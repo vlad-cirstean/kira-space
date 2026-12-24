@@ -176,6 +176,16 @@ impl ViewContext {
             .now
             .and_then(|ms| Timestamp::from_millisecond(ms).ok())
             .unwrap_or(Timestamp::UNIX_EPOCH);
+        let zone = match &open.timezone {
+            Some(name) => TimeZone::get(name).map_err(|e| Error::bad(e.to_string()))?,
+            None => TimeZone::UTC,
+        };
+        let locale = open
+            .locale
+            .as_deref()
+            .unwrap_or("en-US")
+            .parse::<Locale>()
+            .map_err(|e| Error::bad(e.to_string()))?;
         let env = Env {
             backend: fake.clone(),
             window_key: open.window_key.clone().unwrap_or_default(),
@@ -193,12 +203,7 @@ impl ViewContext {
             app.set_global(env);
             // The clock and the saved values are the driver's: the app reads neither system time
             // nor a file.
-            Clock::install(
-                start,
-                TimeZone::UTC,
-                "en-US".parse::<Locale>().unwrap_or(Locale::UNKNOWN),
-                app,
-            );
+            Clock::install(start, zone, locale, app);
             app.set_global(Persisted(storage.clone()));
             app.leak_detector_snapshot()
         });

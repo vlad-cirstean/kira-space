@@ -57,6 +57,8 @@ export interface OpenOptions {
   viewport: UiSize;
   now: number;
   windowKey: string;
+  timezone?: string;
+  locale?: string;
 }
 
 interface Delivery {

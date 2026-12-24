@@ -199,12 +199,12 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | Spec writes | On GPUI |
 |---|---|
 | `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS`, or tag `@web` |
-| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `width`, `height`. Another property, a border side included, throws |
+| `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `opacity`, `width`, `height`, and a border side's width and colour. Another property throws |
 | Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
 | `focus`, `press` on a locator | Clicks first when it is not focused |
 | `blur`, `selectOption` | Throws |
 | `clock.setFixedTime`, `clock.setSystemTime` | Throws |
-| `timezoneId`, `locale` options | Throws |
+| `timezoneId`, `locale` options | The window's clock takes them; UTC and `en-US` when absent |
 | `goto`, `reload` | Fresh view and mocks, same backend answers |
 
 A missing element passes `toBeHidden`, `not.toBeVisible`, `not.toBeAttached` and `toHaveCount(0)`. It fails every
@@ -279,7 +279,9 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
 the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
 
 Views: `app` (`kira-app`'s window over the fake backend, what most specs open), `grid` (arguments of `examples/grid`)
-and `probe` (no arguments), one case per driver contract item, in `src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `open` installs a fixed `kira_core::clock::Clock` at `now` (UTC, locale `en-US`),
+and `probe` (no arguments), one case per driver contract item, in `src/views/probe.rs`. `ade-review-window`,
+`ade-files-window`, `opened-files-window` and `config-sync-window` open the app too: the backend's answers give the
+window its role. A new view is one arm in `src/views/mod.rs`. `open` installs a fixed `kira_core::clock::Clock` at `now` in `timezone` and `locale` (UTC and `en-US` when absent),
 and a `MemoryStorage` of `storage` as `kira_core::persisted::Persisted`. Each storage value is parsed as JSON, or kept
 as a string when it is not JSON. `close` returns what the app wrote, a string as itself and anything else as JSON text,
 and the next `open` starts from it. For `app`, `close` drops the app's globals before the leak check.

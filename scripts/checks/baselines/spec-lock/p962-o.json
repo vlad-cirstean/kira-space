@@ -23,6 +23,36 @@
       "old": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
       "new": "217e3b705383e8ee3800728de79217cff2bf9362",
       "reason": "test host opens the app under each content window name"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "d3634ca26d5af02758925ed426ffde4c482562ac",
+      "new": "94724dbaa4463c4be55ae59e265577b30cd6bc8e",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "1c362b325736e74c46591db01222e5a454ed88ef",
+      "new": "20c2d60c11c04fcdede96fcf2287f81b4e553d88",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "bd59a226ba46e256b74c3b230633cafb8c533df3",
+      "new": "54ca12f95629651ac03e9f7d8e8a7aa419abe7b8",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
+      "new": "bd429273ff72820deed178293cce9a19ddd29b9c",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "7c45a9ec40734811d526f17f1119b693ad073038",
+      "new": "8bf90a4d95371a281d5a192edf94fcbe88c147bc",
+      "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
     }
   ]
 }
