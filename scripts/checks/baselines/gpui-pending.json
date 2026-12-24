@@ -1,5 +1,5 @@
 {
-  "base": "8acdfdd35994d91cad1082954374a52432112fce",
+  "base": "626dfca116f8887ebdd8bf3060abb805631c06ca",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -9,7 +9,6 @@
     "ade-agent-port.spec.ts › export apply reloads the backups list": 1,
     "ade-agent-port.spec.ts › journey: import masks secrets, export shows statusline and skips, backups list, restore": 1,
     "ade-agent-port.spec.ts › restore cancelled at the confirm sends nothing": 1,
-    "ade-mobile-approval.spec.ts › contract: the dialog and toast go when the phone approves and the child is on the board": 1,
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › contract: folder Hide all sends SetFolderHidden": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -199,7 +198,6 @@
     "copy-icon-button.spec.ts › a copy shows the check glyph, then reverts after the feedback window": 1,
     "copy-wording.spec.ts › databases module › QueryState failure shows Couldn’t load and Retry": 1,
     "dialog-surface.spec.ts › the command palette is dark and a menu stays elevated": 1,
-    "git-host-azure.spec.ts › contract: approving a pull request submits the review": 1,
     "git-host-provider.spec.ts › the branch panel and the task link use the host words": 1,
     "git-panel-tab.spec.ts › opening a repo from the Repos list leaves the Repos tab selected": 1,
     "git-panel-tab.spec.ts › the picked tab survives a reload with a restored repo workspace": 1,
