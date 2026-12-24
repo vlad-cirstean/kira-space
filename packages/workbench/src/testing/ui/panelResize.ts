@@ -19,6 +19,13 @@ export async function expectIdle(page: UiPage, handle: UiLocator): Promise<void>
   });
 }
 
+/** The web splitter states its drag; elsewhere the drag colour shows it. */
+export async function expectDragging(page: UiPage, handle: UiLocator): Promise<void> {
+  await onWeb(page, async () => {
+    await expect(handle).toHaveAttribute('data-state', 'drag');
+  });
+}
+
 export async function openDock(page: UiPage): Promise<void> {
   await page.click('[data-testid="toggle-operations-panel"]');
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();

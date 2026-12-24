@@ -1,4 +1,4 @@
-import { center, expectIdle, openDock } from '@workbench/testing/ui/panelResize';
+import { center, expectDragging, expectIdle, openDock } from '@workbench/testing/ui/panelResize';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
   apiTest,
@@ -44,16 +44,17 @@ async function expectHoverAndDrag(
   read: (el: UiLocator) => Promise<string>,
   axis: 'x' | 'y',
 ): Promise<void> {
-  await handle.hover();
+  // Not `hover()`: a splitter's pointer band may cover its handle.
+  const at = await center(handle);
+  await page.mouse.move(at.x, at.y);
   await expect.poll(() => read(handle)).toBe(HOVER);
   expectNeutral(await read(handle));
-  const at = await center(handle);
   await page.mouse.down();
   await page.mouse.move(at.x + (axis === 'x' ? 10 : 0), at.y + (axis === 'y' ? -10 : 0), {
     steps: 3,
   });
   await page.mouse.move(at.x, at.y);
-  await expect(handle).toHaveAttribute('data-state', 'drag');
+  await expectDragging(page, handle);
   await expect.poll(() => read(handle)).toBe(DRAG);
   expectNeutral(await read(handle));
   await page.mouse.up();
