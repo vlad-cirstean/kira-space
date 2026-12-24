@@ -89,6 +89,9 @@
       "base64": {
         "reviewed": "2026-12-22"
       },
+      "fancy-regex": {
+        "reviewed": "2026-12-24"
+      },
       "flatbuffers": {
         "reviewed": "2026-12-22"
       },
@@ -134,9 +137,6 @@
       "jiff": {
         "reviewed": "2026-12-23"
       },
-      "libc": {
-        "reviewed": "2026-12-22"
-      },
       "log": {
         "reviewed": "2026-12-22"
       },
@@ -145,6 +145,9 @@
       },
       "merman": {
         "reviewed": "2026-12-22"
+      },
+      "qrcode": {
+        "reviewed": "2026-12-24"
       },
       "regex": {
         "reviewed": "2026-12-23"
