@@ -1,4 +1,4 @@
-//! A smart run's log: the first page read, then the pushed chunks.
+//! A run's log: the first page read, then the pushed chunks.
 
 use std::rc::Rc;
 

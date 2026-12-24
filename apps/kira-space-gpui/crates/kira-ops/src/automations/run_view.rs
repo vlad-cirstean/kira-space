@@ -32,7 +32,7 @@ pub(crate) struct RunView {
     win: Win,
     run_id: String,
     store: Entity<Automations>,
-    /// Made once a smart run is past waiting; dropped with the view.
+    /// Made once a run is past waiting; dropped with the view.
     log: Option<Entity<RunLog>>,
     prompt_open: bool,
     tick: Option<Interval>,
@@ -255,7 +255,7 @@ impl Render for RunView {
         } else {
             body = body.child(mark("script-run-command", code(run.command.clone())));
         }
-        if smart && run.state != "waiting" && run.state != "skipped" {
+        if run.state != "waiting" && run.state != "skipped" {
             let id = run.id.clone();
             let log = self
                 .log
