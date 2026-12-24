@@ -38,6 +38,11 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
         &self.draft
     }
 
+    /// The hash of what the draft was read from, sent with a write.
+    pub fn base_hash(&self) -> &str {
+        &self.base_hash
+    }
+
     pub fn dirty(&self) -> bool {
         self.dirty
     }
