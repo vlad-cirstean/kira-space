@@ -2029,8 +2029,7 @@ fn heading(label: String) -> gpui::Div {
         .child(text(label))
 }
 
-/// The variables a request reads, above its text, so they are seen before the answer.
-/// A card's variables in their box, first above what reads them.
+/// A card's variables in their box, above what reads them, so they are seen before the answer.
 fn kept_box(testid: &'static str, kept: &Option<Entity<KeptPanel>>) -> Option<AnyElement> {
     kept.clone().map(|kept| boxed(testid, div().child(kept)))
 }
