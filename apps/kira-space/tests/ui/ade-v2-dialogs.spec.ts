@@ -109,6 +109,36 @@ const mergeCalls = (control: Parameters<typeof calls>[0]) =>
     (c) => (c.args as { id?: string } | undefined)?.id === 'ade.merge.prompt',
   );
 
+test('a merge the agent finished is recorded, and a refusal is told', async ({ relaunch }) => {
+  // One short line: the outcome is under test, not the prompt.
+  const prompt = 'Merge it.';
+  const { window: page, control } = await openPlan(relaunch, [
+    {
+      channel: IPC.llmPromptsPreview,
+      response: { errors: [], parts: [{ text: prompt, var: '', value: '' }] },
+    },
+    {
+      channel: IPC.adeTaskRecordMerge,
+      error: { code: 'E_NOT_MERGED', message: 'feat/auth is not in develop yet' },
+    },
+  ]);
+  await page.locator(row('b_authui')).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Merge into develop' }).click();
+  await expect(page.locator(t('ade-dialog-message'))).toHaveValue(prompt);
+  await page
+    .locator(t('ade-dialog-target-0'))
+    .getByRole('button')
+    .filter({ hasText: 'new session' })
+    .click();
+  await page.locator(t('ade-dialog-send')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
+  await emitAgentSessions(page, ['term-tk01']);
+  await emitAgentEvent(page, 'term-tk01', 'Stop');
+  await expect.poll(() => calls(control, IPC.adeTaskRecordMerge)).toHaveLength(1);
+  await expect(page.getByText('feat/auth is not in develop yet')).toBeVisible();
+  await expect.poll(() => calls(control, IPC.adeTaskEndMerge)).toHaveLength(1);
+});
+
 test('Merge from the fix menu: Go prompt, grant, recorded only after a Stop', async ({
   relaunch,
 }) => {
