@@ -1,11 +1,12 @@
 // The look of the web app against GPUI, from the dumps one spec writes on each driver (`look` of
 // `packages/workbench/src/testing/ui/look.ts`; the run is in the workspace README):
 //
-//   bun apps/kira-space-gpui/specs/look/compare.ts [--only <state regex>] [--pictures] [--dir <dir>]
+//   bun apps/kira-space-gpui/specs/look/compare.ts
+//     [--only <state regex>] [--pictures] [--dir <dir>]
 //
-// Writes `report.md` there and exits 1 when a value differs without a row in `accepted.ts`, or a row
-// matches nothing. `--pictures` puts each pair of PNGs side by side (web left), with ImageMagick.
-// `--self-check` proves the compare finds what it is seeded with.
+// Writes `report.md` there and exits 1 when a value differs without a row in `accepted.ts`, or a
+// row matches nothing. `--pictures` puts each pair of PNGs side by side (web left), with
+// ImageMagick. `--self-check` proves the compare finds what it is seeded with.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
