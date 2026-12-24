@@ -1,9 +1,11 @@
 # P963 wire session status
 
-2026-12-24 10:36. Session 3.
+Session 3, stopped on owner request. No agents, no scheduled checks, no subscriptions.
 
-- Orders taken through 10:35 (token limit: 2 agents, check every 20 minutes).
-- P963 (`plans/P963.md`): agents on packets A (`../wt-2`) and B (`../wt-3`). C1, C2, D, F wait.
-- P961 closing check: worker stops after its current commit; the check runs on as compute.
-- P967 (`plans/P967.md`): planned, grants taken, writers wait for a slot.
-- P969 Rust checks: packet D, waits for a slot.
+Landed: P963 packet A (strict request decode), packet B (recorded values), their review fixes; P961 closing check
+(script fix; three failures filed as P961-1 to P961-3).
+
+Left: P963 required fields and completeness check (`../handover/P963-wire.md`), their review, `check:phase`. P963 is
+not complete. P967 planned only. P969 not started.
+
+Open requests: `requests-P963-wire.md`.
