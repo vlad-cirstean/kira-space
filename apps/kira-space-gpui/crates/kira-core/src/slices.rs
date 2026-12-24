@@ -50,6 +50,8 @@ pub struct RoutedPrompt {
     pub top: Rc<Cell<bool>>,
     /// Hides the prompt in this window.
     pub hide: Rc<dyn Fn(&mut App)>,
+    /// Prompts waiting behind this one; read each draw.
+    pub more: Rc<Cell<usize>>,
 }
 
 pub type PromptFactory = Rc<dyn Fn(RoutedPrompt, &mut Window, &mut App) -> AnyView>;

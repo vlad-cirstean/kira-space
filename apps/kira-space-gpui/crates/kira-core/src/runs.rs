@@ -88,6 +88,20 @@ impl RunList {
         fresh.chain(held)
     }
 
+    /// Whether the list read has answered.
+    pub fn listed(&self, cx: &App) -> bool {
+        self.listed
+            .as_ref()
+            .is_some_and(|listed| listed.state(cx).data.is_some())
+    }
+
+    /// The runs, newest first.
+    pub fn newest_first(&self, cx: &App) -> Vec<Run> {
+        let mut runs: Vec<Run> = self.runs(cx).cloned().collect();
+        runs.sort_by(newest);
+        runs
+    }
+
     pub fn state_of(&self, run_id: &str, cx: &App) -> Option<RunState> {
         let run = self.runs(cx).find(|run| run.id == run_id)?;
         RunState::of(&run.state)
@@ -98,11 +112,13 @@ impl RunList {
 pub fn upsert_run(runs: &mut Vec<Run>, run: Run) {
     runs.retain(|r| r.id != run.id);
     runs.insert(0, run);
-    runs.sort_by(|a, b| {
-        b.created_at
-            .cmp(&a.created_at)
-            .then_with(|| natural_cmp(&a.id, &b.id))
-    });
+    runs.sort_by(newest);
+}
+
+fn newest(a: &Run, b: &Run) -> std::cmp::Ordering {
+    b.created_at
+        .cmp(&a.created_at)
+        .then_with(|| natural_cmp(&a.id, &b.id))
 }
 
 pub fn is_live(run: &Run) -> bool {
