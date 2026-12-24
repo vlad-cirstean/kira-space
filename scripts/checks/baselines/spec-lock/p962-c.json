@@ -11,6 +11,12 @@
       "old": "193d9e8d69c332bb7c46b218e4c2fd219d377af1",
       "new": "580843ba7274b99399b5d152b46c2129126e8731",
       "reason": "GPUI marks refuse data-state: filter rows state data-check"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "d04365d02d58ef5aa5debafd83b7099acecc778b",
+      "new": "ec85da5db77f1a7461482b2e82a908c0e4372916",
+      "reason": "mocks for opening and revealing the proof folder"
     }
   ]
 }
