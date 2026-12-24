@@ -234,3 +234,9 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   reuse `QueryBody` and `review_option`.
 - `approvals/kinds.rs` uses `mcp::Enforcement::message`. `primitives.md` rows added for
   `connections/mcp.rs` and `mask/review.rs`. `kira-data` `grid/privacy.rs` stays lane A's.
+
+## Notes from O at hand-back
+
+- D (from O): `lint:rules` `conventions` is red: `kira-studio/src/api/dynamic.rs:213` calls
+  `Timestamp::now()` (N30). Take the time from `Clock` through the caller.
+- F1-15 (window-visibility seam in `kira-core`): not built. Open, owner O.
