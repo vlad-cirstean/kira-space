@@ -762,7 +762,7 @@ impl Render for FileDialog {
             });
         });
         if is_smart(&self.model) {
-            surface = surface.body(mark("smart-badge", icon("sparkle").size(12.0)));
+            surface = surface.body(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         for child in body {
             surface = surface.body(div().px(px(lengths::S_1)).child(child));

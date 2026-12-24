@@ -148,6 +148,7 @@ impl FileDialog {
         let held = name.to_owned();
         let input = secret_input(testid, &state, t(cx, common::ACTION_SHOW_LABEL, &[]))
             .visible(shown)
+            .revealable(!saved || !typed.is_empty())
             .disabled(off || name.is_empty())
             .on_toggle(move |_, cx| {
                 weak.update(cx, |this, cx| {

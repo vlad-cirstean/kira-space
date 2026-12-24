@@ -90,7 +90,7 @@ impl LiveRuns {
                 .label(t(cx, state_label(&run.state), &[])),
         );
         if run.kind == "smart" {
-            title = title.child(mark("smart-badge", icon("sparkle").size(12.0)));
+            title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         let (weak, shown) = (cx.weak_entity(), run.clone());
         let line = div()

@@ -10,6 +10,41 @@ use kira_wire::scriptruns::Preview;
 
 const MASKED: &str = "••••••";
 
+/// `words` with each variable's value, or name, shown as a chip.
+pub(crate) fn var_text(words: &str, vars: &[(&str, &str)]) -> gpui::Div {
+    let mut line = div().flex().flex_wrap();
+    let mut rest = words;
+    loop {
+        let found = vars
+            .iter()
+            .filter(|(_, value)| !value.is_empty())
+            .filter_map(|&(name, value)| rest.find(value).map(|at| (at, name, value)))
+            .min_by_key(|&(at, ..)| at);
+        let Some((at, name, value)) = found else {
+            break;
+        };
+        if at > 0 {
+            line = line.child(text(rest[..at].to_owned()));
+        }
+        line = line.child(var_chip(name, value));
+        rest = &rest[at + value.len()..];
+    }
+    if !rest.is_empty() {
+        line = line.child(text(rest.to_owned()));
+    }
+    line
+}
+
+pub(crate) fn var_chip(name: &str, value: &str) -> AnyElement {
+    let chip = div()
+        .px(px(lengths::S_1))
+        .text_color(colours::INFO.hsla())
+        .child(text(value.to_owned()));
+    mark("var-chip", chip)
+        .data("var", name.to_owned())
+        .into_any_element()
+}
+
 pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElement {
     let dir = &preview.dir;
     let folder = if dir.mode == "worktree" {
@@ -40,11 +75,10 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         )
     };
     let line = |id: &'static str, words: String| mark(id, div().child(text(words)));
-    let mut card = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
-        .child(line("run-folder", folder));
+    let mut card = div().flex().flex_col().gap(px(lengths::S_1)).child(mark(
+        "run-folder",
+        var_text(&folder, &[("folder", &dir.path), ("branch", &dir.branch)]),
+    ));
     let smart = preview.kind == "smart";
     if smart {
         let model = ("model", preview.model.clone().into());

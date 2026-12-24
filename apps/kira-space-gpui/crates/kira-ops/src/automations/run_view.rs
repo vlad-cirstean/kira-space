@@ -81,7 +81,7 @@ impl RunView {
         let smart = run.kind == "smart";
         let mut title = div().flex().items_center().gap(px(lengths::S_3));
         if smart {
-            title = title.child(mark("smart-badge", icon("sparkle").size(14.0)));
+            title = title.child(mark("script-ai-badge", icon("sparkle").size(14.0)));
         }
         title = title.child(
             div()

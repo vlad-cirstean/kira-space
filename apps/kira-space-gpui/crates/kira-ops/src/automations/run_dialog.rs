@@ -31,7 +31,7 @@ use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close};
 use super::params::{Changed, ParamsForm};
-use super::preview::run_preview;
+use super::preview::{run_preview, var_chip};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -315,30 +315,25 @@ impl RunDialog {
         )));
         block = match &self.one_off {
             None => {
-                let words: String = preview
-                    .prompt
-                    .iter()
-                    .map(|p| {
-                        if p.var.is_empty() {
-                            p.text.as_str()
-                        } else {
-                            p.value.as_str()
-                        }
-                    })
-                    .collect();
+                let mut words = div().flex().flex_wrap();
+                for part in &preview.prompt {
+                    words = words.child(if part.var.is_empty() {
+                        text(part.text.clone()).into_any_element()
+                    } else {
+                        var_chip(&part.var, &part.value)
+                    });
+                }
                 let edit = cx.weak_entity();
-                block
-                    .child(mark("run-prompt-text", div().child(text(words))))
-                    .child(
-                        action_button("run-prompt-edit")
-                            .label(t(cx, msg::DIALOG_RUN_EDIT_PROMPT_LABEL, &[]))
-                            .variant(ButtonVariant::Dialog)
-                            .size(ButtonSize::KiraLg)
-                            .on_press(move |window, cx| {
-                                edit.update(cx, |this, cx| this.edit_prompt(window, cx))
-                                    .ok();
-                            }),
-                    )
+                block.child(mark("run-prompt-text", words)).child(
+                    action_button("run-prompt-edit")
+                        .label(t(cx, msg::DIALOG_RUN_EDIT_PROMPT_LABEL, &[]))
+                        .variant(ButtonVariant::Dialog)
+                        .size(ButtonSize::KiraLg)
+                        .on_press(move |window, cx| {
+                            edit.update(cx, |this, cx| this.edit_prompt(window, cx))
+                                .ok();
+                        }),
+                )
             }
             Some(one_off) => {
                 let reset = cx.weak_entity();

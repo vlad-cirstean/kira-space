@@ -401,6 +401,7 @@ impl SidePanel {
                 cx,
             )
         });
+        editor.update(cx, |editor, cx| editor.focus(window, cx));
         self.renaming = Some((name.to_owned(), editor));
         cx.notify();
     }
@@ -1148,7 +1149,7 @@ fn script_row(
     );
     let mut title = div().flex().items_center().gap(px(lengths::S_1));
     if script.kind == "smart" {
-        title = title.child(mark("smart-badge", icon("sparkle").size(12.0)));
+        title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
     }
     title = title.child(
         div()

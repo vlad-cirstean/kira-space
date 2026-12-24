@@ -429,7 +429,11 @@ impl FileDialog {
         };
         let mut out = column()
             .child(text(t(cx, msg::SMART_MCP_LABEL, &[])))
-            .child(hint(t(cx, words, &[])));
+            .child(hint(t(
+                cx,
+                words,
+                &[("agent", self.store.read(cx).agent_label(cx).into())],
+            )));
         let Some((_, servers)) = listed else {
             return mark("smart-mcp", out).into_any_element();
         };

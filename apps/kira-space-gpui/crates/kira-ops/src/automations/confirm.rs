@@ -481,7 +481,7 @@ impl Render for ScheduleConfirm {
             .gap(px(lengths::S_2))
             .text_color(colours::FG_MUTED.hsla());
         if script.as_ref().is_some_and(|s| s.kind == "smart") {
-            due = due.child(mark("smart-badge", icon("sparkle").size(12.0)));
+            due = due.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         let due = due.child(mark(
             "schedule-confirm-due",

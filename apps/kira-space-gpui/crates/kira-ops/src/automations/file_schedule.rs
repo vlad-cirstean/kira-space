@@ -8,8 +8,8 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
 use kira_core::view::overlays::open_menu;
-use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
+use kira_i18n::{Arg, format};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -61,7 +61,7 @@ fn preset_label(cron: &str, cx: &Context<FileDialog>) -> String {
         "*/15 * * * *" => t(
             cx,
             msg::SCHEDULE_EVERY_MINUTES_OPTION,
-            &[("count", 15.into())],
+            &[("count", Arg::Count(15))],
         ),
         "0 * * * *" => t(cx, msg::SCHEDULE_EVERY_HOUR_OPTION, &[]),
         "0 9 * * *" => t(cx, msg::SCHEDULE_EVERY_DAY_OPTION, &at),

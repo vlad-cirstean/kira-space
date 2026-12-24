@@ -120,6 +120,8 @@ impl ParamsForm {
                 let key = name.clone();
                 let input = secret_input(input_id, &state, t(cx, common::ACTION_SHOW_LABEL, &[]))
                     .visible(visible)
+                    // Nothing can fetch a saved value.
+                    .revealable(!saved || !current.is_empty())
                     .on_toggle(move |_, cx| {
                         toggle
                             .update(cx, |this, cx| {
@@ -166,10 +168,11 @@ impl ParamsForm {
                     vec![selected.into()],
                 )
                 .on_change(move |chosen: Vec<SharedString>, _, cx| {
-                    let value = chosen
-                        .first()
-                        .filter(|v| !v.is_empty())
-                        .map(ToString::to_string);
+                    // A press on the chosen one keeps it.
+                    let Some(chosen) = chosen.first() else {
+                        return;
+                    };
+                    let value = (!chosen.is_empty()).then(|| chosen.to_string());
                     pick.update(cx, |this, cx| {
                         this.set_value(&key, value.into_iter().collect(), cx);
                     })
