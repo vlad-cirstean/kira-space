@@ -2,7 +2,6 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use async_channel as _;
-use kira_editor as _;
 use kira_studio as _;
 use kira_terminal as _;
 
@@ -21,7 +20,8 @@ pub struct OpsSlice;
 impl Slice for OpsSlice {
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
-        vec![host.into()]
+        let files = cx.new(|cx| automations::FileHost::new(&win.key, window, cx));
+        vec![host.into(), files.into()]
     }
 
     fn name(&self) -> &'static str {

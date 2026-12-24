@@ -2,6 +2,7 @@
 
 mod data;
 mod dialogs;
+mod file_dialog;
 mod flow;
 mod panel;
 mod runs;
@@ -18,5 +19,6 @@ pub use runs::{
     state_variant, upsert_run,
 };
 
+pub(crate) use file_dialog::FileHost;
 pub(crate) use side::SidePanel;
 pub(crate) use start::StartView;
