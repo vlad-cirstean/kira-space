@@ -12,10 +12,12 @@ use super::common::section;
 use super::edit_diff::Change;
 use super::edit_parts::prelude::*;
 use super::edit_view::pending_summary;
+use super::restore::RestoreForm;
 use super::store::Docker;
 
 pub struct DockerHost {
-    store: Entity<Docker>,
+    pub(super) store: Entity<Docker>,
+    pub(super) restore: RestoreForm,
     layers: HostLayers,
     slot: LayerSlot,
     _subscription: Subscription,
@@ -118,12 +120,15 @@ impl DockerHost {
     pub fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let store = Docker::of(&win.key, &win.stores.mode, cx);
         let subscription = cx.observe_in(&store, window, |host, store, window, cx| {
-            let open = store.read(cx).edits.confirming.is_some();
+            let docker = store.read(cx);
+            let restoring = docker.reviewing && docker.restore_offer(cx).is_some();
+            let open = docker.edits.confirming.is_some() || restoring;
             host.layers.sync(&mut host.slot, open, window, cx);
             cx.notify();
         });
         Self {
             store,
+            restore: RestoreForm::default(),
             layers: HostLayers::of(window, cx),
             slot: LayerSlot::default(),
             _subscription: subscription,
@@ -140,7 +145,11 @@ impl Render for DockerHost {
             .as_ref()
             .and_then(|id| store.edits.drafts.get(id));
         let Some(draft) = draft else {
-            return Empty.into_any_element();
+            let reviewing = store.reviewing;
+            return reviewing
+                .then(|| self.restore_sheet(cx))
+                .flatten()
+                .unwrap_or_else(|| Empty.into_any_element());
         };
         let changes = draft.changes(cx);
         let content = body(&draft.base, &changes, cx);
