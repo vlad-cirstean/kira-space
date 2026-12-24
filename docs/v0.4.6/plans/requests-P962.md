@@ -414,6 +414,11 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To kira-ui: a button's chord chip joins its label without a space ("Lift for this queryCtrl+Enter").
 - To harness/specs: `toHaveClass` (`approvals-exec`, `studio-mcp-settings`), `toHaveJSProperty` (`dbmcp-preview`) and
   `dragAcross`/`webPage` (`studio-mcp-copy`) are web-only.
+- To kira-editor: `FittedCode` has no range marks, so kept names in a request body draw no `editor-kept`
+  (`dbmcp-kept-params`, `approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp`, 5 cases).
+- To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
+  `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
+- To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
 ## E4, task.create and Agents page (landed)
 
 - Shared, additive: `kira_core::view::config_secrets::ConfigSecrets` (`kira-api` `environments/secrets.rs` can adopt
@@ -453,3 +458,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
   `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
 - To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
+## Stream C, C5 writer
+
+- Proof window lives in `kira-data/src/proof/` (it draws with the grid and document list there). Shared, additive:
+  `kira-data` now depends on `base64`, `kira-backend`, `kira-markdown`; `ListState::nested_open`; `TabSpec::icon`;
+  `kira_core::view::dialog_host::{guarded, run_later}`; `ApplyQueue` and `Source::text` in `behaviour/draft.rs`.
+- To harness/specs: `data-state` is refused by `isMarkAttribute`, so two `proof-stale` cases cannot read the stale
+  marker; `proof-window` "open, reveal and delete" has no mock for `kira:proof:openFolder`/`revealFolder`.
+- To kira-markdown: tables carry no `row`/`cell`/`columnheader` marks and diagrams show no `diagram-slice`/
+  `diagram-label` in the test host (four `proof-markdown` cases).
+- To kira-ade: the task band title bar (`ade-task-band`, `title-drag`, `proof-task` name) lives in `kira-ade`, which
+  `kira-data` cannot use; it needs a shared title bar (four `proof-task-band` cases).
+- Left in C5: screenshots (menu, status strip, `proof-copy-all`, two `proof-window` shot cases), saved view state
+  (scroll, selection, expansion), cell editor dock and grid copy menus.

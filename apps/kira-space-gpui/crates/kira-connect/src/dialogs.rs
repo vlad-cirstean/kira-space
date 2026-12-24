@@ -7,7 +7,6 @@ use gpui::{
 };
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::messages::catalog::common;
 use kira_query::hub;
@@ -19,6 +18,7 @@ use crate::datagrip::DatagripImport;
 use crate::file_dialog::FileDialog;
 use crate::filters_dialog::FiltersDialog;
 use crate::new_dialog::NewDialog;
+use kira_core::view::dialog_host;
 use kira_core::view::overlays::OverlayRegistry;
 
 /// A dialog view that answers Escape only while it is the top layer.
@@ -37,25 +37,13 @@ pub(crate) fn frame(testid: &'static str, title: impl Into<SharedString>, cx: &A
     dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
 }
 
-/// Closes through `close`; a dirty draft asks before it is discarded.
+/// [`dialog_host::guarded`] for a dialog whose close needs no window.
 pub(crate) fn guarded<V: 'static>(
     view: Dialog,
     close: fn(&mut V, &mut Context<V>),
     cx: &Context<V>,
 ) -> Dialog {
-    let pressed = cx.entity().downgrade();
-    let discard = pressed.clone();
-    view.on_close(move |_, cx| {
-        pressed.update(cx, close).ok();
-    })
-    .on_discard(move |window, cx| {
-        let discard = discard.clone();
-        ask_discard(window, cx, move |cx| {
-            cx.defer(move |cx| {
-                discard.update(cx, close).ok();
-            });
-        });
-    })
+    dialog_host::guarded(view, move |this, _, cx| close(this, cx), cx)
 }
 
 #[derive(Default)]

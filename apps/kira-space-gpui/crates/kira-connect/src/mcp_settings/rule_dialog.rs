@@ -8,6 +8,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -230,13 +231,7 @@ impl RuleDialog {
             move |cx| client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx).wait(),
             move |settings, _, cx| {
                 SettingsStore::apply(settings, cx);
-                cx.defer(move |cx| {
-                    handle
-                        .update(cx, |_, window, cx| {
-                            owner.update(cx, |host, cx| host.close(window, cx)).ok();
-                        })
-                        .ok();
-                });
+                run_later(owner, handle, cx, |host, window, cx| host.close(window, cx));
             },
         );
     }

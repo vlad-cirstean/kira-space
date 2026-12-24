@@ -10,7 +10,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::behaviour::draft::{GuardedDraft, Source};
+use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -162,8 +162,6 @@ pub(crate) struct Form {
     pub(crate) undecodable: bool,
     /// The inputs lag the model.
     pub(crate) stale: bool,
-    applying: bool,
-    again: bool,
     decodes: u64,
 }
 
@@ -198,7 +196,7 @@ pub(crate) struct FileDialog {
     /// The draft problem the editor marks.
     marked: Option<Problem>,
     /// Save waits for the form's edits to reach the text.
-    save_after_apply: bool,
+    queue: ApplyQueue,
     pub(crate) flush: AsyncAction,
     pub(crate) lifecycle: AsyncAction,
     pub(crate) test: AsyncAction,
@@ -286,7 +284,7 @@ impl FileDialog {
             privacy,
             in_editor: String::new(),
             marked: None,
-            save_after_apply: false,
+            queue: ApplyQueue::default(),
             flush: AsyncAction::default(),
             lifecycle: AsyncAction::default(),
             test: AsyncAction::default(),
@@ -483,7 +481,7 @@ impl FileDialog {
     }
 
     pub(crate) fn saving(&self) -> bool {
-        self.draft.saving() || self.flush.pending() || self.save_after_apply
+        self.draft.saving() || self.flush.pending() || self.queue.saving()
     }
 
     pub(crate) fn can_save(&self, cx: &gpui::App) -> bool {
@@ -578,8 +576,7 @@ impl FileDialog {
 
     /// Sends the model's changes into the text, one call at a time.
     fn apply(&mut self, cx: &mut Context<Self>) {
-        if self.form.applying {
-            self.form.again = true;
+        if self.queue.queue() {
             return;
         }
         let edits = diff(CONNECTION_LEAVES, &self.form.baseline, &self.form.model);
@@ -587,12 +584,12 @@ impl FileDialog {
             self.applied(cx);
             return;
         }
-        self.form.applying = true;
+        self.queue.sent();
         let call = self.form_call(self.draft.draft().clone(), edits, cx);
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
-                this.form.applying = false;
+                this.queue.answered();
                 match result {
                     Ok(result) => {
                         this.draft.edit(result.text);
@@ -603,10 +600,10 @@ impl FileDialog {
                     }
                     Err(error) => {
                         this.form_failed(error_text(&error));
-                        this.form.again = false;
+                        this.queue.take_again();
                     }
                 }
-                if std::mem::take(&mut this.form.again) {
+                if this.queue.take_again() {
                     this.apply(cx);
                 } else {
                     this.applied(cx);
@@ -619,8 +616,7 @@ impl FileDialog {
     }
 
     fn applied(&mut self, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.save_after_apply)
-            && (self.section == Section::Yaml || self.form.problem.is_none())
+        if self.queue.take_save() && (self.section == Section::Yaml || self.form.problem.is_none())
         {
             self.write(cx);
         }
@@ -634,7 +630,7 @@ impl FileDialog {
         if self.section == Section::Yaml {
             self.write(cx);
         } else {
-            self.save_after_apply = true;
+            self.queue.save_after();
             self.apply(cx);
         }
         cx.notify();
@@ -736,15 +732,12 @@ impl FileDialog {
     }
 
     pub(crate) fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.detail(cx).map(|d| Source {
-            value: d.text.clone(),
-            hash: d.hash.clone(),
-        });
+        let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
         self.draft.reset_to(source.as_ref());
         if let Some(source) = &source {
             self.take_source(source);
         }
-        self.save_after_apply = false;
+        self.queue.drop_save();
         self.decode(cx);
         cx.notify();
     }

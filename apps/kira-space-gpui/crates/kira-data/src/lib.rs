@@ -20,6 +20,7 @@ mod keyvalue;
 mod objects;
 mod paged;
 mod pager;
+mod proof;
 mod run_state;
 mod saved_row;
 mod stream;
@@ -37,6 +38,7 @@ use kira_core::slices::{Slice, SliceWindow};
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
+use kira_core::windows::WindowRole;
 use kira_studio::objects::Uploads;
 use kira_studio::sql::OpenSchema;
 use kira_wire::model::TabRecord;
@@ -123,6 +125,10 @@ impl Slice for DataSlice {
             cx,
         );
         vec![schema, rerun]
+    }
+
+    fn window_content(&self, win: &SliceWindow, _: &mut Window, cx: &mut App) -> Option<AnyView> {
+        (win.role(cx) == WindowRole::Proof).then(|| proof::window_content(win, cx))
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
