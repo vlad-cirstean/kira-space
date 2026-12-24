@@ -3,8 +3,7 @@
 //! never answers.
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, KeyDownEvent,
-    ParentElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
 };
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
@@ -19,7 +18,7 @@ use kira_wire::approvals::Item;
 
 use super::Approvals;
 use super::card::{kind_of, requester};
-use crate::prompts::in_text_surface;
+use crate::prompts::chorded;
 
 /// Who an item belongs to: its agent session, else its task, else client and folder.
 fn group_key(item: &Item) -> String {
@@ -121,34 +120,20 @@ impl Approvals {
         view = view.body(card).footer(self.footer(current, items, cx));
 
         let (me, current) = (cx.weak_entity(), current.clone());
-        div()
-            .absolute()
-            .inset_0()
-            .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                let key = &event.keystroke;
-                if !key.modifiers.secondary(cx) {
-                    return;
+        chorded(div().absolute().inset_0(), move |approve, _, cx| {
+            me.update(cx, |this, cx| {
+                let allowed = !this.view.read(cx).is_answering(&current.id)
+                    && (!approve
+                        || this.approvable(&current, cx)
+                            && blank_input(&current, this, cx).is_none());
+                if allowed {
+                    this.answer(vec![current.id.clone()], approve, cx);
                 }
-                let approve = match key.key.as_str() {
-                    "enter" => true,
-                    // Delete-word in a typed value.
-                    "backspace" if !in_text_surface(window) => false,
-                    _ => return,
-                };
-                me.update(cx, |this, cx| {
-                    let allowed = !this.view.read(cx).is_answering(&current.id)
-                        && (!approve
-                            || this.approvable(&current, cx)
-                                && blank_input(&current, this, cx).is_none());
-                    if allowed {
-                        this.answer(vec![current.id.clone()], approve, cx);
-                    }
-                })
-                .ok();
-                cx.stop_propagation();
             })
-            .child(view)
-            .into_any_element()
+            .ok();
+        })
+        .child(view)
+        .into_any_element()
     }
 
     fn requesters(

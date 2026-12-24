@@ -3,6 +3,7 @@
 
 mod card;
 mod dialog;
+mod exec;
 mod kinds;
 
 pub(crate) use kinds::kinds;

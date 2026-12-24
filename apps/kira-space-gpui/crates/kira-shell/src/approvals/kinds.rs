@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
     Render, SharedString, Styled as _, Window, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -20,11 +21,26 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::card::detail_row;
+use super::exec;
 
 /// An editor row's height in the theme's code size.
 const ROW: f32 = 20.0;
-/// Characters a wrapped row holds in the dialog.
-const WRAP: usize = 90;
+/// Kept clear on the sizing text's right for the editor's gutter and margin, so it wraps no later
+/// than the editor does.
+const SIZER_INSET: f32 = 80.0;
+/// The kinds a connection's engine icon names; another one is named in words.
+const ENGINES: [&str; 10] = [
+    "postgres",
+    "mariadb",
+    "mysql",
+    "sqlite",
+    "clickhouse",
+    "mongodb",
+    "redis",
+    "kafka",
+    "sqs",
+    "s3",
+];
 const MAX_PLAN_ISSUES: usize = 2;
 
 pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
@@ -86,11 +102,11 @@ struct Query {
     placeholders: Option<Vec<String>>,
     #[serde(default)]
     kept: Option<Vec<KeptUse>>,
-    #[serde(default)]
-    keeps: Option<Vec<String>>,
+    #[serde(flatten)]
+    filter: exec::Filter,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 struct Pair {
     name: String,
@@ -103,6 +119,8 @@ struct Body {
     content_type: String,
     text: String,
     truncated: bool,
+    /// curl's form fields; `text` is then empty.
+    form: Option<Vec<Pair>>,
 }
 
 #[derive(Default, Deserialize)]
@@ -131,16 +149,10 @@ struct Request {
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
-struct Command {
-    raw: String,
-}
-
-#[derive(Default, Deserialize)]
-#[serde(default)]
 struct Stage {
     binary: String,
     raw: String,
-    view: Option<Command>,
+    view: Option<exec::View>,
 }
 
 #[derive(Default, Deserialize)]
@@ -164,6 +176,12 @@ struct Exec {
     stage: Option<Stage>,
     #[serde(default)]
     request: Option<Request>,
+    #[serde(default)]
+    view: Option<exec::View>,
+    #[serde(default)]
+    notes: Option<Vec<exec::Note>>,
+    #[serde(flatten)]
+    filter: exec::Filter,
 }
 
 impl Exec {
@@ -379,7 +397,7 @@ impl ApprovalKind for DbQuery {
         let p = parse::<Query>(item)?;
         let facts = kept_facts(
             p.kept.as_deref().unwrap_or_default(),
-            p.keeps.as_deref().unwrap_or_default(),
+            p.filter.keeps.as_deref().unwrap_or_default(),
             "db-approval",
             cx,
         );
@@ -414,6 +432,14 @@ impl ApprovalKind for DbQuery {
             return Vec::new();
         };
         let mut out = Vec::new();
+        let kind = item.target.kind.as_str();
+        if !kind.is_empty() && !ENGINES.contains(&kind) {
+            out.push(WherePart {
+                text: kind.to_owned().into(),
+                label: Some("kind"),
+                ..WherePart::default()
+            });
+        }
         if !p.host.is_empty() {
             out.push(where_data(p.host, "host"));
         }
@@ -478,6 +504,7 @@ impl ApprovalKind for DbQuery {
         cx.new(|_| QueryBody {
             statement,
             params: bound,
+            filter: p.filter,
         })
         .into()
     }
@@ -520,11 +547,12 @@ impl Render for Nothing {
     }
 }
 
-/// A read-only editor as tall as its text.
+/// A read-only editor as tall as its text laid out at the dialog's width, so no line is below the
+/// box's edge.
 struct Code {
     testid: &'static str,
     editor: Entity<Editor>,
-    rows: usize,
+    value: SharedString,
 }
 
 impl Code {
@@ -536,34 +564,35 @@ impl Code {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        // Wrapping only where a line would not fit.
-        let long = value.split('\n').any(|line| line.chars().count() > WRAP);
-        let rows = value
-            .split('\n')
-            .map(|line| line.chars().count().div_ceil(WRAP).max(1))
-            .sum();
         let options = EditorOptions {
             language,
             label: t(cx, label, &[]).into(),
             readonly: true,
             flush: true,
-            soft_wrap: long,
+            soft_wrap: true,
             auto_close: false,
         };
+        let value = SharedString::from(value);
         Self {
             testid,
-            editor: Editor::new(options, value, window, cx),
-            rows,
+            editor: Editor::new(options, value.clone(), window, cx),
+            value,
         }
     }
 
-    fn element(&self) -> AnyElement {
-        // The text area measures with this run; nothing of it is drawn.
+    fn element(&self, cx: &App) -> AnyElement {
+        // The text area measures with this run, and the sizer lays the text out; neither is drawn.
         kira_ui::mark::painted(&"0".repeat(4096));
-        let frame = div()
-            .h(px(ROW * self.rows as f32))
-            .flex_none()
-            .child(self.editor.clone());
+        kira_ui::mark::painted(&self.value);
+        let sizer = div()
+            .invisible()
+            .pr(px(SIZER_INSET))
+            .font_family(cx.theme().mono_font_family.clone())
+            .text_size(cx.theme().mono_font_size)
+            .line_height(px(ROW))
+            .child(self.value.clone());
+        let editor = div().absolute().inset_0().child(self.editor.clone());
+        let frame = div().relative().flex_none().child(sizer).child(editor);
         mark(self.testid, frame).into_any_element()
     }
 }
@@ -599,18 +628,24 @@ fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
 struct QueryBody {
     statement: Code,
     params: Vec<Pair>,
+    filter: exec::Filter,
 }
 
 impl Render for QueryBody {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut body = div().child(mark(
             "db-mcp-approval-body",
-            div().child(self.statement.element()),
+            div().child(self.statement.element(cx)),
         ));
         if !self.params.is_empty() {
             body = body.child(pairs("db-approval-params", &self.params));
         }
-        boxed("db-approval-box-statement", body)
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .child(boxed("db-approval-box-statement", body))
+            .children(exec::filter("db", &self.filter, cx))
     }
 }
 
@@ -776,14 +811,28 @@ impl ApprovalKind for ExecRun {
         };
         let Some(request) = p.request else {
             let stage = p.stage.unwrap_or_default();
-            let command = stage
-                .view
-                .map(|view| view.raw)
-                .filter(|raw| !raw.is_empty());
-            let raw = command.unwrap_or(if p.outside { p.raw } else { stage.raw });
-            return cx.new(|_| CommandBody { raw }).into();
+            let view = stage.view.or(p.view).unwrap_or_default();
+            let fallback = if p.outside { p.raw } else { stage.raw };
+            let raw = Some(view.raw).filter(|raw| !raw.is_empty());
+            let body = CommandBody {
+                raw: raw.unwrap_or(fallback),
+                fields: view.fields,
+                notes: p.notes.unwrap_or_default(),
+                filter: p.filter,
+            };
+            return cx.new(|_| body).into();
         };
+        let form = request.body.as_ref().and_then(|body| body.form.clone());
+        let fields = p
+            .stage
+            .and_then(|stage| stage.view)
+            .map(|view| view.fields)
+            .unwrap_or_default();
+        let filter = p.filter;
         let body = request.body.map(|body| {
+            if body.form.is_some() {
+                return Err((String::new(), body.content_type));
+            }
             let json = (body.content_type.to_ascii_lowercase().contains("json") && !body.truncated)
                 .then(|| serde_json::from_str::<serde_json::Value>(&body.text).ok())
                 .flatten()
@@ -820,8 +869,11 @@ impl ApprovalKind for ExecRun {
             method: request.method,
             url: request.url,
             body: body.map(|body| body.map_err(|(text, _)| text)),
+            form,
             headers,
             variables: request.variables,
+            fields,
+            filter,
         })
         .into()
     }
@@ -833,17 +885,28 @@ impl ApprovalKind for ExecRun {
 
 struct CommandBody {
     raw: String,
+    fields: Vec<exec::Field>,
+    notes: Vec<exec::Note>,
+    filter: exec::Filter,
 }
 
 impl Render for CommandBody {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let raw = div()
             .font_family("JetBrains Mono")
             .child(text(self.raw.clone()));
-        let body = div().child(mark("exec-approval-raw", raw));
+        let body = div()
+            .children(exec::fields("exec-approval", &self.fields))
+            .child(mark("exec-approval-raw", raw))
+            .children(exec::notes(&self.notes, cx));
         mark(
             "exec-approval-body",
-            div().child(boxed("exec-approval-box-command", body)),
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_2))
+                .child(boxed("exec-approval-box-command", body))
+                .children(exec::filter("exec", &self.filter, cx)),
         )
     }
 }
@@ -853,8 +916,12 @@ struct RequestBody {
     url: String,
     /// A JSON body as an editor, else its text.
     body: Option<Result<Code, String>>,
+    /// Sent instead of a body text.
+    form: Option<Vec<Pair>>,
     headers: Vec<Pair>,
     variables: Vec<Pair>,
+    fields: Vec<exec::Field>,
+    filter: exec::Filter,
 }
 
 impl Render for RequestBody {
@@ -868,7 +935,11 @@ impl Render for RequestBody {
             .child(div().min_w_0().child(text(self.url.clone())));
         let mut inner = div().child(mark("api-approval-url", line));
         match &self.body {
-            Some(Ok(code)) => inner = inner.child(code.element()),
+            _ if self.form.is_some() => {
+                let form = self.form.as_deref().unwrap_or_default();
+                inner = inner.child(pairs("api-approval-form", form));
+            }
+            Some(Ok(code)) => inner = inner.child(code.element(cx)),
             Some(Err(raw)) => {
                 let raw = div().font_family("JetBrains Mono").child(text(raw.clone()));
                 inner = inner.child(mark("api-approval-body-text", raw));
@@ -887,9 +958,15 @@ impl Render for RequestBody {
                 pairs("api-approval-variables", &self.variables),
             ));
         }
+        inner = inner.children(exec::fields("exec-approval", &self.fields));
         mark(
             "exec-approval-body",
-            div().child(boxed("exec-approval-box-request", inner)),
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_2))
+                .child(boxed("exec-approval-box-request", inner))
+                .children(exec::filter("exec", &self.filter, cx)),
         )
     }
 }

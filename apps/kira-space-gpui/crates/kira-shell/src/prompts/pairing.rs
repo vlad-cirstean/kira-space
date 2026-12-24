@@ -4,9 +4,10 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use super::chorded;
 use gpui::{
-    App, Context, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
-    Render, Styled as _, Subscription, Window, div,
+    App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
+    Window, div,
 };
 use kira_core::behaviour::decision::PendingDecision;
 use kira_core::clock::Clock;
@@ -162,21 +163,9 @@ impl Render for PairingDialog {
             );
         let id = request.request_id;
         // The dialog's chord guard stops these until they are meant for it.
-        div()
-            .absolute()
-            .inset_0()
-            .on_key_down(move |event: &KeyDownEvent, _, cx| {
-                let key = &event.keystroke;
-                if !key.modifiers.secondary(cx) {
-                    return;
-                }
-                match key.key.as_str() {
-                    "enter" => answer(true, id.clone(), cx),
-                    "backspace" => answer(false, id.clone(), cx),
-                    _ => return,
-                }
-                cx.stop_propagation();
-            })
-            .child(view)
+        chorded(div().absolute().inset_0(), move |approve, _, cx| {
+            answer(approve, id.clone(), cx);
+        })
+        .child(view)
     }
 }

@@ -45,7 +45,7 @@ pub(super) fn requester(item: &Item, cx: &App) -> String {
         .join(" · ")
 }
 
-fn tone_colour(tone: Tone) -> Colour {
+pub(super) fn tone_colour(tone: Tone) -> Colour {
     match tone {
         Tone::Neutral => colours::FG_MUTED,
         Tone::Ok => colours::OK,

@@ -5,8 +5,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Render, Styled as _, Subscription, Window, div,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::ShortcutId;
@@ -20,6 +20,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_wire::bridge::GitCredentialPrompt;
 
+use super::chorded;
 use crate::discard::ask_discard;
 
 pub(super) struct CredentialPrompt {
@@ -176,21 +177,12 @@ impl Render for CredentialPrompt {
                     .on_press(move |window, cx| submit(&(), window, cx)),
             );
         // The field takes its own Mod+Backspace, so the deny chord only works outside it.
-        div()
-            .absolute()
-            .inset_0()
-            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                let key = &event.keystroke;
-                if !key.modifiers.secondary(cx) {
-                    return;
-                }
-                match key.key.as_str() {
-                    "enter" => this.answer(true, window, cx),
-                    "backspace" => this.answer(false, window, cx),
-                    _ => return,
-                }
-                cx.stop_propagation();
-            }))
-            .child(view)
+        let answered = cx.listener(|this, approve: &bool, window, cx| {
+            this.answer(*approve, window, cx);
+        });
+        chorded(div().absolute().inset_0(), move |approve, window, cx| {
+            answered(&approve, window, cx);
+        })
+        .child(view)
     }
 }
