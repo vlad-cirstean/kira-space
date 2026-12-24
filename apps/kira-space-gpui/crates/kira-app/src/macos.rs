@@ -40,6 +40,16 @@ pub(crate) fn about(cx: &mut App) {
         .detach();
 }
 
+/// Whether notifications reach the user: macOS drops those of a process outside an app bundle.
+pub(crate) fn notifies() -> bool {
+    // SAFETY: both messages take no argument, and either result may be kept.
+    unsafe {
+        let bundle: Retained<AnyObject> = msg_send![class!(NSBundle), mainBundle];
+        let id: Option<Retained<AnyObject>> = msg_send![&bundle, bundleIdentifier];
+        id.is_some()
+    }
+}
+
 /// Takes the window off the screen and out of the Dock; activating it brings it back.
 pub(crate) fn hide(window: &mut Window, cx: &mut App) {
     let Some(native) = native(window) else {

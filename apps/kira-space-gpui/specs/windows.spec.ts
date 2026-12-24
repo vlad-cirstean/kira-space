@@ -132,10 +132,7 @@ test('popup opens, shows the shared state and closes with Escape', async () => {
 test('the shortcut fires once while another window has the focus', async () => {
   await shows(app, 'shortcut', 'shortcut CmdOrCtrl+Shift+K registered');
   await shows(app, 'fired', 'fired 0');
-  const sent = execFileSync(BINARY, ['--send-chord'], {
-    env: { ...process.env, DISPLAY: display },
-    encoding: 'utf8',
-  });
+  const sent = sendChord();
   expect(sent).toStartWith('sent with focus on window');
   await shows(app, 'fired', 'fired 1');
   await shows(app.inWindow(3), 'popup-body', 'Popup, count 5');
@@ -143,6 +140,29 @@ test('the shortcut fires once while another window has the focus', async () => {
   await shows(app, 'fired', 'fired 1');
   await app.inWindow(3).press('escape');
   await closed(3);
+}, 60_000);
+
+const sendChord = () =>
+  execFileSync(BINARY, ['--send-chord'], {
+    env: { ...process.env, DISPLAY: display },
+    encoding: 'utf8',
+  });
+
+test('a replaced or released chord fires no more, and can be taken back', async () => {
+  await click(app, 'btn-chord-other');
+  await shows(app, 'shortcut', 'shortcut CmdOrCtrl+Shift+J registered');
+  sendChord();
+  await sleep(500);
+  await shows(app, 'fired', 'fired 1');
+  await click(app, 'btn-chord');
+  await click(app, 'btn-chord-release');
+  await shows(app, 'shortcut', 'shortcut CmdOrCtrl+Shift+K released');
+  sendChord();
+  await sleep(500);
+  await shows(app, 'fired', 'fired 1');
+  // The last test wants the chord held.
+  await click(app, 'btn-chord');
+  await shows(app, 'shortcut', 'shortcut CmdOrCtrl+Shift+K registered');
 }, 60_000);
 
 test('a second holder of the chord gets a visible error and keeps running', async () => {

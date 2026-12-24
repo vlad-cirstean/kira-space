@@ -22,7 +22,7 @@ use crate::common::{Home, TestResult, eventually, locked};
 use kira_backend::fake::{FakeCall, FakeHost};
 use kira_backend::message::StreamName;
 use kira_backend::{Backend, StartError, StartOptions};
-use kira_wire::hostcall::{CloseAction, WindowEvent, WindowState};
+use kira_wire::hostcall::{CloseAction, OsEvent, OsEventKind, WindowEvent, WindowState};
 use kira_wire::{
     Json, bridge, channels, connections, gitrpc, gitwire_generated, hostcall, scriptruns, scripts,
     wire_generated,
@@ -305,6 +305,16 @@ fn host_calls_reach_the_shell_and_windows_close_and_quit() -> TestResult {
     let events = backend.events();
     let first = opened_windows(&host, 1)?.remove(0);
     report(backend.as_ref(), WindowEvent::OPENED, &first);
+
+    // A click on a note this backend never sent brings a window up.
+    backend.report_os(OsEvent {
+        event: OsEventKind::NOTIFICATION_CLICK,
+        id: "gone".into(),
+        ..OsEvent::default()
+    });
+    eventually("window.raise", || {
+        (!calls_of(&host, hostcall::WINDOW_RAISE.name()).is_empty()).then_some(())
+    })?;
 
     let saved = backend
         .call(

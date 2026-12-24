@@ -6,7 +6,7 @@ use std::marker::PhantomData;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use kira_wire::hostcall::{CloseAnswer, WindowState};
+use kira_wire::hostcall::{CloseAnswer, OsEvent, WindowState};
 use kira_wire::{Json, Method};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -44,6 +44,9 @@ pub trait Backend: Send + Sync {
 
     /// Reports a window change. A close request goes through `request_close`.
     fn report_window(&self, state: WindowState);
+
+    /// Passes an OS message on. One with no shell behind it drops it.
+    fn report_os(&self, _: OsEvent) {}
 
     /// Reports that window `key` asks to close; resolves after the backend's flush handshake.
     fn request_close(&self, key: &str) -> Call<CloseAnswer>;

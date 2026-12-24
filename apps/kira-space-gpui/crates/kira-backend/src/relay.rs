@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use arc_swap::ArcSwap;
-use kira_wire::hostcall::{CloseAnswer, WindowEvent, WindowState};
+use kira_wire::hostcall::{CloseAnswer, OsEvent, WindowEvent, WindowState};
 use kira_wire::{Channel, Json};
 
 use crate::backend::{Backend, BackendGone, Call, CallError, Stream};
@@ -351,6 +351,10 @@ impl Backend for Relay {
             Some(held) => held.push(report),
             None => self.shared.forward(&state, report),
         }
+    }
+
+    fn report_os(&self, event: OsEvent) {
+        self.shared.inner.load().report_os(event);
     }
 
     fn request_close(&self, key: &str) -> Call<CloseAnswer> {

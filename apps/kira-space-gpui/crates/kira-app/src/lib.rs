@@ -5,7 +5,9 @@ mod geometry;
 #[cfg(target_os = "macos")]
 mod macos;
 mod menu;
+pub mod os_events;
 mod restart;
+pub mod shortcut;
 mod slices;
 mod unsaved;
 pub mod window;
@@ -19,6 +21,11 @@ mod platform {
     use gpui::{App, Bounds, Pixels, Point, Window};
 
     use crate::geometry::Screen;
+
+    /// The desktop's notification service takes a note from any process.
+    pub(crate) fn notifies() -> bool {
+        true
+    }
 
     /// Linux draws no native menu, so nothing asks for this.
     pub(crate) fn about(_: &mut App) {}
