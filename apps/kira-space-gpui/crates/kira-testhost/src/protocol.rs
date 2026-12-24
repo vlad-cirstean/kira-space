@@ -20,6 +20,8 @@ pub(crate) enum Phase {
 pub(crate) enum Command {
     Open(Open),
     Close,
+    /// Answers what local storage holds now.
+    Storage {},
     Mouse {
         r#type: MouseKind,
         x: f32,
@@ -45,6 +47,10 @@ pub(crate) enum Command {
     },
     Focus {
         node: usize,
+    },
+    /// Writes a picture of the window; only for a context opened with `pixels`.
+    Screenshot {
+        path: String,
     },
     /// Takes the keyboard focus away from whatever holds it.
     Blur {},
@@ -127,6 +133,9 @@ pub(crate) struct Open {
     pub(crate) locale: Option<String>,
     #[serde(rename = "windowKey")]
     pub(crate) window_key: Option<String>,
+    /// Gives the window a renderer, so that `screenshot` can draw it.
+    #[serde(default)]
+    pub(crate) pixels: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]

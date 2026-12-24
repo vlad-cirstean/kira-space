@@ -56,7 +56,7 @@ const MAX_CHIPS: usize = 3;
 
 pub(crate) struct Card {
     pub(crate) task_id: String,
-    pub(super) title: String,
+    pub(crate) title: String,
     /// The title a task with none of its own is shown under.
     pub(crate) default_title: String,
     /// The Jira key shown before the title, when the task has one.
@@ -67,6 +67,8 @@ pub(crate) struct Card {
     pub(crate) span: i64,
     pub(super) repos: Vec<String>,
     pub(super) notes: bool,
+    /// The Docker host the task runs in; empty for this computer.
+    pub(crate) host_id: String,
     pub(super) created: i64,
     pub(super) sessions: TaskSessions,
     /// The newest reply of the task's agents: the session state and the text.
@@ -82,7 +84,7 @@ pub(crate) struct Card {
     pub(super) tag: Option<TaskTag>,
     pub(super) owner: String,
     pub(super) more_chips: usize,
-    pub(super) rows: Vec<BranchLine>,
+    pub(crate) rows: Vec<BranchLine>,
     pub(super) hidden_rows: usize,
     /// Every branch of the task in stack order, folded ones included.
     pub(crate) row_ids: Vec<String>,
@@ -422,6 +424,7 @@ impl Cards<'_> {
             span: entry.span,
             repos,
             notes: task.is_some_and(|task| !task.notes.is_empty()),
+            host_id: task.map_or_else(String::new, |task| task.host_id.clone()),
             created: task.map_or(0, |task| task.created_at),
             estimate: self
                 .timeline
@@ -640,7 +643,7 @@ impl PlanModel {
     }
 
     /// The card holding a branch row, and the row.
-    pub(super) fn row(&self, branch_id: &str) -> Option<(&Card, &BranchLine)> {
+    pub(crate) fn row(&self, branch_id: &str) -> Option<(&Card, &BranchLine)> {
         self.bands
             .iter()
             .flat_map(|b| b.cards.iter())

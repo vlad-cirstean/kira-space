@@ -104,7 +104,7 @@ reviewTest('a diverged branch shows a status and no update button', async ({ rel
 
   const state = page.locator(t('ade-review-sync-branch-state'));
   await expect(state).toHaveText('Diverged');
-  await expect(state).toHaveAttribute('data-state', 'diverged');
+  await expect(state).toHaveAttribute('data-sync', 'diverged');
   await expect(page.locator(t('ade-review-sync-update-branch'))).toHaveCount(0);
   await state.hover();
   await expect(page.locator(tip)).toContainText('both have new commits');

@@ -1,6 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, part, test } from '../ui/fixtures';
 import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../ui/support/types';
@@ -17,6 +16,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const sha = (n: number) => (n + 1).toString(16).padStart(2, '0').repeat(20);
@@ -87,7 +87,10 @@ const MOCK_RESULTS = graphMockResults({
   trailers: [{ token: 'Co-authored-by', value: 'Fake Author <fake@example.com>' }],
 });
 
-const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
+const CONTROL: ControlSnapshot[] = [
+  { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+  { channel: IPC.gitHostProviders, response: { providers: [] } },
+];
 
 const VIEW_STATE = graphViewState(
   REPO.repoId,
@@ -118,26 +121,26 @@ async function openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['re
     },
   });
   await win.setViewportSize({ width: 1400, height: 820 });
-  await expect(win.locator('[data-testid="commit-grid"] .slick-row[data-row="9"]')).toBeVisible();
+  await expect(
+    win.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="9"]`),
+  ).toBeVisible();
   await expect(win.locator('[data-testid="uncommitted-strip"]')).toBeVisible();
   return win;
 }
 
 test('git module: graph (P229)', async ({ relaunch }) => {
   const win = await openGraph(relaunch);
-  await expect(win.locator('[data-testid="repo-graph-host"]')).toHaveScreenshot('git-graph.png');
+  await look(win.locator('[data-testid="repo-graph-host"]'), 'git-graph.png');
 });
 
 test('git module: graph with the detail pane (P229)', async ({ relaunch }) => {
   const win = await openGraph(relaunch);
-  await win.locator('[data-testid="commit-grid"] .slick-row[data-row="1"]').click();
+  await win.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="1"]`).click();
   await expect(win.locator('[data-testid="detail-region"]')).toBeVisible();
   await expect(
     win.locator('[data-testid="detail-region"] [data-testid="file-tree-row"]').first(),
   ).toBeVisible();
-  await expect(win.locator('[data-testid="repo-graph-host"]')).toHaveScreenshot(
-    'git-graph-detail.png',
-  );
+  await look(win.locator('[data-testid="repo-graph-host"]'), 'git-graph-detail.png');
 });
 
 test('git module: stash dialog (P229)', async ({ relaunch }) => {
@@ -145,7 +148,7 @@ test('git module: stash dialog (P229)', async ({ relaunch }) => {
   await win.locator('[data-testid="stash-changes-button"]').click();
   const dialog = win.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveScreenshot('git-stash-dialog.png');
+  await look(dialog, 'git-stash-dialog.png');
 });
 
 test('git module: repository settings dialog (P256)', async ({ relaunch }) => {
@@ -153,7 +156,7 @@ test('git module: repository settings dialog (P256)', async ({ relaunch }) => {
   await win.locator('[data-testid="repo-settings-button"]').click();
   const dialog = win.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveScreenshot('git-repo-settings-dialog.png');
+  await look(dialog, 'git-repo-settings-dialog.png');
 });
 
 test('git module: branch picker (P256)', async ({ relaunch }) => {
@@ -161,15 +164,15 @@ test('git module: branch picker (P256)', async ({ relaunch }) => {
   await win.locator('[data-testid="branch-trigger"]').click();
   const picker = win.getByRole('dialog');
   await expect(picker).toBeVisible();
-  await expect(picker).toHaveScreenshot('git-refs-popover.png');
+  await look(picker, 'git-refs-popover.png');
 });
 
 test('git module: row context menu (P258)', async ({ relaunch }) => {
   const win = await openGraph(relaunch);
   await win
-    .locator('[data-testid="commit-grid"] .slick-row[data-row="1"]')
+    .locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="1"]`)
     .click({ button: 'right' });
   const menu = win.getByRole('menu');
   await expect(menu).toBeVisible();
-  await expect(menu).toHaveScreenshot('git-row-menu.png');
+  await look(menu, 'git-row-menu.png');
 });

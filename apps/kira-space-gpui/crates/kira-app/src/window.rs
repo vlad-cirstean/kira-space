@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::{geometry, platform, unsaved};
 use gpui::{
@@ -13,7 +14,7 @@ use gpui::{
     actions, div, point, px, size,
 };
 use gpui_component::Root;
-use kira_backend::Backend;
+use kira_backend::{Backend, CallError};
 use kira_core::actions::Actions;
 use kira_core::announce;
 use kira_core::boot::{Boot, BootStatus};
@@ -43,8 +44,8 @@ use kira_wire::Channel;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
 use kira_wire::channels::{
     MENU_API_ENVIRONMENTS, MENU_CHECK_FOR_UPDATES, MENU_COMMAND_PALETTE, MENU_IMPORT, MENU_NEW,
-    MENU_NEW_ALTERNATE, MENU_TAB_CLOSE, MENU_TAB_NEXT, MENU_TAB_PREV, MENU_TOGGLE_OPERATIONS_PANEL,
-    MENU_TOGGLE_PROJECT_PANEL, MENU_VIEW_FIND,
+    MENU_NEW_ALTERNATE, MENU_REVIEW_CODE, MENU_TAB_CLOSE, MENU_TAB_NEXT, MENU_TAB_PREV,
+    MENU_TOGGLE_OPERATIONS_PANEL, MENU_TOGGLE_PROJECT_PANEL, MENU_VIEW_FIND,
 };
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
 
@@ -125,12 +126,14 @@ pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, slices: Sli
     cx.on_action(|_: &Quit, cx| cx.defer(quit));
 }
 
-/// The app's quit. While there is a backend it decides; once it is gone this asks for what is
-/// unsaved itself.
+/// How long after a backend that ended under a quit's report the quit is tried again.
+const QUIT_RETRY: Duration = Duration::from_millis(250);
+
+/// The app's quit. While there is a backend it decides, once it has answered what is unsaved; once
+/// it is gone this asks for what is unsaved itself.
 pub fn quit(cx: &mut App) {
-    let windows = cx.global::<Windows>();
-    let Some(end) = windows.end.clone() else {
-        windows.backend.quit();
+    let Some(end) = cx.global::<Windows>().end.clone() else {
+        ask_backend_to_quit(cx);
         return;
     };
     let dirty: Vec<(String, usize)> = Registry::keys(cx)
@@ -163,6 +166,32 @@ pub fn quit(cx: &mut App) {
             cx,
         );
     });
+}
+
+fn ask_backend_to_quit(cx: &mut App) {
+    let calls = unsaved::report_all(cx);
+    if calls.is_empty() {
+        cx.global::<Windows>().backend.quit();
+        return;
+    }
+    cx.spawn(async move |cx| match unsaved::answered(calls).await {
+        Ok(()) => cx.update(|cx| {
+            let windows = cx.global::<Windows>();
+            if windows.end.is_some() {
+                quit(cx);
+            } else {
+                windows.backend.quit();
+            }
+        }),
+        // The next backend hears the counts, or the relay gives up and the app asks itself.
+        Err(CallError::BackendGone(_)) => {
+            cx.background_executor().timer(QUIT_RETRY).await;
+            cx.update(quit);
+        }
+        // Quitting on a count the shell does not have would lose the edits.
+        Err(error) => log::error("window", "cannot report unsaved files", Some(&error)),
+    })
+    .detach();
 }
 
 fn report(key: &str, event: WindowEvent, bounds: Option<ReportedBounds>, cx: &App) {
@@ -414,8 +443,19 @@ pub fn request_close(key: &str, cx: &mut App) -> bool {
     true
 }
 
-/// Reports `closing` and does what the backend answers.
+/// Close window where no frame serves it: still booting, boot failed, a popup, or the window that
+/// says the backend is gone.
+pub(crate) fn close_unframed(window: AnyWindowHandle, cx: &mut App) {
+    if let Some(key) = Registry::key_of(window.window_id(), cx) {
+        begin_close(&key, cx);
+    } else if cx.global::<Windows>().end.is_some() {
+        cx.defer(quit);
+    }
+}
+
+/// Reports `closing` and does what the backend answers. Unsaved edits are answered for first.
 fn begin_close(key: &str, cx: &mut App) {
+    let dirty = unsaved::dirty_tabs(key, cx).len();
     let windows = cx.global_mut::<Windows>();
     // Nobody answers a close any more: it asks to leave the app.
     if windows.end.is_some() {
@@ -428,10 +468,21 @@ fn begin_close(key: &str, cx: &mut App) {
     if std::mem::replace(&mut entry.asking, true) {
         return;
     }
-    let answer = windows.backend.request_close(key);
+    let backend = windows.backend.clone();
     let key = key.to_owned();
+    let first = if dirty == 0 {
+        Ok(backend.request_close(&key))
+    } else {
+        Err(unsaved::report(&key, dirty, cx))
+    };
     cx.spawn(async move |cx| {
-        let answer = answer.await;
+        let answer = match first {
+            Ok(answer) => answer.await,
+            Err(told) => match told.await {
+                Ok(()) => backend.request_close(&key).await,
+                Err(error) => Err(error),
+            },
+        };
         cx.update(|cx| {
             if let Some(entry) = cx.global_mut::<Windows>().open.get_mut(&key) {
                 entry.asking = false;
@@ -763,7 +814,7 @@ fn shell_commands(
 }
 
 /// The application menu's items for the chords above, run in the window the event is for.
-fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 12] {
+fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 13] {
     let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
         let key = win.key.clone();
         hub::subscribe(channel, cx, move |push, cx| {
@@ -796,6 +847,7 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
         run(MENU_CHECK_FOR_UPDATES, ShortcutId::AppCheckForUpdates, cx),
         find,
         run(MENU_COMMAND_PALETTE, ShortcutId::ViewCommandPalette, cx),
+        run(MENU_REVIEW_CODE, ShortcutId::AdeReviewCode, cx),
         run(MENU_TAB_NEXT, ShortcutId::TabNext, cx),
         run(MENU_TAB_PREV, ShortcutId::TabPrev, cx),
         run(MENU_TAB_CLOSE, ShortcutId::TabClose, cx),
@@ -877,20 +929,29 @@ pub(crate) mod tests {
 
     pub(crate) fn start(cx: &mut TestAppContext) -> Arc<Fake> {
         let fake = Fake::new();
+        start_over(&fake, cx);
+        fake
+    }
+
+    /// The app over `fake`, whose answers are set up first.
+    pub(crate) fn start_over(fake: &Arc<Fake>, cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
             Clock::install_system(cx);
             cx.set_global(Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
             crate::start(fake.clone(), cx);
         });
-        fake
     }
 
     pub(crate) fn open_main(cx: &mut TestAppContext) {
+        open_key(KEY, cx);
+    }
+
+    pub(crate) fn open_key(key: &str, cx: &mut TestAppContext) {
         let args = WindowOpenArgs {
             kind: WindowKind::NORMAL,
             record: WindowRecord {
-                key: KEY.into(),
+                key: key.into(),
                 ..WindowRecord::default()
             },
         };

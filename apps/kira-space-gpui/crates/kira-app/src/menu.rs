@@ -78,28 +78,41 @@ fn on_active_window(cx: &mut App, act: fn(&Window)) {
 }
 
 /// Settings, the update check and a new window work from a window that does not serve them, and
-/// with no active window at all.
+/// with no active window at all. Close window works on an active window without a frame.
 fn app_wide(action: &Shortcut, cx: &mut App) {
     let id = action.id;
     let served = matches!(
         id,
-        ShortcutId::AppSettings | ShortcutId::AppCheckForUpdates | ShortcutId::WindowNew
+        ShortcutId::AppSettings
+            | ShortcutId::AppCheckForUpdates
+            | ShortcutId::WindowNew
+            | ShortcutId::WindowClose
     );
     if !served {
         cx.propagate();
         return;
     }
-    if cx
-        .active_window()
-        .is_some_and(|window| Commands::run(window, id, cx))
-    {
+    let active = cx.active_window();
+    if active.is_some_and(|window| Commands::run(window, id, cx)) {
         return;
     }
     if id == ShortcutId::WindowNew {
         kira_shell::open_window(cx);
         return;
     }
-    for key in Registry::keys(cx) {
+    if id == ShortcutId::WindowClose {
+        if let Some(window) = active {
+            window::close_unframed(window, cx);
+        }
+        return;
+    }
+    // The frontmost window that serves it, else the first by key.
+    let stack = cx.window_stack().unwrap_or_default();
+    let front = stack
+        .iter()
+        .filter_map(|window| Registry::key_of(window.window_id(), cx));
+    let keys: Vec<String> = front.chain(Registry::keys(cx)).collect();
+    for key in keys {
         if Registry::handle(&key, cx).is_some_and(|window| Commands::run(window, id, cx)) {
             window::raise(&key, cx);
             return;
@@ -189,12 +202,10 @@ fn menus(cx: &App) -> [Menu; 4] {
             backend::MENU_ENVIRONMENTS_LABEL,
             ShortcutId::AppEnvironments,
         ),
-        // No window serves this command yet.
         chord(
             backend::SPACE_MENU_REVIEW_CODE_LABEL,
             ShortcutId::AdeReviewCode,
-        )
-        .disabled(true),
+        ),
         chord(backend::MENU_REFRESH_LABEL, ShortcutId::ViewRefresh),
         chord(backend::MENU_RUN_STATEMENT_LABEL, ShortcutId::ViewRun),
         chord(backend::MENU_RUN_ALL_LABEL, ShortcutId::ViewRunAll),
@@ -221,13 +232,21 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
+    use std::cell::RefCell;
+    use std::sync::Arc;
+
     use gpui::TestAppContext;
+    use kira_backend::fake::Fake;
     use kira_core::clock::Clock;
-    use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
+    use kira_core::view::overlays::OverlayRegistry;
+    use kira_wire::bridge::{self, TabsListArgs, WINDOWS_SERVICE_OPEN_NEW};
+    use kira_wire::hostcall::WindowEvent;
+    use kira_wire::model::{ConnectionState, ConnectionSummary, Settings, TabRecord};
+    use kira_wire::windowsvc::{EnsureArgs, EnsureResult};
     use serde_json::Value;
 
     use super::*;
-    use crate::window::tests::{KEY, open_main, start};
+    use crate::window::tests::{KEY, open_key, open_main, start, start_over};
 
     /// The Wails template's order, exported by its Go test.
     const TEMPLATE: &str = include_str!("../testdata/menu.json");
@@ -377,5 +396,122 @@ mod tests {
         cx.update(|cx| cx.dispatch_action(&push));
         cx.run_until_parked();
         assert_eq!(pushed.get(), 1);
+    }
+
+    /// An app whose windows boot into their frame; a `proof-` key skips the role lookups.
+    fn start_framed(keys: &[&str], cx: &mut TestAppContext) -> Arc<Fake> {
+        let fake = Fake::new();
+        fake.on(bridge::SETTINGS_SERVICE_GET_ALL, |_: [(); 0]| {
+            Ok(Settings::default())
+        });
+        fake.on(bridge::CONNECTIONS_SERVICE_LIST, |_: [(); 0]| {
+            Ok(Vec::<ConnectionSummary>::new())
+        });
+        fake.on(bridge::CONNECTIONS_SERVICE_STATES, |_: [(); 0]| {
+            Ok(Vec::<ConnectionState>::new())
+        });
+        fake.on(bridge::CONNECTIONS_SERVICE_SECRETS_STATUS, |_: [(); 0]| {
+            Ok(Default::default())
+        });
+        fake.on(bridge::WINDOWS_SERVICE_ENSURE, |_: (EnsureArgs,)| {
+            Ok(EnsureResult {
+                mode: "studio".to_owned(),
+            })
+        });
+        fake.on(bridge::TABS_SERVICE_LIST, |_: (TabsListArgs,)| {
+            Ok(Vec::<TabRecord>::new())
+        });
+        start_over(&fake, cx);
+        for key in keys {
+            open_key(key, cx);
+        }
+        fake
+    }
+
+    fn activate(key: &str, cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            let handle = Registry::handle(key, cx).expect("the window is open");
+            handle
+                .update(cx, |_, window, _| window.activate_window())
+                .expect("the window is open");
+        });
+        cx.run_until_parked();
+    }
+
+    /// The dialogs open in the window of `key`.
+    fn layers(key: &str, cx: &mut TestAppContext) -> usize {
+        cx.update(|cx| {
+            let handle = Registry::handle(key, cx).expect("the window is open");
+            let overlays = OverlayRegistry::of(handle.window_id(), cx).expect("it has layers");
+            overlays.layers.read(cx).len()
+        })
+    }
+
+    #[gpui::test]
+    fn menu_items_reach_the_active_window_of_two(cx: &mut TestAppContext) {
+        let keys = ["proof-1", "proof-2"];
+        start_framed(&keys, cx);
+        let mut chords = Vec::new();
+        cx.update(|cx| {
+            for menu in menus(cx) {
+                for item in &menu.items {
+                    if let MenuItem::Action { action, .. } = item
+                        && let Some(chord) = action.as_any().downcast_ref::<Shortcut>()
+                    {
+                        chords.push(chord.id);
+                    }
+                }
+            }
+        });
+        let ran: Rc<RefCell<Vec<(&str, ShortcutId)>>> = Rc::default();
+        let _held: Vec<_> = keys
+            .iter()
+            .flat_map(|key| chords.iter().map(move |id| (*key, *id)))
+            .map(|(key, id)| {
+                let ran = ran.clone();
+                cx.update(|cx| {
+                    let handle = Registry::handle(key, cx).expect("the window is open");
+                    handle
+                        .update(cx, |_, window, cx| {
+                            let run =
+                                move |_: &mut Window, _: &mut App| ran.borrow_mut().push((key, id));
+                            Commands::register(window, id, run, cx)
+                        })
+                        .expect("the window is open")
+                })
+            })
+            .collect();
+        activate("proof-2", cx);
+        for id in &chords {
+            cx.update(|cx| cx.dispatch_action(&Shortcut { id: *id }));
+            cx.run_until_parked();
+        }
+        let expected: Vec<_> = chords.iter().map(|id| ("proof-2", *id)).collect();
+        assert_eq!(*ran.borrow(), expected);
+
+        assert_eq!(layers("proof-2", cx), 0);
+        cx.update(|cx| {
+            cx.dispatch_action(&MenuPush {
+                channel: MENU_NEW_CONNECTION.name(),
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!((layers("proof-1", cx), layers("proof-2", cx)), (0, 1));
+    }
+
+    #[gpui::test]
+    fn close_window_closes_one_without_a_frame(cx: &mut TestAppContext) {
+        let fake = start(cx);
+        fake.answer_later();
+        open_main(cx);
+        activate(KEY, cx);
+        let close = Shortcut {
+            id: ShortcutId::WindowClose,
+        };
+        cx.update(|cx| cx.dispatch_action(&close));
+        cx.run_until_parked();
+        let reports = fake.windows();
+        assert!(reports.iter().any(|r| r.event == WindowEvent::CLOSING));
+        assert!(cx.update(|cx| Registry::keys(cx)).is_empty());
     }
 }

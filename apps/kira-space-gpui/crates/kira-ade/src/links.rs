@@ -1042,6 +1042,13 @@ impl PlanView {
                     }
                 })
         });
+        let origin = self.origin_session(
+            &format!("link-{}", item.key),
+            &self.panel.links.task.clone(),
+            &item.session_id,
+            cx,
+        );
+        let facts = facts.child(div().flex_1()).children(origin);
         body.child(
             div()
                 .flex()

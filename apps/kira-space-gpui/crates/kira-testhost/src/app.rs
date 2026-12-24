@@ -13,8 +13,8 @@ use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, IntoElement,
     KeyDownEvent, KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, ModifiersChangedEvent,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput,
-    PlatformTextSystem, Point, Render, ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher,
-    TouchPhase, Window, div, point, px, size,
+    PlatformTextSystem, Point, Render, ScrollDelta, ScrollEvent, TouchPhase, Window, div, point,
+    px, size,
 };
 use gpui_component::Root;
 use harness::{hook, keys};
@@ -23,11 +23,12 @@ use jiff::tz::TimeZone;
 use kira_backend::fake::{Fake, FakeStream};
 use kira_backend::message::{Event, StreamName, WireError};
 use kira_core::clock::Clock;
-use kira_core::persisted::{MemoryStorage, Persisted, Storage as _};
+use kira_core::persisted::{MemoryStorage, Persisted, Storage};
 use kira_i18n::format::Locale;
 use kira_ui::mark::record;
 use serde_json::{Value, json};
 
+use crate::cx::Cx;
 use crate::faults;
 use crate::legacy;
 use crate::protocol::{
@@ -112,7 +113,7 @@ fn stored(entries: &BTreeMap<String, String>) -> BTreeMap<String, Value> {
         .collect()
 }
 
-fn written(storage: &MemoryStorage) -> BTreeMap<String, String> {
+pub(crate) fn written(storage: &dyn Storage) -> BTreeMap<String, String> {
     storage
         .entries()
         .into_iter()
@@ -132,8 +133,7 @@ struct LiveStream {
 }
 
 pub(crate) struct ViewContext {
-    cx: TestAppContext,
-    dispatcher: TestDispatcher,
+    cx: Cx,
     window: AnyWindowHandle,
     fake: Arc<Fake>,
     /// What the app wrote: `close` returns it and the next `open` starts from it.
@@ -167,8 +167,7 @@ impl ViewContext {
         record::reset();
         let shaped = shaped::Log::default();
         let text_system = Arc::new(Recording::new(platform_text_system(), shaped.clone()));
-        let dispatcher = TestDispatcher::new(0);
-        let mut cx = TestAppContext::build_with_text_system(dispatcher.clone(), None, text_system);
+        let mut cx = Cx::new(text_system, open.pixels)?;
         let fake = Fake::new();
         fake.answer_later();
         let storage = Rc::new(MemoryStorage::new(stored(&open.storage)));
@@ -216,15 +215,13 @@ impl ViewContext {
                 .flatten();
             let framed = cx.new(|_| Framed(view));
             Root::new(framed, window, cx)
-        });
+        })?;
         // A real window is the active one; chords and app menus look for it.
-        window
-            .update(&mut cx, |_, window, _| window.activate_window())
+        cx.update(|app| app.update_window(window, |_, window, _| window.activate_window()))
             .map_err(|e| Error::bad(e.to_string()))?;
         Ok(Self {
             cx,
-            dispatcher,
-            window: window.into(),
+            window,
             fake,
             storage,
             pressed: None,
@@ -384,8 +381,7 @@ impl ViewContext {
                 Ok(None)
             }
             Command::Resize { width, height } => {
-                self.cx
-                    .simulate_window_resize(self.window, size(px(width), px(height)));
+                self.cx.resize(self.window, size(px(width), px(height)));
                 Ok(None)
             }
             Command::Answer {
@@ -416,14 +412,20 @@ impl ViewContext {
             Command::Clock { advance, next } => self.clock(advance, next),
             Command::Clipboard { text } => Ok(match text {
                 Some(text) => {
-                    self.cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    self.cx
+                        .update(|app| app.write_to_clipboard(ClipboardItem::new_string(text)));
                     None
                 }
                 None => {
-                    let text = self.cx.read_from_clipboard().and_then(|item| item.text());
+                    let text = self
+                        .cx
+                        .update(|app| app.read_from_clipboard())
+                        .and_then(|item| item.text());
                     Some(json!({ "text": text }))
                 }
             }),
+            Command::Screenshot { path } => self.screenshot(&path),
+            Command::Storage {} => Ok(Some(json!(written(&*self.storage)))),
             Command::Focus { node } => self.focus(node),
             Command::Blur {} => {
                 self.with_window(|window, cx| window.blur(cx))?;
@@ -569,6 +571,19 @@ impl ViewContext {
         Ok(None)
     }
 
+    /// Writes a PNG of the whole window, at the window's scale.
+    fn screenshot(&mut self, path: &str) -> Result<Option<Value>, Error> {
+        let picture = self
+            .with_window(|window, _| window.render_to_image())?
+            .map_err(|error| Error::bad(format!("no picture: {error:#}")))?;
+        picture
+            .save(path)
+            .map_err(|error| Error::bad(format!("{path}: {error}")))?;
+        Ok(Some(
+            json!({ "width": picture.width(), "height": picture.height() }),
+        ))
+    }
+
     fn clock(&mut self, advance: Option<u64>, next: bool) -> Result<Option<Value>, Error> {
         if let Some(ms) = advance {
             self.cx.executor().advance_clock(Duration::from_millis(ms));
@@ -578,7 +593,7 @@ impl ViewContext {
             return Err(Error::bad("clock takes advance or next"));
         }
         let before = self.cx.executor().now();
-        if !self.dispatcher.advance_clock_to_next_timer() {
+        if !self.cx.advance_to_next_timer() {
             return Ok(Some(Value::Null));
         }
         self.cx.executor().advance_clock(Duration::ZERO);
@@ -740,7 +755,7 @@ impl ViewContext {
                     .collect()
             }
         };
-        let storage = written(&self.storage);
+        let storage = written(&*self.storage);
         if leaks.is_empty() {
             drop(self);
         } else {

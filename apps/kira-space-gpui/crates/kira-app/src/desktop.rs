@@ -78,16 +78,12 @@ impl Desktop {
     /// The platform application, with the hooks that must be set before it runs.
     pub fn application(&self) -> Application {
         crate::hold_terminate({
-            let (backend, lifecycle) = (self.backend.clone(), self.lifecycle.clone());
-            let jobs = self.jobs.clone();
+            let (jobs, lifecycle) = (self.jobs.clone(), self.lifecycle.clone());
             move || {
                 let may = lifecycle.may_end();
+                // The app's own quit: it answers for what is unsaved before the backend is asked.
                 if !may {
-                    if lifecycle.failed() {
-                        jobs.try_send(Box::new(crate::window::quit)).ok();
-                    } else {
-                        backend.quit();
-                    }
+                    jobs.try_send(Box::new(crate::window::quit)).ok();
                 }
                 may
             }

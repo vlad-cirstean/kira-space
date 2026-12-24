@@ -21,6 +21,7 @@ export const PORT_REPO = {
 
 export const PORT_CONTROL: ControlSnapshot[] = [
   { channel: IPC.codeWorkspaceListRepos, response: [PORT_REPO] },
+  { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
 ];
 
 export const PORT_REPO_OPEN = {

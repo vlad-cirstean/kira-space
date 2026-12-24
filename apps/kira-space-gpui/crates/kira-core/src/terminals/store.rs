@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use gpui::{App, AppContext as _, Context, Entity, FutureExt as _, Subscription, Task};
+use gpui::{App, AppContext as _, AsyncApp, Context, Entity, FutureExt as _, Subscription, Task};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::workbench;
 use kira_query::{client, error::error_text, hub};
@@ -32,6 +32,44 @@ use crate::text::t;
 /// How long a move waits for the events sent before it.
 const MOVE_SETTLE: Duration = Duration::from_millis(2000);
 const SCOPE: &str = "terminals";
+/// The screen a terminal handed to another window carries at most.
+const HAND_OVER_BYTES: usize = 4 << 20;
+
+/// Hands a live terminal to the window `send` moves it to, screen included: detached when `taken`
+/// says the move happened, else its output resumes here. `None` when nothing live could be held.
+pub async fn hand_over<T, E, F>(
+    store: &Entity<TerminalStore>,
+    terminal: &str,
+    cx: &mut AsyncApp,
+    send: impl FnOnce(Option<TabTerminal>, &mut App) -> F,
+    taken: impl FnOnce(&T) -> bool,
+) -> Option<Result<T, E>>
+where
+    F: Future<Output = Result<T, E>>,
+{
+    let prepared = store.update(cx, |store, cx| store.prepare_move(terminal, cx));
+    match prepared.await {
+        Ok(true) => {}
+        Ok(false) => return None,
+        Err(error) => {
+            log::warn(SCOPE, "hand over failed", Some(&error));
+            return None;
+        }
+    }
+    let call = cx.update(|cx| {
+        let payload = store.read(cx).move_payload(terminal, true, HAND_OVER_BYTES);
+        send(payload, cx)
+    });
+    let sent = call.await;
+    cx.update(|cx| {
+        if sent.as_ref().is_ok_and(taken) {
+            store.update(cx, |store, cx| store.detach(terminal, cx));
+        } else {
+            store.read(cx).release_move(terminal, cx);
+        }
+    });
+    Some(sent)
+}
 
 /// What one terminal is started with.
 #[derive(Clone, Debug, Default)]

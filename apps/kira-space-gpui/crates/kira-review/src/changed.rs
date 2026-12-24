@@ -139,7 +139,7 @@ impl ChangedFiles {
             rows: Rc::from([]),
             list_rows: Rc::default(),
             selected_at: None,
-            list: ListHandle::new(),
+            list: ListHandle::keeping_scroll(),
             parents: Vec::new(),
             parent,
             embedded: None,
@@ -170,7 +170,19 @@ impl ChangedFiles {
 
     /// Selects a file the host opened itself.
     pub fn select(&mut self, path: &str, cx: &mut Context<Self>) {
+        let moved = self.selected.as_deref() != Some(path);
         self.selected = Some(path.to_owned().into());
+        // A newly selected file opens the folders above it; a folder folded since stays folded.
+        let folded = self.collapsed.len();
+        if moved {
+            self.collapsed.retain(|dir| {
+                path.strip_prefix(dir.as_str())
+                    .is_none_or(|rest| !rest.starts_with('/'))
+            });
+        }
+        if self.collapsed.len() != folded {
+            self.rebuild(cx);
+        }
         self.locate_selected();
         self.list.reveal(path.to_owned());
         cx.notify();
@@ -246,6 +258,7 @@ impl ChangedFiles {
     pub fn reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.selected = None;
         self.collapsed.clear();
+        self.list = ListHandle::keeping_scroll();
         self.filter
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.set_files(&[], cx);

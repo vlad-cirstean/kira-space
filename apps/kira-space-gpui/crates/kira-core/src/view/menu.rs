@@ -17,6 +17,7 @@ fn row(entry: &Entry) -> Row {
     row.detail = entry.detail.clone();
     row.icon = entry.icon.clone();
     row.hint = entry.hint.clone();
+    row.card = entry.card.clone();
     row.swatch = entry.swatch.as_deref().and_then(hue);
     row
 }

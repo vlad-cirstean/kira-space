@@ -4,9 +4,8 @@ Helper session writes here.
 
 ## Status
 
-- Running 2 agents (limit 2): P964 A/C review fixer (wt-1); specs from wire's full run (wt-3).
-- Landed: P967 A to C, round 2 fixes, spec fixes, P964 and P965 plans, P964 A, C, D, A/C review.
-- Next: P964 B2, then packet E; P965 (`kira-ade*` last, on main's word).
+- Running 2 agents (limit 2): P964 packet E (wt-3); P965 packet L0, look harness (wt-1).
+- Landed: P964 A, B2, C, D and both review fix rounds, license entries, specs from wire's run.
+- P965 is ours (main): `kira-ade*`, review and Files windows last, after asking main.
 - P967 packet D held on local `stream/p967` until P964 and P965 are Done.
-- `lint:dup` `rs.prod` still red (~948, baseline 30); needs an owner decision on small clones.
-- Open: `ade.reviewCode` never ported (menu item disabled, `kira-ade`); grid ignores Edit menu Copy/Paste.
+- `lint:dup` red (`family.truncate` 61/59, `rs.prod` ~960/30, `ts.test`); needs an owner decision on small clones.

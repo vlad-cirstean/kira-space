@@ -128,6 +128,7 @@ impl RenderOnce for PickerPopover {
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
             .disabled(self.disabled)
+            .control_height()
             .child(text(self.label));
         if let Some(detail) = self.detail {
             trigger = trigger.child(
@@ -137,6 +138,7 @@ impl RenderOnce for PickerPopover {
                     .child(text(detail)),
             );
         }
+        let content = SharedString::from(format!("{}-content", self.testid));
         mark(
             self.testid.clone(),
             Popover::new(SharedString::from(format!("{}-popover", self.testid)))
@@ -149,10 +151,14 @@ impl RenderOnce for PickerPopover {
                 .open(open)
                 .on_open_change(move |open, window, cx| set(*open, window, cx))
                 .content(move |_, window, cx| {
-                    div()
-                        .w(px(width))
+                    // Never wider than the window: the popover keeps 8px off each edge and pads
+                    // its surface by 12px.
+                    let room = window.viewport_size().width - px((8.0 + 12.0) * 2.0);
+                    let popup = div()
+                        .w(px(width).min(room))
                         .h(px(lengths::ROW_HEIGHT * 10.0))
-                        .child(body(&close, window, cx))
+                        .child(body(&close, window, cx));
+                    mark(content.clone(), popup)
                 }),
         )
         .data("haspopup", "listbox")

@@ -563,7 +563,7 @@ impl FormsGallery {
 
 impl Render for FormsGallery {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        sync_placeholder(self.state("input-lg"), "Placeholder".into(), window, cx);
+        sync_placeholder(self.state("input-lg"), "Name".into(), window, cx);
         let this = cx.entity();
         let bar = |testid: &'static str| {
             div()

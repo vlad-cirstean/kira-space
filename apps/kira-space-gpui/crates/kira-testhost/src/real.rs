@@ -17,11 +17,13 @@ use harness::keys;
 use harness::xtest::{ALT_L, CONTROL_L, SHIFT_L, SUPER_L, Xtest};
 use kira_app::desktop::{self, Desktop};
 use kira_backend::Backend;
+use kira_core::persisted::Persisted;
 use kira_core::windows::Windows;
 use kira_ui::mark::record;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde_json::{Value, json};
 
+use crate::app::written;
 use crate::protocol::{Button, Command, Error, ErrorKind, MouseKind, Phase, Reply};
 use crate::tree;
 
@@ -482,8 +484,12 @@ impl Driver {
                     .and_then(|rest| rest.trim().trim_end_matches(" kB").parse::<u64>().ok());
                 Ok(Some(json!({ "rssKb": rss, "maxGapMs": gap.as_millis() })))
             }
+            Command::Storage {} => Ok(Some(
+                cx.update(|cx| json!(written(&*cx.global::<Persisted>().0))),
+            )),
             Command::Open(_)
             | Command::Close
+            | Command::Screenshot { .. }
             | Command::Hit { .. }
             | Command::Focus { .. }
             | Command::Blur {}

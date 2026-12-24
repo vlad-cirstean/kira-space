@@ -187,6 +187,12 @@ impl PlanView {
         .detach();
     }
 
+    /// Shows `message` under the task's header.
+    fn task_error(&mut self, task_id: String, message: String, cx: &mut Context<Self>) {
+        self.panel.sessions.set_error(task_id, message);
+        cx.notify();
+    }
+
     pub(super) fn send_asking(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let message = self.message_of_asking(cx);
         let Some(asking) = self.asking.as_mut() else {
@@ -201,7 +207,7 @@ impl PlanView {
                 self.send_rebase(spec, push, autostash, edited, window, cx);
             }
             Kind::Merge { .. } => self.send_merge(spec, push, message, window, cx),
-            Kind::Start => self.send_start(spec, message, window, cx),
+            Kind::Start => self.send_start(spec, edited, window, cx),
             Kind::Archive => self.send_archive(spec, message, window, cx),
         }
     }
@@ -265,6 +271,11 @@ impl PlanView {
         let choice = resolved_choice(&self.sessions(cx), first);
         let branch_id = spec.branch_id;
         let id = window.window_handle().window_id();
+        let task_id = self
+            .board(cx)
+            .and_then(|board| board.branches.into_iter().find(|b| b.id == branch_id))
+            .map(|branch| branch.task_id)
+            .unwrap_or_default();
         self.run_asking(window, cx, async move |this, cx| {
             let args = BeginMergeArgs {
                 branch_id: branch_id.clone(),
@@ -277,8 +288,10 @@ impl PlanView {
                 .map_err(|error| Failure::Message(error_text(&error)))?;
             match deliver(&this, cx, &branch_id, &choice, message).await {
                 Ok(turn) => {
-                    this.update(cx, |_, cx| follow_merge(turn, branch_id, target, id, cx))
-                        .map_err(gone)?;
+                    this.update(cx, |_, cx| {
+                        follow_merge(turn, task_id, branch_id, target, id, cx)
+                    })
+                    .map_err(gone)?;
                     Ok(())
                 }
                 Err(failure) => {
@@ -385,6 +398,7 @@ impl PlanView {
 /// Records the merge once the agent's turn ends; a session that ends first recorded nothing.
 fn follow_merge(
     turn: Turn,
+    task_id: String,
     branch_id: String,
     target: String,
     window: WindowId,
@@ -392,10 +406,10 @@ fn follow_merge(
 ) {
     cx.spawn(async move |this, cx| {
         let outcome = turn.ended().await;
-        let Ok(record) = this.update(cx, |_, cx| {
+        let Ok(record) = this.update(cx, |this, cx| {
             if outcome == Outcome::Ended {
                 let line = t(cx, space::ADE_FLOW_MERGE_ENDED_ERROR, &[]);
-                toast_error(window, line, cx);
+                this.task_error(task_id.clone(), line, cx);
                 return None;
             }
             let args = RecordMergeArgs {
@@ -411,8 +425,10 @@ fn follow_merge(
         if let Some(call) = record
             && let Err(error) = call.await
         {
-            this.update(cx, |_, cx| {
+            this.update(cx, |this, cx| {
+                // The panel may show another task, so the refusal is a toast too.
                 toast_error(window, error_text(&error), cx);
+                this.task_error(task_id.clone(), error_text(&error), cx);
             })
             .ok();
         }
@@ -442,7 +458,7 @@ fn follow_archive(
         this.update_in(cx, |this, window, cx| {
             if ended {
                 let line = "The session ended before archiving; archive again when ready";
-                toast_error(window.window_handle().window_id(), line.to_string(), cx);
+                this.task_error(task_id, line.to_string(), cx);
             } else {
                 this.request_archive(task_id, String::new(), false, window, cx);
             }

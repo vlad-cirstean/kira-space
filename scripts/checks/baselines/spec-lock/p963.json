@@ -29,6 +29,18 @@
       "old": "c6579c1ea1ca949a7103cf6e332484150ba4489f",
       "new": "a9a49ec8da9977e169fae944222bbab0bca14cb9",
       "reason": "mock data only: give the git mocks values Go can send"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync.spec.ts",
+      "old": "e8c1a2db343b45f8cab8a8c790bf304f1cacbce7",
+      "new": "50f29e350b46787daea8c0d42a22f167eecdd475",
+      "reason": "Mocks carry the wire fields the GPUI strict decode requires: terminal data end, apply result backup"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/terminalLinks.ts",
+      "old": "705f07b7c1f6268c18a8ccc0fc2b9eae5e3657e4",
+      "new": "326c0101d8e0698598e5c218de16b4eda746d022",
+      "reason": "Mocks carry the wire fields the GPUI strict decode requires: terminal data end, apply result backup"
     }
   ]
 }

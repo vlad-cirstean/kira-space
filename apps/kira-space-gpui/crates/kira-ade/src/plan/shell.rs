@@ -34,6 +34,7 @@ pub(crate) enum Tab {
     Plan,
     Repos,
     Agents,
+    Workflows,
 }
 
 pub(super) struct Capture {
@@ -122,6 +123,10 @@ impl PlanView {
                 t(cx, common::MODULE_REPOSITORIES_LABEL, &[]),
             ),
             Tab::Agents => ("ade-tab-agents", t(cx, space::ADE_AGENTS_TAB_LABEL, &[])),
+            Tab::Workflows => (
+                "ade-tab-workflows",
+                t(cx, space::COMMON_WORKFLOWS_LABEL, &[]),
+            ),
         };
         tab_button(
             testid,
@@ -201,7 +206,8 @@ impl PlanView {
                     .flex_1()
                     .justify_end()
                     .child(self.view_tab(Tab::Repos, cx))
-                    .child(self.view_tab(Tab::Agents, cx)),
+                    .child(self.view_tab(Tab::Agents, cx))
+                    .child(self.view_tab(Tab::Workflows, cx)),
             );
         mark("ade-shell-bar", bar)
     }

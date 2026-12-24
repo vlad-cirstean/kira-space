@@ -5,6 +5,7 @@
 /// The name the shell shows for the product.
 pub const PRODUCT: &str = "Kira Space";
 
+pub mod agent_start;
 pub mod approval;
 pub mod boot_failure;
 pub mod chord;

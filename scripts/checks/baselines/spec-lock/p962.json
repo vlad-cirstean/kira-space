@@ -47,6 +47,90 @@
       "old": "1ed7d5f90c7f25fcba4a6701d2fe7b83736f43aa",
       "new": "f4d000c7861423ed329cc827ad923fbb29ca672b",
       "reason": "complete mocks for GPUI specs; aria-pressed replaces web-only data-state"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "86af2aeecbfb4a53dc8bbeb267d6d324f5b46e42",
+      "new": "599de9fc1f08ca371817830c18fd39af60a74318",
+      "reason": "blame the modified caret line by clicking a drawn line and stepping down: neither app needs a click past the last line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-follow.spec.ts",
+      "old": "109d4e298bd269085ca3766a8b06a1322e3849d7",
+      "new": "c56ef20892179a9c2cc22851bcec4066f06bb143",
+      "reason": "read off-screen rows after scrolling to them: a GPUI list draws the rows in view only, with no overscan"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/review-module-state.spec.ts",
+      "old": "eef174de470166b671854f73f4fa5301766f843e",
+      "new": "a5a7c79e7e275cf75c862f011905e08f001723cb",
+      "reason": "read off-screen rows after scrolling to them: a GPUI list draws the rows in view only, with no overscan"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "0041cf6a2cce6cdea09347789a560738d0c4c0e8",
+      "new": "e77cf69e56486263582205f713221a76fd4feec7",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "87b2c561442ecbed116cef512fb2f569a171bf05",
+      "new": "9702716dc769c0a975ed015184a2e50d444d52de",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "88c53fc195756b52cc478cd419bb2482c190acba",
+      "new": "c780e036de9304a6f613a36299471d7e910dc5dd",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "c373fbe8c00b56a2c7ba6912a9f7381f41b525ca",
+      "new": "62060b684733162216f1fdba848d03606c591f7b",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "d5dc3eff2c9a7b9f2e38fb3e9c59e36332635566",
+      "new": "7f440c587e1161cb27f85fb0432ad4fa2a4266ed",
+      "reason": "a live local-storage read on the GPUI driver, so storedItem answers before close"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "6a66b4c99fd51abbb0adf8a512ce2f0bdd493b3b",
+      "new": "24de9fea2ea39d7c2e8edbd7faf0b7ebaa3cb776",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "a9fb9cb32362824cca35ec748924a3dbe0bd666f",
+      "new": "1cf2fdf6186f5b7df65c143b9624e4ee4d116678",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "599de9fc1f08ca371817830c18fd39af60a74318",
+      "new": "7b53a880f39c7a450c549f56b0a20efe41161a52",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewHunkDiff.ts",
+      "old": "8ae613fbcc43971911626ea9d109cfcf3907e47e",
+      "new": "00e4e5b82d0f3b6ad77617cc928def644446c2f2",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers-git.spec.ts",
+      "old": "36596da74f42b9ada322ad782294058f94dfca15",
+      "new": "8fb1dde827755f7742213540a02fb91317c12e24",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "bd429273ff72820deed178293cce9a19ddd29b9c",
+      "new": "2159360ca7c45b0699ad98c79ecaa8f4453bcb47",
+      "reason": "diff layout, toggle state and picker look read as facts both apps give; border-radius on GPUI marks"
     }
   ]
 }

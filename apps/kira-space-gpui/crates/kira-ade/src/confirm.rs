@@ -2,10 +2,13 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyElement, Context, IntoElement as _};
+use gpui::{AnyElement, App, Context, IntoElement as _, WindowId};
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::dialogs::confirm::{self as dialogs, Choice, ConfirmDialog};
 use kira_core::text::t;
-use kira_i18n::messages::catalog::common;
+use kira_core::view::overlays::OverlayRegistry;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, space};
 use kira_ui::overlay::{ConfirmIds, Tone, confirm};
 
 use crate::plan::PlanView;
@@ -39,6 +42,36 @@ impl Confirm {
     pub(crate) fn open(&self) -> bool {
         self.question.is_some()
     }
+}
+
+/// Asks before unsaved text is dropped; `yes` runs when the user drops it.
+pub(crate) fn ask_discard(
+    window: WindowId,
+    body: Message,
+    cx: &mut App,
+    yes: impl FnOnce(&mut App) + 'static,
+) {
+    let Some(overlays) = OverlayRegistry::of(window, cx) else {
+        return;
+    };
+    let question = dialogs::Question::discard(
+        t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
+        t(cx, body, &[]),
+        cx,
+    );
+    overlays
+        .confirm
+        .update(cx, |dialog: &mut ConfirmDialog, cx| {
+            dialog.ask(
+                question,
+                move |choice, cx| {
+                    if choice == Choice::Confirm {
+                        yes(cx);
+                    }
+                },
+                cx,
+            );
+        });
 }
 
 impl PlanView {

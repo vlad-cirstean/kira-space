@@ -79,7 +79,7 @@ reviewTest('committed and uncommitted files sit in separate sections', async ({ 
   await expect(rows).toHaveCount(working.files.length);
   const box = rows.first().getByRole('checkbox');
   await expect(box).toHaveCount(1);
-  await expect(box).toHaveAttribute('data-state', 'indeterminate');
+  await expect(box).toHaveAttribute('aria-checked', 'mixed');
   await box.click();
   await expect
     .poll(() => calls(mock, IPC.adeTaskReviewWorkingMark).map((c) => c.args))

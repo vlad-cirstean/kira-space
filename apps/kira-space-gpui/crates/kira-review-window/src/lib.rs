@@ -26,6 +26,9 @@ impl Slice for ReviewWindowSlice {
                 cx.new(|cx| review::ReviewWindow::new(win, window, cx))
                     .into(),
             ),
+            WindowRole::TaskFiles => {
+                Some(cx.new(|cx| files::FilesWindow::new(win, window, cx)).into())
+            }
             _ => None,
         }
     }

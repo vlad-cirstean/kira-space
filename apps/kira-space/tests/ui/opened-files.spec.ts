@@ -1,5 +1,6 @@
 import { expect, filesTest, test } from './fixtures';
 import { contract } from './support/contract';
+import { openedRepo } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -59,7 +60,7 @@ const tabs = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="tab"]');
 
 filesTest('contract: a files window shows only its file tabs', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: boot(pending) });
+  const { window: page } = await relaunch({ control: boot(pending), gitStream: openedRepo(REPO) });
   await expect(tabs(page)).toHaveCount(2);
   await expect(page.locator('[data-testid="tab"][data-tab-kind="repo-file"]')).toContainText(
     'a.go',
@@ -81,7 +82,10 @@ filesTest('contract: a files window shows only its file tabs', async ({ relaunch
 });
 
 filesTest('contract: a later open adds a tab to the same window', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: boot(pending) });
+  const { window: page, control } = await relaunch({
+    control: boot(pending),
+    gitStream: openedRepo(REPO),
+  });
   await expect(tabs(page)).toHaveCount(2);
 
   control.respond(IPC.openedFilesPending, reuse);
@@ -108,7 +112,7 @@ filesTest('contract: a later open adds a tab to the same window', async ({ relau
 });
 
 filesTest('contract: a repo file and a loose file close as one strip', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: boot(pending) });
+  const { window: page } = await relaunch({ control: boot(pending), gitStream: openedRepo(REPO) });
   await expect(tabs(page)).toHaveCount(2);
 
   const loose = page.locator('[data-testid="tab"][data-tab-kind="local-file"]');

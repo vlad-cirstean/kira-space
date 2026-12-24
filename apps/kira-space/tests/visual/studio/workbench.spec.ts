@@ -1,4 +1,4 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 
 test('workbench shell at rest (P6)', async ({ kira }) => {
   const { window } = kira;
@@ -8,5 +8,5 @@ test('workbench shell at rest (P6)', async ({ kira }) => {
   await expect(window.locator('[data-testid="main-view"]')).toBeVisible();
   await expect(window.locator('[data-testid="status-bar"]')).toBeVisible();
 
-  await expect(window).toHaveScreenshot('workbench-shell.png');
+  await look(window, 'workbench-shell.png');
 });

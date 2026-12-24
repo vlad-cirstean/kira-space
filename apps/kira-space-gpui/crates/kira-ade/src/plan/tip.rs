@@ -157,7 +157,7 @@ pub(super) fn parts(sentence: &str, branch: &str, base: &str) -> Vec<Part> {
 }
 
 /// The review button's tooltip: its label, then what it compares.
-pub(super) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
+pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
         let words = parts.iter().map(|(var, words)| match var {
             Some(var) => mark(

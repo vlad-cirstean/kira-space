@@ -5,7 +5,7 @@ use kira_ade_state::task_sessions::{TaskSessionState, TaskSessions};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -16,36 +16,9 @@ use super::model::Card;
 impl PlanView {
     /// The lead slot's indicator; a press selects the task.
     pub(super) fn sessions_indicator(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
-        let TaskSessions { state, count } = card.sessions;
-        let tip = tip(card.sessions, cx);
-        let hint = match state {
-            TaskSessionState::Input => space::ADE_PLAN_CARD_SESSIONS_ANSWER_TOOLTIP,
-            TaskSessionState::Unseen => space::ADE_PLAN_CARD_SESSIONS_RESULT_TOOLTIP,
-            _ => space::ADE_PLAN_CARD_SESSIONS_LIST_TOOLTIP,
-        };
-        let counted =
-            count > 1 && matches!(state, TaskSessionState::Running | TaskSessionState::Open);
-        let content = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .justify_center()
-            .gap_0p5()
-            .h(px(22.))
-            .min_w(px(22.))
-            .px_1()
-            .child(glyph(state))
-            .when_counted(counted, count);
         let view = cx.entity();
         let task_id = card.task_id.clone();
-        action_button("ade-card-sessions")
-            .focus_key(format!("ade-card-sessions-{}", card.task_id))
-            .content(content)
-            .name(tip.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Inline)
-            .data("sessions", state.name())
-            .tooltip(tooltip_card(tip).hint(t(cx, hint, &[])))
+        sessions_button("ade-card-sessions", &card.task_id, card.sessions, false, cx)
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| {
                     this.selected = Some(task_id.clone());
@@ -54,6 +27,45 @@ impl PlanView {
             })
             .into_any_element()
     }
+}
+
+/// The sessions glyph as a button; `opens_one` when its press opens one session. `key` keeps
+/// the buttons of several rows apart.
+pub(super) fn sessions_button(
+    testid: &'static str,
+    key: &str,
+    sessions: TaskSessions,
+    opens_one: bool,
+    cx: &App,
+) -> ActionButton {
+    let TaskSessions { state, count } = sessions;
+    let tip = tip(sessions, cx);
+    let hint = match state {
+        TaskSessionState::Input => space::ADE_PLAN_CARD_SESSIONS_ANSWER_TOOLTIP,
+        TaskSessionState::Unseen => space::ADE_PLAN_CARD_SESSIONS_RESULT_TOOLTIP,
+        _ if opens_one => space::ADE_PLAN_CARD_SESSIONS_OPEN_ONE_TOOLTIP,
+        _ => space::ADE_PLAN_CARD_SESSIONS_LIST_TOOLTIP,
+    };
+    let counted = count > 1 && matches!(state, TaskSessionState::Running | TaskSessionState::Open);
+    let content = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_center()
+        .gap_0p5()
+        .h(px(22.))
+        .min_w(px(22.))
+        .px_1()
+        .child(glyph(state))
+        .when_counted(counted, count);
+    action_button(testid)
+        .focus_key(format!("{testid}-{key}"))
+        .content(content)
+        .name(tip.clone())
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::Inline)
+        .data("sessions", state.name())
+        .tooltip(tooltip_card(tip).hint(t(cx, hint, &[])))
 }
 
 trait Counted: gpui::ParentElement + Sized {
@@ -123,6 +135,38 @@ fn glyph(state: TaskSessionState) -> impl IntoElement {
         ),
     };
     mark("ade-sessions-glyph", div().child(drawn)).data("glyph", name)
+}
+
+/// The newest reply in a box two lines tall, so no row moves as the text changes. A running agent
+/// with no reply yet says so.
+pub(crate) fn said_box(
+    testid: &'static str,
+    message: &str,
+    waiting: bool,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let shown = if !message.is_empty() {
+        let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
+        Some((format!("{label} {message}"), colours::FG))
+    } else if waiting {
+        let none = t(cx, space::ADE_SESSION_LIST_NO_REPLY_LABEL, &[]);
+        Some((none, colours::FG_MUTED))
+    } else {
+        None
+    };
+    let empty = shown.is_none();
+    let body = div()
+        .min_w_0()
+        .line_height(px(16.))
+        .min_h(px(32.))
+        .line_clamp(2)
+        .children(shown.map(|(words, colour)| div().text_color(colour.hsla()).child(text(words))));
+    let marked = mark(testid, body);
+    if empty {
+        marked.data("empty", "true")
+    } else {
+        marked
+    }
 }
 
 /// The newest reply, two lines at most.

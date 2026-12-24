@@ -4,7 +4,15 @@ import { textsOf } from './selectors.ts';
 
 const BORDER_WIDTH = /^border-(top|right|bottom|left)-width$/;
 const BORDER_COLOR = /^border-(top|right|bottom|left)-color$/;
-const SUPPORTED = ['color', 'background-color', 'border-color', 'width', 'height', 'opacity'];
+const SUPPORTED = [
+  'color',
+  'background-color',
+  'border-color',
+  'border-radius',
+  'width',
+  'height',
+  'opacity',
+];
 
 export function checkStyleProperty(property: string): void {
   const sided = BORDER_WIDTH.test(property) || BORDER_COLOR.test(property);
@@ -34,6 +42,13 @@ export function styleOf(mark: MarkNode, property: string): string {
   if (edge) return rgb(mark.borders?.[edge]?.color);
   if (property === 'width') return `${mark.box.w}px`;
   if (property === 'height') return `${mark.box.h}px`;
+  if (property === 'border-radius') {
+    // One value, or the four corners as a browser lists them.
+    return [mark.radius ?? 0]
+      .flat()
+      .map((corner) => `${corner}px`)
+      .join(' ');
+  }
   if (property === 'background-color') return rgb(mark.background);
   if (property === 'border-color') return rgb(mark.border);
   const colours = new Set(textsOf(mark).flatMap((text) => text.runs?.map((r) => r.color) ?? []));

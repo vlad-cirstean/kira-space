@@ -126,7 +126,7 @@ pub(crate) fn ade_fields<V: 'static>(
         let view = cx.weak_entity();
         let picker = picker_popover("run-branch", label, move |close, _, _| {
             let (close, view) = (close.clone(), view.clone());
-            branch_picker(
+            let list = branch_picker(
                 "run-branch",
                 options.clone(),
                 SharedString::default(),
@@ -140,8 +140,8 @@ pub(crate) fn ade_fields<V: 'static>(
                 let value = value.to_owned();
                 view.update(cx, |view, cx| on_pick(view, Pick::Branch(value), cx))
                     .ok();
-            })
-            .into_any_element()
+            });
+            mark("run-branch-content", div().child(list)).into_any_element()
         });
         block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[]), picker));
     }

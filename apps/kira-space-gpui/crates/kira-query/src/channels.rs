@@ -89,6 +89,9 @@ pub const ROUTES: &[Route] = &[
             "AdeTaskService.PanelForward",
             "AdeTaskService.ChangeRequests",
             "AdeTaskService.History",
+            "AdeTaskService.Handovers",
+            "AdeTaskService.Artifacts",
+            "AdeTaskService.TaskProofs",
         ],
     ),
     route(w::ADETASK_REPOS.name(), &["AdeTaskService"]),
@@ -97,7 +100,10 @@ pub const ROUTES: &[Route] = &[
     route(w::ADETASK_REVIEW.name(), &["AdeTaskService"]),
     route(w::ADETASK_REVIEW_AGENT.name(), &["AdeTaskService"]),
     route(w::ADETASK_DB_AUDIT.name(), &["AdeTaskService.DbAudit"]),
-    route(w::PROOF_CHANGED.name(), &["ProofService"]),
+    route(
+        w::PROOF_CHANGED.name(),
+        &["ProofService", "AdeTaskService.TaskProofs"],
+    ),
     route(w::CAPTURE_STATUS.name(), &["CaptureService.Status"]),
     route(w::OP_BATCH.name(), &["OpsService.Recent"]),
     route(w::OP_UPDATE.name(), &["OpsService.Recent"]),
@@ -164,6 +170,23 @@ const FLAGGED: &[(&str, &str)] = &[
     ("AdeTaskService.History", "history"),
 ];
 
+/// The reads of one task an event renews only for the tasks its `taskIds` names; none named means
+/// all. Each takes the task id as its only argument.
+const SCOPED: &[&str] = &[
+    "AdeTaskService.PanelForward",
+    "AdeTaskService.Timeline",
+    "AdeTaskService.Handovers",
+    "AdeTaskService.Artifacts",
+    "AdeTaskService.TaskProofs",
+];
+
+fn named_tasks(payload: &Json) -> Vec<&str> {
+    let ids = payload.get("taskIds").and_then(Json::as_array);
+    ids.map_or_else(Vec::new, |ids| {
+        ids.iter().filter_map(Json::as_str).collect()
+    })
+}
+
 /// The prefixes `channel` renews for `payload`; `None` for a channel that renews nothing. A flag
 /// the payload lacks reads as changed.
 pub fn renews(channel: &str, payload: &Json) -> Option<Vec<Prefix>> {
@@ -181,7 +204,14 @@ pub fn renews(channel: &str, payload: &Json) -> Option<Vec<Prefix>> {
                 .renews
                 .iter()
                 .filter(|name| changed(name))
-                .map(|name| Prefix::named(name))
+                .flat_map(|name| {
+                    let tasks = named_tasks(payload);
+                    if tasks.is_empty() || !SCOPED.contains(name) {
+                        return vec![Prefix::named(name)];
+                    }
+                    let one = |id: &str| Prefix::task(name, id);
+                    tasks.into_iter().map(one).collect()
+                })
                 .collect()
         })
 }

@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 import { adeV2Control } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
@@ -32,5 +31,5 @@ test('ade: repositories page', async ({ relaunch }) => {
   const page = win.locator('[data-testid="ade-repos"]');
   await expect(page.locator('[data-testid="ade-repos-repo-head"]')).toBeVisible();
   await expect(page.locator('[data-testid="ade-repos-repo"][data-hidden="true"]')).toHaveCount(1);
-  await expect(page).toHaveScreenshot('ade-repos-page.png');
+  await look(page, 'ade-repos-page.png');
 });

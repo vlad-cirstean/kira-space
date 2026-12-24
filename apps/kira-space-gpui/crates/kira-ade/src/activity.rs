@@ -1,6 +1,10 @@
 //! The panel's Activity tab: notes, handovers and task events, newest first.
 
+mod audit;
 mod line;
+mod origin;
+mod proof;
+mod steps;
 pub(crate) use line::tool_label;
 
 use std::collections::{HashMap, HashSet};
@@ -17,6 +21,7 @@ use kira_core::external;
 use kira_core::persisted::Persisted;
 use kira_core::text::t;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::common;
 use kira_i18n::{Translator, format};
 use kira_markdown::{Fit, Flavour, Markdown};
@@ -30,8 +35,8 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
-    AddNoteArgs, Handover, HandoversResult, TaskArgs, TaskTimeline, TimelineEvent,
-    UpdateHandoverArgs,
+    AddNoteArgs, DbAuditArgs, DbAuditEntry, DbAuditResult, Handover, HandoversResult, TaskArgs,
+    TaskProof, TaskProofsResult, TaskTimeline, TimelineEvent, UpdateHandoverArgs,
 };
 use kira_wire::bridge;
 
@@ -40,6 +45,9 @@ use crate::text::{keyed, keyed_with};
 
 const TIMELINE_KEY: &str = "kira.ade.details.timeline";
 const SHOW_ALL_KEY: &str = "kira.ade.details.showAll";
+const DB_AUDIT_KEY: &str = "kira.ade.details.dbAudit";
+/// What "Show older" widens the trail by.
+const AUDIT_PAGE: i64 = 200;
 /// Six lines of body text.
 const CLAMP: f32 = 108.;
 const COMPOSER_HEIGHT: f32 = 96.;
@@ -70,6 +78,14 @@ pub(crate) struct Activity {
     editing: Option<Editing>,
     saving: AsyncAction,
     bodies: HashMap<String, Entity<Markdown>>,
+    proofs: Option<(Query<TaskProofsResult>, Subscription)>,
+    proof_steps: proof::ProofSteps,
+    rail: steps::Rail,
+    audit: Option<(Query<DbAuditResult>, Subscription)>,
+    /// 0 asks for the backend's first page.
+    audit_limit: i64,
+    /// The trail last read, shown while a wider page loads.
+    audit_shown: Option<DbAuditResult>,
     expanded: HashSet<String>,
     scroll: HashMap<String, ScrollHandle>,
 }
@@ -197,6 +213,8 @@ fn title(h: &Handover, cx: &App) -> String {
 enum Entry {
     Handover(Handover),
     Event(Event),
+    Proof(TaskProof),
+    Audit(DbAuditEntry),
 }
 
 struct Event {
@@ -205,6 +223,8 @@ struct Event {
     at: i64,
     label: String,
     url: String,
+    /// The agent session behind it; empty for the user.
+    session_id: String,
     record: Option<Box<TimelineEvent>>,
 }
 
@@ -212,6 +232,12 @@ impl Entry {
     fn order(&self) -> (i64, u8, String) {
         match self {
             Self::Handover(h) => (at(h), 1, format!("handover:{}", h.id)),
+            Self::Proof(p) => {
+                let drawn = p.steps.iter().any(|s| s.view == "markdown");
+                let rank = if drawn { 0 } else { 2 };
+                (p.closed_at, rank, format!("proof:{}", p.proof_id))
+            }
+            Self::Audit(a) => (a.started_at, 3, format!("audit:{}", a.id)),
             Self::Event(e) => {
                 let rank = if e.kind == "created" { 5 } else { 4 };
                 (e.at, rank, e.key.clone())
@@ -220,11 +246,14 @@ impl Entry {
     }
 }
 
-/// Newest first; in one millisecond a handover, then events, task creation last.
+/// Newest first. In one millisecond: a proof with drawn steps, a handover, another proof, a
+/// Studio action, an event, task creation.
 fn chain(mut entries: Vec<Entry>) -> Vec<Entry> {
-    entries.sort_by_cached_key(|e| {
-        let (at, rank, key) = e.order();
-        (std::cmp::Reverse(at), rank, key)
+    entries.sort_by(|a, b| {
+        let (a, b) = (a.order(), b.order());
+        b.0.cmp(&a.0)
+            .then(a.1.cmp(&b.1))
+            .then_with(|| natural_cmp(&a.2, &b.2))
     });
     entries
 }
@@ -258,15 +287,34 @@ impl PlanView {
                 task_id: task_id.to_string(),
             };
             let handovers = watched!(bridge::ADE_TASK_SERVICE_HANDOVERS, &(args.clone(),), cx);
-            let timeline = watched!(bridge::ADE_TASK_SERVICE_TIMELINE, &(args,), cx);
+            let timeline = watched!(bridge::ADE_TASK_SERVICE_TIMELINE, &(args.clone(),), cx);
+            let proofs = watched!(bridge::ADE_TASK_SERVICE_TASK_PROOFS, &(args,), cx);
             let activity = &mut self.panel.activity;
             activity.task = task_id.to_string();
             activity.handovers = handovers;
             activity.timeline = timeline;
+            activity.proofs = proofs;
+            activity.proof_steps.clear();
+            activity.audit = None;
+            activity.audit_limit = 0;
+            activity.audit_shown = None;
             activity.editing = None;
             activity.saving.reset();
             activity.bodies.clear();
         }
+        if self.panel.activity.audit.is_none() {
+            self.read_audit(cx);
+        }
+        let audit = self.panel.activity.audit.as_ref();
+        if let Some(read) = audit.and_then(|q| q.0.state(cx).data) {
+            self.panel.activity.audit_shown = Some((*read).clone());
+        }
+        let open: Vec<TaskProof> = self
+            .proofs(cx)
+            .into_iter()
+            .filter(|p| self.panel.activity.expanded.contains(&proof::expand_key(p)))
+            .collect();
+        self.panel.activity.proof_steps.ensure(&open, window, cx);
         for h in self.handovers(cx) {
             let body = if author(&h) == "user" {
                 h.body.clone()
@@ -293,6 +341,23 @@ impl PlanView {
                 preview.update(cx, |view, cx| view.set_text(value, window, cx));
             }
         }
+    }
+
+    fn read_audit(&mut self, cx: &mut Context<Self>) {
+        let args = DbAuditArgs {
+            task_id: self.panel.activity.task.clone(),
+            limit: self.panel.activity.audit_limit,
+        };
+        self.panel.activity.audit = watched!(bridge::ADE_TASK_SERVICE_DB_AUDIT, &(args,), cx);
+    }
+
+    fn proofs(&self, cx: &App) -> Vec<TaskProof> {
+        self.panel
+            .activity
+            .proofs
+            .as_ref()
+            .and_then(|q| q.0.state(cx).data)
+            .map_or_else(Vec::new, |d| d.proofs.clone())
     }
 
     fn handovers(&self, cx: &App) -> Vec<Handover> {
@@ -327,8 +392,9 @@ impl PlanView {
 
     fn task_events(&self, task_id: &str, cx: &Context<Self>) -> Vec<Entry> {
         let mut out = Vec::new();
-        let mut push = |key: String, kind: &str, at, label, url: String, record| {
+        let mut push = |key: String, kind: &str, at, label, url: String, session: &str, record| {
             out.push(Entry::Event(Event {
+                session_id: session.to_string(),
                 key,
                 kind: kind.to_string(),
                 at,
@@ -347,6 +413,7 @@ impl PlanView {
             history.created_at,
             created,
             String::new(),
+            "",
             None,
         );
         if Persisted::read::<bool>(SHOW_ALL_KEY, cx).unwrap_or(false) {
@@ -358,7 +425,7 @@ impl PlanView {
                 };
                 let label = titled("space.ade.details.timeline.branch.label", "name", name, cx);
                 let key = format!("branch:{id}");
-                push(key, "branch", added_at, label, String::new(), None);
+                push(key, "branch", added_at, label, String::new(), "", None);
             }
         }
         for a in self.panel.links.artifacts(task_id, cx) {
@@ -377,7 +444,15 @@ impl PlanView {
                 cx,
             );
             let key = format!("artifact:{}", a.id);
-            push(key, "artifact", a.created_at, label, a.url.clone(), None);
+            push(
+                key,
+                "artifact",
+                a.created_at,
+                label,
+                a.url.clone(),
+                &a.session_id,
+                None,
+            );
         }
         let records = self
             .panel
@@ -394,6 +469,7 @@ impl PlanView {
                 r.at,
                 label,
                 String::new(),
+                &r.actor.session_id,
                 Some(Box::new(r.clone())),
             );
         }
@@ -412,9 +488,16 @@ impl PlanView {
             .into_iter()
             .map(Entry::Handover)
             .collect();
+        entries.extend(self.proofs(cx).into_iter().map(Entry::Proof));
         let has_chain = !entries.is_empty();
         if shows_timeline {
             entries.extend(self.task_events(task_id, cx));
+        }
+        let shows_audit = Persisted::read::<bool>(DB_AUDIT_KEY, cx).unwrap_or(true);
+        let audit = self.panel.activity.audit_shown.clone().unwrap_or_default();
+        let (shown, total) = (audit.entries.len() as i64, audit.total);
+        if shows_audit {
+            entries.extend(audit.entries.into_iter().map(Entry::Audit));
         }
         let readonly = self.archived_task(task_id, cx).is_some();
         let composing = !readonly && self.panel.activity.composers.contains_key(task_id);
@@ -444,8 +527,13 @@ impl PlanView {
         for entry in chain(entries) {
             body = body.child(match entry {
                 Entry::Handover(h) => self.handover_entry(&h, cx),
-                Entry::Event(e) => self.event_entry(&e, cx),
+                Entry::Event(e) => self.event_entry(&e, task_id, cx),
+                Entry::Proof(p) => self.proof_entry(&p, task_id, window, cx),
+                Entry::Audit(a) => self.audit_entry(&a, task_id, cx),
             });
+        }
+        if shows_audit && total > shown {
+            body = body.child(self.older_audit(shown, total, cx));
         }
         let scroll = self
             .panel
@@ -468,6 +556,29 @@ impl PlanView {
         )
         .scroll(&scroll)
         .into_any_element()
+    }
+
+    fn older_audit(&self, shown: i64, total: i64, cx: &mut Context<Self>) -> AnyElement {
+        let args = [
+            ("shown", kira_i18n::Arg::Count(shown)),
+            ("total", kira_i18n::Arg::Count(total)),
+        ];
+        let label = keyed_with("space.ade.details.dbAudit.older.label", &args, cx);
+        let view = cx.weak_entity();
+        let older = action_button("ade-dbaudit-older")
+            .icon("history")
+            .label(label)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.panel.activity.audit_limit = shown + AUDIT_PAGE;
+                    this.read_audit(cx);
+                    cx.notify();
+                })
+                .ok();
+            });
+        div().flex().child(older).into_any_element()
     }
 
     /// The scroll each task's Activity tab keeps.
@@ -534,6 +645,25 @@ impl PlanView {
                 cx,
             )
         });
+        let total = self
+            .panel
+            .activity
+            .audit_shown
+            .as_ref()
+            .map_or(0, |a| a.total);
+        let audit = (total > 0).then(|| {
+            let pressed = Persisted::read::<bool>(DB_AUDIT_KEY, cx).unwrap_or(true);
+            let args = [("count", kira_i18n::Arg::Count(total))];
+            let label = keyed_with("space.ade.details.dbAudit.toggle.label", &args, cx);
+            toggle(
+                "ade-details-dbaudit-toggle",
+                DB_AUDIT_KEY,
+                "database",
+                label,
+                pressed,
+                cx,
+            )
+        });
         let add = (!composing && self.archived_task(task_id, cx).is_none()).then(|| {
             let id = task_id.to_string();
             let view = cx.weak_entity();
@@ -552,6 +682,7 @@ impl PlanView {
             .child(muted(keyed("space.ade.proof.chain.title", cx)).flex_1())
             .child(timeline)
             .children(show_all)
+            .children(audit)
             .children(add)
     }
 
@@ -780,6 +911,12 @@ impl PlanView {
             head = head.child(chip("edited", keyed("common.state.edited.status", cx)));
         }
         head = head.child(div().flex_1()).child(muted(relative(at(h), cx)));
+        head = head.children(self.origin_session(
+            &format!("handover-{}", h.id),
+            &h.task_id,
+            &h.session_id,
+            cx,
+        ));
         if editing.is_none() && !h.body.trim().is_empty() {
             let label = keyed("space.ade.handover.copy.tooltip", cx);
             let body = h.body.clone();
@@ -892,7 +1029,7 @@ impl PlanView {
             .into_any_element()
     }
 
-    fn event_entry(&self, e: &Event, cx: &mut Context<Self>) -> AnyElement {
+    fn event_entry(&self, e: &Event, task_id: &str, cx: &mut Context<Self>) -> AnyElement {
         let record = e.record.as_deref();
         let line_text: SharedString = e.label.clone().into();
         let mut content = div().flex().flex_1().min_w_0().items_center().gap_1p5();
@@ -910,6 +1047,20 @@ impl PlanView {
                     }),
             )
         };
+        if e.kind == "artifact" && !e.url.is_empty() {
+            let url = e.url.clone();
+            let button = action_button("ade-details-open")
+                .icon("link-external")
+                .name(keyed("space.ade.details.openExternal.tooltip", cx))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
+                .on_press(move |_, cx| {
+                    external::open_url(&url, cx);
+                });
+            // Every entry's button has the testid as its id, so each needs its own parent id.
+            let own = SharedString::from(e.key.clone());
+            content = content.child(div().id(own).flex_none().child(button));
+        }
         if let Some(r) = record {
             content = content.child(muted(line::actor(&r.actor, cx)));
             if !r.reason.is_empty() || r.off_route {
@@ -954,7 +1105,8 @@ impl PlanView {
                     .child(muted(relative(e.at, cx)).truncate()),
             )
             .child(content)
-            .children(record.and_then(|r| self.undo_child(r, cx)));
+            .children(record.and_then(|r| self.undo_child(r, cx)))
+            .children(self.origin_session(&e.key, task_id, &e.session_id, cx));
         let mut entry = mark("ade-details-timeline-entry", row)
             .data("kind", "event")
             .data("event", e.kind.clone());

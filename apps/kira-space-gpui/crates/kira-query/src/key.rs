@@ -81,6 +81,14 @@ impl Prefix {
         Self(name.split('.').map(str::to_owned).collect())
     }
 
+    /// The answer of `name` for one task: the key of a method whose only argument is `{taskId}`.
+    pub(crate) fn task(name: &str, task_id: &str) -> Self {
+        let args = serde_json::json!([{ "taskId": task_id }]).to_string();
+        let mut parts = Self::named(name).0;
+        parts.push(args);
+        Self(parts)
+    }
+
     /// Every argument list of one method.
     pub fn method<A, R>(method: Method<A, R>) -> Self {
         Self(method.name().split('.').map(str::to_owned).collect())

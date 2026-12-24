@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, Subscription, Task};
+use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
@@ -13,8 +13,8 @@ use kira_git_state::client::{GitWindow, RepoHold};
 use kira_git_state::on_repo_changed;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Translator, format};
-use kira_query::client::CallError;
-use kira_wire::bridge::{self, GitBlameLineArgs};
+use kira_query::client::{self, CallError};
+use kira_wire::bridge::{self, AdeTaskFileBlameArgs, GitBlameLineArgs};
 use kira_wire::gitrpc::BlameLineParams;
 use kira_wire::porcelain;
 
@@ -71,6 +71,48 @@ impl BlameSource for GitBlame {
     }
 }
 
+/// Blame of a file in a task branch's worktree, through the task service.
+pub struct TaskBlame {
+    pub branch_id: String,
+    pub path: String,
+}
+
+impl BlameSource for TaskBlame {
+    fn line(&self, line: u32, cx: &mut App) -> Blaming {
+        let args = AdeTaskFileBlameArgs {
+            branch_id: self.branch_id.clone(),
+            path: self.path.clone(),
+            line: i64::from(line),
+        };
+        let call = client::call(bridge::ADE_TASK_SERVICE_TASK_FILE_BLAME, (args,), cx);
+        cx.background_spawn(async move { call.wait().await.ok() })
+    }
+
+    /// No repository events reach a task worktree; a save reads the lines anew.
+    fn repo_id(&self) -> &str {
+        ""
+    }
+}
+
+/// `<author>, <age>`, for a status bar.
+pub(crate) fn byline(translator: &Translator, shown: &BlameLine, cx: &App) -> Option<String> {
+    let BlameLine::Resolved {
+        author,
+        author_time_seconds,
+        ..
+    } = shown
+    else {
+        return annotation(translator, shown, cx);
+    };
+    let now = Clock::now(cx).as_millisecond();
+    let age = format::age_compact(translator, *author_time_seconds, now);
+    Some(t(
+        cx,
+        common::COMMA_PAIR_LABEL,
+        &[("first", author.as_str().into()), ("second", age.into())],
+    ))
+}
+
 /// `<author>, <age> · <subject>`.
 pub(crate) fn annotation(translator: &Translator, shown: &BlameLine, cx: &App) -> Option<String> {
     match shown {
@@ -82,26 +124,21 @@ pub(crate) fn annotation(translator: &Translator, shown: &BlameLine, cx: &App) -
             summary,
             ..
         } => {
+            let subject = clamp_subject(summary);
+            if subject.is_empty() {
+                return byline(translator, shown, cx);
+            }
             let now = Clock::now(cx).as_millisecond();
             let age = format::age_compact(translator, *author_time_seconds, now);
-            let subject = clamp_subject(summary);
-            Some(if subject.is_empty() {
-                t(
-                    cx,
-                    common::COMMA_PAIR_LABEL,
-                    &[("first", author.as_str().into()), ("second", age.into())],
-                )
-            } else {
-                t(
-                    cx,
-                    space::REPO_BLAME_LINE_LABEL,
-                    &[
-                        ("author", author.as_str().into()),
-                        ("when", age.into()),
-                        ("subject", subject.into()),
-                    ],
-                )
-            })
+            Some(t(
+                cx,
+                space::REPO_BLAME_LINE_LABEL,
+                &[
+                    ("author", author.as_str().into()),
+                    ("when", age.into()),
+                    ("subject", subject.into()),
+                ],
+            ))
         }
     }
 }

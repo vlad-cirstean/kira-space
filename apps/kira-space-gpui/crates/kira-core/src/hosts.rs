@@ -2,13 +2,13 @@
 
 use gpui::{
     App, Context, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _,
-    Subscription, div,
+    Subscription, div, px,
 };
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::space;
+use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_query::hydrate::{Hydrated, hydrate};
-use kira_ui::controls::{AlertVariant, Tone, alert, status_dot};
+use kira_ui::controls::{AlertVariant, Tone, alert, badge, status_dot};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{HOSTS_SERVICE_LIST, HostView};
 use kira_wire::channels::HOSTS_CHANGED;
@@ -83,7 +83,7 @@ pub fn state_label(state: &str) -> Message {
 }
 
 /// A state's dot: connected green, in flight or lost link amber and pulsing, fault red, else grey.
-pub fn state_dot(state: &str, cx: &App) -> impl gpui::IntoElement {
+pub fn state_dot(state: &str, cx: &App) -> impl gpui::IntoElement + use<> {
     let (tone, pulse) = match state {
         "connected" => (Tone::Ok, false),
         "building" | "starting" | "reconnecting" => (Tone::Warn, true),
@@ -112,6 +112,55 @@ pub fn offline_banner(host_id: &str, cx: &mut App) -> Option<gpui::AnyElement> {
             .data("host-state", state)
             .into_any_element(),
     )
+}
+
+/// The strip on the git and file panes of a host task: they read the desktop's copy.
+pub fn pane_notice(host_id: &str, cx: &mut App) -> gpui::AnyElement {
+    let list = HostList::shared(cx);
+    let host = list.read(cx).get(host_id, cx);
+    let down = host.is_some_and(|h| matches!(h.state.as_str(), "offline" | "reconnecting"));
+    let name = host.map_or_else(
+        || t(cx, common::PRODUCT_DOCKER_LABEL, &[]),
+        |h| h.name.clone(),
+    );
+    let message = if down {
+        space::HOSTS_PANE_OFFLINE_HINT
+    } else {
+        space::HOSTS_PANE_NOTICE_HINT
+    };
+    let line = t(cx, message, &[("name", name.into())]);
+    let notice = alert(AlertVariant::Info).strip(true).child(text(line));
+    mark("host-pane-notice", div().flex_none().child(notice)).into_any_element()
+}
+
+/// Where a task runs: Local, or a Docker host with its state.
+pub fn host_badge(key: &str, host_id: &str, cx: &mut App) -> gpui::AnyElement {
+    let list = HostList::shared(cx);
+    let id = SharedString::from(format!("host-badge-{key}"));
+    let (label, at, dot) = if host_id.is_empty() {
+        let local = t(cx, common::LOCAL_LABEL, &[]);
+        (local, "local".to_owned(), None)
+    } else {
+        let host = list.read(cx).get(host_id, cx).cloned();
+        let label = host.as_ref().map_or_else(
+            || t(cx, common::PRODUCT_DOCKER_LABEL, &[]),
+            |h| host_label(h, cx),
+        );
+        let dot = host.map(|h| state_dot(&h.state, cx));
+        (label, host_id.to_owned(), dot)
+    };
+    let body = badge(id).child(
+        div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .max_w(px(96.))
+            .children(dot)
+            .child(div().truncate().child(text(label))),
+    );
+    mark("host-badge", div().flex_none().child(body))
+        .data("host", at)
+        .into_any_element()
 }
 
 /// The host's name; a remote Docker host says so.

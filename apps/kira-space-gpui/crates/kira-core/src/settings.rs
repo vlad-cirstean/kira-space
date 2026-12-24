@@ -208,6 +208,15 @@ impl SettingsStore {
         writes.write("settings", vec![patch], cx);
     }
 
+    /// Runs `run` on every change of the settings.
+    pub fn on_change<V: 'static>(
+        cx: &mut Context<V>,
+        run: impl Fn(&mut V, &mut Context<V>) + 'static,
+    ) -> gpui::Subscription {
+        let live = cx.global::<Self>().live.clone();
+        live.on_change(cx, run)
+    }
+
     /// Renders `V` again on every change of the settings.
     pub fn observe<V: 'static>(cx: &mut Context<V>) -> gpui::Subscription {
         let live = cx.global::<Self>().live.clone();

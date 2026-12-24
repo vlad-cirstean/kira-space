@@ -9,6 +9,7 @@ use gpui::{
 use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
 use kira_core::tabs::kinds::{LOCAL_FILE, REPO_FILE, REPO_GRAPH};
+use kira_core::tabs::repo::Reveal as Caret;
 use kira_core::tabs::state::{LocalFileState, RepoFileState};
 use kira_core::tabs::store::{TabsEvent, TabsStore};
 use kira_git_state::client::GitWindow;
@@ -24,7 +25,9 @@ pub(crate) struct FileTab {
     tabs: Entity<TabsStore>,
     id: String,
     kind: &'static str,
-    _subscriptions: [Subscription; 2],
+    /// The tab is the one its slot shows.
+    shown: bool,
+    _subscriptions: [Subscription; 3],
 }
 
 impl FileTab {
@@ -46,7 +49,7 @@ impl FileTab {
                 prefix: "local-file",
                 mode: Mode::Always,
                 reading: state.markdown_reading,
-                reveal_line: state.reveal_line,
+                at: state.reveal_line.map(Caret::line),
             };
             let io: Rc<dyn FileIo> = Rc::new(LocalFileIo {
                 path: tab.path.clone(),
@@ -66,7 +69,7 @@ impl FileTab {
                     Mode::Toggle
                 },
                 reading: state.markdown_reading,
-                reveal_line: state.reveal_line,
+                at: state.reveal_line.map(Caret::line),
             };
             let path = tab.path.clone();
             // The worktree view works without a repository record; a revision and blame need one.
@@ -108,18 +111,39 @@ impl FileTab {
         Some(cx.new(|cx| {
             let view = cx.new(|cx| FileView::new(spec, io, window, cx));
             if let Some((blame, reveal)) = blame {
-                view.update(cx, |view, cx| view.set_blame_source(blame, reveal, cx));
+                view.update(cx, |view, cx| {
+                    view.set_blame_source(blame, Some(reveal), cx)
+                });
             }
             let events = cx.subscribe(&view, Self::on_view);
             let reveals = cx.subscribe_in(&tabs, window, Self::on_tabs);
+            let showing = cx.observe_in(&tabs, window, Self::follow_shown);
             Self {
                 view,
                 tabs,
                 id,
                 kind,
-                _subscriptions: [events, reveals],
+                shown: true,
+                _subscriptions: [events, reveals, showing],
             }
         }))
+    }
+
+    /// Rereads a file whose tab comes back to the front.
+    fn follow_shown(
+        &mut self,
+        tabs: Entity<TabsStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let tabs = tabs.read(cx);
+        let shown = tabs
+            .tab(&self.id)
+            .is_some_and(|tab| tabs.active_id(&tabs.key_of(tab)) == Some(self.id.as_str()));
+        if shown && !self.shown {
+            self.view.update(cx, |view, cx| view.reread(window, cx));
+        }
+        self.shown = shown;
     }
 
     fn on_view(&mut self, _: Entity<FileView>, event: &FileViewEvent, cx: &mut Context<Self>) {
@@ -147,9 +171,8 @@ impl FileTab {
         if let TabsEvent::Reveal { id, reveal } = event
             && *id == self.id
         {
-            let line = reveal.line;
-            self.view
-                .update(cx, |view, cx| view.reveal(line, window, cx));
+            let at = *reveal;
+            self.view.update(cx, |view, cx| view.reveal(at, window, cx));
         }
     }
 }

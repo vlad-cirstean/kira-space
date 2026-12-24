@@ -1,8 +1,24 @@
 //! The visible rows of a tree for a set of expanded keys.
 
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use gpui::SharedString;
+
+use crate::tokens::Colour;
+
+/// What a host adds to a row beyond its label.
+#[derive(Clone, Debug, Default)]
+pub struct NodeExtra {
+    /// A group even with no child listed yet.
+    pub group: bool,
+    /// Draws the glyph of the file at this path in place of `icon`.
+    pub file_icon: Option<SharedString>,
+    /// `data-*` values of the row's mark.
+    pub data: Vec<(&'static str, SharedString)>,
+    pub colour: Option<Colour>,
+    pub struck: bool,
+}
 
 #[derive(Clone, Debug)]
 pub struct TreeNode {
@@ -11,6 +27,7 @@ pub struct TreeNode {
     pub icon: Option<SharedString>,
     pub disabled: bool,
     pub children: Vec<TreeNode>,
+    pub extra: Option<Rc<NodeExtra>>,
 }
 
 impl TreeNode {
@@ -21,7 +38,14 @@ impl TreeNode {
             icon: None,
             disabled: false,
             children: Vec::new(),
+            extra: None,
         }
+    }
+
+    #[must_use]
+    pub fn extra(mut self, extra: NodeExtra) -> Self {
+        self.extra = Some(Rc::new(extra));
+        self
     }
 
     #[must_use]
@@ -52,6 +76,7 @@ pub struct TreeRow {
     pub has_children: bool,
     pub expanded: bool,
     pub disabled: bool,
+    pub extra: Option<Rc<NodeExtra>>,
 }
 
 /// Pre-order rows; a collapsed group hides its descendants.
@@ -63,15 +88,17 @@ pub fn flatten(nodes: &[TreeNode], expanded: &HashSet<SharedString>) -> Vec<Tree
         out: &mut Vec<TreeRow>,
     ) {
         for node in nodes {
-            let open = !node.children.is_empty() && expanded.contains(&node.key);
+            let group = !node.children.is_empty() || node.extra.as_ref().is_some_and(|e| e.group);
+            let open = group && expanded.contains(&node.key);
             out.push(TreeRow {
                 key: node.key.clone(),
                 label: node.label.clone(),
                 icon: node.icon.clone(),
                 depth,
-                has_children: !node.children.is_empty(),
+                has_children: group,
                 expanded: open,
                 disabled: node.disabled,
+                extra: node.extra.clone(),
             });
             if open {
                 walk(&node.children, depth + 1, expanded, out);

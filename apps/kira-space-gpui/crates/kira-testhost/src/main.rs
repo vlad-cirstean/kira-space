@@ -2,6 +2,7 @@
 //! protocol is in `docs/architecture/gpui-testing.md`.
 
 mod app;
+mod cx;
 mod faults;
 mod legacy;
 mod protocol;

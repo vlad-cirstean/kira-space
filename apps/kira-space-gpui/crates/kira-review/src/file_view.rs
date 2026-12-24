@@ -1,6 +1,7 @@
 //! The read-only and editable view of one text file: repository, local and task files differ only
 //! in their [`FileIo`], their edit mode and their testid prefix.
 
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
@@ -16,6 +17,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::tabs::buffers::{FileBuffers, FileDropped};
+use kira_core::tabs::repo::Reveal as Caret;
 use kira_core::text::{t, toggle_items};
 use kira_core::view::confirm::ask_discard;
 use kira_core::view::overlays;
@@ -34,9 +36,9 @@ use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::sr_only;
 use kira_ui::tokens::colours;
-use kira_wire::codeworkspace::{EditContent, FileContent};
+use kira_wire::codeworkspace::{EditContent, FileContent, FileStat};
 
-use crate::blame::{BlameSource, LineBlame, annotation};
+use crate::blame::{BlameSource, LineBlame, annotation, byline};
 use crate::file_io::FileIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
@@ -58,7 +60,8 @@ pub struct FileSpec {
     pub prefix: &'static str,
     pub mode: Mode,
     pub reading: bool,
-    pub reveal_line: Option<i64>,
+    /// Where the caret goes once the text arrives.
+    pub at: Option<Caret>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -93,6 +96,8 @@ pub struct FileView {
     markdown: Option<Entity<Markdown>>,
     /// The text the buffer was last synced with: the disk's.
     saved: SharedString,
+    /// Of the text read last, for a reread that skips an unchanged file.
+    stat: Option<FileStat>,
     edit: Entity<FileEdit>,
     seen_discard: u64,
     reading: bool,
@@ -101,7 +106,7 @@ pub struct FileView {
     saving: bool,
     busy: bool,
     error: Option<SharedString>,
-    reveal_line: Option<i64>,
+    pending: Option<Caret>,
     line: u32,
     /// What blames the saved text; dropped while the buffer differs from it.
     blame_source: Option<Rc<dyn BlameSource>>,
@@ -132,6 +137,27 @@ pub fn file_edit(cx: &mut gpui::App) -> Entity<FileEdit> {
     store
 }
 
+/// The byte offset `units` UTF-16 code units into `s`, where the backend counts.
+pub fn byte_at(s: &str, units: i64) -> usize {
+    let mut left = usize::try_from(units).unwrap_or(0);
+    for (at, ch) in s.char_indices() {
+        if left < ch.len_utf16() {
+            return at;
+        }
+        left -= ch.len_utf16();
+    }
+    s.len()
+}
+
+/// What `at` covers in `text`: its columns, or the start of its line.
+fn selected(text: &str, at: Caret) -> Range<usize> {
+    let start = line_start(text, at.line);
+    let line = text[start..].split('\n').next().unwrap_or_default();
+    let offset = |column: i64| start + byte_at(line, column - 1);
+    let from = at.column.map_or(start, offset);
+    from..at.end_column.map_or(from, offset).max(from)
+}
+
 /// The byte offset where line `line`, counted from 1, starts.
 fn line_start(text: &str, line: i64) -> usize {
     let skip = usize::try_from(line.saturating_sub(1)).unwrap_or(0);
@@ -152,10 +178,13 @@ impl FileView {
             }
         });
         let discard = cx.observe_in(&edit, window, Self::follow_discard);
-        let settings = SettingsStore::observe(cx);
+        let settings = SettingsStore::on_change(cx, |this: &mut Self, cx| {
+            this.sync_blame(cx);
+            cx.notify();
+        });
         let mut view = Self {
             reading: spec.reading,
-            reveal_line: spec.reveal_line,
+            pending: spec.at,
             seen_discard: edit.read(cx).discard_gen,
             spec,
             io,
@@ -164,6 +193,7 @@ impl FileView {
             editor_events: None,
             markdown: None,
             saved: SharedString::default(),
+            stat: None,
             edit,
             read_only: false,
             not_utf8: false,
@@ -184,22 +214,28 @@ impl FileView {
     }
 
     /// Blames the caret's line with `source`, for the file as last saved.
-    /// `reveal` shows a commit in its graph.
+    /// `reveal` shows a commit in its graph, where the window has one.
     pub fn set_blame_source(
         &mut self,
         source: Rc<dyn BlameSource>,
-        reveal: Reveal,
+        reveal: Option<Reveal>,
         cx: &mut Context<Self>,
     ) {
         self.blame_source = Some(source);
-        self.reveal_commit = Some(reveal);
+        self.reveal_commit = reveal;
         self.sync_blame(cx);
     }
 
     /// Blame runs for a clean, read buffer while the setting is on.
     fn sync_blame(&mut self, cx: &mut Context<Self>) {
+        // A file that is always writable blames while it is clean.
+        let still = if self.spec.mode == Mode::Always {
+            !self.dirty(cx)
+        } else {
+            !self.editing(cx)
+        };
         let wanted = matches!(self.phase, Phase::Shown)
-            && !self.editing(cx)
+            && still
             && SettingsStore::get(cx).appearance.inline_blame;
         match (&self.blame_source, wanted) {
             (Some(source), true) if self.blame.is_none() => {
@@ -246,6 +282,12 @@ impl FileView {
         overlays::open_menu(window, at, items, cx);
     }
 
+    /// The caret line's blame as a status bar shows it.
+    pub fn blame_byline(&self, cx: &gpui::App) -> Option<String> {
+        let (blame, _) = self.blame.as_ref()?;
+        byline(&self.translator, blame.read(cx).shown(), cx)
+    }
+
     pub fn editor(&self) -> Option<&Entity<Editor>> {
         self.editor.as_ref()
     }
@@ -258,17 +300,17 @@ impl FileView {
         self.edit.read(cx).is_dirty(&self.spec.tab_id)
     }
 
-    /// Puts the caret on `line`, now or when the text arrives.
-    pub fn reveal(&mut self, line: i64, window: &mut Window, cx: &mut Context<Self>) {
+    /// Puts the caret on `at`, selecting its columns, now or when the text arrives.
+    pub fn reveal(&mut self, at: Caret, window: &mut Window, cx: &mut Context<Self>) {
         match &self.editor {
             Some(editor) => {
                 editor.update(cx, |editor, cx| {
-                    let at = line_start(&editor.text(cx), line);
-                    editor.set_selection(at..at, cx);
+                    let range = selected(&editor.text(cx), at);
+                    editor.set_selection(range, cx);
                     editor.focus(window, cx);
                 });
             }
-            None => self.reveal_line = Some(line),
+            None => self.pending = Some(at),
         }
     }
 
@@ -304,6 +346,7 @@ impl FileView {
         self.read_only = content.read_only;
         self.not_utf8 = content.not_utf8;
         self.saved = content.text.clone().into();
+        self.stat.clone_from(&content.stat);
         let writable = self.spec.mode == Mode::Always && !content.read_only && !content.not_utf8;
         self.build_editor(self.saved.clone(), !writable, window, cx);
         if writable {
@@ -314,12 +357,42 @@ impl FileView {
                 cx.notify();
             });
         }
-        if let Some(line) = self.reveal_line.take() {
-            self.reveal(line, window, cx);
+        if let Some(at) = self.pending.take() {
+            self.reveal(at, window, cx);
         }
         self.sync_blame(cx);
         self.show_markdown(window, cx);
         cx.notify();
+    }
+
+    /// The file is on screen again: what was read may be stale. A draft is left alone.
+    pub fn reread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.busy || self.editing(cx) || matches!(self.phase, Phase::Loading) {
+            return;
+        }
+        let read = self.io.read_since(self.stat.clone(), cx);
+        when_read(read, window, cx, |this, answer, window, cx| {
+            if this.editing(cx) {
+                return;
+            }
+            match answer {
+                Ok(content) if content.kind == "unchanged" => {}
+                Ok(content) if content.kind == "found" && this.editor.is_some() => {
+                    this.phase = Phase::Shown;
+                    this.read_only = content.read_only;
+                    this.not_utf8 = content.not_utf8;
+                    this.stat = content.stat;
+                    this.saved = content.text.into();
+                    if let Some(editor) = &this.editor {
+                        let text = this.saved.clone();
+                        editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
+                    }
+                    this.show_markdown(window, cx);
+                    cx.notify();
+                }
+                answer => this.loaded(answer, window, cx),
+            }
+        });
     }
 
     /// The editor is kept, so the caret and the scroll stay.
@@ -877,7 +950,8 @@ impl FileView {
         if let Some(description) = description {
             state = state.description(description);
         }
-        state.into_any_element()
+        let error = format!("{}-viewer-error", self.spec.prefix);
+        mark(error, div().size_full().child(state)).into_any_element()
     }
 }
 

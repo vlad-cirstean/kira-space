@@ -17,11 +17,6 @@ impl Lifecycle {
     pub(crate) fn may_end(&self) -> bool {
         self.exiting.load(Ordering::SeqCst)
     }
-
-    /// The backend is gone for good.
-    pub(crate) fn failed(&self) -> bool {
-        self.code.load(Ordering::SeqCst) != 0
-    }
 }
 
 /// macOS ends the process inside the run loop, so a failure's exit code is set from a quit handler.

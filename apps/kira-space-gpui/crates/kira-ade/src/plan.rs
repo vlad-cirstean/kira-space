@@ -6,7 +6,7 @@ mod add_link;
 mod archive;
 mod ask;
 pub(crate) mod branches;
-mod card;
+pub(crate) mod card;
 mod day;
 mod drag;
 pub(crate) mod edit;
@@ -16,25 +16,27 @@ mod flow;
 pub(crate) mod fold;
 mod jump;
 mod later;
-mod menu;
+pub(crate) mod menu;
 pub(crate) mod model;
 mod pr_tip;
 mod row;
 mod rowact;
-mod said;
+pub(crate) mod said;
 mod sandbox;
 pub(crate) mod shell;
 mod status;
-mod tip;
+pub(crate) mod tip;
 
 use add::{AddForm, CardAdd};
 use drag::PlanDrag;
 use edit::Estimating;
+use kira_core::runs::RunList;
 use kira_core::view::toasts::toast_error;
 use later::ShelfDrag;
 use shell::Capture;
 pub(crate) use shell::Tab;
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use crate::BoardTasks;
@@ -44,10 +46,11 @@ use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
-use crate::services::Gate;
-use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
+use crate::workflows::WorkflowsPage;
+use gpui::{App, AppContext as _, Entity, FocusHandle, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
+use kira_core::view::agent_start::{self, ServicesGate};
 use kira_core::view::window_boot::WindowStores;
 use kira_core::workspace::WorkspaceStore;
 use kira_ui::forms::InlineEdit;
@@ -141,15 +144,15 @@ pub(crate) use flow::{launch_agent_terminal, open_agent_terminal};
 
 pub(crate) struct PlanView {
     pub(crate) tab: Tab,
+    /// Focus of the board's card heads and branch rows, which Review code reads.
+    pub(crate) focus_marks: RefCell<HashMap<String, FocusHandle>>,
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
     agents_page: Option<Entity<AgentsPage>>,
+    workflows_page: Option<Entity<WorkflowsPage>>,
     pub(crate) workspace: Entity<WorkspaceStore>,
     pub(crate) tabs: Entity<TabsStore>,
-    pub(crate) gate: Option<Gate>,
-    /// Tasks whose start went on without their services: not asked again.
-    pub(crate) gate_skipped: HashSet<String>,
-    pub(crate) gate_layer: LayerSlot,
+    pub(crate) gate: Entity<ServicesGate>,
     pub(crate) hosts_editor: Option<HostsEditor>,
     pub(crate) hosts_save: AsyncAction,
     pub(crate) hosts_layer: LayerSlot,
@@ -190,6 +193,8 @@ pub(crate) struct PlanView {
     show_history: bool,
     scroll: ScrollHandle,
     refresh: AsyncAction,
+    /// The automation row whose outcome is open.
+    pub(crate) expanded_run: Option<String>,
     drag: PlanDrag,
     jump: jump::Jump,
     /// The open agent dialog, and how many were opened before it.
@@ -205,6 +210,7 @@ pub(crate) struct PlanView {
     pub(crate) window_key: String,
     /// `app.new`, held while Agents is the active module.
     new_chord: Option<Registration>,
+    review_chord: Option<Registration>,
     view: WeakEntity<PlanView>,
     _subscriptions: Vec<Subscription>,
 }
@@ -233,7 +239,18 @@ impl PlanView {
     fn hold_new_chord(&mut self, ade: bool, window: &Window, cx: &mut Context<Self>) {
         if !ade {
             self.new_chord = None;
+            self.review_chord = None;
         } else if self.new_chord.is_none() {
+            let view = cx.weak_entity();
+            self.review_chord = Some(Commands::register(
+                window,
+                ShortcutId::AdeReviewCode,
+                move |window, cx| {
+                    view.update(cx, |this, cx| this.review_code(window, cx))
+                        .ok();
+                },
+                cx,
+            ));
             let view = cx.weak_entity();
             self.new_chord = Some(Commands::register(
                 window,
@@ -306,22 +323,28 @@ impl PlanView {
             Shared::<MobileTerminals>::try_get(cx)
                 .map(|phones| cx.observe(&phones, |_, _, cx| cx.notify())),
         );
+        let runs = RunList::shared(cx);
+        subscriptions.push(cx.observe(&runs, |_, _, cx| cx.notify()));
         let hosts = HostList::shared(cx);
         subscriptions.push(cx.observe(&hosts, |_, _, cx| cx.notify()));
+        let gate = cx.new(|cx| ServicesGate::new(window, cx));
+        subscriptions.push(cx.observe(&gate, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe_in(&mode, window, |this, mode, window, cx| {
             let ade = mode.read(cx).active() == "ade";
             this.hold_new_chord(ade, window, cx);
         }));
         let mut view = Self {
             new_chord: None,
+            review_chord: None,
+            expanded_run: None,
             tab: Tab::Plan,
+            focus_marks: RefCell::new(HashMap::new()),
             repos_page: None,
             agents_page: None,
+            workflows_page: None,
             workspace: stores.workspace.clone(),
             tabs: stores.tabs.clone(),
-            gate: None,
-            gate_skipped: HashSet::new(),
-            gate_layer: LayerSlot::default(),
+            gate,
             hosts_editor: None,
             hosts_save: AsyncAction::default(),
             hosts_layer: LayerSlot::default(),
@@ -396,6 +419,13 @@ impl PlanView {
                 .ok();
             });
         };
+        if let Some(page) = self.workflows_page.clone()
+            && self.tab == Tab::Workflows
+            && tab != Tab::Workflows
+        {
+            page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), window, cx));
+            return;
+        }
         match (self.repos_page.clone(), self.agents_page.clone()) {
             (Some(page), _) if self.tab == Tab::Repos && tab != Tab::Repos => {
                 page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), cx));
@@ -493,8 +523,6 @@ impl PlanView {
             this.confirm_layer.sync(confirm, &layers, window, cx);
             let hosts = this.hosts_editor_open();
             this.hosts_layer.sync(hosts, &layers, window, cx);
-            let gate = this.gate.is_some();
-            this.gate_layer.sync(gate, &layers, window, cx);
         });
     }
 
@@ -991,11 +1019,24 @@ impl Render for PlanView {
             .flex_1()
             .min_h_0()
             .bg(colours::BG_CHROME.hsla());
-        if !matches!(self.tab, Tab::Repos | Tab::Agents) && self.no_repos(cx) {
+        if !matches!(self.tab, Tab::Repos | Tab::Agents | Tab::Workflows) && self.no_repos(cx) {
             return self.front_door(cx).into_any_element();
         }
         if self.tab == Tab::Repos {
             let page = self.repos_page(window, cx);
+            return frame(
+                content
+                    .child(page)
+                    .children(self.confirm_dialog(cx))
+                    .into_any_element(),
+            )
+            .into_any_element();
+        }
+        if self.tab == Tab::Workflows {
+            let page = self
+                .workflows_page
+                .get_or_insert_with(|| cx.new(|cx| WorkflowsPage::new(window, cx)))
+                .clone();
             return frame(
                 content
                     .child(page)
@@ -1055,7 +1096,7 @@ impl Render for PlanView {
             .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
             .children(self.hosts_dialog(cx))
-            .children(self.services_dialog(cx))
+            .children(agent_start::services_dialog(&self.gate, self, cx))
             .children(self.estimate_popover(cx))
             .children(self.sandbox_popover(cx))
             .children(self.sessions_menu_popover(cx))

@@ -1,11 +1,17 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { webPage } from '@workbench/testing/ui/driver/web';
-import { webLocator } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { reviewTest, studioTest, taskFilesWindowTest, test } from '../ui/fixtures';
+import {
+  expect,
+  look,
+  part,
+  reviewTest,
+  studioTest,
+  taskFilesWindowTest,
+  test,
+  type UiLocator,
+  type UiPage,
+} from '../ui/fixtures';
 import { modeTab, savedHttpRequest } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
 import { connectionCreateArgs, createConnection } from '../ui/studio/support/connect';
@@ -41,10 +47,10 @@ test.use({ deviceScaleFactor: 2 });
 const t = (id: string) => `[data-testid="${id}"]`;
 const NOW = '2026-01-01T00:00:00Z';
 
-async function shot(page: Page, target: Locator, name: string): Promise<void> {
+async function shot(page: UiPage, target: UiLocator, name: string): Promise<void> {
   await settleFonts(page);
   await page.mouse.move(2, 2);
-  await expect(target).toHaveScreenshot(`${name}.png`);
+  await look(target, `${name}.png`);
 }
 
 const SKY = postgresConnectionSummary('conn-band', 'Orders DB', 'sky');
@@ -60,11 +66,11 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control, stream: FIXTURE.port });
   await page.setViewportSize({ width: 1400, height: 900 });
   await createConnection(page, 'postgres', 'Orders DB');
-  const conn = webLocator(connectionRow(page, 'Orders DB'));
+  const conn = connectionRow(page, 'Orders DB');
   await expect(conn).toBeVisible();
   await conn.click({ button: 'right' });
   await page.click(t('menu-item-connect'));
-  await expect(conn.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(conn.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await conn.locator(t('tree-twisty')).click();
@@ -84,12 +90,12 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   await shot(page, strip, 'studio-tabs');
   await tabs.first().hover();
   await settleFonts(page);
-  await expect(strip).toHaveScreenshot('studio-tabs-hover.png');
+  await look(strip, 'studio-tabs-hover.png');
   await tabs.first().click({ modifiers: ['Control'] });
   await shot(page, strip, 'studio-tabs-multi-selected');
   await (await findRow(page, `${APP_PATH}/table:orders`)).hover();
   await settleFonts(page);
-  await expect(tree).toHaveScreenshot('studio-tree-hover.png');
+  await look(tree, 'studio-tree-hover.png');
 });
 
 const COL = 'col-1';
@@ -203,7 +209,7 @@ studioTest('api: http head, environment select, request variables', async ({ rel
   await page.click(t('http-unresolved-chip'));
   await expect(page.locator(t('request-var-missing_key'))).toBeVisible();
   await settleFonts(page);
-  await expect(page.locator(t('request-variables'))).toHaveScreenshot('api-request-variables.png');
+  await look(page.locator(t('request-variables')), 'api-request-variables.png');
 });
 
 studioTest('api: variables view heads and matrix', async ({ relaunch }) => {
@@ -235,16 +241,11 @@ studioTest('approvals: header band and target chip', async ({ relaunch }) => {
   await expect(page.locator(t('db-mcp-approval-statement')).first()).toBeVisible();
   await settleFonts(page);
   await page.mouse.move(2, 2);
-  await expect(dialog.locator('[data-slot="dialog-header"]')).toHaveScreenshot(
-    'approvals-header.png',
-    {
-      mask: [page.locator(t('approval-countdown'))],
-    },
-  );
-  await expect(dialog.locator(t('approval-target')).first()).toHaveScreenshot(
-    'approvals-target.png',
-  );
-  await expect(dialog).toHaveScreenshot('approvals-dialog.png', {
+  await look(dialog.locator('[data-slot="dialog-header"]'), 'approvals-header.png', {
+    mask: [page.locator(t('approval-countdown'))],
+  });
+  await look(dialog.locator(t('approval-target')).first(), 'approvals-target.png');
+  await look(dialog, 'approvals-dialog.png', {
     mask: [page.locator(t('approval-countdown'))],
   });
 });
@@ -259,15 +260,15 @@ test('ade: plan board, branch chips and tip', async ({ relaunch }) => {
   await page.locator(cardHead('T_search')).click();
   await page.locator(cardHead('T_auth')).hover();
   await settleFonts(page);
-  await expect(page.locator(t('ade-plan'))).toHaveScreenshot('ade-plan-board.png');
+  await look(page.locator(t('ade-plan')), 'ade-plan-board.png');
   await page.mouse.move(2, 2);
-  await expect(page.locator(card('T_search'))).toHaveScreenshot('ade-plan-card-repo-chips.png');
+  await look(page.locator(card('T_search')), 'ade-plan-card-repo-chips.png');
   await page
     .locator(`${t('ade-branch-row')}[data-branch-id="b_auth"] ${t('ade-branch-name')}`)
     .hover();
   await expect(page.locator(t('ade-branch-tip'))).toBeVisible();
   await settleFonts(page);
-  await expect(page.locator(t('ade-branch-tip'))).toHaveScreenshot('ade-branch-tip.png');
+  await look(page.locator(t('ade-branch-tip')), 'ade-branch-tip.png');
 });
 
 test('ade: later shelf rows', async ({ relaunch }) => {
@@ -277,7 +278,7 @@ test('ade: later shelf rows', async ({ relaunch }) => {
   await page.locator(t('ade-later')).waitFor();
   await settleFonts(page);
   await page.mouse.move(2, 2);
-  await expect(page.locator(t('ade-later'))).toHaveScreenshot('ade-later-shelf.png');
+  await look(page.locator(t('ade-later')), 'ade-later-shelf.png');
 });
 
 test('ade: task details head', async ({ relaunch }) => {
@@ -340,7 +341,7 @@ test('ade: add link target repo chip', async ({ relaunch }) => {
 });
 
 reviewTest('ade: review window title bar with repo chip', async ({ relaunch }) => {
-  const page = webPage((await openWindow(relaunch)).page);
+  const page = (await openWindow(relaunch)).page;
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await shot(page, page.locator(t('ade-task-band')), 'ade-review-bar');

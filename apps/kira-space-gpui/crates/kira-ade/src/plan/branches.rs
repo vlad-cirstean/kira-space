@@ -9,8 +9,10 @@ use gpui::{
     Point, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     px,
 };
+use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::external;
+use kira_core::hosts::pane_notice;
 use kira_core::text::t;
 use kira_core::view::overlays::open_named_menu;
 use kira_git_state::ref_name::{RefNameError, validate_ref_name};
@@ -35,6 +37,7 @@ use super::menu::{entry, item};
 use super::model::{Card, more_label};
 use super::row::{self, BranchLine};
 use crate::ops::OpKind;
+use crate::plan::said::sessions_button;
 
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 
@@ -79,8 +82,13 @@ impl PlanView {
         let items: Vec<AnyElement> = groups
             .into_iter()
             .flat_map(|g| g.1)
-            .map(|row| self.branch_item(row, cx))
+            .flat_map(|row| {
+                let item = self.branch_item(row, cx);
+                let ops = self.host_ops(&card.host_id, &row.code_repo_id, &row.name, cx);
+                std::iter::once(item).chain(ops)
+            })
             .collect();
+        let notice = (!card.host_id.is_empty()).then(|| pane_notice(&card.host_id, cx));
         let fold = (card.hidden_rows > 0).then(|| {
             let view = cx.entity();
             let label = if open {
@@ -102,6 +110,7 @@ impl PlanView {
             .flex()
             .flex_col()
             .child(self.branch_heading(card, cx))
+            .children(notice)
             .children(items)
             .children(fold)
             .into_any_element()
@@ -182,10 +191,47 @@ impl PlanView {
         cx.notify();
     }
 
+    /// The glyph of the agent sessions working on the branch; nothing on a review task.
+    fn branch_sessions(&self, row: &BranchLine, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let mut mine = self.sessions(cx);
+        mine.retain(|s| s.branch_id == row.id);
+        let found = task_sessions_of(&mine);
+        if found.state == TaskSessionState::None {
+            return None;
+        }
+        let task_id = mine.first()?.task_id.clone();
+        let review = self
+            .board(cx)?
+            .tasks
+            .iter()
+            .any(|t| t.id == task_id && t.kind == "review");
+        if review {
+            return None;
+        }
+        let lead = lead_session_of(&mine).to_string();
+        let view = cx.entity();
+        let button = sessions_button("ade-branch-sessions", &row.id, found, !lead.is_empty(), cx)
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.panel.show_session(&task_id, &lead);
+                    cx.notify();
+                });
+            });
+        let id = SharedString::from(format!("ade-branch-sessions-{}", row.id));
+        Some(div().id(id).child(button).into_any_element())
+    }
+
     /// A row with its missing note, setup block and change request line.
     fn branch_item(&self, row: &BranchLine, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
-        let menu = branch_menu_button(row, &view, cx);
+        let menu = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap_1()
+            .children(self.branch_sessions(row, cx))
+            .child(branch_menu_button(row, &view, cx))
+            .into_any_element();
         let line = row::draw_panel(row, menu, &view, cx).into_any_element();
         let indent = px(8. + 12. * (row.depth + 1) as f32);
         let missing = row.missing.then(|| {
@@ -649,7 +695,11 @@ impl PlanView {
     }
 }
 
-fn branch_menu_button(row: &BranchLine, view: &gpui::Entity<PlanView>, cx: &App) -> AnyElement {
+pub(super) fn branch_menu_button(
+    row: &BranchLine,
+    view: &gpui::Entity<PlanView>,
+    cx: &App,
+) -> AnyElement {
     let (view, branch) = (view.clone(), row.id.clone());
     let button = action_button(SharedString::from(format!(
         "ade-task-branch-edit-{}",

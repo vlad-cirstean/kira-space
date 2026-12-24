@@ -286,6 +286,7 @@ impl RepoGraphView {
             .id(("commit-row", row as usize))
             .role(Role::Row)
             .aria_selected(selected)
+            .aria_label(SharedString::from(label.clone()))
             .flex()
             .text_size(px(metrics.font))
             .w_full()

@@ -13,6 +13,7 @@ use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
 use kira_core::mode::ModeStore;
+use kira_core::persisted::Persisted;
 use kira_core::repos::CodeRepos;
 use kira_core::repos::{remove_repo_question, set_repo_color};
 use kira_core::shortcuts::{Shortcut, ShortcutId};
@@ -49,6 +50,10 @@ use kira_wire::model::CodeRepo;
 
 use crate::repo_rows::{Item, View, repo_row, state_row, worktree_row};
 use crate::review::{Place, ReviewRequests, ReviewView};
+
+/// Which of the two tabs is shown, as the web stores it.
+const PANEL_TAB_KEY: &str = "kira.git.panelTab";
+const REVIEW_TAB: &str = "review";
 
 mod menu;
 
@@ -135,7 +140,7 @@ impl RepoList {
             slot: LayerSlot::default(),
             list: ListHandle::new(),
             search,
-            reviewing: false,
+            reviewing: Persisted::read::<String>(PANEL_TAB_KEY, cx).as_deref() == Some(REVIEW_TAB),
             reviews: HashMap::new(),
             searching: false,
             show_hidden: false,
@@ -482,8 +487,7 @@ impl RepoList {
                 .label(t(cx, label, &[]))
                 .pressed(self.reviewing == review)
                 .on_press(press(view.clone(), move |this, _, cx| {
-                    this.reviewing = review;
-                    cx.notify();
+                    this.set_reviewing(review, cx);
                 }))
         });
         let search_label = if self.searching {
@@ -838,12 +842,21 @@ impl RepoList {
         Some(view)
     }
 
+    fn set_reviewing(&mut self, reviewing: bool, cx: &mut Context<Self>) {
+        self.reviewing = reviewing;
+        let tab = if reviewing { REVIEW_TAB } else { "repos" };
+        if let Err(error) = Persisted::write(PANEL_TAB_KEY, &tab, cx) {
+            log::warn("git", "saving the panel tab failed", Some(&error));
+        }
+        cx.notify();
+    }
+
     fn take_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((code_repo_id, branch)) = ReviewRequests::take(&self.window_key, cx) else {
             return;
         };
         if let Some(view) = self.review_of(&code_repo_id, window, cx) {
-            self.reviewing = true;
+            self.set_reviewing(true, cx);
             view.update(cx, |view, cx| view.request(branch, cx));
         }
     }

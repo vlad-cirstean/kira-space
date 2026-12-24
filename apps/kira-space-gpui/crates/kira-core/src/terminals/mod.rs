@@ -6,7 +6,7 @@ pub mod registry;
 pub mod store;
 pub mod transport;
 
-pub use store::{Launch, TerminalStore};
+pub use store::{Launch, TerminalStore, hand_over};
 pub use transport::Transport;
 
 pub use registry::{

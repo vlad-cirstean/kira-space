@@ -281,20 +281,22 @@ impl SuggestSource for FieldSource {
             .into_iter()
             .filter_map(|span| {
                 let parsed = span.reference?;
-                let (colour, alpha) = match scope.kind(&parsed.name) {
-                    ReferenceKind::Resolved | ReferenceKind::Deferred => {
-                        (colours::VAR_RESOLVED, TINT_ALPHA)
+                let (colour, alpha, part) = match scope.kind(&parsed.name) {
+                    ReferenceKind::Resolved => (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var"),
+                    ReferenceKind::Deferred => {
+                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var-secret")
                     }
                     ReferenceKind::Dynamic if is_catalogued(&parsed.name) => {
-                        (colours::VAR_RESOLVED, TINT_ALPHA)
+                        (colours::VAR_RESOLVED, TINT_ALPHA, "editor-var")
                     }
-                    _ => (colours::WARN, UNKNOWN_ALPHA),
+                    _ => (colours::WARN, UNKNOWN_ALPHA, "editor-var-unknown"),
                 };
                 let mut colour = colour.hsla();
                 colour.a = alpha;
                 Some(Tint {
                     range: span.range,
                     colour,
+                    part,
                 })
             })
             .collect()

@@ -108,7 +108,7 @@ const prBase = computed(() => {
     <Badge
       v-if="sync.data.value.branch.state === 'ahead'"
       class="shrink-0"
-      :data-state="sync.data.value.branch.state"
+      :data-sync="sync.data.value.branch.state"
       data-testid="ade-review-sync-branch-state"
     >
       {{ t('space.ade.review.sync.ahead.status', { count: sync.data.value.branch.ahead }) }}
@@ -121,7 +121,7 @@ const prBase = computed(() => {
         tabindex="0"
         class="shrink-0"
         :aria-label="divergedHint(sync.data.value.branch)"
-        :data-state="sync.data.value.branch.state"
+        :data-sync="sync.data.value.branch.state"
         data-testid="ade-review-sync-branch-state"
       >
         {{ t('space.ade.review.sync.diverged.status') }}

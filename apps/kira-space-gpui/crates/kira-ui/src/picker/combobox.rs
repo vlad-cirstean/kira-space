@@ -580,22 +580,24 @@ impl RenderOnce for Combobox {
                     if on {
                         row = row.bg(colours::SELECT.hsla());
                     }
-                    list = list.child(
-                        mark(
-                            format!("{}-option-{}", self.testid, option.value),
-                            row.on_click(move |_, window, cx| pick(index, window, cx)),
-                        )
-                        .data("value", option.value.clone())
-                        .highlighted(on)
-                        .selected(on)
-                        .flag("current", option.current)
-                        .flag("disabled", option.disabled)
-                        .widget(Widget {
-                            disabled: option.disabled,
-                            role: Some(gpui::Role::ListBoxOption),
-                            ..Widget::default()
-                        }),
-                    );
+                    let mut row = mark(
+                        format!("{}-option-{}", self.testid, option.value),
+                        row.on_click(move |_, window, cx| pick(index, window, cx)),
+                    )
+                    .data("value", option.value.clone())
+                    .highlighted(on)
+                    .selected(on)
+                    .flag("current", option.current)
+                    .widget(Widget {
+                        disabled: option.disabled,
+                        role: Some(gpui::Role::ListBoxOption),
+                        ..Widget::default()
+                    });
+                    // The web states `data-disabled` only on a disabled row.
+                    if option.disabled {
+                        row = row.flag("disabled", true);
+                    }
+                    list = list.child(row);
                 }
             }
             if show_custom {
@@ -622,7 +624,7 @@ impl RenderOnce for Combobox {
                     .selected(on),
                 );
             }
-            list
+            mark(format!("{}-scroll", self.testid), list).scroll(&scroll)
         };
 
         let mut frame = div()

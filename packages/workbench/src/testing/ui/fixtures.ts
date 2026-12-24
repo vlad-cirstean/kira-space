@@ -8,6 +8,7 @@ import { startHost, type TestHost } from './driver/host.ts';
 import { selectMarkParts } from './driver/parts.ts';
 import { matchersOf, registerWebErrors } from './driver/web.ts';
 import { mirrorGridState } from './driver/webState.ts';
+import { LOOK_DIR, LOOK_PICTURES, lookFonts } from './look.ts';
 import { startServer, type UiServer } from './server.ts';
 import { dumpComputedStyles } from './styleProbe.ts';
 
@@ -129,7 +130,8 @@ export function createUiFixtures<
         const page = await browser.newPage({
           timezoneId: options?.timezoneId,
           locale: options?.locale,
-          deviceScaleFactor: options?.deviceScaleFactor,
+          // A look picture is as sharp as the host's window.
+          deviceScaleFactor: options?.deviceScaleFactor ?? (LOOK_PICTURES ? 2 : undefined),
           viewport: options?.viewport,
         });
         const errors: string[] = [];
@@ -150,6 +152,7 @@ export function createUiFixtures<
         }
 
         await options?.prepare?.(page);
+        if (LOOK_DIR) await lookFonts(page);
 
         // Must land before the first navigation — same rule as above.
         const extra = await config.installMocks(page, options);
@@ -235,6 +238,7 @@ export function createUiFixtures<
           windowKey: 'main',
           timezone: options?.timezoneId,
           locale: options?.locale,
+          pixels: LOOK_PICTURES,
         });
         await session.page.waitForSelector(readySelector);
         return { window: page, ...extra } as KiraApp<TExtra>;
@@ -253,3 +257,4 @@ export function createUiFixtures<
 }
 
 export { expect } from './driver/expect.ts';
+export { look } from './look.ts';

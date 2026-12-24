@@ -181,6 +181,7 @@ test('the Review pane shows each comment kind, state and the agent reply', async
     anchorSha: SHA_A,
     createdAt: 1,
     sentAt: 1,
+    origin: 'commit',
   };
   const comments = [
     {

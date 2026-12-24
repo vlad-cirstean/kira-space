@@ -59,6 +59,8 @@ struct Painted {
     border: Option<Hsla>,
     /// Each side with a border: width in logical px and colour.
     sides: BTreeMap<&'static str, (f32, Hsla)>,
+    /// Top left, top right, bottom right, bottom left, in logical px.
+    radius: [f32; 4],
 }
 
 /// Quads painted exactly on a box: the element's own fill and border.
@@ -84,6 +86,14 @@ impl Paint {
             {
                 continue;
             }
+            let c = quad.corner_radii;
+            let radius = [
+                c.top_left.0,
+                c.top_right.0,
+                c.bottom_right.0,
+                c.bottom_left.0,
+            ]
+            .map(|r| r / self.scale);
             // GPUI paints a square border as the quad masked to thin strips, filled with the
             // border's colour.
             let shown = b.intersect(&quad.content_mask.bounds);
@@ -96,6 +106,10 @@ impl Paint {
                         border_order = quad.order;
                         painted.border = Some(color);
                     }
+                    // GPUI draws a short rounded fill in strips too.
+                    if radius.iter().any(|corner| *corner > 0.0) {
+                        painted.radius = radius;
+                    }
                     let (side, width) = if shown.size.height.0 < b.size.height.0 {
                         let top = (shown.origin.y.0 - b.origin.y.0).abs() < 1.0;
                         (if top { "top" } else { "bottom" }, shown.size.height.0)
@@ -107,6 +121,7 @@ impl Paint {
                 } else if fill_order <= quad.order {
                     fill_order = quad.order;
                     painted.fill = Some(color);
+                    painted.radius = radius;
                 }
             }
             let w = quad.border_widths;
@@ -121,6 +136,7 @@ impl Paint {
                     border_order = quad.order;
                     painted.border = Some(quad.border_color);
                 }
+                painted.radius = radius;
                 for (side, width) in edges.into_iter().filter(|(_, width)| *width > 0.0) {
                     painted
                         .sides
@@ -216,6 +232,7 @@ impl Build {
                     .into()
             }),
         );
+        put("radius", radius_json(painted.radius));
         put("ink", node.ink.map(|c| hex(c).into()));
         put("level", node.level.map(Value::from));
         put(
@@ -235,6 +252,19 @@ impl Build {
         out.insert("children".into(), children.into());
         Value::Object(out)
     }
+}
+
+/// One number when the four corners agree; absent for a square box.
+fn radius_json(radius: [f32; 4]) -> Option<Value> {
+    if radius.iter().all(|r| *r <= 0.0) {
+        return None;
+    }
+    let [first, ..] = radius;
+    Some(if radius.iter().all(|r| (r - first).abs() < 0.01) {
+        round2(first).into()
+    } else {
+        radius.map(round2).to_vec().into()
+    })
 }
 
 /// `start` and `end` count UTF-16 units, as a JavaScript string does.
@@ -260,6 +290,16 @@ fn text_json(text: &TextNode) -> Value {
     });
     if text.echo {
         out["echo"] = true.into();
+    }
+    if let Some(font) = &text.font {
+        out["font"] = json!({
+            "size": round2(font.size.into()),
+            "weight": round2(font.weight),
+            "family": font.family.as_ref(),
+        });
+    }
+    if let Some((x, w)) = text.ink {
+        out["ink"] = json!({ "x": round2(x.into()), "w": round2(w.into()) });
     }
     out
 }

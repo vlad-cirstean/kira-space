@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
-    MouseDownEvent, ParentElement as _, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, div, point, px,
+    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
+    MouseButton, MouseDownEvent, ParentElement as _, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -32,6 +32,7 @@ use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
 use super::acts;
+use super::branches::branch_menu_button;
 use super::pr_tip::{self, PrTip};
 use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
@@ -53,15 +54,15 @@ pub(super) struct Pr {
     tip: Rc<PrTip>,
 }
 
-pub(super) struct BranchLine {
-    pub(super) id: String,
+pub(crate) struct BranchLine {
+    pub(crate) id: String,
     pub(super) code_repo_id: String,
     /// The branch this row names is gone from the repository.
     pub(super) missing: bool,
     pub(super) depth: usize,
-    pub(super) repo: String,
+    pub(crate) repo: String,
     repo_hue: String,
-    pub(super) name: String,
+    pub(crate) name: String,
     /// Behind the fold.
     pub(super) folded: bool,
     pub(super) draft: bool,
@@ -82,7 +83,7 @@ pub(super) struct BranchLine {
     /// The menu's fixes; `None` for a branch that is not mine.
     pub(super) fixes: Option<Vec<Fix>>,
     /// Whether Review code can open, and why.
-    pub(super) review: Option<(bool, Vec<tip::Part>)>,
+    pub(crate) review: Option<(bool, Vec<tip::Part>)>,
     tip: Rc<BranchTip>,
 }
 
@@ -684,8 +685,9 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = (!hovered.is_empty() || review.is_some()).then(|| {
+    let cluster = {
         let cluster = revealed(div().flex(), ROW_GROUP)
+            .child(branch_menu_button(row, view, cx))
             .children(
                 hovered
                     .iter()
@@ -693,7 +695,7 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
             )
             .children(review);
         mark("ade-branch-actions", cluster)
-    });
+    };
     div()
         .flex()
         .flex_none()
@@ -703,7 +705,7 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
                 .iter()
                 .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
         )
-        .children(cluster)
+        .child(cluster)
 }
 
 fn tag_redundant(row: &BranchLine) -> bool {
@@ -848,6 +850,7 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
 
 pub(super) fn draw(
     row: &BranchLine,
+    focus: FocusHandle,
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
@@ -904,7 +907,7 @@ pub(super) fn draw(
         .bg(colours::BG_CHROME.hsla())
         .group(ROW_GROUP)
         .cursor_pointer()
-        .focusable()
+        .track_focus(&focus)
         .on_click(move |_, _, cx| {
             pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
         });

@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, Pixels, Point, SharedString, point, px};
+use kira_ui::overlay::TooltipCard;
 
 use crate::shortcuts::ShortcutId;
 
@@ -26,6 +27,8 @@ pub struct Entry {
     pub icon: Option<SharedString>,
     pub swatch: Option<SharedString>,
     pub hint: Option<SharedString>,
+    /// A tooltip of its own instead of `hint`.
+    pub card: Option<TooltipCard>,
     pub disabled: bool,
 }
 

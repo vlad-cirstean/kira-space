@@ -27,6 +27,7 @@ use kira_wire::bridge::{self, AdeTaskFileArgs};
 
 use super::PlanView;
 use super::model::{self, Card};
+use crate::panel::PanelTab;
 use kira_ade_state::board::rebase::RowAction;
 
 pub(super) fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Entry {
@@ -75,7 +76,7 @@ pub(super) fn item(
 }
 
 /// An item whose action needs the window itself, to open a dialog. It runs once the menu is gone.
-pub(super) fn windowed(
+pub(crate) fn windowed(
     view: &Entity<PlanView>,
     entry: Entry,
     run: impl Fn(&mut PlanView, &mut Window, &mut Context<PlanView>) + 'static,
@@ -219,7 +220,7 @@ impl PlanView {
         cx.write_to_clipboard(ClipboardItem::new_string(value));
     }
 
-    pub(super) fn open_card_menu(
+    pub(crate) fn open_card_menu(
         &mut self,
         task_id: &str,
         at: Point<Pixels>,
@@ -297,6 +298,7 @@ impl PlanView {
         ));
         out.extend(self.add_repo_menu(to, cx));
         out.push(MenuItem::Separator);
+        out.extend(self.session_entries(to, cx));
         out.push(automation_menu(to, cx));
         out.push(self.plan_menu(to, today, cx));
         out.push(self.kind_menu(to, cx));
@@ -325,6 +327,48 @@ impl PlanView {
         out
     }
 
+    /// The running agents to jump to, then the task's Sessions tab.
+    fn session_entries(&self, to: &Target, cx: &mut Context<Self>) -> Vec<MenuItem> {
+        let running: Vec<MenuItem> = self
+            .sessions(cx)
+            .iter()
+            .filter(|s| s.task_id == to.task.id && s.state == "running" && s.mode == "tui")
+            .map(|session| {
+                let (task_id, session_id) = (to.task.id.clone(), session.id.clone());
+                let label = self.tab_name(session, cx);
+                item(
+                    to.view,
+                    to.window,
+                    entry(format!("ade-task-open-session-{session_id}"), label),
+                    move |this, _, cx| {
+                        this.open_sessions(&task_id, cx);
+                        this.panel.show_session(&task_id, &session_id);
+                    },
+                )
+            })
+            .collect();
+        let mut out = Vec::new();
+        if !running.is_empty() {
+            let label = t(cx, space::ADE_BOARD_TASK_MENU_OPEN_SESSION_LABEL, &[]);
+            out.push(submenu("ade-task-open-session", label, running));
+        }
+        let task_id = to.task.id.clone();
+        let label = t(cx, space::ADE_BOARD_TASK_MENU_SHOW_SESSIONS_LABEL, &[]);
+        out.push(item(
+            to.view,
+            to.window,
+            entry("ade-task-sessions", label),
+            move |this, _, cx| this.open_sessions(&task_id, cx),
+        ));
+        out
+    }
+
+    /// Selects the task on its Sessions tab.
+    pub(crate) fn open_sessions(&mut self, task_id: &str, cx: &mut Context<Self>) {
+        self.selected = Some(task_id.to_string());
+        self.pick_tab(task_id, PanelTab::Sessions, cx);
+    }
+
     /// Reveal and Open in VS Code per branch worktree; one with none targets the repo main.
     fn launch_items(&self, to: &Target, cx: &App) -> Vec<MenuItem> {
         let Some(launchers) = self
@@ -334,33 +378,11 @@ impl PlanView {
         else {
             return Vec::new();
         };
-        let targets: Vec<(String, String)> = to
-            .card
-            .rows
-            .iter()
-            .map(|row| {
-                let branch = to.board.branches.iter().find(|b| b.id == row.id);
-                let label = if branch.is_some_and(|b| b.worktree.is_empty()) {
-                    t(
-                        cx,
-                        space::ADE_FILES_TARGET_MAIN_LABEL,
-                        &[("repo", Arg::Text(row.repo.clone()))],
-                    )
-                } else {
-                    t(
-                        cx,
-                        common::DOT_PAIR_LABEL,
-                        &[
-                            ("first", Arg::Text(row.repo.clone())),
-                            ("second", Arg::Text(row.name.clone())),
-                        ],
-                    )
-                };
-                (row.id.clone(), label)
-            })
-            .collect();
+        let targets = branch_targets(to.card, to.board, cx);
         let entry_of = |id: &'static str, label: String, icon: &'static str, editor: bool| {
+            let task = to.task.id.clone();
             let send = move |branch: String| {
+                let task_id = task.clone();
                 move |this: &mut PlanView, window: WindowId, cx: &mut Context<PlanView>| {
                     let args = AdeTaskFileArgs {
                         branch_id: branch.clone(),
@@ -372,7 +394,7 @@ impl PlanView {
                         bridge::ADE_TASK_SERVICE_TASK_FILE_REVEAL
                     };
                     let call = client::call(method, (args,), cx);
-                    this.send(call, error_text, window, cx);
+                    this.run_for_task(Some(task_id.clone()), call, window, cx);
                 }
             };
             let with_icon = |id: SharedString, label: SharedString| Entry {
@@ -407,7 +429,7 @@ impl PlanView {
         let reveal = match launchers.reveal.as_str() {
             "finder" => Some(space::ADE_FILES_REVEAL_FINDER_LABEL),
             "explorer" => Some(space::ADE_FILES_REVEAL_EXPLORER_LABEL),
-            "" => None,
+            "" | "none" => None,
             _ => Some(space::ADE_FILES_REVEAL_FILE_MANAGER_LABEL),
         };
         if let Some(label) = reveal {
@@ -738,6 +760,7 @@ impl PlanView {
                     .collect::<String>()
                     .into(),
             );
+            review.card = Some(super::tip::review_card(String::new(), tip.clone()));
             items.push(windowed(&view, review, move |this, window, cx| {
                 this.open_review(&branch, window, cx);
             }));
@@ -794,6 +817,33 @@ impl PlanView {
         }
         open_menu(window, at, items, cx);
     }
+}
+
+/// Each branch row's worktree as a pick names it; one with none targets the repo main.
+pub(crate) fn branch_targets(card: &Card, board: &Board, cx: &App) -> Vec<(String, String)> {
+    card.rows
+        .iter()
+        .map(|row| {
+            let branch = board.branches.iter().find(|b| b.id == row.id);
+            let label = if branch.is_some_and(|b| b.worktree.is_empty()) {
+                t(
+                    cx,
+                    space::ADE_FILES_TARGET_MAIN_LABEL,
+                    &[("repo", Arg::Text(row.repo.clone()))],
+                )
+            } else {
+                t(
+                    cx,
+                    common::DOT_PAIR_LABEL,
+                    &[
+                        ("first", Arg::Text(row.repo.clone())),
+                        ("second", Arg::Text(row.name.clone())),
+                    ],
+                )
+            };
+            (row.id.clone(), label)
+        })
+        .collect()
 }
 
 fn link_items(to: &Target, host: String, cx: &App) -> Vec<MenuItem> {

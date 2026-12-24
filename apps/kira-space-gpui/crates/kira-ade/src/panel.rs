@@ -6,10 +6,11 @@ use std::collections::HashMap;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
-    WeakEntity, Window, div,
+    MouseButton, ParentElement as _, Point, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -32,6 +33,7 @@ use crate::forward::Forward;
 use crate::links::Links;
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
+use crate::plan::card::menu_on_right_click;
 use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::family::{orchestrator_badge, parent_chip};
 use crate::plan::model::{Card, PlanModel};
@@ -107,6 +109,7 @@ pub(crate) struct Panel {
     pub(crate) archived: Archived,
     /// Setup blocks of the selected task, by branch.
     pub(crate) setups: BTreeMap<String, Entity<Setup>>,
+    pub(crate) host_ops: crate::host_ops::HostOps,
 }
 
 impl Panel {
@@ -220,8 +223,17 @@ impl PlanView {
         if let Some(estimate) = &mut self.panel.estimate {
             estimate.follow(&task.est, span, window, cx);
         }
-        self.ensure_links(&task, false, window, cx);
+        // The Sessions tab draws no artifacts: their read is dropped, so a push skips it.
+        if self.panel_tab(&task.id) == PanelTab::Sessions {
+            self.panel.links = Default::default();
+        } else {
+            self.ensure_links(&task, false, window, cx);
+        }
         self.ensure_setups(&task.id, cx);
+        if self.panel_tab(&task.id) == PanelTab::Main {
+            self.ensure_rail(&task.id, cx);
+            self.ensure_host_ops(&task.host_id, cx);
+        }
         if self.panel_tab(&task.id) == PanelTab::Activity {
             self.keep_activity_scroll(&task.id);
             self.ensure_activity(&task.id, window, cx);
@@ -286,6 +298,8 @@ impl PlanView {
                 )
                 .child(rows)
         });
+        let sessions = self.main_agents(&task.id, cx);
+        let rail = self.step_rail(cx);
         mark(
             "ade-main-tab",
             div()
@@ -295,8 +309,10 @@ impl PlanView {
                 .overflow_y_scroll()
                 .px_3()
                 .py_3()
+                .children(rail.map(|rail| div().pb_3().child(rail)))
                 .child(mark("ade-main-fields", fields))
                 .children(children)
+                .children(sessions)
                 .child(div().pt_3().child(self.main_branches(card, cx)))
                 .child(div().pt_3().child(self.link_strip(cx))),
         )
@@ -345,7 +361,14 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
-        div().px_3().bg(card.hue.bands().0.hsla()).child(row)
+        div()
+            .flex()
+            .items_center()
+            .pl_3()
+            .pr_2()
+            .bg(card.hue.bands().0.hsla())
+            .child(div().flex_1().min_w_0().child(row))
+            .child(self.panel_actions(card, cx))
     }
 
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
@@ -474,6 +497,7 @@ impl PlanView {
             .as_ref()
             .filter(|(id, _)| *id == card.task_id)
             .map(|(_, field)| field.clone());
+        let runs = self.automations_block(&card.task_id, cx);
         let head = div()
             .id("ade-panel-head-body")
             .flex()
@@ -488,6 +512,7 @@ impl PlanView {
                     .flex()
                     .items_center()
                     .gap_2()
+                    .child(host_badge("panel", &card.host_id, cx))
                     .child(self.status_cell(card, cx))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
@@ -497,7 +522,13 @@ impl PlanView {
         div()
             .flex()
             .flex_col()
-            .child(mark("ade-panel-head", mark("ade-task-band", head)))
+            .child(mark(
+                "ade-panel-head",
+                mark(
+                    "ade-task-band",
+                    head.on_mouse_down(MouseButton::Right, menu_on_right_click(&card.task_id, cx)),
+                ),
+            ))
             .child(
                 div()
                     .flex()
@@ -505,6 +536,7 @@ impl PlanView {
                     .gap_1()
                     .px_3()
                     .py_1()
+                    .children(runs)
                     .children(self.unattached(&card.task_id, board.as_ref(), cx))
                     .when_some(review, |el, note| el.child(note))
                     .children(self.forward_bar(cx))

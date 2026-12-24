@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use crate::confirm::ask_discard;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
@@ -166,22 +167,20 @@ impl ReposPage {
             then(self, cx);
             return;
         }
-        let question = Question::discard(
-            t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
-            t(cx, space::ADE_REPOS_DISCARD_CONFIRM_BODY, &[]),
-            cx,
-        );
         let page = cx.weak_entity();
-        self.confirm_with(question, cx, move |choice, cx| {
-            if choice == Choice::Confirm {
+        ask_discard(
+            self.window.window_id(),
+            space::ADE_REPOS_DISCARD_CONFIRM_BODY,
+            cx,
+            move |cx| {
                 page.update(cx, |this, cx| {
                     this.editor = None;
                     then(this, cx);
                     cx.notify();
                 })
                 .ok();
-            }
-        });
+            },
+        );
     }
 
     fn confirm_with(

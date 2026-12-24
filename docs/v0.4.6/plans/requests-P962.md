@@ -304,8 +304,6 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 
 - Landed: Hosts, Shared config (pane, toast, review window), Git and Capture panes, capture popup, opened-files
   window, unsaved-file prompts. `primitives.md` rows for lane A are in.
-- To E: `host-offline` needs a host notice in the ADE views; `kira-ade/src/plan/add.rs` repeats
-  `kira_core::hosts::host_label`.
 - Waiting on other streams: `module-actions`, `module-state`, `modules`, `panel-find`, `panel-resize` (Automations and
   ADE panels).
 - Stay pending on Linux: `shortcut-hints` Mac rows, the `capture` hint `⌘⏎`, the `settings-capture` recorder (Ctrl
@@ -587,3 +585,70 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Archived panel lacks the parent chip and the link card's origin-session button.
 - Seen failing, not ADE and not listed: `operations.spec` 2, `operations-db.spec` 6, `settings-ops-merged` 1,
   `studio/data-view` 1. Git repo list `repo-order` "Alt+ArrowUp ... moves nothing" was left (not ADE).
+
+## Stream p962-r3: review and task Files windows
+
+Landed: R2, R3, R5, R6, R7, R4, F1 and F2 (one commit), F3. Both windows live in `kira-review-window`:
+`kira-ade*` belonged to another writer. Not done: R8, F4 (`kira-ade`), D2, D3, D4.
+
+Open:
+
+- **`specLock` per-commit rule fails on two pushed commits**, 03346b8f3 and 96f32e631: each adds a lock
+  row beside product code. History is pushed, so no forward commit clears it. Needs the user.
+- `support/taskWindowTitleBar.ts` still reads `padding-left`. The edit was denied by the permission check, so
+  "the title bar follows the task window structure" (review and Files windows) and "an archived task's window
+  shows the kind only" stay pending. Needs the user.
+- "a window booted with the target shows its task and branch row": `title-drag` reads the band colour, not
+  transparent.
+- "the header icon opens the task Files window once": reads `class` on the `kira-ade` header icon.
+- "a focus refetch with a new hash while dirty shows the conflict strip": `visibilitychange` needs a browser.
+- A search hit opens its file at the line; the web also selects the matched columns.
+- Review agent pane: Start has no services gate or setup-wait retry, which only `kira-ade` has.
+- `repo-graph-failures` "a stopped auto-fetch shows the marker" and `repo-review-interaction` "the Review
+  pane shows each comment kind, state and the agent reply" fail here and are not listed as pending.
+
+## Handover, git screens and review/Files writer
+
+Landed: the two unlisted failures (stale mocks); a task files search hit selects its columns; reread of a repo file
+when its tab returns; persisted git panel tab; kept scroll in the changed-files tree; review sync pill marked
+`data-sync` in both apps; commit grid row label; comment list refresh spinner; scroll mark on the refs popover list;
+file row menu in an expanded review commit; `*-content` mark on the picker popup.
+
+Not done:
+- Review agent pane Start has no required-services gate or setup-wait retry. The owners are `kira-ade`
+  (`services.rs::ensure_services`, `launch.rs::when_prepared`), another writer's crate. Move both where
+  `kira-review-window` can use them; do not copy. Web: `sessions/useAgentStart.ts`.
+- `repo-config-*`, `repo-script-picker`, `repo-services`, `ade-v2-repo-script` Run script case: wait on the unmerged
+  repo settings form (`stream/p962-b6-config`).
+- `kira-ade` owned: `git-host-provider`, Review code hand-off and shortcut (`review-agent`, `review-open`, R8),
+  task Files header icon.
+- D2 to D4: thread, mark, comment and uncommitted-diff review cases.
+- `review-module-state` first case: scroll now kept; the selected row is out of view and the GPUI list draws no
+  overscan (web draws 8 rows). Needs overscan in `kira_ui::list`.
+- `repo-floating-geometry`: the context menu snaps inside the window where the web flips it above the point; the
+  picker popup ends 7 px past a very narrow window. Both shared overlays.
+- `ade-v2-review` pane handle cases read `localStorage`, which the GPUI driver only returns on close: needs a live
+  storage read in the driver and `kira-testhost`.
+- Other review port work: `toHaveClass`, `webPage` and `padding-left` checks; diff layout toggle to `data-layout`;
+  `review-follow` rows out of view (same overscan gap or missing reveal, not checked); blame on the modified side
+  asks line 1, not 2 (`review.spec` 308, `review-working` 124).
+- `ui-leftovers-git` branch picker asserts a class.
+- Title bar and title band cases: `taskWindowTitleBar.ts` edit waits for the user.
+
+## Handover, git screens and review/Files writer, second pass
+
+Landed: task diff blame through `AdeTaskService.TaskFileBlame` (`kira_review::TaskBlame`); selecting a changed file
+opens its folded folders; the two off-screen row cases were virtualisation only, the specs now scroll; context menu
+flips as the web does and the picker popup fits a narrow window; live `localStorage` read on the GPUI driver
+(testhost `storage`); diff layout, toggle state and picker trigger look read as facts both apps give; picker
+triggers take the control height; `border-radius` on GPUI marks. Git graph "No repository open" was a fixture gap
+(`hidden`, decoration `index`/`isHead`, `githost:providers`), not a restore bug. These supersede the matching
+"Not done" lines above.
+
+Not done:
+- `ade-v2-review-since`: all five cases. Four read the reviewed rail, which the GPUI diff does not draw (`mark`
+  slice, D2 to D4). "an added file colours every line the same" finds no line `three` in the GPUI diff: not
+  examined, possibly a product gap.
+- `windowEvent` cases ("the review dialog resizes from its edges", "a deleted file restored on disk switches to a
+  diff", the focus refetch): need window activate and deactivate commands on the GPUI driver.
+- `padding-left` and title band cases: wait for the user.

@@ -1,0 +1,690 @@
+//! The files of one branch row: the tree beside the viewer, the name filter and the launchers.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, IntoElement,
+    ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Subscription, Window,
+    div, px,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::log;
+use kira_core::persisted::Persisted;
+use kira_core::tabs::repo::Reveal;
+use kira_core::text::t;
+use kira_core::timer::Debounce;
+use kira_core::view::overlays::open_menu;
+use kira_i18n::messages::catalog::{common, git, space};
+use kira_query::client::{self, Keep};
+use kira_query::key::{Key, Prefix};
+use kira_query::query::Query;
+use kira_ui::controls::{
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
+};
+use kira_ui::forms::{search_field, toggle_group};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip_card;
+use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::tokens::{colours, lengths};
+use kira_ui::tree::{TreeNode, tree};
+use kira_wire::Method;
+use kira_wire::adewire::BranchArgs;
+use kira_wire::bridge::{
+    ADE_TASK_SERVICE_TASK_FILE_OPEN_IN_EDITOR, ADE_TASK_SERVICE_TASK_FILE_REVEAL,
+    ADE_TASK_SERVICE_TASK_FILES, ADE_TASK_SERVICE_TASK_FILES_CLOSE,
+    ADE_TASK_SERVICE_TASK_FILES_FIND, ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS,
+    ADE_TASK_SERVICE_TASK_FILES_STATUS, AdeTaskFileArgs, AdeTaskFileDir, AdeTaskFileStatus,
+    AdeTaskFilesDirArgs, AdeTaskFilesFindArgs, AdeTaskLaunchers,
+};
+use kira_wire::codeworkspace::FileEntry;
+use kira_wire::filesearch::FoundPaths;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use super::search::{Search, SearchEvent};
+use super::tree::{Status, found, listed, sort};
+use super::viewer::Viewer;
+use crate::review::sync::hinted;
+
+/// Wait after typing in the filter before walking the worktree.
+const SEARCH: Duration = Duration::from_millis(150);
+const WIDTH_KEY: &str = "kira.ade.files.paneWidth";
+const WIDTH: f32 = 220.0;
+const MIN_TREE: f32 = 140.0;
+const MIN_VIEWER: f32 = 160.0;
+
+fn query<A, R>(method: Method<(A,), R>, args: A, cx: &mut App) -> Option<Query<R>>
+where
+    A: Serialize + 'static,
+    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    Key::new(method, &(args,))
+        .ok()
+        .map(|key| Query::new(&key, Keep::Idle, cx))
+}
+
+/// The nodes drawn and the groups open, rebuilt only when what they come from changes.
+struct Drawn {
+    nodes: Rc<Vec<TreeNode>>,
+    open: Vec<SharedString>,
+}
+
+pub(super) struct TaskFiles {
+    branch_id: String,
+    /// The row's worktree; empty when the repository's main one shows.
+    worktree: String,
+    filter: Entity<InputState>,
+    wanted: String,
+    debounce: Debounce<Self>,
+    expanded: HashSet<SharedString>,
+    selected: Option<SharedString>,
+    dirs: HashMap<String, Query<AdeTaskFileDir>>,
+    listings: HashMap<String, Vec<FileEntry>>,
+    status: Option<Query<AdeTaskFileStatus>>,
+    find: Option<Query<FoundPaths>>,
+    launchers: Option<Query<AdeTaskLaunchers>>,
+    viewer: Entity<Viewer>,
+    search: Entity<Search>,
+    /// The left side shows the content search, not the tree.
+    searching: bool,
+    drawn: Option<Drawn>,
+    launch_error: SharedString,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl TaskFiles {
+    pub(super) fn new(
+        branch_id: String,
+        worktree: String,
+        host_task: bool,
+        window_key: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let placeholder = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
+        let filter = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let status = query(
+            ADE_TASK_SERVICE_TASK_FILES_STATUS,
+            BranchArgs {
+                branch_id: branch_id.clone(),
+            },
+            cx,
+        );
+        let launchers = Key::new(ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, &[])
+            .ok()
+            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), host_task, cx));
+        let search = cx.new(|cx| Search::new(branch_id.clone(), window_key, window, cx));
+        let mut subscriptions = vec![
+            cx.observe(&viewer, |_, _, cx| cx.notify()),
+            cx.observe(&search, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {
+                SearchEvent::Open { path, at } => this.open(path, Some(*at), window, cx),
+                SearchEvent::Menu { path, at } => this.menu(path, *at, window, cx),
+            }),
+            cx.subscribe(&filter, |this: &mut Self, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.debounce.call(cx, |this, cx| this.filtered(cx));
+                }
+            }),
+            cx.observe_window_activation(window, |_, window, cx| {
+                if window.is_window_active() {
+                    read_again(cx);
+                }
+            }),
+        ];
+        if let Some(status) = &status {
+            subscriptions.push(redraw_on(status, cx));
+        }
+        if let Some(launchers) = &launchers {
+            subscriptions.push(launchers.observe(cx));
+        }
+        // The worktree session lives while the window shows it.
+        subscriptions.push(cx.on_release(|this, cx| {
+            let args = BranchArgs {
+                branch_id: this.branch_id.clone(),
+            };
+            let call = client::call(ADE_TASK_SERVICE_TASK_FILES_CLOSE, (args,), cx);
+            cx.background_executor().spawn(call.wait()).detach();
+        }));
+        let mut files = Self {
+            branch_id,
+            worktree,
+            filter,
+            wanted: String::new(),
+            debounce: Debounce::new(SEARCH),
+            expanded: HashSet::new(),
+            selected: None,
+            dirs: HashMap::new(),
+            listings: HashMap::new(),
+            status,
+            find: None,
+            launchers,
+            viewer,
+            search,
+            searching: false,
+            drawn: None,
+            launch_error: SharedString::default(),
+            _subscriptions: subscriptions,
+        };
+        files.list(String::new(), cx);
+        files
+    }
+
+    /// Reads a folder once; it stays read while the window lives.
+    fn list(&mut self, dir: String, cx: &mut Context<Self>) {
+        if self.dirs.contains_key(&dir) {
+            return;
+        }
+        let args = AdeTaskFilesDirArgs {
+            branch_id: self.branch_id.clone(),
+            dir: dir.clone(),
+        };
+        let Some(read) = query(ADE_TASK_SERVICE_TASK_FILES, args, cx) else {
+            return;
+        };
+        let observed = redraw_on(&read, cx);
+        self._subscriptions.push(observed);
+        self.dirs.insert(dir, read);
+        self.drawn = None;
+    }
+
+    fn filtered(&mut self, cx: &mut Context<Self>) {
+        let wanted = self.filter.read(cx).value().trim().to_owned();
+        if wanted == self.wanted {
+            return;
+        }
+        self.wanted.clone_from(&wanted);
+        self.find = if wanted.is_empty() {
+            None
+        } else {
+            let args = AdeTaskFilesFindArgs {
+                branch_id: self.branch_id.clone(),
+                query: wanted,
+            };
+            query(ADE_TASK_SERVICE_TASK_FILES_FIND, args, cx)
+        };
+        if let Some(find) = &self.find {
+            let observed = redraw_on(find, cx);
+            self._subscriptions.push(observed);
+        }
+        self.drawn = None;
+        cx.notify();
+    }
+
+    fn draw(&mut self, cx: &mut Context<Self>) -> (Rc<Vec<TreeNode>>, Vec<SharedString>) {
+        if let Some(drawn) = &self.drawn {
+            return (drawn.nodes.clone(), drawn.open.clone());
+        }
+        let none = Status::new();
+        let status = self
+            .status
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .map_or(&none, |s| &s.status);
+        let (nodes, open) = if self.wanted.is_empty() {
+            for (dir, read) in &self.dirs {
+                if let Some(data) = read.state(cx).data {
+                    let mut entries = data.entries.clone();
+                    sort(&mut entries);
+                    self.listings.insert(dir.clone(), entries);
+                }
+            }
+            let open = self.expanded.iter().cloned().collect();
+            let nodes = listed(
+                &self.listings,
+                &|path| self.expanded.contains(path),
+                status,
+                "",
+            );
+            (nodes, open)
+        } else {
+            let paths = self.find.as_ref().and_then(|q| q.state(cx).data);
+            found(paths.map_or(&[][..], |f| &f.paths), status)
+        };
+        let nodes = Rc::new(nodes);
+        self.drawn = Some(Drawn {
+            nodes: nodes.clone(),
+            open: open.clone(),
+        });
+        (nodes, open)
+    }
+
+    fn is_dir(&self, path: &str) -> bool {
+        let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+        self.listings
+            .get(dir)
+            .and_then(|entries| entries.iter().find(|e| e.name == name))
+            .is_some_and(|e| e.dir)
+    }
+
+    fn toggle(&mut self, path: &str, open: bool, cx: &mut Context<Self>) {
+        // The filter's hits show their folders open.
+        if !self.wanted.is_empty() {
+            return;
+        }
+        if open {
+            self.expanded.insert(path.to_owned().into());
+            self.list(path.to_owned(), cx);
+        } else {
+            self.expanded.remove(path);
+        }
+        self.drawn = None;
+        cx.notify();
+    }
+
+    /// A click or Space: selects, then opens a file or toggles a folder.
+    fn activate(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.selected = Some(path.to_owned().into());
+        if self.is_dir(path) {
+            let open = !self.expanded.contains(path);
+            self.toggle(path, open, cx);
+        } else {
+            self.open(path, None, window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Shows `path` in the viewer, at `at` when given.
+    pub(super) fn open(
+        &mut self,
+        path: &str,
+        at: Option<Reveal>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let path = path.to_owned();
+        self.viewer
+            .update(cx, |viewer, cx| viewer.open(path, at, window, cx));
+        cx.notify();
+    }
+
+    pub(super) fn blame_byline(&self, cx: &App) -> Option<String> {
+        self.viewer.read(cx).blame_byline(cx)
+    }
+
+    fn refresh(&mut self, cx: &mut Context<Self>) {
+        read_again(cx);
+    }
+
+    /// Reveal and Open in VS Code act on the open file, else the worktree root.
+    fn launch(&mut self, path: String, editor: bool, cx: &mut Context<Self>) {
+        self.launch_error = SharedString::default();
+        let args = AdeTaskFileArgs {
+            branch_id: self.branch_id.clone(),
+            path,
+            if_stat: None,
+        };
+        let method = if editor {
+            ADE_TASK_SERVICE_TASK_FILE_OPEN_IN_EDITOR
+        } else {
+            ADE_TASK_SERVICE_TASK_FILE_REVEAL
+        };
+        let call = client::call(method, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            if let Err(error) = call.wait().await {
+                this.update(cx, |this, cx| {
+                    this.launch_error = error.to_string().into();
+                    cx.notify();
+                })
+                .ok();
+            }
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn reveal_label(&self, cx: &App) -> Option<SharedString> {
+        let launchers = self.launchers.as_ref()?.state(cx).data?;
+        let label = match launchers.reveal.as_str() {
+            "finder" => space::ADE_FILES_REVEAL_FINDER_LABEL,
+            "explorer" => space::ADE_FILES_REVEAL_EXPLORER_LABEL,
+            "fileManager" => space::ADE_FILES_REVEAL_FILE_MANAGER_LABEL,
+            _ => return None,
+        };
+        Some(t(cx, label, &[]).into())
+    }
+
+    fn has_editor(&self, cx: &App) -> bool {
+        self.launchers
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .is_some_and(|l| l.editor)
+    }
+
+    fn root(&self, cx: &App) -> String {
+        self.dirs
+            .get("")
+            .and_then(|q| q.state(cx).data)
+            .map(|d| d.root.clone())
+            .filter(|root| !root.is_empty())
+            .unwrap_or_else(|| self.worktree.clone())
+    }
+
+    fn menu(&mut self, path: &str, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        self.selected = Some(path.to_owned().into());
+        let me = cx.weak_entity();
+        let mut items = Vec::new();
+        if self.is_dir(path) {
+            let open = self.expanded.contains(path);
+            let label = if open {
+                common::ACTION_COLLAPSE_LABEL
+            } else {
+                common::ACTION_EXPAND_LABEL
+            };
+            let (me, path) = (me.clone(), path.to_owned());
+            let entry = Entry {
+                id: "toggle".into(),
+                label: t(cx, label, &[]).into(),
+                ..Entry::default()
+            };
+            items.push(MenuItem::item(entry, move |cx| {
+                me.update(cx, |this, cx| this.toggle(&path, !open, cx)).ok();
+            }));
+        }
+        let absolute = format!("{}/{path}", self.root(cx));
+        for (id, label, copied) in [
+            ("copy-path", common::ACTION_COPY_PATH_LABEL, absolute),
+            (
+                "copy-rel-path",
+                space::ADE_FILES_COPY_REL_PATH_LABEL,
+                path.to_owned(),
+            ),
+        ] {
+            let entry = Entry::new(id, t(cx, label, &[]), "copy");
+            items.push(MenuItem::item(entry, move |cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+            }));
+        }
+        let launches = [
+            self.reveal_label(cx)
+                .map(|label| ("reveal", label, "folder-opened", false)),
+            self.has_editor(cx).then(|| {
+                let label = t(cx, space::ADE_FILES_OPEN_IN_EDITOR_LABEL, &[]);
+                ("open-in-editor", label.into(), "code", true)
+            }),
+        ];
+        for (id, label, glyph, editor) in launches.into_iter().flatten() {
+            let (me, path) = (me.clone(), path.to_owned());
+            let entry = Entry::new(id, label, glyph);
+            items.push(MenuItem::item(entry, move |cx| {
+                me.update(cx, |this, cx| this.launch(path.clone(), editor, cx))
+                    .ok();
+            }));
+        }
+        open_menu(window, at, items, cx);
+        cx.notify();
+    }
+
+    fn toolbar(&self, main: bool, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let target = self.viewer.read(cx).path().unwrap_or_default().to_owned();
+        let target_label = if target.is_empty() {
+            common::WORKTREE_LABEL
+        } else {
+            space::ADE_FILES_TARGET_FILE_LABEL
+        };
+        let target_label = t(cx, target_label, &[]);
+        let labelled = |first: &str, cx: &App| {
+            let params = [
+                ("first", kira_i18n::Arg::Text(first.to_owned())),
+                ("second", kira_i18n::Arg::Text(target_label.clone())),
+            ];
+            t(cx, common::DASH_PAIR_LABEL, &params)
+        };
+        let button = |id: &'static str, glyph: &'static str| {
+            action_button(id)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+                .icon(glyph)
+        };
+        let reveal = self.reveal_label(cx).map(|label| {
+            let hint = labelled(&label, cx);
+            let path = target.clone();
+            let press = cx.listener(move |this, (): &(), _, cx| {
+                this.launch(path.clone(), false, cx);
+            });
+            button("ade-files-reveal", "folder-opened")
+                .label(label)
+                .tooltip(tooltip_card(hint))
+                .on_press(move |window, cx| press(&(), window, cx))
+        });
+        let editor = self.has_editor(cx).then(|| {
+            let label = t(cx, space::ADE_FILES_OPEN_IN_EDITOR_LABEL, &[]);
+            let hint = labelled(&label, cx);
+            let path = target.clone();
+            let press = cx.listener(move |this, (): &(), _, cx| {
+                this.launch(path.clone(), true, cx);
+            });
+            button("ade-files-open-editor", "code")
+                .label(label)
+                .tooltip(tooltip_card(hint))
+                .on_press(move |window, cx| press(&(), window, cx))
+        });
+        let refresh = cx.listener(|this, (): &(), _, cx| this.refresh(cx));
+        let filter = search_field(
+            "ade-files-filter",
+            &self.filter,
+            t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]),
+            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+        );
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .p(px(lengths::S_2))
+            .children(main.then(|| {
+                hinted(
+                    "ade-files-main",
+                    BadgeVariant::Default,
+                    t(cx, common::MAIN_WORKTREE_TOOLTIP, &[]),
+                    t(cx, space::ADE_FILES_MAIN_TOOLTIP, &[]),
+                )
+            }))
+            .child(self.mode(cx))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(96.0))
+                    .children((!self.searching).then_some(filter)),
+            )
+            .children(reveal)
+            .children(editor)
+            .child(
+                action_button("ade-files-refresh")
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .icon("refresh")
+                    .tooltip(tooltip_card(t(cx, space::ADE_FILES_REFRESH_TOOLTIP, &[])))
+                    .on_press(move |window, cx| refresh(&(), window, cx)),
+            )
+    }
+
+    fn mode(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let value = if self.searching { "search" } else { "files" };
+        let picked = cx.listener(|this, value: &Vec<SharedString>, _, cx| {
+            if let Some(value) = value.first() {
+                this.searching = value == "search";
+                cx.notify();
+            }
+        });
+        toggle_group("ade-files-mode", mode_items(cx), vec![value.into()])
+            .on_change(move |value, window, cx| picked(&value, window, cx))
+    }
+
+    fn notices(&self, cx: &App) -> Vec<AnyElement> {
+        let notice = |id: &'static str, variant: AlertVariant, message: SharedString| {
+            mark(
+                id,
+                div().child(alert(variant).strip(true).child(text(message))),
+            )
+            .into_any_element()
+        };
+        let mut notices = Vec::new();
+        if !self.launch_error.is_empty() {
+            let message = self.launch_error.clone();
+            notices.push(notice(
+                "ade-files-launch-error",
+                AlertVariant::Error,
+                message,
+            ));
+        }
+        let listing = self.dirs.get("").map(|q| q.state(cx));
+        if let Some(error) = listing.as_ref().and_then(|s| s.error) {
+            let message = error.to_string().into();
+            notices.push(notice("ade-files-error", AlertVariant::Error, message));
+        } else if self
+            .dirs
+            .values()
+            .any(|q| q.state(cx).data.is_some_and(|d| d.truncated))
+        {
+            let message = t(cx, space::ADE_FILES_TRUNCATED_HINT, &[]).into();
+            notices.push(notice("ade-files-truncated", AlertVariant::Info, message));
+        }
+        notices
+    }
+}
+
+fn mode_items(cx: &App) -> Vec<kira_ui::forms::ToggleItem> {
+    [
+        ("files", common::MODULE_FILES_LABEL),
+        ("search", common::ACTION_SEARCH_LABEL),
+    ]
+    .into_iter()
+    .map(|(value, label)| kira_ui::forms::ToggleItem {
+        value: value.into(),
+        label: t(cx, label, &[]).into(),
+        icon: None,
+    })
+    .collect()
+}
+
+fn redraw_on<R>(query: &Query<R>, cx: &mut Context<TaskFiles>) -> Subscription
+where
+    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    query.on_change(cx, |this: &mut TaskFiles, cx| {
+        this.drawn = None;
+        cx.notify();
+    })
+}
+
+/// Listings, badges and hits are read again, as a refresh or a returning window asks.
+fn read_again(cx: &mut App) {
+    client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES), cx);
+    client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES_STATUS), cx);
+    client::invalidate(&Prefix::method(ADE_TASK_SERVICE_TASK_FILES_FIND), cx);
+}
+
+impl Render for TaskFiles {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (nodes, open) = self.draw(cx);
+        let listing = self.dirs.get("").and_then(|q| q.state(cx).data);
+        let main = listing.map_or(self.worktree.is_empty(), |d| d.main);
+        let me = cx.entity().downgrade();
+        let act = {
+            let me = me.clone();
+            move |path: &str, window: &mut Window, cx: &mut App| {
+                let path = path.to_owned();
+                me.update(cx, |this, cx| this.activate(&path, window, cx))
+                    .ok();
+            }
+        };
+        let moved = {
+            let me = me.clone();
+            move |path: &str, _: &mut Window, cx: &mut App| {
+                let path = path.to_owned();
+                me.update(cx, |this, cx| {
+                    this.selected = Some(path.into());
+                    cx.notify();
+                })
+                .ok();
+            }
+        };
+        let toggled = {
+            let me = me.clone();
+            move |path: &str, open: bool, _: &mut Window, cx: &mut App| {
+                me.update(cx, |this, cx| this.toggle(path, open, cx)).ok();
+            }
+        };
+        let menu = {
+            let me = me.clone();
+            move |path: &str, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
+                me.update(cx, |this, cx| this.menu(path, at, window, cx))
+                    .ok();
+            }
+        };
+        let rows = tree("ade-files", nodes)
+            .expanded(open)
+            .selected(self.selected.clone())
+            .on_select(act.clone())
+            .on_open(act)
+            .on_move(moved)
+            .on_toggle(toggled)
+            .on_menu(menu)
+            .focus_rows();
+        let left = if self.searching {
+            div()
+                .size_full()
+                .min_h_0()
+                .child(self.search.clone())
+                .into_any_element()
+        } else {
+            mark("ade-files-tree", div().size_full().min_h_0().child(rows)).into_any_element()
+        };
+        let right = div().size_full().min_h_0().child(self.viewer.clone());
+        let width = Persisted::read::<f64>(WIDTH_KEY, cx).map_or(WIDTH, |w| w as f32);
+        let room = f32::from(window.viewport_size().width);
+        let max = (room - MIN_VIEWER).max(MIN_TREE);
+        let shown = width.clamp(MIN_TREE, max);
+        let panes = split_panes(
+            "ade-files-split",
+            Axis::Horizontal,
+            vec![
+                SplitPane::new(left)
+                    .size(shown)
+                    .range(MIN_TREE, max)
+                    .fixed()
+                    .divider_label(t(cx, space::ADE_FILES_RESIZE_LABEL, &[]))
+                    .divider_testid("ade-files-resize-handle"),
+                SplitPane::new(right).min_size(MIN_VIEWER),
+            ],
+        )
+        .on_resize(move |sizes, _, cx| {
+            let Some(width) = sizes.first().filter(|w| (**w - shown).abs() >= 1.0) else {
+                return;
+            };
+            if let Err(error) = Persisted::write(WIDTH_KEY, &(width.round() as i64), cx) {
+                log::warn("files", "cannot save the pane width", Some(&error));
+            }
+        });
+        mark(
+            "ade-files-body",
+            div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .min_h_0()
+                .text_color(colours::FG.hsla())
+                .child(self.toolbar(main, cx))
+                .children(self.notices(cx))
+                .child(div().flex_1().min_h_0().child(panes)),
+        )
+    }
+}
+
+/// Nothing to show: the task has no such branch row.
+pub(super) fn no_repo(cx: &App) -> AnyElement {
+    mark(
+        "ade-files-empty",
+        div().size_full().child(
+            empty_state(t(cx, space::ADE_FILES_NO_REPO_EMPTY, &[]))
+                .icon("folder")
+                .fill(true),
+        ),
+    )
+    .into_any_element()
+}

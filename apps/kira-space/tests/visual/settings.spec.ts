@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 
 // No shared openSettings() helper exists; repo-workspace.spec.ts inlines the same two lines.
 const sections = ['Appearance', 'Git', 'Advanced'] as const;
@@ -12,7 +11,8 @@ for (const section of sections) {
     if (section !== 'Appearance') {
       await window.click(`[data-testid="settings-section-${section}"]`);
     }
-    await expect(window.locator('[data-testid="settings-dialog"]')).toHaveScreenshot(
+    await look(
+      window.locator('[data-testid="settings-dialog"]'),
       `settings-${section.toLowerCase().replace(/\s+/g, '-')}.png`,
     );
   });

@@ -6,6 +6,7 @@ use gpui::{
     KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, div, point, px,
 };
+use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::tooltip;
@@ -32,7 +33,10 @@ impl PlanView {
             .rows
             .iter()
             .filter(|row| open || !row.folded)
-            .map(|row| row::draw(row, &cx.entity(), cx));
+            .map(|row| {
+                let focus = self.focus_mark(format!("row:{}", row.id), cx);
+                row::draw(row, focus, &cx.entity(), cx)
+            });
         let fold = (card.hidden_rows > 0).then(|| {
             let view = cx.entity();
             let task_id = task_id.clone();
@@ -114,14 +118,20 @@ impl PlanView {
             ))
             .children(card.tag.map(|tag| tag.draw(card, cx)))
             .children((!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)))
+            .children(
+                (!card.host_id.is_empty())
+                    .then(|| host_badge(&format!("card-{}", card.task_id), &card.host_id, cx)),
+            )
             .children(self.sandbox_chip(&card.task_id, cx))
             .children(self.op_chip(&card.task_id, cx))
+            .children(self.automation_chip(&card.task_id, cx))
             .children(
                 card.parent
                     .as_ref()
                     .map(|parent| parent_chip(&task_id, parent, false, cx)),
             )
             .child(self.estimate_chip(card, cx));
+        let head_focus = self.focus_mark(format!("card:{task_id}"), cx);
         let key_task = task_id.clone();
         let (band, lifted) = card.hue.bands();
         let ground = if self.selected.as_deref() == Some(&task_id) {
@@ -141,7 +151,7 @@ impl PlanView {
             .bg(ground.hsla())
             .hover(move |style| style.bg(lifted.hsla()))
             .group(HEAD_GROUP)
-            .focusable()
+            .track_focus(&head_focus)
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 let key = &event.keystroke;
                 if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
@@ -176,7 +186,7 @@ impl PlanView {
                 revealed(div().absolute().top_1().right(px(8.)), HEAD_GROUP)
                     .child(self.card_add_button(card, cx)),
             ));
-        mark("ade-card-head", head)
+        mark("ade-card-head", head).focus(&head_focus)
     }
 
     /// The title, or the field that renames it; a double-click opens the field.
@@ -214,7 +224,7 @@ pub(super) const HEAD_MENU_X: f32 = 48.;
 type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
 
 /// Opens the task's menu at the pointer.
-pub(super) fn menu_on_right_click(task_id: &str, cx: &mut Context<PlanView>) -> Box<RightClick> {
+pub(crate) fn menu_on_right_click(task_id: &str, cx: &mut Context<PlanView>) -> Box<RightClick> {
     let task_id = task_id.to_string();
     Box::new(
         cx.listener(move |this, event: &MouseDownEvent, window, cx| {
