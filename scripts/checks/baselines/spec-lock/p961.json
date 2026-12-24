@@ -2580,6 +2580,12 @@
       "old": "f8f22a802cb7f91dcc4edbecd6b95749dce0eac6",
       "new": "0229d4c691f9f75b722b95243ff7a384dc91fa4d",
       "reason": "console: a new console tab takes the keyboard"
+    },
+    {
+      "path": "scripts/checks/gpuiPending.ts",
+      "old": "32b19e60b9db48e8ec6a550740daa6af8ea32171",
+      "new": "8df29a265c8fa5bfec54272ee04bdd8490ac4cd7",
+      "reason": "gpuiPending resolve: git reads stay in the try, parsing moves out; same behaviour, clears the lint:dup json family hit"
     }
   ]
 }

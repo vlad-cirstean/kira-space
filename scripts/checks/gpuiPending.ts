@@ -61,14 +61,14 @@ export function resolved(ours: Metrics, theirs: Metrics): Metrics {
 }
 
 function resolve(): number {
-  let sides: Baseline[];
+  let blobs: string[];
   try {
-    sides = [2, 3].map((n) => JSON.parse(git(['show', `:${n}:${PENDING_PATH}`])) as Baseline);
+    blobs = [2, 3].map((n) => git(['show', `:${n}:${PENDING_PATH}`]));
   } catch {
     console.error(`gpuiPending: ${PENDING_PATH} has no conflict to resolve`);
     return 1;
   }
-  const [ours, theirs] = sides as [Baseline, Baseline];
+  const [ours, theirs] = blobs.map((blob) => JSON.parse(blob)) as [Baseline, Baseline];
   const metrics = resolved(ours.metrics, theirs.metrics);
   writeJson(join(ROOT, PENDING_PATH), { base: ours.base, metrics });
   console.log(`gpuiPending: ${Object.keys(metrics).length} keys; git add ${PENDING_PATH}`);
