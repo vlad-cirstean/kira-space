@@ -12,6 +12,7 @@ use kira_ui::tokens::{colours, lengths};
 use serde::Deserialize;
 
 use super::card::{detail_row, tone_colour};
+use super::kinds::boxed;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
@@ -168,14 +169,7 @@ pub(super) fn filter(prefix: &str, filter: &Filter, cx: &App) -> Option<AnyEleme
         let value = div().font_family("JetBrains Mono").child(text(value));
         mark(testid, detail_row(label.into(), value)).into_any_element()
     };
-    let mut column = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
-        .p(px(lengths::S_3))
-        .border_1()
-        .border_color(colours::BORDER.hsla())
-        .rounded(px(lengths::S_1));
+    let mut column = div();
     if !keeps.is_empty() {
         let label = t(cx, studio::DB_MCP_APPROVAL_FILTER_KEEP_LABEL, &[]);
         column = column.child(row(format!("{prefix}-approval-keeps"), label.into(), keeps));
@@ -188,5 +182,5 @@ pub(super) fn filter(prefix: &str, filter: &Filter, cx: &App) -> Option<AnyEleme
             filter.select.clone(),
         ));
     }
-    Some(mark(format!("{prefix}-approval-box-select"), column).into_any_element())
+    Some(boxed(format!("{prefix}-approval-box-select"), column))
 }

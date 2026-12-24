@@ -597,7 +597,7 @@ impl Code {
     }
 }
 
-fn boxed(testid: &'static str, body: gpui::Div) -> AnyElement {
+pub(super) fn boxed(testid: impl Into<SharedString>, body: gpui::Div) -> AnyElement {
     let body = body
         .flex()
         .flex_col()
