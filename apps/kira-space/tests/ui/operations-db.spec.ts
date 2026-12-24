@@ -1,3 +1,4 @@
+import { defaultLayout } from '@shared/domain/layout';
 import type { ControlSnapshot } from '../ipc/support/types';
 import { expect, part, style, studioTest as test } from './fixtures';
 import {
@@ -195,8 +196,19 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   const ops = ['op-a', 'op-b', 'op-c'].map((id, i) =>
     opRecord({ id, command: `select ${i}`, startedAt: `2026-01-01T00:0${i}:00.000Z` }),
   );
+  // Tall enough for an expanded op: a virtualised list holds only the rows in view.
+  const sizes = { ...defaultLayout.panel, operations: { height: 500 } };
+  const layout = {
+    ...defaultLayout,
+    modes: Object.fromEntries(
+      ['ade', 'automations', 'studio', 'api', 'docker', 'git'].map((mode) => [mode, sizes]),
+    ),
+  };
   const { window: page } = await relaunch({
-    control: [{ channel: IPC.opsRecent, response: ops }],
+    control: [
+      { channel: IPC.opsRecent, response: ops },
+      { channel: IPC.layoutGetAll, response: layout },
+    ],
   });
 
   await page.click('[data-testid="toggle-operations-panel"]');
@@ -208,7 +220,7 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await rows.first().focus();
   await page.keyboard.press('ArrowDown');
   await expect(rows.nth(1)).toBeFocused();
-  await expect(page.locator('[data-testid="op-row"][tabindex="0"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="op-row"][data-tabstop]')).toHaveCount(1);
   await page.keyboard.press('End');
   await expect(rows.nth(2)).toBeFocused();
   await page.keyboard.press('ArrowDown');

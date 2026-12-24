@@ -1404,7 +1404,7 @@
     "apps/kira-space/tests/ui/network-offline.spec.ts": "59fb2c518cd1ca3b4ea193794bacff36393b32bd",
     "apps/kira-space/tests/ui/opened-file-edit.spec.ts": "11f4a95bcd2d18517c8862cf9636ea3940a39f73",
     "apps/kira-space/tests/ui/opened-files.spec.ts": "1b684315b43eea3bcc43a9d91ff0e31579bd1bf4",
-    "apps/kira-space/tests/ui/operations-db.spec.ts": "b06abcc8423385b0a22809858dcd105feb41f7d7",
+    "apps/kira-space/tests/ui/operations-db.spec.ts": "ab8fd4e6df92bc12804c16df204ec218a072f525",
     "apps/kira-space/tests/ui/operations.spec.ts": "66164189d492f74fec7782a772e91955d793fb94",
     "apps/kira-space/tests/ui/ops-git-hook.spec.ts": "9fef35b5f88159492b96ede5803e1dc721aafe51",
     "apps/kira-space/tests/ui/panel-find.spec.ts": "56083b83d82bda502593b0b133d86693b2dee954",
@@ -2894,6 +2894,12 @@
       "old": "053f56943dc8920accdc618eaeb153bdfea4c3ff",
       "new": "ac10a3fda6e5cce1046f4e48e2a9d057b922b417",
       "reason": "session restore reads checked state as both targets expose it, and the expanded-op specs open a dock tall enough for a virtualised list"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "b06abcc8423385b0a22809858dcd105feb41f7d7",
+      "new": "ab8fd4e6df92bc12804c16df204ec218a072f525",
+      "reason": "operations keyboard spec reads the roving tab stop from data-tabstop, carried by both targets, and opens a dock that holds an expanded op"
     }
   ]
 }
