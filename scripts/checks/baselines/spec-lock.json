@@ -1442,7 +1442,7 @@
     "apps/kira-space/tests/ui/repo-review-interaction.spec.ts": "50de1d5edf474368b3f41614820cc346e186409a",
     "apps/kira-space/tests/ui/repo-script-picker.spec.ts": "4ab662def1d4ee583d47727662deff2b2c741991",
     "apps/kira-space/tests/ui/repo-services.spec.ts": "3d4a6bcea4a4dda1d1ddd8f88994219df7895e02",
-    "apps/kira-space/tests/ui/repo-workspace.spec.ts": "b4e66426fefd3f136719840bcb0990881515e7f0",
+    "apps/kira-space/tests/ui/repo-workspace.spec.ts": "51cf46a3b46a73f59b497246bd60a34862718042",
     "apps/kira-space/tests/ui/resize-handle-color.spec.ts": "ca4474fe0ad133ea593dec43da3d5ab216f17f4b",
     "apps/kira-space/tests/ui/review-module-state.spec.ts": "eef174de470166b671854f73f4fa5301766f843e",
     "apps/kira-space/tests/ui/running-ops-db.spec.ts": "1a6b47bf2abeadf6415468fadeb0814c8792ed40",
@@ -2979,6 +2979,12 @@
       "old": "b5902d8238daf6f05721bd8ff6791c7225c22942",
       "new": "8e6dac8e25626cbb95aca249b7b6337f42f1b7d0",
       "reason": "the placeholder test id sits on the cell on the web and on a mark inside it on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "b4e66426fefd3f136719840bcb0990881515e7f0",
+      "new": "51cf46a3b46a73f59b497246bd60a34862718042",
+      "reason": "the collapsed row placeholder is located inside row 1, which holds on both drivers"
     }
   ]
 }

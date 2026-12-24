@@ -929,8 +929,10 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await bootMultiBranchGraph(page);
 
     await expect(messageCell(page, 4)).toContainText('main tip (M0)');
-    const placeholder = messageCell(page, 1);
-    await expect(placeholder).toHaveAttribute('data-testid', 'graph-collapsed-row');
+    const placeholder = page.locator(
+      `[data-testid="commit-grid"] ${part('grid-row')}[data-row="1"] [data-testid="graph-collapsed-row"]`,
+    );
+    await expect(placeholder).toHaveCount(1);
     await expect(placeholder).toContainText(
       `${MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT} more commits on ${MULTI_BRANCH_FEATURE_NEWER_NAME}`,
     );
