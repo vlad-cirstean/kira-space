@@ -20,7 +20,7 @@ mod params;
 mod preview;
 mod restore;
 mod run_dialog;
-mod run_log;
+pub(crate) mod run_log;
 mod run_model;
 mod run_view;
 mod runs;

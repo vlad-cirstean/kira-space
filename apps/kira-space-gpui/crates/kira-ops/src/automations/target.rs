@@ -100,15 +100,7 @@ impl TargetDialog {
     }
 
     fn picked(&mut self, pick: Pick, cx: &mut Context<Self>) {
-        match pick {
-            Pick::Task(id) => {
-                if self.task_id != id {
-                    self.branch_id.clear();
-                }
-                self.task_id = id;
-            }
-            Pick::Branch(id) => self.branch_id = id,
-        }
+        pick.apply(&mut self.task_id, &mut self.branch_id);
         self.error = None;
         self.ask_preview(cx);
         cx.notify();

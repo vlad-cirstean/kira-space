@@ -23,7 +23,7 @@ function fileOf({ kind, autoExplain }: Spec) {
     mcp.auto_explain = autoExplain;
     lines.push(`  auto_explain: ${autoExplain}`);
   }
-  return { text: `${lines.join('\n')}\n`, value: { name: 'Pg', kind, mcp } };
+  return { text: `${lines.join('\n')}\n`, value: { name: 'Pg', kind, mcp }, problem: null };
 }
 
 async function openMcpTab(
@@ -31,7 +31,7 @@ async function openMcpTab(
   spec: Spec,
 ) {
   const { text, value } = fileOf(spec);
-  const { page } = await openConnectionTab(relaunch, { text, value });
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } });
   return page;
 }
 

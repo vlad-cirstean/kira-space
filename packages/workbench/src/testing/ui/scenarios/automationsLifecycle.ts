@@ -30,6 +30,7 @@ const SNAPSHOT = {
     customScript('a2', 'A', 2),
     customScript('b1', 'B', 3),
   ],
+  secretStorage: { available: true, backend: 'keychain', insecureFallback: false, reason: null },
 };
 
 const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);

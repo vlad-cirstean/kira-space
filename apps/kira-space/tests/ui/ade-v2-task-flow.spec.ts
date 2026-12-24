@@ -26,6 +26,7 @@ const CLEAR_RISK = {
       dirty: [],
       unmerged: 0,
       blocked: '',
+      dirtyToken: '',
     },
   ],
 };

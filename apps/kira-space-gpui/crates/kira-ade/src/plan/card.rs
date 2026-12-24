@@ -111,6 +111,7 @@ impl PlanView {
                     .child(text(card.meta.clone())),
             ))
             .children(card.tag.map(|tag| tag.draw(card, cx)))
+            .children(self.sandbox_chip(&card.task_id, cx))
             .children(self.op_chip(&card.task_id, cx))
             .child(self.estimate_chip(card, cx));
         let key_task = task_id.clone();

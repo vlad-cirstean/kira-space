@@ -106,6 +106,7 @@ const SHOP = {
   kind: 'postgres',
   color: 'green',
   location: 'db.internal · shop / public',
+  readOnly: false,
 };
 
 const RESULT = JSON.stringify({
@@ -144,7 +145,13 @@ function studioItems(): ApprovalItem[] {
     mk(
       'db.query:2',
       'db.query',
-      { name: 'notes db', kind: 'sqlite', location: '/data/mcp.db' },
+      {
+        name: 'notes db',
+        kind: 'sqlite',
+        location: '/data/mcp.db',
+        color: 'none',
+        readOnly: false,
+      },
       { class: 'read', tone: 'neutral' },
       {
         ...DB,
@@ -175,7 +182,13 @@ function studioItems(): ApprovalItem[] {
     mk(
       'db.response:4',
       'db.response',
-      { name: 'analytics', kind: 'clickhouse', color: 'violet', location: 'ch.internal · events' },
+      {
+        name: 'analytics',
+        kind: 'clickhouse',
+        color: 'violet',
+        location: 'ch.internal · events',
+        readOnly: false,
+      },
       { class: 'read', tone: 'neutral' },
       {
         connectionId: 'c2',
@@ -190,7 +203,13 @@ function studioItems(): ApprovalItem[] {
     mk(
       'exec.run:5',
       'exec.run',
-      { name: 'api.staging.acme.dev', kind: 'http', color: 'amber', location: 'Staging' },
+      {
+        name: 'api.staging.acme.dev',
+        kind: 'http',
+        color: 'amber',
+        location: 'Staging',
+        readOnly: false,
+      },
       { class: 'write', tone: 'caution' },
       {
         ...EXEC_RUN,
@@ -217,8 +236,8 @@ function studioItems(): ApprovalItem[] {
             truncated: false,
             form: null,
           },
-          variables: [{ name: 'orderId', value: '4711', secret: false }],
-          credentials: [{ name: 'stagingToken', hosts: ['api.staging.acme.dev'] }],
+          variables: [{ name: 'orderId', value: '4711', secret: false, fromVar: '', saved: false }],
+          credentials: [{ name: 'stagingToken', hosts: ['api.staging.acme.dev'], secret: false }],
           followRedirects: false,
           timeoutSeconds: 30,
           kept: [],
@@ -232,7 +251,7 @@ function studioItems(): ApprovalItem[] {
     mk(
       'exec.run:6',
       'exec.run',
-      { name: 'prod-eu', kind: 'kubernetes', color: '', location: 'prod-eu' },
+      { name: 'prod-eu', kind: 'kubernetes', color: '', location: 'prod-eu', readOnly: false },
       { class: 'read', tone: 'neutral' },
       {
         ...EXEC_RUN,
@@ -287,7 +306,13 @@ function studioItems(): ApprovalItem[] {
     mk(
       'script.run:7',
       'script.run',
-      { name: 'reindex orders', kind: 'script', location: '~/shop/ops' },
+      {
+        name: 'reindex orders',
+        kind: 'script',
+        location: '~/shop/ops',
+        color: 'none',
+        readOnly: false,
+      },
       { class: 'run', tone: 'caution' },
       {
         scriptId: 's1',
@@ -338,7 +363,13 @@ function curlResponse(id: string): ApprovalItem {
   return mk(
     `exec.response:${id}`,
     'exec.response',
-    { name: 'api.staging.acme.dev', kind: 'http', color: 'amber', location: 'Staging' },
+    {
+      name: 'api.staging.acme.dev',
+      kind: 'http',
+      color: 'amber',
+      location: 'Staging',
+      readOnly: false,
+    },
     { class: 'read', tone: 'neutral' },
     {
       ...EXEC_RESPONSE,
@@ -366,7 +397,7 @@ function kubectlResponse(id: string): ApprovalItem {
   return mk(
     `exec.response:${id}`,
     'exec.response',
-    { name: 'prod-eu', kind: 'kubernetes', color: '', location: 'prod-eu' },
+    { name: 'prod-eu', kind: 'kubernetes', color: '', location: 'prod-eu', readOnly: false },
     { class: 'read', tone: 'neutral' },
     {
       ...EXEC_RESPONSE,
@@ -490,17 +521,17 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
         {
           channel: IPC.dbMcpPendingResponse,
           args: { requestId: '9' },
-          response: { requestId: '9', text: CURL_RESULT, isError: false },
+          response: { requestId: '9', text: CURL_RESULT, isError: false, raw: '', keep: [] },
         },
         {
           channel: IPC.dbMcpPendingResponse,
           args: { requestId: '4' },
-          response: { requestId: '4', text: RESULT, isError: false },
+          response: { requestId: '4', text: RESULT, isError: false, raw: '', keep: [] },
         },
         {
           channel: IPC.dbMcpPendingResponse,
           args: { requestId: '11' },
-          response: { requestId: '11', text: KUBE_RESULT, isError: false },
+          response: { requestId: '11', text: KUBE_RESULT, isError: false, raw: '', keep: [] },
         },
       ],
     });

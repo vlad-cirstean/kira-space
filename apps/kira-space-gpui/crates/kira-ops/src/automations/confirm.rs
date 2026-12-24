@@ -17,7 +17,7 @@ use kira_core::view::chord::{chorded, in_text_surface};
 use kira_core::view::dialog_host::DialogView;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client;
+use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
@@ -28,13 +28,15 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{ConfirmArgs, IdArgs, Preview, ScheduleArgs, ScheduleStartArgs};
 use kira_wire::scripts::CustomScript;
+use serde::de::DeserializeOwned;
 
+use super::ade::ade_words;
 use super::data::Automations;
 use super::dialogs::Dialogs;
 use super::flow::{TabKey, Win, open_run};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::run_preview;
+use super::preview::{keep_preview, run_preview, script_gone};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -219,13 +221,7 @@ impl ScheduleConfirm {
                 if this.secrets(cx) != secrets {
                     return;
                 }
-                match result {
-                    Ok(preview) => {
-                        this.preview = Some(preview);
-                        this.preview_error = None;
-                    }
-                    Err(error) => this.preview_error = Some(error_text(&error)),
-                }
+                keep_preview(result, &mut this.preview, &mut this.preview_error);
                 this.previewed = Some(secrets);
                 cx.notify();
             })
@@ -280,39 +276,32 @@ impl ScheduleConfirm {
         self.accepting = true;
         self.error = None;
         cx.notify();
-        // Held until the answer: closing the dialog must not lose what follows.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let result = call.wait().await;
-            held.update(cx, |this, cx| {
-                this.accepting = false;
-                match result {
-                    Ok(started) => {
-                        let schedule = script.schedule.unwrap_or_default();
-                        let key = TabKey {
-                            script_id: script.id,
-                            task_id: schedule.task_id,
-                            branch_id: schedule.branch_id,
-                        };
-                        open_run(&this.win, &key, &started.run_id, &script.name, cx);
-                        (this.hide)(cx);
-                    }
-                    Err(error) => {
-                        this.error = Some(error_text(&error));
-                        if let Source::Now(script_id) = &this.source
-                            && Dialogs::of(&this.win.key, cx).read(cx).run_now.as_ref()
-                                != Some(script_id)
-                        {
-                            lost(error_text(&error), cx);
-                        }
-                        this.previewed = None;
-                        this.ask_preview(cx);
-                    }
+        held(call, cx, move |this, result, cx| {
+            this.accepting = false;
+            match result {
+                Ok(started) => {
+                    let schedule = script.schedule.unwrap_or_default();
+                    let key = TabKey {
+                        script_id: script.id,
+                        task_id: schedule.task_id,
+                        branch_id: schedule.branch_id,
+                    };
+                    open_run(&this.win, &key, &started.run_id, &script.name, cx);
+                    (this.hide)(cx);
                 }
-                cx.notify();
-            });
-        })
-        .detach();
+                Err(error) => {
+                    this.error = Some(error_text(&error));
+                    if let Source::Now(script_id) = &this.source
+                        && Dialogs::of(&this.win.key, cx).read(cx).run_now.as_ref()
+                            != Some(script_id)
+                    {
+                        lost(error_text(&error), cx);
+                    }
+                    this.previewed = None;
+                    this.ask_preview(cx);
+                }
+            }
+        });
     }
 
     /// "Not now": declines a waiting run; a Run now only closes.
@@ -329,20 +318,13 @@ impl ScheduleConfirm {
         self.declining = true;
         self.error = None;
         cx.notify();
-        // Held until the answer: closing the dialog must not lose what follows.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let result = call.wait().await;
-            held.update(cx, |this, cx| {
-                this.declining = false;
-                match result {
-                    Ok(()) => (this.hide)(cx),
-                    Err(error) => this.error = Some(error_text(&error)),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        held(call, cx, move |this, result, cx| {
+            this.declining = false;
+            match result {
+                Ok(()) => (this.hide)(cx),
+                Err(error) => this.error = Some(error_text(&error)),
+            }
+        });
     }
 
     fn due(&self, script: Option<&CustomScript>, cx: &App) -> String {
@@ -370,30 +352,14 @@ impl ScheduleConfirm {
 
     fn body(&self, script: Option<&CustomScript>, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(script) = script else {
-            return vec![
-                alert(AlertVariant::Error)
-                    .child(text(t(cx, msg::SCRIPT_GONE_ERROR, &[])))
-                    .into_any_element(),
-            ];
+            return script_gone(cx);
         };
         let mut out = Vec::new();
         let preview = self.preview.as_ref();
         if let Some(ade) = preview.and_then(|p| p.ade.as_ref())
             && !ade.task_id.is_empty()
         {
-            let words = if ade.branch_label.is_empty() {
-                let task = [("task", ade.task_title.clone().into())];
-                t(cx, msg::RUN_TASK_ONLY_LABEL, &task)
-            } else {
-                t(
-                    cx,
-                    msg::RUN_TASK_ON_BRANCH_LABEL,
-                    &[
-                        ("task", ade.task_title.clone().into()),
-                        ("branch", ade.branch_label.clone().into()),
-                    ],
-                )
-            };
+            let words = ade_words(ade, cx);
             out.push(mark("schedule-confirm-ade", div().child(text(words))).into_any_element());
         }
         if script.kind == "smart"
@@ -570,4 +536,23 @@ impl Render for ScheduleConfirm {
         })
         .child(surface)
     }
+}
+
+/// Hands the answer of `call` to the dialog, held until then:
+/// closing it must not lose what follows.
+fn held<T: DeserializeOwned + Send + 'static>(
+    call: Call<T>,
+    cx: &mut Context<ScheduleConfirm>,
+    then: impl FnOnce(&mut ScheduleConfirm, Result<T, CallError>, &mut Context<ScheduleConfirm>)
+    + 'static,
+) {
+    let held = cx.entity();
+    cx.spawn(async move |_, cx| {
+        let result = call.wait().await;
+        held.update(cx, |this, cx| {
+            then(this, result, cx);
+            cx.notify();
+        });
+    })
+    .detach();
 }

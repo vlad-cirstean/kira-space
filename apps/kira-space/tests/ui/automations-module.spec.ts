@@ -28,6 +28,8 @@ const SCRIPT = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  environment: '',
+  mcp: null,
 };
 
 const FILE = {

@@ -16,7 +16,7 @@ use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, guarded};
+use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded};
 use kira_core::view::hue::hue;
 use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
@@ -76,14 +76,12 @@ impl DialogView for FileDialog {
     }
 }
 
-/// Puts an answer in the file read's cache, so that the form never follows an older text.
-fn cache_file(detail: &bridge::ApiFileDetail, cx: &App) {
+/// A write returns the file's newest read, so the form never follows an older text.
+fn seed_file_read(detail: &bridge::ApiFileDetail, cx: &App) {
     let args = ApiFileArgs {
         file: detail.file.clone(),
     };
-    if let Ok(key) = Key::new(bridge::API_CONFIG_SERVICE_FILE, &(args,)) {
-        client::set(&key, detail.clone(), cx);
-    }
+    client::set_answer(bridge::API_CONFIG_SERVICE_FILE, (args,), detail.clone(), cx);
 }
 
 pub(crate) struct FileDialog {
@@ -295,21 +293,20 @@ impl FileDialog {
 
     fn write(&mut self, cx: &mut Context<Self>) {
         let file = self.file.clone();
-        let app = cx.to_async();
-        self.draft.save(
+        self.draft.save_call(
             cx,
             |this| &mut this.draft,
-            move |text, base_hash| async move {
+            move |text, base_hash, cx| {
                 let args = ApiSaveFileArgs {
                     file,
                     text,
                     base_hash,
                 };
-                let call = app
-                    .update(|cx| client::call(bridge::API_CONFIG_SERVICE_SAVE_FILE, (args,), cx));
-                let saved = call.wait().await?;
-                app.update(|cx| cache_file(&saved, cx));
-                Ok(saved.hash)
+                client::call(bridge::API_CONFIG_SERVICE_SAVE_FILE, (args,), cx)
+            },
+            |saved, cx| {
+                seed_file_read(&saved, cx);
+                saved.hash
             },
             |_, cx| refresh(cx),
         );
@@ -327,7 +324,7 @@ impl FileDialog {
             this.update_in(cx, |this, window, cx| {
                 match result {
                     Ok(fresh) => {
-                        cache_file(&fresh, cx);
+                        seed_file_read(&fresh, cx);
                         let source = Source {
                             value: fresh.text,
                             hash: fresh.hash,
@@ -1015,9 +1012,7 @@ impl FileDialog {
 }
 
 impl ConfigFormHost for FileDialog {
-    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
-        (&mut self.form, &mut self.draft)
-    }
+    kira_core::form_parts!();
 
     fn form_call(&self, text: String, edits: Vec<Edit>, cx: &App) -> Call<FormResult> {
         let args = ApiFormArgs {
@@ -1058,8 +1053,6 @@ impl Render for FileDialog {
         let editable = self.detail(cx).is_some_and(|d| d.editable);
         let tabs = (self.detail(cx).is_some() && editable).then(|| self.tabs(&section, cx));
         let body = self.body(window, cx);
-        let view = cx.entity().downgrade();
-        let (discard, save) = (view.clone(), view);
         let surface = dialog(
             "api-variables-dialog",
             title,
@@ -1071,29 +1064,15 @@ impl Render for FileDialog {
         .dirty(self.draft.dirty())
         .top(self.top)
         .keep_on_outside_click();
-        let mut surface = guarded(surface, Self::close, cx).children_body(tabs, body);
-        surface = surface
-            .footer(
-                action_button("api-variables-discard")
-                    .label(t(cx, common::ACTION_DISCARD_LABEL, &[]))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(!self.draft.dirty())
-                    .on_press(move |window, cx| {
-                        discard.update(cx, |view, cx| view.discard(window, cx)).ok();
-                    }),
-            )
-            .footer(
-                action_button("api-variables-save")
-                    .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                    .variant(ButtonVariant::DialogPrimary)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(!self.can_save(cx))
-                    .on_press(move |_, cx| {
-                        save.update(cx, |view, cx| view.save(cx)).ok();
-                    }),
-            );
-        surface
+        let surface = guarded(surface, Self::close, cx).children_body(tabs, body);
+        let footer = SaveFooter {
+            discard_testid: "api-variables-discard",
+            save_testid: "api-variables-save",
+            dirty: self.draft.dirty(),
+            can_save: self.can_save(cx),
+            saving: false,
+        };
+        footer.on(surface, Self::discard, Self::save, cx)
     }
 }
 

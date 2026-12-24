@@ -6,6 +6,7 @@ mod clamped;
 mod kbd;
 mod press;
 mod save_error;
+mod script_progress;
 mod spinner;
 mod status;
 mod surface;
@@ -20,6 +21,7 @@ pub use clamped::{Clamped, clamped};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
 pub use save_error::{SaveError, save_error};
+pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
 pub use status::{progress, skeleton, status_dot};
 pub use surface::{

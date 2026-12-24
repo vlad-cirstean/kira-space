@@ -45,6 +45,7 @@ const TREE = {
       url: 'https://api.example.com/healthz',
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     },
   ],
 };
@@ -67,6 +68,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     isSecret: false,
     secretSet: false,
     sortOrder: 0,
+    description: '',
   };
   const SECRET_OK = {
     id: 'var-secret-ok',
@@ -77,6 +79,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     isSecret: true,
     secretSet: true,
     sortOrder: 1,
+    description: '',
   };
   const SECRET_CANCEL = {
     id: 'var-secret-cancel',
@@ -87,6 +90,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     isSecret: true,
     secretSet: true,
     sortOrder: 2,
+    description: '',
   };
   const SECRET_ERROR = {
     id: 'var-secret-error',
@@ -97,6 +101,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     isSecret: true,
     secretSet: true,
     sortOrder: 3,
+    description: '',
   };
 
   const CONTROL: ControlSnapshot[] = [
@@ -178,6 +183,7 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
     isSecret: false,
     secretSet: false,
     sortOrder: 0,
+    description: '',
   };
   const TOKEN_VAR = {
     id: 'var-token',
@@ -188,6 +194,7 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
     isSecret: true,
     secretSet: true,
     sortOrder: 1,
+    description: '',
   };
   const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
@@ -288,6 +295,7 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
     isSecret: false,
     secretSet: false,
     sortOrder: 0,
+    description: '',
   };
   const COL_REGION = {
     id: 'var-col-region',
@@ -298,6 +306,7 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
     isSecret: false,
     secretSet: false,
     sortOrder: 0,
+    description: '',
   };
   const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
@@ -378,6 +387,7 @@ test('history lists prior values and offers no restore', async ({ relaunch }) =>
     isSecret: false,
     secretSet: false,
     sortOrder: 0,
+    description: '',
   };
   const HISTORY = [
     {

@@ -10,8 +10,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, guarded};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -31,7 +30,7 @@ use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{run_preview, var_chip};
+use super::preview::{keep_preview, run_preview, script_gone, var_chip};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -160,13 +159,7 @@ impl RunDialog {
                 if this.args(cx) != args {
                     return;
                 }
-                match result {
-                    Ok(preview) => {
-                        this.preview = Some(preview);
-                        this.preview_error = None;
-                    }
-                    Err(error) => this.preview_error = Some(error_text(&error)),
-                }
+                keep_preview(result, &mut this.preview, &mut this.preview_error);
                 this.previewed = Some(args);
                 cx.notify();
             })
@@ -284,15 +277,7 @@ impl RunDialog {
     }
 
     fn picked(&mut self, pick: Pick, cx: &mut Context<Self>) {
-        match pick {
-            Pick::Task(id) => {
-                if self.task_id != id {
-                    self.branch_id.clear();
-                }
-                self.task_id = id;
-            }
-            Pick::Branch(id) => self.branch_id = id,
-        }
+        pick.apply(&mut self.task_id, &mut self.branch_id);
         self.changed(cx);
     }
 
@@ -385,11 +370,7 @@ impl RunDialog {
 
     fn body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(script) = self.script(cx) else {
-            return vec![
-                alert(AlertVariant::Error)
-                    .child(text(t(cx, msg::SCRIPT_GONE_ERROR, &[])))
-                    .into_any_element(),
-            ];
+            return script_gone(cx);
         };
         let mut out = Vec::new();
         if !self.params.read(cx).is_empty() {
@@ -467,24 +448,16 @@ impl Render for RunDialog {
         let smart = script.is_some_and(|s| s.kind == "smart");
         let body = self.body(cx);
         let dirty = self.one_off.is_some() || self.params.read(cx).dirty();
-        let (close, asked, run) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
-        let mut surface = dialog("run-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        let run = cx.weak_entity();
+        let surface = dialog("run-dialog", title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
             .close_testid("run-close")
             .size(DialogSize::Lg)
             .dirty(dirty)
             .top(self.top)
-            .on_close(move |_, cx| {
-                close.update(cx, |this, cx| this.close(cx)).ok();
-            })
-            .on_discard(move |window, cx| {
-                let view = asked.clone();
-                ask_discard(window, cx, move |cx| {
-                    view.update(cx, |this, cx| this.close(cx)).ok();
-                });
-            })
             .when(smart, |d| {
                 d.body(div().child(text(t(cx, common::SMART_LABEL, &[]))))
             });
+        let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         for child in body {
             surface = surface.body(child);
         }

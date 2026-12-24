@@ -18,7 +18,7 @@ use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::{
-    Choice, SelectSize, form_select, search_field, sync_placeholder, toggle_group,
+    Choice, SelectSize, ToggleGroup, form_select, search_field, sync_placeholder, toggle_group,
 };
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
@@ -51,6 +51,37 @@ pub enum FilesEvent {
 }
 
 type Parents = SelectState<SearchableVec<Choice>>;
+
+/// The tree or flat switch over a list of files.
+pub fn list_mode_toggle(
+    id: &'static str,
+    mode: FileListMode,
+    on_change: impl Fn(FileListMode, &mut App) + 'static,
+    cx: &App,
+) -> ToggleGroup {
+    let mut items = toggle_items(
+        &[
+            ("tree", git::FILE_TREE_LIST_TREE_TOOLTIP),
+            ("flat", git::FILE_TREE_LIST_FLAT_TOOLTIP),
+        ],
+        cx,
+    );
+    for (item, name) in items.iter_mut().zip(["list-tree", "list-flat"]) {
+        item.icon = Some(name.into());
+    }
+    let selected = SharedString::from(match mode {
+        FileListMode::Tree => "tree",
+        FileListMode::Flat => "flat",
+    });
+    toggle_group(id, items, vec![selected]).on_change(move |values, _, cx| {
+        let mode = if values.iter().any(|v| v == "flat") {
+            FileListMode::Flat
+        } else {
+            FileListMode::Tree
+        };
+        on_change(mode, cx);
+    })
+}
 
 pub struct ChangedFiles {
     files: Rc<[FileChange]>,
@@ -192,6 +223,14 @@ impl ChangedFiles {
 
     pub fn file(&self, at: usize) -> Option<&FileChange> {
         self.files.get(at)
+    }
+
+    /// The path an open event names, and whether it pins.
+    pub fn opened(&self, event: &FilesEvent) -> Option<(String, bool)> {
+        let FilesEvent::Open { file, pinned } = *event else {
+            return None;
+        };
+        Some((self.file(file)?.path.clone(), pinned))
     }
 
     /// Another commit's files: the selection, the folds and the filter start over.
@@ -364,20 +403,14 @@ impl ChangedFiles {
 
     fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let weak = cx.weak_entity();
-        let mut items = toggle_items(
-            &[
-                ("tree", git::FILE_TREE_LIST_TREE_TOOLTIP),
-                ("flat", git::FILE_TREE_LIST_FLAT_TOOLTIP),
-            ],
+        let toggle = list_mode_toggle(
+            "file-tree-mode",
+            self.mode,
+            move |mode, cx| {
+                weak.update(cx, |this, cx| this.set_mode(mode, cx)).ok();
+            },
             cx,
         );
-        for (item, name) in items.iter_mut().zip(["list-tree", "list-flat"]) {
-            item.icon = Some(name.into());
-        }
-        let selected = SharedString::from(match self.mode {
-            FileListMode::Tree => "tree",
-            FileListMode::Flat => "flat",
-        });
         let filter_label = t(cx, git::FILE_TREE_FILTER_PLACEHOLDER, &[]);
         div()
             .flex()
@@ -407,18 +440,7 @@ impl ChangedFiles {
                         filter_label,
                         t(cx, common::ACTION_CLEAR_LABEL, &[]),
                     )))
-                    .child(
-                        toggle_group("file-tree-mode", items, vec![selected]).on_change(
-                            move |values, _, cx| {
-                                let mode = if values.iter().any(|v| v == "flat") {
-                                    FileListMode::Flat
-                                } else {
-                                    FileListMode::Tree
-                                };
-                                weak.update(cx, |this, cx| this.set_mode(mode, cx)).ok();
-                            },
-                        ),
-                    ),
+                    .child(toggle),
             )
     }
 }

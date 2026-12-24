@@ -110,6 +110,8 @@ const SCRIPT_CONTROL: ControlSnapshot[] = [
           createdAt: '2026-01-01T00:00:00Z',
           updatedAt: '2026-01-01T00:00:00Z',
           savedSecrets: [],
+          environment: '',
+          mcp: null,
         }),
       ],
     },

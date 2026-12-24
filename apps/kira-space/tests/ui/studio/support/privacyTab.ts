@@ -36,7 +36,7 @@ function draftFile(d: Draft) {
     );
     value.masks = d.masks.map(({ table, column, kind }) => ({ table, column, kind }));
   }
-  return { text: `${lines.join('\n')}\n`, value };
+  return { text: `${lines.join('\n')}\n`, value, problem: null };
 }
 
 export function openPrivacy(relaunch: Relaunch, d: Draft = {}) {

@@ -46,6 +46,9 @@ function adeRun(id: string, taskId: string) {
     taskTitle: taskId,
     branchId: '',
     branchLabel: '',
+    provider: '',
+    resumedFrom: '',
+    resumable: false,
   };
 }
 
@@ -71,6 +74,9 @@ test('ADE: one tab per script and task; a live repeat focuses instead of startin
     hash: 'h1',
     needs: { tasks: [], branches: [] },
     ade: null,
+    secretIssue: '',
+    envSkipped: [],
+    envSecret: false,
   };
   const { window: page, control } = await openPlan(relaunch, [
     SCRIPTS,

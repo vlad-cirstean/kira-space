@@ -49,6 +49,11 @@ pub(crate) trait FindHost: Sized + 'static {
     /// The rows of the searched page; `None` without one.
     fn find_rows(&self) -> Option<usize>;
 
+    /// The page rows drawn: all of them, or what the search leaves.
+    fn drawn_rows(&self) -> Vec<usize> {
+        self.find().drawn(self.find_rows().unwrap_or(0))
+    }
+
     /// Scans the next chunk of the page.
     fn find_step(&self, scan: &mut Scan);
 

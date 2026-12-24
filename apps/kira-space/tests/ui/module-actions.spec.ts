@@ -27,6 +27,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const SCRIPT = {
@@ -46,6 +47,8 @@ const SCRIPT = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  environment: '',
+  mcp: null,
 };
 
 const SCRIPT_FILE = {

@@ -16,12 +16,11 @@ use kira_core::tabs::store::TabsStore;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::{Cursor, Read};
-use kira_studio::engine::EngineError;
 use kira_studio::objects::Uploads;
 use kira_studio::page::{KeyValuePage, Page, RedisType, Strategy};
 use kira_studio::path;
 use kira_studio::search::Scan;
-use kira_studio::view_op::{Move, PagedState, Status};
+use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{AlertVariant, alert, empty_state};
 use kira_ui::list::ListHandle;
 use kira_ui::{mark, text};
@@ -31,7 +30,9 @@ use serde_json::json;
 
 use crate::celleditor::{self, CellPanel, PageStamp, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
-use crate::paged::{self, Chrome, NodeKind, PageHost, list_find};
+use crate::paged::{
+    self, Chrome, NodeKind, PageHost, TurnedPages, list_find, turned_fields, turned_host,
+};
 use crate::pager::page_size_of;
 use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
@@ -190,7 +191,7 @@ impl KeyValuePane {
         self.stop(cx);
         let op_id = self.state.begin();
         let read = Read {
-            op_id: op_id.clone(),
+            op_id,
             tab_id: self.host.view_key.clone(),
             connection_id: self.host.connection_id.clone(),
             path: self.host.path.clone(),
@@ -200,40 +201,7 @@ impl KeyValuePane {
             page_size: self.page_size,
             cursor: to.cursor,
         };
-        self.send_read(&read, cx, move |view, reply, cx| {
-            view.landed(&op_id, before, reply, cx);
-        });
-    }
-
-    fn landed(
-        &mut self,
-        op_id: &str,
-        before: i64,
-        reply: Result<Page, EngineError>,
-        cx: &mut Context<Self>,
-    ) {
-        let error = match reply {
-            Ok(Page::KeyValue(page)) => {
-                if self.state.apply(op_id, &page.position) {
-                    self.selected = None;
-                    // A draft belongs to the page it was typed over.
-                    self.object_draft = None;
-                    self.object_error = None;
-                    self.read_in = view::session(&self.host.connection_id, cx);
-                    self.shown = Some(Rc::new(page));
-                    find::rescan(self, cx);
-                }
-                None
-            }
-            Ok(other) => Some(paged::unexpected(&other)),
-            Err(error) => Some(error),
-        };
-        if self.settle(op_id, error) {
-            // The page still shown is the one before.
-            self.page_index = before;
-        }
-        self.save(cx);
-        cx.notify();
+        self.turn_page(&read, before, cx);
     }
 
     fn save(&self, cx: &mut Context<Self>) {
@@ -350,12 +318,6 @@ impl KeyValuePane {
     fn select_row(&mut self, row: usize, cx: &mut Context<Self>) {
         self.selected = Some(row);
         cx.notify();
-    }
-
-    /// The page rows drawn: all of them, or what the search leaves.
-    fn drawn_rows(&self) -> Vec<usize> {
-        let count = self.shown.as_ref().map_or(0, |p| p.row_count);
-        self.find.drawn(count)
     }
 
     fn head(&self, cx: &App) -> AnyElement {
@@ -476,16 +438,35 @@ impl PageHost for KeyValuePane {
         self.shown = None;
     }
 
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        let idle = self.state.status == Status::Idle;
-        if idle
-            && self.shown.is_none()
-            && self.chrome.loading.is_none()
-            && view::connected(&self.host.connection_id, cx)
-        {
-            self.load(Move::to(self.page_index, self.page_size), cx);
+    turned_host!();
+}
+
+impl TurnedPages for KeyValuePane {
+    turned_fields!();
+
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
+        let Page::KeyValue(page) = page else {
+            return Err(Box::new(page));
+        };
+        if self.state.apply(op_id, &page.position) {
+            self.selected = None;
+            // A draft belongs to the page it was typed over.
+            self.object_draft = None;
+            self.object_error = None;
+            self.read_in = view::session(&self.host.connection_id, cx);
+            self.shown = Some(Rc::new(page));
+            find::rescan(self, cx);
         }
-        cx.notify();
+        Ok(())
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
+        self.save(cx);
     }
 }
 
@@ -493,10 +474,6 @@ impl FindHost for KeyValuePane {
     const PREFIX: &'static str = "keyvalue-";
 
     find_fields!();
-
-    fn find_rows(&self) -> Option<usize> {
-        self.shown.as_ref().map(|p| p.row_count)
-    }
 
     fn find_step(&self, scan: &mut Scan) {
         if let Some(page) = &self.shown {

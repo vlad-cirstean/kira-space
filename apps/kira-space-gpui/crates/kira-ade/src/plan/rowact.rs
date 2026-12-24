@@ -5,10 +5,11 @@ use kira_ade_state::board::rebase::{Fix, RowAction};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::view::toasts::toast_error;
-use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, space};
-use kira_query::client;
-use kira_query::error::error_text;
+use kira_i18n::{
+    Arg,
+    messages::catalog::{common, space},
+};
+use kira_query::{client, error::error_text};
 use kira_wire::bridge::{self, OpenReviewWindowArgs};
 
 use super::PlanView;

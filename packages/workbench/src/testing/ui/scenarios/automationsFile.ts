@@ -152,7 +152,7 @@ export function registerFileScenarios(env: Env, options: Options): void {
       file: 'Bad Name.yaml',
       id: '',
       lastGood: false,
-      problem: { line: 0, message: 'Invalid file name.' },
+      problem: { line: 0, col: 0, path: '', message: 'Invalid file name.' },
     };
     const { window: page } = await relaunch({ control: base(list, view) });
     await openPanel(page);

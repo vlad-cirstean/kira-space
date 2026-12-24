@@ -1,0 +1,652 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-mobile-approval.spec.ts",
+      "old": "1c0352c08771434556e9dc2dac86ac166dd39d8b",
+      "new": "d1eb20d870b2081d85dff8f60bdae7d1829ec400",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-automations.spec.ts",
+      "old": "7cb463c3f6b8d808455ccbca4d5cf155e95e56b3",
+      "new": "5d445d6859b45e7e426c7d57a9f3ae78c4f536e4",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-board-coalesce.spec.ts",
+      "old": "f53e975e3a421b5ee532752916c8b2d9a574f89b",
+      "new": "c47a980bac61a105b3eb086905b27d6dcb416ca0",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-autoupdate.spec.ts",
+      "old": "2b25677a38d9b4edd20198e99d2c3a6a5216f028",
+      "new": "b3098be132cf252ac3af6797ee2588f726c10b7e",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel-open.spec.ts",
+      "old": "3d3e7b349b0ed251cc57faa5106dd9a83b25289b",
+      "new": "df86a2f14219271e3ec10d1d172899fd12e5b92b",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-repo-script.spec.ts",
+      "old": "7ccae0a8c28ce58cb852aaa75b45e820bff8e4bc",
+      "new": "06f80da4955dfe00075308d97e0ba85e3db8f8d4",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "510c3835c1d3dd3924be3240e77515b30176ed46",
+      "new": "a9fb9cb32362824cca35ec748924a3dbe0bd666f",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "bc992b110176828a1ea2a737b33d3b2de22a68fb",
+      "new": "5fa4237da52080bfc4a20a4705f124b55d34f432",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-flow.spec.ts",
+      "old": "895536273a58a2c20f81ae77cb4874ec6c342168",
+      "new": "d0e3e77bc0b863ae1a52bd85de3a75b055435b4c",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-alignment.spec.ts",
+      "old": "4d6d67172ee2bb12c841a318b648f5ffa97c67b9",
+      "new": "4a0f64486d8bca97c51c7904b57deb11d676bb2e",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-module.spec.ts",
+      "old": "cccc0a66f0cf143e455d3ad389ae0fe9e7047bdd",
+      "new": "0040d929853476568ae9177d73d0c405430dd038",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-runs-layout.spec.ts",
+      "old": "62593b2f5bb8d00beb536b743123dc5828b887bb",
+      "new": "ff617d797c20df2ffe3d7a38e79116638c5862d3",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-scripts.spec.ts",
+      "old": "b7bdad876763dee42b2a48ff098389aa64476746",
+      "new": "2e02a8513b16efcdc3fd67c7fbfa129b6ac6cc30",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-tabs.spec.ts",
+      "old": "f72ad9602b83e15d87d48c46311e30cd98747d29",
+      "new": "8cca7d4bff0a56826408c45cd83717827ae25004",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency-git.spec.ts",
+      "old": "e95a9317cc060da6518de48bc419232371d31c02",
+      "new": "902a0e1570260799821179403b07bed4db3e6daa",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage-git.spec.ts",
+      "old": "7c9bf7b073097a54e84631dac8454d0d6902c570",
+      "new": "27b8c92d225214cbed7e2a341562f05e4e9deb3b",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage.spec.ts",
+      "old": "80dab0d2c48d30e86c810fe7b466ad8defa71454",
+      "new": "3fde3e8fc42f34105a847701088ec5884aaa6b61",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-icon-button.spec.ts",
+      "old": "0a421c9754c5f62261cae4c3e1c8b55a9a979106",
+      "new": "3dda9c3e1b805144d40f524786534a2e7ba8aa41",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-bound-review.spec.ts",
+      "old": "1f8d4ca25a158f8e79a312dd400c99fb60c508ad",
+      "new": "5c78b1497a59d3f8b0201dde5e65d72f4d616ba0",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-panel-tab.spec.ts",
+      "old": "49b319f54b843ee29616602fe1bf77eed4c118d1",
+      "new": "cc1945455e914d6dea14da30b5f89a7c1da3f766",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/host-offline.spec.ts",
+      "old": "57ae5594a0fead0f939091ac53a08c1f8f236bea",
+      "new": "8722b2f5ed0bcf72f1f3b9a03df59f8fdda0274f",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "32500db49a388cc93623db6bbe5131841120189c",
+      "new": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "bcc809028fcfb601a9ab89a744d7291d7f070e8a",
+      "new": "84d8cfa36f12192b20c8acf4e5df55cd96acedf5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-state.spec.ts",
+      "old": "f034ecdfcb538efce837f1871b4066e8da7daf17",
+      "new": "2811faefbec83ea701e1949b07e56b777e4792bb",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/modules.spec.ts",
+      "old": "04201c12c2008334b3268702829dc438a51a51ad",
+      "new": "e4cbe18ee8d2256bcc3e610954d610bcfb0fba15",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/opened-files.spec.ts",
+      "old": "1b684315b43eea3bcc43a9d91ff0e31579bd1bf4",
+      "new": "2968e49c2b202ef033cf47c6060ccdff525a13e5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-find.spec.ts",
+      "old": "0922fb1f7b1251f5db96211c0bd3460d73711bfe",
+      "new": "2275544650abc6c2f593638519ec93847a61c0a5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-edit.spec.ts",
+      "old": "6e128481e398ffb1517f47924e23e45cf43b179b",
+      "new": "a7f9f93f91e286d07f10493960a375f1088cd6b0",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-gate.spec.ts",
+      "old": "0cb7d14edab47d1c49ddbba8b1ce1f9996aeb655",
+      "new": "04d4b0574468223b9526741fab79d9818b65972b",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-change-request-badge.spec.ts",
+      "old": "5ac5f58c7844609d6bb23c614fd4faedcc8fa881",
+      "new": "b3aa761f896ddec7097d412e809da11d5d580137",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-change-request-index.spec.ts",
+      "old": "d6b30694bd794df1d1367dd8bd9702cd8e7d8de9",
+      "new": "1c374ea46fb82c82786b839a84a54f431b7469a5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "e144cd06348185ddcfa14fcd4b96be384ef9ddd1",
+      "new": "3ff8828345600b2af29be9b3f05e667bb66a6cb1",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "a5512d99475d5f15bda1b5d9b19c610144253255",
+      "new": "ec46f3aead795c77db75b08fe98bfa32087e310f",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "82c34a0044f5c1cc5a112f1372a61625b30d9f0d",
+      "new": "5239cfed6f6ed6340f05d8eb6417ef193f8cfea8",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "0507cf89c1b2af18ceb2e50897a99bff1a8aefb3",
+      "new": "dacc3571a3d331f44cc1110ec162c76c551ed5cc",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-rewalk.spec.ts",
+      "old": "3e645936d09f319d4eb3e241e8ddedaf29e102ee",
+      "new": "2bcfffa6bdfcb5591d31e23348b909ddcce8e0a5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-last-active.spec.ts",
+      "old": "3af5d9d3841725520d4023f128dfe68d3a330709",
+      "new": "43c50ce6f7f78632e1c34eba71998d3ac989e2da",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-order.spec.ts",
+      "old": "51ae1de068e2a6af3a02f5583b8a00514b572014",
+      "new": "65e6b3df9dc22fc1972998e7c2f027e140c06523",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "491305ca492b52f7b803dda251fe964231c345a1",
+      "new": "abf473045760752396db694f217b1f6cb5f2e5df",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/script-reattach.spec.ts",
+      "old": "03f2a6e499dd754926e735c7e4f1dce36121b952",
+      "new": "fa424515eb517c5d4f4271752434e01c30698755",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/session-restore.spec.ts",
+      "old": "785a8a42b39ea66f782562af07f0b4ab264c1494",
+      "new": "4f8e7a9d004b3d5d9f603fde4ffe13d6020b2b2e",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-ops-merged.spec.ts",
+      "old": "cf4b9932f69a0eb4b7e8e9ad9af710c914cadf14",
+      "new": "39076b08b2888b582c99b28f07481d02c4f5c9cd",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "0aa9ad377f8aa1f552ba5b6c6df93bcfd9d953fe",
+      "new": "fd0662ff0bbd7dfacfd7d8d77aaedc9fc2480bb4",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-cross-window-sync.spec.ts",
+      "old": "430be0e86c46dcc13d27fd199fa6165a9013df55",
+      "new": "33705cfcded512ec23387574a67e815bc37d0a42",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-field-caret.spec.ts",
+      "old": "61989fadead7efbe71f683a138ed180f07969b61",
+      "new": "6d31f246c429b476e6ecd9dd401574239ad9b3e6",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-secret-reveal-isolation.spec.ts",
+      "old": "03b88e30ddeaa50b91a61e8eeaf61b6837ce55cf",
+      "new": "d931d37eef15d09d26a82f3ba8be27801e122fbf",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "4a742603cecaa226303406601218e4535702e9d4",
+      "new": "0822426f5054a0ed3fee541ed410c6d68de350a5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "574abf219746bb4124e81c087821d13c82c0ea5a",
+      "new": "0e973f90263b3ef5a7d5792eedecfaa51b402244",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/budgets.spec.ts",
+      "old": "37043eba11123793822231a60bcf7c11b5bc4698",
+      "new": "f339b79875f79e9c885122c91bfa489aa3d9a97f",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/collections.spec.ts",
+      "old": "7d7853e1f520ddcbeb569dd3f22ef17f9705c499",
+      "new": "96f0dc7732eb28320493061120f935327b241fd9",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/confirm-focus.spec.ts",
+      "old": "b4787022a6e7349a1c8f6168722d525a0acd50ae",
+      "new": "80ddafe451d29789d5c761bbd146bfef97a46255",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-explain-threshold.spec.ts",
+      "old": "ccd0a6b1f2610bfde0c4cea7c2daeaefa7622834",
+      "new": "9eb6e601a7cb6417bf1b5770e9630ddc1e24a418",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-access.spec.ts",
+      "old": "d5deaf7f4dc581eff542f4d98fb86ccd3a6f65a7",
+      "new": "059359ccc34bd04e83551cffde47e612384f538e",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-expensive.spec.ts",
+      "old": "bcb6e8ef9debb471f9bd3c0dc65525bab491ed02",
+      "new": "8f215819719b3221c2e179e8271a4c813d4e0acd",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-masked.spec.ts",
+      "old": "d840d2b4b4589937ad70ca62c03110b4899ac455",
+      "new": "5e95d9c0f5866f885c911fe5d47d9798b330fb8c",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts",
+      "old": "ab1dda19327f2f39c5508a8d41c3a939820ab34d",
+      "new": "701b1e1ce269fb24d9d376f732ca403b69c2a509",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-timeout.spec.ts",
+      "old": "8f644ad2cd1eec1edb0347516d4a4bd1e26d7e2a",
+      "new": "8dcc6e68b15637011eb85c644c4f504507189b96",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-throttle.spec.ts",
+      "old": "d08c2f656687ee5dc2501f483bd56645fc7ba82b",
+      "new": "f9047e1e4286338aee1609b813653869b092cf5c",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "77656bbcfccadc582c62c369e0ad112724488605",
+      "new": "b19cea3817ec60a35cdea7288420550e85cb2857",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts",
+      "old": "d30dd66fee7250090db200d1a6650361be798313",
+      "new": "a834acf02ac53acaa30a88495c5741872eb81c5b",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/copy-wording-docker-automations.spec.ts",
+      "old": "d5a9a9683c1397cdfbc850dbca4175a4f82652f3",
+      "new": "00b4f0d6d98ad5a5d386ccbd6f80c6b6f0ee9dd9",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/credential-reveal.spec.ts",
+      "old": "5a9f39b6257cc7d16dacd3dcec38ee21f2a31500",
+      "new": "8f32cdef7087533526773a55213183fe5d43a4b7",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-review-connection.spec.ts",
+      "old": "0be14ea92f53e8cfa10ecaac1d2ac1a3f304d9f0",
+      "new": "dbf5ccc99c4da97cf8aed7c199b4734146129055",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-review-mode.spec.ts",
+      "old": "cd78f037e7809b30cd18f8d4e515f51a6e4fa624",
+      "new": "d908017f813c255fc34b47eac9178edf59b563ed",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/environments-resolve.spec.ts",
+      "old": "52553bb28fb809ea3005da2c3c6cc325f3c4b2ec",
+      "new": "44cf5118a7ef370504131feba77882c318428a88",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts",
+      "old": "0dd19be089eb80e8eeca32f7f1ad2cad2fadf423",
+      "new": "8226a5eb63da482ea9d1f851ef85fae15e0687df",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "6a76f87cc5afa74665984dd4970641653e31b1bd",
+      "new": "a6d94f9c21fa065599fbf3da4df353465f21a959",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-curl.spec.ts",
+      "old": "745fef237bec778ccc2689e0ef74b66da33109b3",
+      "new": "ca1c43acf7bf59dedbdb7ffb33c7852dd212dc1f",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-dynamic-values.spec.ts",
+      "old": "44acc7a0fa8c9ed2993468f2a06597641b07839b",
+      "new": "89e5405ca65806024548f00dd00b5cc8122bfa9c",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-pipes.spec.ts",
+      "old": "c086208edf65c9eed120b1494376739bf49ea726",
+      "new": "2b708f1934cfef9885db8ec83a7bc92611ff8ce0",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request-body.spec.ts",
+      "old": "aee55d1760dd8226b1907319413bee2da9724c46",
+      "new": "39d47d4488c780ff55cc022138abf177d5a2efa8",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "3d76e1fb354a4f0ad39e20e2d386fb7e73c9d58c",
+      "new": "378569ac109ce1a9402361a3b5d029a32c709874",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-variables.spec.ts",
+      "old": "2330d27d68561aff529145e464937ac2b49d01eb",
+      "new": "07150e365bef8fce777667226de994e5c203def3",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/interaction.spec.ts",
+      "old": "2fac9ccb1637ec3102c829a435955977e9b95261",
+      "new": "06afcc7f4db5eabd7e178e809ed63d604ef8c52d",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/module-state.spec.ts",
+      "old": "a1a6985f45f11eac0a67d1f310898b0a67a45076",
+      "new": "98f7f6f1b2d3c0a3ec7e0732322ca1d58162d266",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/panel-find.spec.ts",
+      "old": "b9b9d564e4a70755abbae787783898e279fbe481",
+      "new": "3f6d26dc465c03d9e2223b3f5faa8c1ceb623ef1",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "6a6a1a65033d7dc5c625e76bc211355cb8d9f4e2",
+      "new": "043c71090b428852b9181ab2380830e674929bd1",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/apiMode.ts",
+      "old": "fc90fb8c26b3d236f285192efa0bb0155dde3ca7",
+      "new": "b203db549bf2178166d59ab354124ebf850b9e44",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/cellEditorCaptures.ts",
+      "old": "7c8417e6f845991ed077a5fe4de7a6da40c8626a",
+      "new": "721fbaa03fe3a9c07fa975880b9d97b15226cd7d",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/copyScenarios.ts",
+      "old": "b2ad950d25eebaa43118b7164a13b4fae62a563c",
+      "new": "6b3724f6e6e28851a917cc0636444e4d97ef8818",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts",
+      "old": "958e3aa6d31c46213d183e1e0ef0bf90e5abd0b5",
+      "new": "b05097fe14b48b588d766130b5319c8f13243a8e",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts",
+      "old": "a3b205f676feea0fc94b0e5fd767f32ae77e9d21",
+      "new": "17ab62407e27fd54910b4218aceb4b46b13219d8",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/privacyTab.ts",
+      "old": "6f7a1a1bbe7c2063b3a5829c7e3d38e94083c300",
+      "new": "845690a444ef154e7ed3bf0dc379128e129ab621",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "cabba7656cc40f05c6f0ee80bb7a0e5cd398b18a",
+      "new": "2a3f234231be5aec5cd7484661bda8c31a23b5df",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/scriptFixture.ts",
+      "old": "bbf8a2ff0ee7612750f51917f88065e31de79955",
+      "new": "188d703f016f2fc815e2c67491dc07eaa7e6eaae",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/spikeGrid.ts",
+      "old": "f8bad332f213c587babc3472d7e934b1850a33be",
+      "new": "fe41901b6ff9dd91e30c32cef757c37c5f324e63",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "2d94d127f8ab5395ff0f2f8a506346bbc52d45b7",
+      "new": "322f15bed18896b9e8526c32167a030d354014f3",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/terminal-claude-missing.spec.ts",
+      "old": "7e43661468e744f59477d2545dd6d5f10241c160",
+      "new": "957f5a22dace4901442d870109aedaffd6ae848d",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts",
+      "old": "051717769b1cf0bfcda9bc6c8e71d3729d3536f8",
+      "new": "6bdd849a8dcb2fbbdc49738a3928e936eb233995",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/view-connection-drop.spec.ts",
+      "old": "06e853e725df4a8700c92afc05f6a069791ef3d7",
+      "new": "5a6a2e469390e0248e4067da3c038e800f864a92",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "91abdc4e43500f9f2b4883b23c9024b4e2997386",
+      "new": "62007529b48b588123f2e421e9c3b48b0a32c7e6",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitStreamMock.ts",
+      "old": "618bd52749100cc9d70150615c144ca3afd6b8ec",
+      "new": "39320e4abf39a29e966b06da0273da2e4c070370",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "a9a49ec8da9977e169fae944222bbab0bca14cb9",
+      "new": "2e5eb0868054d772888a4a3eedc99b4bbdaa1cbe",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphBranchHistoryFixture.ts",
+      "old": "9d46dc6356f8a80ea32b0b4f7cfa09f0255c334c",
+      "new": "fee85060319dbf6043d8d89c221e0787f0b4dee5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "ec85da5db77f1a7461482b2e82a908c0e4372916",
+      "new": "d5460339040298d64e6aa3e9fa207dc71dc2cc44",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/repoTerminal.ts",
+      "old": "f160f0eae7f6ca11b0d7d5fc585ed24f8aab817b",
+      "new": "12c2f47b0aaa8f95bb40458cd3d5e646a9512185",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewHunkDiff.ts",
+      "old": "9954ed92b773a5d1b43788304b1e8a502b9c6784",
+      "new": "52c1dc3c8303f5a82b61a80c8e3ea6062813d8c5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "a0200f73afdb5d6421b7a84c28d5c6c1d6065e98",
+      "new": "4069e4cd52ce4449f8263a226acbea71eb4ce3e5",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "20641a08d2c53407753699ba0699c753466929af",
+      "new": "35e77168209331e71725a116e9ba61d1f354b71f",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsFile.ts",
+      "old": "41fb14ecc8f2aae4c272adf5d87cfb7d0014c808",
+      "new": "513fcdcc5ab26721c3704ebf31d827b247e23eac",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsLifecycle.ts",
+      "old": "ceb5aa372898ff653e2ea3b88674b8af12bcde8a",
+      "new": "d0daa5f9376445a493fc50a59bd2387d8db9f5bb",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "0a3ad068883fa12ae433494571a48f93c17e94fa",
+      "new": "82db744402bc222837f76fc103b2c85f2cd84153",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "3440d07b2df0871f21c7d0deeffd7e89e6045956",
+      "new": "1ed7d5f90c7f25fcba4a6701d2fe7b83736f43aa",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "660d688c89faf35a5e5f4c387b542892fb4dc68e",
+      "new": "2645bc85eeab7d4937b2f8e64010a76e45b4d2a7",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSecrets.ts",
+      "old": "b2e5f55a434e652420b0e6b4d119ba37688c57b2",
+      "new": "8d7d92660e464e0002cc5d2811470e4496e59f29",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "abe124190123e99b796006e68a7a6aa06d24e05f",
+      "new": "de617514252989cd69c2a14c42dcfc91d2c79ba4",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsTabs.ts",
+      "old": "46bff7583a4286f4972f0cefbbe45827d4baa1cd",
+      "new": "6efc2230f983b592ac6aebc221c46158f0cad2e8",
+      "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/scriptFixtures.ts",
+      "old": "38b66525c3d93ad0dd7fb38e2e6168f50acab99f",
+      "new": "9cb6eb1f2e0cbb3dff2aa1b15b476f5cdc9b62d2",
+      "reason": "Mocks send every required wire field; data only"
+    }
+  ]
+}

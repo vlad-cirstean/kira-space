@@ -8,6 +8,9 @@ use gpui::{
 
 use super::confirm::ask_discard;
 use super::layers::{HostLayers, LayerSlot};
+use crate::text::t;
+use kira_i18n::messages::catalog::common;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::Dialog;
 
 /// The model and view of a dialog a [`DialogHost`] shows.
@@ -119,4 +122,49 @@ pub fn run_later<V: 'static>(
             })
             .ok();
     });
+}
+
+/// The Discard and Save buttons of a file dialog.
+pub struct SaveFooter {
+    pub discard_testid: &'static str,
+    pub save_testid: &'static str,
+    pub dirty: bool,
+    pub can_save: bool,
+    pub saving: bool,
+}
+
+impl SaveFooter {
+    pub fn on<V: 'static>(
+        self,
+        surface: Dialog,
+        discard: fn(&mut V, &mut Window, &mut Context<V>),
+        save: fn(&mut V, &mut Context<V>),
+        cx: &Context<V>,
+    ) -> Dialog {
+        let (on_discard, on_save) = (cx.weak_entity(), cx.weak_entity());
+        surface
+            .footer(
+                action_button(self.discard_testid)
+                    .label(t(cx, common::ACTION_DISCARD_LABEL, &[]))
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::KiraLg)
+                    .disabled(!self.dirty)
+                    .on_press(move |window, cx| {
+                        on_discard
+                            .update(cx, |view, cx| discard(view, window, cx))
+                            .ok();
+                    }),
+            )
+            .footer(
+                action_button(self.save_testid)
+                    .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+                    .variant(ButtonVariant::DialogPrimary)
+                    .size(ButtonSize::KiraLg)
+                    .disabled(!self.can_save)
+                    .pending(self.saving)
+                    .on_press(move |_, cx| {
+                        on_save.update(cx, save).ok();
+                    }),
+            )
+    }
 }

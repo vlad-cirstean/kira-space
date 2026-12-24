@@ -15,18 +15,19 @@ use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
+use kira_core::dialogs::context_menu::{Entry, MenuItem, run_shortcut};
 use kira_core::persisted::Persisted;
 use kira_core::scripts::CustomScripts;
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_core::view::hue::band;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::view::tree_panel::{SearchField, header_button, row_height};
-use kira_i18n::messages::catalog::{automations as msg, common, workbench};
+use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{
@@ -597,54 +598,23 @@ impl SidePanel {
             })
             .unwrap_or_default();
         let current = (!script.collection.is_empty()).then(|| script.collection.clone());
-        let option = |id: String, label: String, value: Option<String>| {
-            let (panel, script_id, target) = (
-                panel.clone(),
-                script.id.clone(),
-                value.clone().unwrap_or_default(),
-            );
-            let mut entry = Entry::new(id, label, "folder-library");
-            entry.icon = None;
-            entry.disabled = value == current;
-            RadioRow::Option(Box::new(RadioOption {
-                entry,
-                value: value.map(Into::into),
-                rerun: true,
-                run: Rc::new(move |cx: &mut App| {
-                    let (script_id, target) = (script_id.clone(), target.clone());
-                    panel
-                        .update(cx, |this, cx| {
-                            this.move_script(&script_id, &target, None, cx);
-                        })
-                        .ok();
-                }),
-            }))
+        let (here, script_id) = (current.clone(), script.id.clone());
+        let spec = MoveToCollection {
+            collections: collections.into_iter().map(|c| (c.clone(), c)).collect(),
+            current,
+            allow_none: true,
+            can_move: Rc::new(move |to| to != here.as_deref()),
+            on_move: Rc::new(move |to: Option<String>, cx: &mut App| {
+                let (script_id, target) = (script_id.clone(), to.unwrap_or_default());
+                panel
+                    .update(cx, |this, cx| {
+                        this.move_script(&script_id, &target, None, cx);
+                    })
+                    .ok();
+            }),
+            on_new: None,
         };
-        let mut options = vec![option(
-            "move-to-none".into(),
-            t(cx, common::COLLECTION_NONE_OPTION, &[]),
-            None,
-        )];
-        options.extend(
-            collections
-                .into_iter()
-                .map(|name| option(format!("move-to-{name}"), name.clone(), Some(name))),
-        );
-        MenuItem::Submenu {
-            entry: Entry::new(
-                "move-to-collection",
-                t(cx, workbench::COLLECTION_MENU_MOVE_LABEL, &[]),
-                "folder-library",
-            ),
-            items: vec![
-                MenuItem::Radio {
-                    id: "move-to".into(),
-                    value: current.map(Into::into),
-                    items: options,
-                },
-                MenuItem::Separator,
-            ],
-        }
+        move_to_collection(spec, cx)
     }
 
     fn script_menu(&self, id: &str, window: &Window, cx: &Context<Self>) -> Vec<MenuItem> {

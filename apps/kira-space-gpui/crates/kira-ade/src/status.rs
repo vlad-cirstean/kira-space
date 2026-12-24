@@ -12,10 +12,12 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, format};
-use kira_query::client::{self, Keep};
-use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::{
+    client::{self, Keep},
+    hub,
+    key::Key,
+    query::Query,
+};
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::mark::text;
 use kira_ui::overlay::tooltip_card;

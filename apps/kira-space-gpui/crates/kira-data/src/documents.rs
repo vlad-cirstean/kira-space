@@ -25,12 +25,11 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::data::Read;
 use kira_studio::document;
-use kira_studio::engine::EngineError;
 use kira_studio::page::{DocumentPage, Page, Strategy};
 use kira_studio::search::Scan;
 use kira_studio::tab_requests::{self, TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
-use kira_studio::view_op::{Move, PagedState, Status};
+use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
@@ -45,7 +44,7 @@ use crate::documents::edit::EDITOR_HEIGHT;
 use crate::field_sample::FieldSample;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
-use crate::paged::{self, Chrome, PageHost, page_fields};
+use crate::paged::{Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
@@ -182,7 +181,7 @@ impl DocumentView {
                 cx,
                 |view: &Self| (&view.connection_id, &view.path),
                 |view, cx| {
-                    if view.shown.is_some() && view.connected(cx) {
+                    if view.shown.is_some() && view::connected(&view.connection_id, cx) {
                         view.load(Move::to(view.page_index, view.page_size), cx);
                     }
                 },
@@ -230,15 +229,6 @@ impl DocumentView {
         view
     }
 
-    fn connected(&self, cx: &mut App) -> bool {
-        Connections::shared(cx).read(cx).status(&self.connection_id) == "connected"
-    }
-
-    /// The shown page no longer reflects a live connection.
-    fn stale(&self, cx: &mut App) -> bool {
-        self.shown.is_some() && !self.connected(cx)
-    }
-
     /// The find filter the engine reads; a blank one finds everything.
     fn filter(&self) -> Option<String> {
         (!self.search.trim().is_empty()).then(|| self.search.clone())
@@ -249,7 +239,7 @@ impl DocumentView {
         self.page_index = to.page_index;
         let op_id = self.state.begin();
         let read = Read {
-            op_id: op_id.clone(),
+            op_id,
             tab_id: self.tab_id.clone(),
             connection_id: self.connection_id.clone(),
             path: self.path.clone(),
@@ -259,46 +249,7 @@ impl DocumentView {
             page_size: self.page_size,
             cursor: to.cursor,
         };
-        self.send_read(&read, cx, move |view, reply, cx| {
-            view.landed(&op_id, before, reply, cx);
-        });
-    }
-
-    fn landed(
-        &mut self,
-        op_id: &str,
-        before: i64,
-        reply: Result<Page, EngineError>,
-        cx: &mut Context<Self>,
-    ) {
-        let error = match reply {
-            Ok(Page::Document(page)) => {
-                if self.state.apply(op_id, &page.position) {
-                    self.list.opened.clear();
-                    self.list.selected = None;
-                    let shown = Shown::new(&page);
-                    let bodies = shown.docs.iter().map(|d| d.body.as_str());
-                    let fields = document::field_names(bodies);
-                    FieldSample::record(&self.connection_id, &self.path, fields, cx);
-                    self.shown = Some(Rc::new(shown));
-                    find::rescan(self, cx);
-                    // An edited document that left the page takes its draft with it.
-                    if self.editing.is_some() && self.editing_row().is_none() {
-                        self.close_draft(false, cx);
-                    }
-                }
-                None
-            }
-            Ok(other) => Some(paged::unexpected(&other)),
-            Err(error) => Some(error),
-        };
-        if self.settle(op_id, error) {
-            // The page still shown is the one before.
-            self.page_index = before;
-        }
-        let patch = json!({ "pageIndex": self.page_index, "pageSize": self.page_size });
-        self.save(&patch, cx);
-        cx.notify();
+        self.turn_page(&read, before, cx);
     }
 
     fn save(&self, patch: &Json, cx: &mut Context<Self>) {
@@ -308,8 +259,7 @@ impl DocumentView {
     /// A state-changing control goes back to page one: the tokens of the old query are stale.
     fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.reset_tokens();
-        self.load(Move::to(0, self.page_size), cx);
-        sync_jump(self, window, cx);
+        self.go(Some(Move::to(0, self.page_size)), window, cx);
     }
 
     fn set_query(
@@ -335,10 +285,7 @@ impl DocumentView {
         for asked in tab_requests::take(&self.tab_id, cx) {
             match asked {
                 TabRequest::Count => self.count(cx),
-                TabRequest::Apply { filter, sort } => {
-                    self.set_query(filter.unwrap_or_default(), sort, window, cx);
-                    self.revert_query(window, cx);
-                }
+                TabRequest::Apply { filter, sort } => self.apply(filter, sort, window, cx),
                 TabRequest::Project(_) | TabRequest::Sort(_) => {}
             }
         }
@@ -390,14 +337,6 @@ impl DocumentView {
     }
 }
 
-impl DocumentView {
-    /// The page rows drawn: all of them, or what the search leaves.
-    fn drawn_rows(&self) -> Vec<usize> {
-        let count = self.shown.as_ref().map_or(0, |s| s.docs.len());
-        self.find.drawn(count)
-    }
-}
-
 impl PageHost for DocumentView {
     page_fields!();
 
@@ -405,12 +344,41 @@ impl PageHost for DocumentView {
         self.shown = None;
     }
 
-    fn load_if_due(&mut self, cx: &mut Context<Self>) {
-        let idle = self.state.status == Status::Idle;
-        if idle && self.shown.is_none() && self.chrome.loading.is_none() && self.connected(cx) {
-            self.load(Move::to(self.page_index, self.page_size), cx);
+    turned_host!();
+}
+
+impl TurnedPages for DocumentView {
+    turned_fields!();
+
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
+        let Page::Document(page) = page else {
+            return Err(Box::new(page));
+        };
+        if self.state.apply(op_id, &page.position) {
+            self.list.opened.clear();
+            self.list.selected = None;
+            let shown = Shown::new(&page);
+            let bodies = shown.docs.iter().map(|d| d.body.as_str());
+            let fields = document::field_names(bodies);
+            FieldSample::record(&self.connection_id, &self.path, fields, cx);
+            self.shown = Some(Rc::new(shown));
+            find::rescan(self, cx);
+            // An edited document that left the page takes its draft with it.
+            if self.editing.is_some() && self.editing_row().is_none() {
+                self.close_draft(false, cx);
+            }
         }
-        cx.notify();
+        Ok(())
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
+        let patch = json!({ "pageIndex": self.page_index, "pageSize": self.page_size });
+        self.save(&patch, cx);
     }
 }
 
@@ -644,7 +612,7 @@ impl Render for DocumentView {
                 root = root.child(mark(testid, strip));
             }
         }
-        let body = if !self.connected(cx) && self.shown.is_none() {
+        let body = if !view::connected(&self.connection_id, cx) && self.shown.is_none() {
             let panel = view::disconnected_panel(
                 "document-reconnect-load",
                 self.chrome.reconnecting,

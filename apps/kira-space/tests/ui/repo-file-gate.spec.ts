@@ -16,6 +16,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const LIMIT = 8 * 1024 * 1024;
 const A_STAT = { size: 22, hash: 'hash-a' };

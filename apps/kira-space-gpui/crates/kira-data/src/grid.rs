@@ -48,6 +48,7 @@ use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
 use crate::filter_history::History;
+use crate::filter_history::HistoryHost as _;
 use crate::find::{self, Find};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::run_state::observe_ops;
@@ -518,10 +519,7 @@ impl DataView {
         for asked in tab_requests::take(&self.tab_id, cx) {
             match asked {
                 TabRequest::Count => self.count(cx),
-                TabRequest::Apply { filter, sort } => {
-                    self.set_query(filter, sort, window, cx);
-                    self.revert_query(window, cx);
-                }
+                TabRequest::Apply { filter, sort } => self.apply(filter, sort, window, cx),
                 TabRequest::Project(column) => {
                     let mut names = self.projection.clone().unwrap_or_default();
                     if self.projection.is_some() && !names.contains(&column) {
@@ -588,8 +586,7 @@ impl DataView {
     /// A state-changing control goes back to page one: the tokens of the old query are stale.
     fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.reset_tokens();
-        self.load(Move::to(0, self.page_size), cx);
-        sync_jump(self, window, cx);
+        self.go(Some(Move::to(0, self.page_size)), window, cx);
     }
 
     fn set_query(

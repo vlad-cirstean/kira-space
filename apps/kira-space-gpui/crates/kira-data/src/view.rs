@@ -3,9 +3,11 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, ClipboardItem, Context, Entity, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, div, px,
+    AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
+    IntoElement as _, ParentElement as _, SharedString, Styled as _, Task, WeakEntity, Window, div,
+    px,
 };
+use gpui_component::input::InputState;
 use kira_core::announce::announce;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::confirm::{Choice, Question};
@@ -211,6 +213,44 @@ pub(crate) fn command<V: 'static>(
         view.update(cx, |view, cx| run(view, window, cx)).ok();
     };
     Commands::register(window, id, handler, cx)
+}
+
+/// Hands `reply` to the view in the window that sent it, then redraws.
+pub(crate) fn answered<V: 'static, T: 'static>(
+    reply: Task<T>,
+    window: &Window,
+    cx: &mut Context<V>,
+    then: impl FnOnce(&mut V, T, &mut Window, &mut Context<V>) + 'static,
+) {
+    let handle = window.window_handle();
+    cx.spawn(async move |this, cx| {
+        let reply = reply.await;
+        handle
+            .update(cx, |_, window, cx| {
+                this.update(cx, |view, cx| {
+                    then(view, reply, window, cx);
+                    cx.notify();
+                })
+                .ok();
+            })
+            .ok();
+    })
+    .detach();
+    cx.notify();
+}
+
+/// An input that opens holding `value`.
+pub(crate) fn filled_input<V: 'static>(
+    value: String,
+    placeholder: &'static str,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> Entity<InputState> {
+    cx.new(|cx| {
+        InputState::new(window, cx)
+            .placeholder(placeholder)
+            .default_value(value)
+    })
 }
 
 /// Runs `work` on the view once the window's current update ended: a menu item and a dialog answer

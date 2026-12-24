@@ -2,7 +2,12 @@ import { dragTab } from '@workbench/testing/ui/drag';
 import { defaultSettings } from '../support/appConstants';
 import { expect, part, settle, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
-import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
+import {
+  gitStreamParams,
+  gitStreamRequests,
+  installGitStreamMock,
+  repoOpenOk,
+} from './support/gitStreamMock';
 import {
   buildGraphStreamChunk,
   buildMultiBranchChunk,
@@ -28,6 +33,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 /** Cursor to line 2 whatever line the click landed on (files have at most 3 lines). */
@@ -81,6 +87,7 @@ const WORKTREE_REPO = {
   sortOrder: 2,
   color: 'none',
   createdAt: '2026-01-02T00:00:00.000Z',
+  hidden: false,
 };
 const WORKTREE_LIST_RESULT = {
   worktrees: contract<{ worktrees: Record<string, unknown>[] }>(
@@ -132,7 +139,7 @@ test('a repo workspace: switching the panel to Review mounts the review sidebar'
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  await installGitStreamMock(page, REPO.repoId, { 'repo.open': null });
+  await installGitStreamMock(page, REPO.repoId, { 'repo.open': repoOpenOk(REPO) });
 
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-review"]').click();
@@ -495,7 +502,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -554,7 +561,7 @@ test('a worktree imported in an earlier session lists only under its parent', as
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -656,7 +663,7 @@ test("a worktree row's menu opens a terminal there, and both rows show the indic
   const { window: page, control } = await relaunch({ control: [...CONTROL, TERMINAL_OPEN_OK] });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -708,6 +715,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
     sortOrder: 2,
     color: 'none',
     createdAt: '2026-01-03T00:00:00.000Z',
+    hidden: false,
   };
   const REPO2_SHA = `abc1234${'0'.repeat(33)}`;
 
@@ -726,7 +734,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': {
       worktrees: [
         {

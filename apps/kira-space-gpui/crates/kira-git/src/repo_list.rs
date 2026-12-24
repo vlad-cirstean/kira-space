@@ -10,11 +10,11 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
-use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
 use kira_core::mode::ModeStore;
 use kira_core::repos::CodeRepos;
+use kira_core::repos::{remove_repo_question, set_repo_color};
 use kira_core::shortcuts::{Shortcut, ShortcutId};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
@@ -42,9 +42,8 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
     CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
-    CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN,
-    CodeWorkspaceIdArgs, CodeWorkspaceImportArgs, CodeWorkspaceRenameArgs,
-    CodeWorkspaceSetColorArgs, CodeWorkspaceSetHiddenArgs,
+    CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, CodeWorkspaceIdArgs, CodeWorkspaceImportArgs,
+    CodeWorkspaceRenameArgs, CodeWorkspaceSetHiddenArgs,
 };
 use kira_wire::model::CodeRepo;
 
@@ -391,11 +390,7 @@ impl RepoList {
     }
 
     fn set_color(&mut self, id: String, color: &str, cx: &mut Context<Self>) {
-        let args = CodeWorkspaceSetColorArgs {
-            id,
-            color: color.to_owned(),
-        };
-        let call = client::call(CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, (args,), cx);
+        let call = set_repo_color(id, color, cx);
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| match result {
@@ -458,27 +453,9 @@ impl RepoList {
                     .filter(|source| !source.is_empty() && source != "added")
             });
             this.update(cx, |_, cx| {
-                let message = match folder {
-                    Some(folder) => t(
-                        cx,
-                        space::REPO_REMOVE_CONFIRM_FOLDER_BODY_BODY,
-                        &[("name", name.into()), ("folder", folder.into())],
-                    ),
-                    None => t(
-                        cx,
-                        space::REPO_REMOVE_CONFIRM_BODY,
-                        &[("name", name.into())],
-                    ),
-                };
                 let view = cx.weak_entity();
-                let question = Question {
-                    title: t(cx, space::REPO_REMOVE_CONFIRM_TITLE, &[]),
-                    message,
-                    confirm_label: t(cx, common::ACTION_REMOVE_LABEL, &[]),
-                    tone: Tone::Danger,
-                    secondary_label: String::new(),
-                    run: Some(Box::new(move |cx| remove(view, id, cx))),
-                };
+                let mut question = remove_repo_question(name, folder, cx);
+                question.run = Some(Box::new(move |cx| remove(view, id, cx)));
                 overlays
                     .confirm
                     .update(cx, |dialog, cx| dialog.ask(question, |_, _| {}, cx));

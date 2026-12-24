@@ -28,6 +28,7 @@ use kira_wire::channels as w;
 use kira_wire::docker::{LogsEvent, LogsOpenArgs, StreamArgs};
 
 use super::store::{Docker, send};
+use crate::automations::run_log::follow_into;
 
 /// Lines the view keeps; older ones drop off the top.
 const MAX_LINES: usize = 20_000;
@@ -382,7 +383,6 @@ impl LogsView {
 
 impl Render for LogsView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let weak = cx.weak_entity();
         let mut log = log_lines(
             "docker-log",
             self.shown.clone(),
@@ -393,13 +393,7 @@ impl Render for LogsView {
         .timestamps(self.timestamps)
         .needle(self.filter.filter().trim().to_owned())
         .follow(self.follow)
-        .on_follow_change(move |follow, _, cx| {
-            weak.update(cx, |this, cx| {
-                this.follow = follow;
-                cx.notify();
-            })
-            .ok();
-        });
+        .on_follow_change(follow_into(|this: &mut Self| &mut this.follow, cx));
         if let Some(error) = &self.error {
             log = log.error(error.clone());
         }

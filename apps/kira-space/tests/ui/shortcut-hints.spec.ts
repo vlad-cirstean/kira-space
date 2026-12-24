@@ -98,6 +98,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const GIT_CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
 
@@ -202,6 +203,8 @@ for (const platform of PLATFORMS) {
               sortOrder: 0,
               createdAt: '2026-01-01T00:00:00.000Z',
               updatedAt: '2026-01-01T00:00:00.000Z',
+              file: '/home/test/api/collection.json',
+              environment: '',
             },
           ],
           items: [],

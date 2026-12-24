@@ -15,7 +15,15 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 test('import populates a new tab, and the first tab is left intact', async ({ relaunch }) => {
   const TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [],
   };
@@ -161,6 +169,8 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
     value: 'api.example.com',
     isSecret: false,
     sortOrder: 0,
+    description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -198,7 +208,15 @@ function secretCurlControl(revealResponse: object): ControlSnapshot[] {
     {
       channel: IPC.variablesListEnvironments,
       response: [
-        { id: 'env-1', name: 'Prod', file: 'prod.environment.yaml', sortOrder: 0, isActive: true },
+        {
+          id: 'env-1',
+          name: 'Prod',
+          file: 'prod.environment.yaml',
+          sortOrder: 0,
+          isActive: true,
+          description: '',
+          color: 'none',
+        },
       ],
     },
     {
@@ -213,6 +231,8 @@ function secretCurlControl(revealResponse: object): ControlSnapshot[] {
           value: '',
           isSecret: true,
           sortOrder: 0,
+          description: '',
+          secretSet: false,
         },
       ],
     },
@@ -342,6 +362,7 @@ test('switching environment after a copy leaves the copied command alone', async
     isSecret: false,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -469,6 +490,7 @@ for (const mode of ['none', 'raw', 'code', 'urlencoded', 'formdata', 'file']) {
               headers: [{ name: 'X-Mode', value: mode }],
               ...fileTab,
             },
+            workspaceId: null,
           },
         ],
       });

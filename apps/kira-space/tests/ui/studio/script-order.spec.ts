@@ -33,6 +33,8 @@ function script(id: string, collection: string, sortOrder: number) {
     sortOrder,
     createdAt: NOW,
     updatedAt: NOW,
+    environment: '',
+    mcp: null,
   };
 }
 const collection = (name: string, sortOrder: number) => ({ name, sortOrder });

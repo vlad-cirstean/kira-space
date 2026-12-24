@@ -149,4 +149,5 @@ export const PROD_ENV = {
   sortOrder: 0,
   isActive: true,
   description: '',
+  color: 'none',
 };

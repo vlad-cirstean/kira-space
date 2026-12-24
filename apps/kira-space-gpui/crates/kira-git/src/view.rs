@@ -48,11 +48,12 @@ use kira_wire::model::TabRecord;
 use serde_json::json;
 
 use crate::columns;
-use crate::detail_pane::{CommitPane, PaneEvent};
+use crate::detail_pane::CommitPane;
 use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::local_pane::LocalPane;
 use crate::name_dialog::NameDialog;
+use crate::pane::PaneEvent;
 use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};

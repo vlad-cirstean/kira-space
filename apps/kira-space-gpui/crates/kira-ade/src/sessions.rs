@@ -733,7 +733,7 @@ pub(crate) fn refused<T>(
 
 type Act = fn(&mut PlanView, &Session, WindowId, &mut Context<PlanView>);
 
-fn session_menu(
+pub(crate) fn session_menu(
     view: &WeakEntity<PlanView>,
     session_id: &str,
     at: Point<Pixels>,
@@ -742,6 +742,7 @@ fn session_menu(
 ) {
     let items = view.update(cx, |this, cx| {
         let session = this.sessions(cx).into_iter().find(|s| s.id == session_id)?;
+        this.close_sessions_menu(cx);
         Some(this.session_items(view, &session, window, cx))
     });
     if let Ok(Some(items)) = items {

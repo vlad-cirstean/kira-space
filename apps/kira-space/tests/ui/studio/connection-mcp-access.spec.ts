@@ -17,12 +17,12 @@ function fileOf({ kind, mcp, readOnly }: Spec) {
   const lines = [`name: Pg`, `kind: ${kind}`];
   if (readOnly) lines.push('read_only: true');
   lines.push('mcp:', '  enabled: true', ...Object.entries(mcp).map(([k, v]) => `  ${k}: ${v}`));
-  return { text: `${lines.join('\n')}\n`, value };
+  return { text: `${lines.join('\n')}\n`, value, problem: null };
 }
 
 async function open(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], spec: Spec) {
   const { text, value } = fileOf(spec);
-  const { page } = await openConnectionTab(relaunch, { text, value });
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } });
   return page;
 }
 
@@ -31,7 +31,7 @@ test('contract: a SQL engine reads on a database-enforced lane and names its lim
 }) => {
   const page = await open(relaunch, {
     kind: 'sqlite',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'deny', masked: 'inherit' },
   });
   const expected = rows().find((r) => r.Name === 'notes db');
   expect(expected?.Enforcement).toBe('session');
@@ -50,7 +50,7 @@ test('contract: a SQL engine reads on a database-enforced lane and names its lim
 test('the DDL note hides while write and DDL are both denied', async ({ relaunch }) => {
   const page = await open(relaunch, {
     kind: 'postgres',
-    mcp: { read: 'allow', write: 'deny', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'deny', ddl: 'deny', masked: 'inherit' },
   });
   await expect(page.locator('[data-testid="connection-mcp-access-summary"]')).toContainText(
     'read.',
@@ -62,7 +62,7 @@ test('the DDL note hides while write and DDL are both denied', async ({ relaunch
 test('a document engine says reads are checked by Kira, not the database', async ({ relaunch }) => {
   const page = await open(relaunch, {
     kind: 'mongodb',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'deny', masked: 'inherit' },
   });
   await expect(page.locator('[data-testid="connection-mcp-access-enforcement"]')).toContainText(
     'checked by Kira',
@@ -76,7 +76,7 @@ test('a kind without a write console disables write and DDL, never hides them', 
 }) => {
   const page = await open(relaunch, {
     kind: 'kafka',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'prompt' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'prompt', masked: 'inherit' },
   });
   await expect(page.locator('[data-testid="connection-mcp-access-summary"]')).toContainText(
     'read.',
@@ -99,7 +99,7 @@ test('modes, DDL, exemption, throttle and rows lines render for a SQL engine, ma
 }) => {
   const page = await open(relaunch, {
     kind: 'sqlite',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'deny', masked: 'inherit' },
   });
   await expect(line(page, 'modes')).toContainText('Kira checks the mode before any query runs');
   await expect(line(page, 'modes')).toContainText('no answer in 10 minutes refuses it');
