@@ -31,3 +31,9 @@ Append only: need, slice, proposed signature.
 - `kira-core`: no seam for the `api` module in the new-tab "+" menu (`menu-item-new-request`, `menu-item-new-grpc-request`). Open.
 - `kira-ui` `form_select`: option groups, needed by the D3 save dialog (already under "Step 0b, left open"). Open.
 - `kira-studio/src/sql/split.rs` `is_space` is `pub(super)`. Wanted: shared, for the BOM before `curl` (finding D-1); `beautify/xml.rs` has its own copy. Open.
+
+## Review of slice D1 (`review-P962-d1-findings.md`)
+
+- URGENT, D1-1: an `InlineEdit` inside a list cannot take typed text. Keys bubble to `virtual_list` (type-ahead, Space, Enter) and then `panel_search`, which opens the search and ends the rename. Fix belongs in `kira-ui/src/list/virtual_list.rs` and `kira-core/src/view/panel_search.rs` (check `kira-ade/src/plan.rs` too). Blocks two D1 rename specs. Open.
+- D1-6 adds to the D1 duplication request above: the findings file lists 8 clone blocks with proposed signatures (`row_shell`, `matched_text` in `kira-ui/src/tree/`; `TreePanel`, `tree_scope`, `SearchField`, `header_button` in `kira-core/src/view/tree_panel.rs`). `tree_scope` also fixes D1-2 and D1-7. Open.
+- `virtual_list` has no sticky ancestor band (web collections tree has one). Open.
