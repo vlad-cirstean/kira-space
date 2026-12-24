@@ -39,6 +39,7 @@ fn keep(key: &str, width: f32, shown: f32, cx: &App) {
 
 pub(super) fn panes(
     files: AnyView,
+    banner: Option<AnyElement>,
     strip: AnyView,
     centre: Option<AnyView>,
     window: &mut Window,
@@ -62,7 +63,7 @@ pub(super) fn panes(
     };
     let left_pane = mark(
         "ade-review-left",
-        frame().child(mark(
+        frame().children(banner).child(mark(
             "ade-review-files",
             div().flex_1().min_h_0().flex().flex_col().child(files),
         )),

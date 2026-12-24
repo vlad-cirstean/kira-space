@@ -3,6 +3,7 @@
 
 mod header;
 mod panes;
+mod working;
 
 use std::rc::Rc;
 
@@ -33,7 +34,9 @@ struct Body {
     target: ReviewWindowTarget,
     pane: Rc<dyn ReviewPane>,
     strip: Entity<TabStripView>,
+    uncommitted: Entity<working::Uncommitted>,
     _listed: Subscription,
+    _marked: Subscription,
 }
 
 pub(crate) struct ReviewWindow {
@@ -59,12 +62,15 @@ impl ReviewWindow {
                 if window.is_window_active()
                     && let Some(body) = &this.body
                 {
+                    // A missed watcher event heals when the window comes back.
                     body.pane.refresh(cx);
+                    working::Uncommitted::read_again(cx);
                 }
             }),
         ];
         subscriptions.extend(target.iter().map(|q| q.observe(cx)));
         subscriptions.extend(board.iter().map(|q| q.observe(cx)));
+        subscriptions.push(cx.observe_self(Self::read_board));
         subscriptions.extend(repos.iter().map(|q| q.observe(cx)));
         if let Some(repos) = Shared::<CodeRepos>::try_get(cx) {
             subscriptions.push(cx.observe(&repos, |_, _, cx| cx.notify()));
@@ -96,6 +102,16 @@ impl ReviewWindow {
         };
         if task_ids.is_empty() || task_ids.contains(&body.target.task_id) {
             client::invalidate(&Prefix::method(ADE_TASK_SERVICE_REVIEW_WINDOW_TARGET), cx);
+        }
+    }
+
+    fn read_board(&mut self, cx: &mut Context<Self>) {
+        let (Some(body), Some(board)) = (&self.body, &self.board) else {
+            return;
+        };
+        if let Some(board) = board.state(cx).data.cloned() {
+            body.uncommitted
+                .update(cx, |part, cx| part.board_read(&board, cx));
         }
     }
 
@@ -153,13 +169,25 @@ impl ReviewWindow {
             }),
             cx,
         );
+        let uncommitted = cx.new(|cx| {
+            working::Uncommitted::new(
+                target.clone(),
+                pane.clone(),
+                self.win.stores.tabs.clone(),
+                cx,
+            )
+        });
+        let marked = cx.observe(&uncommitted, |_, _, cx| cx.notify());
         self.tabs = TabViews::default();
         self.body = Some(Body {
             target,
             pane,
             strip,
+            uncommitted,
             _listed: listed,
+            _marked: marked,
         });
+        self.read_board(cx);
         self.follow(cx);
     }
 
@@ -201,12 +229,15 @@ impl ReviewWindow {
     fn content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let body = self.body.as_ref()?;
         let (target, pane, strip) = (body.target.clone(), body.pane.clone(), body.strip.clone());
+        let uncommitted = body.uncommitted.clone();
         let face = self.face(&target, cx);
         let hue = face.as_ref().map(|(_, hue)| *hue);
         strip.update(cx, |strip, cx| strip.rail(hue, cx));
-        let header = header::header(self, &target, face, cx);
+        let part = uncommitted.read(cx);
+        let (refusal, dirty) = (part.refusal(cx), part.file_count());
+        let header = header::header(self, &target, face, dirty, cx);
         let centre = self.centre_view(window, cx);
-        let panes = panes::panes(pane.view(), strip.into(), centre, window, cx);
+        let panes = panes::panes(pane.view(), refusal, strip.into(), centre, window, cx);
         Some(
             div()
                 .flex()

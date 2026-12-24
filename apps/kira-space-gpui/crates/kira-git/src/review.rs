@@ -673,7 +673,11 @@ impl ReviewView {
             ),
             Phase::Idle | Phase::Listing | Phase::Empty => return None,
         };
-        Some(inline_state(kind).child(text(message)).into_any_element())
+        let state = inline_state(kind).child(text(message));
+        Some(match review.phase() {
+            Phase::Empty => mark("review-empty", div().child(state)).into_any_element(),
+            _ => state.into_any_element(),
+        })
     }
 }
 
