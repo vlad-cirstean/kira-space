@@ -549,3 +549,17 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - `kira-wire/tests/contract.rs`: dropped the `expect_used` allow that failed `lint:skips`.
 - Left in E2: launch menu, phone hold overlay and host-link banner (`ade-tui-takeover`, 2 pending), services (with the
   take over services gate), sandbox, setup, script; archived Resume. `ade-v2-sessions` keyboard-focus case still pending.
+
+## O8, scrollbars, blur, linked tab colour
+
+- Landed: grid thumbs show only under the pointer or while held; `locator.blur()` and `blurFocused` work without a
+  DOM; a linked worktree's tabs take its repository's colour (`CodeRepos` now holds the worktree links).
+- Needs the user: `scrollbars.spec` "a nested scroller" stays failing on GPUI. Plain panes draw no scroll thumb, so
+  there is no nested pair of thumbed scrollers to drive.
+- `color-rails` linked tab case stays pending: worktree rows need bound `GitService` answers, which the git stream
+  mock does not serve without a DOM.
+- `grid-commit-in-flight` dock edit: on GPUI a click on Commit with the cell dock open leaves the button enabled,
+  with no dialog or toast (`kira-data`; web `domClick` also not yet served).
+- Stale mocks fail the boot on GPUI: `preconnectDelaySec` (`ipc/sqs` fixture, `sqs-poll-visibility`), `workspaceId`
+  (`grpc-request`, `http-request` D16 and header cases).
+- `console-large-result` huge cells passes at load 4 to 11: 393 ms load, 443 ms scroll, of 500 ms.
