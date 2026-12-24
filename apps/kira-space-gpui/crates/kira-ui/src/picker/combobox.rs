@@ -378,7 +378,10 @@ impl RenderOnce for Combobox {
                     } else {
                         colours::FG.hsla()
                     })
-                    .child(div().truncated(Truncate::End).child(label_text(option, &r)));
+                    .child(mark(
+                        format!("{}-name", self.testid),
+                        div().truncated(Truncate::End).child(label_text(option, &r)),
+                    ));
                     if let Some(detail) = &option.detail {
                         row = row.child(
                             div()

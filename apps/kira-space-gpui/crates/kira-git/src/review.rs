@@ -14,7 +14,7 @@ use kira_git_state::host::Host;
 use kira_git_state::review::{Pane, Phase, Review};
 use kira_git_state::review_comments::{self, ReviewComments};
 use kira_git_state::review_files::{self, ReviewFiles};
-use kira_git_state::session::{GitSession, GitSessions};
+use kira_git_state::session::{GitSession, GitSessions, Opening};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -65,6 +65,8 @@ pub(crate) struct ReviewView {
     pub(crate) comments: Entity<ReviewComments>,
     pub(crate) tabs: Entity<TabsStore>,
     pub(crate) code_repo_id: String,
+    /// The host's git id of the repository, which the sidebar needs no open to know.
+    known_repo_id: String,
     pub(crate) list_mode: FileListMode,
     pub(crate) filter: Entity<InputState>,
     filter_shown: bool,
@@ -81,6 +83,7 @@ impl ReviewView {
     pub(crate) fn new(
         window_key: &str,
         code_repo_id: &str,
+        known_repo_id: &str,
         root: &str,
         tabs: Entity<TabsStore>,
         window: &mut Window,
@@ -119,6 +122,7 @@ impl ReviewView {
             comments,
             tabs,
             code_repo_id: code_repo_id.to_owned(),
+            known_repo_id: known_repo_id.to_owned(),
             list_mode: FileListMode::Tree,
             filter,
             filter_shown: false,
@@ -148,8 +152,17 @@ impl ReviewView {
             session.window().clone(),
             self.tabs.clone(),
             &self.code_repo_id,
-            session.repo_id()?,
+            &self.repo_id(cx)?,
         ))
+    }
+
+    /// The open reply's id, else the one the host knows once the open has answered.
+    fn repo_id(&self, cx: &App) -> Option<String> {
+        let session = self.session.read(cx);
+        session.repo_id().map(str::to_owned).or_else(|| {
+            let answered = matches!(session.opening(), Opening::Answered(_));
+            (answered && !self.known_repo_id.is_empty()).then(|| self.known_repo_id.clone())
+        })
     }
 
     /// Reviews `branch`, once the repository is open.
@@ -159,9 +172,14 @@ impl ReviewView {
     }
 
     fn opened(&mut self, cx: &mut Context<Self>) {
-        if self.session.read(cx).repo_id().is_none() {
+        let Some(repo_id) = self.repo_id(cx) else {
             cx.notify();
             return;
+        };
+        let session = self.session.read(cx);
+        if session.repo_id().is_none() {
+            let refs = session.refs.clone();
+            refs.update(cx, |refs, cx| refs.set_repo_id(Some(repo_id), cx));
         }
         if let Some(branch) = self.waiting.take() {
             self.resumed = true;
@@ -197,7 +215,7 @@ impl ReviewView {
     }
 
     fn target(&mut self, branch: String, base: Option<String>, pane: Pane, cx: &mut Context<Self>) {
-        let Some(repo_id) = self.session.read(cx).repo_id().map(str::to_owned) else {
+        let Some(repo_id) = self.repo_id(cx) else {
             return;
         };
         self.commits.forget();
@@ -220,7 +238,7 @@ impl ReviewView {
     /// Brings the files and comments stores in line with what is under review.
     fn reviewed(&mut self, cx: &mut Context<Self>) {
         let review = self.review.read(cx);
-        let repo_id = self.session.read(cx).repo_id().map(str::to_owned);
+        let repo_id = self.repo_id(cx);
         let branch = review.branch().map(str::to_owned);
         let base = review
             .resolution()

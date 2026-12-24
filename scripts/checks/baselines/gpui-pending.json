@@ -721,7 +721,6 @@
     "repo-services.spec.ts › adding a service through the picker edits the services list": 1,
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
     "repo-workspace.spec.ts › Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain Enter stay CR": 1,
-    "repo-workspace.spec.ts › a repo workspace: switching the panel to Review mounts the review sidebar": 1,
     "resize-handle-color.spec.ts › ops dock handle: grey hover, grey drag": 1,
     "resize-handle-color.spec.ts › project panel handle: idle transparent, grey hover, grey drag": 1,
     "review-module-state.spec.ts › back to branch selection forgets the branch's place": 1,
