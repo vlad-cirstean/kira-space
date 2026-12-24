@@ -3992,6 +3992,7 @@ dependencies = [
  "async-channel",
  "base64 0.22.1",
  "gpui",
+ "gpui-component",
  "jiff 1.1.1",
  "kira-backend",
  "kira-i18n",

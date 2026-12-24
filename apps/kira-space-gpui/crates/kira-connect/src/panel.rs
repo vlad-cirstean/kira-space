@@ -8,7 +8,6 @@ use gpui::{
     MouseButton, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
     Subscription, TaskExt as _, Window, div, px,
 };
-use gpui_component::input::SelectAll;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::mode::ModeStore;
@@ -508,30 +507,20 @@ fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec
 }
 
 impl PanelSearch for ProjectPanel {
-    fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn search_input(&self) -> &Entity<InputState> {
+        &self.search
+    }
+
+    fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
         if self.ctx.connections.read(cx).records().is_empty() {
-            return;
+            return false;
         }
         self.show_search = true;
-        let focus = self.search.read(cx).presentation().focus_handle().clone();
-        focus.focus(window, cx);
-        window.defer(cx, |window, cx| {
-            window.dispatch_action(Box::new(SelectAll), cx);
-        });
-        cx.notify();
+        true
     }
 
-    fn type_search(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_search(window, cx);
-        let value = format!("{}{text}", self.search.read(cx).value());
-        self.search
-            .update(cx, |s, cx| s.set_value(&value, window, cx));
-        self.ctx.tree.update(cx, |t, cx| t.set_query(&value, cx));
-    }
-
-    fn search_focused(&self, window: &Window, cx: &Context<Self>) -> bool {
-        let search = self.search.read(cx).presentation();
-        search.focus_handle().is_focused(window)
+    fn typed(&mut self, value: &str, cx: &mut Context<Self>) {
+        self.ctx.tree.update(cx, |t, cx| t.set_query(value, cx));
     }
 }
 

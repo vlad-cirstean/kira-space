@@ -7,7 +7,6 @@ use gpui::{
     ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
     Subscription, WeakEntity, Window, div, px,
 };
-use gpui_component::input::SelectAll;
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::repos::CodeRepos;
@@ -339,29 +338,16 @@ fn row(repo: &CodeRepo, selected: bool, head: String) -> gpui::AnyElement {
 }
 
 impl PanelSearch for RepoList {
-    fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn search_input(&self) -> &Entity<InputState> {
+        &self.search
+    }
+
+    fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
         if self.repos.read(cx).records.is_empty() {
-            return;
+            return false;
         }
         self.searching = true;
-        self.search
-            .update(cx, |search, cx| search.focus(window, cx));
-        window.defer(cx, |window, cx| {
-            window.dispatch_action(Box::new(SelectAll), cx);
-        });
-        cx.notify();
-    }
-
-    fn type_search(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_search(window, cx);
-        let value = format!("{}{text}", self.search.read(cx).value());
-        self.search
-            .update(cx, |search, cx| search.set_value(&value, window, cx));
-    }
-
-    fn search_focused(&self, window: &Window, cx: &Context<Self>) -> bool {
-        let search = self.search.read(cx).presentation();
-        search.focus_handle().is_focused(window)
+        true
     }
 }
 
