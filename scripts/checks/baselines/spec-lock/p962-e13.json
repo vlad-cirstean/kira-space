@@ -11,12 +11,6 @@
       "old": "f26c749d2391e0a931dd9906bb7e220a3b9b9898",
       "new": "bd5772aba13c67474cf221c50dda94c9df421883",
       "reason": "add the operation record and artifact fields the backend always sends"
-    },
-    {
-      "path": "apps/kira-space/tests/ui/support/dbOps.ts",
-      "old": "01a87eb686913f766260122ce45bec1947ce12d7",
-      "new": "1965975dc9a98cc11dbace2b854d1e0076b34bbf",
-      "reason": "add the operation record and artifact fields the backend always sends"
     }
   ]
 }
