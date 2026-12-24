@@ -90,6 +90,11 @@ unwrap_used = "warn"
 [workspace.lints.cargo]
 unused_dependencies = "deny"
 
+[profile.release]
+strip = "symbols"
+lto = "thin"
+codegen-units = 1
+
 [profile.dev]
 debug = false
 incremental = false
