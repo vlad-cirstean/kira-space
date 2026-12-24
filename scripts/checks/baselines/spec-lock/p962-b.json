@@ -35,6 +35,12 @@
       "old": "626215e8d4ddcd293426703d8304716570845f4e",
       "new": "5a290b4d1fcf9319fdccd702f8fd01ea9d9bb1c2",
       "reason": "driver reads data-posinset, data-setsize and data-valuenow as their aria attributes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "5a290b4d1fcf9319fdccd702f8fd01ea9d9bb1c2",
+      "new": "8c2f8f1802838c69b54239b5f22cdad5cc09a6ae",
+      "reason": "driver reads separator value bounds recorded as data"
     }
   ]
 }

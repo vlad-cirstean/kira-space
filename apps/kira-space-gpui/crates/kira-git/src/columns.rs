@@ -79,7 +79,8 @@ pub(crate) fn header(compact: bool) -> AnyElement {
 
 impl RepoGraphView {
     /// Sets a column's width within what the other columns and the message leave.
-    fn set_column(&mut self, column: Column, width: f32, cx: &mut Context<Self>) {
+    /// The widths `column` can take beside the others.
+    fn column_range(&self, column: Column, cx: &App) -> (f32, f32) {
         let fit = self.fit;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let floor = match column {
@@ -88,6 +89,11 @@ impl RepoGraphView {
         };
         let others = fit.graph + fit.author + fit.date - column.drawn(fit);
         let limit = (self.width - MIN_MESSAGE - others).clamp(floor, MAX_COLUMN.max(floor));
+        (floor, limit)
+    }
+
+    fn set_column(&mut self, column: Column, width: f32, cx: &mut Context<Self>) {
+        let (floor, limit) = self.column_range(column, cx);
         let next = width.round().clamp(floor, limit);
         let widths = &mut self.view.column_widths;
         let stored = match column {
@@ -152,6 +158,8 @@ impl RepoGraphView {
                 let step = match event.keystroke.key.as_str() {
                     "right" => sign * KEY_STEP,
                     "left" => -sign * KEY_STEP,
+                    // Past the floor, which `set_column` holds it to.
+                    "home" => -drawn,
                     _ => return,
                 };
                 cx.stop_propagation();
@@ -164,7 +172,11 @@ impl RepoGraphView {
                     .group_hover("column-resize", |s| s.bg(colours::BORDER.hsla())),
             )
             .group("column-resize");
+        let (floor, limit) = self.column_range(column, app);
         mark("grid-resize-handle", handle)
+            .data("valuenow", drawn.round().to_string())
+            .data("valuemin", floor.round().to_string())
+            .data("valuemax", limit.round().to_string())
             .focus(focus)
             .into_any_element()
     }

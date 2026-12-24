@@ -797,8 +797,6 @@
     "repo-file-gate.spec.ts › switching away from a file and back sends the previous stat and shows the same text": 1,
     "repo-floating-geometry.spec.ts › a dropdown menu flips above the click point with no room below": 1,
     "repo-floating-geometry.spec.ts › the base selector popover shifts back on-screen near the right edge": 1,
-    "repo-resize.spec.ts › commit grid columns — drag and arrows resize the graph column, Home hits the minimum": 1,
-    "repo-resize.spec.ts › detail pane — drag, arrows, Home and End resize within bounds": 1,
     "repo-review-interaction.spec.ts › the focused commit row stays mounted and keyboard navigation works after a wheel scroll": 1,
     "repo-script-picker.spec.ts › contract: Save sends the edited text and the loaded hash": 1,
     "repo-script-picker.spec.ts › contract: an environment row picks a script": 1,

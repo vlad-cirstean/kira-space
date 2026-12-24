@@ -142,6 +142,8 @@ struct Divider {
     index: usize,
     target: usize,
     label: Option<SharedString>,
+    /// The sized pane's smallest and largest size, and the one asked for.
+    range: (f32, Option<f32>, f32),
 }
 
 /// The keyboard's hold on a divider, over the hairline. The pointer drag is the library's.
@@ -157,7 +159,10 @@ fn divider(
         index,
         target,
         label,
+        range: (min, max, asked),
     } = at;
+    let size = state.read(cx).sizes().get(target).copied();
+    let now = size.map_or(asked, f32::from).round().to_string();
     let id = SharedString::from(format!("{testid}-handle-{index}"));
     let focus = window
         .use_keyed_state(ElementId::Name(id.clone()), cx, |_, cx| {
@@ -206,7 +211,7 @@ fn divider(
         Axis::Horizontal => el.top_0().bottom_0().right_0().w(px(1.0)),
         Axis::Vertical => el.left_0().right_0().bottom_0().h(px(1.0)),
     };
-    mark(id, el)
+    let mut marked = mark(id, el)
         .focus(&focus)
         .widget(Widget {
             role: Some(Role::Splitter),
@@ -214,6 +219,12 @@ fn divider(
             ..Widget::default()
         })
         .data("slot", "resizable-handle")
+        .data("valuenow", now)
+        .data("valuemin", min.round().to_string());
+    if let Some(max) = max {
+        marked = marked.data("valuemax", max.round().to_string());
+    }
+    marked
 }
 
 impl RenderOnce for SplitPanes {
@@ -283,6 +294,11 @@ impl RenderOnce for SplitPanes {
                         index: at,
                         target,
                         label: self.panes[target].divider_label.clone(),
+                        range: (
+                            self.panes[target].min,
+                            self.panes[target].max,
+                            self.panes[target].size.unwrap_or_default(),
+                        ),
                     })
             })
             .collect();
