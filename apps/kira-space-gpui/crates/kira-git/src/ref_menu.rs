@@ -27,11 +27,20 @@ pub(crate) enum Ask {
 pub(crate) struct Asks;
 
 impl EventEmitter<Ask> for Asks {}
+impl EventEmitter<WorktreeSeed> for Asks {}
+
+/// What the new-worktree dialog starts with; without a start point it takes the current branch.
+#[derive(Clone)]
+pub(crate) struct WorktreeSeed {
+    pub mode: &'static str,
+    pub branch: String,
+    pub start_point: Option<String>,
+}
 
 #[derive(Clone)]
 pub(crate) enum Target {
     Branch { name: String, is_head: bool },
-    Remote { checkout: String },
+    Remote { name: String, checkout: String },
     Tag { name: String },
     Stash(StashEntry),
 }
@@ -82,6 +91,16 @@ impl RefMenu {
         })
     }
 
+    pub(crate) fn worktree(&self, seed: WorktreeSeed, cx: &App) -> MenuItem {
+        let asks = self.asks.clone();
+        let label = t(cx, git::WORKTREE_CREATE_LABEL, &[]);
+        let entry = plain("createWorktreeHere", label, "multiple-windows");
+        MenuItem::item(entry, move |cx| {
+            let seed = seed.clone();
+            asks.update(cx, |_, cx| cx.emit(seed));
+        })
+    }
+
     fn checkout(&self, target: String, cx: &App) -> MenuItem {
         let label = t(cx, common::ACTION_CHECK_OUT_LABEL, &[]);
         let ops = self.session.read(cx).ops.clone();
@@ -96,7 +115,14 @@ impl RefMenu {
 
     pub(crate) fn items(&self, target: Target, window: &Window, cx: &App) -> Vec<MenuItem> {
         match target {
-            Target::Remote { checkout } => vec![self.checkout(checkout, cx)],
+            Target::Remote { name, checkout } => {
+                let seed = WorktreeSeed {
+                    mode: "newBranch",
+                    branch: checkout.clone(),
+                    start_point: Some(name),
+                };
+                vec![self.checkout(checkout, cx), self.worktree(seed, cx)]
+            }
             Target::Branch { name, is_head } => vec![
                 self.checkout(name.clone(), cx),
                 self.ask(
@@ -104,6 +130,14 @@ impl RefMenu {
                     common::ACTION_RENAME_LABEL,
                     "edit",
                     Ask::Rename(name.clone()),
+                    cx,
+                ),
+                self.worktree(
+                    WorktreeSeed {
+                        mode: "existingBranch",
+                        branch: name.clone(),
+                        start_point: None,
+                    },
                     cx,
                 ),
                 self.delete_branch(name, is_head, window, cx),

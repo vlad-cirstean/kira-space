@@ -24,6 +24,7 @@ mod start;
 mod stash_dialog;
 mod toolbar;
 mod view;
+mod worktree_dialog;
 
 use std::collections::HashMap;
 use std::rc::Rc;

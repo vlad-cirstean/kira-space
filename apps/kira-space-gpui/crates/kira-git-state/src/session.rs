@@ -118,6 +118,12 @@ impl GitSession {
         }
     }
 
+    /// Shows another worktree of the repository in place of this one.
+    pub fn switch_to(&mut self, path: &str, cx: &mut Context<Self>) {
+        self.path = path.to_owned();
+        self.open(cx);
+    }
+
     /// Opens again, after a failure or a path that was no repository.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.hold = None;

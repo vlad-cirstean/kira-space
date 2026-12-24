@@ -53,11 +53,12 @@ use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::local_pane::LocalPane;
 use crate::name_dialog::NameDialog;
-use crate::ref_menu::{Ask, Asks, RefMenu, Target};
+use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
 use crate::stash_dialog::StashDialog;
+use crate::worktree_dialog::WorktreeDialog;
 
 /// What the keys move from, by identity: a refresh or a collapse moves display rows.
 enum Cursor {
@@ -135,6 +136,7 @@ pub(crate) struct RepoGraphView {
     opened_stash: Option<String>,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
     stash_dialog: Option<(Entity<StashDialog>, Subscription)>,
+    worktree_dialog: Option<(Entity<WorktreeDialog>, Subscription)>,
     name_dialog: Option<(Entity<NameDialog>, Subscription)>,
     ref_menu: RefMenu,
     layers: HostLayers,
@@ -239,6 +241,7 @@ impl RepoGraphView {
                     },
                 )])
                 .chain([cx.subscribe_in(&asks, window, Self::on_ask)])
+                .chain([cx.subscribe_in(&asks, window, Self::on_worktree)])
                 .collect::<Vec<_>>();
             let ready = session
                 .read(cx)
@@ -332,6 +335,7 @@ impl RepoGraphView {
                 find_key: None,
                 settings_dialog: None,
                 stash_dialog: None,
+                worktree_dialog: None,
                 name_dialog: None,
                 ref_menu,
                 layers: HostLayers::of(window, cx),
@@ -903,6 +907,15 @@ impl RepoGraphView {
                 Ask::NewTag(sha.clone()),
                 cx,
             ),
+            // A commit is a point, so the worktree starts detached at it.
+            self.ref_menu.worktree(
+                WorktreeSeed {
+                    mode: "detach",
+                    branch: String::new(),
+                    start_point: Some(sha.clone()),
+                },
+                cx,
+            ),
             MenuItem::Separator,
             copy(
                 "copySha",
@@ -937,6 +950,7 @@ impl RepoGraphView {
                 name
             };
             Target::Remote {
+                name: name.to_owned(),
                 checkout: checkout.to_owned(),
             }
         } else {
@@ -953,11 +967,15 @@ impl RepoGraphView {
     fn sync_dialog_layer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let shown = self.name_dialog.is_some()
             || self.stash_dialog.is_some()
+            || self.worktree_dialog.is_some()
             || self.settings_dialog.is_some()
             || self.force_dialog.is_some();
         self.layers.sync(&mut self.slot, shown, window, cx);
         let top = self.layers.is_top(&self.slot, cx);
         if let Some((dialog, _)) = &self.name_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some((dialog, _)) = &self.worktree_dialog {
             dialog.update(cx, |dialog, _| dialog.set_top(top));
         }
         if let Some((dialog, _)) = &self.stash_dialog {
@@ -1127,6 +1145,25 @@ impl RepoGraphView {
             cx.notify();
         });
         self.name_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
+    fn on_worktree(
+        &mut self,
+        _: &Entity<Asks>,
+        seed: &WorktreeSeed,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_refs_open(false, window, cx);
+        let (session, seed) = (self.session.clone(), seed.clone());
+        let dialog = cx.new(|cx| WorktreeDialog::new(session, seed, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.worktree_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.worktree_dialog = Some((dialog, closed));
         cx.notify();
     }
 
@@ -1588,6 +1625,9 @@ impl Render for RepoGraphView {
             root = root.child(dialog.clone());
         }
         if let Some((dialog, _)) = &self.name_dialog {
+            root = root.child(dialog.clone());
+        }
+        if let Some((dialog, _)) = &self.worktree_dialog {
             root = root.child(dialog.clone());
         }
         if let Some(prompt) = self.prompt(window, cx) {

@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, px,
+    ParentElement as _, Pixels, Point, Render, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::Needle;
@@ -20,16 +20,19 @@ use kira_i18n::Arg;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git, workbench};
-use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button, status_dot};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, status_dot,
+};
 use kira_ui::forms::search_field;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::porcelain::{RefRow, StashEntry};
 
-use crate::ref_menu::{RefMenu, Target};
+use crate::ref_menu::{RefMenu, Target, WorktreeSeed};
 
 /// Rows a section draws before it offers the next ones.
 const SECTION_CAP: usize = 50;
@@ -132,6 +135,8 @@ pub(crate) struct RefsPopover {
     order: Vec<String>,
     /// The row holding the keys at the last draw.
     focused: Option<String>,
+    /// Why the last asked worktree removal did not run.
+    refused: Option<(String, WorktreeRemovePreflight)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -165,7 +170,16 @@ impl RefsPopover {
             }),
             cx.observe(&refs, |_, _, cx| cx.notify()),
             cx.observe(&stashes, |_, _, cx| cx.notify()),
-            cx.observe(&worktrees, |_, _, cx| cx.notify()),
+            cx.observe(&worktrees, |this: &mut Self, worktrees, cx| {
+                // A refusal of a row that left the list says nothing any more.
+                let listed = worktrees.read(cx).entries();
+                if let Some((path, _)) = &this.refused
+                    && !listed.iter().any(|e| &e.path == path)
+                {
+                    this.refused = None;
+                }
+                cx.notify();
+            }),
         ];
         Self {
             session,
@@ -176,6 +190,7 @@ impl RefsPopover {
             rows: HashMap::new(),
             order: Vec::new(),
             focused: None,
+            refused: None,
             _subscriptions: subscriptions,
         }
     }
@@ -544,6 +559,7 @@ impl RefsPopover {
                             meta(label),
                         ];
                         let menu = Target::Remote {
+                            name: row.short_name.clone(),
                             checkout: target.clone(),
                         };
                         this.row(
@@ -602,30 +618,240 @@ impl RefsPopover {
                     )
                 },
             )],
-            Tab::Worktrees => vec![self.section(
-                Section {
-                    id: "worktrees",
-                    label: common::MODULE_WORKTREES_LABEL,
-                    empty: git::WORKTREE_LIST_EMPTY,
-                },
-                &lists.worktrees,
-                cx,
-                |this, entry: &WorktreeEntry, cx| {
-                    let content = vec![
-                        icon("list-tree").into_any_element(),
-                        name(worktree_label(entry)),
-                        meta(entry.path.clone()),
-                    ];
-                    this.row(
-                        format!("worktree:{}", entry.path),
-                        Open::Nothing,
-                        content,
-                        None,
-                        cx,
-                    )
-                },
-            )],
+            Tab::Worktrees => vec![
+                self.new_worktree(cx),
+                self.section(
+                    Section {
+                        id: "worktrees",
+                        label: common::MODULE_WORKTREES_LABEL,
+                        empty: git::WORKTREE_LIST_EMPTY,
+                    },
+                    &lists.worktrees,
+                    cx,
+                    |this, entry: &WorktreeEntry, cx| {
+                        let mut content = vec![icon("list-tree").into_any_element()];
+                        content.extend(this.worktree_marks(entry, cx));
+                        content.push(name(worktree_label(entry)));
+                        content.push(meta(entry.path.clone()));
+                        content.extend(this.worktree_actions(entry, cx));
+                        let row = this.row(
+                            format!("worktree:{}", entry.path),
+                            Open::Nothing,
+                            content,
+                            None,
+                            cx,
+                        );
+                        match this.refusal(&entry.path, cx) {
+                            Some(refusal) => div()
+                                .flex()
+                                .flex_col()
+                                .child(row)
+                                .child(refusal)
+                                .into_any_element(),
+                            None => row,
+                        }
+                    },
+                ),
+            ],
         }
+    }
+
+    fn new_worktree(&self, cx: &mut Context<Self>) -> AnyElement {
+        let asks = self.menu.asks.clone();
+        div()
+            .flex()
+            .justify_end()
+            .px(px(lengths::S_4))
+            .child(
+                action_button("worktree-create")
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .icon("add")
+                    .label(t(cx, git::WORKTREE_CREATE_LABEL, &[]))
+                    .on_press(move |_, cx| {
+                        let seed = WorktreeSeed {
+                            mode: "newBranch",
+                            branch: String::new(),
+                            start_point: None,
+                        };
+                        asks.update(cx, |_, cx| cx.emit(seed));
+                    }),
+            )
+            .into_any_element()
+    }
+
+    /// The current, main, locked and open-elsewhere marks.
+    fn worktree_marks(&self, entry: &WorktreeEntry, cx: &App) -> Vec<AnyElement> {
+        let say = |message| SharedString::from(t(cx, message, &[]));
+        let mut marks = Vec::new();
+        let tip = |id: &str, tip: SharedString, child: AnyElement| {
+            div()
+                .id(gpui::ElementId::Name(format!("{id}-{}", entry.path).into()))
+                .flex_none()
+                .text_color(colours::FG_SUBTLE.hsla())
+                .tooltip(tooltip_of(tooltip_card(tip)))
+                .child(child)
+                .into_any_element()
+        };
+        if entry.is_current {
+            let dot = div()
+                .size(px(lengths::S_3))
+                .rounded_full()
+                .bg(colours::FG_MUTED.hsla());
+            let said = say(git::WORKTREE_CURRENT_TOOLTIP);
+            marks.push(tip("worktree-current", said, dot.into_any_element()));
+        }
+        if entry.is_main {
+            let badge = text(t(cx, git::WORKTREE_MAIN_BADGE_LABEL, &[]));
+            let said = say(common::MAIN_WORKTREE_TOOLTIP);
+            marks.push(tip("worktree-main", said, badge.into_any_element()));
+        }
+        if let Some(locked) = &entry.locked {
+            let said = SharedString::from(locked.reason.clone());
+            marks.push(tip(
+                "worktree-locked",
+                said,
+                icon("lock").into_any_element(),
+            ));
+        }
+        if entry.open_elsewhere {
+            let said = say(common::OPEN_ELSEWHERE_TOOLTIP);
+            marks.push(tip(
+                "worktree-open",
+                said,
+                icon("window").into_any_element(),
+            ));
+        }
+        marks
+    }
+
+    fn worktree_actions(&self, entry: &WorktreeEntry, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let button = |id: &'static str, glyph: &'static str, message, cx: &Context<Self>| {
+            let label = t(cx, message, &[]);
+            action_button(id)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
+                .icon(glyph)
+                .name(label.clone())
+                .tooltip(tooltip_card(label))
+        };
+        let mut actions = Vec::new();
+        if entry.is_current {
+            return actions;
+        }
+        let (this, path) = (cx.entity().downgrade(), entry.path.clone());
+        actions.push(
+            button(
+                "worktree-switch",
+                "arrow-swap",
+                git::WORKTREE_SWITCH_TOOLTIP,
+                cx,
+            )
+            .on_press(move |_, cx| {
+                this.update(cx, |this, cx| {
+                    let session = this.session.clone();
+                    session.update(cx, |session, cx| session.switch_to(&path, cx));
+                    cx.emit(Close);
+                })
+                .ok();
+            })
+            .into_any_element(),
+        );
+        if !entry.is_main {
+            let (this, path) = (cx.entity().downgrade(), entry.path.clone());
+            actions.push(
+                button("worktree-remove", "trash", git::WORKTREE_REMOVE_TOOLTIP, cx)
+                    .on_press(move |_, cx| {
+                        this.update(cx, |this, cx| this.remove_worktree(path.clone(), cx))
+                            .ok();
+                    })
+                    .into_any_element(),
+            );
+        }
+        actions
+    }
+
+    /// A clean worktree goes at once; anything else is explained under its row.
+    fn remove_worktree(&mut self, path: String, cx: &mut Context<Self>) {
+        self.refused = None;
+        cx.notify();
+        let worktrees = self.session.read(cx).worktrees.clone();
+        let Some(task) = worktrees.update(cx, |w, cx| w.preview_remove(path.clone(), cx)) else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let Ok(preflight) = task.await else {
+                return;
+            };
+            this.update(cx, |this, cx| {
+                if preflight.verdict == "clean" {
+                    let ops = this.session.read(cx).ops.clone();
+                    drop(ops.update(cx, |ops, cx| ops.run_worktree_remove(path, None, cx)));
+                } else {
+                    this.refused = Some((path, preflight));
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn refusal(&self, path: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (_, preflight) = self.refused.as_ref().filter(|(p, _)| p == path)?;
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .px(px(lengths::S_4))
+            .pb(px(lengths::S_2));
+        let body = if preflight.verdict == "blocked" {
+            let said = preflight.blockers.first().map(|b| {
+                let (message, params): (_, Vec<(&str, Arg)>) = match b.kind.as_str() {
+                    "notAWorktree" => (
+                        git::WORKTREE_BLOCKER_NOT_AWORKTREE_ERROR,
+                        vec![("path", b.path.as_str().into())],
+                    ),
+                    "mainWorktree" => (git::WORKTREE_BLOCKER_MAIN_ERROR, Vec::new()),
+                    "currentWorktree" => (git::WORKTREE_BLOCKER_CURRENT_ERROR, Vec::new()),
+                    "openInAnotherWindow" => {
+                        (git::WORKTREE_BLOCKER_OPEN_ELSEWHERE_ERROR, Vec::new())
+                    }
+                    _ => (
+                        git::WORKTREE_BLOCKER_LOCKED_ERROR,
+                        vec![("reason", b.reason.as_str().into())],
+                    ),
+                };
+                t(cx, message, &params)
+            });
+            body.child(alert(AlertVariant::Error).child(text(said.unwrap_or_default())))
+        } else {
+            let dirty = t(cx, git::WORKTREE_DIRTY_ERROR, &[("path", path.into())]);
+            let ops = self.session.read(cx).ops.clone();
+            let this = cx.entity().downgrade();
+            let (path, token) = (path.to_owned(), preflight.confirm_token.clone());
+            body.child(alert(AlertVariant::Warn).child(text(dirty)))
+                .child(
+                    div().flex().child(
+                        action_button("git-worktree-discard-remove")
+                            .variant(ButtonVariant::DialogDanger)
+                            .size(ButtonSize::Kira)
+                            .label(t(cx, git::WORKTREE_DISCARD_REMOVE_LABEL, &[]))
+                            .on_press(move |_, cx| {
+                                let (path, token) = (path.clone(), token.clone());
+                                drop(ops.update(cx, |ops, cx| {
+                                    ops.run_worktree_remove(path, Some(token), cx)
+                                }));
+                                this.update(cx, |this, cx| {
+                                    this.refused = None;
+                                    cx.notify();
+                                })
+                                .ok();
+                            }),
+                    ),
+                )
+        };
+        Some(mark("git-worktree-refusal", body).into_any_element())
     }
 
     fn tab_bar(&self, lists: &Lists, cx: &mut Context<Self>) -> AnyElement {

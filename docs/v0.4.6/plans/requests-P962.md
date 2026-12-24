@@ -357,3 +357,5 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   (`webEval`), `grid-commit-in-flight` dock edit (`webPage`). Open.
 - Stream filter has no calendar button (`stream-filter-timestamp-calendar`): GPUI has no date-time picker. Open.
 - `console-large-result` document, tabular, documents and key-value cases: still pending, not tried (disk under 4 GB). Open.
+- Shared, B4: Go `gitsession.OpRequest.Force` dropped `omitempty` so GPUI sends `force: false` as the web does
+  (regenerated `kira-wire` and `wireschema`); `GitSession::switch_to`.
