@@ -5,6 +5,8 @@ use gpui::{App, AppContext as _, Context, Entity, Subscription};
 use kira_core::runs::upsert_run;
 use kira_core::scripts::CustomScripts;
 use kira_core::stores::Shared;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
@@ -12,7 +14,6 @@ use kira_wire::bridge as b;
 use kira_wire::channels as w;
 use kira_wire::scriptruns::{ListArgs, Run};
 use kira_wire::scripts::{CustomScript, FileProblem, Smart, Snapshot};
-use kira_wire::secrets;
 
 const LIST_LIMIT: i64 = 200;
 
@@ -30,6 +31,7 @@ pub(crate) struct Automations {
     files: Hydrated<Snapshot>,
     runs: Vec<Run>,
     default_model: String,
+    agent_label: String,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -75,6 +77,7 @@ impl Automations {
                 }
                 if let Ok(info) = info {
                     this.default_model = info.default_model;
+                    this.agent_label = info.label;
                 }
                 cx.notify();
             })
@@ -85,6 +88,7 @@ impl Automations {
             files,
             runs: Vec::new(),
             default_model: String::new(),
+            agent_label: String::new(),
             _subscriptions: subscriptions,
         }
     }
@@ -123,8 +127,13 @@ impl Automations {
         self.snapshot(cx).map_or(&[], |s| s.problems.as_slice())
     }
 
-    pub(crate) fn secret_storage<'a>(&'a self, cx: &'a App) -> Option<&'a secrets::Status> {
-        self.snapshot(cx).map(|s| &s.secret_storage)
+    /// The active provider's name, as messages take it for `{agent}`.
+    pub(crate) fn agent_label(&self, cx: &App) -> String {
+        if self.agent_label.is_empty() {
+            t(cx, common::ORIGIN_AGENT_LABEL, &[])
+        } else {
+            self.agent_label.clone()
+        }
     }
 
     /// A new smart script's settings, on the active provider's default model.

@@ -625,7 +625,7 @@ impl RunDialog {
         Some(mark("run-ade", block).into_any_element())
     }
 
-    fn summary(preview: &Preview, cx: &gpui::App) -> AnyElement {
+    fn summary(preview: &Preview, agent: String, cx: &gpui::App) -> AnyElement {
         let dir = &preview.dir;
         let folder = if dir.mode == "worktree" {
             let key = if dir.pending {
@@ -665,8 +665,7 @@ impl RunDialog {
             let model = ("model", preview.model.clone().into());
             let timeout = ("timeout", preview.timeout.clone().into());
             let limits = if preview.max_budget_usd > 0.0 {
-                let budget =
-                    kira_i18n::format::currency(&Clock::locale(cx), preview.max_budget_usd);
+                let budget = kira_i18n::format::currency(Clock::locale(cx), preview.max_budget_usd);
                 t(
                     cx,
                     msg::RUN_LIMITS_LABEL,
@@ -748,7 +747,10 @@ impl RunDialog {
             ));
         }
         if smart {
-            card = card.child(line("run-isolated", t(cx, msg::RUN_ISOLATED_BODY, &[])));
+            card = card.child(line(
+                "run-isolated",
+                t(cx, msg::RUN_ISOLATED_BODY, &[("agent", agent.into())]),
+            ));
         }
         mark("run-preview", card).into_any_element()
     }
@@ -786,7 +788,8 @@ impl RunDialog {
                 .into_any_element(),
             );
         } else if let Some(preview) = &preview {
-            out.push(Self::summary(preview, cx));
+            let agent = Automations::of(cx).read(cx).agent_label(cx);
+            out.push(Self::summary(preview, agent, cx));
         }
         if let Some(preview) = &preview {
             let line = |id: &'static str, words: String| {

@@ -12,6 +12,8 @@ pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_i18n::messages::catalog::common;
 
+// Not registered below: a smart run has no run tab yet, and several menu entries no dialog.
+#[allow(dead_code, unused_imports)]
 pub mod automations;
 pub mod docker;
 
@@ -20,13 +22,7 @@ pub struct OpsSlice;
 impl Slice for OpsSlice {
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
-        let automations = automations::Win::of(win);
-        let files = cx.new(|cx| {
-            automations::Host::<automations::FileDialog>::new(automations.clone(), window, cx)
-        });
-        let runs =
-            cx.new(|cx| automations::Host::<automations::RunDialog>::new(automations, window, cx));
-        vec![host.into(), files.into(), runs.into()]
+        vec![host.into()]
     }
 
     fn name(&self) -> &'static str {
@@ -43,18 +39,6 @@ impl Slice for OpsSlice {
         module.main = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
             cx.new(|cx| docker::DockerView::new(win, cx)).into()
         }));
-        let mut runs = ModuleDef::new(
-            "automations",
-            common::MODULE_AUTOMATIONS_LABEL,
-            "terminal-bash",
-        );
-        runs.panel = Some(Rc::new(|win: &SliceWindow, window, cx: &mut App| {
-            cx.new(|cx| automations::SidePanel::new(win, window, cx))
-                .into()
-        }));
-        runs.start = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
-            cx.new(|cx| automations::StartView::new(win, cx)).into()
-        }));
-        vec![module, runs]
+        vec![module]
     }
 }

@@ -1,8 +1,6 @@
 //! Starting a script: the tab that already runs it, the run dialog when it asks for something,
 //! else a terminal.
 
-use std::collections::HashMap;
-
 use gpui::{App, Entity, Task};
 use kira_core::mode::ModeStore;
 use kira_core::runs::is_live;
@@ -14,8 +12,6 @@ use kira_core::tabs::state::{ScriptRunState, TerminalState, to_json};
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::TerminalStore;
 use kira_core::terminals::registry::Status;
-use kira_core::text::t;
-use kira_i18n::messages::catalog::automations as msg;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_wire::bridge as b;
@@ -272,36 +268,4 @@ pub(crate) fn run_script(
         });
         Ok(())
     })
-}
-
-/// Run again: the script with the run's non-secret params; a multiselect's stored value is
-/// newline-joined.
-pub(crate) fn rerun(win: &Win, run: &Run, cx: &mut App) -> Task<Result<(), String>> {
-    let store = Automations::of(cx);
-    let Some(script) = store.read(cx).script(&run.script_id, cx).cloned() else {
-        return Task::ready(Err(t(cx, msg::SCRIPT_GONE_ERROR, &[])));
-    };
-    let prefill: HashMap<String, Vec<String>> = script
-        .params
-        .iter()
-        .filter(|p| !p.secret)
-        .filter_map(|p| {
-            let was = run.params.iter().find(|x| x.name == p.name)?;
-            let values = if p.r#type == "multiselect" {
-                was.value.split('\n').map(str::to_owned).collect()
-            } else if was.value.is_empty() {
-                Vec::new()
-            } else {
-                vec![was.value.clone()]
-            };
-            Some((p.name.clone(), values))
-        })
-        .collect();
-    let request = RunRequest {
-        script_id: script.id.clone(),
-        prefill,
-        task_id: run.task_id.clone(),
-        branch_id: run.branch_id.clone(),
-    };
-    run_script(win, &script, request, cx)
 }
