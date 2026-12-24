@@ -1389,7 +1389,7 @@
     "apps/kira-space/tests/ui/git-host-provider.spec.ts": "7c1c41eb842c86d71b6ec40c0176b58fe6cc8d58",
     "apps/kira-space/tests/ui/git-panel-hidden.spec.ts": "a32b77567598b690b49f305f6776f4d1c6435538",
     "apps/kira-space/tests/ui/git-panel-tab.spec.ts": "49b319f54b843ee29616602fe1bf77eed4c118d1",
-    "apps/kira-space/tests/ui/git-repo-settings.spec.ts": "08b70eb8e670ed5c5ae154fefb3b1874e9b2e046",
+    "apps/kira-space/tests/ui/git-repo-settings.spec.ts": "adf9532039b68e4451655283abd0799432c5ab0a",
     "apps/kira-space/tests/ui/git-worktree-remove.spec.ts": "0945a36bdd345577772231de42d386e2390ef488",
     "apps/kira-space/tests/ui/github-links-browser.spec.ts": "f4a4fc36be7438f11c8a637055f9c6d37a803101",
     "apps/kira-space/tests/ui/graph-blank-rows.spec.ts": "b3498b2a87082cf95749f46a6eb4def4f822b697",
@@ -2985,6 +2985,12 @@
       "old": "b4e66426fefd3f136719840bcb0990881515e7f0",
       "new": "51cf46a3b46a73f59b497246bd60a34862718042",
       "reason": "the collapsed row placeholder is located inside row 1, which holds on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-repo-settings.spec.ts",
+      "old": "08b70eb8e670ed5c5ae154fefb3b1874e9b2e046",
+      "new": "adf9532039b68e4451655283abd0799432c5ab0a",
+      "reason": "answers gitHost.providers, which the dialog reads on open and the strict GPUI driver requires"
     }
   ]
 }

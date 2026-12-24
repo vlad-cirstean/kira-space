@@ -30,6 +30,7 @@ async function openDialog(relaunch: Parameters<typeof openPortGraph>[0]) {
       ...PICKER_RESULTS,
       'repoSettings.get': BEFORE,
       'repoSettings.set': AFTER,
+      'gitHost.providers': { providers: [] },
     },
   });
   await page.locator('[data-testid="repo-settings-button"]').click();
