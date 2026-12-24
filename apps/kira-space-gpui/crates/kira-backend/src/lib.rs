@@ -8,6 +8,7 @@ pub mod fake;
 pub mod frame;
 mod host;
 pub mod message;
+pub mod relay;
 mod sidecar;
 
 pub use backend::{Backend, BackendGone, Call, CallError, Stream, StreamError};

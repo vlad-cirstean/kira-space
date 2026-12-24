@@ -9,6 +9,7 @@ publish.workspace = true
 fake = []
 
 [dependencies]
+arc-swap.workspace = true
 async-channel.workspace = true
 kira-wire.workspace = true
 serde.workspace = true

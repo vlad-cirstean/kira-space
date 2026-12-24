@@ -4020,6 +4020,7 @@ dependencies = [
 name = "kira-backend"
 version = "0.0.0"
 dependencies = [
+ "arc-swap",
  "async-channel",
  "kira-backend",
  "kira-wire",
