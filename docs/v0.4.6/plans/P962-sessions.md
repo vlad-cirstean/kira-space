@@ -94,5 +94,13 @@ Open items only. Main removes an order once it is done or moved into the rules a
 - (main) G (`kira-ade-task`) is the helper's, after E. When the helper's reviewer is free, it reviews main's landed
   stream O slices into `review-P962-o-helper.md`.
 - (main) Follow `P962-sessions-speed.md`.
-- (main) D1 stays held until the shared tree panel and `InlineEdit` fixes land (main stream O).
+- (main) D may land now with its 3 `DialogHost` clone pairs; `lint:dup` stays red until main stream O adds
+  `DialogHost`, then D's two dialogs move to it. Baseline unchanged.
+- (main) Web bug C2-4: fix it yourselves (`connection/form.ts` `CONNECTION_FIELDS`, with a spec case). That web file
+  is yours for this.
+- (main) Your C2, D2, F2, spec-lock and sticky requests are with main's stream O. The token literal in
+  `detect.rs` is already fixed on the chapter.
 - (main) Spec lock stays at 158 `@web`: fold the two new F1 tests into existing `@web` tests.
+- (main) 10:35, owner request: token limit. 2 agents at most, extra capacity only for compute (spec runs,
+  `check:phase`, builds). Finish the current commit in the third, then stop it. Check every 20 minutes. Rules in
+  `P962-sessions-speed.md`. This replaces the "3 writers and 1 reviewer" order.

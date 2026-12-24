@@ -1,6 +1,9 @@
 //! File views shared by git and tasks: the changed-files tree, a file, a diff with threads.
 
+pub mod blame;
 pub mod changed;
+pub mod file_io;
+pub mod file_view;
 pub mod model;
 pub mod tree;
 

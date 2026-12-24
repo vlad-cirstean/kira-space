@@ -25,8 +25,10 @@ pub(super) enum Mode {
 pub(super) struct Picker {
     pub(super) at: Point<Pixels>,
     mode: Mode,
-    /// The month on screen, until the value's own month moves it.
+    /// The month browsed to, until the value moves to another one.
     view: Option<(i32, i32)>,
+    /// The value's month at the last draw.
+    seen: Option<(i32, i32)>,
 }
 
 impl Picker {
@@ -35,6 +37,7 @@ impl Picker {
             at,
             mode: Mode::Days,
             view: None,
+            seen: None,
         }
     }
 }
@@ -139,6 +142,16 @@ impl CellPanel {
         }
     }
 
+    /// The instant of the clock, milliseconds and all.
+    fn choose_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let format = self.format(cx);
+        let now = Clock::now(cx).as_millisecond();
+        if let Some(doc) = self.set_instant(format, now, cx) {
+            self.time.stale();
+            self.write(doc, window, cx);
+        }
+    }
+
     fn cell(
         &self,
         testid: &'static str,
@@ -185,10 +198,15 @@ impl CellPanel {
     pub(super) fn date_picker(
         &mut self,
         format: CellFormat,
-        picker: Picker,
+        mut picker: Picker,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let selected = self.value_parts(format, cx);
+        let value_month = selected.map(|parts| (parts.year, parts.month));
+        if picker.seen != value_month {
+            (picker.seen, picker.view, picker.mode) = (value_month, None, Mode::Days);
+            self.time.picker = Some(picker);
+        }
         let Some(anchor) = selected.or_else(|| now_parts(self.time.zone, cx)) else {
             return div().into_any_element();
         };
@@ -416,12 +434,7 @@ impl CellPanel {
             .variant(ButtonVariant::Ghost)
             .on_press(move |window, cx| {
                 panel
-                    .update(cx, |panel, cx| {
-                        let Some(parts) = now_parts(panel.time.zone, cx) else {
-                            return;
-                        };
-                        panel.choose(|p| *p = parts, window, cx);
-                    })
+                    .update(cx, |panel, cx| panel.choose_now(window, cx))
                     .ok();
             });
         let fields = [

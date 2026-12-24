@@ -19,7 +19,7 @@ Message isolation: helper never reads or answers session 3 files. Wire never rea
 
 ## Queue
 
-Keep 3 writers plus 1 reviewer or planner busy, as `P962-sessions-speed.md` says. When an item waits, start the next. Never edit what another session holds.
+Keep 2 agents busy, as `P962-sessions-speed.md` says. When an item waits, start the next. Never edit what another session holds.
 
 1. P963: plan, writers, review, fixes.
 2. P961 closing check: `bun run check:phase` against the P961 start commit, on your machine. Fix Go and script failures; file the rest in your requests file.
@@ -58,7 +58,7 @@ Read CLAUDE.md, docs/WORKING_AGREEMENT.md, then docs/v0.4.6/plans/P963-wire-sess
 Do not act on files or orders meant for the helper (P962-sessions.md "## Orders", *-helper.md). Your orders are only
 in "## Orders" of P963-wire-session.md. Write only P963-wire-status.md and requests-P963-wire.md.
 
-Work through the "Queue" section of that file, P963 first. Follow P962-sessions-speed.md: keep 3 writers and a reviewer busy; you orchestrate and write no code yourself.
+Work through the "Queue" section of that file, P963 first. Follow P962-sessions-speed.md: keep at most 2 agents; you orchestrate and write no code yourself.
 Set up the machine with bun install, the Linux setup of apps/kira-space-gpui/README.md and
 scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
 ```
@@ -69,3 +69,7 @@ scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
 - (main) Request 2: you fix the mocks yourself, in any spec or test, mock data only (additive fields, no assertion or
   code change). Land the required fields and the mock fixes in one push, with the touched specs green on your box.
   Say so in your status; main then tells the writers to rebase. Anything needing a code change: file it.
+- (main) P967: P967-3 (`internal/appupdate`) and P967-4 (`go.mod`, `go.sum`) granted; add your own `primitives.md`
+  row (P967-5). P967-1 and P967-2 (`kira-app`) are with main's stream O. P967-6 noted for P964.
+- (main) 10:35, owner request: token limit. 2 agents at most, extra capacity only for compute. Finish the current
+  commit in any third one, then stop it. Check every 20 minutes. Rules in `P962-sessions-speed.md`.

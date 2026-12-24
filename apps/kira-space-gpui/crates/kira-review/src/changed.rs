@@ -13,6 +13,7 @@ use gpui_component::input::{InputEvent, InputState};
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::{t, toggle_items};
+use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -50,6 +51,9 @@ pub struct ChangedFiles {
     selected: Option<SharedString>,
     collapsed: HashSet<String>,
     rows: Rc<[Row]>,
+    /// One per row, kept so a draw costs the rows in view only.
+    list_rows: Rc<Vec<ListRow>>,
+    selected_at: Option<usize>,
     list: ListHandle,
     parents: Vec<SharedString>,
     parent: Entity<Parents>,
@@ -89,6 +93,8 @@ impl ChangedFiles {
             selected: None,
             collapsed: HashSet::new(),
             rows: Rc::from([]),
+            list_rows: Rc::default(),
+            selected_at: None,
             list: ListHandle::new(),
             parents: Vec::new(),
             parent,
@@ -106,10 +112,10 @@ impl ChangedFiles {
         self.collapsed.clear();
         self.filter
             .update(cx, |input, cx| input.set_value("", window, cx));
-        self.set_files(Vec::new(), cx);
+        self.set_files(&[], cx);
     }
 
-    pub fn set_files(&mut self, files: Vec<FileChange>, cx: &mut Context<Self>) {
+    pub fn set_files(&mut self, files: &[FileChange], cx: &mut Context<Self>) {
         if *self.files != *files {
             self.files = files.into();
             self.rebuild(cx);
@@ -146,7 +152,27 @@ impl ChangedFiles {
             FileListMode::Tree => model::tree_rows(&self.files, &shown, &self.collapsed),
         }
         .into();
+        self.list_rows = Rc::new(self.rows.iter().map(|row| self.list_row(row)).collect());
+        self.locate_selected();
         cx.notify();
+    }
+
+    fn list_row(&self, row: &Row) -> ListRow {
+        // No label: a typed key goes to the filter, not to the list's type-ahead.
+        let mut out = ListRow::new(self.path(row).to_owned(), "file-tree-row");
+        out.depth = row.depth();
+        if let Row::Dir { expanded, .. } = row {
+            out.has_children = true;
+            out.expanded = *expanded;
+        }
+        out
+    }
+
+    fn locate_selected(&mut self) {
+        self.selected_at = self
+            .selected
+            .as_ref()
+            .and_then(|path| self.rows.iter().position(|r| self.path(r) == path.as_ref()));
     }
 
     fn path<'a>(&'a self, row: &'a Row) -> &'a str {
@@ -176,6 +202,7 @@ impl ChangedFiles {
             }
             (TreeEvent::Select(_), row) => {
                 self.selected = Some(path);
+                self.locate_selected();
                 if let Row::File { file, .. } = row {
                     cx.emit(FilesEvent::Open {
                         file,
@@ -189,6 +216,7 @@ impl ChangedFiles {
             }
             (TreeEvent::Menu(_, point), Row::File { file, .. }) => {
                 self.selected = Some(path);
+                self.locate_selected();
                 cx.emit(FilesEvent::Menu { file, at: point });
                 cx.notify();
             }
@@ -336,10 +364,6 @@ fn item(files: &[FileChange], row: &Row, flat: bool, cx: &App) -> Item {
             let renamed = model::rename_display(change);
             let dir = model::dir_name(&change.path);
             let (from, name) = match &renamed {
-                Some((from, to)) if !flat => (
-                    Some(model::base_name(from).to_owned()),
-                    model::base_name(to).to_owned(),
-                ),
                 Some((from, to)) => (Some(from.clone()), to.clone()),
                 None => (None, model::base_name(&change.path).to_owned()),
             };
@@ -358,28 +382,19 @@ fn item(files: &[FileChange], row: &Row, flat: bool, cx: &App) -> Item {
     }
 }
 
+impl PanelSearch for ChangedFiles {
+    fn search_input(&self) -> &Entity<InputState> {
+        &self.filter
+    }
+
+    fn show_field(&mut self, _: &mut Context<Self>) -> bool {
+        true
+    }
+}
+
 impl Render for ChangedFiles {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let flat = self.mode == FileListMode::Flat;
-        let list_rows = self
-            .rows
-            .iter()
-            .map(|row| {
-                let path: SharedString = self.path(row).to_owned().into();
-                let mut out = ListRow::new(path.clone(), "file-tree-row");
-                out.label = Some(model::base_name(&path).to_owned().into());
-                out.depth = row.depth();
-                if let Row::Dir { expanded, .. } = row {
-                    out.has_children = true;
-                    out.expanded = *expanded;
-                }
-                out
-            })
-            .collect();
-        let selected = self
-            .selected
-            .as_ref()
-            .and_then(|path| self.rows.iter().position(|r| self.path(r) == path.as_ref()));
         let (files, rows) = (self.files.clone(), self.rows.clone());
         let label = if flat {
             git::FILE_TREE_LIST_ARIA
@@ -392,24 +407,19 @@ impl Render for ChangedFiles {
                 testid: "file-tree".into(),
                 label: t(cx, label, &[]).into(),
                 tree: !flat,
-                rows: list_rows,
+                rows: self.list_rows.clone(),
                 item: Rc::new(move |at, cx| item(&files, &rows[at], flat, cx)),
-                selected,
+                selected: self.selected_at,
                 handle: self.list.clone(),
             },
             Rc::new(move |event, _, cx| {
                 weak.update(cx, |this, cx| this.on_tree(event, cx)).ok();
             }),
         );
+        let root = div().flex().flex_col().size_full().min_h_0();
         mark(
             "file-tree",
-            div()
-                .flex()
-                .flex_col()
-                .size_full()
-                .min_h_0()
-                .child(self.toolbar(cx))
-                .child(list),
+            panel_search(root, cx).child(self.toolbar(cx)).child(list),
         )
     }
 }

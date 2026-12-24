@@ -143,6 +143,7 @@ impl gpui::RenderOnce for FormCheckbox {
             .focus_ring()
             .child(frame);
         mark(self.testid, el)
+            .data("slot", "checkbox")
             .flag("invalid", self.invalid)
             .focus(&focus)
             .widget(Widget {

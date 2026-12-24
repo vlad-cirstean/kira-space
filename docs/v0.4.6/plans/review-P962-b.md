@@ -1,6 +1,7 @@
 # P962 stream B packets
 
 - base `b4269f5a6`, tip `c822d7b83`; B1 changed-files tree, commit detail pane, view head facts, repository hide/show/remove, D-11; high tier (one additive `kira-ui` change); web lines 1386 (`DetailPane`, `CommitMeta`, `FileTree`, `FileTreeToolbar`, `fileTreeModel`); `rs.prod` 62 against baseline 30, no clone in a stream B file (inherited from the chapter tip); specs `repo-graph-*`, `repo-commit-*`, `graph-blank-rows`, `git-panel-hidden` 57 of 64; tests `kira-git-state` 50, `kira-review` 4, `kira-git` 1; keys left: 3 `git-panel-tab` (Review tab body, B5), 6 `repo-graph-keep-state` and `repo-graph-lifecycle` (file view, B2), 1 `graph-blank-rows` race (drives the web layout Worker; GPUI lays out in place).
+- base `b4269f5a6`, tip is this line's parent commit; B2 part 1 (file view over `FileIo`, repository and local file tabs, blame) and AB-8 to AB-18; high tier for blame and the graph's store copy; web lines: `RepoFileView`, `LocalFileView`, `blameAnnotation`; `rs.prod` within baseline; specs `repo-graph-*`, `repo-commit-*`, `graph-blank-rows`, `repo-file-edit`, `git-panel-hidden` 63 of 73; tests `kira-git-state` 50, `kira-review` 4, `kira-git` 1; keys left: opened-files window specs (O4), 1 `git-start`, 1 race; B2 rest: diff tab, multi-diff, `git-start`, Markdown preview proof.
 
 ## D-11
 
