@@ -101,6 +101,7 @@ pub struct SplitPanes {
     axis: Axis,
     panes: Vec<SplitPane>,
     on_resize: Option<OnResize>,
+    gutter: Option<f32>,
 }
 
 /// Panes side by side (`Axis::Horizontal`) or stacked (`Axis::Vertical`). The test id carries
@@ -115,10 +116,18 @@ pub fn split_panes(
         axis,
         panes,
         on_resize: None,
+        gutter: None,
     }
 }
 
 impl SplitPanes {
+    /// An empty gap of `width` between panes, in place of the divider line.
+    #[must_use]
+    pub fn gutter(mut self, width: f32) -> Self {
+        self.gutter = Some(width);
+        self
+    }
+
     /// Called when a drag of a divider ends, for a host that saves the sizes. A `size` it passes
     /// back later moves the divider.
     #[must_use]
@@ -219,7 +228,7 @@ impl RenderOnce for SplitPanes {
         let lines: Vec<f32> = (0..shown.len())
             .map(|at| {
                 if shown[at] && shown[at + 1..].contains(&true) {
-                    1.0
+                    self.gutter.unwrap_or(1.0)
                 } else {
                     0.0
                 }
@@ -283,7 +292,7 @@ impl RenderOnce for SplitPanes {
                 .size_full()
                 .overflow_hidden()
                 .border_color(colours::BORDER.hsla())
-                .when(line > 0.0, |el| match self.axis {
+                .when(line > 0.0 && self.gutter.is_none(), |el| match self.axis {
                     Axis::Horizontal => el.border_r_1(),
                     Axis::Vertical => el.border_b_1(),
                 })
@@ -293,6 +302,10 @@ impl RenderOnce for SplitPanes {
             let slot = gpui::div()
                 .size_full()
                 .relative()
+                .when(self.gutter.is_some(), |el| match self.axis {
+                    Axis::Horizontal => el.pr(px(line)),
+                    Axis::Vertical => el.pb(px(line)),
+                })
                 .child(mark(format!("{}-pane-{index}", self.testid), content))
                 .children(divider);
             group = group.child(panel.child(slot));

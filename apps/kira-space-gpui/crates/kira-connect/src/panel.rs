@@ -556,7 +556,7 @@ impl Render for ProjectPanel {
             .size_full()
             .child(
                 panel(
-                    "project-panel",
+                    "connections-panel",
                     t(cx, common::MODULE_CONNECTIONS_LABEL, &[]),
                 )
                 .action(

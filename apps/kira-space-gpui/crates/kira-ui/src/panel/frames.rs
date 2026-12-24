@@ -348,6 +348,7 @@ const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
 const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
 const CENTRE_MIN: f32 = 200.0;
 const MAIN_MIN: f32 = 80.0;
+const PANE_GAP: f32 = 6.0;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {
@@ -441,6 +442,19 @@ impl WorkbenchFrame {
     }
 }
 
+/// A pane's box on the window's chrome.
+fn framed(content: impl IntoElement) -> AnyElement {
+    div()
+        .size_full()
+        .min_w_0()
+        .min_h_0()
+        .overflow_hidden()
+        .rounded(px(lengths::RADIUS))
+        .bg(colours::BG.hsla())
+        .child(content)
+        .into_any_element()
+}
+
 /// The pane holding `content`, or a hidden one, so the panes beside it keep their state.
 fn optional_pane(id: &str, content: Option<AnyElement>) -> SplitPane {
     match content {
@@ -456,45 +470,49 @@ impl RenderOnce for WorkbenchFrame {
         if let Some(tabs) = self.tabs {
             centre = centre.child(tabs);
         }
-        let mut bottom = optional_pane(&format!("{id}-bottom"), self.bottom)
-            .size(self.bottom_height)
-            .range(BOTTOM_RANGE.0, BOTTOM_RANGE.1)
-            .fixed();
-        if let Some(label) = self.bottom_divider {
-            bottom = bottom.divider_label(label);
-        }
-        let mut sidebar = optional_pane(&format!("{id}-sidebar"), self.sidebar)
+        centre = centre.child(div().flex_1().min_h_0().children(self.main));
+        let sidebar = self.sidebar.map(framed);
+        let mut sidebar = optional_pane("project-panel", sidebar)
             .size(self.sidebar_width)
             .range(SIDEBAR_RANGE.0, SIDEBAR_RANGE.1)
             .fixed();
         if let Some(label) = self.sidebar_divider {
             sidebar = sidebar.divider_label(label);
         }
-        let mut lower = split_panes(
-            format!("{id}-split-bottom"),
-            Axis::Vertical,
+        let mut columns = split_panes(
+            format!("{id}-split-side"),
+            Axis::Horizontal,
             vec![
-                SplitPane::new(div().size_full().children(self.main)).min_size(MAIN_MIN),
-                bottom,
+                sidebar,
+                SplitPane::new(mark("main-panel", framed(centre))).min_size(CENTRE_MIN),
             ],
-        );
-        if let Some(f) = self.on_bottom_resize {
-            lower = lower.on_resize(move |sizes, window, cx| {
-                if let Some(height) = sizes.get(1) {
-                    f(*height, window, cx);
+        )
+        .gutter(PANE_GAP);
+        if let Some(f) = self.on_sidebar_resize {
+            columns = columns.on_resize(move |sizes, window, cx| {
+                if let Some(width) = sizes.first() {
+                    f(*width, window, cx);
                 }
             });
         }
-        centre = centre.child(div().flex_1().min_h_0().child(lower));
-        let mut row = split_panes(
-            format!("{id}-split-side"),
-            Axis::Horizontal,
-            vec![sidebar, SplitPane::new(centre).min_size(CENTRE_MIN)],
-        );
-        if let Some(f) = self.on_sidebar_resize {
-            row = row.on_resize(move |sizes, window, cx| {
-                if let Some(width) = sizes.first() {
-                    f(*width, window, cx);
+        // The dock spans the side panel and the centre.
+        let mut bottom = optional_pane(&format!("{id}-bottom"), self.bottom.map(framed))
+            .size(self.bottom_height)
+            .range(BOTTOM_RANGE.0, BOTTOM_RANGE.1)
+            .fixed();
+        if let Some(label) = self.bottom_divider {
+            bottom = bottom.divider_label(label);
+        }
+        let mut body = split_panes(
+            format!("{id}-split-bottom"),
+            Axis::Vertical,
+            vec![SplitPane::new(columns).min_size(MAIN_MIN), bottom],
+        )
+        .gutter(PANE_GAP);
+        if let Some(f) = self.on_bottom_resize {
+            body = body.on_resize(move |sizes, window, cx| {
+                if let Some(height) = sizes.get(1) {
+                    f(*height, window, cx);
                 }
             });
         }
@@ -507,9 +525,22 @@ impl RenderOnce for WorkbenchFrame {
         if let Some(bar) = self.title_bar {
             frame = frame.child(div().h(px(lengths::TITLEBAR_H)).flex_none().child(bar));
         }
-        frame = frame.child(div().flex_1().min_h_0().child(row));
+        frame = frame.child(
+            div()
+                .flex_1()
+                .min_h_0()
+                .px(px(PANE_GAP))
+                .pb(px(lengths::S_1 / 2.0))
+                .bg(colours::BG_CHROME.hsla())
+                .child(body),
+        );
         if let Some(status) = self.status {
-            frame = frame.child(status);
+            frame = frame.child(
+                div()
+                    .pt(px(lengths::S_2))
+                    .bg(colours::BG_CHROME.hsla())
+                    .child(status),
+            );
         }
         mark(id, frame)
     }
