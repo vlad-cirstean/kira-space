@@ -81,7 +81,7 @@ func (m *module) attrs(owner *decl, f field) string {
 	if f.wire != f.json {
 		out = append(out, "rename = "+strconv.Quote(f.json))
 	}
-	// A field Go may leave out reads as its default; any other field of a sent struct must be there.
+	// An omittable field reads as its default. Any other field of a sent struct must be there.
 	omitted := f.omitEmpty || f.omitZero
 	if owner.sent && (f.promoted || omitted && skipFn(f) != "") {
 		out = append(out, "default")
