@@ -5,7 +5,7 @@ import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
 import { emitPrompts, routed } from '../prompts';
-import { emitComplete, wired } from './automationsWire';
+import { completeControl, emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -140,7 +140,8 @@ export function registerRecurringScenarios(
     };
   }
 
-  const BASE: ControlSnapshot[] = [
+  // Completed here, so the app's own tests on `BASE` answer in full too.
+  const BASE: ControlSnapshot[] = completeControl([
     ...options.extraBase,
     { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
@@ -150,7 +151,7 @@ export function registerRecurringScenarios(
     { channel: IPC.scriptRunsConfirmAccept, response: { runId: 'run-w', terminal: null } },
     { channel: IPC.scriptRunsRunScheduleNow, response: { runId: 'run-n', terminal: null } },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
-  ];
+  ]);
 
   const modeTab = (page: UiPage) =>
     page.locator('[data-testid="mode-tab"][data-mode="automations"]');

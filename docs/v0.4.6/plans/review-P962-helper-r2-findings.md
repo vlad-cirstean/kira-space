@@ -139,3 +139,13 @@ Duplication and nits:
 - `kira-ops` docker: `resource`, `resources`, `stats`, `common`, `containers`, `disk`, `unavailable`; most of `overview`; rest of
   `detail` and `panel`.
 - `kira-ops` automations: `ade`, `preview`, `panel`, `strip`, `vars`, `runs`; rest of `file_tabs`.
+
+## Data view specs
+
+GPUI run of the documents, grid, keyvalue and stream specs after `0ffe86bccb`. Two failures, neither
+caused by the dedup (`7ccc090d15`, `b069d7aad8` compared with their parent by reading).
+
+- `studio/data-view.spec.ts:1032`: `run-state` stays `FG_SUBTLE`, not `INFO`, after a synthetic running
+  op. Cause not found. The dedup touched neither `run_state.rs` nor `observe_ops`.
+- `studio/grid-commit-in-flight.spec.ts:153`: calls `webPage`, which the GPUI driver has no page for.
+  Tracked in `gpui-pending.json`.

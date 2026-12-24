@@ -67,6 +67,12 @@ const SCRIPTS: ControlSnapshot[] = [
   { channel: IPC.customScriptsCreate, response: SCRIPT },
   { channel: IPC.customScriptsFile, response: SCRIPT_FILE },
   { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+  { channel: IPC.terminalResize, response: null },
+  { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+  {
+    channel: IPC.customScriptsForm,
+    response: { text: SCRIPT_FILE.text, value: '', problem: null },
+  },
 ];
 
 const createdKinds = (control: { log(): { channel: string; args?: unknown }[] }) =>

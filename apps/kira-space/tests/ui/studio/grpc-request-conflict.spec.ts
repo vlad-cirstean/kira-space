@@ -80,7 +80,7 @@ const CONTROL: ControlSnapshot[] = [
   },
   {
     channel: IPC.collectionsSaveGrpcRequest,
-    args: { ...SAVE_ARGS, expect: null, expectName: null },
+    args: SAVE_ARGS,
     response: ITEM,
   },
 ];
@@ -114,5 +114,6 @@ test('a gRPC Save over a request another window saved asks first and writes only
   await acceptConfirm(page);
   await expect(page.locator('[data-testid="grpc-dirty"]')).toHaveCount(0);
   expect(saves()).toHaveLength(3);
-  expect(saves()[2].args).toMatchObject({ expect: null, expectName: null });
+  expect(saves()[2].args).not.toHaveProperty('expect');
+  expect(saves()[2].args).not.toHaveProperty('expectName');
 });

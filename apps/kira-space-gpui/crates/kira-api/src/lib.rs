@@ -44,6 +44,17 @@ fn panel_of(win: &SliceWindow, window: &mut Window, cx: &mut App) -> Entity<Coll
     panel
 }
 
+/// A failed save shows on the collections strip, a later good one clears it.
+pub(crate) fn save_error(win_key: &str, error: Option<String>, cx: &mut App) {
+    let host = PerWindow::<Host>::of(win_key, cx, |_| Host::default());
+    if let Some(panel) = host.read(cx).0.clone() {
+        panel.update(cx, |panel, cx| {
+            panel.error = error;
+            cx.notify();
+        });
+    }
+}
+
 fn new_tab_items(store: &Entity<TabsStore>, cx: &mut App) -> Vec<MenuItem> {
     let item = |id, message, icon, shortcut, kind| {
         let store = store.clone();

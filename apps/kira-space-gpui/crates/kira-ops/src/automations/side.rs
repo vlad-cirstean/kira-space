@@ -9,6 +9,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
+use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::behaviour::reorder::move_block;
 use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
@@ -198,7 +199,8 @@ impl SidePanel {
             self.chords.push(Commands::register(
                 window,
                 id,
-                move |_, cx| {
+                move |window, cx| {
+                    Actions::run(ShowProjectPanel, window.window_handle(), cx);
                     weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
                 },
                 cx,
@@ -1149,11 +1151,12 @@ fn script_row(
     if script.kind == "smart" {
         title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
     }
-    title = title.child(
+    title = title.child(mark(
+        "script-row-name",
         div()
             .truncated(Truncate::End)
             .child(text(script.name.clone())),
-    );
+    ));
     if script.mcp.as_ref().is_some_and(|m| m.enabled) {
         title = title.child(mark("script-mcp-badge", icon("plug").size(12.0)));
     }
@@ -1307,7 +1310,15 @@ fn group_row(
     );
     el = el.child(icon("folder-library").size(13.0));
     el = match editor {
-        Some(editor) => el.child(div().flex_1().min_w_0().child(editor)),
+        // A click in the field must not reach the row, which would take the focus and end the edit.
+        Some(editor) => el.child(
+            div()
+                .id("rename")
+                .flex_1()
+                .min_w_0()
+                .on_click(|_, _, cx| cx.stop_propagation())
+                .child(editor),
+        ),
         None => {
             let (panel, key) = (panel.clone(), key.to_string());
             el.on_click(move |_, _, cx| {

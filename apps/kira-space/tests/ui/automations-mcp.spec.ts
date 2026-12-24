@@ -204,7 +204,7 @@ test('contract: the run and mode choices are single-select toggles; arrows move 
   await page.keyboard.press('ArrowRight');
   await expect(long).toBeFocused();
   await expectOn(short);
-  await expect(long).toHaveAttribute('data-state', 'off');
+  await expect(long).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('Space');
   await expect
     .poll(() => mcpEdits('mcp.mode'))

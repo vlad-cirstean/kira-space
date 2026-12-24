@@ -562,7 +562,7 @@ impl Render for FieldTable {
                 this.tab(true, window, cx);
             }))
             .children(lines);
-        mark(testid, table)
+        mark(testid, table).scroll(&self.scroll)
     }
 }
 
