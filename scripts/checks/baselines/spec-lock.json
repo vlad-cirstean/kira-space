@@ -1451,7 +1451,7 @@
     "apps/kira-space/tests/ui/script-reattach.spec.ts": "03f2a6e499dd754926e735c7e4f1dce36121b952",
     "apps/kira-space/tests/ui/scrollbars.spec.ts": "5e027db5abdc9a64503898c78861f05a9045c13f",
     "apps/kira-space/tests/ui/selection-colour.spec.ts": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
-    "apps/kira-space/tests/ui/session-restore.spec.ts": "ac10a3fda6e5cce1046f4e48e2a9d057b922b417",
+    "apps/kira-space/tests/ui/session-restore.spec.ts": "785a8a42b39ea66f782562af07f0b4ab264c1494",
     "apps/kira-space/tests/ui/settings-about.spec.ts": "02ab5a2054b24a2cb79d995f72e092c87b1d4c87",
     "apps/kira-space/tests/ui/settings-agent-notify.spec.ts": "c5e2c78e898ee73684fc0d43c88411f7f90daeae",
     "apps/kira-space/tests/ui/settings-agent.spec.ts": "c6dd6035b2b3d216db6a66eff900a804eb086d49",
@@ -2900,6 +2900,12 @@
       "old": "b06abcc8423385b0a22809858dcd105feb41f7d7",
       "new": "ab8fd4e6df92bc12804c16df204ec218a072f525",
       "reason": "operations keyboard spec reads the roving tab stop from data-tabstop, carried by both targets, and opens a dock that holds an expanded op"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/session-restore.spec.ts",
+      "old": "ac10a3fda6e5cce1046f4e48e2a9d057b922b417",
+      "new": "785a8a42b39ea66f782562af07f0b4ab264c1494",
+      "reason": "the restore spec answers the terminal claim with the backend's refusal, which the web mock does implicitly"
     }
   ]
 }

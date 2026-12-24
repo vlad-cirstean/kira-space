@@ -161,6 +161,9 @@ test('contract: Restore sends the chosen items, starts the script without openin
       ...base(state),
       { channel: IPC.sessionRestoreRestore, response: result },
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },
+      // Nothing is detached to claim: the backend refuses, and the tab opens its own shell.
+      { channel: IPC.terminalClaim, error: { code: 'E_CONTRACT', message: 'nothing to claim' } },
+      { channel: IPC.terminalResize, response: null },
     ],
   });
   await expect(dialog(page)).toBeVisible();
