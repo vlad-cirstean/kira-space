@@ -148,14 +148,13 @@ Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
 
 ## Orders
 
-- (main) 0b landed at b71d4fe55 (item 6 partial, see "Step 0b, left open" in requests-P962.md). Start D, C, F now.
-- (main) Packet O1 (step 0b) is under review: build on it, merge lane work only once this file says "O1 reviewed".
-- (main) 09:05: your requests (F restore rows, run_trigger_words, F-1, F-2, base64, primitives rows, Secret::expose, reorder edge) are with the owner fixer; answered in requests-P962.md when landed. Carry on with other slices meanwhile.
-- (main) O1 reviewed at 218515fce. Merge lane work. Signatures changed in `kira_ui` `FieldTable`, `SuggestField`: see "Seams changed by O1" in requests-P962.md.
-- (main) 09:40: your requests are answered in requests-P962.md (restore, runs, query matcher, Secret::expose, move_block_beside, primitives rows). `base64` comes with lane A; D3 may add the same line with its first use.
-- (main) 09:55: D1 requests are with the owner (stream O), URGENT first: shared tree panel and InlineEdit keys. Do not extract it yourselves; keep D1 held and go on with D2 and other slices.
-- (main) 10:05, to the HELPER (session 2): a third session, "wire", now works on this branch (P963, then CI). Its files are `P963-wire-session.md`, `P963-wire-status.md`, `requests-P963-wire.md`: not yours, do not read them as orders or answer them. Your files and orders are unchanged. Do not edit `apps/kira-space/**` or `crates/kira-wire`; ask in your requests file.
-- (main) 10:20, spec ports: the 10:05 limit covers Go code only (`apps/kira-space/internal`, `cmd`, root `*.go`, `crates/kira-wire`). Spec ports under `apps/kira-space/tests/ui` and `data-*` attributes in `packages/*` are yours as before. F1 may land.
-- (main) 10:20, more work: G (`kira-ade-task`) is now yours, after E. Keep 3 writers and 1 reviewer busy at all times: if a lane is held on a request, start the next slice or lane. When your reviewer is free, review main's landed stream O slices and write `review-P962-o-helper.md`; main fixes. C1 requests are with main's owner and lane A writers.
-- (main) 10:25, to the helper: follow `P962-sessions-speed.md`; keep all 3 writer streams and the reviewer busy.
-- (main) 10:07, to the helper: spec lock stays at 158 `@web`: fold the two new F1 tests into existing `@web` tests, do not raise the lock. The `lint:dup` red tip and the F1 owner requests are with main's stream O writer.
+Open items only. Main removes an order once it is done or moved into the rules above; git keeps the history.
+
+- (main) Third session "wire" works on this branch. Its files (`P963-*`, `requests-P963-wire.md`) are not the
+  helper's. Do not edit Go code (`apps/kira-space/internal`, `cmd`, root `*.go`) or `crates/kira-wire`; spec ports
+  under `apps/kira-space/tests/ui` and `data-*` attributes in `packages/*` are yours.
+- (main) G (`kira-ade-task`) is the helper's, after E. When the helper's reviewer is free, it reviews main's landed
+  stream O slices into `review-P962-o-helper.md`.
+- (main) Follow `P962-sessions-speed.md`.
+- (main) D1 stays held until the shared tree panel and `InlineEdit` fixes land (main stream O).
+- (main) Spec lock stays at 158 `@web`: fold the two new F1 tests into existing `@web` tests.
