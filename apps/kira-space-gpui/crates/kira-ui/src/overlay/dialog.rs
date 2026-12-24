@@ -29,7 +29,7 @@ use crate::overlay::chrome::was_open;
 use crate::overlay::modes::{ChordGuard, Dragged, Edge, MAX_HEIGHT_RATIO, MAX_WIDTH_RATIO, handle};
 use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
-use crate::overlay::tooltip::{DismissChords, QuietFocus, tooltip_card};
+use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{lengths, numbers};
@@ -263,6 +263,7 @@ impl RenderOnce for Dialog {
             window.defer(cx, move |window, cx| window.focus(&target, cx));
         }
         if !was_open && !self.inline {
+            cover();
             let target = match &self.initial {
                 _ if self.destructive => x.clone(),
                 Some(initial) => initial.clone(),
@@ -546,5 +547,71 @@ mod tests {
             (1, 1),
             "dirty asks before closing"
         );
+    }
+
+    #[cfg(feature = "record")]
+    struct Covered {
+        open: bool,
+    }
+
+    #[cfg(feature = "record")]
+    impl Render for Covered {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            use gpui::{
+                InteractiveElement as _, ParentElement as _, StatefulInteractiveElement as _,
+                Styled as _, div, px,
+            };
+
+            let button = div()
+                .id("button")
+                .w(px(80.0))
+                .h(px(24.0))
+                .tooltip(crate::overlay::tooltip::tooltip("New", None));
+            let mut root = div().size_full().child(button);
+            if self.open {
+                root = root.child(dialog("d", "Title", "Close"));
+            }
+            crate::mark::frame(root)
+        }
+    }
+
+    /// GPUI shows a pending hover card by the trigger's bounds alone, over a dialog opened since.
+    #[cfg(feature = "record")]
+    #[gpui::test]
+    fn no_hover_card_over_a_dialog(cx: &mut TestAppContext) {
+        use std::time::Duration;
+
+        use gpui::{Modifiers, point, px};
+
+        use crate::mark::record::{find, reset, tree};
+
+        cx.update(|app| {
+            app.set_reduce_motion(true);
+            gpui_component::init(app);
+            crate::theme::apply(app);
+        });
+        let (host, cx) = cx.add_window_view(|_, _| Covered { open: false });
+        cx.run_until_parked();
+        let hover_then = |open: bool, cx: &mut gpui::VisualTestContext| {
+            cx.simulate_mouse_move(point(px(200.0), px(200.0)), None, Modifiers::none());
+            host.update(cx, |host, cx| {
+                host.open = false;
+                cx.notify();
+            });
+            cx.run_until_parked();
+            cx.simulate_mouse_move(point(px(10.0), px(10.0)), None, Modifiers::none());
+            host.update(cx, |host, cx| {
+                host.open = open;
+                cx.notify();
+            });
+            cx.run_until_parked();
+            reset();
+            cx.executor().advance_clock(Duration::from_secs(2));
+            cx.run_until_parked();
+            find(&tree(), "tooltip").is_some()
+        };
+
+        assert!(hover_then(false, cx), "the card shows over its own button");
+        assert!(!hover_then(true, cx), "no card over the dialog");
     }
 }

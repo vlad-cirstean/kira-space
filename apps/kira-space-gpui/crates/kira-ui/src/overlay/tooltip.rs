@@ -1,9 +1,10 @@
 //! Tooltips: one line of text, an optional muted details line and an optional shortcut chip.
 //!
 //! The hover behaviour (delay, placement, motion between tooltips) is `gpui-component`'s managed
-//! `Tooltip`; `tooltip` hands it this card as content. `tooltip_card` draws the same card framed in
+//! `Tooltip`; `tooltip` hands it this card as content. `tooltip_card` draws the same card in
 //! place, for the gallery and for a spec that reads a tooltip without hovering.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
@@ -29,7 +30,6 @@ pub struct TooltipCard {
     body: Option<Rc<dyn Fn() -> AnyElement>>,
     details: Option<SharedString>,
     shortcut: Option<Chord>,
-    framed: bool,
 }
 
 pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
@@ -40,7 +40,6 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
         body: None,
         details: None,
         shortcut: None,
-        framed: true,
     }
 }
 
@@ -131,11 +130,6 @@ impl TooltipCard {
     pub fn label(&self) -> SharedString {
         self.text.clone()
     }
-
-    fn unframed(mut self) -> Self {
-        self.framed = false;
-        self
-    }
 }
 
 impl RenderOnce for TooltipCard {
@@ -177,13 +171,10 @@ impl RenderOnce for TooltipCard {
                     .data("shortcut", key)
                 }))
         };
-        let body = if self.framed {
-            body.px(px(lengths::S_2))
-                .py(px(lengths::S_1))
-                .floating_surface()
-        } else {
-            body
-        };
+        let body = body
+            .px(px(lengths::S_2))
+            .py(px(lengths::S_1))
+            .floating_surface();
         mark("tooltip", body)
             .data("slot", "tooltip-content")
             .variant("default")
@@ -274,11 +265,33 @@ pub(crate) fn focus_tipped(
     (control, tip)
 }
 
+thread_local! {
+    /// Dialogs opened on the UI thread. GPUI shows and keeps a hover card by its control's bounds
+    /// alone, so a card of a trigger drawn before the latest dialog draws nothing.
+    static COVERS: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Drops the hover cards of what is drawn now; a dialog calls it as it opens.
+pub(crate) fn cover() {
+    COVERS.set(COVERS.get() + 1);
+}
+
 /// `tooltip` for a card with a shortcut chip or details already set.
 pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    // Read as the trigger is drawn: the card is built later, maybe after a dialog opened.
+    let drawn = COVERS.get();
     move |window, cx| {
         let card = card.clone();
-        gpui_component::tooltip::Tooltip::element(move |_, _| card.clone().unframed())
-            .build(window, cx)
+        // The card draws its own frame, so that covered it leaves none behind.
+        gpui_component::tooltip::Tooltip::element(move |_, _| {
+            (COVERS.get() == drawn)
+                .then(|| card.clone())
+                .map_or_else(|| div().into_any_element(), IntoElement::into_any_element)
+        })
+        .bg(gpui::transparent_black())
+        .border_0()
+        .p_0()
+        .shadow_none()
+        .build(window, cx)
     }
 }
