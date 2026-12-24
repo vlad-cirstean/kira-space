@@ -431,3 +431,12 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   `config_draft` with `kira-connect/src/file_dialog.rs` and `kira-api/src/environments/dialog.rs`.
 - Left: diff-tab threads and diff blame (need `DiffView` line support), wheel-scroll focus, Review sidebar,
   `list-keyboard-git`.
+
+## E1, task panel frame and header (landed)
+
+- The panel lives in `kira-ade` (`panel.rs`), not `kira-ade-task`: it reads the plan's cards and status cells, and one
+  slice cannot use another.
+- Shared, additive: `SplitPane::divider_testid`, `split_panes` reports sizes after a keyboard resize too,
+  `InlineEdit::sync`; two `kira-core` clippy fixes.
+- Left in E1: tabs, Main tab (links, branches, estimate, step), header actions and forward bar, Activity, row, menu,
+  step, links and rules specs. E2, E3 and E4's workflows page, dialogs and board rows not started.
