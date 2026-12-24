@@ -40,7 +40,7 @@ Append only: need, slice, proposed signature.
 
 ## Question on the 10:05 order
 
-- Does "do not edit `apps/kira-space/**`" cover spec ports in `apps/kira-space/tests`? `P962.md` has each slice port its owed specs. F1 commit `a078ed2f` (09:46, on `stream/p962-f`, not merged) edits `docker-module.spec.ts`, `list-keyboard-docker.spec.ts`, `docker-real.spec.ts`, plus `data-*` attributes in `packages/docker-ui`. Writers are told to stop editing there until answered; F1 is held. Open.
+- Does "do not edit `apps/kira-space/**`" cover spec ports in `apps/kira-space/tests`? `P962.md` has each slice port its owed specs. F1 commit `a078ed2f` (09:46, on `stream/p962-f`, not merged) edits `docker-module.spec.ts`, `list-keyboard-docker.spec.ts`, `docker-real.spec.ts`, plus `data-*` attributes in `packages/docker-ui`. Writers are told to stop editing there until answered; F1 is held. Answered 10:20: spec ports allowed.
 
 ## Slice C1 (branch held until reviewed)
 
