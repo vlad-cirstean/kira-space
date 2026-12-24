@@ -116,6 +116,7 @@ impl RepoGraphView {
     ) -> Vec<AnyElement> {
         Column::ALL
             .into_iter()
+            .filter(|&column| column == Column::Graph || !self.view.detail_open)
             .map(|column| self.resize_handle(column, &focus[column.index()], cx))
             .collect()
     }

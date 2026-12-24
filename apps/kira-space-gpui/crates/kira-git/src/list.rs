@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement as _, MouseButton,
     ParentElement as _, Pixels, Role, SharedString, Size, StatefulInteractiveElement as _,
-    Styled as _, div, px, size,
+    Styled as _, div, prelude::FluentBuilder as _, px, size,
 };
 use gpui_component::v_virtual_list;
 use kira_core::clock::Clock;
@@ -82,7 +82,22 @@ pub(crate) struct Fit {
     pub(crate) message: f32,
 }
 
-pub(crate) fn fit_columns(graph: f32, author: f32, date: f32, available: f32) -> Fit {
+/// `compact`, with the detail pane open, drops author and date: the pane states them.
+pub(crate) fn fit_columns(
+    graph: f32,
+    author: f32,
+    date: f32,
+    available: f32,
+    compact: bool,
+) -> Fit {
+    if compact {
+        return Fit {
+            graph,
+            author: 0.0,
+            date: 0.0,
+            message: (available - graph).max(0.0),
+        };
+    }
     let mut excess = graph + author + date + MIN_MESSAGE - available;
     let from_author = excess.min(author - MIN_COLUMN).max(0.0);
     excess -= from_author;
@@ -275,8 +290,10 @@ impl RepoGraphView {
             )
             .child(cell("graph", fit.graph)(graph_cell.into_any_element()))
             .child(cell("message", fit.message)(message))
-            .child(cell("author", fit.author)(muted(author)))
-            .child(cell("date", fit.date)(muted(date)));
+            .when(!self.view.detail_open, |el| {
+                el.child(cell("author", fit.author)(muted(author)))
+                    .child(cell("date", fit.date)(muted(date)))
+            });
         body = if selected {
             body.bg(colours::SELECT.hsla())
         } else {

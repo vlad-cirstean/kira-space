@@ -98,7 +98,7 @@ impl Lists {
     }
 }
 
-fn track_text(track: &serde_json::Value) -> Option<String> {
+pub(crate) fn track_text(track: &serde_json::Value) -> Option<String> {
     if track.as_str() == Some("gone") {
         return Some("gone".into());
     }

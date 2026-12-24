@@ -139,13 +139,6 @@ impl ChangedFiles {
         cx.notify();
     }
 
-    /// Puts the focus back on the selected row, after a menu of it closed.
-    pub fn refocus(&self) {
-        if let Some(path) = &self.selected {
-            self.list.focus(path.clone());
-        }
-    }
-
     fn rebuild(&mut self, cx: &mut Context<Self>) {
         let shown = model::filtered(&self.files, &self.filter.read(cx).value());
         self.rows = match self.mode {
