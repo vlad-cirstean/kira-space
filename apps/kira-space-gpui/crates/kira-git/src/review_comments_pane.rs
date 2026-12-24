@@ -6,6 +6,7 @@ use gpui::{
 };
 use kira_core::announce::announce;
 use kira_core::text::t;
+use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -192,10 +193,12 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         ],
     );
     let (path, id) = (comment.path.clone(), comment.id.clone());
-    let open = cx.listener(move |this, (): &(), _, cx| {
-        this.files
-            .update(cx, |files, cx| files.select(&path, false, cx));
-    });
+    let origin = if comment.origin == "working" {
+        FileOrigin::Working
+    } else {
+        FileOrigin::Committed
+    };
+    let open = cx.listener(move |this, (): &(), _, cx| this.select_file(&path, origin, cx));
     let remove = cx.listener(move |this, (): &(), _, cx| {
         let id = id.clone();
         this.comments.update(cx, |c, cx| c.remove(id, cx));
