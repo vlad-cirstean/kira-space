@@ -135,3 +135,15 @@ Append only: need, slice, proposed signature.
 
 - 6 specs fail only for lack of the seams: `approvals-db-select` (2), `connection-mcp-{expensive,timeout,masked}`,
   `connection-mask-review` (masking prompt). C3 `db.response` needs `query_body` too.
+
+## `list-keyboard-docker`: needs a `kira-ui` patch (frozen for us)
+
+`module-actions:192` is fixed. The 4 `list-keyboard-docker` specs stay red: docker rows own focus handles (specs assert
+the row is focused) and `kira-ops` cannot reach the list handle. Proposed, untested, in `kira-ui/src/list/virtual_list.rs`:
+
+1. `VirtualList` field `focusable_rows: bool` (default false), builder `focusable_rows()`, passed into `KeyContext`.
+2. `KeyContext::key_down` guard: `let focus = self.state.read(cx).focus.clone(); if !(focus.is_focused(window) ||
+   (self.focusable_rows && focus.contains_focused(window, cx))) { return; }`
+
+Then `.focusable_rows()` in `kira-ops` `docker/panel.rs:364,470` and `docker/overview.rs:443`. Apply it all, or say and
+we apply ours.

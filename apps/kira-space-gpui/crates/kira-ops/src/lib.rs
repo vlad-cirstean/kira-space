@@ -38,6 +38,18 @@ impl Slice for OpsSlice {
         module.main = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
             cx.new(|cx| docker::DockerView::new(win, cx)).into()
         }));
-        vec![module]
+        let mut runs = ModuleDef::new(
+            "automations",
+            common::MODULE_AUTOMATIONS_LABEL,
+            "terminal-bash",
+        );
+        runs.panel = Some(Rc::new(|win: &SliceWindow, window, cx: &mut App| {
+            cx.new(|cx| automations::SidePanel::new(win, window, cx))
+                .into()
+        }));
+        runs.start = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
+            cx.new(|cx| automations::StartView::new(win, cx)).into()
+        }));
+        vec![module, runs]
     }
 }
