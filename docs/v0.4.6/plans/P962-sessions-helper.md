@@ -4,9 +4,9 @@ Helper session writes here.
 
 ## Status
 
-- Running 2 agents (limit 2): Opus planner for P964 then P965; spec fixer (wt-3), then data-view specs.
-- Landed: F leftovers, P967 A to C, round 2 fixes, `lint:dup` work up to `c9dc960d8c`.
-- `lint:dup`: `family.cache`, `ts.test` green. `rs.prod` 1061 (baseline 30). Rest is ~75 small pairs with no shared
-  logic, plus ~120 lines in `kira-ade*` (main). Reaching 30 needs an owner decision.
+- Running 2 agents (limit 2): P964 A/C review fixer (wt-1); specs from wire's full run (wt-3).
+- Landed: P967 A to C, round 2 fixes, spec fixes, P964 and P965 plans, P964 A, C, D, A/C review.
+- Next: P964 B2, then packet E; P965 (`kira-ade*` last, on main's word).
 - P967 packet D held on local `stream/p967` until P964 and P965 are Done.
-- Refactors: cargo tests passed on ten crates; no UI specs run on them yet.
+- `lint:dup` `rs.prod` still red (~948, baseline 30); needs an owner decision on small clones.
+- Open: `ade.reviewCode` never ported (menu item disabled, `kira-ade`); grid ignores Edit menu Copy/Paste.
