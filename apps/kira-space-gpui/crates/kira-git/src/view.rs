@@ -43,6 +43,7 @@ use serde_json::json;
 
 use crate::columns;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
+use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
 
 /// The plan the row heights were built for, and the heights.
@@ -85,6 +86,7 @@ pub(crate) struct RepoGraphView {
     reveal: Option<gpui::Task<()>>,
     pub(crate) search_box: Entity<SearchBox>,
     find_key: Option<Registration>,
+    settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -227,6 +229,7 @@ impl RepoGraphView {
                 reveal: None,
                 search_box,
                 find_key: None,
+                settings_dialog: None,
                 _subscriptions: subscriptions,
             };
             this.order_tips(cx);
@@ -636,6 +639,18 @@ impl RepoGraphView {
         cx.notify();
     }
 
+    pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let settings = self.session.read(cx).settings.clone();
+        let dialog = cx.new(|cx| RepoSettingsDialog::new(settings, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.settings_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.settings_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
     /// The find shortcut: opens, or closes when the keys are already in the row.
     fn find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let inside = self.view.search_open && self.search_box.read(cx).has_focus(window, cx);
@@ -1005,6 +1020,9 @@ impl Render for RepoGraphView {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
                 None => root.child(self.graph_region(cx)),
             };
+        }
+        if let Some((dialog, _)) = &self.settings_dialog {
+            root = root.child(dialog.clone());
         }
         mark("repo-graph-host", root)
     }

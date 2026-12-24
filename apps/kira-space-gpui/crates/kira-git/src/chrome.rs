@@ -231,6 +231,13 @@ impl RepoGraphView {
                     this.set_search_open(open, window, cx);
                 })),
         );
+        bar = bar.child(
+            action_button("repo-settings-button")
+                .size(ButtonSize::IconSm)
+                .icon("settings-gear")
+                .name(t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]))
+                .on_press(press(cx, |this, window, cx| this.open_settings(window, cx))),
+        );
         if remote_op.is_some() {
             bar = bar.child(mark(
                 "remote-progress",

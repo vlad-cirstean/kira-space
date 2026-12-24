@@ -3,8 +3,10 @@
 use gpui::{Context, Entity, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::log;
-use kira_query::hub;
+use kira_query::{client, hub};
+use kira_wire::bridge::GIT_HOST_SERVICE_PROVIDERS;
 use kira_wire::channels;
+use kira_wire::githost;
 use kira_wire::gitrpc::{self, RepoSettingsSnapshot};
 
 use crate::client::GitWindow;
@@ -30,6 +32,8 @@ pub struct RepoSettings {
     window: Entity<GitWindow>,
     repo_id: Option<String>,
     settings: RepoSettingsSnapshot,
+    /// The registered code hosts, read once.
+    providers: Vec<githost::Info>,
     /// Moves with every newer value, so an older read does not replace it.
     revision: u64,
     _changed: Subscription,
@@ -53,6 +57,7 @@ impl RepoSettings {
             window,
             repo_id: None,
             settings: default_repo_settings(),
+            providers: Vec::new(),
             revision: 0,
             _changed: changed,
         }
@@ -60,6 +65,28 @@ impl RepoSettings {
 
     pub fn get(&self) -> &RepoSettingsSnapshot {
         &self.settings
+    }
+
+    pub fn providers(&self) -> &[githost::Info] {
+        &self.providers
+    }
+
+    pub fn load_providers(&mut self, cx: &mut Context<Self>) {
+        if !self.providers.is_empty() {
+            return;
+        }
+        let call = client::call(GIT_HOST_SERVICE_PROVIDERS, [], cx);
+        cx.spawn(async move |this, cx| match call.wait().await {
+            Ok(result) => {
+                this.update(cx, |this, cx| {
+                    this.providers = result.providers;
+                    cx.notify();
+                })
+                .ok();
+            }
+            Err(error) => log::warn("repoSettings", "gitHost.providers failed", Some(&error)),
+        })
+        .detach();
     }
 
     pub(crate) fn take(&mut self, settings: RepoSettingsSnapshot, cx: &mut Context<Self>) {

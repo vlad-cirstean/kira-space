@@ -10,6 +10,7 @@ mod chrome;
 mod columns;
 mod list;
 mod repo_list;
+mod repo_settings;
 mod search_box;
 mod view;
 
