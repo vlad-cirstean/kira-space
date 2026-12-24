@@ -126,6 +126,8 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - D1-1: fixed. `virtual_list` takes keys only while its own handle holds the focus; `panel_search`
   and `tree_scope` leave keys to any focused text input.
 - `mark_highlights`: a range mark now reads the range's text (GPUI driver `selectors.ts` changed).
-- Owner C: `kira-connect` `row.rs`, `panel.rs` and `menu.rs` still carry their own copies of these.
-  Move them onto the seam. No `families.ts` twisty family until then, as it would flag `row.rs`.
+- `lint:dup` was red after C1 landed beside the seam, so O moved `kira-connect` `row.rs` (row shell,
+  twisty, highlight) and `panel.rs` (`tree_panel::row_height`) onto it; rebase the C1 branch over
+  that. Owner C: `panel.rs` `tree()`, search field, header buttons and `menu.rs` `entry`/`item`
+  still are its own; move them onto the seam.
 - Sticky band: built, see "Stream B, B1" answers.

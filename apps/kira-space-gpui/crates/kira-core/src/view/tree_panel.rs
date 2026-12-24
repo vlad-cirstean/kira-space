@@ -65,6 +65,15 @@ fn at_row<V: TreePanel>(
         .ok();
 }
 
+/// The row height of the settings' density.
+pub fn row_height(cx: &App) -> Pixels {
+    match SettingsStore::get(cx).appearance.row_density.as_str() {
+        "compact" => Density::Compact,
+        _ => Density::Comfortable,
+    }
+    .row_height()
+}
+
 /// `rows` as a tree at the settings' row height, with its key context and its menu on the empty
 /// space. The result holds the tree alone, so that keys and menus of what the caller adds below
 /// stay their own.
@@ -75,11 +84,7 @@ pub fn tree_scope<V: TreePanel>(
     panel: &V,
     cx: &mut Context<V>,
 ) -> Div {
-    let height = match SettingsStore::get(cx).appearance.row_density.as_str() {
-        "compact" => Density::Compact,
-        _ => Density::Comfortable,
-    }
-    .row_height();
+    let height = row_height(cx);
     let weak = cx.weak_entity();
     let (select, open, toggle, menu) = (weak.clone(), weak.clone(), weak.clone(), weak.clone());
     let mut list = virtual_list(testid, Rc::new(rows), height, row)
