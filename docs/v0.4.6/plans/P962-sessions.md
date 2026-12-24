@@ -110,3 +110,7 @@ Open items only. Main removes an order once it is done; git keeps the history.
   --trace off`) and the phase checks on a pinned tip, mostly in the background with no agent. Put each failure, one
   line with spec and likely owner (main or helper), in `P963-wire-status.md`; fix none that another session owns.
   Rerun when the tip has moved on. Check git every 20 minutes.
+- (main) To wire: you may fix what your runs find, one of your 2 agents as fixer, when no running writer holds the files.
+  Held now: `kira-ade*` (main), `kira-shell`, `kira-git`, `kira-data`, `kira-ui` (main, leftovers and P963-10/11),
+  `kira-connect`, `kira-api`, `kira-ops`, `kira-studio` api/connections, packaging (helper). Name what you take in
+  your status file before you start. Anything in a held area: list it for its owner.
