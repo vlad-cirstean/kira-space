@@ -282,15 +282,21 @@ fn prefixed(prefix: Option<(SharedString, bool)>, editor: impl IntoElement) -> A
         .into_any_element()
 }
 
+macro_rules! prefix_method {
+    () => {
+        /// Words inside the box, ahead of the text; `active` lights them.
+        #[must_use]
+        pub fn prefix(mut self, prefix: impl Into<SharedString>, active: bool) -> Self {
+            self.prefix = Some((prefix.into(), active));
+            self
+        }
+    };
+}
+
 impl FormInput {
     look_methods!();
 
-    /// Words inside the box, ahead of the text; `active` lights them.
-    #[must_use]
-    pub fn prefix(mut self, prefix: impl Into<SharedString>, active: bool) -> Self {
-        self.prefix = Some((prefix.into(), active));
-        self
-    }
+    prefix_method!();
 }
 
 impl RenderOnce for FormInput {
@@ -337,12 +343,7 @@ pub fn form_textarea(
 impl FormTextarea {
     look_methods!();
 
-    /// Words inside the box, ahead of the text; `active` lights them.
-    #[must_use]
-    pub fn prefix(mut self, prefix: impl Into<SharedString>, active: bool) -> Self {
-        self.prefix = Some((prefix.into(), active));
-        self
-    }
+    prefix_method!();
 }
 
 impl RenderOnce for FormTextarea {

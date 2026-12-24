@@ -12,10 +12,12 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, SpinnerIcon, action_button, alert, badge, spinner,
 };
 use kira_ui::forms::form_checkbox;
-use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::{
+    icon::icon,
+    mark::{mark, text},
+    overlay::{DialogSize, dialog},
+    tokens::{colours, lengths},
+};
 use kira_wire::ade::AgentChoice;
 use kira_wire::scriptruns::{RestoreChoice, RestoreItem};
 use kira_wire::sessionrestore::{self, DockerChoice, State};

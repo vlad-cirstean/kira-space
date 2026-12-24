@@ -15,6 +15,7 @@ use gpui::{
 };
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
+use super::sticky::{Band, RenderPinned};
 use crate::mark::{Widget, mark};
 use crate::style::drag_ghost;
 use crate::tokens::lengths;
@@ -178,6 +179,7 @@ pub struct VirtualList {
     on_active: Option<OnActive>,
     on_menu: Option<OnMenu>,
     on_visible: Option<OnVisible>,
+    sticky: Option<(usize, RenderPinned)>,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
@@ -202,6 +204,7 @@ pub fn virtual_list(
         on_active: None,
         on_menu: None,
         on_visible: None,
+        sticky: None,
     }
 }
 
@@ -272,6 +275,18 @@ impl VirtualList {
         self
     }
 
+    /// Pins up to `max` ancestors of the top row over the list, each drawn by `render` from its
+    /// row index. A move to a row leaves room for them.
+    #[must_use]
+    pub fn sticky(
+        mut self,
+        max: usize,
+        render: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,
+    ) -> Self {
+        self.sticky = Some((max, Rc::new(render)));
+        self
+    }
+
     /// Group rows expand and collapse with Right and Left.
     #[must_use]
     pub fn tree(mut self, tree: bool) -> Self {
@@ -292,6 +307,7 @@ impl RenderOnce for VirtualList {
             visible: 0..0,
         });
         let rows = self.rows;
+        let pinned = self.sticky.as_ref().map_or(0, |(max, _)| *max);
         if let Some(handle) = &self.handle {
             let wanted = handle.0.borrow().wanted.clone();
             if let Some(wanted) = wanted
@@ -302,7 +318,7 @@ impl RenderOnce for VirtualList {
                     if wanted.activate {
                         s.active = Some(wanted.key);
                     }
-                    s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                    bring(&s.scroll, &rows, index, pinned);
                 });
                 if wanted.focus {
                     let focus = state.read(cx).focus.clone();
@@ -337,7 +353,12 @@ impl RenderOnce for VirtualList {
             let (on_menu, on_visible) = (self.on_menu.clone(), self.on_visible.clone());
             let row_height = self.row_height;
             let (on_reorder, testid) = (self.on_reorder.clone(), self.testid.clone());
-            uniform_list(
+            let band = self.sticky.map(|(max, render)| Band {
+                rows: rows.clone(),
+                max,
+                render,
+            });
+            let list = uniform_list(
                 ElementId::from((id.clone(), "rows")),
                 rows.len(),
                 move |range, window, cx| {
@@ -436,7 +457,11 @@ impl RenderOnce for VirtualList {
                 },
             )
             .track_scroll(&scroll)
-            .size_full()
+            .size_full();
+            match band {
+                Some(band) => list.with_decoration(band),
+                None => list,
+            }
         };
 
         let handlers = KeyContext {
@@ -454,6 +479,7 @@ impl RenderOnce for VirtualList {
             },
             on_menu: self.on_menu,
             row_height: self.row_height,
+            pinned,
         };
         let mut marked = mark(
             self.testid.clone(),
@@ -476,6 +502,12 @@ impl RenderOnce for VirtualList {
         }
         marked
     }
+}
+
+/// Scrolls row `index` into view, below the ancestors the band would pin over it.
+fn bring(scroll: &UniformListScrollHandle, rows: &[ListRow], index: usize, pinned: usize) {
+    let over = rows.get(index).map_or(0, |row| row.depth.min(pinned));
+    scroll.scroll_to_item_with_offset(index, ScrollStrategy::Nearest, over);
 }
 
 /// Tells the host where the roving stop went.
@@ -508,6 +540,8 @@ struct KeyContext {
     report: Report,
     on_menu: Option<OnMenu>,
     row_height: Pixels,
+    /// Rows the sticky band may hold.
+    pinned: usize,
 }
 
 impl KeyContext {
@@ -529,7 +563,7 @@ impl KeyContext {
         if menu_key && let (Some(index), Some(f)) = (active, &self.on_menu) {
             let at = {
                 let s = self.state.read(cx);
-                s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                bring(&s.scroll, rows, index, self.pinned);
                 let handle = s.scroll.0.borrow().base_handle.clone();
                 let bounds = handle.bounds();
                 let below = self.row_height * (index + 1) as f32 + handle.offset().y;
@@ -601,7 +635,7 @@ impl KeyContext {
         self.report.active(&key, window, cx);
         self.state.update(cx, |s, cx| {
             s.active = Some(key);
-            s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+            bring(&s.scroll, &self.rows, index, self.pinned);
             cx.notify();
         });
     }

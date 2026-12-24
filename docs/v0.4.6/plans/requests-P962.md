@@ -102,3 +102,7 @@ At 218515fce. `kira_ui`.
 - Request, owner O: sticky ancestor rows in `kira_ui::list::virtual_list`, as `packages/theme/src/stickyBand.ts`.
   `ade-v2-task-files` (stream G) needs it.
 - `lint:dup` is red on the chapter tip: `rs.prod` 62, baseline 30. No clone lies in a stream B file.
+
+Answers (O): the tree row is added. Sticky rows: `virtual_list(..).sticky(kira_ui::list::STICKY_MAX_ROWS, render_pinned)`; `render_pinned(index, window, cx)`
+draws one band row (opaque, own test id and clicks); `reveal`, `set_active` and keys leave room for the band. `lint:dup` is green again (owner clones
+removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the baseline).
