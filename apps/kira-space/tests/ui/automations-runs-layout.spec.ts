@@ -1,7 +1,14 @@
-import { expect, test, type UiPage } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 // The Runs section takes at most half the panel, sized against the panel, not the viewport.
 

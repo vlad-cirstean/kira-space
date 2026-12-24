@@ -25,6 +25,7 @@ use kira_wire::bridge;
 
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
+use crate::services::ensure_services;
 use crate::sessions::refused;
 use crate::sessions_menu::when_prepared;
 
@@ -265,6 +266,25 @@ impl PlanView {
         };
         self.tabs
             .update(cx, |tabs, cx| tabs.open_terminal(open, cx));
+    }
+
+    fn gated_start(
+        &mut self,
+        task_id: String,
+        branch_id: String,
+        provider: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn_in(window, async move |this, cx| {
+            if ensure_services(&this, &task_id, cx).await {
+                this.update_in(cx, |this, window, cx| {
+                    this.start_ad_hoc(task_id, branch_id, provider, window, cx);
+                })
+                .ok();
+            }
+        })
+        .detach();
     }
 
     /// Starts an agent session with no first message; `provider` "" runs the setting's.
@@ -527,7 +547,7 @@ impl Launcher {
                         launcher
                             .view
                             .update(cx, |this, cx| {
-                                this.start_ad_hoc(
+                                this.gated_start(
                                     launcher.task_id.clone(),
                                     branch,
                                     provider,

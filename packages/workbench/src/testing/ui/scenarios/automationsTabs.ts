@@ -1,7 +1,8 @@
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -29,7 +30,8 @@ export interface Options {
 // One tab per script. Backend half: termflow TestScriptRunTwice (contract
 // ScriptRunsService.List#twice keys the tabs).
 export function registerTabScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const common = {
     params: [],
@@ -223,7 +225,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
   }
 
   async function exit(page: UiPage, terminalId: string): Promise<void> {
-    await emitWailsEvent(page, IPC.terminal, { terminalId, data: '', exited: true, exitCode: 0 });
+    await emitComplete(page, IPC.terminal, { terminalId, data: '', exited: true, exitCode: 0 });
   }
 
   test('a row click selects it; double-click and Enter open the file; nothing starts', async ({
@@ -260,11 +262,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
     await expect(tabs(page)).toHaveCount(1);
     await expect.poll(() => opens(control).length).toBe(1);
     const [first] = opens(control);
-    await emitWailsEvent(
-      page,
-      IPC.scriptRunsChanged,
-      plainRun(first ?? '', 'r1', 'running', 1_000),
-    );
+    await emitComplete(page, IPC.scriptRunsChanged, plainRun(first ?? '', 'r1', 'running', 1_000));
 
     await play(page, PLAIN.id).click();
     await expect(tabs(page)).toHaveCount(1);
@@ -272,7 +270,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
     await expect(tabs(page).first()).toHaveAttribute('data-active', 'true');
 
     await exit(page, first ?? '');
-    await emitWailsEvent(page, IPC.scriptRunsChanged, plainRun(first ?? '', 'r1', 'done', 1_000));
+    await emitComplete(page, IPC.scriptRunsChanged, plainRun(first ?? '', 'r1', 'done', 1_000));
     await play(page, PLAIN.id).click();
     await expect.poll(() => opens(control).length).toBe(2);
     await expect(tabs(page)).toHaveCount(1);
@@ -284,8 +282,8 @@ export function registerTabScenarios(env: Env, options: Options): void {
       schema: scriptRunSchema.array(),
     });
     const [newest, oldest] = twice;
-    await emitWailsEvent(page, IPC.scriptRunsChanged, { ...oldest, terminalId: first });
-    await emitWailsEvent(page, IPC.scriptRunsChanged, {
+    await emitComplete(page, IPC.scriptRunsChanged, { ...oldest, terminalId: first });
+    await emitComplete(page, IPC.scriptRunsChanged, {
       ...newest,
       scriptId: PLAIN.id,
       terminalId: second,
@@ -301,11 +299,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
     await openPanel(page);
     await play(page, PLAIN.id).click();
     const [first] = opens(control);
-    await emitWailsEvent(
-      page,
-      IPC.scriptRunsChanged,
-      plainRun(first ?? '', 'r1', 'running', 1_000),
-    );
+    await emitComplete(page, IPC.scriptRunsChanged, plainRun(first ?? '', 'r1', 'running', 1_000));
     await row(page, PLAIN.id).click({ button: 'right' });
     await page.locator('[data-testid="menu-item-run"]').click();
     await expect(tabs(page)).toHaveCount(1);
@@ -320,7 +314,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
     await expect.poll(() => opens(control)).toHaveLength(1);
     const [first] = opens(control);
     await exit(page, first ?? '');
-    await emitWailsEvent(page, IPC.scriptRunsChanged, plainRun(first ?? '', 'r1', 'done', 1_000));
+    await emitComplete(page, IPC.scriptRunsChanged, plainRun(first ?? '', 'r1', 'done', 1_000));
     await tabs(page).first().locator('[data-testid="tab-close"]').click();
     await expect(tabs(page)).toHaveCount(0);
     await play(page, PLAIN.id).click();
@@ -338,21 +332,21 @@ export function registerTabScenarios(env: Env, options: Options): void {
     await expect(dialog.locator('[data-testid="run-start"]')).toBeEnabled();
     await dialog.locator('[data-testid="run-start"]').click();
     await expect(page.locator('[data-testid="script-run-view"]')).toBeVisible();
-    await emitWailsEvent(page, IPC.scriptRunsChanged, smartRun('run-1', 'running', 1_000));
+    await emitComplete(page, IPC.scriptRunsChanged, smartRun('run-1', 'running', 1_000));
 
     await play(page, SMART.id).click();
     await expect(dialog).toHaveCount(0);
     expect(starts(control)).toBe(1);
     await expect(tabs(page)).toHaveCount(1);
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, smartRun('run-1', 'done', 1_000, 'first'));
+    await emitComplete(page, IPC.scriptRunsChanged, smartRun('run-1', 'done', 1_000, 'first'));
     await play(page, SMART.id).click();
     await dialog.locator('[data-testid="run-prompt-edit"]').click();
     await dialog.locator('[data-testid="run-prompt-input"]').fill('again');
     await expect(dialog.locator('[data-testid="run-start"]')).toBeEnabled();
     await dialog.locator('[data-testid="run-start"]').click();
     await expect.poll(() => starts(control)).toBe(2);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, smartRun('run-2', 'done', 2_000, 'second'));
+    await emitComplete(page, IPC.scriptRunsChanged, smartRun('run-2', 'done', 2_000, 'second'));
     await expect(tabs(page)).toHaveCount(1);
     await expect(page.locator('[data-testid="run-outcome-summary"]')).toHaveText('second');
 

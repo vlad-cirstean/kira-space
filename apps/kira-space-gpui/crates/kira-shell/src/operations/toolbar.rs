@@ -127,11 +127,11 @@ impl OpsPanel {
         let Some(log) = &self.log else {
             return div().into_any_element();
         };
-        let (status, running, selected, background, shown) = {
+        let running = self.running_count(cx);
+        let (status, selected, background, shown) = {
             let log = log.read(cx);
             (
                 log.status_filter,
-                log.running_count(),
                 log.facet_values.len(),
                 log.background_count(),
                 log.show_background,

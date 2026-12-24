@@ -230,6 +230,7 @@ test('Http raw — a no-edit Apply keeps disabled header rows and descriptions',
   const RESTORED_TAB = {
     id: 'tab-raw-merge',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -248,7 +249,6 @@ test('Http raw — a no-edit Apply keeps disabled header rows and descriptions',
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
-    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });

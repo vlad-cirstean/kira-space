@@ -2,31 +2,29 @@
 //! working tree or of a stash.
 
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
-    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, Role,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Window, div, px,
 };
 use kira_core::clock::Clock;
-use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays;
-use kira_git_state::host::{CommitFile, Host};
+use kira_git_state::host::CommitFile;
 use kira_git_state::session::GitSession;
 use kira_git_state::store::DecorationRef;
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
-use kira_i18n::{Arg, Translator, format};
-use kira_review::changed::{ChangedFiles, FilesEvent};
+use kira_i18n::{Arg, format};
 use kira_ui::controls::{AlertVariant, alert, badge, empty_state, focus_for, pressable};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::porcelain::{FileChange, StashEntry};
 
-use crate::detail_pane::{PaneEvent, opened};
+use crate::detail_pane::opened;
 use crate::list::{lane_colors, row_metrics};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
 use crate::view::RepoGraphView;
 
 /// The head row is nearly always on the first page; unloaded, the strip draws no node.
@@ -34,13 +32,7 @@ const HEAD_SCAN_LIMIT: u32 = 200;
 
 /// The pane of the working tree while its strip is selected, else of the selected stash.
 pub(crate) struct LocalPane {
-    session: Entity<GitSession>,
-    tabs: Entity<TabsStore>,
-    code_repo_id: String,
-    files: Entity<ChangedFiles>,
-    /// What the tree was last reset for.
-    shown: Option<String>,
-    translator: Translator,
+    pane: PaneFiles,
     _subscriptions: [Subscription; 3],
 }
 
@@ -55,9 +47,9 @@ impl LocalPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let files = cx.new(|cx| ChangedFiles::new(mode, window, cx));
+        let pane = PaneFiles::new(session, tabs, code_repo_id, mode, window, cx);
         let (working, stashes) = {
-            let session = session.read(cx);
+            let session = pane.session.read(cx);
             (session.working.clone(), session.stashes.clone())
         };
         let subscriptions = [
@@ -67,15 +59,10 @@ impl LocalPane {
             cx.observe_in(&stashes, window, |this: &mut Self, _, window, cx| {
                 this.sync(window, cx)
             }),
-            cx.subscribe_in(&files, window, Self::on_files),
+            cx.subscribe_in(&pane.tree, window, Self::on_files),
         ];
         let mut this = Self {
-            session,
-            tabs,
-            code_repo_id: code_repo_id.to_owned(),
-            files,
-            shown: None,
-            translator: Translator::new(Clock::locale(cx).clone()),
+            pane,
             _subscriptions: subscriptions,
         };
         this.sync(window, cx);
@@ -83,7 +70,7 @@ impl LocalPane {
     }
 
     fn listed(&self, cx: &App) -> (Option<String>, Vec<FileChange>) {
-        let session = self.session.read(cx);
+        let session = self.pane.session.read(cx);
         let working = session.working.read(cx);
         if working.selected() {
             return (Some("working".to_owned()), working.files().to_vec());
@@ -95,118 +82,33 @@ impl LocalPane {
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (shown, files) = self.listed(cx);
-        if self.shown != shown {
-            self.shown = shown;
-            self.files.update(cx, |tree, cx| tree.reset(window, cx));
+        if self.pane.shown != shown {
+            self.pane.shown = shown;
+            self.pane.tree.update(cx, |tree, cx| tree.reset(window, cx));
         }
-        self.files.update(cx, |tree, cx| tree.set_files(&files, cx));
+        self.pane
+            .tree
+            .update(cx, |tree, cx| tree.set_files(&files, cx));
         cx.notify();
     }
 
-    fn host(&self, cx: &App) -> Option<Host> {
-        let session = self.session.read(cx);
-        Some(Host::new(
-            session.window().clone(),
-            self.tabs.clone(),
-            &self.code_repo_id,
-            session.repo_id()?,
-        ))
-    }
-
     fn stash(&self, cx: &App) -> Option<StashEntry> {
-        let session = self.session.read(cx);
+        let session = self.pane.session.read(cx);
         if session.working.read(cx).selected() {
             return None;
         }
         session.stashes.read(cx).selected().cloned()
     }
 
-    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
-        let Some(path) = self.files.read(cx).file(file).map(|f| f.path.clone()) else {
-            return;
-        };
-        let stash = self.stash(cx);
-        let Some(host) = self.host(cx) else { return };
-        let Some(stash) = stash else {
-            host.open_working_diff(&path, cx);
-            return;
-        };
-        let open = host.open_in_editor(
-            CommitFile {
-                sha: stash.sha,
-                path: path.clone(),
-                parent_index: Some(0),
-                pinned,
-                fallback_sha: stash.untracked_sha,
-            },
-            cx,
-        );
-        cx.spawn(async move |this, cx| {
-            let Err(error) = open.await else { return };
-            this.update(cx, |_, cx| {
-                cx.emit(PaneEvent::Say(opened(&path, Some(error), cx)));
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn copy_menu(
-        &mut self,
-        file: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(path) = self.files.read(cx).file(file).map(|f| f.path.clone()) else {
-            return;
-        };
-        let view = cx.weak_entity();
-        let entry = Entry::new(
-            "copyPath",
-            t(cx, common::ACTION_COPY_PATH_LABEL, &[]),
-            "copy",
-        );
-        let copy = MenuItem::item(entry, move |cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
-            view.update(cx, |_, cx| {
-                cx.emit(PaneEvent::Say(t(cx, git::COPY_FILE_PATH_ANNOUNCE, &[])));
-            })
-            .ok();
-        });
-        overlays::open_menu(window, at, vec![copy], cx);
-    }
-
-    fn on_files(
-        &mut self,
-        _: &Entity<ChangedFiles>,
-        event: &FilesEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match *event {
-            FilesEvent::Open { file, pinned } => self.open_file(file, pinned, cx),
-            FilesEvent::Menu { file, at } => self.copy_menu(file, at, window, cx),
-            FilesEvent::Mode(mode) => cx.emit(PaneEvent::Mode(mode)),
-            FilesEvent::Parent(_) => {}
-        }
-    }
-
     fn head(&self, cx: &Context<Self>) -> AnyElement {
-        let bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_4));
+        let bar = pane_head();
         let Some(stash) = self.stash(cx) else {
             let title = t(cx, git::DETAIL_WORKING_TITLE, &[]);
             return mark("detail-head", bar.child(text(title))).into_any_element();
         };
         let base: String = stash.base_sha.chars().take(7).collect();
         let age = format::age_compact(
-            &self.translator,
+            &self.pane.translator,
             stash.timestamp,
             Clock::now(cx).as_millisecond(),
         );
@@ -235,9 +137,47 @@ impl LocalPane {
     }
 }
 
+impl FilePane for LocalPane {
+    fn files(&self) -> &PaneFiles {
+        &self.pane
+    }
+
+    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
+        let Some(path) = self.pane.path(file, cx) else {
+            return;
+        };
+        let stash = self.stash(cx);
+        let Some(host) = self.pane.host(cx) else {
+            return;
+        };
+        let Some(stash) = stash else {
+            host.open_working_diff(&path, cx);
+            return;
+        };
+        let open = host.open_in_editor(
+            CommitFile {
+                sha: stash.sha,
+                path: path.clone(),
+                parent_index: Some(0),
+                pinned,
+                fallback_sha: stash.untracked_sha,
+            },
+            cx,
+        );
+        cx.spawn(async move |this, cx| {
+            let Err(error) = open.await else { return };
+            this.update(cx, |_, cx| {
+                cx.emit(PaneEvent::Say(opened(&path, Some(error), cx)));
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
 impl Render for LocalPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let session = self.session.read(cx);
+        let session = self.pane.session.read(cx);
         let working = session.working.read(cx);
         let selected = working.selected();
         let error = if selected {
@@ -264,7 +204,7 @@ impl Render for LocalPane {
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(t(cx, common::STATE_LOADING_LOADING, &[]))),
             ),
-            None => pane.child(div().flex_1().min_h_0().child(self.files.clone())),
+            None => pane.child(div().flex_1().min_h_0().child(self.pane.tree.clone())),
         };
         mark("detail-pane", pane)
     }

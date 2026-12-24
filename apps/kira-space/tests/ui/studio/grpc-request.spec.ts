@@ -522,11 +522,11 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
       {
         id: 'col-1',
         name: 'Demo API',
+        file: 'demo-api.collection.yaml',
+        environment: '',
         sortOrder: 0,
         createdAt: NOW,
         updatedAt: NOW,
-        file: '/home/test/api/collection.json',
-        environment: '',
       },
     ],
     items: [] as unknown[],
@@ -756,11 +756,11 @@ test('gRPC request — a stored streaming history entry with elided messages sho
       offsetMs: i,
       truncated: false,
     })),
+    requestMessageTruncated: false,
     messagesElided: true,
     metadataElided: true,
     header: [],
     trailer: [],
-    requestMessageTruncated: false,
   };
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
   const CONTROL: ControlSnapshot[] = [
@@ -899,10 +899,10 @@ test('gRPC request — calling while viewing a stored call shows the new one (P1
     message: '{}',
     metadata: [],
     messages: [],
+    requestMessageTruncated: false,
     messagesElided: false,
     header: [],
     trailer: [],
-    requestMessageTruncated: false,
   };
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
   const CONTROL: ControlSnapshot[] = [

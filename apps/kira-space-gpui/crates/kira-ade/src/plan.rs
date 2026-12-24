@@ -40,6 +40,7 @@ use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
+use crate::services::Gate;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
@@ -59,12 +60,14 @@ use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::commands::{Commands, Registration};
+use kira_core::hosts::HostList;
 use kira_core::layout::LayoutStore;
 use kira_core::oplog::OpLog;
 use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
+use kira_core::terminals::mobile::MobileTerminals;
 use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
@@ -130,7 +133,7 @@ impl Queries {
 }
 
 pub(crate) use add::watched;
-pub(crate) use flow::open_agent_terminal;
+pub(crate) use flow::{launch_agent_terminal, open_agent_terminal};
 
 pub(crate) struct PlanView {
     tab: Tab,
@@ -139,6 +142,10 @@ pub(crate) struct PlanView {
     agents_page: Option<Entity<AgentsPage>>,
     pub(crate) workspace: Entity<WorkspaceStore>,
     pub(crate) tabs: Entity<TabsStore>,
+    pub(crate) gate: Option<Gate>,
+    /// Tasks whose start went on without their services: not asked again.
+    pub(crate) gate_skipped: HashSet<String>,
+    pub(crate) gate_layer: LayerSlot,
     pub(crate) hosts_editor: Option<HostsEditor>,
     pub(crate) hosts_save: AsyncAction,
     pub(crate) hosts_layer: LayerSlot,
@@ -286,6 +293,12 @@ impl PlanView {
         }
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         subscriptions.extend(layers.as_ref().map(|layers| follow(layers, cx)));
+        subscriptions.extend(
+            Shared::<MobileTerminals>::try_get(cx)
+                .map(|phones| cx.observe(&phones, |_, _, cx| cx.notify())),
+        );
+        let hosts = HostList::shared(cx);
+        subscriptions.push(cx.observe(&hosts, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe_in(&mode, window, |this, mode, window, cx| {
             let ade = mode.read(cx).active() == "ade";
             this.hold_new_chord(ade, window, cx);
@@ -297,6 +310,9 @@ impl PlanView {
             agents_page: None,
             workspace: stores.workspace.clone(),
             tabs: stores.tabs.clone(),
+            gate: None,
+            gate_skipped: HashSet::new(),
+            gate_layer: LayerSlot::default(),
             hosts_editor: None,
             hosts_save: AsyncAction::default(),
             hosts_layer: LayerSlot::default(),
@@ -465,6 +481,8 @@ impl PlanView {
             this.confirm_layer.sync(confirm, &layers, window, cx);
             let hosts = this.hosts_editor_open();
             this.hosts_layer.sync(hosts, &layers, window, cx);
+            let gate = this.gate.is_some();
+            this.gate_layer.sync(gate, &layers, window, cx);
         });
     }
 
@@ -1025,6 +1043,7 @@ impl Render for PlanView {
             .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
             .children(self.hosts_dialog(cx))
+            .children(self.services_dialog(cx))
             .children(self.estimate_popover(cx))
             .children(self.sessions_menu_popover(cx))
             .children(self.add_popover(cx))

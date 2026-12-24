@@ -2,8 +2,18 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Window};
+use gpui::SharedString;
+use gpui::{App, Context, EventEmitter, Window};
+use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
+use kira_git_state::Done;
+use kira_i18n::messages::catalog::{common, git};
+use kira_ui::forms::{FormCheckbox, form_checkbox};
+use kira_ui::overlay::dialog::Dialog;
+use kira_ui::picker::{Combobox, ComboboxLabels, PickerOption, branch_picker};
+use kira_wire::gitsession::OpResult;
+
+use crate::repo_settings::Closed;
 
 /// The `on_discard` of a dialog with unsaved input: asks, then runs `close`.
 pub(crate) fn ask_then(close: impl Fn(&mut App) + 'static) -> impl Fn(&mut Window, &mut App) {
@@ -11,5 +21,75 @@ pub(crate) fn ask_then(close: impl Fn(&mut App) + 'static) -> impl Fn(&mut Windo
     move |window, cx| {
         let close = close.clone();
         ask_discard(window, cx, move |cx| close(cx));
+    }
+}
+
+/// Closes the dialog once `done` says the operation went through; a failed one keeps it, and what
+/// was typed.
+pub(crate) fn close_on_success<V: EventEmitter<Closed>>(done: Done<OpResult>, cx: &mut Context<V>) {
+    cx.spawn(async move |this, cx| {
+        if done.recv().await.is_ok_and(|result| result.ok) {
+            this.update(cx, |_, cx| cx.emit(Closed)).ok();
+        }
+    })
+    .detach();
+}
+
+/// Closing `dialog`, or discarding its input, emits [`Closed`].
+pub(crate) fn closable<V: EventEmitter<Closed>>(dialog: Dialog, cx: &mut Context<V>) -> Dialog {
+    let (closed, discard) = (cx.weak_entity(), cx.weak_entity());
+    dialog
+        .on_discard(ask_then(move |cx| {
+            discard.update(cx, |_, cx| cx.emit(Closed)).ok();
+        }))
+        .on_close(move |_, cx| {
+            closed.update(cx, |_, cx| cx.emit(Closed)).ok();
+        })
+}
+
+/// A checkbox over a flag of the view.
+pub(crate) fn flag_box<V: 'static>(
+    id: &'static str,
+    label: String,
+    checked: bool,
+    set: fn(&mut V, bool),
+    cx: &Context<V>,
+) -> FormCheckbox {
+    let view = cx.weak_entity();
+    form_checkbox(id, label)
+        .checked(checked)
+        .on_change(move |checked, _, cx| {
+            view.update(cx, |view, cx| {
+                set(view, checked);
+                cx.notify();
+            })
+            .ok();
+        })
+}
+
+/// Branch comboboxes over `options`, with the shared texts.
+pub(crate) fn branch_choices(
+    options: Rc<Vec<PickerOption>>,
+    cx: &App,
+) -> impl Fn(&'static str) -> Combobox + 'static {
+    let say = |message| SharedString::from(t(cx, message, &[]));
+    let local = say(common::MODULE_BRANCHES_LABEL);
+    let remote = say(git::PICKER_REMOTE_BRANCHES_LABEL);
+    let search = say(common::PICKER_FIND_BRANCH_PLACEHOLDER);
+    let empty = say(common::PICKER_NO_BRANCHES_EMPTY);
+    let labels = ComboboxLabels::new(
+        say(common::ACTION_SHOW_MORE_LABEL),
+        say(common::PICKER_CURRENT_LABEL),
+    );
+    move |testid| {
+        branch_picker(
+            testid,
+            options.clone(),
+            local.clone(),
+            remote.clone(),
+            labels.clone(),
+        )
+        .placeholder(search.clone())
+        .empty(empty.clone())
     }
 }

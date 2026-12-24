@@ -159,6 +159,7 @@ pub struct ActionButton {
     disabled: bool,
     pressed: Option<bool>,
     shortcut: Option<Chord>,
+    chip_mark: Option<SharedString>,
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
     focus: Option<FocusHandle>,
@@ -182,6 +183,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         disabled: false,
         pressed: None,
         shortcut: None,
+        chip_mark: None,
         on_press: None,
         focus_key: None,
         focus: None,
@@ -253,6 +255,13 @@ impl ActionButton {
     #[must_use]
     pub fn pressed(mut self, pressed: bool) -> Self {
         self.pressed = Some(pressed);
+        self
+    }
+
+    /// The chip's mark, where the default one would match a prefix selector for the button.
+    #[must_use]
+    pub fn chip_mark(mut self, mark: impl Into<SharedString>) -> Self {
+        self.chip_mark = Some(mark.into());
         self
     }
 
@@ -482,7 +491,9 @@ impl RenderOnce for ActionButton {
                 // The gap is paint only; the button's text needs its own, as the web's has.
                 el = el.child(sr_only(" "));
             }
-            el = el.child(chip(format!("{}-shortcut", self.testid), chord));
+            let mark = self.chip_mark.clone();
+            let mark = mark.unwrap_or_else(|| format!("{}-shortcut", self.testid).into());
+            el = el.child(chip(mark, chord));
         }
         let widget = Widget {
             disabled,

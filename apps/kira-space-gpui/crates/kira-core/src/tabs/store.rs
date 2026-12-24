@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, EventEmitter, Global, Task};
+use gpui::{App, Context, Entity, EventEmitter, Global, Task, WeakEntity};
 use kira_backend::{Call, CallError};
 use kira_query::client;
 use kira_wire::Json;
@@ -42,6 +42,24 @@ pub trait DiscardPrompt {
 pub struct Discard(pub Rc<dyn DiscardPrompt>);
 
 impl Global for Discard {}
+
+/// Every window's store.
+#[derive(Default)]
+struct Stores(Vec<WeakEntity<TabsStore>>);
+
+impl Global for Stores {}
+
+/// Whether any window holds the tab. After a move the source's cleanup must leave what is keyed
+/// by tab id alone: the receiver may have taken the tab already.
+pub fn held_anywhere(tab_id: &str, cx: &App) -> bool {
+    cx.try_global::<Stores>().is_some_and(|stores| {
+        stores
+            .0
+            .iter()
+            .filter_map(WeakEntity::upgrade)
+            .any(|store| store.read(cx).tab(tab_id).is_some())
+    })
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TabsEvent {
@@ -108,6 +126,9 @@ impl TabsStore {
         cx: &mut Context<Self>,
     ) -> Self {
         let weak = cx.weak_entity();
+        let stores = &mut cx.default_global::<Stores>().0;
+        stores.retain(|store| store.upgrade().is_some());
+        stores.push(weak.clone());
         let flush = FlushBarriers::add(
             &window.key,
             move |cx| {
@@ -458,7 +479,9 @@ impl TabsStore {
             for kind in kinds {
                 kind.drop_resources(&id, cx);
             }
-            super::runtime::TabRuntime::cleanup(&id, cx);
+            if !held_anywhere(&id, cx) {
+                super::runtime::TabRuntime::cleanup(&id, cx);
+            }
         });
     }
 
@@ -506,7 +529,7 @@ impl TabsStore {
             .filter(|t| {
                 self.kinds
                     .get(&t.kind)
-                    .is_some_and(|k| k.is_dirty(&t.id, cx))
+                    .is_some_and(|k| k.is_dirty_tab(t, cx))
             })
             .map(|t| t.id.clone())
             .collect()
@@ -515,28 +538,32 @@ impl TabsStore {
     /// Asks once for all the dirty tabs among `ids`: a kind with its own question asks it, one
     /// tab at a time in strip order; the rest share one discard question. Any decline answers no.
     fn confirm_closes(&self, ids: &BTreeSet<String>, cx: &mut Context<Self>) -> Task<bool> {
-        let mut own: Vec<(String, Rc<dyn TabKind>)> = Vec::new();
+        let mut own: Vec<(TabRecord, Rc<dyn TabKind>)> = Vec::new();
         let mut generic = 0;
         for tab in self.tabs.iter().filter(|t| ids.contains(&t.id)) {
             let Some(kind) = self.kinds.get(&tab.kind) else {
                 continue;
             };
-            if !kind.is_dirty(&tab.id, cx) {
+            if !kind.is_dirty_tab(tab, cx) {
                 continue;
             }
             if kind.has_close_question() {
-                own.push((tab.id.clone(), kind.clone()));
+                own.push((tab.clone(), kind.clone()));
             } else {
                 generic += 1;
             }
         }
         cx.spawn(async move |_, cx| {
-            for (id, kind) in own {
-                let asked = cx.update(|cx| kind.confirm_close(&id, cx));
-                if let Some(task) = asked
-                    && !task.await
-                {
-                    return false;
+            let mut generic = generic;
+            for (tab, kind) in own {
+                match cx.update(|cx| kind.confirm_close_tab(&tab, cx)) {
+                    Some(task) => {
+                        if !task.await {
+                            return false;
+                        }
+                    }
+                    // No question of its own after all: never consent for the user.
+                    None => generic += 1,
                 }
             }
             if generic == 0 {

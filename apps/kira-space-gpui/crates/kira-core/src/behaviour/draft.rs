@@ -3,8 +3,9 @@
 
 use std::future::Future;
 
-use gpui::Context;
-use kira_backend::CallError;
+use gpui::{App, Context};
+use kira_backend::{Call, CallError};
+use serde::de::DeserializeOwned;
 
 use super::action::{AsyncAction, is_conflict};
 
@@ -148,6 +149,27 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
     pub fn overwrite(&mut self, fresh: &Source<T>) {
         self.base_hash.clone_from(&fresh.hash);
         self.dirty = true;
+    }
+
+    /// [`Self::save`] over one bridge call; `landed` takes its answer in and gives the new hash.
+    pub fn save_call<V: 'static, R: 'static>(
+        &mut self,
+        cx: &mut Context<V>,
+        select: fn(&mut V) -> &mut Self,
+        send: impl FnOnce(T, String, &mut App) -> Call<R> + 'static,
+        landed: impl FnOnce(R, &mut App) -> String + 'static,
+        done: impl FnOnce(&mut V, &mut Context<V>) + 'static,
+    ) -> bool
+    where
+        R: DeserializeOwned,
+    {
+        let app = cx.to_async();
+        let write = move |text, base_hash| async move {
+            let call = app.update(|cx| send(text, base_hash, cx));
+            let answer = call.wait().await?;
+            Ok(app.update(|cx| landed(answer, cx)))
+        };
+        self.save(cx, select, write, done)
     }
 
     /// Writes the draft with the hash it was read from; `write` answers the new hash. The draft

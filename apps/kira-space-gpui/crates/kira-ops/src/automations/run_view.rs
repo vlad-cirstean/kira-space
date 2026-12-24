@@ -5,7 +5,9 @@ use gpui::{
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
     div, px,
 };
+use gpui::{App, Div};
 use kira_core::clock::Clock;
+use kira_core::log::fire;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -19,6 +21,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge as b;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::ClaimArgs;
+use kira_wire::scriptruns::Run as ScriptRun;
 use kira_wire::scriptruns::{IdArgs, Run};
 
 use super::data::Automations;
@@ -44,10 +47,12 @@ impl RunView {
         let store = Automations::of(cx);
         let subscriptions = vec![cx.observe(&store, |_, _, cx| cx.notify())];
         let result = cx.new(|_| RunResult::new(Win::of(win), store.clone()));
+        let run_id = flow::run_state(tab).map(|s| s.run_id).unwrap_or_default();
+        kira_core::runs::mark_seen(&run_id, cx);
         Self {
             win: Win::of(win),
             result,
-            run_id: flow::run_state(tab).map(|s| s.run_id).unwrap_or_default(),
+            run_id,
             store,
             log: None,
             prompt_open: false,
@@ -64,7 +69,7 @@ impl RunView {
             },),
             cx,
         );
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+        fire(call, "automations", "cannot stop or cancel the run", cx);
     }
 
     /// Opens the schedule confirm of a waiting run.
@@ -74,7 +79,7 @@ impl RunView {
             window_key: self.win.key.clone(),
         };
         let call = client::call(b::PROMPTS_SERVICE_CLAIM, (args,), cx);
-        cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+        fire(call, "automations", "cannot open the run review", cx);
     }
 
     fn header(&self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
@@ -95,19 +100,8 @@ impl RunView {
             .gap(px(lengths::S_4))
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
-            .child(mark(
-                "run-status",
-                badge("run-status-badge")
-                    .variant(state_variant(&run.state))
-                    .label(t(cx, state_label(&run.state), &[])),
-            ))
-            .child(mark(
-                "run-elapsed",
-                div().child(text(kira_core::runs::elapsed_text(
-                    run,
-                    Clock::now(cx).as_millisecond(),
-                ))),
-            ));
+            .child(status_mark(run, cx))
+            .child(elapsed_mark(div(), run, cx));
         if smart {
             meta = meta.child(text(run.model.clone()));
         }
@@ -272,4 +266,20 @@ impl Render for RunView {
         )
         .into_any_element()
     }
+}
+
+/// The badge of a run's state.
+pub(super) fn status_mark(run: &ScriptRun, cx: &App) -> impl IntoElement + use<> {
+    mark(
+        "run-status",
+        badge("run-status-badge")
+            .variant(state_variant(&run.state))
+            .label(t(cx, state_label(&run.state), &[])),
+    )
+}
+
+/// How long the run has taken, in `base`.
+pub(super) fn elapsed_mark(base: Div, run: &ScriptRun, cx: &App) -> impl IntoElement + use<> {
+    let elapsed = kira_core::runs::elapsed_text(run, Clock::now(cx).as_millisecond());
+    mark("run-elapsed", base.child(text(elapsed)))
 }

@@ -6,6 +6,7 @@ import {
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../codeEditor';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -25,7 +26,8 @@ export interface Options {
 // A run file as a form and as YAML over one draft. Backend half: termflow TestRunsForm writes the
 // contract.
 export function registerFormScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const file = (key: string) =>
     contract('runs-form', `file#${key}`, { schema: scriptFileViewSchema });

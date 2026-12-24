@@ -14,6 +14,7 @@ mod ops;
 mod panel;
 mod plan;
 mod repos;
+mod services;
 mod sessions;
 mod sessions_menu;
 mod status;

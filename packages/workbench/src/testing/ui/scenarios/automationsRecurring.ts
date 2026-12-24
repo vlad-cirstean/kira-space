@@ -3,8 +3,9 @@ import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { ControlSnapshot } from '../mockRuntime';
 import { emitPrompts, routed } from '../prompts';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -37,7 +38,8 @@ export function registerRecurringScenarios(
   options: Options,
   extra?: (ctx: Ctx) => void,
 ): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   // Recurring scripts on the mocked bridge: the editor's schedule, rows, the confirm popup.
 
@@ -189,7 +191,7 @@ export function registerRecurringScenarios(
       control: [...BASE, { channel: IPC.scriptRunsConfirmDecline }],
     });
     await openPanel(page);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting'));
+    await emitComplete(page, IPC.scriptRunsChanged, run('waiting'));
     await emitPrompts(page, [routed('schedule', 'run-w')]);
     const popup = page.locator('[data-testid="schedule-confirm"]');
     await expect(popup).toBeVisible();
@@ -200,7 +202,7 @@ export function registerRecurringScenarios(
       .toMatchObject({ runId: 'run-w', hash: 'sched-h1' });
     await expect(popup).toHaveCount(0);
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting', { id: 'run-x' }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('waiting', { id: 'run-x' }));
     await emitPrompts(page, [routed('schedule', 'run-x')]);
     await expect(popup).toBeVisible();
     await popup.locator('[data-testid="schedule-confirm-decline"]').click();
@@ -216,7 +218,7 @@ export function registerRecurringScenarios(
     if (!entry) throw new Error('prompts-route has no entries');
     const { window: page } = await relaunch({ control: BASE });
     await openPanel(page);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting', { id: entry.ref }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('waiting', { id: entry.ref }));
     await emitPrompts(page, [{ ...entry, target: 'other-window' }]);
     await expect(page.locator('[data-testid="run-row"][data-run-state="waiting"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="schedule-confirm"]')).toHaveCount(0);
@@ -231,7 +233,7 @@ export function registerRecurringScenarios(
     );
     const { window: page } = await relaunch({ control: BASE });
     await openPanel(page);
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run('skipped', {
@@ -249,7 +251,7 @@ export function registerRecurringScenarios(
       overlap.outcome.reason,
     );
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('running', { id: 'run-h' }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('running', { id: 'run-h' }));
     await page
       .locator('[data-testid="run-row"][data-run-state="running"]')
       .getByRole('button')
@@ -305,7 +307,7 @@ export function registerRecurringScenarios(
       ],
     });
     await openPanel(page);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, {
+    await emitComplete(page, IPC.scriptRunsChanged, {
       ...waiting,
       ...CONTRACT_TIMES,
       startedAt: null,
@@ -319,7 +321,7 @@ export function registerRecurringScenarios(
       .poll(() => control.log().find((e) => e.channel === IPC.scriptRunsConfirmAccept)?.args)
       .toMatchObject({ runId: accept.runId });
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, {
+    await emitComplete(page, IPC.scriptRunsChanged, {
       ...done,
       ...CONTRACT_TIMES,
       finishedAt: 3_000,

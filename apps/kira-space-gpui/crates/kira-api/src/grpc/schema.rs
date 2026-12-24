@@ -57,7 +57,7 @@ pub(super) struct Schema {
     key: Option<SourceKey>,
     debounce: Option<Debounce<GrpcView>>,
     /// The fetch under way, cancelled when another replaces it.
-    op: Option<String>,
+    pub(super) op: Option<String>,
     task: Option<Task<()>>,
 }
 
@@ -231,10 +231,21 @@ impl GrpcView {
                 Some(call) => Some(call.wait().await),
                 None => None,
             };
-            let Ok(call) = this.update(cx, |_, cx| {
+            let Ok(Some(call)) = this.update(cx, |view, cx| {
                 if let Some(rows) = rows {
+                    // Without the variables the call would carry literal placeholders.
+                    let rows = match rows {
+                        Ok(rows) => rows,
+                        Err(error) => {
+                            view.schema.loading = false;
+                            view.schema.op = None;
+                            view.schema.error = Some(error_text(&error));
+                            cx.notify();
+                            return None;
+                        }
+                    };
                     let mut scope = VarScope::default();
-                    scope.set(&rows.unwrap_or_default());
+                    scope.set(&rows);
                     let now = Clock::now(cx).as_second();
                     let mut dynamic = |name: &str| generate(name, now);
                     args.target = fill(&args.target, &scope.values, &mut dynamic);
@@ -243,7 +254,7 @@ impl GrpcView {
                         pair.value = fill(&pair.value, &scope.values, &mut dynamic);
                     }
                 }
-                client::call(GRPC_SERVICE_DESCRIBE, (args,), cx)
+                Some(client::call(GRPC_SERVICE_DESCRIBE, (args,), cx))
             }) else {
                 return;
             };

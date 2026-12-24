@@ -1,0 +1,293 @@
+//! The form of a config file dialog. The draft text is the only saved state: model changes become
+//! node edits the server writes into it, typed text decodes back into the model. A form answer
+//! made for text the person has since replaced is dropped.
+
+use gpui::{App, AsyncApp, Context, WeakEntity};
+use kira_backend::{Call, CallError};
+use kira_query::error::error_text;
+use kira_wire::Json;
+use kira_wire::configfs::{Edit, FormResult, Problem};
+
+use super::draft::{ApplyQueue, GuardedDraft};
+
+#[derive(Default)]
+pub struct ConfigForm {
+    pub model: Json,
+    /// What the draft text holds of the model; edits are the difference.
+    baseline: Json,
+    /// The problem of the draft text.
+    pub problem: Option<Problem>,
+    /// Draft text that does not decode: the form has nothing to show.
+    pub undecodable: bool,
+    /// Moves with every model read from the text or changed by the person.
+    pub revision: u64,
+    /// The inputs lag the model.
+    pub stale: bool,
+    /// A model is there to show.
+    pub loaded: bool,
+    /// The text the model was last read from.
+    decoded: Option<String>,
+    queue: ApplyQueue,
+    decodes: u64,
+    /// Moves when the draft is dropped, so that edits sent before it never come back.
+    epoch: u64,
+}
+
+impl ConfigForm {
+    pub fn decoded(&self) -> Option<&str> {
+        self.decoded.as_deref()
+    }
+
+    /// Whether a save waits for the form's edits.
+    pub fn saving(&self) -> bool {
+        self.queue.saving()
+    }
+
+    pub fn fail(&mut self, message: String) {
+        self.problem = Some(Problem {
+            message,
+            ..Problem::default()
+        });
+    }
+
+    /// The draft was discarded or reloaded: a call still out answers for text that is gone.
+    pub fn supersede(&mut self) {
+        self.epoch += 1;
+        self.queue.drop_save();
+        self.queue.take_again();
+    }
+}
+
+/// [`ConfigFormHost::form_parts`] over `form` and `draft` fields.
+#[macro_export]
+macro_rules! form_parts {
+    () => {
+        fn form_parts(
+            &mut self,
+        ) -> (
+            &mut $crate::behaviour::config_draft::ConfigForm,
+            &mut $crate::behaviour::draft::GuardedDraft<String>,
+        ) {
+            (&mut self.form, &mut self.draft)
+        }
+    };
+}
+
+pub trait ConfigFormHost: Sized + 'static {
+    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>);
+
+    /// Writes `edits` into `text` and decodes the result; no edits: decode only.
+    fn form_call(&self, text: String, edits: Vec<Edit>, cx: &App) -> Call<FormResult>;
+
+    fn form_edits(baseline: &Json, model: &Json) -> Vec<Edit>;
+
+    /// A save that waited for the form's edits: they are in the text now, or failed to get there.
+    fn form_applied(&mut self, cx: &mut Context<Self>);
+}
+
+/// Reads the model from the draft text.
+pub fn decode<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
+    let (form, draft) = host.form_parts();
+    form.decodes += 1;
+    let mine = form.decodes;
+    let text = draft.draft().clone();
+    form.decoded = Some(text.clone());
+    let call = host.form_call(text.clone(), Vec::new(), cx);
+    answer(call, cx, move |host: &mut H, result, cx| {
+        let (form, draft) = host.form_parts();
+        if form.decodes != mine || *draft.draft() != text {
+            return;
+        }
+        match result {
+            Ok(result) => {
+                form.undecodable = result.problem.is_some();
+                form.problem = result.problem;
+                if !result.value.is_null() {
+                    form.baseline = result.value.clone();
+                    form.model = result.value;
+                    form.revision += 1;
+                    form.stale = true;
+                    form.loaded = true;
+                }
+            }
+            Err(error) => {
+                form.undecodable = true;
+                form.fail(error_text(&error));
+            }
+        }
+        cx.notify();
+    });
+}
+
+/// Sends the model's edits to the draft text, one call at a time.
+pub fn apply<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
+    cx.notify();
+    let (form, draft) = host.form_parts();
+    if form.queue.queue() {
+        return;
+    }
+    let edits = H::form_edits(&form.baseline, &form.model);
+    if edits.is_empty() {
+        applied(host, cx);
+        return;
+    }
+    form.queue.sent();
+    let sent = form.model.clone();
+    let epoch = form.epoch;
+    let text = draft.draft().clone();
+    let call = host.form_call(text.clone(), edits, cx);
+    answer(call, cx, move |host: &mut H, result, cx| {
+        let (form, draft) = host.form_parts();
+        form.queue.answered();
+        cx.notify();
+        if form.epoch != epoch {
+            if form.queue.take_again() {
+                apply(host, cx);
+            }
+            return;
+        }
+        // Typed over while out: the edits go again, on top of the new text.
+        if *draft.draft() != text {
+            form.queue.take_again();
+            apply(host, cx);
+            return;
+        }
+        match result {
+            Ok(result) => {
+                form.decoded = Some(result.text.clone());
+                draft.edit(result.text);
+                form.problem = result.problem;
+                form.baseline = if result.value.is_null() {
+                    sent
+                } else {
+                    result.value
+                };
+            }
+            Err(error) => form.fail(error_text(&error)),
+        }
+        // Text typed during a failed call still has to be sent.
+        if form.queue.take_again() {
+            apply(host, cx);
+        } else {
+            applied(host, cx);
+        }
+    });
+}
+
+/// Saves once the form's last edits are in the text.
+pub fn save<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
+    host.form_parts().0.queue.save_after();
+    apply(host, cx);
+}
+
+fn applied<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
+    if host.form_parts().0.queue.take_save() {
+        host.form_applied(cx);
+    }
+}
+
+fn answer<H: 'static>(
+    call: Call<FormResult>,
+    cx: &mut Context<H>,
+    done: impl FnOnce(&mut H, Result<FormResult, CallError>, &mut Context<H>) + 'static,
+) {
+    cx.spawn(async move |host: WeakEntity<H>, cx: &mut AsyncApp| {
+        let result = call.wait().await;
+        host.update(cx, |host, cx| done(host, result, cx)).ok();
+    })
+    .detach();
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{AppContext as _, Context, Entity, TestAppContext};
+    use kira_backend::Call;
+    use kira_backend::fake::Fake;
+    use kira_query::client;
+    use kira_wire::Json;
+    use kira_wire::bridge::{API_CONFIG_SERVICE_FORM, ApiFormArgs};
+    use kira_wire::configfs::{Edit, FormResult};
+    use serde_json::json;
+
+    use super::{ConfigForm, ConfigFormHost, apply};
+    use crate::behaviour::draft::GuardedDraft;
+
+    struct Host {
+        form: ConfigForm,
+        draft: GuardedDraft<String>,
+    }
+
+    impl ConfigFormHost for Host {
+        fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
+            (&mut self.form, &mut self.draft)
+        }
+
+        fn form_call(&self, text: String, edits: Vec<Edit>, cx: &gpui::App) -> Call<FormResult> {
+            let args = ApiFormArgs {
+                file: String::new(),
+                text,
+                edits,
+            };
+            client::call(API_CONFIG_SERVICE_FORM, (args,), cx)
+        }
+
+        fn form_edits(baseline: &Json, model: &Json) -> Vec<Edit> {
+            if baseline == model {
+                Vec::new()
+            } else {
+                vec![Edit::default()]
+            }
+        }
+
+        fn form_applied(&mut self, _: &mut Context<Self>) {}
+    }
+
+    fn answer(fake: &Fake, text: &str, cx: &mut TestAppContext) {
+        let call = fake.take_calls().pop().expect("an open form call");
+        let result = json!({ "text": text, "value": null, "problem": null });
+        assert!(fake.answer(call.id, Ok(result)));
+        cx.run_until_parked();
+    }
+
+    fn typed_form_edit(cx: &mut TestAppContext) -> (std::sync::Arc<Fake>, Entity<Host>) {
+        let fake = Fake::new();
+        fake.answer_later();
+        cx.update(|cx| crate::testing::install_backend(&fake, cx));
+        let host = cx.new(|_| Host {
+            form: ConfigForm::default(),
+            draft: GuardedDraft::new(String::new()),
+        });
+        host.update(cx, |host, cx| {
+            host.form.model = json!({ "name": "a" });
+            apply(host, cx);
+        });
+        cx.run_until_parked();
+        (fake, host)
+    }
+
+    #[gpui::test]
+    fn an_answer_after_discard_is_dropped(cx: &mut TestAppContext) {
+        let (fake, host) = typed_form_edit(cx);
+        host.update(cx, |host, _| {
+            host.form.supersede();
+            host.draft.reset_to(None);
+        });
+        answer(&fake, "name: a", cx);
+        host.read_with(cx, |host, _| {
+            assert_eq!(host.draft.draft(), "");
+            assert!(!host.draft.dirty());
+        });
+    }
+
+    #[gpui::test]
+    fn text_typed_during_a_call_is_kept_and_the_edits_go_again(cx: &mut TestAppContext) {
+        let (fake, host) = typed_form_edit(cx);
+        host.update(cx, |host, _| host.draft.edit("typed".into()));
+        answer(&fake, "name: a", cx);
+        host.read_with(cx, |host, _| assert_eq!(host.draft.draft(), "typed"));
+        answer(&fake, "typed, name: a", cx);
+        host.read_with(cx, |host, _| {
+            assert_eq!(host.draft.draft(), "typed, name: a");
+        });
+    }
+}

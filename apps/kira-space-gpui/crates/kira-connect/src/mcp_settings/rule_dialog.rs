@@ -80,6 +80,8 @@ pub(super) struct RuleDialog {
     tool: ExecTool,
     /// The rule being edited, by its place in the whole list.
     index: Option<usize>,
+    /// The rule as it was opened.
+    opened: Option<Rule>,
     initial: Draft,
     draft: Draft,
     input: Entity<InputState>,
@@ -153,6 +155,7 @@ impl RuleDialog {
                 ..Draft::default()
             },
         };
+        let opened = rule.cloned();
         let example = t(cx, target_words(&tool, cx).1, &[]);
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(example));
         let subscription = cx.subscribe_in(&input, window, |this, _, event, window, cx| {
@@ -164,6 +167,7 @@ impl RuleDialog {
             owner,
             tool,
             index,
+            opened,
             draft: initial.clone(),
             initial,
             input,
@@ -200,6 +204,18 @@ impl RuleDialog {
             && self.draft.effects.valid()
     }
 
+    /// Where the rule this dialog opened over is now: another window may have moved or removed
+    /// it, and its old place then holds a different one.
+    fn edited(&self, rules: &[Rule]) -> Option<usize> {
+        let opened = self.opened.as_ref()?;
+        if let Some(at) = self.index
+            && rules.get(at) == Some(opened)
+        {
+            return Some(at);
+        }
+        rules.iter().position(|rule| rule == opened)
+    }
+
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.valid() {
             return;
@@ -212,8 +228,8 @@ impl RuleDialog {
             targets: self.draft.targets.clone(),
             effects: self.draft.effects.value(&self.tool.effects),
         };
-        match self.index.and_then(|at| rules.get_mut(at)) {
-            Some(held) => *held = rule,
+        match self.edited(&rules) {
+            Some(at) => rules[at] = rule,
             None => rules.push(rule),
         }
         let patch = SettingsPatch {

@@ -4,6 +4,7 @@ import { MASKED_TEXT } from '@theme/format';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -21,7 +22,8 @@ type Env = ScenarioEnv<
 // A secret param is write-only in the run file dialog, optional in the run dialog. Backend half:
 // termflow TestSecretParam*.
 export function registerSecretScenarios(env: Env): void {
-  const { test, ipc: IPC } = env;
+  const { ipc: IPC } = env;
+  const test = wired(env.test);
 
   const ON: SecretStorageStatus = {
     available: true,

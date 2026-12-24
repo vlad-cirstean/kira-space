@@ -174,6 +174,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   const RESTORED_TAB = {
     id: 'tab-restore-1',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -190,7 +191,6 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
-    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -264,6 +264,7 @@ test('Http request — a header description survives a tab reload', async ({ rel
   const RESTORED_TAB = {
     id: 'tab-restore-desc',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -287,7 +288,6 @@ test('Http request — a header description survives a tab reload', async ({ rel
       requestPaneHeight: 0,
       fieldDescriptions: true,
     },
-    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -310,6 +310,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
   const RESTORED_TAB = {
     id: 'tab-scroll-1',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -325,7 +326,6 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
-    workspaceId: null,
   };
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
@@ -359,6 +359,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
   const RESTORED_TAB = {
     id: 'tab-scroll-2',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -374,7 +375,6 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
-    workspaceId: null,
   };
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
@@ -483,6 +483,7 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
   const RESTORED_TAB = {
     id: 'tab-settings-restore',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -507,7 +508,6 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
         disableCookieJar: null,
       },
     },
-    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });

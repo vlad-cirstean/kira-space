@@ -566,3 +566,10 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - P963-10 done (`lint:crates` green). P963-11: gallery and `icon` tests pass;
   `working::tests::files_follow_the_selection` still fails, as its setup installs the client but not the hub
   (`testing::window` does both). The fix is in the test, so it is left for whoever may change it.
+
+## E2, services gate Run button (stream E to the `kira-ops` owner)
+
+- `kira-ade/src/services.rs` asks before a start (agent, branch Start, take over) but draws no Run button per
+  stopped service: the run dialog is private to `kira-ops` (`automations/dialogs.rs` `RunRequest`).
+- Ask: a `kira-core` ask (like `ade_pages::ReposAsk`) carrying script id, task, branch and prefill, opened by
+  `kira-ops` as the run dialog with task and branch fixed. The gate then adds the button and closes unstarted.

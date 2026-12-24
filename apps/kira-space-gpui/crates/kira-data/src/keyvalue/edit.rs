@@ -273,25 +273,13 @@ impl KeyValuePane {
             std::slice::from_ref(&op),
             cx,
         );
-        let handle = window.window_handle();
-        cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            handle
-                .update(cx, |_, window, cx| {
-                    this.update(cx, |view, cx| {
-                        view.saving = false;
-                        if reply.is_ok() {
-                            view.written(cx);
-                        }
-                        then(view, reply.map(drop), window, cx);
-                        cx.notify();
-                    })
-                    .ok();
-                })
-                .ok();
-        })
-        .detach();
-        cx.notify();
+        view::answered(reply, window, cx, move |view, reply, window, cx| {
+            view.saving = false;
+            if reply.is_ok() {
+                view.written(cx);
+            }
+            then(view, reply.map(drop), window, cx);
+        });
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {

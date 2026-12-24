@@ -467,6 +467,48 @@ pub(crate) fn open_agent_terminal(launch: &AgentLaunch, window_key: &str, cx: &m
     TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
 }
 
+/// Starts the launch's terminal and answers once it runs, or with why it did not.
+pub(crate) fn launch_agent_terminal<T: 'static>(
+    launch: &AgentLaunch,
+    window_key: &str,
+    cx: &mut Context<T>,
+) -> impl Future<Output = Result<(), String>> + use<T> {
+    let started = Done::new();
+    let store = TerminalStore::shared(cx);
+    let tab_id = launch.terminal_id.clone();
+    let done = started.clone();
+    let watched = tab_id.clone();
+    let watching = cx.observe(&store, move |_, store, cx| {
+        // The open answers with the shell; the terminal runs from its first output.
+        let opening = store
+            .read(cx)
+            .session(&watched)
+            .is_some_and(|s| s.status == Status::Starting && s.shell.is_empty());
+        if !opening {
+            done.finish();
+        }
+    });
+    open_agent_terminal(launch, window_key, cx);
+    let app = cx.to_async();
+    async move {
+        started.await;
+        drop(watching);
+        app.update(|cx| {
+            let failure = store.read(cx).session(&tab_id).and_then(|session| {
+                (session.status == Status::Failed)
+                    .then(|| session.error.clone().unwrap_or_default())
+            });
+            match failure {
+                None => Ok(()),
+                Some(error) if error.is_empty() => {
+                    Err(t(cx, space::ADE_AGENT_DIALOG_LAUNCH_FAILED_ERROR, &[]))
+                }
+                Some(error) => Err(error),
+            }
+        })
+    }
+}
+
 /// Sends `message` to the chosen session, or starts one for it.
 async fn deliver(
     this: &WeakEntity<PlanView>,
@@ -515,46 +557,19 @@ async fn deliver(
                 Failure::Message(error_text(&error))
             }
         })?;
-    let started = Done::new();
-    let (turn, store, watching) = this
+    let (turn, opened) = this
         .update(cx, |this, cx| {
             let turn = this.arm(launch.terminal_id.clone(), false);
-            let store = TerminalStore::shared(cx);
-            let tab_id = launch.terminal_id.clone();
-            let done = started.clone();
-            let watched = tab_id.clone();
-            let watching = cx.observe(&store, move |_, store, cx| {
-                // The open answers with the shell; the terminal runs from its first output.
-                let opening = store
-                    .read(cx)
-                    .session(&watched)
-                    .is_some_and(|s| s.status == Status::Starting && s.shell.is_empty());
-                if !opening {
-                    done.finish();
-                }
-            });
-            open_agent_terminal(&launch, &this.window_key, cx);
-            (turn, store, watching)
+            let opened = launch_agent_terminal(&launch, &this.window_key, cx);
+            (turn, opened)
         })
         .map_err(gone)?;
-    started.await;
-    drop(watching);
-    let failure = cx
-        .update(|_, cx| {
-            let session = store.read(cx).session(&launch.terminal_id)?;
-            (session.status == Status::Failed).then(|| session.error.clone().unwrap_or_default())
-        })
-        .map_err(gone)?;
-    let Some(error) = failure else {
+    let Err(error) = opened.await else {
         return Ok(turn);
     };
-    this.update(cx, |this, cx| {
+    this.update(cx, |this, _| {
         this.disarm(&turn);
-        Err(Failure::Message(if error.is_empty() {
-            t(cx, space::ADE_AGENT_DIALOG_LAUNCH_FAILED_ERROR, &[])
-        } else {
-            error
-        }))
+        Err(Failure::Message(error))
     })
     .map_err(gone)?
 }

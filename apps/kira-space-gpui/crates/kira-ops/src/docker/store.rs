@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, WindowId};
+use kira_core::log::fire;
 use kira_core::mode::ModeStore;
 use kira_core::per_window::PerWindow;
 use kira_core::persisted::Persisted;
@@ -896,9 +897,5 @@ where
     R: DeserializeOwned + 'static,
 {
     let call = client::call(method, args, cx);
-    cx.spawn(async move |_| {
-        // Nothing to show either way: these only tell the backend what the window watches.
-        call.wait().await.ok();
-    })
-    .detach();
+    fire(call, "docker", "a docker call failed", cx);
 }

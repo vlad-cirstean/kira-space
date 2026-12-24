@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
+    AnyElement, App, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
+    px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -15,6 +16,37 @@ use kira_wire::scriptruns::{Needs, RunAde};
 pub(crate) enum Pick {
     Task(String),
     Branch(String),
+}
+
+impl Pick {
+    /// Takes the pick into a form; another task drops the branch chosen under the old one.
+    pub(crate) fn apply(self, task_id: &mut String, branch_id: &mut String) {
+        match self {
+            Pick::Task(id) => {
+                if *task_id != id {
+                    branch_id.clear();
+                }
+                *task_id = id;
+            }
+            Pick::Branch(id) => *branch_id = id,
+        }
+    }
+}
+
+/// The task, and branch, a run belongs to.
+pub(crate) fn ade_words(ade: &RunAde, cx: &App) -> String {
+    if ade.branch_label.is_empty() {
+        let task = [("task", ade.task_title.clone().into())];
+        return t(cx, msg::RUN_TASK_ONLY_LABEL, &task);
+    }
+    t(
+        cx,
+        msg::RUN_TASK_ON_BRANCH_LABEL,
+        &[
+            ("task", ade.task_title.clone().into()),
+            ("branch", ade.branch_label.clone().into()),
+        ],
+    )
 }
 
 type OnPick<V> = fn(&mut V, Pick, &mut Context<V>);
@@ -116,19 +148,7 @@ pub(crate) fn ade_fields<V: 'static>(
         block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[]), picker));
     }
     if let Some(ade) = ade {
-        let words = if ade.branch_label.is_empty() {
-            let task = [("task", ade.task_title.clone().into())];
-            t(cx, msg::RUN_TASK_ONLY_LABEL, &task)
-        } else {
-            t(
-                cx,
-                msg::RUN_TASK_ON_BRANCH_LABEL,
-                &[
-                    ("task", ade.task_title.clone().into()),
-                    ("branch", ade.branch_label.clone().into()),
-                ],
-            )
-        };
+        let words = ade_words(ade, cx);
         block = block.child(mark("run-ade-context", div().child(text(words))));
     }
     Some(mark("run-ade", block).into_any_element())

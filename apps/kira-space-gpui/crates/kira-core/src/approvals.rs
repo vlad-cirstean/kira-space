@@ -10,10 +10,12 @@ use kira_wire::Json;
 use kira_wire::approvals::{AnswerArgs, Item, Result as AnswerResult};
 use kira_wire::prompts::{Kind, Routed};
 
+use crate::work::git_credential::Secret;
+
 /// Typed values of an item's declared inputs. Never persisted or logged: sent with Approve only,
 /// dropped once the item settles.
 #[derive(Default)]
-struct Inputs(BTreeMap<String, BTreeMap<String, String>>);
+struct Inputs(BTreeMap<String, BTreeMap<String, Secret>>);
 
 impl fmt::Debug for Inputs {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -69,7 +71,7 @@ impl ApprovalsView {
         if value.trim().is_empty() {
             item.remove(name);
         } else {
-            item.insert(name.to_owned(), value);
+            item.insert(name.to_owned(), value.into());
         }
     }
 
@@ -155,7 +157,12 @@ impl ApprovalsView {
                     };
                     object.insert(
                         "inputs".to_owned(),
-                        serde_json::to_value(typed).unwrap_or(Json::Null),
+                        Json::Object(
+                            typed
+                                .iter()
+                                .map(|(name, value)| (name.clone(), value.expose().into()))
+                                .collect(),
+                        ),
                     );
                     options.insert(id.clone(), Json::Object(object));
                 }

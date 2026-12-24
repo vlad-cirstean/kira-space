@@ -191,7 +191,9 @@ test('a refused Show toasts the error', async ({ relaunch }) => {
 test('opening the Sessions tab gives the keyboard to the agent terminal; reselecting does not', async ({
   relaunch,
 }) => {
-  const { window: page } = await openPlan(relaunch);
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.mobileLaunchOpened, response: null },
+  ]);
   await emitWailsEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',

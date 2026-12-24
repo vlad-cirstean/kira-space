@@ -63,7 +63,13 @@ impl RunLog {
                         let early = std::mem::take(&mut this.early);
                         this.append(&early);
                     }
-                    Err(error) => this.error = Some(error_text(&error)),
+                    Err(error) => {
+                        this.error = Some(error_text(&error));
+                        // Show what is pushed from here on: nothing will release it otherwise.
+                        this.loaded = true;
+                        let early = std::mem::take(&mut this.early);
+                        this.append(&early);
+                    }
                 }
                 cx.notify();
             })
@@ -116,7 +122,6 @@ impl RunLog {
 
 impl Render for RunLog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let weak = cx.weak_entity();
         let mut log = log_lines(
             "run-log",
             self.lines.clone(),
@@ -125,13 +130,7 @@ impl Render for RunLog {
         )
         .wrap(true)
         .follow(self.follow)
-        .on_follow_change(move |follow, _, cx| {
-            weak.update(cx, |this, cx| {
-                this.follow = follow;
-                cx.notify();
-            })
-            .ok();
-        });
+        .on_follow_change(follow_into(|this: &mut Self| &mut this.follow, cx));
         if self.truncated {
             log = log.truncated(t(cx, common::TRUNCATED_STATUS, &[]));
         }
@@ -163,5 +162,20 @@ impl Render for RunLog {
                 .child(div().flex().flex_none().justify_end().child(copy))
                 .child(div().flex_1().min_h_0().child(log)),
         )
+    }
+}
+
+/// A log's follow switch, kept in the flag `flag` picks.
+pub(crate) fn follow_into<V: 'static>(
+    flag: fn(&mut V) -> &mut bool,
+    cx: &Context<V>,
+) -> impl Fn(bool, &mut Window, &mut App) + 'static {
+    let weak = cx.weak_entity();
+    move |follow, _, cx| {
+        weak.update(cx, |this, cx| {
+            *flag(this) = follow;
+            cx.notify();
+        })
+        .ok();
     }
 }

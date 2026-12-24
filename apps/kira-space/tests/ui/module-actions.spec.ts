@@ -1,10 +1,17 @@
-import { expect, filesTest, part, test, type UiPage } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, filesTest, part, type UiPage } from './fixtures';
 import { withGrpcHistory } from './studio/grpcHistory';
 import { openPlan } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 // Playwright cannot press a native accelerator, so each case emits the channel.
 
@@ -202,6 +209,17 @@ test('New in Docker does nothing', async ({ relaunch }) => {
         response: { state: 'unavailable', reason: 'daemon-down', message: 'refused' },
       },
       { channel: IPC.dockerContexts, response: [] },
+      {
+        channel: IPC.dockerRestoreState,
+        response: {
+          state: 'idle',
+          engineId: '',
+          context: '',
+          detectedAt: 0,
+          bootAt: 0,
+          items: [],
+        },
+      },
     ],
   });
   await modeTab(page, 'docker').click();

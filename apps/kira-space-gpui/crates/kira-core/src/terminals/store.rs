@@ -214,6 +214,23 @@ impl TerminalStore {
         (self.terminals.screen_text(tab_id, max_bytes), cols, rows)
     }
 
+    /// Drops from `starting` (key and tab) every terminal that answered, and gives the errors of
+    /// those that failed. A terminal has answered once its shell is known; output may come later.
+    pub fn take_failed<K: Clone>(&self, starting: &mut Vec<(K, String)>) -> Vec<(K, String)> {
+        let mut failed = Vec::new();
+        starting.retain(|(key, tab)| {
+            let Some(session) = self.session(tab) else {
+                return false;
+            };
+            if session.status == Status::Failed {
+                failed.push((key.clone(), session.error.clone().unwrap_or_default()));
+                return false;
+            }
+            session.status == Status::Starting && session.shell.is_empty()
+        });
+        failed
+    }
+
     pub fn session(&self, tab_id: &str) -> Option<&TerminalSession> {
         self.terminals.session(tab_id)
     }

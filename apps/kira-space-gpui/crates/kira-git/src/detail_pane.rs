@@ -4,24 +4,22 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
-    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, prelude::FluentBuilder as _, px,
+    AnyElement, App, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_core::view::overlays;
-use kira_git_state::host::{CommitFile, GoneTo, Host};
+use kira_git_state::host::{CommitFile, GoneTo};
 use kira_git_state::session::GitSession;
 use kira_git_state::store::DecorationRef;
 use kira_git_state::view_state::FileListMode;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
-use kira_i18n::{Arg, Translator, format};
-use kira_review::changed::{ChangedFiles, FilesEvent};
+use kira_i18n::{Arg, format};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
@@ -31,11 +29,7 @@ use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
 
 use crate::badges::{change_request_state, ref_badges};
 use crate::list::row_metrics;
-
-pub(crate) enum PaneEvent {
-    Say(String),
-    Mode(FileListMode),
-}
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
 
 /// What the host of pull requests is called.
 struct Words {
@@ -45,15 +39,9 @@ struct Words {
 }
 
 pub(crate) struct CommitPane {
-    session: Entity<GitSession>,
-    tabs: Entity<TabsStore>,
-    code_repo_id: String,
-    files: Entity<ChangedFiles>,
+    pane: PaneFiles,
     expanded: bool,
     scroll: ScrollHandle,
-    /// The commit the file tree was last reset for.
-    shown: Option<String>,
-    translator: Translator,
     _subscriptions: [Subscription; 3],
 }
 
@@ -68,25 +56,20 @@ impl CommitPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let files = cx.new(|cx| ChangedFiles::new(mode, window, cx));
-        let detail = session.read(cx).detail.clone();
-        let requests = session.read(cx).change_requests.clone();
+        let pane = PaneFiles::new(session, tabs, code_repo_id, mode, window, cx);
+        let detail = pane.session.read(cx).detail.clone();
+        let requests = pane.session.read(cx).change_requests.clone();
         let subscriptions = [
             cx.observe_in(&detail, window, |this: &mut Self, _, window, cx| {
                 this.sync(window, cx)
             }),
             cx.observe(&requests, |_, _, cx| cx.notify()),
-            cx.subscribe_in(&files, window, Self::on_files),
+            cx.subscribe_in(&pane.tree, window, Self::on_files),
         ];
         let mut this = Self {
-            session,
-            tabs,
-            code_repo_id: code_repo_id.to_owned(),
-            files,
+            pane,
             expanded: false,
             scroll: ScrollHandle::new(),
-            shown: None,
-            translator: Translator::new(Clock::locale(cx).clone()),
             _subscriptions: subscriptions,
         };
         this.sync(window, cx);
@@ -95,19 +78,21 @@ impl CommitPane {
 
     /// Brings the tree in line with the selected commit and parent.
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let detail = self.session.read(cx).detail.clone();
+        let detail = self.pane.session.read(cx).detail.clone();
         let detail = detail.read(cx);
         let sha = detail.sha().map(str::to_owned);
         let parent = usize::try_from(detail.parent()).unwrap_or(0);
         let read = detail.detail().cloned();
-        if self.shown != sha {
-            self.shown = sha;
+        if self.pane.shown != sha {
+            self.pane.shown = sha;
             self.expanded = false;
-            self.files.update(cx, |files, cx| files.reset(window, cx));
+            self.pane
+                .tree
+                .update(cx, |files, cx| files.reset(window, cx));
         }
         if let Some(commit) = read {
             let labels = self.parent_labels(&commit, cx);
-            self.files.update(cx, |files, cx| {
+            self.pane.tree.update(cx, |files, cx| {
                 files.set_parents(labels, parent, window, cx);
                 files.set_files(&commit.files, cx);
             });
@@ -116,7 +101,7 @@ impl CommitPane {
     }
 
     fn parent_labels(&self, commit: &CommitDetail, cx: &App) -> Vec<SharedString> {
-        let graph = self.session.read(cx).graph.read(cx);
+        let graph = self.pane.session.read(cx).graph.read(cx);
         let store = graph.store();
         commit
             .parents
@@ -147,16 +132,6 @@ impl CommitPane {
             .collect()
     }
 
-    fn host(&self, cx: &App) -> Option<Host> {
-        let session = self.session.read(cx);
-        Some(Host::new(
-            session.window().clone(),
-            self.tabs.clone(),
-            &self.code_repo_id,
-            session.repo_id()?,
-        ))
-    }
-
     fn say(&mut self, message: String, cx: &mut Context<Self>) {
         cx.emit(PaneEvent::Say(message));
     }
@@ -171,65 +146,22 @@ impl CommitPane {
         .detach();
     }
 
-    fn on_files(
-        &mut self,
-        _: &Entity<ChangedFiles>,
-        event: &FilesEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match *event {
-            FilesEvent::Open { file, pinned } => self.open_file(file, pinned, cx),
-            FilesEvent::Menu { file, at } => self.file_menu(file, at, window, cx),
-            FilesEvent::Mode(mode) => cx.emit(PaneEvent::Mode(mode)),
-            FilesEvent::Parent(at) => {
-                let detail = self.session.read(cx).detail.clone();
-                detail.update(cx, |detail, cx| detail.set_parent(at as i64, cx));
-            }
-        }
-    }
-
     /// The commit on show and the parent its files are listed against.
     fn shown_commit(&self, cx: &App) -> Option<(String, i64)> {
-        let detail = self.session.read(cx).detail.read(cx);
+        let detail = self.pane.session.read(cx).detail.read(cx);
         Some((detail.sha()?.to_owned(), detail.parent()))
-    }
-
-    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
-        let Some(path) = self.files.read(cx).file(file).map(|f| f.path.clone()) else {
-            return;
-        };
-        let Some((sha, parent)) = self.shown_commit(cx) else {
-            return;
-        };
-        let Some(host) = self.host(cx) else { return };
-        let open = host.open_in_editor(
-            CommitFile {
-                sha,
-                path: path.clone(),
-                parent_index: Some(parent),
-                pinned,
-                fallback_sha: None,
-            },
-            cx,
-        );
-        // A preview follows every arrow key, so only a failure is said.
-        let task = cx.spawn(async move |_, cx| {
-            let error = open.await.err()?;
-            Some(cx.update(|cx| opened(&path, Some(error), cx)))
-        });
-        self.announce_after(task, cx);
     }
 
     fn go_to_file(&mut self, path: String, cx: &mut Context<Self>) {
         let sha = self
+            .pane
             .session
             .read(cx)
             .detail
             .read(cx)
             .sha()
             .map(str::to_owned);
-        let (Some(sha), Some(host)) = (sha, self.host(cx)) else {
+        let (Some(sha), Some(host)) = (sha, self.pane.host(cx)) else {
             return;
         };
         let go = host.go_to_file(&sha, &path, 1, cx);
@@ -248,7 +180,9 @@ impl CommitPane {
         let Some((sha, parent)) = self.shown_commit(cx) else {
             return;
         };
-        let Some(host) = self.host(cx) else { return };
+        let Some(host) = self.pane.host(cx) else {
+            return;
+        };
         let open = host.open_all_changes(&sha, Some(parent), cx);
         let task = cx.spawn(async move |_, cx| {
             let outcome = open.await;
@@ -265,7 +199,9 @@ impl CommitPane {
     }
 
     fn open_change_request(&mut self, number: i64, cx: &mut Context<Self>) {
-        let Some(host) = self.host(cx) else { return };
+        let Some(host) = self.pane.host(cx) else {
+            return;
+        };
         let noun = self.words(cx).noun;
         let open = host.open_change_request(number, cx);
         let task = cx.spawn(async move |_, cx| {
@@ -287,51 +223,8 @@ impl CommitPane {
         self.say(message, cx);
     }
 
-    fn file_menu(
-        &mut self,
-        file: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(path) = self.files.read(cx).file(file).map(|f| f.path.clone()) else {
-            return;
-        };
-        let view = cx.weak_entity();
-        let entry = |id: &'static str, label: Message, icon: &'static str| Entry {
-            id: id.into(),
-            test_id: None,
-            label: t(cx, label, &[]).into(),
-            detail: None,
-            icon: Some(icon.into()),
-            swatch: None,
-            hint: None,
-            disabled: false,
-        };
-        let go = {
-            let (view, path) = (view.clone(), path.clone());
-            MenuItem::item(
-                entry("goToFile", common::GO_TO_FILE_LABEL, "go-to-file"),
-                move |cx| {
-                    view.update(cx, |this, cx| this.go_to_file(path.clone(), cx))
-                        .ok();
-                },
-            )
-        };
-        let copy = MenuItem::item(
-            entry("copyPath", common::ACTION_COPY_PATH_LABEL, "copy"),
-            move |cx| {
-                view.update(cx, |this, cx| {
-                    this.copy(path.clone(), git::COPY_FILE_PATH_ANNOUNCE, cx)
-                })
-                .ok();
-            },
-        );
-        overlays::open_menu(window, at, vec![go, copy], cx);
-    }
-
     fn words(&self, cx: &App) -> Words {
-        let requests = self.session.read(cx).change_requests.read(cx);
+        let requests = self.pane.session.read(cx).change_requests.read(cx);
         if let Some(host) = requests.host() {
             return Words {
                 label: host.label.clone(),
@@ -349,6 +242,7 @@ impl CommitPane {
 
     fn head(&self, commit: &CommitDetail, cx: &mut Context<Self>) -> AnyElement {
         let first = self
+            .pane
             .session
             .read(cx)
             .change_requests
@@ -356,17 +250,10 @@ impl CommitPane {
             .for_commit(&commit.sha)
             .and_then(<[_]>::first)
             .map(|r| (r.number, r.title.clone(), r.state.clone()));
-        let mut head = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_4))
-            .child(div().flex_1().min_w_0().truncate().child(mark(
-                "meta-subject",
-                div().child(text(commit.subject.clone())),
-            )));
+        let mut head = pane_head().child(div().flex_1().min_w_0().truncate().child(mark(
+            "meta-subject",
+            div().child(text(commit.subject.clone())),
+        )));
         if let Some((number, title, state)) = first {
             let words = self.words(cx);
             let params = [
@@ -444,7 +331,7 @@ impl CommitPane {
                             .text_color(colours::INFO.hsla())
                             .hover(|s| s.underline())
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                if let Some(host) = this.host(cx) {
+                                if let Some(host) = this.pane.host(cx) {
                                     host.open_external_link(&open, cx);
                                 }
                             }))
@@ -514,6 +401,7 @@ impl CommitPane {
             rows.push(Self::term(name, text(signed)));
         }
         let lookup = self
+            .pane
             .session
             .read(cx)
             .change_requests
@@ -621,7 +509,11 @@ impl CommitPane {
                 .ok();
             });
         let seconds = commit.committer.timestamp;
-        let age = format::age_compact(&self.translator, seconds, Clock::now(cx).as_millisecond());
+        let age = format::age_compact(
+            &self.pane.translator,
+            seconds,
+            Clock::now(cx).as_millisecond(),
+        );
         let all = t(cx, git::COMMIT_OPEN_ALL_CHANGES_TOOLTIP, &[]);
         let view = cx.weak_entity();
         let open_all = action_button("open-all-changes-button")
@@ -776,9 +668,62 @@ fn links(line: &str) -> Vec<Range<usize>> {
     out
 }
 
+impl FilePane for CommitPane {
+    fn files(&self) -> &PaneFiles {
+        &self.pane
+    }
+
+    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
+        let Some(path) = self.pane.path(file, cx) else {
+            return;
+        };
+        let Some((sha, parent)) = self.shown_commit(cx) else {
+            return;
+        };
+        let Some(host) = self.pane.host(cx) else {
+            return;
+        };
+        let open = host.open_in_editor(
+            CommitFile {
+                sha,
+                path: path.clone(),
+                parent_index: Some(parent),
+                pinned,
+                fallback_sha: None,
+            },
+            cx,
+        );
+        // A preview follows every arrow key, so only a failure is said.
+        let task = cx.spawn(async move |_, cx| {
+            let error = open.await.err()?;
+            Some(cx.update(|cx| opened(&path, Some(error), cx)))
+        });
+        self.announce_after(task, cx);
+    }
+
+    fn file_row(&self, path: &str, cx: &mut Context<Self>) -> Option<MenuItem> {
+        let view = cx.weak_entity();
+        let entry = Entry::new(
+            "goToFile",
+            t(cx, common::GO_TO_FILE_LABEL, &[]),
+            "go-to-file",
+        );
+        let path = path.to_owned();
+        Some(MenuItem::item(entry, move |cx| {
+            view.update(cx, |this, cx| this.go_to_file(path.clone(), cx))
+                .ok();
+        }))
+    }
+
+    fn set_parent(&mut self, at: usize, cx: &mut Context<Self>) {
+        let detail = self.pane.session.read(cx).detail.clone();
+        detail.update(cx, |detail, cx| detail.set_parent(at as i64, cx));
+    }
+}
+
 impl Render for CommitPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let detail = self.session.read(cx).detail.read(cx);
+        let detail = self.pane.session.read(cx).detail.read(cx);
         let error = detail.error().map(str::to_owned);
         let commit = detail.detail().cloned();
         let selected = detail.sha().is_some();
@@ -799,7 +744,7 @@ impl Render for CommitPane {
         // The commit and its parent selector stay under an error, so another parent can be picked.
         pane = if let Some(commit) = commit {
             pane.child(self.meta(&commit, cx))
-                .child(div().flex_1().min_h_0().child(self.files.clone()))
+                .child(div().flex_1().min_h_0().child(self.pane.tree.clone()))
         } else if failed {
             pane
         } else {

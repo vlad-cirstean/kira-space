@@ -1,8 +1,15 @@
 import { scriptsSnapshotSchema } from '@shared/domain/scripts';
-import { expect, test, type UiPage } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const SCRIPT = {
   id: 'script-1',

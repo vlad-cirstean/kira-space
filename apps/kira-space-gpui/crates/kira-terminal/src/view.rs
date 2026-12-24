@@ -141,6 +141,8 @@ pub struct TerminalView {
     focused_once: bool,
     /// Whether its first draw takes the keyboard.
     autofocus: bool,
+    /// Keys and reports are dropped: the process cannot be reached.
+    readonly: bool,
     metrics: Option<Metrics>,
     grid: (usize, usize),
     /// Window position of the first cell, from the last layout.
@@ -177,6 +179,7 @@ impl TerminalView {
                 focus: cx.focus_handle(),
                 focused_once: false,
                 autofocus: true,
+                readonly: false,
                 metrics: None,
                 grid: (0, 0),
                 origin: Point::default(),
@@ -199,6 +202,15 @@ impl TerminalView {
     /// The owner places the keyboard itself.
     pub fn without_autofocus(&mut self) {
         self.autofocus = false;
+    }
+
+    pub fn set_readonly(&mut self, readonly: bool) {
+        self.readonly = readonly;
+    }
+
+    /// Columns and rows of the last layout; `None` before the first.
+    pub fn grid(&self) -> Option<(usize, usize)> {
+        (self.grid != (0, 0)).then_some(self.grid)
     }
 
     pub fn tab_id(&self) -> &SharedString {
@@ -399,6 +411,9 @@ impl TerminalView {
     }
 
     fn send(&self, bytes: Vec<u8>, cx: &mut App) {
+        if self.readonly {
+            return;
+        }
         TerminalStore::shared(cx)
             .read(cx)
             .write(&self.tab_id, bytes, cx);
@@ -1146,6 +1161,7 @@ impl Render for TerminalView {
                     "terminal-input",
                     div().absolute().top_0().left_0().size(px(1.)),
                 )
+                .text_input("")
                 .focus(&self.focus),
             )
             .child(mark(

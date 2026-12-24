@@ -96,6 +96,33 @@ macro_rules! page_fields {
 }
 pub(crate) use page_fields;
 
+/// [`PageHost`] over a view that steps from page to page.
+macro_rules! turned_host {
+    () => {
+        fn has_page(&self) -> bool {
+            self.shown.is_some()
+        }
+
+        fn load_if_due(&mut self, cx: &mut Context<Self>) {
+            if self.due(cx) {
+                self.load(Move::to(self.page_index, self.page_size), cx);
+            }
+            cx.notify();
+        }
+    };
+}
+pub(crate) use turned_host;
+
+/// The index and size of a [`TurnedPages`] view.
+macro_rules! turned_fields {
+    () => {
+        fn page_index(&mut self) -> &mut i64 {
+            &mut self.page_index
+        }
+    };
+}
+pub(crate) use turned_fields;
+
 /// A page reply of a kind the view does not show.
 pub(crate) fn unexpected(page: &Page) -> EngineError {
     EngineError {
@@ -111,7 +138,21 @@ pub(crate) trait PageHost: Sized + 'static {
     fn chrome(&mut self) -> &mut Chrome;
     /// Lets go of the page shown, so a new session reads again.
     fn forget_page(&mut self);
+    fn has_page(&self) -> bool;
     fn load_if_due(&mut self, cx: &mut Context<Self>);
+
+    /// The shown page no longer reflects a live connection.
+    fn stale(&self, cx: &mut App) -> bool {
+        self.has_page() && !view::connected(self.connection(), cx)
+    }
+
+    /// A live connection and no page yet, read or being read.
+    fn due(&mut self, cx: &mut App) -> bool {
+        let idle = self.paged_state().status == Status::Idle;
+        idle && !self.has_page()
+            && self.chrome().loading.is_none()
+            && view::connected(self.connection(), cx)
+    }
 
     /// Sends `read` and hands its reply to `landed`.
     fn send_read(
@@ -203,6 +244,31 @@ pub(crate) trait PageHost: Sized + 'static {
                 });
             }
         }
+    }
+}
+
+/// A page view that steps through its pages: a failed step keeps the page shown, and its index.
+pub(crate) trait TurnedPages: PageHost {
+    fn page_index(&mut self) -> &mut i64;
+    /// Takes the page `op_id` asked for; one of another kind comes back.
+    fn show_page(&mut self, op_id: &str, page: Page, cx: &mut Context<Self>) -> Result<(), Page>;
+    fn save_view(&mut self, cx: &mut Context<Self>);
+
+    /// Sends `read`; `before` is the page index it leaves.
+    fn turn_page(&mut self, read: &Read, before: i64, cx: &mut Context<Self>) {
+        let op_id = read.op_id.clone();
+        self.send_read(read, cx, move |view, reply, cx| {
+            let error = match reply.map(|page| view.show_page(&op_id, page, cx)) {
+                Ok(Ok(())) => None,
+                Ok(Err(other)) => Some(unexpected(&other)),
+                Err(error) => Some(error),
+            };
+            if view.settle(&op_id, error) {
+                *view.page_index() = before;
+            }
+            view.save_view(cx);
+            cx.notify();
+        });
     }
 }
 
@@ -352,6 +418,10 @@ pub(crate) fn error_strips<const N: usize>(
 /// The find methods of a view whose rows are a [`row_list`], searched cell by cell.
 macro_rules! list_find {
     () => {
+        fn find_rows(&self) -> Option<usize> {
+            self.shown.as_ref().map(|p| p.row_count)
+        }
+
         fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)> {
             Some((row, column))
         }

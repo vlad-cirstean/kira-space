@@ -21,10 +21,14 @@ use kira_ui::mark::text;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::NoArgs;
 use kira_wire::adewire::{FocusSessionArgs, Session, SessionsResult};
-use kira_wire::bridge::{ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS};
-use kira_wire::channels::ADETASK_OPEN_SESSION;
+use kira_wire::bridge::{
+    ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS, MOBILE_ACCESS_SERVICE_LAUNCH_OPENED,
+    MobileLaunchOpenedArgs, WindowOpenLaunchEvent,
+};
+use kira_wire::channels::{ADETASK_OPEN_SESSION, MOBILE_OPEN_LAUNCH};
 
 use crate::BoardTasks;
+use crate::plan::launch_agent_terminal;
 use crate::text::keyed;
 
 pub(crate) struct AgentsItem {
@@ -55,6 +59,17 @@ impl AgentsItem {
                 BoardTasks::ask_session(window_key.clone(), event.task_id, event.session_id, cx);
             }
         }));
+        let window_key = win.key.clone();
+        let this = cx.weak_entity();
+        subscriptions.push(hub::subscribe(MOBILE_OPEN_LAUNCH, cx, move |push, cx| {
+            if push.window.as_deref().is_some_and(|w| w != window_key) {
+                return;
+            }
+            if let Ok(event) = push.payload {
+                this.update(cx, |this, cx| this.open_phone_launch(event, cx))
+                    .ok();
+            }
+        }));
         subscriptions.extend(sessions.as_ref().map(|query| query.observe(cx)));
         Self {
             sessions,
@@ -63,6 +78,28 @@ impl AgentsItem {
             window_key: win.key.clone(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Opens a phone's launch and answers the server, which holds the phone until it runs.
+    fn open_phone_launch(&mut self, event: WindowOpenLaunchEvent, cx: &mut Context<Self>) {
+        let window_key = self.window_key.clone();
+        let opened = launch_agent_terminal(&event.launch, &window_key, cx);
+        cx.spawn(async move |_, cx| {
+            let failure = opened.await.err().unwrap_or_default();
+            cx.update(|cx| {
+                if failure.is_empty() && !event.background {
+                    BoardTasks::ask_session(window_key, event.task_id, event.launch.session_id, cx);
+                }
+                let args = MobileLaunchOpenedArgs {
+                    terminal_id: event.launch.terminal_id,
+                    error: failure,
+                };
+                let call = client::call(MOBILE_ACCESS_SERVICE_LAUNCH_OPENED, (args,), cx);
+                // The phone gives up waiting on its own when the answer cannot be delivered.
+                cx.spawn(async move |_| call.wait().await).detach();
+            });
+        })
+        .detach();
     }
 
     fn running(&self, cx: &App) -> Vec<Session> {

@@ -4,9 +4,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Task, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::reorder::move_block;
@@ -14,18 +14,19 @@ use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
+use kira_core::dialogs::context_menu::{Entry, MenuItem, run_shortcut};
 use kira_core::persisted::Persisted;
 use kira_core::scripts::CustomScripts;
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_core::view::hue::band;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::view::tree_panel::{SearchField, header_button, row_height};
-use kira_i18n::messages::catalog::{automations as msg, common, workbench};
+use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{
@@ -46,7 +47,7 @@ use kira_wire::Method;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{NextFiresArgs, Run};
 use kira_wire::scripts::{
-    CreateArgs, CustomScript, CustomScriptFields, DeleteArgs, DeleteCollectionArgs, MoveArgs,
+    CustomScript, CustomScriptFields, DeleteArgs, DeleteCollectionArgs, MoveArgs,
     RenameCollectionArgs, Schedule,
 };
 use serde::Serialize;
@@ -95,6 +96,15 @@ enum Draw {
     },
 }
 
+const ASK_AGAIN_MS: i64 = 60_000;
+
+struct NextFire {
+    /// Cron and zone.
+    key: (String, String),
+    at: Option<i64>,
+    asked: i64,
+}
+
 pub(crate) struct SidePanel {
     win: Win,
     store: Entity<Automations>,
@@ -110,8 +120,7 @@ pub(crate) struct SidePanel {
     selected: Option<String>,
     renaming: Option<(String, Entity<InlineEdit>)>,
     error: Option<String>,
-    /// The next fire of each schedule, by `cron` and zone.
-    next_fires: Vec<((String, String), Option<i64>)>,
+    next_fires: Vec<NextFire>,
     tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
@@ -315,12 +324,12 @@ impl SidePanel {
             collection: collection.to_owned(),
             ..CustomScriptFields::default()
         };
-        let args = CreateArgs {
-            fields,
-            ..CreateArgs::default()
-        };
+        // The web sends null, not an empty map, when no secret was typed.
+        let args = serde_json::json!({ "fields": fields, "secretValues": null });
+        let create: Method<(serde_json::Value,), CustomScript> =
+            Method::new(b::CUSTOM_SCRIPTS_SERVICE_CREATE.name());
         self.write(
-            b::CUSTOM_SCRIPTS_SERVICE_CREATE,
+            create,
             (args,),
             |this, created, cx| {
                 if !created.collection.is_empty() {
@@ -401,7 +410,10 @@ impl SidePanel {
                 cx,
             )
         });
-        editor.update(cx, |editor, cx| editor.focus(window, cx));
+        let focused = editor.clone();
+        window.defer(cx, move |window, cx| {
+            focused.update(cx, |editor, cx| editor.focus(window, cx));
+        });
         self.renaming = Some((name.to_owned(), editor));
         cx.notify();
     }
@@ -584,54 +596,23 @@ impl SidePanel {
             })
             .unwrap_or_default();
         let current = (!script.collection.is_empty()).then(|| script.collection.clone());
-        let option = |id: String, label: String, value: Option<String>| {
-            let (panel, script_id, target) = (
-                panel.clone(),
-                script.id.clone(),
-                value.clone().unwrap_or_default(),
-            );
-            let mut entry = Entry::new(id, label, "folder-library");
-            entry.icon = None;
-            entry.disabled = value == current;
-            RadioRow::Option(Box::new(RadioOption {
-                entry,
-                value: value.map(Into::into),
-                rerun: true,
-                run: Rc::new(move |cx: &mut App| {
-                    let (script_id, target) = (script_id.clone(), target.clone());
-                    panel
-                        .update(cx, |this, cx| {
-                            this.move_script(&script_id, &target, None, cx);
-                        })
-                        .ok();
-                }),
-            }))
+        let (here, script_id) = (current.clone(), script.id.clone());
+        let spec = MoveToCollection {
+            collections: collections.into_iter().map(|c| (c.clone(), c)).collect(),
+            current,
+            allow_none: true,
+            can_move: Rc::new(move |to| to != here.as_deref()),
+            on_move: Rc::new(move |to: Option<String>, cx: &mut App| {
+                let (script_id, target) = (script_id.clone(), to.unwrap_or_default());
+                panel
+                    .update(cx, |this, cx| {
+                        this.move_script(&script_id, &target, None, cx);
+                    })
+                    .ok();
+            }),
+            on_new: None,
         };
-        let mut options = vec![option(
-            "move-to-none".into(),
-            t(cx, common::COLLECTION_NONE_OPTION, &[]),
-            None,
-        )];
-        options.extend(
-            collections
-                .into_iter()
-                .map(|name| option(format!("move-to-{name}"), name.clone(), Some(name))),
-        );
-        MenuItem::Submenu {
-            entry: Entry::new(
-                "move-to-collection",
-                t(cx, workbench::COLLECTION_MENU_MOVE_LABEL, &[]),
-                "folder-library",
-            ),
-            items: vec![
-                MenuItem::Radio {
-                    id: "move-to".into(),
-                    value: current.map(Into::into),
-                    items: options,
-                },
-                MenuItem::Separator,
-            ],
-        }
+        move_to_collection(spec, cx)
     }
 
     fn script_menu(&self, id: &str, window: &Window, cx: &Context<Self>) -> Vec<MenuItem> {
@@ -736,13 +717,26 @@ impl SidePanel {
         items
     }
 
-    /// Asks the backend for each shown schedule's next fire, once per cron and zone.
+    /// Asks the backend for each shown schedule's next fire, by cron and zone: again once that
+    /// time passed, and after a while when the ask gave none.
     fn want_next_fire(&mut self, schedule: &Schedule, cx: &mut Context<Self>) -> Option<i64> {
         let key = (schedule.cron.clone(), schedule.timezone.clone());
-        if let Some((_, at)) = self.next_fires.iter().find(|(k, _)| *k == key) {
-            return *at;
+        let now = Clock::now(cx).as_millisecond();
+        if let Some(held) = self.next_fires.iter().find(|f| f.key == key) {
+            let stale = match held.at {
+                Some(at) => at <= now,
+                None => now - held.asked >= ASK_AGAIN_MS,
+            };
+            if !stale {
+                return held.at;
+            }
         }
-        self.next_fires.push((key.clone(), None));
+        self.next_fires.retain(|f| f.key != key);
+        self.next_fires.push(NextFire {
+            key: key.clone(),
+            at: None,
+            asked: now,
+        });
         let call = client::call(
             b::SCRIPT_RUNS_SERVICE_NEXT_FIRES,
             (NextFiresArgs {
@@ -755,8 +749,8 @@ impl SidePanel {
         cx.spawn(async move |this, cx| {
             let Ok(times) = call.wait().await else { return };
             this.update(cx, |this, cx| {
-                if let Some(slot) = this.next_fires.iter_mut().find(|(k, _)| *k == key) {
-                    slot.1 = times.first().copied();
+                if let Some(held) = this.next_fires.iter_mut().find(|f| f.key == key) {
+                    held.at = times.first().copied();
                     cx.notify();
                 }
             })
@@ -778,17 +772,7 @@ impl SidePanel {
         for schedule in &schedules {
             self.want_next_fire(schedule, cx);
         }
-        let live_tabs: Vec<String> = {
-            let ids: Vec<String> = store
-                .read(cx)
-                .scripts(cx)
-                .iter()
-                .map(|s| s.id.clone())
-                .collect();
-            ids.into_iter()
-                .filter(|id| flow::is_key_live(&self.win, &TabKey::script(id), cx))
-                .collect()
-        };
+        let live_tabs = flow::live_scripts(&self.win, cx);
         let scripts = Shared::<CustomScripts>::try_get(cx);
         let collections = scripts
             .as_ref()
@@ -827,8 +811,8 @@ impl SidePanel {
                         let at = self
                             .next_fires
                             .iter()
-                            .find(|((c, z), _)| *c == s.cron && *z == s.timezone)
-                            .and_then(|(_, at)| *at);
+                            .find(|f| f.key.0 == s.cron && f.key.1 == s.timezone)
+                            .and_then(|f| f.at);
                         schedule_text(s, at, cx)
                     });
                     (
@@ -1018,20 +1002,31 @@ impl SidePanel {
         let panel = cx.weak_entity();
         let keys = self.keys.clone();
         let now = Clock::now(cx).as_millisecond();
+        let stops = self.list.clone();
         let render = {
             let panel = panel.clone();
             move |at: RowCtx, _: &mut Window, cx: &mut App| {
                 let key = keys[at.index].clone();
                 let chosen = selected.as_deref() == Some(key.as_ref());
+                // Each row holds the focus itself, so a focused row takes Enter.
+                let focus = stops.row_focus(&key, at.active, cx);
                 match &draws[at.index] {
-                    Draw::Script(row) => script_row(&key, row, chosen, now, &panel, cx),
-                    Draw::Broken(file) => broken_row(&key, file, chosen, cx),
+                    Draw::Script(row) => script_row(&key, &focus, row, chosen, now, &panel, cx),
+                    Draw::Broken(file) => broken_row(&key, &focus, file, chosen, cx),
                     Draw::Group { name, count, open } => {
                         let editor = renaming
                             .as_ref()
                             .filter(|(n, _)| n == name)
                             .map(|(_, e)| e.clone());
-                        group_row(&key, name, (*count, *open), chosen, editor, &panel, cx)
+                        group_row(
+                            (&key, &focus),
+                            name,
+                            (*count, *open),
+                            chosen,
+                            editor,
+                            &panel,
+                            cx,
+                        )
                     }
                 }
             }
@@ -1098,6 +1093,7 @@ impl SidePanel {
 fn row_shelled(
     testid: String,
     shell: RowShell,
+    focus: &FocusHandle,
     toggle: Option<(gpui::WeakEntity<SidePanel>, String)>,
     cx: &App,
 ) -> (String, gpui::Stateful<gpui::Div>) {
@@ -1111,7 +1107,7 @@ fn row_shelled(
             panel.update(cx, |this, cx| this.toggle_group(key, cx)).ok();
         }
     });
-    (testid, row)
+    (testid, row.track_focus(focus))
 }
 
 fn muted(body: impl IntoElement) -> gpui::Div {
@@ -1124,6 +1120,7 @@ fn muted(body: impl IntoElement) -> gpui::Div {
 
 fn script_row(
     key: &SharedString,
+    focus: &FocusHandle,
     row: &ScriptRow,
     selected: bool,
     now: i64,
@@ -1144,6 +1141,7 @@ fn script_row(
             selected,
             band: hue,
         },
+        focus,
         None,
         cx,
     );
@@ -1220,6 +1218,7 @@ fn script_row(
     let command = script.command.clone();
     el = el.tooltip(tooltip_of(tooltip_card(command)));
     mark(testid, el)
+        .focus(focus)
         .data(
             "hue",
             if hue.is_some() {
@@ -1231,7 +1230,13 @@ fn script_row(
         .into_any_element()
 }
 
-fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyElement {
+fn broken_row(
+    key: &SharedString,
+    focus: &FocusHandle,
+    file: &str,
+    selected: bool,
+    cx: &App,
+) -> AnyElement {
     let name = config_name(file).to_owned();
     let (testid, el) = row_shelled(
         format!("script-broken-{file}"),
@@ -1245,6 +1250,7 @@ fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyEl
             selected,
             band: None,
         },
+        focus,
         None,
         cx,
     );
@@ -1271,11 +1277,11 @@ fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyEl
             common::CONFIG_FORM_UNREADABLE_STATUS,
             &[],
         ))));
-    mark(testid, el).into_any_element()
+    mark(testid, el).focus(focus).into_any_element()
 }
 
 fn group_row(
-    key: &SharedString,
+    (key, focus): (&SharedString, &FocusHandle),
     name: &str,
     (count, open): (usize, bool),
     selected: bool,
@@ -1295,6 +1301,7 @@ fn group_row(
             selected,
             band: None,
         },
+        focus,
         Some((panel.clone(), key.to_string())),
         cx,
     );
@@ -1318,6 +1325,7 @@ fn group_row(
     };
     el = el.child(muted(text(count.to_string())).flex_none());
     mark(testid, el)
+        .focus(focus)
         .data("name", name.to_owned())
         .into_any_element()
 }

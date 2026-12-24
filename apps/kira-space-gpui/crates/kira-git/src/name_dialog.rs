@@ -12,12 +12,13 @@ use kira_git_state::session::GitSession;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{field, form_checkbox, form_input, form_textarea};
+use kira_ui::forms::{field, form_input, form_textarea};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitpreflight::StashBranchPreflight;
 
+use crate::dialogs::{closable, close_on_success, flag_box};
 use crate::ref_menu::Ask;
 use crate::repo_settings::Closed;
 
@@ -178,32 +179,7 @@ impl NameDialog {
             Ask::Rename(current) => ops.branch_rename(current, name, cx),
             Ask::StashBranch(entry) => ops.run_stash_branch(entry, name.trim().to_owned(), cx),
         });
-        cx.spawn(async move |this, cx| {
-            if done.recv().await.is_ok_and(|result| result.ok) {
-                this.update(cx, |_, cx| cx.emit(Closed)).ok();
-            }
-        })
-        .detach();
-    }
-
-    fn toggle(
-        &self,
-        id: &'static str,
-        label: String,
-        checked: bool,
-        set: fn(&mut Self, bool),
-        cx: &Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let this = cx.entity().downgrade();
-        form_checkbox(id, label)
-            .checked(checked)
-            .on_change(move |checked, _, cx| {
-                this.update(cx, |this, cx| {
-                    set(this, checked);
-                    cx.notify();
-                })
-                .ok();
-            })
+        close_on_success(done, cx);
     }
 }
 
@@ -279,7 +255,7 @@ impl Render for NameDialog {
         match &self.ask {
             Ask::NewBranch(_) => {
                 let label = t(cx, git::DIALOG_BRANCH_CHECKOUT_LABEL, &[]);
-                body = body.child(self.toggle(
+                body = body.child(flag_box(
                     "branch-checkout",
                     label,
                     self.checkout,
@@ -301,7 +277,7 @@ impl Render for NameDialog {
                         body = body.child(warn(t(cx, git::DIALOG_TAG_DOWNGRADE_HINT, &[])));
                     }
                     let label = t(cx, git::DIALOG_TAG_REPLACE_LABEL, &[]);
-                    body = body.child(self.toggle(
+                    body = body.child(flag_box(
                         "tag-replace",
                         label,
                         self.force,
@@ -310,7 +286,7 @@ impl Render for NameDialog {
                     ));
                 }
                 let label = t(cx, git::TAG_ANNOTATED_STATUS, &[]);
-                body = body.child(self.toggle(
+                body = body.child(flag_box(
                     "tag-annotated",
                     label,
                     self.annotated,
@@ -349,23 +325,18 @@ impl Render for NameDialog {
             Ask::Rename(_) => common::ACTION_RENAME_LABEL,
             _ => common::ACTION_CREATE_LABEL,
         };
-        let closed = cx.entity().downgrade();
         let submit = cx.entity().downgrade();
-        let discard = cx.entity().downgrade();
-        dialog(
-            "name-dialog",
-            t(cx, title, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        closable(
+            dialog(
+                "name-dialog",
+                t(cx, title, &[]),
+                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            )
+            .top(self.top)
+            .size(size)
+            .dirty(dirty),
+            cx,
         )
-        .top(self.top)
-        .size(size)
-        .dirty(dirty)
-        .on_discard(crate::dialogs::ask_then(move |cx| {
-            discard.update(cx, |_, cx| cx.emit(Closed)).ok();
-        }))
-        .on_close(move |_, cx| {
-            closed.update(cx, |_, cx| cx.emit(Closed)).ok();
-        })
         .body(body)
         .footer(
             action_button("ref-name-confirm")

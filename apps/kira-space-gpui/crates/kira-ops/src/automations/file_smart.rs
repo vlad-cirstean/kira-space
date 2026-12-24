@@ -47,7 +47,7 @@ impl FileDialog {
     }
 
     fn server_choice(&self, server: &str) -> Option<(bool, Vec<String>)> {
-        list_at(&self.model, &["smart", "mcp"])
+        list_at(&self.form.model, &["smart", "mcp"])
             .iter()
             .find(|c| text_at(c, &["server"]) == server)
             .map(|c| (flag_at(c, &["all_tools"]), strings(list_at(c, &["tools"]))))
@@ -60,7 +60,7 @@ impl FileDialog {
         grant: Option<(bool, Vec<String>)>,
         cx: &mut Context<Self>,
     ) {
-        let mut rows: Vec<Json> = list_at(&self.model, &["smart", "mcp"])
+        let mut rows: Vec<Json> = list_at(&self.form.model, &["smart", "mcp"])
             .iter()
             .filter(|c| text_at(c, &["server"]) != server)
             .cloned()
@@ -106,7 +106,7 @@ impl FileDialog {
     }
 
     fn settings_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let model = text_at(&self.model, &["smart", "model"]);
+        let model = text_at(&self.form.model, &["smart", "model"]);
         let store = self.store.read(cx);
         let mut models = store.models().to_vec();
         let shown = if model.is_empty() {
@@ -139,18 +139,21 @@ impl FileDialog {
                 .ok();
             }
         });
-        let budget = at(&self.model, &["smart", "max_budget_usd"])
-            .and_then(Json::as_f64)
-            .map(|v| v.to_string())
+        let cap_value = at(&self.form.model, &["smart", "max_budget_usd"]).and_then(Json::as_f64);
+        // Text that means the model's number stays as typed, so "0." can go on to "0.5".
+        let budget = self
+            .boxes
+            .text("smart-budget", cx)
+            .filter(|typed| typed.trim().parse::<f64>().ok() == cap_value)
+            .or_else(|| cap_value.map(|v| v.to_string()))
             .unwrap_or_default();
-        let no_cap = flag_at(&self.model, &["smart", "no_cost_cap"]);
+        let no_cap = flag_at(&self.form.model, &["smart", "no_cost_cap"]);
         let budget_state = self.line(
             "smart-budget",
             &budget,
             Box::new(|this, next, cx| {
-                if let Ok(value) = next.trim().parse::<f64>() {
-                    this.set_smart("max_budget_usd", Some(number(value)), cx);
-                }
+                let value = next.trim().parse::<f64>().ok().map(number);
+                this.set_smart("max_budget_usd", value, cx);
             }),
             window,
             cx,
@@ -161,7 +164,7 @@ impl FileDialog {
             no_cap,
             false,
             |this, on, cx| {
-                let budget = at(&this.model, &["smart", "max_budget_usd"])
+                let budget = at(&this.form.model, &["smart", "max_budget_usd"])
                     .and_then(Json::as_f64)
                     .unwrap_or(0.0);
                 if !on && budget <= 0.0 {
@@ -186,14 +189,14 @@ impl FileDialog {
                     .child(cap)
                     .child(field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]), timeout)),
             );
-        if let Some(error) = budget_error(&self.model, cx) {
+        if let Some(error) = budget_error(&self.form.model, cx) {
             out = out.child(error_line("script-dialog-budget-error", error));
         }
         mark("smart-settings", out).into_any_element()
     }
 
     fn tools_section(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let tools = strings(list_at(&self.model, &["smart", "tools"]));
+        let tools = strings(list_at(&self.form.model, &["smart", "tools"]));
         let weak = cx.weak_entity();
         let reset = action_button("smart-tools-default")
             .label(t(cx, msg::SMART_DEFAULT_TOOLS_LABEL, &[]))
@@ -226,7 +229,7 @@ impl FileDialog {
                 tools.iter().any(|t| t == tool),
                 false,
                 move |this, on, cx| {
-                    let mut next = strings(list_at(&this.model, &["smart", "tools"]));
+                    let mut next = strings(list_at(&this.form.model, &["smart", "tools"]));
                     next.retain(|t| t != tool);
                     if on {
                         next.push(tool.to_owned());
@@ -246,7 +249,7 @@ impl FileDialog {
         if tools.iter().any(|t| t == "Bash") {
             out = out.child(self.bash_patterns(window, cx));
         }
-        let granted = allowed_tools(&self.model).join(" ");
+        let granted = allowed_tools(&self.form.model).join(" ");
         let granted = if granted.is_empty() {
             t(cx, common::STATE_NONE_OPTION, &[])
         } else {
@@ -266,7 +269,7 @@ impl FileDialog {
             msg::SMART_BASH_HINT_HINT,
             &[("example", example.into())],
         )));
-        for (i, pattern) in strings(list_at(&self.model, &["smart", "bash_patterns"]))
+        for (i, pattern) in strings(list_at(&self.form.model, &["smart", "bash_patterns"]))
             .into_iter()
             .enumerate()
         {
@@ -283,7 +286,8 @@ impl FileDialog {
                 .size(ButtonSize::KiraIcon)
                 .on_press(move |_, cx| {
                     weak.update(cx, |this, cx| {
-                        let mut next = strings(list_at(&this.model, &["smart", "bash_patterns"]));
+                        let mut next =
+                            strings(list_at(&this.form.model, &["smart", "bash_patterns"]));
                         next.retain(|p| *p != held);
                         this.set_smart("bash_patterns", json_strings(next), cx);
                     })
@@ -321,7 +325,7 @@ impl FileDialog {
                         .get("")
                         .map(|p| p.trim().to_owned())
                         .unwrap_or_default();
-                    let mut next = strings(list_at(&this.model, &["smart", "bash_patterns"]));
+                    let mut next = strings(list_at(&this.form.model, &["smart", "bash_patterns"]));
                     if pattern.is_empty() || next.contains(&pattern) {
                         return;
                     }

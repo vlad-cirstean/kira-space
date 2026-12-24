@@ -173,6 +173,138 @@
       "old": "19258f3729274f0451addd020aa569843aaad7ad",
       "new": "646e039cf23750639f223097f1905cbd910e3d87",
       "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-environment.spec.ts",
+      "old": "47506b449738256ff1b49a8af077737ce7203ffa",
+      "new": "9d8a19b719ab043065395103c358964fcb11c006",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "1ccb36a2fde41a9a375b64710b7024933da9e58a",
+      "new": "f5137d9820247971c4ad3adbe3a48be70d777ad1",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-module.spec.ts",
+      "old": "ce3f6cbc835f57521b3555e45048c3b6ada6ef70",
+      "new": "cccc0a66f0cf143e455d3ad389ae0fe9e7047bdd",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-runs-layout.spec.ts",
+      "old": "7e6742773f2f476eb411bf369595615ae29cd06c",
+      "new": "62593b2f5bb8d00beb536b743123dc5828b887bb",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-scripts.spec.ts",
+      "old": "1cad94dec82c0b9583aaf81f2f1130625c436b6c",
+      "new": "b7bdad876763dee42b2a48ff098389aa64476746",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "1db19991695888ae34d417822234d44c1a8ef825",
+      "new": "bcc809028fcfb601a9ab89a744d7291d7f070e8a",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "7545d0e42c98c669dc577ee9f0e0f183f6f4483c",
+      "new": "6a6a1a65033d7dc5c625e76bc211355cb8d9f4e2",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/logSpecs.ts",
+      "old": "9e3f43dd1bbcf586c631244da3f5afa4809f3127",
+      "new": "f273feb2ab109fe0650ee546b789f7982351bf38",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsFile.ts",
+      "old": "83f8ee0d324c6c1da4bf4b7871dcfa4d2e281464",
+      "new": "41fb14ecc8f2aae4c272adf5d87cfb7d0014c808",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsForm.ts",
+      "old": "4e3edb86bb378390a20bd8618b3fbf90b7579af2",
+      "new": "dd83fbc88512336213371851557cd2c3be9f185e",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsLifecycle.ts",
+      "old": "ee5b9eb0ca002443b9e54c25a0b57c11b97a6fe0",
+      "new": "ceb5aa372898ff653e2ea3b88674b8af12bcde8a",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOps.ts",
+      "old": "1adc7708eadeaf2065c479a26242508a515919e6",
+      "new": "cc6530b26faab4bae30c27fcf0750d6ea44b38fb",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOrder.ts",
+      "old": "0d436c9eb4fadf7add5f1a95543ce3ca6d01d135",
+      "new": "64720f9d049fb05ccae8b70dc419e20d0b2a3804",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "e33c1d90e5a87dcca402cc60a599c65757b44b7b",
+      "new": "0a3ad068883fa12ae433494571a48f93c17e94fa",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "635b78e4981713f77068a0780f3e90c1b163420a",
+      "new": "3440d07b2df0871f21c7d0deeffd7e89e6045956",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsResume.ts",
+      "old": "9d465ac0481fb64cf54627967ef4a03d6594d5ad",
+      "new": "84a07b856cb27917392de53bf9f3affafc9fcd8b",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "ba37eb188b1c0586a4ca745f7e093bbad32063bb",
+      "new": "660d688c89faf35a5e5f4c387b542892fb4dc68e",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSecrets.ts",
+      "old": "1271f1015687ac3973ffe047f255e3150dba48cb",
+      "new": "b2e5f55a434e652420b0e6b4d119ba37688c57b2",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "ad6101783920a1fd497a7c3c7887840ede77ec56",
+      "new": "abe124190123e99b796006e68a7a6aa06d24e05f",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsTabs.ts",
+      "old": "646e039cf23750639f223097f1905cbd910e3d87",
+      "new": "46bff7583a4286f4972f0cefbbe45827d4baa1cd",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsWire.ts",
+      "old": null,
+      "new": "ea11c03108a2fe4dc53162edfc1e62a438b19885",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsWire.ts",
+      "old": "ea11c03108a2fe4dc53162edfc1e62a438b19885",
+      "new": "42f7597dfb0b368014549c21d57bc42dfc5dfd79",
+      "reason": "comment rewrap in the wire mocks"
     }
   ]
 }
