@@ -29,7 +29,7 @@ use kira_git_state::client::GitWindow;
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_git_state::worktrees::Worktrees;
-use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::messages::catalog::{common, git, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
@@ -48,6 +48,7 @@ use kira_wire::bridge::{
 use kira_wire::model::CodeRepo;
 
 use crate::repo_rows::{Item, View, repo_row, state_row, worktree_row};
+use crate::review::{ReviewRequests, ReviewView};
 
 mod menu;
 
@@ -78,6 +79,9 @@ pub(crate) struct RepoList {
     slot: LayerSlot,
     list: ListHandle,
     search: Entity<InputState>,
+    /// The Review tab is the one shown.
+    reviewing: bool,
+    reviews: HashMap<String, Entity<ReviewView>>,
     searching: bool,
     show_hidden: bool,
     active: Option<String>,
@@ -106,6 +110,7 @@ impl RepoList {
                 cx.notify();
             }),
             cx.observe(&heads, |_, _, cx| cx.notify()),
+            cx.observe_global::<ReviewRequests>(|_, cx| cx.notify()),
             cx.observe(&terminals, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -128,6 +133,8 @@ impl RepoList {
             slot: LayerSlot::default(),
             list: ListHandle::new(),
             search,
+            reviewing: false,
+            reviews: HashMap::new(),
             searching: false,
             show_hidden: false,
             active: None,
@@ -206,6 +213,7 @@ impl RepoList {
         let open = self.workspace.read(cx).open_repos().to_vec();
         for id in self.open_before.iter().filter(|id| !open.contains(id)) {
             self.expanded.remove(id);
+            self.reviews.remove(id);
         }
         self.open_before = open;
     }
@@ -480,14 +488,27 @@ impl RepoList {
         .detach();
     }
 
-    fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn header(&self, cx: &mut Context<Self>) -> gpui::Div {
         let view = cx.weak_entity();
-        // The panel's one tab until review lands beside it.
-        let tab = action_button("git-panel-tab-repos")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .label(t(cx, common::MODULE_REPOSITORIES_LABEL, &[]))
-            .pressed(true);
+        let tabs = [
+            (
+                false,
+                "git-panel-tab-repos",
+                common::MODULE_REPOSITORIES_LABEL,
+            ),
+            (true, "git-panel-tab-review", common::REVIEW_LABEL),
+        ]
+        .map(|(review, testid, label)| {
+            action_button(testid)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+                .label(t(cx, label, &[]))
+                .pressed(self.reviewing == review)
+                .on_press(press(view.clone(), move |this, _, cx| {
+                    this.reviewing = review;
+                    cx.notify();
+                }))
+        });
         let search_label = if self.searching {
             common::ACTION_HIDE_SEARCH_LABEL
         } else {
@@ -499,6 +520,13 @@ impl RepoList {
             .name(t(cx, search_label, &[]))
             .pressed(self.searching)
             .on_press(press(view.clone(), |this, window, cx| {
+                if this.reviewing {
+                    let shown = this.active.as_ref().and_then(|id| this.reviews.get(id));
+                    if let Some(review) = shown.cloned() {
+                        review.update(cx, |review, cx| review.toggle_filter(window, cx));
+                    }
+                    return;
+                }
                 this.searching = !this.searching;
                 this.search.update(cx, |search, cx| {
                     search.set_value("", window, cx);
@@ -513,9 +541,12 @@ impl RepoList {
             .items_center()
             .gap(px(lengths::S_2))
             .px(px(lengths::S_2))
-            .child(tab)
-            .child(div().flex_1())
-            .child(search);
+            .children(tabs)
+            .child(div().flex_1());
+        header = header.child(search);
+        if self.reviewing {
+            return header;
+        }
         if self.show_hidden || self.has_hidden(cx) {
             let label = if self.show_hidden {
                 space::REPO_PANEL_HIDE_HIDDEN_TOOLTIP
@@ -790,7 +821,12 @@ impl Render for RepoList {
         self.edit_name(window, cx);
         self.layers
             .sync(&mut self.slot, self.naming.is_some(), window, cx);
-        let content = self.content(cx);
+        self.take_review(window, cx);
+        let content = if self.reviewing {
+            self.review_tab(window, cx)
+        } else {
+            self.content(cx)
+        };
         let prompt = self.name_prompt(cx);
         panel_search(div().size_full(), cx)
             .child(content)
@@ -799,6 +835,51 @@ impl Render for RepoList {
 }
 
 impl RepoList {
+    /// The review of the open repository, made on first show.
+    fn review_of(
+        &mut self,
+        code_repo_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<ReviewView>> {
+        if let Some(view) = self.reviews.get(code_repo_id) {
+            return Some(view.clone());
+        }
+        let root = self.repos.read(cx).record(code_repo_id)?.root.clone();
+        let (key, tabs) = (self.window_key.clone(), self.tabs.clone());
+        let view = cx.new(|cx| ReviewView::new(&key, code_repo_id, &root, tabs, window, cx));
+        self.reviews.insert(code_repo_id.to_owned(), view.clone());
+        Some(view)
+    }
+
+    fn take_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((code_repo_id, branch)) = ReviewRequests::take(&self.window_key, cx) else {
+            return;
+        };
+        if let Some(view) = self.review_of(&code_repo_id, window, cx) {
+            self.reviewing = true;
+            view.update(cx, |view, cx| view.request(branch, cx));
+        }
+    }
+
+    fn review_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+        let view = self
+            .active
+            .clone()
+            .and_then(|id| self.review_of(&id, window, cx));
+        let header = self.header(cx);
+        let body = match view {
+            Some(view) => view.into_any_element(),
+            None => empty_state(t(cx, git::REVIEW_NO_REPO_EMPTY_HINT, &[])).into_any_element(),
+        };
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(header)
+            .child(div().flex_1().min_h_0().child(body))
+    }
+
     /// Opens the field of a pending rename; the menu that asked for it has closed by now.
     fn edit_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((id, None)) = &self.renaming else {

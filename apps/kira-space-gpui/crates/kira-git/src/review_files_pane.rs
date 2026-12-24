@@ -1,0 +1,265 @@
+//! The changed files of the reviewed branch, each with its reviewed box.
+
+use std::collections::HashMap;
+
+use gpui::{
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
+    Styled as _, Subscription, Window, div, px,
+};
+use kira_core::text::{t, toggle_items};
+use kira_git_state::review_files::DiffMode;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, git};
+use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
+use kira_review::model::Attention;
+use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
+use kira_ui::forms::toggle_group;
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::gitsession::ReviewFileStatus;
+use kira_wire::porcelain::FileChange;
+
+use crate::review::ReviewView;
+
+pub(crate) struct FilesPane {
+    pub(crate) tree: Entity<ChangedFiles>,
+    _subscriptions: [Subscription; 2],
+}
+
+impl FilesPane {
+    pub(crate) fn new(window: &mut Window, cx: &mut Context<ReviewView>) -> Self {
+        let tree = cx.new(|cx| {
+            ChangedFiles::new(kira_git_state::view_state::FileListMode::Tree, window, cx)
+        });
+        let subscriptions = [
+            cx.subscribe(&tree, |this, tree, event: &FilesEvent, cx| {
+                let FilesEvent::Open { file, pinned } = *event else {
+                    return;
+                };
+                let Some(path) = tree.read(cx).file(file).map(|f| f.path.clone()) else {
+                    return;
+                };
+                this.files
+                    .update(cx, |files, cx| files.select(&path, pinned, cx));
+            }),
+            cx.subscribe(&tree, |this, _, toggled: &ReviewToggled, cx| {
+                let (mut paths, reviewed) = (toggled.paths.clone(), toggled.reviewed);
+                this.files.update(cx, |files, cx| {
+                    if paths.len() == 1 {
+                        files.mark(paths.remove(0), reviewed, None, cx);
+                    } else {
+                        files.mark_many(paths, reviewed, cx);
+                    }
+                });
+            }),
+        ];
+        Self {
+            tree,
+            _subscriptions: subscriptions,
+        }
+    }
+}
+
+fn attention(status: &ReviewFileStatus) -> Attention {
+    if status.kind == "none" {
+        Attention::Unreviewed
+    } else if status.changed_since_review {
+        Attention::Changed
+    } else if status.kind == "full" {
+        Attention::Reviewed
+    } else {
+        Attention::Partial
+    }
+}
+
+impl ReviewView {
+    /// Selects the next or previous file still to be read, wrapping.
+    fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let tree = self.files_pane.tree.clone();
+        let order = tree.read(cx).ordered_paths(cx);
+        let unread: HashMap<&str, bool> = self
+            .files
+            .read(cx)
+            .files()
+            .iter()
+            .map(|e| {
+                let read = attention(&e.review) == Attention::Reviewed;
+                (e.change.path.as_str(), !read)
+            })
+            .collect();
+        let count = order.len();
+        let at = self
+            .files
+            .read(cx)
+            .selected()
+            .and_then(|selected| order.iter().position(|p| p == selected))
+            .unwrap_or(if forward { count.saturating_sub(1) } else { 0 });
+        let next = (1..=count)
+            .map(|n| {
+                let n = if forward { n } else { count * 2 - n };
+                (at + n) % count
+            })
+            .find(|&i| unread.get(order[i].as_str()).copied().unwrap_or(false));
+        let Some(path) = next.map(|i| order[i].clone()) else {
+            return;
+        };
+        tree.update(cx, |tree, cx| tree.select(&path, cx));
+        self.files
+            .update(cx, |files, cx| files.select(&path, false, cx));
+    }
+
+    pub(crate) fn files_body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let store = self.files.read(cx);
+        if let Some(error) = store.load_error() {
+            let message = t(
+                cx,
+                git::REVIEW_FILES_LOAD_ERROR_ERROR,
+                &[("error", error.into())],
+            );
+            return inline_state(InlineKind::Error)
+                .child(text(message))
+                .into_any_element();
+        }
+        let changes: Vec<FileChange> = store.files().iter().map(|e| e.change.clone()).collect();
+        let states: HashMap<String, Attention> = store
+            .files()
+            .iter()
+            .map(|e| (e.change.path.clone(), attention(&e.review)))
+            .collect();
+        let loading = store.loading();
+        let mode = store.mode();
+        let errors = [
+            (store.diff_error(), git::REVIEW_FILES_DIFF_ERROR_ERROR),
+            (store.mark_error(), git::REVIEW_FILES_MARK_ERROR_ERROR),
+        ]
+        .into_iter()
+        .filter_map(|(error, message)| Some((error?.to_owned(), message)))
+        .collect::<Vec<_>>();
+        let reviewed = states
+            .values()
+            .filter(|a| **a == Attention::Reviewed)
+            .count();
+        let changed = states
+            .values()
+            .filter(|a| **a == Attention::Changed)
+            .count();
+        let steps = reviewed < states.len();
+        let (filter, list_mode) = (self.filter.read(cx).value().to_string(), self.list_mode);
+        self.files_pane.tree.update(cx, |tree, cx| {
+            tree.embed(&filter, list_mode, cx);
+            tree.set_files(&changes, cx);
+            tree.set_reviewed(states, cx);
+        });
+        let mut items = toggle_items(
+            &[
+                ("sinceReview", git::REVIEW_FILES_SINCE_REVIEW_LABEL),
+                ("range", git::REVIEW_FILES_FULL_RANGE_LABEL),
+            ],
+            cx,
+        );
+        for (item, icon) in items.iter_mut().zip(["diff-single", "diff-multiple"]) {
+            item.icon = Some(icon.into());
+        }
+        let selected = SharedString::from(match mode {
+            DiffMode::SinceReview => "sinceReview",
+            DiffMode::Full => "range",
+        });
+        let weak = cx.weak_entity();
+        let compare = toggle_group("review-diff-mode", items, vec![selected]).on_change(
+            move |values, _, cx| {
+                let mode = if values.iter().any(|v| v == "range") {
+                    DiffMode::Full
+                } else {
+                    DiffMode::SinceReview
+                };
+                weak.update(cx, |this, cx| {
+                    this.files.update(cx, |files, cx| files.set_mode(mode, cx));
+                })
+                .ok();
+            },
+        );
+        let previous = cx.listener(|this, (): &(), _, cx| this.step(false, cx));
+        let next = cx.listener(|this, (): &(), _, cx| this.step(true, cx));
+        let mut bar = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .px(px(lengths::S_2))
+            .py(px(lengths::S_1))
+            .child(compare)
+            .child(div().flex_1())
+            .child(
+                action_button("review-prev-unreviewed")
+                    .size(ButtonSize::IconSm)
+                    .icon("arrow-up")
+                    .name(t(cx, git::REVIEW_FILES_PREV_UNREVIEWED_TOOLTIP, &[]))
+                    .disabled(!steps)
+                    .on_press(move |window, cx| previous(&(), window, cx)),
+            )
+            .child(
+                action_button("review-next-unreviewed")
+                    .size(ButtonSize::IconSm)
+                    .icon("arrow-down")
+                    .name(t(cx, git::REVIEW_FILES_NEXT_UNREVIEWED_TOOLTIP, &[]))
+                    .disabled(!steps)
+                    .on_press(move |window, cx| next(&(), window, cx)),
+            );
+        if changed > 0 {
+            let params = [("count", Arg::Count(changed as i64))];
+            bar = bar.child(mark(
+                "review-committed-changed-count",
+                div().text_color(colours::WARN.hsla()).child(text(t(
+                    cx,
+                    git::REVIEW_CHANGED_COUNT_LABEL,
+                    &params,
+                ))),
+            ));
+        }
+        let counted = t(
+            cx,
+            git::REVIEW_REVIEWED_COUNT_LABEL,
+            &[
+                ("reviewed", Arg::Count(reviewed as i64)),
+                ("total", Arg::Count(changes.len() as i64)),
+            ],
+        );
+        let header = div()
+            .flex()
+            .flex_none()
+            .justify_between()
+            .px(px(lengths::S_2))
+            .child(text(t(cx, git::REVIEW_COMMITTED_TITLE, &[])))
+            .child(
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(counted)),
+            );
+        let failed = errors.into_iter().map(|(error, message)| {
+            inline_state(InlineKind::Error).child(text(t(cx, message, &[("error", error.into())])))
+        });
+        let tree = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .child(self.files_pane.tree.clone());
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .min_h_0()
+            .child(bar)
+            .children(failed)
+            .child(mark("review-committed-header", header))
+            .child(mark("review-files-tree", tree))
+            .children((loading && changes.is_empty()).then(|| {
+                inline_state(InlineKind::Loading).child(text(t(
+                    cx,
+                    common::STATE_LOADING_LOADING,
+                    &[],
+                )))
+            }))
+            .into_any_element()
+    }
+}

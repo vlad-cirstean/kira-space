@@ -34,8 +34,11 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
   if (active) attribs['aria-activedescendant'] = active;
-  const tabindex = node.attrs?.['data-tabindex'];
-  if (tabindex) attribs.tabindex = tabindex;
+  // What the element has no accessor for, a view records as data.
+  for (const name of ['tabindex', 'aria-posinset', 'aria-setsize', 'aria-valuenow']) {
+    const value = node.attrs?.[`data-${name.replace('aria-', '')}`];
+    if (value) attribs[name] = value;
+  }
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
@@ -70,6 +73,9 @@ const ATTRIBUTES = new Set([
   'aria-disabled',
   'aria-activedescendant',
   'tabindex',
+  'aria-posinset',
+  'aria-setsize',
+  'aria-valuenow',
 ]);
 
 /** True for an attribute a mark can carry: a `data-*` value, or one read from the drawn element.

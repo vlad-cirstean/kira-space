@@ -29,6 +29,12 @@
       "old": "b0ce1d4f6c80f0f1dc6ed037434298d6c908409b",
       "new": "d3c097c59177e7c303b246d87b7a2d1971b8d4cf",
       "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "626215e8d4ddcd293426703d8304716570845f4e",
+      "new": "5a290b4d1fcf9319fdccd702f8fd01ea9d9bb1c2",
+      "reason": "driver reads data-posinset, data-setsize and data-valuenow as their aria attributes"
     }
   ]
 }

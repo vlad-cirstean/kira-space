@@ -9,11 +9,14 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
     prelude::FluentBuilder as _, px,
 };
+use kira_ui::forms::form_checkbox;
 use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::tokens::{Colour, colours, lengths};
+
+use crate::model::Attention;
 
 /// The indent of one level.
 const INDENT: f32 = 12.0;
@@ -74,6 +77,15 @@ pub struct Item {
     pub name: SharedString,
     pub depth: usize,
     pub kind: Kind,
+    /// A reviewed box before the row.
+    pub check: Option<Check>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Check {
+    pub state: Attention,
+    /// What the box does when pressed.
+    pub label: SharedString,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -86,6 +98,8 @@ pub enum TreeEvent {
     Open(usize),
     /// A right click or the menu key.
     Menu(usize, Point<Pixels>),
+    /// The row's reviewed box.
+    Check(usize),
 }
 
 type OnEvent = Rc<dyn Fn(TreeEvent, &mut Window, &mut App)>;
@@ -119,6 +133,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
     let prefix = testid.clone();
     let folders = rows.clone();
     let draw = item.clone();
+    let checked = on_event.clone();
     let list = virtual_list(
         format!("{testid}-list"),
         rows,
@@ -128,7 +143,11 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
                 selected: selected == Some(at.index),
                 active: at.active && at.focused,
             };
-            row(&prefix, draw(at.index, cx), tree, shown)
+            let press = {
+                let (checked, at) = (checked.clone(), at.index);
+                move |window: &mut Window, cx: &mut App| checked(TreeEvent::Check(at), window, cx)
+            };
+            row(&prefix, draw(at.index, cx), tree, shown, press)
         },
     )
     .handle(&handle)
@@ -185,7 +204,13 @@ struct Shown {
     active: bool,
 }
 
-fn row(testid: &SharedString, item: Item, tree: bool, shown: Shown) -> AnyElement {
+fn row(
+    testid: &SharedString,
+    item: Item,
+    tree: bool,
+    shown: Shown,
+    press: impl Fn(&mut Window, &mut App) + 'static,
+) -> AnyElement {
     let Shown { selected, active } = shown;
     let role = if tree {
         Role::TreeItem
@@ -197,7 +222,21 @@ fn row(testid: &SharedString, item: Item, tree: bool, shown: Shown) -> AnyElemen
         name,
         depth,
         kind,
+        check,
     } = item;
+    let check = check.map(|check| {
+        let boxed = form_checkbox(format!("{testid}-check-{path}"), check.label)
+            .bare()
+            .checked(check.state == Attention::Reviewed)
+            .indeterminate(check.state == Attention::Partial)
+            .on_change(move |_, window, cx| press(window, cx));
+        div()
+            .id("check")
+            .flex_none()
+            // The box's press is not the row's.
+            .on_click(|_, _, cx| cx.stop_propagation())
+            .child(boxed)
+    });
     let expanded = match &kind {
         Kind::Dir { expanded, .. } => Some(*expanded),
         Kind::File { .. } => None,
@@ -223,6 +262,7 @@ fn row(testid: &SharedString, item: Item, tree: bool, shown: Shown) -> AnyElemen
         body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
     };
     let muted = colours::FG_MUTED.hsla();
+    let body = body.children(check);
     let body = match kind {
         Kind::Dir { expanded, files } => body
             .child(icon(if expanded {

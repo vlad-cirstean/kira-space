@@ -533,6 +533,7 @@ impl RenderOnce for VirtualList {
             row_height: self.row_height,
             pinned,
         };
+        let role = if self.tree { Role::Tree } else { Role::ListBox };
         let mut marked = mark(
             self.testid.clone(),
             div()
@@ -546,7 +547,7 @@ impl RenderOnce for VirtualList {
         .focus(&focus)
         .scroll(&scroll.0.borrow().base_handle.clone())
         .widget(Widget {
-            role: Some(Role::ListBox),
+            role: Some(role),
             ..Widget::default()
         });
         if let Some(row) = active.and_then(|a| rows.get(a)) {
