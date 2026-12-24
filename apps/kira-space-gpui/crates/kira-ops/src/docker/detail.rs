@@ -26,7 +26,7 @@ use super::edit_view::EditView;
 use super::logs::LogsView;
 use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
-use super::store::{Action, DetailTab, Docker};
+use super::store::{Action, DetailTab, Docker, watch};
 use super::{published_ports, short_id, state_tone};
 
 pub(super) struct ContainerView {
@@ -60,11 +60,7 @@ fn tab_key(tab: DetailTab) -> &'static str {
 
 impl ContainerView {
     pub(super) fn new(store: Entity<Docker>, id: String, cx: &mut Context<Self>) -> Self {
-        let samples = store.read(cx).samples.clone();
-        let subscriptions = [
-            cx.observe(&store, |_, _, cx| cx.notify()),
-            cx.observe(&samples, |_, _, cx| cx.notify()),
-        ];
+        let subscriptions = watch(&store, cx);
         Self {
             store,
             id,
