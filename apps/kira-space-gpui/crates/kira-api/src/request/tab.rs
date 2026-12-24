@@ -129,7 +129,7 @@ impl<D: Draft> TabCore<D> {
         let field = cx.new(|cx| {
             SuggestField::new(testid, &input, source, window, cx)
                 .label(t(cx, label, &[]))
-                .size(InputSize::Fluid)
+                .size(InputSize::Kira)
         });
         (input, field)
     }
