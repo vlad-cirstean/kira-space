@@ -1426,7 +1426,7 @@
     "apps/kira-space/tests/ui/repo-graph-change-request-badge.spec.ts": "5ac5f58c7844609d6bb23c614fd4faedcc8fa881",
     "apps/kira-space/tests/ui/repo-graph-change-request-index.spec.ts": "d6b30694bd794df1d1367dd8bd9702cd8e7d8de9",
     "apps/kira-space/tests/ui/repo-graph-columns.spec.ts": "b0ce1d4f6c80f0f1dc6ed037434298d6c908409b",
-    "apps/kira-space/tests/ui/repo-graph-failures.spec.ts": "9b491e85fe552579c1df6bb109450e928a7ede54",
+    "apps/kira-space/tests/ui/repo-graph-failures.spec.ts": "e144cd06348185ddcfa14fcd4b96be384ef9ddd1",
     "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts": "b03d0b1a2098901c6866608994a14a9f752a67d4",
     "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts": "a5512d99475d5f15bda1b5d9b19c610144253255",
     "apps/kira-space/tests/ui/repo-graph-lines.spec.ts": "9a986bf25343db5436c592d6085537eab1eecf87",
@@ -3083,6 +3083,12 @@
       "old": "cf9ee3b23846a5e478852b9b3d484d70a2f8d647",
       "new": "f3031c0793d006c8a047bcfa1bd6f4d1d8d4527e",
       "reason": "feat: a merge refusal is covered"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "9b491e85fe552579c1df6bb109450e928a7ede54",
+      "new": "e144cd06348185ddcfa14fcd4b96be384ef9ddd1",
+      "reason": "one shared setup for the two rejected-push scenarios"
     }
   ]
 }

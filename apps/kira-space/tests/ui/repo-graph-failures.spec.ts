@@ -75,10 +75,8 @@ function openGraph(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
 }
 
-test('a failed remote op shows the banner, hint, and an Operations shortcut', async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+/** The graph of a repository whose remote rejects every run. */
+async function openRejectingRemote(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await installGitStreamMock(
     page,
     REPO.repoId,
@@ -96,6 +94,13 @@ test('a failed remote op shows the banner, hint, and an Operations shortcut', as
     goodChunks,
   );
   await openGraph(page);
+}
+
+test('a failed remote op shows the banner, hint, and an Operations shortcut', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL });
+  await openRejectingRemote(page);
   const fetch = page.locator('[data-testid="fetch-button"]');
   await expect(fetch).toBeEnabled();
   await fetch.click();
@@ -114,23 +119,7 @@ test('a failed remote op shows the banner, hint, and an Operations shortcut', as
 
 test('a dismissed failure comes back when the same write fails again', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  await installGitStreamMock(
-    page,
-    REPO.repoId,
-    {
-      ...base,
-      'status.get': status(null),
-      'remote.run': {
-        ok: false,
-        error: { kind: 'NonFastForward', message: 'rejected' },
-        head: { kind: 'branch', name: 'main' },
-        inProgress: null,
-        updates: [],
-      },
-    },
-    goodChunks,
-  );
-  await openGraph(page);
+  await openRejectingRemote(page);
   const fetch = page.locator('[data-testid="fetch-button"]');
   const banner = page.locator('[data-testid="failure-banner"]');
 
