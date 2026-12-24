@@ -68,6 +68,8 @@ pub(crate) struct EnvironmentsView {
     pub(super) error: Option<String>,
     pub(super) revealed: Revealed,
     pub(super) history: Option<History>,
+    /// Which ask for a history is the one still wanted.
+    pub(super) history_asked: u64,
     /// Keyed by (row name, column), column 0 being the name cell.
     pub(super) focus: HashMap<(String, usize), FocusHandle>,
     pub(super) scroll: ScrollHandle,
@@ -187,6 +189,7 @@ impl EnvironmentsView {
             error: None,
             revealed: Revealed::default(),
             history: None,
+            history_asked: 0,
             focus: HashMap::new(),
             scroll: ScrollHandle::new(),
             dialogs,
