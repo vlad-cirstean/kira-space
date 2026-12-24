@@ -916,7 +916,7 @@
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "ff1f98bb6faf271ef860cc559a7de5a428bee088",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "14083a721da09e11e2d8919eb17a02db59df1f57",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "176070b84e768f84713c8e4c354f8c2ace6e7623",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "1d6c6d0215c54b929a42e8c8933e0dc580b7cda0",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
@@ -2791,6 +2791,12 @@
       "old": "f018ed220475580788c6b2b8a6f8302c2ac20982",
       "new": "176070b84e768f84713c8e4c354f8c2ace6e7623",
       "reason": "the test host knows a soft-wrapped row as part of its recorded line"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "176070b84e768f84713c8e4c354f8c2ace6e7623",
+      "new": "1d6c6d0215c54b929a42e8c8933e0dc580b7cda0",
+      "reason": "the wrapped-row test joins the record module's tests"
     }
   ]
 }

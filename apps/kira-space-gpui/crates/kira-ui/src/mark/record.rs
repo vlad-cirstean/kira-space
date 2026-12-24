@@ -245,6 +245,7 @@ pub(crate) fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a Node> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use gpui::{ParentElement as _, TestAppContext, div, point, px, size};
 
     use super::{Child, find, reset, tree};
@@ -271,11 +272,6 @@ mod tests {
         };
         assert!((shown.runs[0].1.a - 0.25).abs() < 1e-6);
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
 
     #[test]
     fn only_a_tiling_from_the_start_is_wrapped_rows() {
