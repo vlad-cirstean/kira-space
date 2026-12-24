@@ -115,12 +115,7 @@ impl TabKind for ConsoleKind {
 }
 
 pub(super) fn editor_language(kind: &str) -> EditorLanguage {
-    match kind {
-        "mongodb" => EditorLanguage::Mongo,
-        "redis" => EditorLanguage::Redis,
-        kind if SqlDialect::of_kind(kind).is_some() => EditorLanguage::Sql,
-        _ => EditorLanguage::Text,
-    }
+    EditorLanguage::of_connection(kind, SqlDialect::of_kind(kind).is_some())
 }
 
 pub(crate) struct ConsoleView {

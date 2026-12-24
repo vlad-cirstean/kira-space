@@ -17,7 +17,11 @@ mod view;
 #[cfg(test)]
 mod window_tests;
 
-use gpui_component::highlighter::Language;
+use gpui::{App, HighlightStyle};
+use gpui_component::ActiveTheme as _;
+use gpui_component::highlighter::{Language, SyntaxHighlighter};
+use gpui_component::input::Rope;
+use std::ops::Range;
 
 pub use diff::DiffView;
 pub use find::FindQuery;
@@ -47,6 +51,23 @@ pub enum EditorLanguage {
 }
 
 impl EditorLanguage {
+    /// The language of a command of a connection of `kind`; `sql` when the kind has a SQL dialect.
+    pub fn of_connection(kind: &str, sql: bool) -> Self {
+        match kind {
+            "mongodb" => Self::Mongo,
+            "redis" => Self::Redis,
+            _ if sql => Self::Sql,
+            _ => Self::Text,
+        }
+    }
+
+    /// The syntax colours of `text` by byte range, for code shown without an editor.
+    pub fn highlights(self, text: &str, cx: &App) -> Vec<(Range<usize>, HighlightStyle)> {
+        let mut highlighter = SyntaxHighlighter::new(self.highlighter().name());
+        highlighter.update(None, &Rope::from(text), None);
+        highlighter.styles(&(0..text.len()), &*cx.theme().highlight_theme)
+    }
+
     /// The web's name of the language.
     pub fn id(self) -> &'static str {
         match self {

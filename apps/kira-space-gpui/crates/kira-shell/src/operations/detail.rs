@@ -375,9 +375,12 @@ impl OpsPanel {
                     .child(div().min_w_0().child(text(value)))
             }));
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
+            let colours = words::code_language(&record, self.connections.read(cx))
+                .map(|language| language.highlights(&command, cx))
+                .unwrap_or_default();
             body = body
                 .child(title(t(cx, common::FIELD_COMMAND_LABEL, &[])))
-                .child(op_log_code_block("op-detail-command", command));
+                .child(op_log_code_block("op-detail-command", command).highlights(colours));
         }
         if let Some(error) = record.error.clone().filter(|e| !e.is_empty()) {
             body = body

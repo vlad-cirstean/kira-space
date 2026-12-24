@@ -3,11 +3,13 @@
 use gpui::App;
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_editor::EditorLanguage;
 use kira_i18n::format::{self, NameStyle};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_i18n::{Arg, Translator};
 use kira_studio::Connections;
+use kira_studio::sql::SqlDialect;
 use kira_wire::oplog::{Record, Step};
 
 pub(super) fn module_name(id: &str, cx: &App) -> String {
@@ -149,6 +151,16 @@ pub(super) fn details(
     }
     parts.retain(|part| !part.is_empty());
     parts.join("\n")
+}
+
+/// The language a database op's command is in; `None` where it is not a console command.
+pub(super) fn code_language(record: &Record, connections: &Connections) -> Option<EditorLanguage> {
+    if !is_db(record) || matches!(record.kind.as_str(), "http" | "preconnect" | "exec") {
+        return None;
+    }
+    let kind = &connections.record(record.connection_id.as_deref()?)?.kind;
+    let sql = SqlDialect::of_kind(kind).is_some();
+    Some(EditorLanguage::of_connection(kind, sql))
 }
 
 /// The labelled values of an expanded op, empty ones left out.
