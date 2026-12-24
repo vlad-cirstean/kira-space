@@ -13,7 +13,7 @@ import { binary, buildCrate } from './cargo';
 const REPO = resolve(__dirname, '../../..');
 export const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-export interface Box {
+interface Box {
   x: number;
   y: number;
   w: number;
