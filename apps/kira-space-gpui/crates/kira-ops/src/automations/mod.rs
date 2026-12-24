@@ -1,16 +1,7 @@
 //! What the Automations panel and its runs show, derived from the run files and the run list.
 
-mod data;
-mod dialogs;
-mod file_dialog;
-mod flow;
-mod host;
 mod panel;
-mod run_dialog;
 mod runs;
-mod side;
-mod start;
-mod vars;
 
 pub use panel::{
     PanelRow, command_summary, config_name, free_collection_name, last_scheduled_run,
@@ -20,10 +11,3 @@ pub use runs::{
     elapsed_text, is_live, live_by_script, live_runs, run_report, run_trigger_note, state_label,
     state_variant, upsert_run,
 };
-
-pub(crate) use file_dialog::FileDialog;
-pub(crate) use flow::Win;
-pub(crate) use host::host;
-pub(crate) use run_dialog::RunDialog;
-pub(crate) use side::SidePanel;
-pub(crate) use start::StartView;

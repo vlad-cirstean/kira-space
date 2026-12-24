@@ -13,8 +13,6 @@ pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_i18n::messages::catalog::common;
 
-// Built by no configuration: a smart run has no run tab yet, and several menu entries no dialog.
-#[cfg(any())]
 pub mod automations;
 pub mod docker;
 
