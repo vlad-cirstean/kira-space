@@ -59,6 +59,18 @@
       "old": "aba3c03da50b34a47f0e05a65cb6b2e43b1fa2de",
       "new": "1fe61930fd18e79a1ca6f5bb86540c52daedf954",
       "reason": "request view specs: tabs state aria-pressed, data-source on variable rows, a kept save mock"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-history.spec.ts",
+      "old": "bbad5d21ab33e3ab4e69d38ec23642de06488c9e",
+      "new": "d3cfba4428578bc38f85b08c6edf413826ebcff4",
+      "reason": "response specs: status tone as data-tone, pressed tab as aria-pressed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-raw.spec.ts",
+      "old": "6bee9c1d3c5d10a0362436d07ee6f4e5e1db922e",
+      "new": "615aa025b700dc42b2efde61eafa6921ce1835f3",
+      "reason": "response specs: status tone as data-tone, pressed tab as aria-pressed"
     }
   ]
 }

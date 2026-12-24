@@ -87,7 +87,7 @@ test('Http raw — the inspector, http2 and masked', async ({ relaunch }) => {
 
   const fidelity = page.locator('[data-testid="http-wire-fidelity"]');
   await expect(fidelity).toContainText('HTTP/2');
-  await expect(fidelity).toHaveClass(/warn/);
+  await expect(fidelity).toHaveAttribute('data-tone', 'warn');
 
   const maskingNote = page.locator('[data-testid="http-wire-masking-note"]');
   await expect(maskingNote).toContainText('2 secret values are shown as');
