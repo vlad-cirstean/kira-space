@@ -300,11 +300,30 @@ impl DiffView {
             DiffSide::Original => &self.original,
             DiffSide::Modified => &self.modified,
         };
-        let line = if down {
-            (line + 1).min(text.lines().count().max(1))
+        let last = text.lines().count().max(1);
+        let ahead: Box<dyn Iterator<Item = usize>> = if down {
+            Box::new(line + 1..=last)
         } else {
-            line.saturating_sub(1).max(1)
+            Box::new((1..line).rev())
         };
+        let Some(state) = self.state.clone() else {
+            return;
+        };
+        let Some(path) = state
+            .read(cx)
+            .files()
+            .first()
+            .map(|file| file.path().clone())
+        else {
+            return;
+        };
+        // Folded lines are passed over, and the view follows the caret.
+        let next = state.update(cx, |state, cx| {
+            ahead.into_iter().find(|line| {
+                state.step_to_line(&DiffLinePosition::new(path.clone(), side, *line), cx)
+            })
+        });
+        let Some(line) = next else { return };
         self.set_caret(
             match side {
                 DiffSide::Original => DiffCaret::Original(line),

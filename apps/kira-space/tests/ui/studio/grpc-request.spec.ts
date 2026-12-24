@@ -518,7 +518,17 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
 }) => {
   const NOW = '2026-01-01T00:00:00.000Z';
   const TREE_EMPTY = {
-    collections: [{ id: 'col-1', name: 'Demo API', sortOrder: 0, createdAt: NOW, updatedAt: NOW }],
+    collections: [
+      {
+        id: 'col-1',
+        name: 'Demo API',
+        file: 'demo-api.collection.yaml',
+        environment: '',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ],
     items: [] as unknown[],
   };
   const CREATED_ITEM = {
@@ -746,6 +756,7 @@ test('gRPC request — a stored streaming history entry with elided messages sho
       offsetMs: i,
       truncated: false,
     })),
+    requestMessageTruncated: false,
     messagesElided: true,
     metadataElided: true,
     header: [],
@@ -888,6 +899,7 @@ test('gRPC request — calling while viewing a stored call shows the new one (P1
     message: '{}',
     metadata: [],
     messages: [],
+    requestMessageTruncated: false,
     messagesElided: false,
     header: [],
     trailer: [],

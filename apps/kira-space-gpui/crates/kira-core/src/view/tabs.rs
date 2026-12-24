@@ -50,7 +50,7 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
                 item.selected = Some(t(cx, workbench::TAB_STRIP_SELECTED_STATUS, &[]).into());
             }
             item = item
-                .dirty(kind.is_dirty(&tab.id, cx))
+                .dirty(kind.is_dirty_tab(tab, cx))
                 .pinned(kind.pinned())
                 .rail(kind.rail_colour(tab, cx).as_deref().and_then(hue))
                 .tint(kind.rail_colour(tab, cx).and_then(tint));

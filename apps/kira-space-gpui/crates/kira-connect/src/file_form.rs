@@ -221,7 +221,7 @@ impl FileDialog {
                 "connection-file-text",
                 div().h(px(288.0)).child(self.editor.clone()),
             ));
-        } else if self.loaded {
+        } else if self.form.loaded {
             body = body.child(match self.section {
                 Section::Advanced => self.advanced(cx),
                 Section::Preconnect => self.preconnect(cx),

@@ -131,6 +131,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   const RESTORED_TAB = {
     id: 'tab-hist-1',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,

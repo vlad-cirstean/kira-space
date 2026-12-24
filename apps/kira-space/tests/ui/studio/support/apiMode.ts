@@ -27,6 +27,7 @@ export function grpcTab(
   return {
     id: 'tab-grpc-1',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'grpc-request',
     order: 0,
@@ -102,6 +103,7 @@ export function savedHttpRequest(
     urlEncoded: [],
     formData: [],
     binaryFile: null,
+    paramDescriptions: {},
     ...overrides,
   };
 }

@@ -66,6 +66,12 @@ pub trait TabKind {
         false
     }
 
+    /// [`TabKind::is_dirty`] for a kind that can also tell from the record, before any view of it
+    /// was built. Same borrow.
+    fn is_dirty_tab(&self, tab: &TabRecord, cx: &App) -> bool {
+        self.is_dirty(&tab.id, cx)
+    }
+
     /// True when [`TabKind::confirm_close`] has a question of its own; the store never builds a
     /// question only to see whether there is one.
     fn has_close_question(&self) -> bool {
@@ -76,6 +82,11 @@ pub trait TabKind {
     /// discard question.
     fn confirm_close(&self, _tab_id: &str, _cx: &mut App) -> Option<Task<bool>> {
         None
+    }
+
+    /// [`TabKind::confirm_close`] with the record at hand.
+    fn confirm_close_tab(&self, tab: &TabRecord, cx: &mut App) -> Option<Task<bool>> {
+        self.confirm_close(&tab.id, cx)
     }
 
     /// Frees what the tab holds, after it closed. Runs once the store's update ended, so it may

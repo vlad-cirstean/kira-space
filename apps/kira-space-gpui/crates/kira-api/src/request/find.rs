@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, Focusable as _, IntoElement as _,
-    Subscription, Window,
+    SharedString, Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -20,7 +20,9 @@ use super::{RequestView, pressed};
 #[derive(PartialEq)]
 struct Painted {
     query: FindQuery,
-    texts: Vec<String>,
+    texts: Vec<SharedString>,
+    /// Matches per text, so that a render does not search again.
+    counts: Vec<usize>,
 }
 
 pub(crate) struct Find {
@@ -94,21 +96,43 @@ pub(crate) trait FindHost: RequestView {
         cx.notify();
     }
 
-    fn counts(&self, query: &FindQuery, cx: &App) -> Vec<usize> {
-        self.find_targets()
+    fn counts(&self) -> Vec<usize> {
+        self.find_state()
+            .painted
+            .as_ref()
+            .map_or_else(Vec::new, |p| p.counts.clone())
+    }
+
+    /// The query, the searched texts and their match counts, searched again only when one moved.
+    fn refresh_matches(&mut self, query: &FindQuery, cx: &mut Context<Self>) -> bool {
+        let texts: Vec<SharedString> = self
+            .find_targets()
             .iter()
-            .map(|editor| {
-                query
-                    .matches(&editor.read(cx).text(cx))
-                    .map_or(0, |found| found.len())
-            })
-            .collect()
+            .map(|editor| editor.read(cx).text(cx))
+            .collect();
+        let old = self.find_state().painted.as_ref();
+        if old.is_some_and(|p| p.query == *query && p.texts == texts) {
+            return false;
+        }
+        if old.is_none_or(|p| p.query != *query) {
+            self.find_state_mut().current = 0;
+        }
+        let counts = texts
+            .iter()
+            .map(|text| query.matches(text).map_or(0, |found| found.len()))
+            .collect();
+        self.find_state_mut().painted = Some(Painted {
+            query: query.clone(),
+            texts,
+            counts,
+        });
+        true
     }
 
     /// Paints the query's matches and selects the current one.
     fn paint_matches(&self, query: &FindQuery, cx: &mut Context<Self>) {
         let mut left = self.find_state().current;
-        for (editor, count) in self.find_targets().into_iter().zip(self.counts(query, cx)) {
+        for (editor, count) in self.find_targets().into_iter().zip(self.counts()) {
             let step = (left < count).then_some(left);
             left = left.checked_sub(count).unwrap_or(usize::MAX);
             let query = query.clone();
@@ -124,7 +148,8 @@ pub(crate) trait FindHost: RequestView {
 
     fn step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
         let query = self.find_state().query(cx);
-        let total: usize = self.counts(&query, cx).iter().sum();
+        self.refresh_matches(&query, cx);
+        let total: usize = self.counts().iter().sum();
         if total == 0 {
             return;
         }
@@ -141,27 +166,10 @@ pub(crate) trait FindHost: RequestView {
             return None;
         }
         let query = self.find_state().query(cx);
-        let painted = Painted {
-            query: query.clone(),
-            texts: self
-                .find_targets()
-                .iter()
-                .map(|editor| editor.read(cx).text(cx).to_string())
-                .collect(),
-        };
-        if self.find_state().painted.as_ref() != Some(&painted) {
-            let same_query = self
-                .find_state()
-                .painted
-                .as_ref()
-                .is_some_and(|p| p.query == query);
-            if !same_query {
-                self.find_state_mut().current = 0;
-            }
-            self.find_state_mut().painted = Some(painted);
+        if self.refresh_matches(&query, cx) {
             self.paint_matches(&query, cx);
         }
-        let total: usize = self.counts(&query, cx).iter().sum();
+        let total: usize = self.counts().iter().sum();
         let invalid = !query.text.is_empty() && query.matches("").is_none();
         let counter = if total == 0 {
             "0/0".to_owned()
