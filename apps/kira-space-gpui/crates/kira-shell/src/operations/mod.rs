@@ -1,6 +1,7 @@
 //! The Operations dock: the op log's toolbar, its rows as a tree and the expanded ones.
 
 mod detail;
+mod runs;
 mod toolbar;
 mod tree;
 mod words;
@@ -13,18 +14,19 @@ use gpui::{
     KeyDownEvent, ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::actions::{Actions, RerunStatements};
+use kira_core::actions::{Actions, OpenRun, RerunStatements, RunAction, RunVerb};
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::mode::ModeStore;
 use kira_core::oplog::{self, OpLog};
 use kira_core::persisted::Persisted;
+use kira_core::runs::{RunList, is_live, run_report};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::Translator;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{automations, common, studio, workbench};
 use kira_studio::Connections;
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::timer::Interval;
@@ -50,6 +52,7 @@ struct Menu {
 pub(crate) struct OpsPanel {
     log: Option<Entity<OpLog>>,
     connections: Entity<Connections>,
+    runs: Entity<RunList>,
     tabs: Entity<TabsStore>,
     mode: Entity<ModeStore>,
     filter: Entity<InputState>,
@@ -73,10 +76,12 @@ pub(crate) struct OpsPanel {
 impl OpsPanel {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let connections = Connections::shared(cx);
+        let runs = RunList::shared(cx);
         let log = Shared::<OpLog>::try_get(cx);
         let placeholder = t(cx, common::ACTION_FILTER_LABEL, &[]);
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let mut subscriptions = vec![
+            cx.observe(&runs, |this, _, cx| this.logged(cx)),
             cx.observe(&connections, |this: &mut Self, _, cx| {
                 this.stale = true;
                 cx.notify();
@@ -94,6 +99,7 @@ impl OpsPanel {
         let mut this = Self {
             log,
             connections,
+            runs,
             tabs: win.stores.tabs.clone(),
             mode: win.stores.mode.clone(),
             filter,
@@ -130,10 +136,7 @@ impl OpsPanel {
     /// Follows the log: elapsed times tick while something runs, and drawn details are measured
     /// again.
     fn logged(&mut self, cx: &mut Context<Self>) {
-        let running = self
-            .log
-            .as_ref()
-            .is_some_and(|log| log.read(cx).running_count() > 0);
+        let running = self.running_count(cx) > 0;
         if !running {
             self.tick = None;
         } else if self.tick.is_none() {
@@ -152,6 +155,37 @@ impl OpsPanel {
         cx.notify();
     }
 
+    /// Live ops and script runs.
+    fn running_count(&self, cx: &gpui::App) -> usize {
+        let ops = self
+            .log
+            .as_ref()
+            .map_or(0, |log| log.read(cx).running_count());
+        let runs = self.runs.read(cx).runs(cx).filter(|r| is_live(r)).count();
+        ops + runs
+    }
+
+    /// The script runs the toolbar's filters let through, newest first. Facets name modules of
+    /// the op log only.
+    fn run_records(&self, cx: &gpui::App) -> Vec<Record> {
+        let Some(log) = &self.log else {
+            return Vec::new();
+        };
+        let log = log.read(cx);
+        self.runs
+            .read(cx)
+            .newest_first(cx)
+            .iter()
+            .filter(|run| run.started_at.unwrap_or(run.created_at) >= log.cleared_at)
+            .filter_map(|run| {
+                let record = runs::record(run, cx);
+                let extra = format!("{} {} {}", run.script_name, run.task_title, run.trigger.0);
+                oplog::matches(&record, &log.filter_text, log.status_filter, &extra)
+                    .then_some(record)
+            })
+            .collect()
+    }
+
     /// The records the filters let through, as the list's items.
     fn arrange(&mut self, cx: &mut Context<Self>) {
         if !std::mem::take(&mut self.stale) {
@@ -159,7 +193,7 @@ impl OpsPanel {
         }
         let Some(log) = self.log.clone() else { return };
         let connections = self.connections.read(cx);
-        let records: Vec<Record> = {
+        let mut records: Vec<Record> = {
             let log = log.read(cx);
             log.visible(|record| {
                 let id = record.connection_id.as_deref().unwrap_or_default();
@@ -170,6 +204,12 @@ impl OpsPanel {
             .cloned()
             .collect()
         };
+        let autos = self.run_records(cx);
+        if !autos.is_empty() {
+            records.extend(autos);
+            // Oldest first, as the log holds them.
+            records.sort_by(|a, b| a.started_at.cmp(&b.started_at));
+        }
         let refs: Vec<&Record> = records.iter().collect();
         let mut items = Vec::new();
         for row in tree::order(&refs) {
@@ -324,6 +364,19 @@ impl OpsPanel {
         self.tabs.update(cx, |tabs, cx| tabs.activate(&tab.id, cx));
     }
 
+    fn run_of(&self, record: &Record, cx: &gpui::App) -> Option<kira_wire::scriptruns::Run> {
+        let id = runs::run_id(record)?;
+        self.runs.read(cx).runs(cx).find(|r| r.id == id).cloned()
+    }
+
+    /// A smart run or one without a terminal opens its run tab; a script's run, its terminal.
+    fn can_open(&self, run: &kira_wire::scriptruns::Run, cx: &gpui::App) -> bool {
+        run.state != "skipped"
+            && (run.kind == "smart"
+                || run.terminal_id.is_empty()
+                || self.tabs.read(cx).tab(&run.terminal_id).is_some())
+    }
+
     /// The row menu of `id`: its enabled items are also the expanded row's buttons.
     fn actions(&self, id: &str, cx: &mut Context<Self>) -> Vec<(MenuRow, Action)> {
         let Some(record) = self.record(id) else {
@@ -389,13 +442,51 @@ impl OpsPanel {
             Action::Copy(details, workbench::OP_LOG_COPIED_DETAILS_ANNOUNCE),
             true,
         );
+        let run = self.run_of(record, cx);
         push(
             "cancel",
             words::cancel_label(record, cx),
             "debug-stop",
-            Action::Cancel(record.id.clone()),
+            match &run {
+                Some(run) => Action::Run(run.id.clone(), RunVerb::Stop),
+                None => Action::Cancel(record.id.clone()),
+            },
             record.status == "running" && record.cancellable,
         );
+        if let Some(run) = run {
+            let ended = !is_live(&run);
+            push(
+                "copy-for-agent",
+                t(cx, common::COPY_FOR_AGENT_LABEL, &[]),
+                "copy",
+                Action::Copy(
+                    run_report(&run, "", cx),
+                    automations::RUN_REPORT_COPIED_ANNOUNCE,
+                ),
+                ended,
+            );
+            push(
+                "open-run",
+                t(cx, automations::OPS_OPEN_RUN_LABEL, &[]),
+                "",
+                Action::Open(run.id.clone()),
+                self.can_open(&run, cx),
+            );
+            push(
+                "resume-run",
+                t(cx, common::ACTION_RESUME_LABEL, &[]),
+                "",
+                Action::Run(run.id.clone(), RunVerb::Resume),
+                ended && run.resumable,
+            );
+            push(
+                "run-again",
+                t(cx, automations::RUN_AGAIN_LABEL, &[]),
+                "",
+                Action::Run(run.id.clone(), RunVerb::Rerun),
+                ended && !run.script_id.is_empty(),
+            );
+        }
         out
     }
 
@@ -404,6 +495,10 @@ impl OpsPanel {
             Action::Reveal(tab) => self.reveal(&tab, cx),
             Action::Copy(value, announced) => self.copy(value, announced, cx),
             Action::Cancel(id) => oplog::cancel(&id, cx),
+            Action::Run(run_id, verb) => {
+                Actions::run(RunAction { run_id, verb }, window, cx);
+            }
+            Action::Open(run_id) => self.open_run(run_id, window, cx),
             Action::Rerun {
                 connection_id,
                 path,
@@ -417,6 +512,24 @@ impl OpsPanel {
                 Actions::run(action, window, cx);
             }
         }
+    }
+
+    fn open_run(&mut self, run_id: String, window: AnyWindowHandle, cx: &mut Context<Self>) {
+        let Some(run) = self
+            .runs
+            .read(cx)
+            .runs(cx)
+            .find(|r| r.id == run_id)
+            .cloned()
+        else {
+            return;
+        };
+        if run.kind != "smart" && !run.terminal_id.is_empty() {
+            self.reveal(&run.terminal_id, cx);
+            return;
+        }
+        let label = run.script_name;
+        Actions::run(OpenRun { run_id, label }, window, cx);
     }
 
     fn open_menu(&mut self, row: Option<String>, at: Point<Pixels>, cx: &mut Context<Self>) {
@@ -451,6 +564,8 @@ enum Action {
     Reveal(String),
     Copy(String, kira_i18n::message::Message),
     Cancel(String),
+    Run(String, RunVerb),
+    Open(String),
     Rerun {
         connection_id: String,
         path: String,

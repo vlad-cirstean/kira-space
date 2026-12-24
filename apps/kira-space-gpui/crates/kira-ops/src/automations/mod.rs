@@ -1,5 +1,6 @@
 //! What the Automations panel and its runs show, derived from the run files and the run list.
 
+mod actions;
 mod ade;
 mod confirm;
 mod data;
@@ -38,6 +39,7 @@ pub use runs::{
     state_variant, upsert_run,
 };
 
+pub(crate) use actions::run_action;
 pub(crate) use confirm::ScheduleConfirm;
 pub(crate) use file_dialog::FileDialog;
 pub(crate) use flow::{Win, open_listed_run};

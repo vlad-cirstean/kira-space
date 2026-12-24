@@ -20,6 +20,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{IdArgs, ResumeCommandArgs, Run};
+use kira_wire::scripts::CustomScript;
 
 use super::data::Automations;
 use super::dialogs::RunRequest;
@@ -109,28 +110,7 @@ impl RunResult {
             cx.notify();
             return;
         };
-        let mut request = RunRequest {
-            task_id: run.task_id.clone(),
-            branch_id: if run.task_id.is_empty() {
-                String::new()
-            } else {
-                run.branch_id.clone()
-            },
-            ..RunRequest::script(&script.id)
-        };
-        for param in script.params.iter().filter(|p| !p.secret) {
-            let Some(was) = run.params.iter().find(|p| p.name == param.name) else {
-                continue;
-            };
-            let values = if param.r#type == "multiselect" {
-                was.value.split('\n').map(str::to_owned).collect()
-            } else if was.value.is_empty() {
-                Vec::new()
-            } else {
-                vec![was.value.clone()]
-            };
-            request.prefill.insert(param.name.clone(), values);
-        }
+        let request = rerun_request(&script, run);
         let task = flow::run_script(&self.win, &script, request, cx);
         cx.spawn(async move |this, cx| {
             if let Err(error) = task.await {
@@ -343,4 +323,31 @@ impl Render for RunResult {
             None => gpui::Empty.into_any_element(),
         }
     }
+}
+
+/// The request that runs `script` again with `run`'s non-secret parameters.
+pub(super) fn rerun_request(script: &CustomScript, run: &Run) -> RunRequest {
+    let mut request = RunRequest {
+        task_id: run.task_id.clone(),
+        branch_id: if run.task_id.is_empty() {
+            String::new()
+        } else {
+            run.branch_id.clone()
+        },
+        ..RunRequest::script(&script.id)
+    };
+    for param in script.params.iter().filter(|p| !p.secret) {
+        let Some(was) = run.params.iter().find(|p| p.name == param.name) else {
+            continue;
+        };
+        let values = if param.r#type == "multiselect" {
+            was.value.split('\n').map(str::to_owned).collect()
+        } else if was.value.is_empty() {
+            Vec::new()
+        } else {
+            vec![was.value.clone()]
+        };
+        request.prefill.insert(param.name.clone(), values);
+    }
+    request
 }

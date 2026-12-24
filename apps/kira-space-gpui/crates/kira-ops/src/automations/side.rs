@@ -1038,8 +1038,7 @@ impl SidePanel {
                             .filter(|(n, _)| n == name)
                             .map(|(_, e)| e.clone());
                         group_row(
-                            &key,
-                            &focus,
+                            (&key, &focus),
                             name,
                             (*count, *open),
                             chosen,
@@ -1301,8 +1300,7 @@ fn broken_row(
 }
 
 fn group_row(
-    key: &SharedString,
-    focus: &FocusHandle,
+    (key, focus): (&SharedString, &FocusHandle),
     name: &str,
     (count, open): (usize, bool),
     selected: bool,

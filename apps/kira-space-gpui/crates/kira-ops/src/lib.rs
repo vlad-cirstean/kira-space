@@ -8,7 +8,7 @@ use kira_terminal as _;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
-use kira_core::actions::{Actions, OpenRun};
+use kira_core::actions::{Actions, OpenRun, RunAction};
 pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::commands::Registration;
 use kira_core::slices::{ModuleDef, PromptFactory, Slice, SliceWindow};
@@ -74,11 +74,19 @@ impl Slice for OpsSlice {
         cx: &mut App,
     ) -> Vec<Registration> {
         let win = automations::Win::of(win);
-        vec![Actions::serve::<OpenRun>(
-            window,
-            move |open, _, cx| automations::open_listed_run(&win, &open, cx),
-            cx,
-        )]
+        let acted = win.clone();
+        vec![
+            Actions::serve::<OpenRun>(
+                window,
+                move |open, _, cx| automations::open_listed_run(&win, &open, cx),
+                cx,
+            ),
+            Actions::serve::<RunAction>(
+                window,
+                move |action, _, cx| automations::run_action(&acted, &action, cx),
+                cx,
+            ),
+        ]
     }
 
     fn tab_view(
