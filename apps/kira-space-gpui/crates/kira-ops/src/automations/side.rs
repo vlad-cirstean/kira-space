@@ -1337,7 +1337,15 @@ fn group_row(
     );
     el = el.child(icon("folder-library").size(13.0));
     el = match editor {
-        Some(editor) => el.child(div().flex_1().min_w_0().child(editor)),
+        // A click in the field must not reach the row, which would take the focus and end the edit.
+        Some(editor) => el.child(
+            div()
+                .id("rename")
+                .flex_1()
+                .min_w_0()
+                .on_click(|_, _, cx| cx.stop_propagation())
+                .child(editor),
+        ),
         None => {
             let (panel, key) = (panel.clone(), key.to_string());
             el.on_click(move |_, _, cx| {
