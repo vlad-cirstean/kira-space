@@ -147,7 +147,7 @@ impl Element for MarkedText {
         }
         if let Some((testid, _)) = &self.marked_ranges {
             for (range, at, hitbox) in ranges.drain(..) {
-                record::begin(record::Node::plain(*testid, at, clip, hitbox));
+                record::begin(record::Node::plain(testid, at, clip, hitbox));
                 record::text(TextNode {
                     text: self.content[range].to_owned(),
                     bounds: at,

@@ -34,6 +34,11 @@ pub trait TreePanel: PanelSearch {
     /// [`TreePanel::sticky_row`]; 0 pins none.
     const STICKY: usize = 0;
 
+    /// The height of one row; the settings' density unless a tree draws taller ones.
+    fn row_height(&self, cx: &App) -> Pixels {
+        row_height(cx)
+    }
+
     fn list(&self) -> &ListHandle;
     fn key_at(&self, index: usize) -> Option<SharedString>;
     fn select(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>);
@@ -95,7 +100,7 @@ pub fn tree_scope<V: TreePanel>(
     panel: &V,
     cx: &mut Context<V>,
 ) -> Div {
-    let height = row_height(cx);
+    let height = panel.row_height(cx);
     let weak = cx.weak_entity();
     let (select, open, toggle, menu) = (weak.clone(), weak.clone(), weak.clone(), weak.clone());
     let mut list = virtual_list(testid, Rc::new(rows), height, row)
