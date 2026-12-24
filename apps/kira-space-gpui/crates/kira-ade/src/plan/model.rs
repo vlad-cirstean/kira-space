@@ -83,6 +83,8 @@ pub(crate) struct Card {
     pub(super) more_chips: usize,
     pub(super) rows: Vec<BranchLine>,
     pub(super) hidden_rows: usize,
+    /// Every branch of the task in stack order, folded ones included.
+    pub(crate) row_ids: Vec<String>,
 }
 
 pub(super) struct SpanLine {
@@ -363,6 +365,13 @@ impl Cards<'_> {
     fn card(&self, task_id: &str, cx: &App) -> Option<Card> {
         let entry = self.timeline.entries.get(task_id)?;
         let (rows, hidden_rows) = self.rows(task_id, cx);
+        let row_ids = self
+            .timeline
+            .rows
+            .get(task_id)
+            .map_or_else(Vec::new, |rows| {
+                rows.iter().map(|row| row.id.clone()).collect()
+            });
         let waits = self.waits.get(task_id).map(Vec::as_slice);
         let (chips, more_chips) = status_kinds(waits.unwrap_or_default(), MAX_CHIPS);
         let task = self.timeline.graph.by_task.get(task_id);
@@ -408,6 +417,7 @@ impl Cards<'_> {
             owner: task.map_or_else(String::new, |task| task.owner.clone()),
             rows,
             hidden_rows,
+            row_ids,
         })
     }
 
@@ -546,7 +556,7 @@ impl Cards<'_> {
 
 impl PlanModel {
     /// The card of a task and the day it is drawn on, [`LATER`] for a shelved one.
-    pub(super) fn card(&self, task_id: &str) -> Option<(i64, &Card)> {
+    pub(crate) fn card(&self, task_id: &str) -> Option<(i64, &Card)> {
         let banded = self
             .bands
             .iter()

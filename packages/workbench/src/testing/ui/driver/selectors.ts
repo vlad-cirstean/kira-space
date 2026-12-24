@@ -23,6 +23,8 @@ const DATA_ATTRIBUTES = [
   'aria-valuenow',
   'aria-valuemin',
   'aria-valuemax',
+  'aria-haspopup',
+  'aria-describedby',
 ];
 
 const attribsOf = (node: MarkNode): Record<string, string> => {

@@ -314,7 +314,7 @@ impl RepoList {
         cx.spawn(async move |this, cx| {
             let mut imported = call.wait().await;
             // Another window imported this root since the lookup: take its record.
-            if matches!(&imported, Err(kira_backend::CallError::Remote(e)) if e.code == "E_ALREADY_IMPORTED")
+            if matches!(&imported, Err(kira_query::client::CallError::Remote(e)) if e.code == "E_ALREADY_IMPORTED")
             {
                 let listed =
                     cx.update(|cx| client::call(CODE_WORKSPACE_SERVICE_LIST_REPOS, [], cx));

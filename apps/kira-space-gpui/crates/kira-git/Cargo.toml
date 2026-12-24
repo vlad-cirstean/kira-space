@@ -5,7 +5,6 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-kira-backend.workspace = true
 kira-core.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true

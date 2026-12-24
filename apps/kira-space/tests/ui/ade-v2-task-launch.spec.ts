@@ -40,7 +40,10 @@ const launch = {
 };
 
 test('one worktree: Terminal opens a shell there', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
+  // The shell's repository becomes the shown workspace, which opens its git session.
+  const { window: page, control } = await openPlan((options) =>
+    relaunch({ ...options, gitStream: { repoId: 'web-app' } }),
+  );
   await openMenu(page, 'T_cart');
   await expect(page.locator(item('terminal-b_cart'))).not.toHaveAttribute('aria-describedby');
   await expect(page.locator(item('agent-b_cart'))).not.toHaveAttribute('aria-describedby');

@@ -9,7 +9,6 @@ use gpui::{
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
-use kira_backend::CallError;
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
@@ -22,6 +21,7 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::CallError;
 use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;

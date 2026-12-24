@@ -503,7 +503,7 @@ impl PlanView {
 
     fn write_links<F>(&mut self, cx: &mut Context<Self>, work: impl FnOnce(&mut Context<Self>) -> F)
     where
-        F: Future<Output = Result<(), kira_backend::CallError>> + 'static,
+        F: Future<Output = Result<(), kira_query::client::CallError>> + 'static,
     {
         self.panel.links.writing.run(
             cx,
@@ -1136,7 +1136,7 @@ fn write_link(
     item: &LinkItem,
     value: String,
     cx: &mut App,
-) -> impl Future<Output = Result<(), kira_backend::CallError>> + use<> {
+) -> impl Future<Output = Result<(), kira_query::client::CallError>> + use<> {
     let value = value.trim().to_owned();
     let patch = |patch: TaskPatch| UpdateTaskArgs {
         task_id: task_id.clone(),

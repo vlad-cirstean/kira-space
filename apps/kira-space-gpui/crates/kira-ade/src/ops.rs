@@ -34,6 +34,7 @@ pub(crate) enum OpKind {
     /// Of one session: the op's target.
     RestartSession,
     CloseSession,
+    Launch,
 }
 
 impl OpKind {
@@ -46,6 +47,7 @@ impl OpKind {
             Self::AgentReconcile => "agentReconcile",
             Self::RestartSession => "restartSession",
             Self::CloseSession => "closeSession",
+            Self::Launch => "launch",
         }
     }
 
@@ -58,6 +60,7 @@ impl OpKind {
             Self::AgentReconcile => space::ADE_OPS_AGENT_RECONCILE_LOADING,
             Self::RestartSession => space::ADE_OPS_RESTART_SESSION_LOADING,
             Self::CloseSession => space::ADE_OPS_CLOSE_SESSION_LOADING,
+            Self::Launch => space::ADE_OPS_LAUNCH_LOADING,
         };
         t(cx, message, &[])
     }

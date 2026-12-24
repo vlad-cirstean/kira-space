@@ -36,11 +36,13 @@ use std::collections::{HashMap, HashSet};
 use crate::BoardTasks;
 use crate::agents::AgentsPage;
 use crate::confirm::Confirm;
+use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
+use kira_core::tabs::store::TabsStore;
 use kira_core::view::window_boot::WindowStores;
 use kira_core::workspace::WorkspaceStore;
 use kira_ui::forms::InlineEdit;
@@ -84,7 +86,7 @@ use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
     Session, SessionsResult,
 };
-use kira_wire::agentsvc::Info;
+use kira_wire::agentsvc::{Entry as AgentEntry, Info};
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{self, AdeTaskLaunchers};
 use kira_wire::channels::AGENT_EVENT;
@@ -101,6 +103,7 @@ struct Queries {
     approvals: Query<Vec<Item>>,
     launchers: Query<AdeTaskLaunchers>,
     agent: Query<Info>,
+    agents: Query<Vec<AgentEntry>>,
 }
 
 /// A read with no arguments, renewed by the pushes of its service.
@@ -121,6 +124,7 @@ impl Queries {
             approvals: read!(bridge::APPROVALS_SERVICE_LIST, cx),
             launchers: read!(bridge::ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, cx),
             agent: read!(bridge::AGENT_SERVICE_INFO, cx),
+            agents: read!(bridge::AGENT_SERVICE_LIST, cx),
         })
     }
 }
@@ -133,7 +137,11 @@ pub(crate) struct PlanView {
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
     agents_page: Option<Entity<AgentsPage>>,
-    workspace: Entity<WorkspaceStore>,
+    pub(crate) workspace: Entity<WorkspaceStore>,
+    pub(crate) tabs: Entity<TabsStore>,
+    pub(crate) hosts_editor: Option<HostsEditor>,
+    pub(crate) hosts_save: AsyncAction,
+    pub(crate) hosts_layer: LayerSlot,
     capture: Capture,
     shelf_drag: ShelfDrag,
     add: Option<Box<AddForm>>,
@@ -288,6 +296,10 @@ impl PlanView {
             repos_page: None,
             agents_page: None,
             workspace: stores.workspace.clone(),
+            tabs: stores.tabs.clone(),
+            hosts_editor: None,
+            hosts_save: AsyncAction::default(),
+            hosts_layer: LayerSlot::default(),
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
             add: None,
@@ -451,6 +463,8 @@ impl PlanView {
             this.asking_layer.sync(asking, &layers, window, cx);
             let confirm = this.confirm.open();
             this.confirm_layer.sync(confirm, &layers, window, cx);
+            let hosts = this.hosts_editor_open();
+            this.hosts_layer.sync(hosts, &layers, window, cx);
         });
     }
 
@@ -491,16 +505,30 @@ impl PlanView {
             )
     }
 
-    /// The `{agent}` and `{product}` of a message.
-    fn agent_args(&self, cx: &App) -> [(&'static str, Arg); 2] {
-        let product = self
-            .queries
+    pub(crate) fn product_label(&self, cx: &App) -> String {
+        self.queries
             .as_ref()
             .and_then(|q| q.agent.state(cx).data)
-            .map_or_else(|| self.agent_label(cx), |info| info.product_label.clone());
+            .map_or_else(|| self.agent_label(cx), |info| info.product_label.clone())
+    }
+
+    /// The installed coding agents, as id and product name.
+    pub(crate) fn providers(&self, cx: &App) -> Vec<(String, String)> {
+        let found = self.queries.as_ref().and_then(|q| q.agents.state(cx).data);
+        found.map_or_else(Vec::new, |agents| {
+            agents
+                .iter()
+                .filter(|agent| agent.available)
+                .map(|agent| (agent.id.clone(), agent.product_label.clone()))
+                .collect()
+        })
+    }
+
+    /// The `{agent}` and `{product}` of a message.
+    fn agent_args(&self, cx: &App) -> [(&'static str, Arg); 2] {
         [
             ("agent", Arg::Text(self.agent_label(cx))),
-            ("product", Arg::Text(product)),
+            ("product", Arg::Text(self.product_label(cx))),
         ]
     }
 
@@ -535,7 +563,7 @@ impl PlanView {
     }
 
     /// `None` until the board has loaded.
-    fn model(&self, cx: &Context<Self>) -> Option<PlanModel> {
+    pub(crate) fn model(&self, cx: &Context<Self>) -> Option<PlanModel> {
         let queries = self.queries.as_ref()?;
         let board = queries.board.state(cx).data?;
         let no_requests = std::collections::BTreeMap::new();
@@ -996,6 +1024,7 @@ impl Render for PlanView {
         let content = content
             .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
+            .children(self.hosts_dialog(cx))
             .children(self.estimate_popover(cx))
             .children(self.sessions_menu_popover(cx))
             .children(self.add_popover(cx))

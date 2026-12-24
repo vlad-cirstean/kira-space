@@ -402,7 +402,7 @@ impl ExecPane {
                 &rule.effects,
                 studio::SETTINGS_EXEC_RULE_ANY_EFFECT_LABEL,
             )));
-        let icon = |testid: &'static str, icon: &'static str, label: Message| {
+        let button = |testid: &'static str, icon: &'static str, label: Message| {
             let label = t(cx, label, &[]);
             action_button(testid)
                 .icon(icon)
@@ -412,7 +412,7 @@ impl ExecPane {
         };
         let pane = cx.weak_entity();
         let held = tool.clone();
-        let edit = icon(
+        let edit = button(
             "exec-rule-edit",
             "edit",
             studio::SETTINGS_EXEC_RULE_EDIT_ARIA,
@@ -427,7 +427,7 @@ impl ExecPane {
         let mut rest = rules.to_vec();
         rest.remove(index);
         let binary = tool.binary.clone();
-        let remove = icon(
+        let remove = button(
             "exec-rule-remove",
             "trash",
             studio::PROJECT_CONNECTION_DIALOG_REMOVE_RULE_TOOLTIP,

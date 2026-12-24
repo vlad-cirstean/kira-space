@@ -248,7 +248,7 @@ impl ReposPage {
 
     fn write<T: 'static>(
         &mut self,
-        call: impl Future<Output = Result<T, kira_backend::CallError>> + 'static,
+        call: impl Future<Output = Result<T, kira_query::client::CallError>> + 'static,
         done: impl FnOnce(T, &mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
