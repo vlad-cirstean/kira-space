@@ -80,7 +80,7 @@ func serve(t *testing.T, p *pipe, open OpenFunc, maxFrame int) (stop func()) {
 	t.Helper()
 	done := make(chan struct{})
 	go func() {
-		Serve(context.Background(), p, open, maxFrame)
+		Serve(context.Background(), p, open, maxFrame, false)
 		close(done)
 	}()
 	return func() {

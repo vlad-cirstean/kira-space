@@ -11,6 +11,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
 // Data plane is a server, not a forwarder: frames parse only enough to route.
@@ -49,9 +50,8 @@ type requestFrame struct {
 // HandleDataFrame dispatches a frame; ping and cache:* skip connection scope, all ops are served
 // in-process.
 func (r *Router) HandleDataFrame(session *Session, frame []byte) {
-	var probe requestFrame
-	if err := json.Unmarshal(frame, &probe); err != nil || probe.Kind != "req" {
-		// An unparseable frame or failed kind check is dropped.
+	probe, ok := r.decodeFrame(session, frame)
+	if !ok {
 		return
 	}
 
@@ -62,6 +62,13 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 			r.respondError(session, probe.ID, adapters.Internal(fmt.Sprintf("internal error: %v", rec), nil))
 		}
 	}()
+
+	if session.strict && (probe.Op == "ping" || probe.Op == "cache:stats" || probe.Op == "cache:clear") && len(probe.Payload) > 0 {
+		if err := jsonx.Strict(probe.Payload, &struct{}{}); err != nil {
+			r.respondError(session, probe.ID, adapters.New(adapters.CodeQuery, probe.Op+": "+err.Error(), err))
+			return
+		}
+	}
 
 	switch probe.Op {
 	case "ping":
@@ -103,8 +110,37 @@ func (r *Router) respondPing(session *Session, id int) {
 	r.respond(session, id, pingPayload{Pong: true, EnginePid: os.Getpid(), At: time.Now().UnixMilli()}, nil)
 }
 
-func decodeAndValidate[T interface{ Validate() error }](payload json.RawMessage, out *T) error {
-	if err := json.Unmarshal(payload, out); err != nil {
+// decodeFrame reads a request envelope; false drops the frame. A strict session never drops one
+// silently: it answers the request's id, or logs when the frame has none.
+func (r *Router) decodeFrame(session *Session, frame []byte) (requestFrame, bool) {
+	var probe requestFrame
+	if !session.strict {
+		err := json.Unmarshal(frame, &probe)
+		return probe, err == nil && probe.Kind == "req"
+	}
+	err := jsonx.Strict(frame, &probe)
+	if err == nil && probe.Kind == "req" {
+		return probe, true
+	}
+	if err == nil {
+		err = fmt.Errorf("unknown frame kind %q", probe.Kind)
+	}
+	r.deps.Log("error", "engine stream: bad request frame: "+err.Error())
+	var head struct {
+		ID *int `json:"id"`
+	}
+	if json.Unmarshal(frame, &head) == nil && head.ID != nil {
+		r.respondError(session, *head.ID, adapters.New(adapters.CodeQuery, "bad request frame: "+err.Error(), err))
+	}
+	return probe, false
+}
+
+func decodeAndValidate[T interface{ Validate() error }](strict bool, payload json.RawMessage, out *T) error {
+	unmarshal := json.Unmarshal
+	if strict {
+		unmarshal = jsonx.Strict
+	}
+	if err := unmarshal(payload, out); err != nil {
 		return adapters.New(adapters.CodeQuery, err.Error(), err)
 	}
 	if err := (*out).Validate(); err != nil {
@@ -119,7 +155,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 	switch op {
 	case "data:read":
 		var req ReadRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}
@@ -127,7 +163,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 		r.respond(session, id, resp, err)
 	case "data:count":
 		var req CountRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}
@@ -135,7 +171,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 		r.respond(session, id, resp, err)
 	case "data:invalidate":
 		var req InvalidateRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}
@@ -143,7 +179,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 		r.respond(session, id, struct{}{}, nil)
 	case "data:preview":
 		var req PreviewRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}
@@ -151,7 +187,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 		r.respond(session, id, resp, err)
 	case "data:mutate":
 		var req MutateRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}
@@ -159,7 +195,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 		r.respond(session, id, resp, err)
 	case "data:execute":
 		var req ExecuteRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}
@@ -167,7 +203,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 		r.respond(session, id, resp, err)
 	case "data:objectDownload":
 		var req ObjectDownloadRequestWire
-		if err := decodeAndValidate(payload, &req); err != nil {
+		if err := decodeAndValidate(session.strict, payload, &req); err != nil {
 			r.respondError(session, id, err)
 			return
 		}

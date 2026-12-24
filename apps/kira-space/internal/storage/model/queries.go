@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
 // SortTerm is one entry of a structured SortSpec's terms.
@@ -74,6 +76,22 @@ func (s *SortSpec) UnmarshalJSON(data []byte) error {
 	default:
 		return fmt.Errorf("model: SortSpec: unknown kind %q", probe.Kind)
 	}
+}
+
+// CheckKeys refuses a key the sort's kind, or one of its terms, does not have
+// (jsonx.KeyChecker).
+func (SortSpec) CheckKeys(data json.RawMessage) error {
+	if err := checkArmKeys(data, "kind", map[string][]string{"structured": {"terms"}, "text": {"text"}}); err != nil {
+		return err
+	}
+	var probe struct {
+		Terms json.RawMessage `json:"terms"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil || probe.Terms == nil {
+		return err
+	}
+	var terms []SortTerm
+	return jsonx.Strict(probe.Terms, &terms)
 }
 
 // FilterBody is queries.ts's filterBodySchema — a saved_queries row of kind 'filter'.
