@@ -34,6 +34,8 @@ pub enum WarningKind {
     ImpliedContentType,
     CredentialInCommand,
     NoUrl,
+    ContentLengthDropped,
+    ChunkedTransferEncoding,
 }
 
 /// What the import could not carry over, worded from the catalog. Params may quote the command,

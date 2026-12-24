@@ -68,6 +68,8 @@ impl HttpView {
             key(ShortcutId::ViewRefresh, |view, _, cx| view.send(cx)),
             key(ShortcutId::FormSave, Self::save),
             key(ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
+            key(ShortcutId::ApiEditRaw, Self::edit_raw),
+            key(ShortcutId::ViewFind, Self::toggle_find),
         ];
     }
 
@@ -239,6 +241,7 @@ impl HttpView {
                 )
                 .on_press(press(Self::copy_as_curl)),
             )
+            .child(self.edit_raw_button(press(Self::edit_raw), cx))
             .child(
                 button("http-incognito-toggle", "eye-closed", t(cx, tip, &[]))
                     .name(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
@@ -246,6 +249,28 @@ impl HttpView {
                     .on_press(press(|view, _, cx| view.toggle_incognito(cx))),
             )
             .into_any_element()
+    }
+
+    fn edit_raw_button(
+        &self,
+        press: impl Fn(&mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> impl gpui::IntoElement {
+        let editable = crate::raw_text::editable(self.state.body_mode);
+        let title = t(cx, studio::API_EDIT_RAW_TITLE, &[]);
+        let tip = if editable {
+            title.clone()
+        } else {
+            t(cx, studio::HTTP_EDIT_RAW_UNAVAILABLE_TOOLTIP, &[])
+        };
+        action_button("http-edit-raw")
+            .icon("code")
+            .name(title)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
+            .disabled(!editable)
+            .tooltip(tooltip_card(tip).shortcut(chord(ShortcutId::ApiEditRaw, cx)))
+            .on_press(press)
     }
 
     fn toggle_incognito(&mut self, cx: &mut Context<Self>) {

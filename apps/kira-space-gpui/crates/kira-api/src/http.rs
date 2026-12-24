@@ -1,7 +1,10 @@
 //! The `http-request` tab: its kind, and what the strip and the close question read from a view.
 
 mod body;
+mod compare;
 mod dialogs;
+mod edit_raw;
+mod find;
 mod history;
 mod pane;
 mod popover;

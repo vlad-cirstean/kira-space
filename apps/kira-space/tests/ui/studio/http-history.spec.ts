@@ -214,7 +214,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 

@@ -30,6 +30,7 @@ use kira_wire::model::SavedRequest;
 
 use crate::curl::parse_curl;
 use crate::environments::{EnvData, ShowsError};
+use crate::raw_text;
 use crate::tabs::HTTP;
 
 use super::body::Editors;
@@ -688,6 +689,19 @@ impl HttpView {
             environment_id,
         };
         super::dialogs::open_copy(&self.win_key, source, window, cx);
+    }
+
+    pub(super) fn edit_raw(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !raw_text::editable(self.state.body_mode) {
+            return;
+        }
+        let source = super::edit_raw::RawSource {
+            view: cx.weak_entity(),
+            text: raw_text::generate(&self.state),
+            mode: self.state.body_mode,
+            url: self.state.url.clone(),
+        };
+        super::edit_raw::open_edit_raw(&self.win_key, source, window, cx);
     }
 
     pub(super) fn error_strip(&self, _: &mut Context<Self>) -> Option<AnyElement> {
