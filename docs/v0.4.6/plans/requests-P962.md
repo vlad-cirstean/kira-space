@@ -271,3 +271,9 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To O: `primitives.md` rows for `kira-data` `text_find` (find bar over one `Editor`) and `view` (`view_head`,
   `disconnected_panel`, `command`, `reconnect`, `node_tab_methods!`).
 - To O, done in lane: `kira-editor`'s line probe marks each highlighted range `editor-token`.
+
+## O, after O2
+
+- Exec approvals are in. Still pending: 12 specs need the "Studio MCP exec" settings pane (no P962 slice lists it),
+  3 assert web classes (`toHaveClass`, `.font-data`), 1 needs editor kept-range marks, 1 needs the kept-variables pane.
+- `lint:rules` `conventions` is red at `apps/kira-space/cmd/wirerecord/docker_test.go:52` (N23). Go owner's.
