@@ -1,5 +1,5 @@
 {
-  "base": "e52b7471188807e02a858ba83314fb2ed3e1eb3d",
+  "base": "787f0ee9279b7b17be44570a51e4b83b65fd03ae",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -141,10 +141,7 @@
     "color-rails.spec.ts › repo, worktree, script and nav rows and the repo tab share one band ground": 1,
     "config-sync-repos.spec.ts › contract: Copy for shared config writes the backend text to the clipboard": 1,
     "consistency.spec.ts › a repo colour swatch tooltip names the colour": 1,
-    "consistency.spec.ts › databases module › QueryState: E_CONTRACT renders the fixed Kira sentence around the detail": 1,
     "consistency.spec.ts › databases module › QueryState: E_INTERNAL offers Retry": 1,
-    "consistency.spec.ts › databases module › QueryState: E_NOT_FOUND offers no Retry, E_INTERNAL does": 1,
-    "consistency.spec.ts › databases module › QueryState: the loading spinner stays hidden at 100 ms and shows within 1 s": 1,
     "consistency.spec.ts › databases module › renamed menu events still open their UI": 1,
     "consistency.spec.ts › databases module › side-panel empties are EmptyState with no button": 1,
     "consistency.spec.ts › the Git front door and the ADE no-repos view render module-start": 1,
