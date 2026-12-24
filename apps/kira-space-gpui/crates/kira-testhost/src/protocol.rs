@@ -98,6 +98,22 @@ pub(crate) enum Command {
     Clipboard {
         text: Option<String>,
     },
+    // The rest is for `--window` only.
+    /// Reads the tree and the window list, and nothing else.
+    Read {},
+    /// What a click on the app's Dock icon does: there is none to click on this display.
+    Reopen {},
+    /// Asks a window to close, as its title bar's button does.
+    #[serde(rename = "closewindow")]
+    CloseWindow {},
+    /// A backend call of the driver's own.
+    Call {
+        method: String,
+        #[serde(default)]
+        args: Value,
+    },
+    /// The app's memory and the longest the UI thread stalled since the last `stats`.
+    Stats {},
 }
 
 #[derive(Debug, Deserialize)]
@@ -199,6 +215,9 @@ pub(crate) struct Reply {
     pub(crate) streams: Vec<StreamEvent>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tree: Option<Value>,
+    /// The open windows, in `--window` mode.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) windows: Option<Value>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) errors: Vec<Fault>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

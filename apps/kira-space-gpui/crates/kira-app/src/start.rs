@@ -68,15 +68,21 @@ pub(crate) fn settings_path(data_dir: &Path) -> PathBuf {
 }
 
 /// Starts the backend with `host` answering from its first call, behind a relay that replaces it
-/// when it dies. `exiting` is set once the backend asked to exit.
+/// when it dies. `program` defaults to the one beside the app. `exiting` is set once the backend
+/// asked to exit.
 pub(crate) fn backend(
     version: &'static str,
+    program: Option<PathBuf>,
     data_dir: &Path,
     host: Arc<dyn HostCalls>,
     exiting: Arc<AtomicBool>,
 ) -> Result<Arc<dyn Backend>, LaunchError> {
-    let app = std::env::current_exe().map_err(LaunchError::OwnPath)?;
-    let program = app.with_file_name(format!("{BACKEND_NAME}{}", std::env::consts::EXE_SUFFIX));
+    let program = match program {
+        Some(program) => program,
+        None => std::env::current_exe()
+            .map_err(LaunchError::OwnPath)?
+            .with_file_name(format!("{BACKEND_NAME}{}", std::env::consts::EXE_SUFFIX)),
+    };
     if !program.is_file() {
         return Err(LaunchError::BackendMissing(program));
     }

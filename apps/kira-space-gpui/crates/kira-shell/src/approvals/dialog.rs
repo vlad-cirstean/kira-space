@@ -216,7 +216,7 @@ impl Approvals {
                         .unwrap_or_else(|| t(cx, common::ACTION_APPROVE_LABEL, &[]).into()),
                 )
                 .shortcut(chord(ShortcutId::FormSubmit, cx))
-                .chip_mark("approval-chord-approve")
+                .chip_mark("approval-chord-approve-shortcut")
                 .variant(ButtonVariant::DialogApprove)
                 .size(ButtonSize::KiraLg)
                 .pending(busy)

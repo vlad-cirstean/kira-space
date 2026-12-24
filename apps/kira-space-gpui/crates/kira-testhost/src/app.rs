@@ -23,7 +23,7 @@ use jiff::tz::TimeZone;
 use kira_backend::fake::{Fake, FakeStream};
 use kira_backend::message::{Event, StreamName, WireError};
 use kira_core::clock::Clock;
-use kira_core::persisted::{MemoryStorage, Persisted, Storage as _};
+use kira_core::persisted::{MemoryStorage, Persisted, Storage};
 use kira_i18n::format::Locale;
 use kira_ui::mark::record;
 use serde_json::{Value, json};
@@ -113,7 +113,7 @@ fn stored(entries: &BTreeMap<String, String>) -> BTreeMap<String, Value> {
         .collect()
 }
 
-fn written(storage: &MemoryStorage) -> BTreeMap<String, String> {
+pub(crate) fn written(storage: &dyn Storage) -> BTreeMap<String, String> {
     storage
         .entries()
         .into_iter()
@@ -425,7 +425,7 @@ impl ViewContext {
                 }
             }),
             Command::Screenshot { path } => self.screenshot(&path),
-            Command::Storage {} => Ok(Some(json!(written(&self.storage)))),
+            Command::Storage {} => Ok(Some(json!(written(&*self.storage)))),
             Command::Focus { node } => self.focus(node),
             Command::Blur {} => {
                 self.with_window(|window, cx| window.blur(cx))?;
@@ -440,6 +440,11 @@ impl ViewContext {
                 Ok(None)
             }
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
+            Command::Read {}
+            | Command::CloseWindow {}
+            | Command::Reopen {}
+            | Command::Call { .. }
+            | Command::Stats {} => Err(Error::bad("only with --window")),
         }
     }
 
@@ -750,7 +755,7 @@ impl ViewContext {
                     .collect()
             }
         };
-        let storage = written(&self.storage);
+        let storage = written(&*self.storage);
         if leaks.is_empty() {
             drop(self);
         } else {

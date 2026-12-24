@@ -1,6 +1,8 @@
 //! The only reader of `Backend::events`: clones of the receiver share one queue, so a second reader
 //! would steal events. Handlers run on the foreground thread, in arrival order.
 
+use std::time::Duration;
+
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, EventEmitter, Global, Subscription,
 };
@@ -15,6 +17,9 @@ use crate::client::{self, Client};
 
 /// Events waiting behind a stalled foreground thread past this many are dropped.
 const BACKLOG: usize = 4096;
+
+/// How long queued events are handled before the window gets a turn.
+const SLICE: Duration = Duration::from_millis(8);
 
 struct Hub;
 
@@ -66,7 +71,16 @@ pub(crate) fn install_limited(events: Events, backlog: usize, cx: &mut App) {
     let hub = cx.new(|_| Hub);
     let weak = hub.downgrade();
     cx.spawn(async move |cx| {
+        let clock = cx.background_executor().clone();
+        let mut since = clock.now();
         while let Ok(event) = events.recv().await {
+            // A queue that never empties, as under a flood of output, never waits in `recv`.
+            if clock.now().saturating_duration_since(since) >= SLICE {
+                cx.background_executor()
+                    .timer(Duration::from_millis(1))
+                    .await;
+                since = clock.now();
+            }
             // Dropping the backlog loses pushes, so every cached answer is read again and every
             // snapshot holder is told.
             let lagged = events.len() > backlog;

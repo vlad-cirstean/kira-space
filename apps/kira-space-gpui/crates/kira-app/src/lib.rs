@@ -1,7 +1,10 @@
-//! The app without its process: what a window shows over a backend. `main.rs` starts the
-//! sidecar; the UI specs' host passes a fake.
+//! The app: what a window shows over a backend ([`start`]), and the process around it
+//! ([`desktop`]), which launches the sidecar. The UI specs' host passes [`start`] a fake.
 
+pub mod desktop;
 mod geometry;
+mod host;
+mod lifecycle;
 #[cfg(target_os = "macos")]
 mod macos;
 mod menu;
@@ -9,6 +12,7 @@ pub mod os_events;
 mod restart;
 pub mod shortcut;
 mod slices;
+mod start;
 mod unsaved;
 pub mod window;
 
