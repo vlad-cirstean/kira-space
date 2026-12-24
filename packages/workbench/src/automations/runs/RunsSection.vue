@@ -67,7 +67,7 @@ function show(run: ScriptRun): void {
         :key="run.id"
         class="flex flex-col"
         data-testid="run-row"
-        :data-state="run.state"
+        :data-run-state="run.state"
       >
         <div :class="cn(rowVariants({ layout: 'tree' }), 'py-1 pl-1.5')">
           <button

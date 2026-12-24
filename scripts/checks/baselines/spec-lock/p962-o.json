@@ -71,6 +71,30 @@
       "old": "e0d986e2cb35a725664f586dfe5660db1d35bae9",
       "new": "0f5ab170738da6c7e432b3607e5991013f287ec4",
       "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "d6f709824a594cde782bb2e2081ee1091153361a",
+      "new": "ecec11d82288022e65c8f27bd1979d66d1b8402d",
+      "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "ac9d8532e54b88fb3163e2a4a081331b444566b8",
+      "new": "3dc30d6f77586c7616fdf10159b1fc7cc48f6743",
+      "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "2cb86d5718072e93dd15f101e03edb694cef508a",
+      "new": "f885114d9e6983801e0471438bb9a99d46eefdd7",
+      "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "2bbd0b2ac92766732cd0fd2df442ffd47b9362d5",
+      "new": "2bbde14749fdd70a442154b5a9c57020484c8c51",
+      "reason": "automations checks use state both drivers report"
     }
   ]
 }

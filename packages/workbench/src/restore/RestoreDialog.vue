@@ -137,7 +137,7 @@ function toggle(id: string, on: boolean): void {
               :key="r.id"
               data-testid="restore-row"
               :data-id="r.id"
-              :data-state="r.state"
+              :data-availability="r.state"
               :data-status="r.status"
             >
               <RestoreRowItem
@@ -175,7 +175,7 @@ function toggle(id: string, on: boolean): void {
                 class="flex min-w-0 flex-col"
                 data-testid="restore-row"
                 :data-id="r.id"
-                data-state="unavailable"
+                data-availability="unavailable"
                 :data-status="r.status"
               >
                 <span class="truncate">{{ r.label }}</span>
