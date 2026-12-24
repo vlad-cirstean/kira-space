@@ -2,20 +2,13 @@
 // closing, quitting and a backend that dies. Needs Xvfb, openbox and Go.
 
 import { Database } from 'bun:sqlite';
-import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type App, find, type Node, rows, Stage, sleep, textOf, until } from './desktop';
+import { type App, find, type Node, rows, sleep, textOf, until, useStage } from './desktop';
 
-let stage: Stage;
 let app: App;
-beforeAll(async () => {
-  stage = await Stage.start();
-}, 600_000);
-afterEach(async () => {
-  await app?.close();
-});
-afterAll(() => stage.stop());
+const stage = useStage(() => app);
 
 const COUNTER = 'echo READY\ni=0\nwhile :; do i=$((i+1)); echo "n=$i"; sleep 0.2; done';
 const ECHO = 'echo READY\nexec cat';
@@ -109,7 +102,7 @@ const editorText = async (n: number) =>
   find(await app.look(n), 'editor-host')[0]?.attrs?.['data-kira-editor-text'];
 
 test('a torn-off tab keeps its terminal, and comes back to a tab strip', async () => {
-  app = await stage.launch({ shell: COUNTER });
+  app = await stage().launch({ shell: COUNTER });
   await app.openTerminal('READY');
   await until('output', newest(0), (n) => n > 15);
   // A second tab: a window its last tab leaves is closed.
@@ -148,7 +141,7 @@ test('a torn-off tab keeps its terminal, and comes back to a tab strip', async (
 }, 120_000);
 
 test('closing with an unsaved edit asks: cancel keeps the window, discard closes it', async () => {
-  app = await stage.launch();
+  app = await stage().launch();
   const { n, path } = await unsavedFile();
   await app.send('closewindow', { window: n });
   // The discard dialog has no Cancel button: its close button cancels.
@@ -168,7 +161,7 @@ test('closing with an unsaved edit asks: cancel keeps the window, discard closes
 }, 120_000);
 
 test('closing the last window keeps the app, and reopening raises it', async () => {
-  app = await stage.launch({ shell: COUNTER });
+  app = await stage().launch({ shell: COUNTER });
   await app.openTerminal('READY');
   const before = await until('output', newest(0), (n) => n > 3);
   await app.send('closewindow', { window: 0 });
@@ -196,7 +189,7 @@ test('closing the last window keeps the app, and reopening raises it', async () 
 }, 120_000);
 
 test('the quit key asks while an agent runs: cancel stays, accept ends both', async () => {
-  app = await stage.launch({ shell: ECHO });
+  app = await stage().launch({ shell: ECHO });
   await app.waitFor('workbench-shell', 0);
   await call('TerminalService.Open', {
     terminalId: 'agent-1',
@@ -237,7 +230,7 @@ test('the quit key asks while an agent runs: cancel stays, accept ends both', as
 }, 120_000);
 
 test('popup, proof and files windows open with their size and close', async () => {
-  app = await stage.launch();
+  app = await stage().launch();
   await app.waitFor('workbench-shell', 0);
   const size = (prefix: string) => {
     const open = app.windows.find((window) => window.key?.startsWith(prefix));
@@ -330,7 +323,7 @@ const restarted = (old: number) =>
   );
 
 test('a killed backend leaves windows and edits, ends the terminal and answers again', async () => {
-  app = await stage.launch({ shell: ECHO });
+  app = await stage().launch({ shell: ECHO });
   await app.openTerminal('READY');
   const { n } = await unsavedFile();
   const before = keys();
@@ -353,7 +346,7 @@ test('a killed backend leaves windows and edits, ends the terminal and answers a
 }, 120_000);
 
 test('three backend deaths in a row end in the failure view and exit code 5', async () => {
-  app = await stage.launch();
+  app = await stage().launch();
   await app.waitFor('workbench-shell', 0);
   let old = 0;
   for (let death = 0; death < 3; death++) {

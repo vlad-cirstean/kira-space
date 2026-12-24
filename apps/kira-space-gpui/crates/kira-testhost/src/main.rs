@@ -128,12 +128,7 @@ fn main() -> ExitCode {
     };
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
         let reply = host.answer(&line);
-        let mut out = std::io::stdout().lock();
-        let written = serde_json::to_writer(&mut out, &reply)
-            .map_err(std::io::Error::from)
-            .and_then(|()| writeln!(out))
-            .and_then(|()| out.flush());
-        if let Err(error) = written {
+        if let Err(error) = write_reply(&reply) {
             eprintln!("kira-testhost: {error}");
             break;
         }
@@ -141,4 +136,13 @@ fn main() -> ExitCode {
     // The context dies with the process; `close` is what checks it.
     std::mem::forget(host);
     ExitCode::SUCCESS
+}
+
+/// One reply, one line.
+fn write_reply(reply: &Reply) -> std::io::Result<()> {
+    let mut out = std::io::stdout().lock();
+    serde_json::to_writer(&mut out, reply)
+        .map_err(std::io::Error::from)
+        .and_then(|()| writeln!(out))
+        .and_then(|()| out.flush())
 }

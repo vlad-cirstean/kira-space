@@ -3,7 +3,7 @@
 //! what to answer.
 
 use std::cell::Cell;
-use std::io::{BufRead as _, Write as _};
+use std::io::BufRead as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::rc::Rc;
@@ -102,12 +102,7 @@ fn serve(mut driver: Driver, cx: &mut App) {
     cx.spawn(async move |cx| {
         while let Ok(line) = requests.recv().await {
             let reply = driver.answer(&line, cx).await;
-            let mut out = std::io::stdout().lock();
-            let written = serde_json::to_writer(&mut out, &reply)
-                .map_err(std::io::Error::from)
-                .and_then(|()| writeln!(out))
-                .and_then(|()| out.flush());
-            if written.is_err() {
+            if crate::write_reply(&reply).is_err() {
                 break;
             }
         }

@@ -1,6 +1,8 @@
 // The app itself on a private X display with openbox: `kira-testhost --window` runs `kira-app`'s
-// start with a real `kira-backend` on a scratch home. Protocol: `docs/architecture/gpui-testing.md`.
+// start with a real `kira-backend` on a scratch home. Protocol:
+// `docs/architecture/gpui-testing.md`.
 
+import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -290,3 +292,16 @@ export class App {
     clearTimeout(timer);
   }
 }
+
+/** One stage for a spec file; the app a test leaves open is closed after it. */
+export const useStage = (app: () => App | undefined): (() => Stage) => {
+  let stage: Stage;
+  beforeAll(async () => {
+    stage = await Stage.start();
+  }, 600_000);
+  afterEach(async () => {
+    await app()?.close();
+  });
+  afterAll(() => stage.stop());
+  return () => stage;
+};

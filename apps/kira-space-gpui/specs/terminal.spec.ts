@@ -2,27 +2,20 @@
 // backend, keys and clicks through X. Needs vim, less, tmux, Xvfb, openbox and Go; the `claude`
 // case runs with an empty HOME and sends no prompt.
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type App, find, type Node, rows, Stage, sleep, until } from './desktop';
+import { type App, find, type Node, rows, sleep, until, useStage } from './desktop';
 
-let stage: Stage;
 let app: App;
-beforeAll(async () => {
-  stage = await Stage.start();
-}, 600_000);
-afterEach(async () => {
-  await app?.close();
-});
-afterAll(() => stage.stop());
+const stage = useStage(() => app);
 
 // The PTY starts at 80x24 and follows the window's size a moment later.
 const SIZE = 'sleep 1\nstty size > "$HOME/size"';
 
 const start = async (body: string): Promise<void> => {
-  app = await stage.launch({ shell: body });
+  app = await stage().launch({ shell: body });
 };
 const screen = async () => rows(await app.look(0));
 const shows = (text: string) =>
@@ -235,7 +228,7 @@ test('paste with and without bracketed mode strips control characters', async ()
 
 // Thresholds are the spike's limits. The numbers are printed.
 test('50 MB of output: no long stall, input survives, memory stays bounded', async () => {
-  const path = join(stage.dir, 'big.txt');
+  const path = join(stage().dir, 'big.txt');
   execFileSync('bash', ['-c', `base64 /dev/urandom | head -c ${50 << 20} > ${path}`]);
   await start(
     [

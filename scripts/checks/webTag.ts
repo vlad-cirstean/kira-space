@@ -3,4 +3,4 @@
 export const WEB_TAG = /@web(?![\w/-])/;
 
 /** The tag of a test of what only the desktop app does. The web projects leave it out. */
-export const GPUI_TAG = /@gpui(?![\w/-])/;
+export const DESKTOP_TAG = /@desktop(?![\w/-])/;

@@ -7,7 +7,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { filesWindowControl } from './support/repoFiles';
 import { repoTab } from './support/repoRows';
 
-// The backend is replaced under a window with unsaved edits. Only the desktop app does that: `@gpui`.
+// The backend is replaced under a window with unsaved edits, which only the desktop app does.
 const read = contract<{ text: string }>('repo-file-edit', 'CodeWorkspaceService.ReadFileForEdit');
 const REPO = {
   id: 'repo-1',
@@ -21,7 +21,7 @@ const REPO = {
 };
 
 filesTest(
-  'a restarted backend keeps unsaved edits and is read again @gpui',
+  'a restarted backend keeps unsaved edits and is read again @desktop',
   async ({ relaunch }) => {
     const { window: page, control } = await relaunch({
       control: filesWindowControl(
