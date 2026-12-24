@@ -41,7 +41,7 @@ import type {
   UiPage,
   UiSize,
 } from './surface';
-import { registerDriver, type UiDriverOps, type UiReport } from './web.ts';
+import { registerDriver, type ServiceAnswer, type UiDriverOps, type UiReport } from './web.ts';
 
 export const CLIPPED = 'laid out but clipped out of view: neither visible nor hidden on GPUI';
 
@@ -164,6 +164,7 @@ export class GpuiSession {
   private readonly errorListeners: Array<(error: Error) => unknown> = [];
   private matcher: CallMatcher | undefined;
   private fqnToChannel: Readonly<Record<string, string>> = {};
+  private readonly services: Array<{ prefix: string; answer: ServiceAnswer }> = [];
   private readonly scripts: string[] = [];
   private storage: Record<string, string> = {};
   private realm: Realm;
@@ -354,6 +355,13 @@ export class GpuiSession {
     const channel = this.fqnToChannel[args.methodName];
     const first = args.args?.[0];
     const matcher = this.matcher;
+    // The last one served wins, as with Playwright's routes.
+    const service = this.services.findLast((s) => args.methodName.startsWith(s.prefix));
+    if (service) {
+      const served = await service.answer(args.methodName.slice(service.prefix.length), first);
+      const reply = httpReplyOf(served);
+      return new Response(reply.body, { status: reply.status });
+    }
     let answer: CallAnswer;
     if (!channel || !matcher) {
       const method = args.methodName;
@@ -563,6 +571,7 @@ export class GpuiSession {
       presetStorage: (entries) => {
         this.storage = { ...this.storage, ...entries };
       },
+      serveService: (prefix, answer) => void this.services.push({ prefix, answer }),
       serveCalls: (matcher, fqnToChannel) => {
         this.matcher = matcher;
         this.fqnToChannel = fqnToChannel;

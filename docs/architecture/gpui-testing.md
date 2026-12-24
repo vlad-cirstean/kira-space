@@ -206,6 +206,7 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | `clock.setFixedTime`, `clock.setSystemTime` | Throws |
 | `timezoneId`, `locale` options | The window's clock takes them; UTC and `en-US` when absent |
 | `goto`, `reload` | Fresh view and mocks, same backend answers |
+| A mock that computes its answers | `serveService(page, prefix, answer)` in `mockRuntime.ts`, on both drivers; never `page.route` |
 
 A missing element passes `toBeHidden`, `not.toBeVisible`, `not.toBeAttached` and `toHaveCount(0)`. It fails every
 other assertion in both directions, as in Playwright. `expect.poll` and `toPass` retry on virtual time.

@@ -53,6 +53,24 @@
       "old": "7c45a9ec40734811d526f17f1119b693ad073038",
       "new": "8bf90a4d95371a281d5a192edf94fcbe88c147bc",
       "reason": "test host takes a window's time zone and locale; the driver reads border side colours"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "54ca12f95629651ac03e9f7d8e8a7aa419abe7b8",
+      "new": "e953cffa8e7689e217cafc17c0bf4ba0c5fc167a",
+      "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "855ea6af3bb956784e43b1d67b9d993441f997dd",
+      "new": "f227f6417acb60d120eaa335f116c1f271d8d7a9",
+      "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/mockRuntime.ts",
+      "old": "e0d986e2cb35a725664f586dfe5660db1d35bae9",
+      "new": "0f5ab170738da6c7e432b3607e5991013f287ec4",
+      "reason": "serveService answers a computed mock on both drivers; the Docker mock uses it"
     }
   ]
 }

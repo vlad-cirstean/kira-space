@@ -14,7 +14,12 @@ import {
   httpReplyOf,
   runtimeErrorBody,
 } from './driver/calls.ts';
-import { otherDriver, registerMatcher, registerPendingCalls } from './driver/web.ts';
+import {
+  otherDriver,
+  registerMatcher,
+  registerPendingCalls,
+  type ServiceAnswer,
+} from './driver/web.ts';
 
 export {
   type CanonicalOptions,
@@ -247,6 +252,29 @@ export async function installControlMocks(
     release: matcher.release,
     respond: matcher.respond,
   };
+}
+
+/** Answers the bound calls under `prefix` with `answer`, on either driver. Call after
+ * `installControlMocks`: the last one served wins. */
+export async function serveService(
+  page: UiPage,
+  prefix: string,
+  answer: ServiceAnswer,
+): Promise<void> {
+  const driver = otherDriver(page);
+  if (driver) {
+    driver.serveService(prefix, answer);
+    return;
+  }
+  await (page as Page).route('**/wails/runtime', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') return route.fallback();
+    const body = JSON.parse(request.postData() ?? '{}') as CallRequestBody;
+    const name = body.args?.methodName;
+    if (!name?.startsWith(prefix)) return route.fallback();
+    const reply = httpReplyOf(await answer(name.slice(prefix.length), body.args?.args?.[0]));
+    await route.fulfill({ contentType: 'application/json', ...reply });
+  });
 }
 
 /** Resolves once a view has subscribed to `name` through the real runtime's `Events.On`. */
