@@ -4,13 +4,14 @@
 use std::collections::HashMap;
 
 use gpui::{
-    AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div,
+    AnyView, App, AppContext as _, Context, Entity, EntityId, IntoElement, ParentElement as _,
+    Render, Styled as _, Subscription, Window, div,
 };
 use kira_i18n::messages::catalog::workbench;
 use kira_ui::panel::{status_bar, workbench_frame};
 
 use super::tabs::TabStripView;
+use crate::commands::Commands;
 use crate::dialogs::context_menu::ContextMenu;
 use crate::slices::{Contributions, ModuleDef, SliceWindow, Slices, StatusSide, ViewFactory};
 use crate::text::t;
@@ -36,6 +37,8 @@ pub struct WorkbenchFrameView {
     modules: HashMap<&'static str, ModuleViews>,
     /// By tab id; dropped with the tab.
     tabs: HashMap<String, AnyView>,
+    /// The main view drawn last.
+    drawn: Option<EntityId>,
     /// The layers over the frame: dialogs, menus, toasts.
     overlays: Vec<AnyView>,
     _subscriptions: Vec<Subscription>,
@@ -81,6 +84,7 @@ impl WorkbenchFrameView {
             status,
             modules: HashMap::new(),
             tabs: HashMap::new(),
+            drawn: None,
             overlays,
             _subscriptions: subscriptions,
         }
@@ -139,6 +143,11 @@ impl Render for WorkbenchFrameView {
         let main = main
             .or_else(|| tab_strip.then(|| self.tab_view(window, cx)).flatten())
             .or(start);
+        let drawn = main.as_ref().map(AnyView::entity_id);
+        if self.drawn != drawn {
+            self.drawn = drawn;
+            Commands::release_view(window, cx);
+        }
 
         let mut frame = workbench_frame("workbench-shell")
             .divider_labels(

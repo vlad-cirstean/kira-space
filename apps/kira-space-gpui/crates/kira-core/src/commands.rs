@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use gpui::{AnyWindowHandle, App, Global, Window, WindowId};
 
-use crate::shortcuts::{Shortcut, ShortcutId};
+use crate::shortcuts::{Scope, Shortcut, ShortcutId};
 
 type Handler = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -100,6 +100,20 @@ impl Commands {
     ) -> Registration {
         let key = (window.window_handle().window_id(), id);
         hold(&cx.global::<Self>().0, key, Rc::new(handler))
+    }
+
+    /// Frees the view chords of `window`: a view takes them as it draws, so the one now drawn
+    /// takes them again and a hidden one holds none.
+    pub(crate) fn release_view(window: &Window, cx: &App) {
+        let Some(commands) = cx.try_global::<Self>() else {
+            return;
+        };
+        let window = window.window_handle().window_id();
+        commands
+            .0
+            .borrow_mut()
+            .handlers
+            .retain(|(at, id), _| *at != window || id.binding().scope != Scope::View);
     }
 
     /// Runs the handler of `id` in `window` once the current update ended, since the window may
