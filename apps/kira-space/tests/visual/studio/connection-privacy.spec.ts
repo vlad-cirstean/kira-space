@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { openPrivacyTab } from '../../ui/studio/support/privacyTab';
 
 // The connection Privacy tab at rest: two rules (one naming a table), column review with one
@@ -14,10 +13,9 @@ test('privacy tab with rules and a waiting column', async ({ relaunch }) => {
     reviewed: ['notes.id', 'other.id'],
   });
   await expect(page.locator('[data-testid="connection-privacy-review-row"]')).toHaveCount(1);
-  await expect(page.locator('[data-testid="connection-file-dialog"]')).toHaveScreenshot(
-    'connection-privacy-tab.png',
-  );
-  await expect(page.locator('[data-testid="connection-privacy-review"]')).toHaveScreenshot(
+  await look(page.locator('[data-testid="connection-file-dialog"]'), 'connection-privacy-tab.png');
+  await look(
+    page.locator('[data-testid="connection-privacy-review"]'),
     'connection-privacy-review.png',
   );
 });
@@ -25,7 +23,8 @@ test('privacy tab with rules and a waiting column', async ({ relaunch }) => {
 test('privacy tab with no rules', async ({ relaunch }) => {
   const page = await openPrivacyTab(relaunch);
   await expect(page.locator('[data-testid="mask-rule-empty"]')).toBeVisible();
-  await expect(page.locator('[data-testid="connection-file-dialog"]')).toHaveScreenshot(
+  await look(
+    page.locator('[data-testid="connection-file-dialog"]'),
     'connection-privacy-empty.png',
   );
 });

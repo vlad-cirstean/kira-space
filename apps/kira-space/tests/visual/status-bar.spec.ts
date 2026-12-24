@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 import { adeV2Control, FIXED_NOW } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { emitWailsEvent } from '../ui/support/mockRuntime';
@@ -60,5 +59,5 @@ async function boot(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunc
 
 test('status bar with agents, ops, update and metrics', async ({ relaunch }) => {
   const window = await boot(relaunch);
-  await expect(window.locator('[data-testid="status-bar"]')).toHaveScreenshot('status-bar.png');
+  await look(window.locator('[data-testid="status-bar"]'), 'status-bar.png');
 });

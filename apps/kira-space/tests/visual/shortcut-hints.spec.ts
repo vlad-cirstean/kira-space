@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { studioTest, test } from '../ui/fixtures';
+import { look, studioTest, test } from '../ui/fixtures';
 import {
   connectAndExpand,
   connectionCreateArgs,
@@ -21,7 +20,7 @@ const TIP = '[data-slot="tooltip-content"]';
 test('title bar tooltip: label then chip', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
   await page.locator('[data-testid="toggle-project-panel"]').hover();
-  await expect(page.locator(TIP).first()).toHaveScreenshot('shortcut-tooltip-title-bar.png');
+  await look(page.locator(TIP).first(), 'shortcut-tooltip-title-bar.png');
 });
 
 test('git repo row menu: chips in one right-aligned column', async ({ relaunch }) => {
@@ -38,9 +37,7 @@ test('git repo row menu: chips in one right-aligned column', async ({ relaunch }
     control: [{ channel: IPC.codeWorkspaceListRepos, response: [repo] }],
   });
   await repoRowById(page, repo.id).click({ button: 'right' });
-  await expect(page.locator('[data-testid="context-menu"]')).toHaveScreenshot(
-    'shortcut-menu-repo-row.png',
-  );
+  await look(page.locator('[data-testid="context-menu"]'), 'shortcut-menu-repo-row.png');
 });
 
 studioTest('console Run tooltip: label then chip', async ({ relaunch }) => {
@@ -59,5 +56,5 @@ studioTest('console Run tooltip: label then chip', async ({ relaunch }) => {
   await connectAndExpand(page, 'Hints DB', 'green');
   await openConsoleFromMenu(page, BIG_ROWS_PATH);
   await page.locator('[data-testid="console-run-statement"]').hover();
-  await expect(page.locator(TIP).first()).toHaveScreenshot('shortcut-tooltip-console-run.png');
+  await look(page.locator(TIP).first(), 'shortcut-tooltip-console-run.png');
 });

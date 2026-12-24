@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
+import { onWeb } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { blurFocused, expect, look, part, studioTest as test } from '../../ui/fixtures';
 import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { mariadbCreateArgs, newConnectionControl } from '../../ui/studio/support/connectionArgs';
 import {
@@ -45,16 +46,16 @@ test('SQL console at rest with syntax-highlighted content (P6)', async ({ relaun
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.type(SAMPLE_QUERY);
-  await expect(view.locator('.view-lines')).toContainText('order by total desc');
+  await expect(view.locator(part('editor-lines'))).toContainText('order by total desc');
 
   // Monaco's caret blink and scrollbar fade are JS-driven, so captures never pair. Blur the editor
   // and mask the scrollbar.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect(view.locator('.monaco-editor.focused')).toHaveCount(0);
+  await blurFocused(page);
+  await onWeb(page, (web) => expect(web.locator('.monaco-editor.focused')).toHaveCount(0));
   await settleFonts(page);
-  await expect(page).toHaveScreenshot('console.png', {
+  await look(page, 'console.png', {
     mask: [view.locator('.monaco-scrollable-element > .scrollbar.vertical')],
   });
 });

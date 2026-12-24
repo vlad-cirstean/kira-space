@@ -1,5 +1,4 @@
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 import { gitOp } from '../ui/support/dbOps';
 import { IPC } from '../ui/support/ipcChannels';
 
@@ -53,8 +52,8 @@ test('operations dock: list and expanded failed op', async ({ relaunch }) => {
   for (let i = 0; i < 20; i++) await window.keyboard.press('ArrowUp');
   const dock = window.locator('[data-testid="operations-panel"]');
   await expect(window.locator('[data-testid="op-row"]')).toHaveCount(2);
-  await expect(dock).toHaveScreenshot('operations-list.png');
+  await look(dock, 'operations-list.png');
   await window.locator('[data-testid="op-row"][data-op-id="op-b"]').click();
   await expect(window.locator('[data-testid="op-detail"]')).toBeVisible();
-  await expect(dock).toHaveScreenshot('operations-detail.png');
+  await look(dock, 'operations-detail.png');
 });

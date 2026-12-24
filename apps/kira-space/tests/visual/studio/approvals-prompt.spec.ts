@@ -1,7 +1,6 @@
-import { expect } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
@@ -53,8 +52,7 @@ test('data review with a resized row', async ({ relaunch }) => {
   await page.mouse.up();
   await page.mouse.move(0, 0);
   await settleFonts(page);
-  await expect(page.locator('[data-testid="approvals-dialog"]')).toHaveScreenshot(
-    'approvals-review-resized-row.png',
-    { mask: mask(page) },
-  );
+  await look(page.locator('[data-testid="approvals-dialog"]'), 'approvals-review-resized-row.png', {
+    mask: mask(page),
+  });
 });
