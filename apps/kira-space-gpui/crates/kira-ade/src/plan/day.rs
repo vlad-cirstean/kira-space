@@ -15,12 +15,9 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
-use kira_wire::adewire::SetPlanArgs;
-use kira_wire::bridge;
 use kira_wire::model::{AdePatch, SettingsPatch};
 
 use super::PlanView;
@@ -247,15 +244,12 @@ impl PlanView {
         );
         let ids = day.starts.clone();
         let write = move |this: &mut Self, cx: &mut Context<Self>| {
-            let args: SetPlanArgs = shift_args(&model.plan, &model.today, &ids, to);
-            this.confirm.write.run(
+            let args = shift_args(&model.plan, &model.today, &ids, to);
+            this.set_plan(
+                |this| &mut this.confirm.write,
+                args,
+                |this, cx| this.close_question(cx),
                 cx,
-                |this: &mut Self| &mut this.confirm.write,
-                move |cx| {
-                    let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
-                    async move { call.await }
-                },
-                |(), this, cx| this.close_question(cx),
             );
         };
         self.ask(

@@ -179,12 +179,25 @@ impl PlanView {
     }
 
     pub(super) fn write_plan(&mut self, args: SetPlanArgs, cx: &mut Context<Self>) {
-        let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
-        self.drag.write.run(
+        self.set_plan(|this| &mut this.drag.write, args, |_, _| {}, cx);
+    }
+
+    /// The one plan write; `slot` holds its progress and refusal.
+    pub(super) fn set_plan(
+        &mut self,
+        slot: fn(&mut Self) -> &mut AsyncAction,
+        args: SetPlanArgs,
+        done: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        slot(self).run(
             cx,
-            |this: &mut Self| &mut this.drag.write,
-            |_| async move { call.await },
-            |(), _, _| {},
+            slot,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
+                async move { call.await }
+            },
+            move |(), this, cx| done(this, cx),
         );
     }
 

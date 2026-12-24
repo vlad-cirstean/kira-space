@@ -31,12 +31,7 @@ impl PlanView {
     }
 
     fn open_finder(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let repos = self
-            .queries
-            .as_ref()
-            .and_then(|q| q.repos.state(cx).data)
-            .map(|r| r.repos.clone())
-            .unwrap_or_default();
+        let repos = self.repos(cx);
         let options = self
             .archived(cx)
             .into_iter()

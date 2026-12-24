@@ -564,7 +564,7 @@ fn face(action: &RowAction, start_tip: &str, cx: &App) -> Face {
                 testid,
                 icon,
                 label: acts::short_label(act, cx),
-                tip: acts::tip_card(act, cx),
+                tip: tip::tip_card(act, cx),
                 disabled: act.disabled,
             }
         }

@@ -4,20 +4,23 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, IntoElement, ParentElement as _, SharedString, Styled as _, Window,
-    div, px,
+    AnyElement, AnyView, App, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Window, div, px,
 };
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
+use kira_ade_state::board::rebase::Act;
 use kira_ade_state::board::tags::{Chip, ChipKind};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Branch;
 
+use super::acts;
 use crate::text::count;
 
 /// Holds a `{base}` slot apart from the sentence around it.
@@ -110,13 +113,40 @@ fn base_row(input: &TipInput, cx: &App) -> Option<(String, String, String, bool)
         let message = space::ADE_BASE_MARKER_STARTS_FROM_OWNER_TOOLTIP;
         (branch.base.clone(), t(cx, message, &args))
     };
-    let (before, after) = sentence.split_once(SLOT).unwrap_or((sentence.as_str(), ""));
-    Some((
-        before.to_string(),
-        name,
-        after.to_string(),
-        branch.base_inferred,
-    ))
+    let (before, after) = slotted(&sentence);
+    Some((before, name, after, branch.base_inferred))
+}
+
+/// The tooltip of an act's button: its sentence with the base as a branch chip.
+pub(super) fn tip_card(act: &Act, cx: &App) -> TooltipCard {
+    let (before, after) = slotted(&acts::sentence(act, &SLOT.to_string(), cx));
+    let base = act.base.clone();
+    tooltip_card(String::new()).body(move || {
+        let chip = badge("branch-chip")
+            .variant(BadgeVariant::Info)
+            .icon("git-branch")
+            .attr("var", "base")
+            .label(base.clone());
+        chipped(before.clone(), chip, after.clone()).into_any_element()
+    })
+}
+
+/// The words around [`SLOT`] in a rendered sentence.
+fn slotted(sentence: &str) -> (String, String) {
+    let (before, after) = sentence.split_once(SLOT).unwrap_or((sentence, ""));
+    (before.to_string(), after.to_string())
+}
+
+/// A sentence with an element where its variable stood.
+fn chipped(before: String, chip: impl IntoElement, after: String) -> Div {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .child(text(before))
+        .child(chip)
+        .child(text(after))
 }
 
 /// Set when the branch's worktree is elsewhere, or another live row shares the branch.
@@ -346,16 +376,9 @@ impl BranchTip {
             list = list.child(line(label, text(owner.clone()).into_any_element()));
         }
         if let Some((before, name, after, inferred)) = &self.base {
-            let sentence = div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .child(text(before.clone()))
-                .child(
-                    mark("ade-branch-tip-base", div().child(text(name.clone())))
-                        .data("var", "base"),
-                )
-                .child(text(after.clone()));
+            let chip =
+                mark("ade-branch-tip-base", div().child(text(name.clone()))).data("var", "base");
+            let sentence = chipped(before.clone(), chip, after.clone());
             let note = inferred.then(|| {
                 let label = t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]);
                 mark(
