@@ -11,13 +11,11 @@ use gpui::{
 };
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
 };
-use kira_core::view::overlays::OverlayRegistry;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -33,6 +31,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::{agentcfg, agentctx, bridge};
 
+use crate::confirm::ask_discard;
 use crate::plan::shell::tab_button;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -705,37 +704,19 @@ impl AgentsPage {
             then(self, cx);
             return;
         }
-        let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-            return;
-        };
         let body = match self.sub {
             Sub::Context => space::ADE_CONTEXT_DISCARD_CONFIRM_BODY,
             Sub::Settings => space::ADE_SETTINGS_DISCARD_CONFIRM_BODY,
         };
-        let question = Question::discard(
-            t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
-            t(cx, body, &[]),
-            cx,
-        );
         let page = cx.weak_entity();
-        overlays
-            .confirm
-            .update(cx, |dialog: &mut ConfirmDialog, cx| {
-                dialog.ask(
-                    question,
-                    move |choice, cx| {
-                        if choice == Choice::Confirm {
-                            page.update(cx, |this, cx| {
-                                this.pane = None;
-                                then(this, cx);
-                                cx.notify();
-                            })
-                            .ok();
-                        }
-                    },
-                    cx,
-                );
-            });
+        ask_discard(window.window_handle().window_id(), body, cx, move |cx| {
+            page.update(cx, |this, cx| {
+                this.pane = None;
+                then(this, cx);
+                cx.notify();
+            })
+            .ok();
+        });
     }
 
     fn open(&mut self, sub: Sub, window: &mut Window, cx: &mut Context<Self>) {

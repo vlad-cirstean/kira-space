@@ -77,7 +77,9 @@ reviewTest('a tab click moves the list to its file without opening a tab', async
 
   await tabs.filter({ hasText: 'a.txt' }).click();
   await expect(row(page, 'a.txt')).toHaveAttribute('aria-selected', 'true');
-  await expect(row(page, 'b.txt')).toHaveAttribute('aria-selected', 'false');
   await expectInView(page, row(page, 'a.txt'));
+  // A row far out of view need not be drawn: scroll to the other file before reading it.
+  await scrollTree(page, 'bottom');
+  await expect(row(page, 'b.txt')).toHaveAttribute('aria-selected', 'false');
   await expect(tabs).toHaveCount(2);
 });

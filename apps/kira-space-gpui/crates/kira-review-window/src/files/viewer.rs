@@ -16,6 +16,8 @@ use kira_review::file_view::{FileSpec, FileView, Mode, file_edit};
 use kira_ui::controls::empty_state;
 use kira_ui::mark::mark;
 
+use kira_review::blame::TaskBlame;
+
 use super::io::TaskFileIo;
 
 struct Open {
@@ -116,9 +118,13 @@ impl Viewer {
             reading: false,
             at,
         };
+        let blame = TaskBlame {
+            branch_id: io.branch_id.clone(),
+            path: io.path.clone(),
+        };
         let view = cx.new(|cx| {
-            let mut view = FileView::new(spec, Rc::new(io.clone()), window, cx);
-            view.set_blame_source(Rc::new(io), None, cx);
+            let mut view = FileView::new(spec, Rc::new(io), window, cx);
+            view.set_blame_source(Rc::new(blame), None, cx);
             view
         });
         let changed = cx.observe(&view, |_, _, cx| cx.notify());

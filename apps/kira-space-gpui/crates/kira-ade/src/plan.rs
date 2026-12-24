@@ -46,6 +46,7 @@ use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
 use crate::services::Gate;
+use crate::workflows::WorkflowsPage;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
@@ -145,6 +146,7 @@ pub(crate) struct PlanView {
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
     agents_page: Option<Entity<AgentsPage>>,
+    workflows_page: Option<Entity<WorkflowsPage>>,
     pub(crate) workspace: Entity<WorkspaceStore>,
     pub(crate) tabs: Entity<TabsStore>,
     pub(crate) gate: Option<Gate>,
@@ -323,6 +325,7 @@ impl PlanView {
             tab: Tab::Plan,
             repos_page: None,
             agents_page: None,
+            workflows_page: None,
             workspace: stores.workspace.clone(),
             tabs: stores.tabs.clone(),
             gate: None,
@@ -402,6 +405,13 @@ impl PlanView {
                 .ok();
             });
         };
+        if let Some(page) = self.workflows_page.clone()
+            && self.tab == Tab::Workflows
+            && tab != Tab::Workflows
+        {
+            page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), window, cx));
+            return;
+        }
         match (self.repos_page.clone(), self.agents_page.clone()) {
             (Some(page), _) if self.tab == Tab::Repos && tab != Tab::Repos => {
                 page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), cx));
@@ -997,11 +1007,24 @@ impl Render for PlanView {
             .flex_1()
             .min_h_0()
             .bg(colours::BG_CHROME.hsla());
-        if !matches!(self.tab, Tab::Repos | Tab::Agents) && self.no_repos(cx) {
+        if !matches!(self.tab, Tab::Repos | Tab::Agents | Tab::Workflows) && self.no_repos(cx) {
             return self.front_door(cx).into_any_element();
         }
         if self.tab == Tab::Repos {
             let page = self.repos_page(window, cx);
+            return frame(
+                content
+                    .child(page)
+                    .children(self.confirm_dialog(cx))
+                    .into_any_element(),
+            )
+            .into_any_element();
+        }
+        if self.tab == Tab::Workflows {
+            let page = self
+                .workflows_page
+                .get_or_insert_with(|| cx.new(|cx| WorkflowsPage::new(window, cx)))
+                .clone();
             return frame(
                 content
                     .child(page)

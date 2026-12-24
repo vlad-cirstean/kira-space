@@ -25,6 +25,7 @@ mod sessions_menu;
 mod setup;
 mod status;
 mod text;
+mod workflows;
 
 use std::collections::HashMap;
 use std::rc::Rc;

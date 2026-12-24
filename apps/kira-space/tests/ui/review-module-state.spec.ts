@@ -62,8 +62,10 @@ test('review place, filter and scroll survive a module round trip', async ({ rel
   await expect(page.locator(t('review-branch-name'))).toContainText(REVIEW_BRANCH);
   await expect(filesTree(page)).toBeVisible();
   await expect(page.locator(t('review-file-filter'))).toHaveValue('src/');
-  await expect(fileRow(page)).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => scrollTop(filesTree(page))).toBe(treeTop);
+  // A row far out of view need not be drawn: scroll back to it before reading it.
+  await scroll(filesTree(page)).to({ top: 0 });
+  await expect(fileRow(page)).toHaveAttribute('aria-selected', 'true');
 
   await toolbar(page).locator(t('review-pane-commits')).click();
   await expect.poll(() => scrollTop(commitRows(page))).toBe(listTop);
