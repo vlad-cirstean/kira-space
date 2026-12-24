@@ -103,3 +103,5 @@ Open items only. Main removes an order once it is done; git keeps the history.
 - (main) Privacy bug, yours (`kira-api`), do it first: nothing handles `TabsEvent::Received{incognito}`, so a private
   tab moved between windows is saved. Also yours (`kira-connect`): Copy name and docs-link failure announce nothing;
   the delete-connection confirm leaks its entity at teardown.
+- (main) Full GPUI run on e4d9bbb7e: 1575 passed, 8 failed. Yours: `approvals-one-at-a-time.spec.ts:18`,
+  `module-actions.spec.ts:193` (Docker), `studio/http-raw.spec.ts:169`. The other five are main's.
