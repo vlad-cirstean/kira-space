@@ -726,6 +726,9 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.collectionsList]: JSON.stringify({ collections: [], items: [] }),
   [IPC.variablesListEnvironments]: '[]',
   [IPC.variablesList]: '[]',
+  [IPC.apiConfigView]:
+    '{"dir":"","environmentsDir":"","files":[],"secrets":[],"storage":{"available":true,"backend":"keychain","insecureFallback":false,"reason":null}}',
+  [IPC.apiConfigAgentAccess]: '[]',
   [IPC.queriesList]: '[]',
   [IPC.queriesListConsole]: '[]',
   [IPC.queriesHistoryList]: '[]',
