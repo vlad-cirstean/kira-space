@@ -60,7 +60,7 @@ func (s *Server) Call(ctx context.Context, method string, args, result any) erro
 	}
 }
 
-func (s *Server) hostAnswer(id uint64, m inbound, body []byte) {
+func (s *Server) hostAnswer(id uint64, m inbound, cause error) {
 	s.mu.Lock()
 	reply := s.pending[id]
 	delete(s.pending, id)
@@ -68,8 +68,8 @@ func (s *Server) hostAnswer(id uint64, m inbound, body []byte) {
 	if reply == nil {
 		return
 	}
-	if err := jsonx.Strict(body, &inbound{}); err != nil {
-		slog.Error("sidecar: bad host message", "scope", "sidecar", "t", m.T, "reason", jsonx.Reason(err))
+	if cause != nil {
+		slog.Error("sidecar: bad host message", "scope", "sidecar", "t", m.T, "reason", jsonx.Reason(cause))
 		reply <- hostReply{err: devError(ipcerr.CodeInternal, "bad answer from the desktop shell")}
 		return
 	}
