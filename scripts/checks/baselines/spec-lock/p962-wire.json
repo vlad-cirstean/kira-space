@@ -695,6 +695,12 @@
       "old": "60e73e09b1d8a8c417e03d8717bf03295cc0c62d",
       "new": "d5460339040298d64e6aa3e9fa207dc71dc2cc44",
       "reason": "Mocks complete connection summaries and repo.open answers as Go sends them"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-review-mode.spec.ts",
+      "old": "01d50e51134128da7c7b9ee3fc548273c6095f15",
+      "new": "d908017f813c255fc34b47eac9178edf59b563ed",
+      "reason": "Drop a review key from a form value that a save then unset"
     }
   ]
 }

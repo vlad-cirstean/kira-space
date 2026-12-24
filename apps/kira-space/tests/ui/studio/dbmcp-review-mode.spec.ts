@@ -42,7 +42,7 @@ const checked = (
 test('changing one mode saves the per-mode key', async ({ relaunch }) => {
   const { page, control } = await openTab(relaunch, 'sqlite', {
     enabled: true,
-    review: { read: 'review', write: 'review', ddl: 'review', masked: 'inherit' },
+    review: { read: 'review', write: 'review', ddl: 'review' },
   });
   await checked(page, 'read', 'send').click();
   await expect
