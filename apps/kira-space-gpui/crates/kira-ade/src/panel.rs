@@ -33,6 +33,7 @@ use crate::links::Links;
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
 use crate::plan::edit::{self, EstSlot, Estimating};
+use crate::plan::family::{orchestrator_badge, parent_chip};
 use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
 use crate::setup::Setup;
@@ -260,7 +261,31 @@ impl PlanView {
             .children(self.panel.waiting.clone().map(|waiting| {
                 row(t(cx, space::ADE_WAITING_ON_LABEL, &[])).child(div().flex().child(waiting))
             }))
-            .children(estimate);
+            .children(estimate)
+            .children(card.parent.as_ref().map(|parent| {
+                let chip = parent_chip("panel", parent, false, cx);
+                mark(
+                    "ade-task-parent-row",
+                    div().child(
+                        row(t(cx, space::ADE_ORCHESTRATOR_PARENT_LABEL, &[]))
+                            .child(div().flex().child(chip)),
+                    ),
+                )
+            }));
+        let children = self.child_rows("ade-main-children", card, cx).map(|rows| {
+            let heading = t(cx, space::ADE_ORCHESTRATOR_CHILDREN_LABEL, &[]);
+            div()
+                .pt_3()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(heading)),
+                )
+                .child(rows)
+        });
         mark(
             "ade-main-tab",
             div()
@@ -271,6 +296,7 @@ impl PlanView {
                 .px_3()
                 .py_3()
                 .child(mark("ade-main-fields", fields))
+                .children(children)
                 .child(div().pt_3().child(self.main_branches(card, cx)))
                 .child(div().pt_3().child(self.link_strip(cx))),
         )
@@ -457,7 +483,16 @@ impl PlanView {
             .pt_2()
             .pb_1()
             .bg(card.hue.bands().0.hsla())
-            .child(self.status_cell(card, cx))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(self.status_cell(card, cx))
+                    .children(
+                        (!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)),
+                    ),
+            )
             .children(title.map(|field| div().flex().text_lg().child(field)));
         div()
             .flex()

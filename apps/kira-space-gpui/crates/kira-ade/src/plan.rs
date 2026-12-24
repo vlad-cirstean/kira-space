@@ -10,6 +10,7 @@ mod card;
 mod day;
 mod drag;
 pub(crate) mod edit;
+pub(crate) mod family;
 mod finder;
 mod flow;
 pub(crate) mod fold;
@@ -179,6 +180,8 @@ pub(crate) struct PlanView {
     pub(crate) queries: Option<Queries>,
     hooks: Entity<AgentSessions>,
     pub(crate) selected: Option<String>,
+    /// The archived-children list that is open: its owner and where it opened.
+    pub(crate) archived_children: Option<(String, Point<Pixels>)>,
     pub(crate) panel: Panel,
     pub(crate) layout: Entity<LayoutStore>,
     /// Tasks whose folded branch rows are open.
@@ -345,6 +348,7 @@ impl PlanView {
             ops: Ops::default(),
             reading_risk: HashSet::new(),
             renaming: None,
+            archived_children: None,
             estimating: None,
             estimate: AsyncAction::default(),
             sandbox_popover_at: None,

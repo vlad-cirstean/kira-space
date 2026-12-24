@@ -15,6 +15,7 @@ use kira_ui::{mark, text};
 
 use super::PlanView;
 use super::drag::Dragged;
+use super::family::{orchestrator_badge, parent_chip};
 use super::fold::FoldToggle;
 use super::model::{Card, more_label};
 use super::row;
@@ -59,7 +60,8 @@ impl PlanView {
             .child(head)
             .children(said)
             .children(rows)
-            .children(fold);
+            .children(fold)
+            .children(self.child_rows("ade-card-children", card, cx));
         let dragged = Dragged {
             task_id: task_id.clone(),
             title: card.title.clone(),
@@ -111,8 +113,14 @@ impl PlanView {
                     .child(text(card.meta.clone())),
             ))
             .children(card.tag.map(|tag| tag.draw(card, cx)))
+            .children((!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)))
             .children(self.sandbox_chip(&card.task_id, cx))
             .children(self.op_chip(&card.task_id, cx))
+            .children(
+                card.parent
+                    .as_ref()
+                    .map(|parent| parent_chip(&task_id, parent, false, cx)),
+            )
             .child(self.estimate_chip(card, cx));
         let key_task = task_id.clone();
         let (band, lifted) = card.hue.bands();
