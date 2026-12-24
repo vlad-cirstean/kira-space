@@ -8,6 +8,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
 };
 use gpui_component::input::InputState;
+use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
@@ -65,7 +66,7 @@ pub(crate) fn engine_grid(
     pick: &Pick,
     cx: &App,
 ) -> impl IntoElement {
-    let query = search.read(cx).value().trim().to_lowercase();
+    let needle = Needle::new(&search.read(cx).value());
     let search_label: SharedString = t(
         cx,
         studio::PROJECT_CONNECTION_DIALOG_ENGINE_SEARCH_PLACEHOLDER,
@@ -74,7 +75,7 @@ pub(crate) fn engine_grid(
     .into();
     let cards = ENGINES
         .iter()
-        .filter(|e| e.label.to_lowercase().contains(&query))
+        .filter(|e| needle.matches(e.label))
         .map(|engine| {
             let checked = engine.kind == selected;
             let kind = engine.kind;

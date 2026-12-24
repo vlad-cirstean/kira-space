@@ -1,5 +1,5 @@
 //! A box to paste a block of credentials into, and what was read from it. The text lives only here;
-//! a password is never drawn.
+//! a password is drawn only when asked for.
 
 use std::rc::Rc;
 use std::time::Duration;
@@ -66,9 +66,11 @@ fn written(label: Label<'_>, cx: &App) -> String {
     }
 }
 
-fn shown(field: Field, candidate: &Candidate) -> &str {
+fn shown(field: Field, candidate: &Candidate, reveal: bool) -> &str {
     match &candidate.value {
         Value::Plain(text) if field != Field::Password => text,
+        Value::Plain(text) if reveal => text,
+        Value::Hidden(secret) if reveal => secret.expose(),
         _ => BULLETS,
     }
 }
@@ -77,6 +79,7 @@ pub(crate) struct PastePanel {
     kind: String,
     input: Entity<TextareaState>,
     show_text: bool,
+    show_password: bool,
     read: Option<Paste>,
     /// The chosen candidate of each field that has been picked.
     picks: Vec<(Field, usize)>,
@@ -111,6 +114,7 @@ impl PastePanel {
             kind,
             input,
             show_text: false,
+            show_password: false,
             read: None,
             picks: Vec::new(),
             pasted: false,
@@ -162,11 +166,37 @@ impl PastePanel {
                 Value::Hidden(secret) => secret.take(),
             });
         }
+        self.show_password = false;
         // The password was taken out; a retry reads the text again.
         self.parse_now(cx);
         let [username, password] = values;
         let apply = self.apply.clone();
         cx.defer(move |cx| apply(username, password, cx));
+    }
+
+    fn password_eye(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let toggle = cx.listener(|this, _: &(), _, cx| {
+            this.show_password = !this.show_password;
+            cx.notify();
+        });
+        action_button("paste-credentials-toggle-password")
+            .name(t(
+                cx,
+                if self.show_password {
+                    studio::PROJECT_CONNECTION_DIALOG_HIDE_PASSWORD_LABEL
+                } else {
+                    studio::PROJECT_CONNECTION_DIALOG_SHOW_PASSWORD_LABEL
+                },
+                &[],
+            ))
+            .icon(if self.show_password {
+                "eye-closed"
+            } else {
+                "eye"
+            })
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::KiraIcon)
+            .on_press(move |window, cx| toggle(&(), window, cx))
     }
 
     fn input_box(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -234,7 +264,7 @@ impl PastePanel {
                         value: index.to_string().into(),
                         label: format!(
                             "{} ({})",
-                            shown(field, candidate),
+                            shown(field, candidate, self.show_password),
                             written(candidate.label(), cx)
                         )
                         .into(),
@@ -266,7 +296,7 @@ impl PastePanel {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .child(text(shown(field, chosen).to_owned())),
+                            .child(text(shown(field, chosen, self.show_password).to_owned())),
                     )
                     .child(
                         div()
@@ -280,6 +310,9 @@ impl PastePanel {
                         .variant(BadgeVariant::Warn)
                         .label(t(cx, studio::PROJECT_CREDENTIAL_PASTE_GUESSED_LABEL, &[])),
                 );
+            }
+            if field == Field::Password {
+                row = row.child(self.password_eye(cx));
             }
             view = view.child(mark(
                 format!("paste-credentials-row-{}", field_id(field)),
