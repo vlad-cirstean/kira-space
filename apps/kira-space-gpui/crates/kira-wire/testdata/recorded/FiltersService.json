@@ -1,0 +1,28 @@
+{
+  "FiltersService.List": {
+    "args": [
+      {
+        "connectionId": "<id:1>"
+      }
+    ],
+    "result": {
+      "hiddenKinds": ["view"],
+      "hiddenPaths": ["main"]
+    }
+  },
+  "FiltersService.Replace": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "visibility": {
+          "hiddenKinds": ["view"],
+          "hiddenPaths": ["main"]
+        }
+      }
+    ],
+    "result": {
+      "hiddenKinds": ["view"],
+      "hiddenPaths": ["main"]
+    }
+  }
+}

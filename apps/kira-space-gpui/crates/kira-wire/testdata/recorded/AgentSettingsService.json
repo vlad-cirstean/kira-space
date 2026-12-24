@@ -1,0 +1,451 @@
+{
+  "AgentSettingsService.DeleteSecret": {
+    "args": [
+      {
+        "name": "gh-token"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "settings.yaml",
+      "folder": "agent",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "lastGood": false,
+      "maxBytes": 262144,
+      "path": "<space>/config/agent/settings.yaml",
+      "problem": null,
+      "providers": [
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "mcp.json",
+              "text": "{\"mcpServers\":{\"gh\":{\"headers\":{\"Authorization\":\"Bearer ${secret:gh-token}\"},\"type\":\"http\",\"url\":\"http://127.0.0.1:1/mcp\"}}}"
+            },
+            {
+              "name": "settings.json",
+              "text": "{\n  \"permissions\": {\n    \"allow\": [\n      \"Read\"\n    ],\n    \"defaultMode\": \"acceptEdits\"\n  },\n  \"hooks\": {\n    \"SessionStart\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"echo mark\",\n            \"timeout\": 60\n          }\n        ]\n      }\n    ]\n  },\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"echo user-status\"\n  }\n}"
+            }
+          ],
+          "id": "claude",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools.",
+            "A status line wrapper that reads usage limits, when usage limits are on."
+          ],
+          "label": "Claude",
+          "notes": [
+            "Secret gh-token is not set. Launches fail until you set it.",
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "opencode config",
+              "text": "{\"permission\":{\"read\":\"allow\"}}"
+            },
+            {
+              "name": "opencode mcp.json",
+              "text": "{\"mcp\":{\"gh\":{\"enabled\":true,\"headers\":{\"Authorization\":\"Bearer ${secret:gh-token}\"},\"type\":\"remote\",\"url\":\"http://127.0.0.1:1/mcp\"}}}"
+            }
+          ],
+          "id": "opencode",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools."
+          ],
+          "label": "OpenCode",
+          "notes": [
+            "Secret gh-token is not set. Launches fail until you set it.",
+            "OpenCode doesn’t run hook mark. It is not applied.",
+            "OpenCode receives this through OPENCODE_CONFIG_CONTENT. No file is written."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "config.json",
+              "text": "{\n  \"Env\": {\n    \"P453_MARK\": \"${secret:gh-token}\"\n  },\n  \"MCP\": [\n    {\n      \"Name\": \"gh\",\n      \"URL\": \"http://127.0.0.1:1/mcp\",\n      \"Headers\": {\n        \"Authorization\": \"Bearer ${secret:gh-token}\"\n      },\n      \"Command\": \"\",\n      \"Args\": null,\n      \"Env\": null,\n      \"Timeout\": 0\n    }\n  ],\n  \"Allow\": [\n    \"Read\"\n  ],\n  \"Deny\": null,\n  \"Hooks\": [\n    {\n      \"Name\": \"mark\",\n      \"Matcher\": \"\",\n      \"Command\": \"echo mark\",\n      \"Event\": \"SessionStart\",\n      \"TimeoutSec\": 60\n    }\n  ],\n  \"Sect"
+            }
+          ],
+          "id": "fake",
+          "kira": ["Kira hooks"],
+          "label": "Fake agent",
+          "notes": [
+            "Secret gh-token is not set. Launches fail until you set it.",
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        }
+      ],
+      "secrets": [
+        {
+          "name": "gh-token",
+          "referenced": true,
+          "set": false
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      },
+      "text": "env:\n  P453_MARK: ${secret:gh-token}\nmcp_servers:\n  gh:\n    url: http://127.0.0.1:1/mcp\n    headers:\n      Authorization: Bearer ${secret:gh-token}\nhooks:\n  mark:\n    event: session_start\n    command: echo mark\npermissions:\n  allow: [Read]\nclaude:\n  permission_mode: acceptEdits\n  status_line:\n    command: echo user-status\n  skip_hooks: []\n"
+    }
+  },
+  "AgentSettingsService.Get": {
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "settings.yaml",
+      "folder": "agent",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "lastGood": false,
+      "maxBytes": 262144,
+      "path": "<space>/config/agent/settings.yaml",
+      "problem": null,
+      "providers": [
+        {
+          "env": [
+            {
+              "name": "JIRA_TOKEN",
+              "value": "${secret:env-jira_token}"
+            },
+            {
+              "name": "NODE_ENV",
+              "value": "development"
+            }
+          ],
+          "files": [
+            {
+              "name": "mcp.json",
+              "text": "{\"mcpServers\":{\"gh\":{\"headers\":{\"Authorization\":\"Bearer ${secret:gh-authorization}\"},\"type\":\"http\",\"url\":\"https://api.example.com/mcp\"},\"hdr\":{\"headers\":{\"X-Team\":\"${secret:hdr-x-team}\"},\"type\":\"http\",\"url\":\"https://team.example.com/mcp\"},\"notes\":{\"args\":[\"${HOME}/notes\"],\"command\":\"/usr/bin/notes\",\"env\":{\"API_KEY\":\"${secret:notes-api_key}\"}},\"tool\":{\"args\":[\"--home\",\"${HOME}\"],\"command\":\"/usr/bin/tool\"}}}"
+            },
+            {
+              "name": "settings.json",
+              "text": "{\n  \"model\": \"sonnet\",\n  \"permissions\": {\n    \"allow\": [\n      \"Bash(git status)\",\n      \"Read\",\n      \"Bash(go test:*)\"\n    ],\n    \"deny\": [\n      \"Bash(rm:*)\"\n    ],\n    \"defaultMode\": \"plan\"\n  },\n  \"hooks\": {\n    \"Notification\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"echo notified\",\n            \"timeout\": 60\n          }\n        ]\n      }\n    ],\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\""
+            }
+          ],
+          "id": "claude",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools.",
+            "A status line wrapper that reads usage limits, when usage limits are on."
+          ],
+          "label": "Claude",
+          "notes": [
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "JIRA_TOKEN",
+              "value": "${secret:env-jira_token}"
+            },
+            {
+              "name": "NODE_ENV",
+              "value": "development"
+            }
+          ],
+          "files": [
+            {
+              "name": "opencode config",
+              "text": "{\"permission\":{\"bash\":{\"git status\":\"allow\",\"go test*\":\"allow\",\"rm*\":\"deny\"},\"read\":\"allow\"}}"
+            },
+            {
+              "name": "opencode mcp.json",
+              "text": "{\"mcp\":{\"gh\":{\"enabled\":true,\"headers\":{\"Authorization\":\"Bearer ${secret:gh-authorization}\"},\"type\":\"remote\",\"url\":\"https://api.example.com/mcp\"},\"hdr\":{\"enabled\":true,\"headers\":{\"X-Team\":\"${secret:hdr-x-team}\"},\"type\":\"remote\",\"url\":\"https://team.example.com/mcp\"},\"notes\":{\"command\":[\"/usr/bin/notes\",\"${HOME}/notes\"],\"enabled\":true,\"environment\":{\"API_KEY\":\"${secret:notes-api_key}\"},\"type\":\"local\"},\"tool\":{\"command\":[\"/usr/bin/tool\",\"--home\",\"${HOME}\"],\"enabled\":true,\"type\":\"local\"}}}"
+            }
+          ],
+          "id": "opencode",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools."
+          ],
+          "label": "OpenCode",
+          "notes": [
+            "OpenCode doesn’t run hook fmt. It is not applied.",
+            "OpenCode doesn’t run hook notification-1. It is not applied.",
+            "OpenCode doesn’t run hook pretooluse-1. It is not applied."
+          ]
+        }
+      ],
+      "secrets": [
+        {
+          "name": "env-jira_token",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "gh-authorization",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "hdr-x-team",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      },
+      "text": "env:\n  JIRA_TOKEN: ${secret:env-jira_token}\n  NODE_ENV: development\npermissions:\n  allow:\n    - Bash(git status)\n    - Read\n    - Bash(go test:*)\n  deny:\n    - Bash(rm:*)\nmcp_servers:\n  gh:\n    url: https://api.example.com/mcp\n    headers:\n      Authorization: Bearer ${secret:gh-authorization}\n  hdr:\n    url: https://team.example.com/mcp\n    headers:\n      X-Team: ${secret:hdr-x-team}\n  notes:\n    command: /usr/bin/notes\n    args:\n      - ${HOME}/notes\n    env:\n      API_KEY: ${secret:notes-api_key}\n  tool:"
+    }
+  },
+  "AgentSettingsService.Save": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "text": "env:\n  A: b\n# éaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "settings.yaml",
+      "folder": "agent",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "lastGood": true,
+      "maxBytes": 262144,
+      "path": "<space>/config/agent/settings.yaml",
+      "problem": {
+        "line": 10,
+        "message": "hooks.mark.event must be one of \"session_start\", \"session_end\", \"prompt\", \"tool_start\", \"tool_end\", \"notification\", \"turn_end\"."
+      },
+      "providers": [
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "mcp.json",
+              "text": "{\"mcpServers\":{\"gh\":{\"headers\":{\"Authorization\":\"Bearer ${secret:gh-token}\"},\"type\":\"http\",\"url\":\"http://127.0.0.1:1/mcp\"}}}"
+            },
+            {
+              "name": "settings.json",
+              "text": "{\n  \"permissions\": {\n    \"allow\": [\n      \"Read\"\n    ],\n    \"defaultMode\": \"acceptEdits\"\n  },\n  \"hooks\": {\n    \"SessionStart\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"echo mark\",\n            \"timeout\": 60\n          }\n        ]\n      }\n    ]\n  },\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"echo user-status\"\n  }\n}"
+            }
+          ],
+          "id": "claude",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools.",
+            "A status line wrapper that reads usage limits, when usage limits are on."
+          ],
+          "label": "Claude",
+          "notes": [
+            "Secret gh-token is not set. Launches fail until you set it.",
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "opencode config",
+              "text": "{\"permission\":{\"read\":\"allow\"}}"
+            },
+            {
+              "name": "opencode mcp.json",
+              "text": "{\"mcp\":{\"gh\":{\"enabled\":true,\"headers\":{\"Authorization\":\"Bearer ${secret:gh-token}\"},\"type\":\"remote\",\"url\":\"http://127.0.0.1:1/mcp\"}}}"
+            }
+          ],
+          "id": "opencode",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools."
+          ],
+          "label": "OpenCode",
+          "notes": [
+            "Secret gh-token is not set. Launches fail until you set it.",
+            "OpenCode doesn’t run hook mark. It is not applied.",
+            "OpenCode receives this through OPENCODE_CONFIG_CONTENT. No file is written."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "config.json",
+              "text": "{\n  \"Env\": {\n    \"P453_MARK\": \"${secret:gh-token}\"\n  },\n  \"MCP\": [\n    {\n      \"Name\": \"gh\",\n      \"URL\": \"http://127.0.0.1:1/mcp\",\n      \"Headers\": {\n        \"Authorization\": \"Bearer ${secret:gh-token}\"\n      },\n      \"Command\": \"\",\n      \"Args\": null,\n      \"Env\": null,\n      \"Timeout\": 0\n    }\n  ],\n  \"Allow\": [\n    \"Read\"\n  ],\n  \"Deny\": null,\n  \"Hooks\": [\n    {\n      \"Name\": \"mark\",\n      \"Matcher\": \"\",\n      \"Command\": \"echo mark\",\n      \"Event\": \"SessionStart\",\n      \"TimeoutSec\": 60\n    }\n  ],\n  \"Sect"
+            }
+          ],
+          "id": "fake",
+          "kira": ["Kira hooks"],
+          "label": "Fake agent",
+          "notes": [
+            "Secret gh-token is not set. Launches fail until you set it.",
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        }
+      ],
+      "secrets": [
+        {
+          "name": "gh-token",
+          "referenced": true,
+          "set": false
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      },
+      "text": "env:\n  P453_MARK: ${secret:gh-token}\nmcp_servers:\n  gh:\n    url: http://127.0.0.1:1/mcp\n    headers:\n      Authorization: Bearer ${secret:gh-token}\nhooks:\n  mark:\n    event: nope\n    command: echo mark\nclaude:\n  status_line:\n    command: echo user-status\n  skip_hooks: []\n"
+    }
+  },
+  "AgentSettingsService.SetSecret": {
+    "args": [
+      {
+        "name": "agent-env",
+        "value": "MARK-agent-env-9c4d"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "settings.yaml",
+      "folder": "agent",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "lastGood": true,
+      "maxBytes": 262144,
+      "path": "<space>/config/agent/settings.yaml",
+      "problem": {
+        "line": 10,
+        "message": "hooks.mark.event must be one of \"session_start\", \"session_end\", \"prompt\", \"tool_start\", \"tool_end\", \"notification\", \"turn_end\"."
+      },
+      "providers": [
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "mcp.json",
+              "text": "{\"mcpServers\":{\"gh\":{\"headers\":{\"Authorization\":\"Bearer ${secret:gh-token}\"},\"type\":\"http\",\"url\":\"http://127.0.0.1:1/mcp\"}}}"
+            },
+            {
+              "name": "settings.json",
+              "text": "{\n  \"permissions\": {\n    \"allow\": [\n      \"Read\"\n    ],\n    \"defaultMode\": \"acceptEdits\"\n  },\n  \"hooks\": {\n    \"SessionStart\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"echo mark\",\n            \"timeout\": 60\n          }\n        ]\n      }\n    ]\n  },\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"echo user-status\"\n  }\n}"
+            }
+          ],
+          "id": "claude",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools.",
+            "A status line wrapper that reads usage limits, when usage limits are on."
+          ],
+          "label": "Claude",
+          "notes": [
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "opencode config",
+              "text": "{\"permission\":{\"read\":\"allow\"}}"
+            },
+            {
+              "name": "opencode mcp.json",
+              "text": "{\"mcp\":{\"gh\":{\"enabled\":true,\"headers\":{\"Authorization\":\"Bearer ${secret:gh-token}\"},\"type\":\"remote\",\"url\":\"http://127.0.0.1:1/mcp\"}}}"
+            }
+          ],
+          "id": "opencode",
+          "kira": [
+            "Kira hooks on every agent event, for session state and notifications.",
+            "MCP server kira-space, for the agent board tools."
+          ],
+          "label": "OpenCode",
+          "notes": [
+            "OpenCode doesn’t run hook mark. It is not applied.",
+            "OpenCode receives this through OPENCODE_CONFIG_CONTENT. No file is written.",
+            "OpenCode receives the servers through a private file named by OPENCODE_CONFIG, removed when the launch ends."
+          ]
+        },
+        {
+          "env": [
+            {
+              "name": "P453_MARK",
+              "value": "${secret:gh-token}"
+            }
+          ],
+          "files": [
+            {
+              "name": "config.json",
+              "text": "{\n  \"Env\": {\n    \"P453_MARK\": \"${secret:gh-token}\"\n  },\n  \"MCP\": [\n    {\n      \"Name\": \"gh\",\n      \"URL\": \"http://127.0.0.1:1/mcp\",\n      \"Headers\": {\n        \"Authorization\": \"Bearer ${secret:gh-token}\"\n      },\n      \"Command\": \"\",\n      \"Args\": null,\n      \"Env\": null,\n      \"Timeout\": 0\n    }\n  ],\n  \"Allow\": [\n    \"Read\"\n  ],\n  \"Deny\": null,\n  \"Hooks\": [\n    {\n      \"Name\": \"mark\",\n      \"Matcher\": \"\",\n      \"Command\": \"echo mark\",\n      \"Event\": \"SessionStart\",\n      \"TimeoutSec\": 60\n    }\n  ],\n  \"Sect"
+            }
+          ],
+          "id": "fake",
+          "kira": ["Kira hooks"],
+          "label": "Fake agent",
+          "notes": [
+            "Headless steps use the same files without permission_mode, allow and status_line."
+          ]
+        }
+      ],
+      "secrets": [
+        {
+          "name": "gh-token",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      },
+      "text": "env:\n  P453_MARK: ${secret:gh-token}\nmcp_servers:\n  gh:\n    url: http://127.0.0.1:1/mcp\n    headers:\n      Authorization: Bearer ${secret:gh-token}\nhooks:\n  mark:\n    event: nope\n    command: echo mark\nclaude:\n  status_line:\n    command: echo user-status\n  skip_hooks: []\n"
+    }
+  }
+}

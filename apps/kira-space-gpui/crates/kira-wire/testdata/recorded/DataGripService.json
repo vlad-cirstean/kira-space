@@ -1,0 +1,83 @@
+{
+  "DataGripService.Import": {
+    "args": [
+      {
+        "path": "<home>/proj",
+        "selectedUuids": ["<id:1>", "<id:2>", "<id:3>"]
+      }
+    ],
+    "result": {
+      "rows": [
+        {
+          "created": true,
+          "error": "credential-store-unsupported",
+          "name": "pg-main",
+          "passwordImported": false,
+          "uuid": "<id:1>"
+        },
+        {
+          "created": true,
+          "error": "credential-store-unsupported",
+          "name": "my-legacy",
+          "passwordImported": false,
+          "uuid": "<id:2>"
+        },
+        {
+          "created": true,
+          "error": "password-not-saved",
+          "name": "maria-orders",
+          "passwordImported": false,
+          "uuid": "<id:3>"
+        }
+      ]
+    }
+  },
+  "DataGripService.Scan": {
+    "args": [
+      {
+        "path": "<home>/proj"
+      }
+    ],
+    "result": {
+      "projectDir": "<home>/proj",
+      "rows": [
+        {
+          "database": "appdb",
+          "host": "pg.example.internal",
+          "importable": true,
+          "kind": "postgres",
+          "name": "pg-main",
+          "passwordOutlook": "<masked>",
+          "port": 1,
+          "username": "app",
+          "uuid": "<id:1>",
+          "warnings": []
+        },
+        {
+          "database": "legacy",
+          "host": "my.example.internal",
+          "importable": true,
+          "kind": "mysql",
+          "name": "my-legacy",
+          "passwordOutlook": "<masked>",
+          "port": 1,
+          "username": "legacy_ro",
+          "uuid": "<id:2>",
+          "warnings": []
+        },
+        {
+          "database": "orders",
+          "host": "maria.example.internal",
+          "importable": true,
+          "kind": "mariadb",
+          "name": "maria-orders",
+          "passwordOutlook": "<masked>",
+          "port": 1,
+          "username": "orders",
+          "uuid": "<id:3>",
+          "warnings": []
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1738 @@
+{
+  "kira:adetask:board": {
+    "payload": {
+      "history": false,
+      "refs": false,
+      "taskIds": ["<id:1>", "<id:2>"]
+    }
+  },
+  "kira:adetask:dbAudit": {
+    "payload": {
+      "taskId": "<id:1>"
+    }
+  },
+  "kira:adetask:filesOpen": {
+    "payload": {
+      "line": 3,
+      "path": "base.txt"
+    }
+  },
+  "kira:adetask:log": {
+    "payload": {
+      "chunks": [
+        {
+          "at": 1700000000000,
+          "seq": 1,
+          "stream": "event",
+          "text": "kira-git seed: mirror: fetch main from <work>/api"
+        },
+        {
+          "at": 1700000000000,
+          "seq": 2,
+          "stream": "event",
+          "text": "kira-git seed: host: fetch main into <tmp>/host-work/repos/<id:1>.git over the mirror's pack stream"
+        },
+        {
+          "at": 1700000000000,
+          "seq": 3,
+          "stream": "event",
+          "text": "kira-git seed: host: main at 830d8e73920f"
+        }
+      ],
+      "id": "<id:2>",
+      "kind": "setup"
+    }
+  },
+  "kira:adetask:openSession": {
+    "payload": {
+      "sessionId": "<id:1>",
+      "taskId": "<id:2>"
+    }
+  },
+  "kira:adetask:review": {
+    "payload": {
+      "branch": "feat",
+      "branchId": "",
+      "gitRepoId": "<work>/proj",
+      "taskId": ""
+    }
+  },
+  "kira:agent:event": {
+    "payload": {
+      "agentId": "",
+      "background": 1,
+      "cwd": "<work>/proj",
+      "event": "Stop",
+      "lastAssistantMessage": "shell running",
+      "message": "",
+      "notificationType": "",
+      "reason": "",
+      "sessionId": "s",
+      "source": "",
+      "terminalId": "tab-1",
+      "toolName": "",
+      "toolUseId": ""
+    }
+  },
+  "kira:agent:revealScriptRun": {
+    "payload": {
+      "label": "",
+      "runId": "<id:1>"
+    }
+  },
+  "kira:agent:revealTask": {
+    "payload": {
+      "taskId": "<id:1>"
+    }
+  },
+  "kira:agent:revealTerminal": {
+    "payload": {
+      "terminalId": "tab-1"
+    }
+  },
+  "kira:agent:sessions": {
+    "payload": {
+      "sessions": [
+        {
+          "cwd": "<home>/kira-space-wts/<id:1>/api/<wt>",
+          "terminalId": "<id:2>"
+        },
+        {
+          "cwd": "<home>/kira-space-wts/<id:1>/api/<wt>",
+          "terminalId": "<id:3>"
+        },
+        {
+          "cwd": "<home>/kira-space-wts/<id:1>/api/<wt>",
+          "terminalId": "<id:4>"
+        }
+      ]
+    }
+  },
+  "kira:agent:usage": {
+    "payload": {
+      "fiveHour": {
+        "resetsAt": 1700000000000,
+        "usedPercent": 10
+      },
+      "sevenDay": {
+        "resetsAt": 1700000000000,
+        "usedPercent": 20
+      },
+      "state": "ok",
+      "updatedAt": 1700000000000
+    }
+  },
+  "kira:api:dataChanged": {
+    "payload": {
+      "changes": [
+        {
+          "kind": "tree"
+        },
+        {
+          "itemId": "<id:1>",
+          "kind": "savedRequest"
+        },
+        {
+          "itemId": "<id:2>",
+          "kind": "savedRequest"
+        }
+      ]
+    }
+  },
+  "kira:app:metrics": {
+    "payload": {
+      "agents": {
+        "cpuPercent": 0,
+        "memoryBytes": 0,
+        "processCount": 0
+      },
+      "app": {
+        "cpuPercent": 0,
+        "memoryBytes": 0,
+        "processCount": 0
+      },
+      "cpuPercent": 0,
+      "logicalCPUs": 4,
+      "memoryBytes": 1802240,
+      "processCount": 1,
+      "scripts": {
+        "cpuPercent": 0,
+        "memoryBytes": 1802240,
+        "processCount": 1
+      }
+    }
+  },
+  "kira:approvals:changed": {
+    "payload": [
+      {
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "db.query:<id:1>",
+        "kind": "db.query",
+        "operation": {
+          "class": "write",
+          "tone": "caution"
+        },
+        "origin": {
+          "client": "Claude Code 2.1.318",
+          "cwd": "",
+          "source": "",
+          "step": "",
+          "task": ""
+        },
+        "payload": {
+          "connectionId": "<id:2>",
+          "detected": "write",
+          "enforcement": "",
+          "host": "",
+          "kept": [
+            {
+              "bytes": 5,
+              "createdAt": "<time>",
+              "expiresAt": "<time>",
+              "id": "kv_0000000000000001",
+              "items": 1,
+              "name": "ids",
+              "preview": "[1,2]",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "statement",
+                  "from": 52,
+                  "index": 0,
+                  "part": "",
+                  "to": 53
+                },
+                {
+                  "field": "param",
+                  "from": 0,
+                  "index": 0,
+                  "part": "",
+                  "to": 0
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "GET {{base_url}}/users",
+                "tool": "exec"
+              },
+              "type": "array"
+            }
+          ],
+          "mode": "write",
+          "params": ["ids"],
+          "path": "<tmp>/mcp.db",
+          "placeholders": ["? 1"],
+          "plan": null,
+          "reviewOffered": true,
+          "reviewResult": false,
+          "statement": "insert into notes (body) select 'm2' from json_each(?)"
+        },
+        "reason": "permission",
+        "target": {
+          "color": "teal",
+          "kind": "sqlite",
+          "location": "<tmp>/mcp.db",
+          "name": "notes db",
+          "readOnly": false
+        }
+      },
+      {
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "db.exemption:<id:3>",
+        "kind": "db.exemption",
+        "operation": {
+          "class": "read",
+          "tone": "neutral"
+        },
+        "origin": {
+          "client": "Claude Code 2.1.318",
+          "cwd": "",
+          "source": "",
+          "step": "",
+          "task": ""
+        },
+        "payload": {
+          "connectionId": "<id:2>",
+          "detected": "read",
+          "enforcement": "session",
+          "host": "",
+          "kept": [
+            {
+              "bytes": 5,
+              "createdAt": "<time>",
+              "expiresAt": "<time>",
+              "id": "kv_0000000000000001",
+              "items": 1,
+              "name": "ids",
+              "preview": "[1,2]",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "statement",
+                  "from": 64,
+                  "index": 0,
+                  "part": "",
+                  "to": 65
+                },
+                {
+                  "field": "param",
+                  "from": 0,
+                  "index": 0,
+                  "part": "",
+                  "to": 0
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "GET {{base_url}}/users",
+                "tool": "exec"
+              },
+              "type": "array"
+            }
+          ],
+          "limits": [
+            {
+              "limit": "expensive_query",
+              "max": 1000,
+              "measured": 5000,
+              "unit": "rows"
+            }
+          ],
+          "mode": "read",
+          "params": ["ids"],
+          "path": "<tmp>/mcp.db",
+          "placeholders": ["? 1"],
+          "plan": null,
+          "reason": "needs the full run",
+          "reviewOffered": true,
+          "reviewResult": true,
+          "select": ".rowCount",
+          "statement": "select body from notes where id in (select value from json_each(?)) /* big */"
+        },
+        "reason": "exemption",
+        "target": {
+          "color": "teal",
+          "kind": "sqlite",
+          "location": "<tmp>/mcp.db",
+          "name": "notes db",
+          "readOnly": false
+        }
+      },
+      {
+        "agentNote": "flow test",
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "exec.run:<id:4>",
+        "kind": "exec.run",
+        "operation": {
+          "class": "read",
+          "tone": "neutral"
+        },
+        "origin": {
+          "client": "Go-http-client 1.1",
+          "cwd": "<work>",
+          "session": "e13-s",
+          "source": "",
+          "step": "",
+          "task": ""
+        },
+        "payload": {
+          "declared": "read",
+          "effect": "read",
+          "facts": [],
+          "notes": [],
+          "outside": false,
+          "raw": "",
+          "request": {
+            "auth": null,
+            "body": null,
+            "credentials": [],
+            "environment": {
+              "color": "<masked>",
+              "id": "<masked>",
+              "name": "<masked>"
+            },
+            "followRedirects": false,
+            "headers": [],
+            "host": "127.0.0.1",
+            "inputs": [
+              {
+                "keepMinutes": 60,
+                "name": "apikey",
+                "origin": "http://127.0.0.1:1",
+                "state": "needed"
+              }
+            ],
+            "kept": [
+              {
+                "bytes": 0,
+                "createdAt": "<time>",
+                "expiresAt": "<time>",
+                "id": "",
+                "items": 0,
+                "name": "apikey",
+                "pending": true,
+                "preview": "",
+                "previewTruncated": false,
+                "secret": true,
+                "sites": [
+                  {
+                    "field": "url",
+                    "from": 35,
+                    "index": 0,
+                    "part": "",
+                    "to": 52
+                  },
+                  {
+                    "field": "query",
+                    "from": 0,
+                    "index": 1,
+                    "part": "value",
+                    "to": 17
+                  }
+                ],
+                "source": {
+                  "client": "",
+                  "kind": "user",
+                  "mcp": "",
+                  "request": "",
+                  "tool": ""
+                },
+                "type": "string"
+              }
+            ],
+            "method": "GET",
+            "query": [
+              {
+                "name": "m",
+                "value": "m9"
+              },
+              {
+                "name": "k",
+                "value": "{{secret.apikey}}"
+              }
+            ],
+            "reviewOffered": false,
+            "reviewResult": false,
+            "timeoutSeconds": 1,
+            "url": "http://127.0.0.1:1/echo?m=m9&k={{secret.apikey}}",
+            "variables": [
+              {
+                "name": "base_url",
+                "secret": false,
+                "value": "http://127.0.0.1:1"
+              }
+            ]
+          },
+          "reviewOffered": true,
+          "reviewResult": false,
+          "server": "",
+          "stage": {
+            "binary": "curl",
+            "raw": "curl -X GET '{{base_url}}/echo?m=m9&k={{secret.apikey}}'",
+            "view": {
+              "fields": [],
+              "raw": "curl -X GET '{{base_url}}/echo?m=m9&k={{secret.apikey}}'",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "text": "curl"
+                },
+                {
+                  "kind": "flag",
+                  "text": "-X",
+                  "wrap": true
+                },
+                {
+                  "kind": "value",
+                  "text": "GET"
+                }
+              ]
+            }
+          },
+          "view": null
+        },
+        "reason": "permission",
+        "target": {
+          "color": "green",
+          "kind": "http",
+          "location": "Dev",
+          "name": "127.0.0.1",
+          "readOnly": false
+        }
+      }
+    ]
+  },
+  "kira:capture:item": {
+    "payload": {
+      "id": "<id:1>",
+      "kind": "changeRequest",
+      "label": "MR #12 acme/api",
+      "text": "https://forge.test/acme/api/-/merge_requests/12",
+      "title": "https://forge.test/acme/api/-/merge_requests/12",
+      "truncated": false
+    }
+  },
+  "kira:capture:status": {
+    "payload": {
+      "accelerator": "CmdOrCtrl+Alt+J",
+      "reason": "failed to register global shortcut: held by another app",
+      "state": "failed"
+    }
+  },
+  "kira:code:search": {
+    "payload": {
+      "done": true,
+      "files": [
+        {
+          "matches": [
+            {
+              "column": 7,
+              "endColumn": 13,
+              "line": 1,
+              "preview": "TOKEN=needle",
+              "previewMatchEnd": 12,
+              "previewMatchStart": 6,
+              "truncatedEnd": false,
+              "truncatedStart": false
+            }
+          ],
+          "path": ".env",
+          "truncated": false
+        },
+        {
+          "matches": [
+            {
+              "column": 1,
+              "endColumn": 7,
+              "line": 1,
+              "preview": "needle",
+              "previewMatchEnd": 6,
+              "previewMatchStart": 0,
+              "truncatedEnd": false,
+              "truncatedStart": false
+            }
+          ],
+          "path": "debug.log",
+          "truncated": false
+        },
+        {
+          "matches": [
+            {
+              "column": 1,
+              "endColumn": 7,
+              "line": 1,
+              "preview": "needle",
+              "previewMatchEnd": 6,
+              "previewMatchStart": 0,
+              "truncatedEnd": false,
+              "truncatedStart": false
+            }
+          ],
+          "path": "node_modules/pkg/.env",
+          "truncated": false
+        }
+      ],
+      "searchId": "<id:1>",
+      "seq": 0,
+      "stats": {
+        "filesMatched": 3,
+        "filesScanned": 11,
+        "filesSkipped": 1,
+        "matches": 3,
+        "truncated": false
+      }
+    }
+  },
+  "kira:configSync:changed": {
+    "payload": {
+      "applied": "",
+      "appliedAt": "",
+      "available": true,
+      "branch": "main",
+      "changes": 1,
+      "configured": true,
+      "fetchMinutes": 30,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "api",
+          "units": 1
+        },
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "environments",
+          "units": 1
+        }
+      ],
+      "problem": null,
+      "showToast": true,
+      "url": "file://<work>/shared-env"
+    }
+  },
+  "kira:connection:filtersChanged": {
+    "payload": {
+      "connectionId": "<id:1>",
+      "visibility": {
+        "hiddenKinds": ["view"],
+        "hiddenPaths": ["main"]
+      }
+    }
+  },
+  "kira:connection:metadataInvalidated": {
+    "payload": "<id:1>"
+  },
+  "kira:connection:state": {
+    "payload": {
+      "caps": {
+        "canDelete": true,
+        "canInsert": true,
+        "canUpdate": true,
+        "cancel": true,
+        "defaultPageKind": "tabular",
+        "definition": true,
+        "describe": true,
+        "documents": false,
+        "exactCount": true,
+        "fileTransfer": false,
+        "foreignKeys": true,
+        "keyBrowser": false,
+        "keyTypes": false,
+        "keyValue": false,
+        "pagination": "keyset",
+        "projection": true,
+        "schemaColumns": true,
+        "serverFilter": true,
+        "sql": true,
+        "stream": false,
+        "tabular": true,
+        "transactions": true,
+        "writable": true
+      },
+      "connectionId": "<id:1>",
+      "error": null,
+      "serverVersion": "MariaDB 11.4.13-MariaDB-ubu2404",
+      "since": 1700000000000,
+      "status": "connected"
+    }
+  },
+  "kira:connections:changed": {
+    "payload": [
+      {
+        "autoExplain": false,
+        "color": "sky",
+        "createdAt": "<time>",
+        "database": "appdb",
+        "explainThresholdRows": 0,
+        "file": "pg-main.yaml",
+        "host": "pg.example.internal",
+        "id": "<id:1>",
+        "kind": "postgres",
+        "maskReviewOn": false,
+        "mcpAutoExplain": true,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "allow",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 10,
+        "mcpTables": null,
+        "mcpWriteMode": "prompt",
+        "mode": "fields",
+        "name": "pg-main",
+        "options": {},
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 0,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": "app"
+      },
+      {
+        "autoExplain": false,
+        "color": "teal",
+        "createdAt": "<time>",
+        "database": "legacy",
+        "explainThresholdRows": 0,
+        "file": "my-legacy.yaml",
+        "host": "my.example.internal",
+        "id": "<id:2>",
+        "kind": "mysql",
+        "maskReviewOn": false,
+        "mcpAutoExplain": true,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "allow",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 10,
+        "mcpTables": null,
+        "mcpWriteMode": "prompt",
+        "mode": "fields",
+        "name": "my-legacy",
+        "options": {},
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 1,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": "legacy_ro"
+      },
+      {
+        "autoExplain": false,
+        "color": "blue",
+        "createdAt": "<time>",
+        "database": "orders",
+        "explainThresholdRows": 0,
+        "file": "maria-orders.yaml",
+        "host": "maria.example.internal",
+        "id": "<id:3>",
+        "kind": "mariadb",
+        "maskReviewOn": false,
+        "mcpAutoExplain": true,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "allow",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 10,
+        "mcpTables": null,
+        "mcpWriteMode": "prompt",
+        "mode": "fields",
+        "name": "maria-orders",
+        "options": {},
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 2,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": "orders"
+      }
+    ]
+  },
+  "kira:customScripts:changed": {
+    "payload": {
+      "collections": [
+        {
+          "name": "Deploy",
+          "sortOrder": 0
+        }
+      ],
+      "dir": "<space>/config/runs",
+      "problems": [],
+      "scripts": [
+        {
+          "collection": "",
+          "color": "blue",
+          "command": "echo install",
+          "createdAt": "<time>",
+          "dirMode": "kira",
+          "environment": "off",
+          "id": "install-deps",
+          "kind": "script",
+          "mcp": null,
+          "name": "Install deps",
+          "params": [
+            {
+              "default": [],
+              "name": "mode",
+              "options": ["ci", "dev"],
+              "required": true,
+              "secret": false,
+              "type": "select"
+            },
+            {
+              "default": [],
+              "name": "flags",
+              "options": ["a", "b", "c"],
+              "required": false,
+              "secret": false,
+              "type": "multiselect"
+            },
+            {
+              "default": [],
+              "name": "token",
+              "options": [],
+              "required": false,
+              "secret": true,
+              "type": "text"
+            }
+          ],
+          "savedSecrets": ["<masked>"],
+          "schedule": null,
+          "smart": null,
+          "sortOrder": 0,
+          "updatedAt": "<time>",
+          "useAdeDir": true,
+          "workingDir": ""
+        },
+        {
+          "collection": "Deploy",
+          "color": "blue",
+          "command": "echo abc",
+          "createdAt": "<time>",
+          "dirMode": "kira",
+          "environment": "off",
+          "id": "staging-sha",
+          "kind": "script",
+          "mcp": null,
+          "name": "Staging sha",
+          "params": [],
+          "savedSecrets": [],
+          "schedule": null,
+          "smart": null,
+          "sortOrder": 0,
+          "updatedAt": "<time>",
+          "useAdeDir": false,
+          "workingDir": ""
+        },
+        {
+          "collection": "",
+          "color": "blue",
+          "command": "Review it",
+          "createdAt": "<time>",
+          "dirMode": "kira",
+          "environment": "off",
+          "id": "review",
+          "kind": "smart",
+          "mcp": null,
+          "name": "Review",
+          "params": [],
+          "savedSecrets": [],
+          "schedule": null,
+          "smart": {
+            "bashPatterns": [],
+            "maxBudgetUsd": 0.5,
+            "mcp": [],
+            "model": "opus",
+            "noCostCap": false,
+            "timeout": "5m",
+            "tools": ["Read"]
+          },
+          "sortOrder": 1,
+          "updatedAt": "<time>",
+          "useAdeDir": true,
+          "workingDir": ""
+        }
+      ],
+      "secretStorage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  },
+  "kira:docker:changed": {
+    "payload": {
+      "kinds": ["container", "image", "network"]
+    }
+  },
+  "kira:docker:exec": {
+    "payload": {
+      "end": 0,
+      "exitCode": 3,
+      "exited": true,
+      "terminalId": "x1"
+    }
+  },
+  "kira:docker:logs": {
+    "payload": {
+      "ended": false,
+      "lines": [
+        {
+          "stream": "stderr",
+          "text": "err1",
+          "ts": "<time>"
+        },
+        {
+          "stream": "stderr",
+          "text": "err2",
+          "ts": "<time>"
+        },
+        {
+          "stream": "stdout",
+          "text": "out1",
+          "ts": "<time>"
+        }
+      ],
+      "streamId": "s1"
+    }
+  },
+  "kira:docker:restore": {
+    "payload": {
+      "bootAt": 1700000000000,
+      "context": "default",
+      "detectedAt": 1700000000000,
+      "engineId": "<id:1>",
+      "items": [
+        {
+          "composeProject": "",
+          "composeService": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000001",
+          "image": "mirror.gcr.io/library/alpine:3.20",
+          "name": "kira-flow-<id:2>-doomed",
+          "status": "gone"
+        },
+        {
+          "composeProject": "",
+          "composeService": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000002",
+          "image": "mirror.gcr.io/library/alpine:3.20",
+          "name": "kira-flow-<id:2>-keeper",
+          "status": "back"
+        },
+        {
+          "composeProject": "",
+          "composeService": "",
+          "id": "0000000000000000000000000000000000000000000000000000000000000003",
+          "image": "mirror.gcr.io/library/alpine:3.20",
+          "name": "kira-flow-<id:2>-solo",
+          "status": "back"
+        }
+      ],
+      "state": "pending"
+    }
+  },
+  "kira:docker:stats": {
+    "payload": {
+      "samples": [
+        {
+          "at": 1700000000000,
+          "blockRead": 0,
+          "blockWrite": 0,
+          "cpuPercent": 0,
+          "id": "0000000000000000000000000000000000000000000000000000000000000001",
+          "memLimit": 16868499456,
+          "memPercent": 0.004370750355851925,
+          "memUsage": 737280,
+          "netRx": 0,
+          "netTx": 126,
+          "pids": 1
+        }
+      ]
+    }
+  },
+  "kira:docker:status": {
+    "payload": {
+      "endpoint": {
+        "context": "default",
+        "host": "unix:///var/run/docker.sock",
+        "remote": false,
+        "secure": true,
+        "source": "env"
+      },
+      "engine": {
+        "apiVersion": "1.57",
+        "arch": "x86_64",
+        "containers": 8,
+        "cpus": 4,
+        "images": 10,
+        "kernelVersion": "6.18.44-fc-v5705",
+        "memTotal": 16868499456,
+        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "os": "linux",
+        "paused": 0,
+        "running": 8,
+        "stopped": 0,
+        "version": "29.10.2"
+      },
+      "state": "ok"
+    }
+  },
+  "kira:environments:changed": {
+    "payload": {
+      "changes": [
+        {
+          "kind": "config"
+        },
+        {
+          "kind": "variables",
+          "ownerId": "<id:1>",
+          "scope": "environment"
+        },
+        {
+          "kind": "variables",
+          "ownerId": "<id:2>",
+          "scope": "environment"
+        }
+      ]
+    }
+  },
+  "kira:filterHistory:changed": {
+    "payload": {
+      "connectionId": "<id:1>",
+      "path": "database:main/table:users"
+    }
+  },
+  "kira:git:autoFetch.changed": {
+    "payload": {
+      "autoFetch": {
+        "at": "<time>",
+        "kind": "network",
+        "message": "fetch failed",
+        "state": "error"
+      },
+      "repoId": "<id:1>"
+    }
+  },
+  "kira:git:credential": {
+    "payload": [
+      {
+        "masked": true,
+        "prompt": "Password for 'http://ana@127.0.0.1:1': ",
+        "repoLabel": "auth-local",
+        "requestId": "<id:1>",
+        "source": "Kira Space"
+      }
+    ]
+  },
+  "kira:git:remote.progress": {
+    "payload": {
+      "done": 1,
+      "percent": 14,
+      "phase": "Counting objects",
+      "remote": true,
+      "repoId": "<work>/x-pull-ff-only",
+      "total": 7
+    }
+  },
+  "kira:git:repo.changed": {
+    "payload": {
+      "kind": "changeRequestsChanged",
+      "repoId": "<work>/api"
+    }
+  },
+  "kira:git:repoSettings.changed": {
+    "payload": {
+      "repoId": "<work>/filed",
+      "settings": {
+        "kiraSpace.checkout.autoStash": true,
+        "kiraSpace.gitHost.provider": "auto",
+        "kiraSpace.graph.pageSize": 150,
+        "kiraSpace.graph.scope": "all",
+        "kiraSpace.pull.strategy": "auto",
+        "kiraSpace.review.baseCandidates": ["main", "master"],
+        "kiraSpace.stash.includeUntracked": true,
+        "kiraSpace.stash.showInGraph": true,
+        "kiraSpace.worktree.basePath": "",
+        "kiraSpace.worktree.prepareScript": ""
+      }
+    }
+  },
+  "kira:grpc:call": {
+    "payload": {
+      "callId": "<id:1>",
+      "done": true,
+      "error": {
+        "code": "E_CANCELLED",
+        "message": "context canceled"
+      },
+      "messages": [],
+      "seq": 3,
+      "status": {
+        "code": 1,
+        "codeName": "Canceled",
+        "elapsedMs": 1,
+        "header": [
+          {
+            "name": "content-type",
+            "value": "application/grpc"
+          }
+        ],
+        "messageBytes": 45,
+        "messageCount": 3,
+        "messages": [
+          {
+            "json": "{\"text\":\"\",\"index\":0,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+            "offsetMs": 0,
+            "seq": 0,
+            "wireBytes": 14
+          },
+          {
+            "json": "{\"text\":\"\",\"index\":1,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+            "offsetMs": 1,
+            "seq": 1,
+            "wireBytes": 16
+          },
+          {
+            "json": "{\"text\":\"\",\"index\":2,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+            "offsetMs": 1,
+            "seq": 2,
+            "wireBytes": 15
+          }
+        ],
+        "statusMessage": "context canceled",
+        "trailer": null
+      }
+    }
+  },
+  "kira:hosts:changed": {
+    "payload": [
+      {
+        "id": "<id:1>",
+        "image": {
+          "kind": "kira-dev"
+        },
+        "kind": "docker",
+        "name": "build box",
+        "reason": "",
+        "recreatePending": false,
+        "remote": false,
+        "runnerVersion": "dev",
+        "seedDepth": 50,
+        "state": "connected"
+      }
+    ]
+  },
+  "kira:keepAwake:changed": {
+    "payload": {
+      "error": "",
+      "manual": true,
+      "supported": true
+    }
+  },
+  "kira:kept:changed": {
+    "payload": {
+      "revision": 10
+    }
+  },
+  "kira:layout:changed": {
+    "payload": {
+      "modes": {
+        "ade": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "api": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "automations": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "docker": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "git": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "studio": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        }
+      },
+      "panel": {
+        "ade": {
+          "width": 480
+        },
+        "cellEditor": {
+          "height": 180
+        },
+        "project": {
+          "visible": true
+        }
+      }
+    }
+  },
+  "kira:llmPrompts:changed": {
+    "payload": {
+      "revision": 1
+    }
+  },
+  "kira:maskRules:changed": {
+    "payload": {
+      "connectionId": "<id:1>",
+      "keyRegenerated": false,
+      "rules": [
+        {
+          "columnName": "body",
+          "connectionId": "<id:1>",
+          "correlate": false,
+          "createdAt": "<time>",
+          "id": "<id:2>",
+          "keepHint": false,
+          "kind": "redact",
+          "tableName": "notes",
+          "updatedAt": "<time>"
+        },
+        {
+          "columnName": "id",
+          "connectionId": "<id:1>",
+          "correlate": false,
+          "createdAt": "<time>",
+          "id": "<id:3>",
+          "keepHint": false,
+          "kind": "redact",
+          "tableName": "notes",
+          "updatedAt": "<time>"
+        }
+      ]
+    }
+  },
+  "kira:mobile:devices": {
+    "payload": [
+      {
+        "canAgentInput": false,
+        "canWrite": true,
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "<id:1>",
+        "label": "Cy",
+        "lastIp": "127.0.0.1",
+        "lastSeenAt": 1700000000000,
+        "revokedAt": null,
+        "userAgent": "Go-http-client/1.1"
+      },
+      {
+        "canAgentInput": false,
+        "canWrite": true,
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "<id:2>",
+        "label": "Ana",
+        "lastIp": "127.0.0.1",
+        "lastSeenAt": 1700000000000,
+        "revokedAt": 1700000000000,
+        "userAgent": "Go-http-client/1.1"
+      }
+    ]
+  },
+  "kira:mobile:openLaunch": {
+    "payload": {
+      "branchId": "<id:1>",
+      "launch": {
+        "command": "claude --resume '<id:2>' '--mcp-config' '<space>/ade/runs/task-<id:3>-2.mcp.json' '--allowedTools' 'mcp__kira-space__state' 'mcp__kira-space__create_task' 'mcp__kira-studio-session' 'Edit(/<space>/tasks/<id:3>/**)' 'Write(/<space>/tasks/<id:3>/**)'",
+        "cwd": "<home>/kira-space-wts/<id:3>/api/<wt>",
+        "sessionId": "<id:4>",
+        "terminalId": "<id:5>"
+      },
+      "taskId": "<id:3>"
+    }
+  },
+  "kira:mobile:pairing": {
+    "payload": {
+      "pending": {
+        "clientId": "127.0.0.1",
+        "code": "1234",
+        "expiresAtMs": 1700000000000,
+        "label": "Late phone",
+        "remoteIp": "127.0.0.1",
+        "requestId": "<id:1>",
+        "userAgent": "Go-http-client/1.1"
+      },
+      "queued": 1
+    }
+  },
+  "kira:mobile:status": {
+    "payload": {
+      "agentInput": true,
+      "appUrl": "http://127.0.0.1:1/",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": true,
+      "stopDetail": "",
+      "stopReason": "",
+      "trusted": {
+        "address": "",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "trustedAt": 1700000000000
+    }
+  },
+  "kira:mobile:terminals": {
+    "payload": [
+      {
+        "connected": false,
+        "deviceId": "<id:1>",
+        "label": "Ana's phone",
+        "returnsAt": 1700000000000,
+        "sessionId": "<id:2>",
+        "since": 1700000000000,
+        "terminalId": "<id:3>"
+      }
+    ]
+  },
+  "kira:op:batch": {
+    "payload": [
+      {
+        "background": true,
+        "cancellable": false,
+        "category": "git",
+        "command": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+        "commandTruncated": false,
+        "connectionId": null,
+        "durationMs": 1,
+        "error": null,
+        "id": "<id:1>",
+        "kind": "for-each-ref",
+        "module": "ade",
+        "parentId": "",
+        "path": null,
+        "repeat": 1,
+        "repoName": "api",
+        "repoRoot": "<work>/api",
+        "rows": null,
+        "source": "Kira Space ade board",
+        "startedAt": "<time>",
+        "status": "ok",
+        "steps": [],
+        "stepsDropped": 0,
+        "subject": "",
+        "tabId": null,
+        "taskId": "",
+        "trigger": "user"
+      },
+      {
+        "background": true,
+        "cancellable": false,
+        "category": "git",
+        "command": "git worktree list --porcelain -z",
+        "commandTruncated": false,
+        "connectionId": null,
+        "durationMs": 1,
+        "error": null,
+        "id": "<id:2>",
+        "kind": "worktree",
+        "module": "ade",
+        "parentId": "",
+        "path": null,
+        "repeat": 1,
+        "repoName": "api",
+        "repoRoot": "<work>/api",
+        "rows": null,
+        "source": "Kira Space ade board",
+        "startedAt": "<time>",
+        "status": "ok",
+        "steps": [],
+        "stepsDropped": 0,
+        "subject": "",
+        "tabId": null,
+        "taskId": "",
+        "trigger": "user"
+      },
+      {
+        "background": true,
+        "cancellable": false,
+        "category": "git",
+        "command": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+        "commandTruncated": false,
+        "connectionId": null,
+        "durationMs": 1,
+        "error": null,
+        "id": "<id:3>",
+        "kind": "for-each-ref",
+        "module": "ade",
+        "parentId": "",
+        "path": null,
+        "repeat": 1,
+        "repoName": "api",
+        "repoRoot": "<work>/api",
+        "rows": null,
+        "source": "",
+        "startedAt": "<time>",
+        "status": "ok",
+        "steps": [],
+        "stepsDropped": 0,
+        "subject": "",
+        "tabId": null,
+        "taskId": "",
+        "trigger": "auto"
+      }
+    ]
+  },
+  "kira:op:update": {
+    "payload": {
+      "background": false,
+      "cancellable": false,
+      "category": "git",
+      "command": "git fetch --progress 'https://***@127.0.0.1:1/r.git'",
+      "commandTruncated": false,
+      "connectionId": null,
+      "durationMs": 1,
+      "error": "fatal: unable to access 'https://127.0.0.1:1/r.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server\n\nfatal: unable to access 'https://127.0.0.1:1/r.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server\n",
+      "id": "<id:1>",
+      "kind": "fetch",
+      "module": "git",
+      "parentId": "",
+      "path": null,
+      "repeat": 1,
+      "repoName": "api",
+      "repoRoot": "<work>/api",
+      "rows": null,
+      "source": "Kira Space",
+      "startedAt": "<time>",
+      "status": "error",
+      "steps": [
+        {
+          "argv": "git for-each-ref '--format=%(refname)\u001f%(objectname)'",
+          "durationMs": 1,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git config --get core.askPass",
+          "durationMs": 1,
+          "exitCode": 1,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git fetch --progress 'https://***@127.0.0.1:1/r.git'",
+          "durationMs": 1,
+          "exitCode": 128,
+          "readOnly": false,
+          "status": "error",
+          "stderr": "fatal: unable to access 'https://127.0.0.1:1/r.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server\n"
+        }
+      ],
+      "stepsDropped": 0,
+      "subject": "",
+      "tabId": null,
+      "taskId": "",
+      "trigger": "user"
+    }
+  },
+  "kira:prompts:changed": {
+    "payload": [
+      {
+        "createdAt": 1700000000000,
+        "id": "prepared:<id:1>",
+        "kind": "prepared",
+        "origin": "",
+        "ref": "<id:1>",
+        "target": "main",
+        "title": "SQL prepared for notes db"
+      },
+      {
+        "createdAt": 1700000000000,
+        "id": "prepared:<id:2>",
+        "kind": "prepared",
+        "origin": "",
+        "ref": "<id:2>",
+        "target": "main",
+        "title": "API request prepared"
+      },
+      {
+        "createdAt": 1700000000000,
+        "id": "prepared:<id:3>",
+        "kind": "prepared",
+        "origin": "",
+        "ref": "<id:3>",
+        "target": "main",
+        "title": "Script prepared"
+      }
+    ]
+  },
+  "kira:prompts:reveal": {
+    "payload": {
+      "id": "approval:db.query:<id:1>"
+    }
+  },
+  "kira:proof:changed": {
+    "payload": {
+      "sessionId": "<id:1>"
+    }
+  },
+  "kira:savedQueries:changed": {
+    "payload": {
+      "connectionId": "<id:1>",
+      "kind": "console"
+    }
+  },
+  "kira:schema:changed": {
+    "payload": {
+      "connectionId": "<id:1>",
+      "ddl": "create table t (id integer);",
+      "updatedAt": ""
+    }
+  },
+  "kira:scriptRunLog:appended": {
+    "payload": {
+      "chunks": [
+        {
+          "seq": 1,
+          "stream": "event",
+          "text": "session fake"
+        },
+        {
+          "seq": 2,
+          "stream": "stdout",
+          "text": "▸ Bash git status"
+        },
+        {
+          "seq": 3,
+          "stream": "event",
+          "text": "result: success · 2 turns"
+        }
+      ],
+      "runId": "<id:1>"
+    }
+  },
+  "kira:scriptRuns:changed": {
+    "payload": {
+      "branchId": "<id:1>",
+      "branchLabel": "api · feat/api-login",
+      "color": "blue",
+      "command": "",
+      "createdAt": 1700000000000,
+      "cwd": "<home>/kira-space-wts/<id:2>/api/<wt>",
+      "finishedAt": 1700000000000,
+      "id": "<id:3>",
+      "kind": "smart",
+      "model": "sonnet",
+      "outcome": {
+        "exitCode": 0,
+        "reason": "",
+        "reported": true,
+        "source": "agent",
+        "status": "done",
+        "summary": "summary-done"
+      },
+      "params": [],
+      "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/<id:2>/api/<wt> for Fix login\n\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and th",
+      "provider": "claude",
+      "resumable": false,
+      "resumedFrom": "",
+      "scriptId": "audit",
+      "scriptName": "audit",
+      "sessionId": "<id:4>",
+      "startedAt": 1700000000000,
+      "state": "done",
+      "taskId": "<id:2>",
+      "taskTitle": "Fix login",
+      "terminalId": "",
+      "tools": {
+        "allowedTools": ["Read", "Grep", "Glob"],
+        "mcpServers": [],
+        "tools": ["Read", "Grep", "Glob"]
+      },
+      "trigger": "ade"
+    }
+  },
+  "kira:settings:changed": {
+    "payload": {
+      "ade": {
+        "headlessSettingSources": "all",
+        "historyDays": 14,
+        "offDays": [],
+        "spanDayShare": 0.5,
+        "workWeekendDays": [],
+        "workdayHours": 6
+      },
+      "advanced": {
+        "expensiveQueryRows": 100000,
+        "gitLogLevel": "info",
+        "notifyPrompts": true,
+        "opLogRetentionDays": 30
+      },
+      "agent": {
+        "confirmTaskCreate": false,
+        "hermetic": false,
+        "keepAwakeWithAgents": false,
+        "notifyEnabled": true,
+        "notifyIncludeMessage": true,
+        "notifyOnFinished": true,
+        "notifyOnNeedsInput": true,
+        "notifyOnRunEnded": true,
+        "provider": "claude",
+        "stepAgentsSpawn": true,
+        "stopGate": false,
+        "usageEnabled": true
+      },
+      "api": {
+        "disableCookieJar": true,
+        "followRedirects": true,
+        "httpVersion": "2",
+        "maxRedirects": 10,
+        "maxResponseMb": 5,
+        "requestTimeoutMs": 0,
+        "sslVerify": true
+      },
+      "appearance": {
+        "dateFormat": "relative",
+        "fontFamily": "Menlo, monospace",
+        "fontSize": 12,
+        "inlineBlame": true,
+        "rowColoring": true,
+        "rowDensity": "comfortable",
+        "wordWrap": true
+      },
+      "cache": {
+        "l2BudgetMb": 64
+      },
+      "capture": {
+        "enabled": true,
+        "hotkey": "CmdOrCtrl+Shift+K"
+      },
+      "data": {
+        "defaultPageSize": 100
+      },
+      "dbMcp": {
+        "execDefaults": {
+          "curl": {
+            "destructive": "ask",
+            "read": "ask",
+            "write": "ask"
+          },
+          "docker": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "ask"
+          },
+          "gh": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "ask"
+          },
+          "git": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "allow"
+          },
+          "kubectl": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "ask"
+          }
+        },
+        "execReview": {},
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": ["*"],
+            "targets": ["*"],
+            "tool": "kubectl",
+            "verbs": ["*"]
+          },
+          {
+            "action": "deny",
+            "effects": ["*"],
+            "targets": ["*"],
+            "tool": "kubectl",
+            "verbs": ["delete"]
+          }
+        ],
+        "execRulesInvalid": false,
+        "execTool": true,
+        "execUnknown": "ask",
+        "focusOnApproval": true,
+        "keptRetentionMinutes": 60,
+        "previewResponses": false,
+        "serverEnabled": true
+      },
+      "git": {
+        "fetchAutoIntervalMinutes": 0,
+        "gitPath": "",
+        "graphFontSize": 0,
+        "protectedBranches": ["main", "master", "release/*"]
+      },
+      "mobile": {
+        "agentInput": false,
+        "enabled": false,
+        "port": 1
+      }
+    }
+  },
+  "kira:terminal:data": {
+    "payload": {
+      "data": "G1s/MjAwNGwNG1s/MjAwNGgbWz8yMDA0bA0NCg==",
+      "end": 100,
+      "exitCode": -1,
+      "exited": true,
+      "terminalId": "t-A"
+    }
+  }
+}

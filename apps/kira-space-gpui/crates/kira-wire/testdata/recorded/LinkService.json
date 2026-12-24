@@ -1,0 +1,9 @@
+{
+  "LinkService.OpenExternal": {
+    "args": [
+      {
+        "url": "http://localhost:1/"
+      }
+    ]
+  }
+}
