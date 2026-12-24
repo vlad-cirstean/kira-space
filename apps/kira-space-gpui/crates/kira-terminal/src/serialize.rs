@@ -125,7 +125,7 @@ fn place<T>(term: &Term<T>) -> String {
     format!("\x1b[{};{}H", cursor.line.0 + 1, cursor.column.0 + 1)
 }
 
-/// The last `count` lines of the screen and its history as plain text, trailing blank ones left out.
+/// The last `count` lines of screen and history as plain text, trailing blank ones left out.
 pub(crate) fn tail<T>(term: &Term<T>, count: usize) -> String {
     let top = -i32::try_from(term.history_size()).unwrap_or(i32::MAX);
     let bottom = i32::try_from(term.screen_lines()).unwrap_or(i32::MAX) - 1;

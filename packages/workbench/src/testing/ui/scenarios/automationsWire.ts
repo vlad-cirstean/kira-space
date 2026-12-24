@@ -7,7 +7,7 @@ import type { ScenarioTest } from './env';
 
 type Ref = string | ['list', Ref];
 
-/** Per wire type: the fields always sent with their zero value, and the fields holding wire types. */
+/** Per wire type: fields always sent, with their zero value, and fields holding wire types. */
 const SHAPES: Record<string, [Record<string, unknown>, Record<string, Ref>]> = {
   'agentsvc.Info': [
     {
