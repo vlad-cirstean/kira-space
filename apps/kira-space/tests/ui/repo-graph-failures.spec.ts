@@ -14,6 +14,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const SHA = 'ab'.repeat(20);
 
@@ -40,7 +41,7 @@ const refsWithRemote = {
       shortName: 'main',
       objectId: SHA,
       upstream: 'refs/remotes/origin/main',
-      track: { ahead: 0, behind: 0 },
+      track: { ahead: 0, behind: 0, name: 'origin/main' },
       committerDate: 0,
       isHead: true,
     },

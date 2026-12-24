@@ -248,6 +248,7 @@ test('Http raw — a no-edit Apply keeps disabled header rows and descriptions',
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });

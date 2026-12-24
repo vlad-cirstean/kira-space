@@ -299,6 +299,7 @@ test('the request popover adds a missing variable to the active environment', as
     url: 'https://{{page_size}}.example.com',
     createdAt: NOW,
     updatedAt: NOW,
+    protocol: 'http',
   };
   const app = await relaunch({
     control: [

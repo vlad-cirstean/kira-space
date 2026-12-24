@@ -26,7 +26,11 @@ async function openTab(
     } else lines.push(`  ${k}: ${v}`);
   }
   const text = `${lines.join('\n')}\n`;
-  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
+  return openConnectionTab(relaunch, {
+    text,
+    value: { name: 'Local', kind, mcp },
+    ...{ problem: null },
+  });
 }
 
 const checked = (
@@ -38,7 +42,7 @@ const checked = (
 test('changing one mode saves the per-mode key', async ({ relaunch }) => {
   const { page, control } = await openTab(relaunch, 'sqlite', {
     enabled: true,
-    review: { read: 'review', write: 'review', ddl: 'review' },
+    review: { read: 'review', write: 'review', ddl: 'review', masked: 'inherit' },
   });
   await checked(page, 'read', 'send').click();
   await expect

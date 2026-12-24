@@ -345,6 +345,10 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         current: '',
         waitingOn: '',
         needsYou: false,
+        closed: 0,
+        total: 0,
+        playbook: '',
+        playbookFound: false,
       },
     },
     { channel: IPC.adeTaskProofs, response: { proofs: [] } },
@@ -589,6 +593,8 @@ function script(id: string, name: string, kind: 'script' | 'smart', command: str
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    environment: '',
+    mcp: null,
   };
 }
 

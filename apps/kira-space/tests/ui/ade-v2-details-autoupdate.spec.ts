@@ -92,7 +92,11 @@ test('a board push for another task does not refetch this task proofs', async ({
   await expandProof(page);
   await expect(page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`)).toHaveCount(2);
   const before = calls(control, IPC.adeTaskProofs).length;
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
+  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['T_other'],
+    history: false,
+  });
   await settle(page, 'a push for another task must not refetch the proofs', 500);
   expect(calls(control, IPC.adeTaskProofs).length).toBe(before);
 });
@@ -132,7 +136,11 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
   await expect.poll(artifacts).toBeGreaterThan(a0);
 
   const [h1, a1] = [handovers(), artifacts()];
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
+  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['T_other'],
+    history: false,
+  });
   await settle(page, 'a push for another task must not refetch handovers or artifacts', 500);
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });

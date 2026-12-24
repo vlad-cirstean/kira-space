@@ -638,6 +638,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     files: [],
     reviews: {},
     promoted: [],
+    contentHashes: {},
   }),
   [IPC.adeTaskReviewWorkingComments]: JSON.stringify({ comments: [] }),
   [IPC.adeTaskReviewWorkingStamp]: JSON.stringify({ stamp: '' }),

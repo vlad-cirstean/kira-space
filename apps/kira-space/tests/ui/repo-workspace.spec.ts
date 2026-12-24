@@ -28,6 +28,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 /** Cursor to line 2 whatever line the click landed on (files have at most 3 lines). */
@@ -81,6 +82,7 @@ const WORKTREE_REPO = {
   sortOrder: 2,
   color: 'none',
   createdAt: '2026-01-02T00:00:00.000Z',
+  hidden: false,
 };
 const WORKTREE_LIST_RESULT = {
   worktrees: contract<{ worktrees: Record<string, unknown>[] }>(
@@ -708,6 +710,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
     sortOrder: 2,
     color: 'none',
     createdAt: '2026-01-03T00:00:00.000Z',
+    hidden: false,
   };
   const REPO2_SHA = `abc1234${'0'.repeat(33)}`;
 

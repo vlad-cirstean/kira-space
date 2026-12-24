@@ -111,6 +111,9 @@ const PREVIEW = {
   hash: 'h1',
   needs: { tasks: [], branches: [] },
   ade: null,
+  secretIssue: '',
+  envSkipped: [],
+  envSecret: false,
 };
 
 const AUTOMATIONS: ControlSnapshot[] = [

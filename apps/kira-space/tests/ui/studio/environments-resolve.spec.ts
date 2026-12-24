@@ -54,6 +54,7 @@ const itemOf = (collection: string, id: string) => ({
   url: '{{base_url}}/x',
   createdAt: NOW,
   updatedAt: NOW,
+  protocol: 'http',
 });
 const TREE = {
   collections: tree.collections,
@@ -61,7 +62,7 @@ const TREE = {
 };
 const PLAIN = savedHttpRequest('{{base_url}}/x');
 const WITH_TOKEN = savedHttpRequest('{{base_url}}/x', {
-  headers: [{ name: 'Authorization', value: 'Bearer {{token}}', enabled: true }],
+  headers: [{ name: 'Authorization', value: 'Bearer {{token}}', enabled: true, description: '' }],
 });
 
 const effectiveFor = (key: string, collection: string, environment: string): ControlSnapshot => ({

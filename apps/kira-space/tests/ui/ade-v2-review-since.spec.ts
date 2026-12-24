@@ -291,6 +291,7 @@ reviewTest('an added file colours every line the same, reviewed or not', async (
     },
     reviewedRanges: [{ start: 1, end: 2 }],
     lineCount: 3,
+    contentKind: 'text',
   };
   const diff = { ...workingDiff('', text), path: 'new.txt', head: { kind: 'missing' } };
   const { window: page } = await relaunch({

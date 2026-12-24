@@ -75,6 +75,7 @@ export function webAppRepoControl(color = 'none'): ControlSnapshot[] {
           sortOrder: 1,
           color,
           createdAt: '2026-01-01T00:00:00.000Z',
+          hidden: false,
         },
       ],
     },
@@ -107,6 +108,7 @@ export const HUNK_COMMENT = {
   reply: '',
   repliedAt: null,
   sentAt: null,
+  origin: 'user',
 };
 
 export interface HunkDiffOptions {

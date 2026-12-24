@@ -80,6 +80,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    schedule: null,
+    environment: '',
+    mcp: null,
+    savedSecrets: [],
   };
 
   const DIR = {
@@ -109,8 +113,8 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     ],
     suffix: 'When you are finished, call the finish_step tool.',
     env: [
-      { name: 'KIRA_PARAM_TOPIC', value: 'build', secret: false, fromVar: 'topic' },
-      { name: 'KIRA_PARAM_ENV', value: 'dev', secret: false, fromVar: 'env' },
+      { name: 'KIRA_PARAM_TOPIC', value: 'build', secret: false, fromVar: 'topic', saved: false },
+      { name: 'KIRA_PARAM_ENV', value: 'dev', secret: false, fromVar: 'env', saved: false },
     ],
     command: '',
     model: 'sonnet',
@@ -122,6 +126,9 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     hash: 'h1',
     needs: { tasks: [], branches: [] },
     ade: null,
+    secretIssue: '',
+    envSkipped: [],
+    envSecret: false,
   };
 
   const BASE: ControlSnapshot[] = [

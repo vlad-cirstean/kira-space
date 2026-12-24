@@ -518,7 +518,17 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
 }) => {
   const NOW = '2026-01-01T00:00:00.000Z';
   const TREE_EMPTY = {
-    collections: [{ id: 'col-1', name: 'Demo API', sortOrder: 0, createdAt: NOW, updatedAt: NOW }],
+    collections: [
+      {
+        id: 'col-1',
+        name: 'Demo API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
+    ],
     items: [] as unknown[],
   };
   const CREATED_ITEM = {
@@ -750,6 +760,7 @@ test('gRPC request — a stored streaming history entry with elided messages sho
     metadataElided: true,
     header: [],
     trailer: [],
+    requestMessageTruncated: false,
   };
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
   const CONTROL: ControlSnapshot[] = [
@@ -891,6 +902,7 @@ test('gRPC request — calling while viewing a stored call shows the new one (P1
     messagesElided: false,
     header: [],
     trailer: [],
+    requestMessageTruncated: false,
   };
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
   const CONTROL: ControlSnapshot[] = [
@@ -1089,6 +1101,7 @@ test('gRPC request — a new metadata row scrolls into view when it appears (D16
     name: `x-meta-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ requestPane: 'metadata', metadata })] },
@@ -1117,6 +1130,7 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
     name: `x-meta-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ requestPane: 'metadata', metadata })] },

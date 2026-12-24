@@ -146,6 +146,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
 
   const TRUNCATED = {

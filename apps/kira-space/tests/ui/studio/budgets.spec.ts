@@ -105,7 +105,14 @@ function scrollGridMeta() {
     foreignKeys: [],
     referencedBy: [],
     indexes: [
-      { name: 'scroll_grid_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+      {
+        name: 'scroll_grid_pkey',
+        columns: ['id'],
+        unique: true,
+        primary: true,
+        method: 'btree',
+        partial: false,
+      },
     ],
     rowEstimate: 5000,
     comment: null,

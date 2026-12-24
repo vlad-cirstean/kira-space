@@ -50,6 +50,7 @@ apiTest('API Collections: Cmd+F reveals and focuses the search', async ({ relaun
               sortOrder: 0,
               createdAt: NOW,
               updatedAt: NOW,
+              environment: '',
             },
           ],
           items: [],

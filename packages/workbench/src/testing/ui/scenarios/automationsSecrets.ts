@@ -63,6 +63,8 @@ export function registerSecretScenarios(env: Env): void {
       sortOrder: 0,
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-01T00:00:00Z',
+      environment: '',
+      mcp: null,
     });
   const preview = (saved: boolean, missing: string[]) => ({
     kind: 'script',
@@ -84,6 +86,8 @@ export function registerSecretScenarios(env: Env): void {
     suffix: '',
     timeout: '',
     tools: [],
+    envSkipped: [],
+    envSecret: false,
   });
   const base = (saved: string[], storage = ON): ControlSnapshot[] => [
     { channel: IPC.scriptRunsResolveDir, response: DIR },

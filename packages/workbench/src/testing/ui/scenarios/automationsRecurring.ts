@@ -68,6 +68,9 @@ export function registerRecurringScenarios(
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    environment: '',
+    mcp: null,
+    savedSecrets: [],
   };
 
   const DIR = {
@@ -100,6 +103,9 @@ export function registerRecurringScenarios(
     hash: 'sched-h1',
     needs: { tasks: [], branches: [] },
     ade: null,
+    secretIssue: '',
+    envSkipped: [],
+    envSecret: false,
   };
 
   function run(state: string, extra: Record<string, unknown> = {}) {

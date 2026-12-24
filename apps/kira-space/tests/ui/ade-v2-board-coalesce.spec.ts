@@ -39,12 +39,20 @@ test('a push naming other tasks leaves this panel and the change requests alone'
   const panel = forTask(control, 'T_alerts').length;
   const board = calls(control, IPC.adeTaskBoard).length;
   const requests = calls(control, IPC.adeTaskChangeRequests).length;
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_cart'] });
+  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['T_cart'],
+    history: false,
+  });
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(board + 1);
   await settle(page, 'a push for another task must refetch nothing of this panel', 300);
   expect(forTask(control, 'T_alerts')).toHaveLength(panel);
   expect(calls(control, IPC.adeTaskChangeRequests)).toHaveLength(requests);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: true, taskIds: ['T_alerts'] });
+  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+    refs: true,
+    taskIds: ['T_alerts'],
+    history: false,
+  });
   await expect.poll(() => forTask(control, 'T_alerts').length).toBe(panel + 1);
   await expect.poll(() => calls(control, IPC.adeTaskChangeRequests).length).toBe(requests + 1);
 });

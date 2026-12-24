@@ -28,7 +28,7 @@ function fileOf({ kind, timeout, throttle }: Spec) {
   }
   const value: Record<string, unknown> = { name: 'Pg', kind, mcp };
   if (throttle !== undefined) value.throttle_per_sec = throttle;
-  return { text: `${lines.join('\n')}\n`, value };
+  return { text: `${lines.join('\n')}\n`, value, problem: null };
 }
 
 async function openTimeoutTab(
@@ -36,7 +36,7 @@ async function openTimeoutTab(
   spec: Spec,
 ) {
   const { text, value } = fileOf(spec);
-  const { page } = await openConnectionTab(relaunch, { text, value });
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } });
   return page;
 }
 

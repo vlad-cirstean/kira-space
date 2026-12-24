@@ -33,6 +33,7 @@ const TREE = {
       url: '',
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     },
     {
       id: 'item-create',
@@ -45,6 +46,7 @@ const TREE = {
       url: 'https://api.example.com/v2/orders',
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     },
     {
       id: 'item-health',
@@ -57,13 +59,14 @@ const TREE = {
       url: 'https://api.example.com/healthz',
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     },
   ],
 };
 
 const CREATE_ORDER_REQUEST = savedHttpRequest('https://api.example.com/v2/orders', {
   method: 'POST',
-  headers: [{ name: 'Content-Type', value: 'application/json', enabled: true }],
+  headers: [{ name: 'Content-Type', value: 'application/json', enabled: true, description: '' }],
   bodyMode: 'code',
   code: '{"sku":"widget"}',
 });
@@ -137,6 +140,7 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
     url: 'https://api.example.com/v2/orders/edited',
     createdAt: NOW,
     updatedAt: NOW,
+    protocol: 'http',
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -323,6 +327,8 @@ const ENVIRONMENTS = [
     sortOrder: 0,
     isActive: true,
     color: 'green',
+    description: '',
+    file: '',
   },
   {
     id: 'env-staging',
@@ -330,6 +336,8 @@ const ENVIRONMENTS = [
     sortOrder: 1,
     isActive: false,
     color: 'amber',
+    description: '',
+    file: '',
   },
 ];
 

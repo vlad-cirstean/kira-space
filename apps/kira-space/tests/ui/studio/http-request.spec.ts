@@ -190,6 +190,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -286,6 +287,7 @@ test('Http request — a header description survives a tab reload', async ({ rel
       requestPaneHeight: 0,
       fieldDescriptions: true,
     },
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -303,6 +305,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
     name: `X-Header-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const RESTORED_TAB = {
     id: 'tab-scroll-1',
@@ -322,6 +325,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
@@ -350,6 +354,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
     name: `X-Header-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const RESTORED_TAB = {
     id: 'tab-scroll-2',
@@ -369,6 +374,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
@@ -501,6 +507,7 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
         disableCookieJar: null,
       },
     },
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });

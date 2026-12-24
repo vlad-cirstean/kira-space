@@ -28,7 +28,13 @@ const ops = (b: { codeRepoId: string; name: string }): Op[] =>
   blocked.map((o) => ({ ...o, repoId: b.codeRepoId, branch: b.name }));
 const branch = adeFixture<{ branches: { id: string; codeRepoId: string; name: string }[] }>(
   'board',
-).branches.find((b) => b.id === 'b_billdash') ?? { id: '', codeRepoId: '', name: '' };
+).branches.find((b) => b.id === 'b_billdash') ?? {
+  id: '',
+  codeRepoId: '',
+  name: '',
+  addedAt: 0,
+  removed: false,
+};
 
 const hostsControl = (list: Host[]) => [
   { channel: IPC.hostsList, response: list },

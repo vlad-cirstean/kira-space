@@ -28,6 +28,11 @@ const RECORD = {
   steps: [],
   stepsDropped: 0,
   cancellable: false,
+  connectionId: null,
+  tabId: null,
+  rows: null,
+  commandTruncated: false,
+  path: null,
 };
 
 async function openRow(
