@@ -1237,7 +1237,6 @@
     "studio/environments-resolve.spec.ts › an off collection ignores the active environment": 1,
     "studio/environments-resolve.spec.ts › with no environment active the collection default is sent and the status item says so": 1,
     "studio/grid-commit-in-flight.spec.ts › a dock edit made while a commit is in flight is refused, not staged then dropped": 1,
-    "studio/grid-connection-drop.spec.ts › a dropped connection keeps the page read-only and staged edits survive the reconnect": 1,
     "studio/grpc-request-conflict.spec.ts › a gRPC Save over a request another window saved asks first and writes only after confirm": 1,
     "studio/grpc-request.spec.ts › a freshly opened gRPC tab shows the response pane switcher before any call (P18 D14)": 1,
     "studio/grpc-request.spec.ts › a non-OK status shows what the code means and what the server said (P18 D13)": 1,
