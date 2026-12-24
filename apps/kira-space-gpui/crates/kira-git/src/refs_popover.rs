@@ -1,5 +1,6 @@
 //! The branch picker: branches, tags, stashes and worktrees under one filter.
 
+use gpui_component::input::MoveDown;
 use std::collections::HashMap;
 
 use gpui::{
@@ -135,6 +136,8 @@ pub(crate) struct RefsPopover {
     order: Vec<String>,
     /// The row holding the keys at the last draw.
     focused: Option<String>,
+    /// Each drawn row's menu target, for the menu key.
+    targets: HashMap<String, Target>,
     /// Why the last asked worktree removal did not run.
     refused: Option<(String, WorktreeRemovePreflight)>,
     _subscriptions: Vec<Subscription>,
@@ -190,6 +193,7 @@ impl RefsPopover {
             rows: HashMap::new(),
             order: Vec::new(),
             focused: None,
+            targets: HashMap::new(),
             refused: None,
             _subscriptions: subscriptions,
         }
@@ -312,6 +316,15 @@ impl RefsPopover {
                 Some(at) => self.focus_row(at + 1, window, cx),
                 None => return,
             },
+            "home" if at.is_some() => self.focus_row(0, window, cx),
+            "end" if at.is_some() => self.focus_row(self.order.len() - 1, window, cx),
+            key if key == "menu" || (key == "f10" && event.keystroke.modifiers.shift) => {
+                let target = at.and_then(|at| self.targets.get(&self.order[at]));
+                let Some(target) = target.cloned() else {
+                    return;
+                };
+                self.open_menu(target, window.mouse_position(), window, cx);
+            }
             "up" => match at {
                 Some(0) => self.opened(window, cx),
                 Some(at) => self.focus_row(at - 1, window, cx),
@@ -347,6 +360,9 @@ impl RefsPopover {
             .or_insert_with(|| cx.focus_handle())
             .clone();
         self.order.push(id.clone());
+        if let Some(target) = &target {
+            self.targets.insert(id.clone(), target.clone());
+        }
         let pressed = open.clone();
         let main = div()
             .id(gpui::ElementId::Name(format!("ref-row-{id}").into()))
@@ -908,6 +924,7 @@ impl Render for RefsPopover {
         let title = t(cx, label, &[]);
         let filter_label = t(cx, placeholder, &[]);
         self.order.clear();
+        self.targets.clear();
         let tabs = self.tab_bar(&lists, cx);
         let body = self.body(&lists, cx);
         let order = &self.order;
@@ -921,6 +938,11 @@ impl Render for RefsPopover {
             .size_full()
             .gap(px(lengths::S_2))
             .capture_key_down(cx.listener(Self::on_key))
+            // The filter's input takes Down as its own action, before any key listener.
+            .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
+                this.focus_row(0, window, cx);
+                cx.stop_propagation();
+            }))
             .child(tabs)
             .child(search_field(
                 "branch-filter",
