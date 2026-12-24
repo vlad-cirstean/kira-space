@@ -1,4 +1,4 @@
-// Pixel reading for the comparison script and the specs. Needs ImageMagick. Runs on Bun and Node.
+// Pixel reading for the specs. Needs ImageMagick. Runs on Bun and Node.
 
 import { execFileSync } from 'node:child_process';
 
@@ -29,6 +29,3 @@ export const channelGap = (a: number[], b: number[]): number =>
     Math.abs((a[1] as number) - (b[1] as number)),
     Math.abs((a[2] as number) - (b[2] as number)),
   );
-
-export const toHex = (c: number[]): string =>
-  `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;

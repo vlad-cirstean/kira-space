@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { mariadbCreateArgs, newConnectionControl } from '../../ui/studio/support/connectionArgs';
 import {
@@ -39,5 +39,14 @@ test('data grid at rest (P6)', async ({ relaunch }) => {
   await connectAndOpenGrid(page);
 
   await settleFonts(page);
-  await expect(page).toHaveScreenshot('data-grid.png');
+  await look(page, 'data-grid.png');
+});
+
+test('data grid with a filter typed', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndOpenGrid(page);
+
+  await page.locator('[data-testid="filter-where-input"]').fill('id <= 5');
+  await settleFonts(page);
+  await look(page, 'data-grid-filtered.png', { picture: false });
 });

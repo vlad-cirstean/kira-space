@@ -1,6 +1,5 @@
-import { expect } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../../ui/fixtures';
+import { expect, look, scroll, studioTest as test } from '../../ui/fixtures';
 import { openHttpMode, savedHttpRequest } from '../../ui/studio/support/apiMode';
 import { openVariablesTab } from '../../ui/studio/support/apiRows';
 import { IPC } from '../../ui/support/ipcChannels';
@@ -103,9 +102,7 @@ test('Variables tab at rest', async ({ relaunch }) => {
   await openHttpMode(page);
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="matrix-row-token"]')).toBeVisible();
-  await expect(page.locator('[data-testid="variables-matrix"]')).toHaveScreenshot(
-    'variables-matrix.png',
-  );
+  await look(page.locator('[data-testid="variables-matrix"]'), 'variables-matrix.png');
 });
 
 test('Variables tab narrow shows one column', async ({ relaunch }) => {
@@ -114,9 +111,7 @@ test('Variables tab narrow shows one column', async ({ relaunch }) => {
   await openVariablesTab(page);
   await page.setViewportSize({ width: 900, height: 600 });
   await expect(page.locator('[data-testid="matrix-env-picker"]')).toBeVisible();
-  await expect(page.locator('[data-testid="variables-matrix"]')).toHaveScreenshot(
-    'variables-matrix-narrow.png',
-  );
+  await look(page.locator('[data-testid="variables-matrix"]'), 'variables-matrix-narrow.png');
 });
 
 test('Variables tab with 20 environments', async ({ relaunch }) => {
@@ -157,12 +152,10 @@ test('Variables tab with 20 environments', async ({ relaunch }) => {
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="matrix-row-token"]')).toBeVisible();
   // Scrolled to the middle, so the pinned Name column sits over scrolled environment columns.
-  await page.locator('[data-testid="variables-matrix-scroll"]').evaluate((el) => {
-    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-  });
-  await expect(page.locator('[data-testid="variables-matrix"]')).toHaveScreenshot(
-    'variables-matrix-20-envs.png',
-  );
+  const matrix = scroll(page.locator('[data-testid="variables-matrix-scroll"]'));
+  const { width, clientWidth } = await matrix.read();
+  await matrix.to({ left: (width - clientWidth) / 2 });
+  await look(page.locator('[data-testid="variables-matrix"]'), 'variables-matrix-20-envs.png');
 });
 
 test('request variables popover', async ({ relaunch }) => {
@@ -175,7 +168,5 @@ test('request variables popover', async ({ relaunch }) => {
   await page.locator('[data-testid="collection-row"][data-id="item-1"]').dblclick();
   await page.click('[data-testid="http-unresolved-chip"]');
   await expect(page.locator('[data-testid="request-var-missing_key"]')).toBeVisible();
-  await expect(page.locator('[data-testid="request-variables"]')).toHaveScreenshot(
-    'request-variables.png',
-  );
+  await look(page.locator('[data-testid="request-variables"]'), 'request-variables.png');
 });

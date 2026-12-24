@@ -14,7 +14,6 @@ scripts/run-headless.sh grid grid-selection -- --state selection
 scripts/run-headless.sh grid grid-editor -- --state editor
 xvfb-run -a "$(scripts/cargo.sh target-dir)/debug/grid" --check                       # scripted checks, exit 0 or 1
 bun test apps/kira-space-gpui/specs                                                  # real mouse and key input through the hook
-bun apps/kira-space-gpui/specs/compare.ts                                            # against the web app, see ../../README.md
 ```
 
 | Argument | Meaning |

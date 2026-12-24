@@ -108,48 +108,22 @@ The `menuCopy` lines are not translated: the example has no context menu. A seco
 
 ## Compare with the web app
 
+The `visual` specs name the states to compare (`look(...)`). Each side writes its mark tree per
+state, and `specs/look/compare.ts` pairs them by test id:
+
 ```sh
-bunx playwright test --config=apps/kira-space/playwright.config.ts --project=screenshots gpui-reference   # web side
-bun apps/kira-space-gpui/specs/compare.ts                                                                              # GPUI side, join
+export KIRA_LOOK=$PWD/node_modules/.cache/kira-look   # KIRA_LOOK_PICTURES=1 adds PNGs
+bun run build:test
+bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
+sh scripts/test-ui-gpui.sh --project=look
+bun apps/kira-space-gpui/specs/look/compare.ts --pictures
+bun apps/kira-space-gpui/specs/look/compare.ts --self-check
 ```
 
-The first writes `shots/compare/web-*.png`, `web-metrics-*.json` and the data the grid shows
-(`examples/grid/testdata/{spike-grid,big-rows}.json`), from the app's own capture seam (same window 1024x640, scale
-2, JetBrains Mono). The second measures GPUI through the hook (grid) and from pixels (console, one function on both
-images), writes `shots/compare/{compare.md,gpui-metrics.json,side-*.png}` (web left, GPUI right) and exits 1 on a
-difference that is not in its `ACCEPTED` list with a reason. Measured, 613 values: 601 equal within 1 px (colours and
-font sizes exactly), 12 accepted.
-
-| Property | Web | GPUI |
-|---|---|---|
-| Header height, row stride | 28, 28 | 28, 28 |
-| Header text x (`id`, `active`, `created_at`, `col1`) | 64, 160, 256, 420 | 64, 160, 256, 420 |
-| Cell text x (`active`, `created_at`, `col1`), `id` right edge | 161, 257, 421, 143 | 161, 257, 421, 143 |
-| Font sizes: header, cell, gutter, PK | 11, 12, 10, 10 | 11, 12, 10, 10 |
-| Colours: header text, gutter text, PK | `#d4d4d8`, `#8e8e97`, `#d5b449` | same |
-| Colours: number, boolean, temporal | `#b4c79e`, `#6e9fd8`, `#c296c4` | same |
-| Backgrounds: header and gutter, selected cell | `#212125`, `#36363c` | same |
-| Cell editor box (x, y, w, h) | 412, 34, 106, 18 | 412, 33.5, 106, 18 |
-| Console: line number right edge, text left, background | 35.5, 47.5, `#1b1b1e` | same |
-| Console: line number colour, comment, keyword | `#a1a1aa`, `#7f9a6f`, `#6e9fd8` | same |
-
-Remaining differences, each seen in `shots/compare/side-*.png`:
-
-- Sort arrows in every web header: the GPUI grid has no sort. The web keeps room for them right of the `PK` badge, so
-  the badge sits 17 px further left there (accepted, x 115 against 132).
-- Web draws a horizontal scrollbar strip and a vertical scrollbar gutter inside the region, so it shows 14 rows and
-  stops the last column earlier. The GPUI grid shows a 15th partial row and no scrollbar in these shots.
-- Cell editor: the web shows a caret and a selection; GPUI paints neither without a window manager (as in
-  `shots/grid-editor.png` under no WM). The web keeps the edited cell's element under the editor (accepted).
-- Console: Monaco `vs-dark` defaults the app theme does not override (function names `#ff00ff`, brackets `#ffd700`,
-  operators and `join`/`in` `#778899`, active line number `#c6c6c6`) show in the web only; GPUI keeps the app's
-  syntax tokens (accepted). The web shows an overview ruler at the right edge; GPUI has none.
-- Text antialiasing differs (GPUI per-channel coverage, WebKit grey), so a pixel count is no parity measure: at a 10%
-  fuzz 54,863 of 1,313,120 pixels differ in the grid, 54,774 in the selection state, 29,292 of 769,872 with the
-  editor open, 33,599 of 1,414,416 in the console.
-
-Not refreshed: `shots/grid-sidecar*.png` (need the Go sidecar) predate the restyle. The `editor-undo` and
-`editor-cursors` shots caught the caret in its blink-off phase.
+Box, background, border, radius and opacity of each paired node, and string, position, size, weight,
+family and colour of each text. Numbers within 1 px, the rest exact. `report.md` groups what differs;
+`side/*.png` puts web left, GPUI right. A difference kept on purpose is a row with a reason in
+`specs/look/accepted.ts`.
 
 ## Real window
 

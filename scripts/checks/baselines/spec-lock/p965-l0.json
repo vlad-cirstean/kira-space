@@ -1,0 +1,112 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "c7f9db842f687f711d89068258dd4de6857d8ea3",
+      "new": "4956256bd068221b27311021c36078b00db135dd",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "9bc0a017b6f056d52fa698bc1f3d303b4f3cd7fe",
+      "new": "0041cf6a2cce6cdea09347789a560738d0c4c0e8",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs",
+      "old": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
+      "new": "939cb7ab8714664aa2e27de89d8a9aaaf339d3c4",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/main.rs",
+      "old": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
+      "new": "d2f95d8d5965a73f4d47ed42cde514eebd2aaa06",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "fda2089fd2be94fc63bf107564c35b4b10a77683",
+      "new": "87b2c561442ecbed116cef512fb2f569a171bf05",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "0a5f37b3c7d08c8c3716fe0439198d5f21a39220",
+      "new": "6a66b4c99fd51abbb0adf8a512ce2f0bdd493b3b",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "bb882a1059c40f2bf6ba54d13053a6f1f775a5c8",
+      "new": "fbee93a091c7a9e087f755cb05128e54d87a3b24",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "b37b1f1adbc2ee30da8b42469ad10bc6e7d53743",
+      "new": "091b921d7674977124720aa5a054932c73f9f028",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space/playwright.gpui.config.ts",
+      "old": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
+      "new": "ade0a9bd0d1d4d74489b7afc74915708a1577759",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "657c40309f553d9d29f40fa6dbdd0d1f7cfab8a1",
+      "new": "bd45292336876d04c6b76de21ebd45983406b8f5",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "8db4936aed9fa5550d0dd47f754355cf5297f5f9",
+      "new": "88c53fc195756b52cc478cd419bb2482c190acba",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "cf74a903c0255f95d7d3fdf674630333bb27cbdb",
+      "new": "fc9e5680d3426113092c3520633cf6e6629c6b3d",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "b68a5bce620243643c783fc32fd8d64e0feff638",
+      "new": "4c21f3ecbfed38323936ea5a2b97854b2ae02a95",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "1fa54873fa784e2e52add0c441e8b23b4dbb7b72",
+      "new": "c373fbe8c00b56a2c7ba6912a9f7381f41b525ca",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "8bf90a4d95371a281d5a192edf94fcbe88c147bc",
+      "new": "8799615dbb86901067fd264ec06825798837f8d9",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/cx.rs",
+      "old": null,
+      "new": "28282de6c2e51149591b526f294958668f9dd226",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": null,
+      "new": "1899a7cb1f81b1ad04cab5b1e3ebe7356b1016a5",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/lookTree.ts",
+      "old": null,
+      "new": "4c8e9c60c8f1d5abf7108d5532f7204da3d716f4",
+      "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    }
+  ]
+}

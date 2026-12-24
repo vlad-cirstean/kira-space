@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, part, studioTest as test } from '../../ui/fixtures';
 import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { newConnectionControl, postgresCreateArgs } from '../../ui/studio/support/connectionArgs';
 import {
@@ -34,13 +34,15 @@ test('Schema (DDL) editor at rest (P6)', async ({ relaunch }) => {
   await page.click('[data-testid="menu-item-schema"]');
   const dialog = page.locator('[data-testid="schema-dialog"]');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.monaco-editor .line-numbers').first()).toBeAttached({
+  await expect(
+    dialog.locator(`${part('editor')} ${part('editor-line-numbers')}`).first(),
+  ).toBeAttached({
     timeout: 30_000,
   });
 
   await dialog.locator('[data-slot="field-description"]').first().click();
   await settleFonts(page);
-  await expect(page).toHaveScreenshot('schema-dialog.png', {
+  await look(page, 'schema-dialog.png', {
     mask: [dialog.locator('.monaco-scrollable-element > .scrollbar.vertical')],
   });
 });

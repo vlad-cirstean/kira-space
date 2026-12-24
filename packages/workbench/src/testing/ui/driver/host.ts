@@ -24,6 +24,9 @@ export interface TextNode {
   runs?: TextRun[];
   /** Repeats part of a sibling's text, for the mark over that range. */
   echo?: boolean;
+  font?: { size: number; weight: number; family: string };
+  /** Where the glyphs are, which `box` may be wider than; absent for several lines. */
+  ink?: { x: number; w: number };
 }
 
 export interface MarkNode {
@@ -44,6 +47,8 @@ export interface MarkNode {
   clip: Rect | null;
   background?: string;
   border?: string;
+  /** One corner radius, or top left, top right, bottom right, bottom left. */
+  radius?: number | number[];
   /** What an icon paints with; only a mark with one has it. */
   ink?: string;
   /** Effective alpha; absent when opaque. */

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
-import { test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 import { FIXED_NOW, openPlan } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
@@ -27,10 +26,8 @@ const itemOf = (page: Page) => page.locator('[data-testid="agent-usage-status"]'
 test('the usage readout with a warn window', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usage(85, 41));
   await expect(page.locator('[data-testid="agent-usage-window"]')).toHaveText(['5h 85%', '7d 41%']);
-  await expect(itemOf(page)).toHaveScreenshot('agent-usage.png');
-  await expect(page.locator('[data-testid="status-bar-left"]')).toHaveScreenshot(
-    'agent-usage-left.png',
-  );
+  await look(itemOf(page), 'agent-usage.png');
+  await look(page.locator('[data-testid="status-bar-left"]'), 'agent-usage-left.png');
 });
 
 test('the usage tooltip near the limit', async ({ relaunch }) => {
@@ -38,5 +35,5 @@ test('the usage tooltip near the limit', async ({ relaunch }) => {
   await itemOf(page).hover();
   const tip = page.locator('[data-testid="agent-usage-tooltip"]');
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveScreenshot('agent-usage-tip.png');
+  await look(tip, 'agent-usage-tip.png');
 });
