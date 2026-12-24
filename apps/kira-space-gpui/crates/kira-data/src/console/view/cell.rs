@@ -33,13 +33,18 @@ impl ConsoleView {
             return None;
         }
         let value = (!chunk.is_null(row)).then(|| chunk.text(row).into_owned());
-        Some(Selected::of(
+        let cell = Selected::of(
             &self.connection_id,
             &self.path,
+            page,
             (row, column),
             described,
             value,
-        ))
+        );
+        Some(Selected {
+            truncated: chunk.is_truncated(row),
+            ..cell
+        })
     }
 
     pub(super) fn on_panel(&mut self, event: &PanelEvent, _: &mut Window, cx: &mut Context<Self>) {
