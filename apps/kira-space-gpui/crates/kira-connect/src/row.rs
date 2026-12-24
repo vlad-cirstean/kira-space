@@ -40,26 +40,11 @@ pub(crate) struct Under {
 
 fn node_icon(row: &TreeRow) -> &'static str {
     match row.kind.as_str() {
-        "database" => "database",
-        "schema" | "namespace" => "symbol-namespace",
-        "table" => "table",
-        "view" => "eye",
-        "matview" => "symbol-structure",
-        "sequence" => "list-ordered",
-        "function" => "symbol-method",
         "column" => {
             kira_studio::glossary::column_type_icon(row.detail.as_deref().unwrap_or_default())
         }
-        "collection" => "json",
-        "key" => "tag",
-        "topic" => "broadcast",
-        "partition" => "symbol-array",
-        "consumerGroup" => "organization",
-        "queue" => "inbox",
-        "bucket" => "archive",
-        "object" => "file",
         "group" if row.expanded => "folder-opened",
-        _ => "folder",
+        kind => kira_studio::glossary::node_icon(kind),
     }
 }
 

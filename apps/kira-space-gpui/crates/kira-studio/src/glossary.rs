@@ -262,6 +262,30 @@ pub fn describe(data_type: &str) -> Option<Described> {
     find(&GENERIC, &name).map(Described::Type)
 }
 
+/// The glyph of a tree node's kind. A column with a known type draws `column_type_icon` instead.
+pub fn node_icon(kind: &str) -> &'static str {
+    match kind {
+        "connection" => "plug",
+        "database" => "database",
+        "schema" | "namespace" => "symbol-namespace",
+        "table" => "table",
+        "view" => "eye",
+        "matview" => "symbol-structure",
+        "sequence" => "list-ordered",
+        "function" => "symbol-method",
+        "column" => "symbol-string",
+        "collection" => "json",
+        "key" => "tag",
+        "topic" => "broadcast",
+        "partition" => "symbol-array",
+        "consumerGroup" => "organization",
+        "queue" => "inbox",
+        "bucket" => "archive",
+        "object" => "file",
+        _ => "folder",
+    }
+}
+
 /// `columnTypeIcon` of the web: the glyph of a column's declared type, in any of the engines'
 /// spellings. A column with no type draws the string glyph.
 pub fn column_type_icon(data_type: &str) -> &'static str {

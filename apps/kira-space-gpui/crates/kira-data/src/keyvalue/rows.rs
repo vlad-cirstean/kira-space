@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Pixels, Point, SharedString, Window, div, px};
+use gpui::{AnyElement, App, Context, Pixels, Point, Role, SharedString, Window, div, px};
 use kira_core::view::overlays::open_menu;
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
@@ -107,7 +107,11 @@ impl KeyValuePane {
             let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
             value = value.child(badge("keyvalue-truncated").label(status));
         }
+        let selected = self.selected == Some(at);
         let row = div()
+            .id(("keyvalue-row", at))
+            .role(Role::ListBoxOption)
+            .aria_selected(selected)
             .flex()
             .size_full()
             .when(active, |el| el.bg(colours::SELECT.hsla()))
@@ -119,7 +123,6 @@ impl KeyValuePane {
             .child(value);
         mark("keyvalue-row", row)
             .data("row", at.to_string())
-            .selected(self.selected == Some(at))
             .into_any_element()
     }
 

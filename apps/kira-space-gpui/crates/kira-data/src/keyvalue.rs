@@ -138,7 +138,7 @@ impl KeyValuePane {
         pane
     }
 
-    pub(crate) fn new(
+    fn new(
         host: Host,
         layout: Entity<LayoutStore>,
         window: &mut Window,
@@ -177,6 +177,24 @@ impl KeyValuePane {
             root_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// The preview of a browse selection, read at `page_size` when one was picked before.
+    pub(crate) fn preview(
+        host: Host,
+        page_size: Option<i64>,
+        layout: Entity<LayoutStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let mut pane = Self::new(host, layout, window, cx);
+        pane.page_size = page_size.unwrap_or(pane.page_size);
+        pane.load_if_due(cx);
+        pane
+    }
+
+    pub(crate) fn page_size(&self) -> i64 {
+        self.page_size
     }
 
     fn connected(&self, cx: &mut App) -> bool {

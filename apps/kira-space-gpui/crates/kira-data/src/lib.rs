@@ -2,9 +2,9 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_editor as _;
-use kira_query as _;
 use serde as _;
 
+mod browse;
 mod celleditor;
 mod committed;
 pub mod console;
@@ -68,6 +68,7 @@ impl Slice for DataSlice {
             Rc::new(definition::DefinitionKind),
             Rc::new(documents::DocumentKind),
             Rc::new(keyvalue::KeyValueKind),
+            Rc::new(browse::BrowseKind),
         ]
     }
 
@@ -153,6 +154,13 @@ impl Slice for DataSlice {
                 cx.new(|cx| {
                     let layout = win.stores.layout.clone();
                     keyvalue::KeyValuePane::tab(tab, tabs, layout, window, cx)
+                })
+                .into(),
+            ),
+            browse::KIND => Some(
+                cx.new(|cx| {
+                    let layout = win.stores.layout.clone();
+                    browse::BrowseView::new(tab, tabs, layout, window, cx)
                 })
                 .into(),
             ),

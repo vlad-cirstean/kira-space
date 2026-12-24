@@ -15,6 +15,7 @@ use kira_core::view::hue::{band, hue};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::CallError;
 use kira_studio::connections::Connections;
 use kira_studio::engine::EngineError;
 use kira_studio::glossary::{Described, describe};
@@ -22,9 +23,24 @@ use kira_studio::path;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
+use kira_wire::model::TabRecord;
 
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
+
+/// A tab wears its connection's colour.
+pub(crate) fn rail_colour(tab: &TabRecord, cx: &App) -> Option<SharedString> {
+    let all = Shared::<Connections>::try_get(cx)?;
+    let id = tab.connection_id.as_deref()?;
+    let colour = all.read(cx).record(id)?.color.clone();
+    (colour != "none").then(|| colour.into())
+}
+
+/// The call failed because the connection or the engine is gone.
+pub(crate) fn is_disconnect(error: &CallError) -> bool {
+    matches!(error, CallError::Remote(wire)
+        if wire.code == "E_ENGINE_DOWN" || wire.code == "E_CONNECT")
+}
 
 /// Why a write is off; `None` when the connection takes it.
 pub(crate) fn write_gate(
@@ -74,10 +90,7 @@ macro_rules! node_tab_methods {
         }
 
         fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
-            let all = Shared::<Connections>::try_get(cx)?;
-            let id = tab.connection_id.as_deref()?;
-            let colour = all.read(cx).record(id)?.color.clone();
-            (colour != "none").then(|| colour.into())
+            crate::view::rail_colour(tab, cx)
         }
     };
 }
