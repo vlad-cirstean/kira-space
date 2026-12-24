@@ -74,7 +74,7 @@ fn codicons() -> Result<String, Box<dyn std::error::Error>> {
         .lines()
         .find_map(|line| line.trim().strip_prefix("\"version\": \""))
         .and_then(|rest| rest.split('"').next())
-        .expect("codicons package.json has a version");
+        .ok_or("codicons package.json has no version")?;
     assert!(
         read(ROOT_MANIFEST).contains(&format!("\"@vscode/codicons\": \"{version}\"")),
         "node_modules has @vscode/codicons {version}, not the pinned one (run `bun install`)"
