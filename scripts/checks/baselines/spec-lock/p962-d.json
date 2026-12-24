@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "8674e8694d1a980d9d4183c101e9cc6c69b39d24",
+      "new": "074ffbe78b98bfdb60fd2e3fa366d6200d1f9a54",
+      "reason": "response diff reads its editor texts inside the dialog mark; toggles assert aria-pressed, the method menu is the context menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-history.spec.ts",
+      "old": "d3cfba4428578bc38f85b08c6edf413826ebcff4",
+      "new": "a425ce7e7f1eb9283a06548fb59e5d5dc441b946",
+      "reason": "response diff reads its editor texts inside the dialog mark; toggles assert aria-pressed, the method menu is the context menu"
+    }
+  ]
+}
