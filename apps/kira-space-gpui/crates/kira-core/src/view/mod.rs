@@ -20,6 +20,7 @@ pub mod overlays;
 pub mod palette;
 pub mod panel_search;
 pub mod relative;
+pub mod swatch;
 pub mod tabs;
 pub mod toasts;
 pub mod tree_panel;

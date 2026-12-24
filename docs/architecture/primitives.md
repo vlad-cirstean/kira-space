@@ -187,3 +187,5 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Context menu at a point (GPUI) | `apps/kira-space-gpui/crates/kira-core` | - | A right-click menu from a view: `view::overlays::open_menu(window, at, items, cx)`; never a hand-written registry lookup and `open_at` |
 | Connections, data port, pages and reconnect gate (GPUI) | `apps/kira-space-gpui/crates/kira-studio` | - | Any connection view: `Connections`, `Engine`, `PageStore`, `ConnectionGate` |
 | ADE session list and running agents (GPUI) | `apps/kira-space-gpui/crates/kira-ade-state` | - | A screen outside the ADE that shows sessions or agents: `sessions::query`, `agents::summary` |
+| GPUI record colour picker | `apps/kira-space-gpui/crates/kira-core/src/view/swatch.rs` | - | A form lets the user pick a stored record colour: call `swatch_row`. |
+| GPUI requests between slices and the ADE pages | `apps/kira-space-gpui/crates/kira-core/src/ade_pages.rs` | - | A slice opens the Repositories page (`ReposAsk`), or gives it the settings editor (`RepoFileSlot`). |

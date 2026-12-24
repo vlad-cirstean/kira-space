@@ -3923,6 +3923,7 @@ dependencies = [
  "gpui",
  "gpui-component",
  "kira-ade-state",
+ "kira-backend",
  "kira-core",
  "kira-editor",
  "kira-i18n",
