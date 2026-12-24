@@ -942,9 +942,15 @@ impl Render for FileView {
                 cx,
             )
         });
+        // The save chord is a form one.
+        let context = [KeyScope::View, KeyScope::Form]
+            .iter()
+            .filter_map(|scope| scope.key_context())
+            .collect::<Vec<_>>()
+            .join(" ");
         let root = div()
             .id("file-view")
-            .key_context(KeyScope::View.key_context().unwrap_or_default())
+            .key_context(context.as_str())
             .flex()
             .flex_col()
             .size_full()
