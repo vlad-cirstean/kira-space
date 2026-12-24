@@ -49,7 +49,7 @@ func ownUsers(m map[string]any) []any {
 	return slices.DeleteFunc(users, func(u any) bool { return !own(u) })
 }
 
-// publishOne gives the first container a port: no flow publishes one, and the data must hold the type.
+// publishOne gives the first container a port: no flow publishes one, and the data needs the type.
 func publishOne(v any) {
 	list, _ := v.([]any)
 	if len(list) == 0 {
