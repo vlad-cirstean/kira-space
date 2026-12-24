@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::future::IntoFuture;
 use std::rc::Rc;
 
 use gpui::{
@@ -13,6 +14,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_query::client;
+use kira_query::error::error_text;
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -190,6 +192,12 @@ impl PlanView {
         done: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
+        // A running write must not swallow this one.
+        if slot(self).pending() {
+            let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
+            self.beside(call, error_text, done, cx);
+            return;
+        }
         slot(self).run(
             cx,
             slot,
@@ -199,6 +207,27 @@ impl PlanView {
             },
             move |(), this, cx| done(this, cx),
         );
+    }
+
+    /// A write sent beside the running one of its slot; a refusal toasts.
+    pub(super) fn beside<T: 'static, E: 'static>(
+        &self,
+        call: impl IntoFuture<Output = Result<T, E>, IntoFuture: 'static>,
+        say: fn(&E) -> String,
+        done: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let window = self.window.window_id();
+        let call = call.into_future();
+        cx.spawn(async move |this, cx| {
+            let result = call.await;
+            this.update(cx, |this, cx| match result {
+                Ok(_) => done(this, cx),
+                Err(error) => this.toast_error(window, say(&error), cx),
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Why the last plan write was refused, until dismissed.

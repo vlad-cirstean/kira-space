@@ -192,7 +192,7 @@ impl PlanView {
         let Some(open) = &mut self.estimating else {
             return;
         };
-        if open.saved == value || self.estimate.pending() {
+        if open.saved == value {
             return;
         }
         open.saved.clone_from(&value);
@@ -203,6 +203,12 @@ impl PlanView {
                 ..TaskPatch::default()
             },
         };
+        if self.estimate.pending() {
+            let call = client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx);
+            self.beside(call, error_text, |_, _| {}, cx);
+            cx.notify();
+            return;
+        }
         self.estimate.run(
             cx,
             |this: &mut Self| &mut this.estimate,
@@ -310,6 +316,8 @@ impl PlanView {
             point_popover("ade-row-est-popover", open.at)
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
+                        // A click outside keeps what was typed.
+                        this.commit_estimate(cx);
                         this.estimating = None;
                         cx.notify();
                     });

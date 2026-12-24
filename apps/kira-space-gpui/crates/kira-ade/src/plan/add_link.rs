@@ -144,10 +144,7 @@ impl PlanView {
                 let call = client::call(bridge::ADE_TASK_SERVICE_ADD_HOST_LINK, (args,), cx);
                 async move { call.await }
             },
-            |added, this, cx| {
-                this.selected = Some(added.task.id);
-                this.close_add(cx);
-            },
+            |added, this, cx| this.made(added.task.id, cx),
         );
     }
 

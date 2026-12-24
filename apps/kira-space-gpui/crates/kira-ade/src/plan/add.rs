@@ -17,6 +17,7 @@ use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
+use kira_query::error::error_text;
 use kira_query::{
     client::{self, Keep},
     key::{Key, Prefix},
@@ -63,6 +64,14 @@ struct Candidates {
     groups: Vec<PickerGroup>,
     /// Option value to repo and branch name.
     picks: Vec<(SharedString, String, String)>,
+}
+
+/// What a closed Add popover held.
+#[derive(Clone, Default)]
+pub(super) struct Draft {
+    title: String,
+    link: String,
+    notes: String,
 }
 
 pub(super) struct AddForm {
@@ -112,15 +121,25 @@ impl PlanView {
         let hint = |message, cx: &Context<Self>| t(cx, message, &[]);
         let title_hint = hint(space::ADE_ADD_TITLE_PLACEHOLDER, cx);
         let link_hint = hint(space::ADE_ADD_LINK_PLACEHOLDER, cx);
-        let title = cx.new(|cx| InputState::new(window, cx).placeholder(title_hint));
-        let link = cx.new(|cx| InputState::new(window, cx).placeholder(link_hint));
+        let draft = attach.is_none().then(|| self.add_draft.clone()).flatten();
+        let draft = draft.unwrap_or_default();
+        let title = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(title_hint)
+                .default_value(draft.title)
+        });
+        let link = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(link_hint)
+                .default_value(draft.link)
+        });
         let options = EditorOptions {
             language: EditorLanguage::Markdown,
             label: t(cx, space::COMMON_NOTES_LABEL, &[]).into(),
             soft_wrap: true,
             ..EditorOptions::default()
         };
-        let notes = Editor::new(options, "", window, cx);
+        let notes = Editor::new(options, &draft.notes, window, cx);
         let subscriptions = vec![
             cx.subscribe(&notes, |_, _, event: &EditorEvent, cx| {
                 if matches!(event, EditorEvent::Changed) {
@@ -174,8 +193,17 @@ impl PlanView {
         cx.notify();
     }
 
+    /// Closes the popover; a new task's typed fields wait for the next opening.
     pub(super) fn close_add(&mut self, cx: &mut Context<Self>) {
-        self.add = None;
+        if let Some(add) = self.add.take()
+            && add.attach.is_none()
+        {
+            self.add_draft = Some(Draft {
+                title: add.title.read(cx).value().to_string(),
+                link: add.link.read(cx).value().to_string(),
+                notes: add.notes.read(cx).text(cx).to_string(),
+            });
+        }
         cx.notify();
     }
 
@@ -261,18 +289,41 @@ impl PlanView {
             host_id: add.host.clone(),
             ..CreateTaskArgs::default()
         };
+        let window = self.window.window_id();
         self.adding.run(
             cx,
             |this: &mut Self| &mut this.adding,
             move |cx| {
                 let call = client::call(bridge::ADE_TASK_SERVICE_CREATE_TASK, (args,), cx);
-                async move { call.await }
+                let view = cx.weak_entity();
+                let cx = cx.to_async();
+                async move {
+                    let made = call.await;
+                    if let Err(error) = &made {
+                        // The popover shows it; closed, only a toast can.
+                        let message = error_text(error);
+                        cx.update(|cx| {
+                            view.update(cx, |this, cx| {
+                                if this.add.is_none() {
+                                    this.toast_error(window, message, cx);
+                                }
+                            })
+                        })
+                        .ok();
+                    }
+                    made
+                }
             },
-            |task, this, cx| {
-                this.selected = Some(task.id);
-                this.close_add(cx);
-            },
+            |task, this, cx| this.made(task.id, cx),
         );
+    }
+
+    /// A task was made: select it and drop the form and its draft.
+    pub(super) fn made(&mut self, task_id: String, cx: &mut Context<Self>) {
+        self.selected = Some(task_id);
+        self.add = None;
+        self.add_draft = None;
+        cx.notify();
     }
 
     /// Adds the picked branch behind a chip on its task, or a toast on failure.

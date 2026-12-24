@@ -15,6 +15,7 @@ use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -86,6 +87,12 @@ impl PlanView {
             shelf: shelf.name().to_string(),
             before_id,
         };
+        if self.shelf_drag.write.pending() {
+            let call = client::call(bridge::ADE_TASK_SERVICE_SHELVE_TASK, (args,), cx);
+            self.beside(call, error_text, |_, _| {}, cx);
+            cx.notify();
+            return;
+        }
         self.shelf_drag.write.run(
             cx,
             |this: &mut Self| &mut this.shelf_drag.write,
