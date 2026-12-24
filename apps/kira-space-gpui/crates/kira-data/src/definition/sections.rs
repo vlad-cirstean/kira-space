@@ -19,7 +19,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonVariant, InlineKind, action_button, badge, inline_state,
 };
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
 use kira_wire::Json;
 use kira_wire::model::{ColumnMeta, DefinitionSection, IndexMeta};
@@ -89,12 +89,12 @@ fn key_text(primary: bool, cx: &gpui::App) -> AnyElement {
         .into_any_element()
 }
 
-fn type_colour(glyph: &str) -> gpui::Hsla {
+fn type_colour(glyph: &str) -> Colour {
     match glyph {
-        "symbol-numeric" => colours::SYNTAX_NUMBER.hsla(),
-        "symbol-boolean" => colours::SYNTAX_KEYWORD.hsla(),
-        "calendar" => colours::SYNTAX_CONTROL.hsla(),
-        _ => colours::FG.hsla(),
+        "symbol-numeric" => colours::SYNTAX_NUMBER,
+        "symbol-boolean" => colours::SYNTAX_KEYWORD,
+        "calendar" => colours::SYNTAX_CONTROL,
+        _ => colours::FG,
     }
 }
 
@@ -238,7 +238,7 @@ impl DefinitionView {
             };
             let mut kind = div().flex().items_center().gap_1().child(
                 div()
-                    .text_color(type_colour(glyph))
+                    .text_color(type_colour(glyph).hsla())
                     .child(text(column.data_type.clone())),
             );
             if let Some(meaning) = type_text(&column.data_type, cx) {
@@ -259,7 +259,11 @@ impl DefinitionView {
             let pressed = name.clone();
             let mut row = table_row(format!("definition-column:{name}"))
                 .aria_selected(selected)
-                .child(cell(16.0).text_color(type_colour(glyph)).child(icon(glyph)))
+                .child(
+                    cell(16.0)
+                        .text_color(type_colour(glyph).hsla())
+                        .child(icon(glyph)),
+                )
                 .child(mark(
                     "definition-column-name",
                     cell(NAME_W).child(text(name.clone())),
