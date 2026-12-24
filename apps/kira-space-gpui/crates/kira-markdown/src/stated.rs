@@ -82,18 +82,12 @@ impl Shapes {
             return shapes;
         };
         for node in tree.descendants().filter(roxmltree::Node::is_element) {
-            let class = node.attribute("class").unwrap_or_default();
+            // The renderer names each scene group after what it draws.
+            let group = node.attribute("id").unwrap_or_default();
             match node.tag_name().name() {
-                "rect" => {
-                    let plotted = node.ancestors().any(|a| {
-                        a.attribute("class")
-                            .is_some_and(|c| c.starts_with("bar-plot"))
-                    });
-                    shapes.bars += usize::from(plotted);
-                }
-                "path" => {
-                    let slice = class.split_whitespace().any(|c| c == "pieCircle");
-                    shapes.slices += usize::from(slice);
+                "g" => {
+                    shapes.bars += usize::from(group.contains("-plot-bar-plot-"));
+                    shapes.slices += usize::from(group.contains("-slice-"));
                 }
                 "text" => {
                     let said: String = node.descendants().filter_map(|n| n.text()).collect();
