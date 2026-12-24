@@ -384,3 +384,18 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - `kira_core::view::swatch::swatch_row` is new; `kira-connect` `file_form.rs` swatches can adopt it. Open.
 - To O: `ade-repos` "folder Hide all" fails only on the unmocked `setFolderHidden` reply (web driver logs it); "ADE empty
   state" reads `data-state`, which no mark has. Open.
+
+## Lane B, B5 writer
+
+- Landed: review tab, commits, files, comments, `reviewBranch`, resize values, git-open mocks in repo specs, copy coverage.
+- Shared changes (additive): driver reads `data-tabindex`, `-posinset`, `-setsize`, `-value{now,min,max}` as their attributes;
+  tree virtual lists declare `Role::Tree`; `kira_ui::forms::sync_placeholder`; `SplitPanes` handles report their values;
+  `kira_review` `Item.check`, `TreeEvent::Check`, `ChangedFiles::embed` and review marks; `view::load_more_label`.
+- To O: `sync_placeholder` needs a `primitives.md` row; `kira-connect/src/file_dialog.rs` has a private copy.
+- To G: `lint` fails on the chapter tip, `very complex type` at `kira-core/src/ade_pages.rs:39`.
+- To G: no `automations-panel` mark (two `review-module-state` cases); `git-bound-review` review window, `list-keyboard`
+  task file and repos page, `color-rails` band cases need `ade-tab-repos` or the ADE windows.
+- Left, B5: diff-tab threads (need `DiffView` support); `review list` keyboard case in `list-keyboard-git` not run;
+  focused commit row unmounts after a wheel scroll (`v_virtual_list`); Review sidebar case in `repo-workspace` answers
+  `repo.open` null, and the GPUI session lists refs only after an open; commit and multi-diff blame cases need
+  `diff-modified` `editor-lines`; linked worktree tab draws its own colour, not the anchor's (`color-rails`).
