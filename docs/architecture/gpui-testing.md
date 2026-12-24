@@ -330,6 +330,8 @@ Drop the copy and the patch entry when a release fixes it.
 
 `apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
 
+CI's `gpui-window` job names the window specs it runs: `grid-copy`, `parity` and `windows`.
+
 On Linux the window specs run under Xvfb on lavapipe (default). On macOS run them with
 `KIRA_POC_HOST=direct bun test apps/kira-space-gpui/specs/<spec>`: the example opens a real window on the session
 display, and the harness prints `gpu: unknown driver=` there, which the driver accepts. `press` maps `secondary` to
