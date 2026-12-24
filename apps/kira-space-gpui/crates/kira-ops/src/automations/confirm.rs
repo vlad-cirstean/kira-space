@@ -538,7 +538,8 @@ impl Render for ScheduleConfirm {
     }
 }
 
-/// Hands the answer of `call` to the dialog, held until then: closing it must not lose what follows.
+/// Hands the answer of `call` to the dialog, held until then:
+/// closing it must not lose what follows.
 fn held<T: DeserializeOwned + Send + 'static>(
     call: Call<T>,
     cx: &mut Context<ScheduleConfirm>,
