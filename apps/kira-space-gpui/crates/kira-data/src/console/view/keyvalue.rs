@@ -5,20 +5,18 @@ use std::rc::Rc;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Role, div};
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_i18n::messages::catalog::studio;
 use kira_studio::page::KeyValuePage;
-use kira_ui::controls::empty_state;
 use kira_ui::list::ListHandle;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 
 use super::ConsoleView;
+use super::documents::{in_grid, no_rows};
 use crate::celleditor::Selected;
 use crate::console::run::Body;
 use crate::keyvalue::{cell, shown_text, value_column};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::result_grid;
-use crate::view::say;
 
 const FIELD: f32 = 208.0;
 
@@ -114,34 +112,25 @@ impl ConsoleView {
     pub(super) fn keyvalue_result(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let count = self.keyvalue().map_or(0, |p| p.row_count);
         let rows = self.kv_rows();
-        let body = if count == 0 {
-            empty_state(say(studio::COMMON_NO_ROWS_EMPTY, cx))
-                .icon("table")
-                .fill(true)
-                .into_any_element()
-        } else if rows.is_empty() {
-            let empty = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
-                .icon("search")
-                .fill(true);
-            mark("console-no-matching-rows", div().size_full().child(empty)).into_any_element()
-        } else {
-            let Some(list) = self.kv_state().map(|s| s.list.clone()) else {
-                return div().into_any_element();
-            };
-            let acts = RowActs {
-                draw: |view: &Self, at, stop, _, _| view.kv_row(at, stop),
-                select: Self::kv_select,
-                menu: Self::kv_menu,
-            };
-            row_list(
-                "console-kv-rows",
-                "console-result-kv-row",
-                rows,
-                &list,
-                acts,
-                cx,
-            )
+        if let Some(body) = no_rows(count, &rows, cx) {
+            return in_grid(body);
+        }
+        let Some(list) = self.kv_state().map(|s| s.list.clone()) else {
+            return div().into_any_element();
         };
-        mark("console-result-grid", div().size_full().child(body)).into_any_element()
+        let acts = RowActs {
+            draw: |view: &Self, at, stop, _, _| view.kv_row(at, stop),
+            select: Self::kv_select,
+            menu: Self::kv_menu,
+        };
+        let body = row_list(
+            "console-kv-rows",
+            "console-result-kv-row",
+            rows,
+            &list,
+            acts,
+            cx,
+        );
+        in_grid(body)
     }
 }

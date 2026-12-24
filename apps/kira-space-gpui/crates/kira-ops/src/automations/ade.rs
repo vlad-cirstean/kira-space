@@ -6,10 +6,11 @@ use gpui::{
     AnyElement, App, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
     px,
 };
+use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{ComboboxLabels, PickerOption, branch_picker, combobox, picker_popover};
+use kira_ui::picker::{PickerOption, branch_picker, combobox, picker_popover};
 use kira_ui::tokens::lengths;
 use kira_wire::scriptruns::{Needs, RunAde};
 
@@ -63,10 +64,7 @@ pub(crate) fn ade_fields<V: 'static>(
     if needs.tasks.is_empty() && needs.branches.is_empty() && ade.is_none() {
         return None;
     }
-    let labels = ComboboxLabels::new(
-        t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
-        t(cx, common::PICKER_CURRENT_LABEL, &[]),
-    );
+    let labels = picker_labels(cx);
     let mut block = div().flex().flex_col().gap(px(lengths::S_2));
     if !needs.tasks.is_empty() {
         let chosen = needs.tasks.iter().find(|task| task.id == task_id);
