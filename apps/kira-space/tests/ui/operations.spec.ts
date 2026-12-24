@@ -5,9 +5,10 @@ import {
   lastClipboardWrite,
   recordClipboard,
 } from '@workbench/testing/ui/webOnly';
-import { expect, type Relaunch, style, test, type UiPage } from './fixtures';
+import { expect, type Relaunch, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
+import { expectNoMarginUnderProjectPanel } from './support/dockGap';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -37,11 +38,10 @@ test('the dock spans the full shell width, flush under project and main', async 
 
   const project = window.locator('[data-testid="project-panel"]');
   const main = window.locator('[data-testid="main-panel"]');
-  const [projectBox, mainBox, dockBox, marginBottom] = await Promise.all([
+  const [projectBox, mainBox, dockBox] = await Promise.all([
     project.boundingBox(),
     main.boundingBox(),
     dock.boundingBox(),
-    style(project, 'margin-bottom'),
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
@@ -53,7 +53,7 @@ test('the dock spans the full shell width, flush under project and main', async 
     Math.abs(projectBox.y + projectBox.height - (mainBox.y + mainBox.height)),
   ).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.y - (projectBox.y + projectBox.height) - 6)).toBeLessThanOrEqual(0.5);
-  expect(marginBottom).toBe('0px');
+  await expectNoMarginUnderProjectPanel(window);
 });
 
 test('seeded records render repo, source, kind and command', async ({ relaunch }) => {

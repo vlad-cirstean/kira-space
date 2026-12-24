@@ -1,6 +1,6 @@
 import { defaultLayout } from '@shared/domain/layout';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { expect, part, style, studioTest as test } from './fixtures';
+import { expect, part, studioTest as test } from './fixtures';
 import {
   POSTGRES_CAPS,
   postgresConnectionSummary,
@@ -8,6 +8,7 @@ import {
 } from './studio/support/postgresFixture';
 import { contract } from './support/contract';
 import { dbOp, unmaskedOps } from './support/dbOps';
+import { expectNoMarginUnderProjectPanel } from './support/dockGap';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
@@ -129,11 +130,10 @@ test('Operations panel — the dock spans the full shell width, flush under proj
 
   const project = window.locator('[data-testid="project-panel"]');
   const main = window.locator('[data-testid="main-panel"]');
-  const [projectBox, mainBox, dockBox, marginBottom] = await Promise.all([
+  const [projectBox, mainBox, dockBox] = await Promise.all([
     project.boundingBox(),
     main.boundingBox(),
     dock.boundingBox(),
-    style(project, 'margin-bottom'),
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
@@ -145,7 +145,7 @@ test('Operations panel — the dock spans the full shell width, flush under proj
     Math.abs(projectBox.y + projectBox.height - (mainBox.y + mainBox.height)),
   ).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.y - (projectBox.y + projectBox.height) - 6)).toBeLessThanOrEqual(0.5);
-  expect(marginBottom).toBe('0px');
+  await expectNoMarginUnderProjectPanel(window);
 });
 
 // Drag, keyboard step and clamp through the real separator, not the clamp math.

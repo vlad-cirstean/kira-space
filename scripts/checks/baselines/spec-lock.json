@@ -1405,8 +1405,8 @@
     "apps/kira-space/tests/ui/network-offline.spec.ts": "59fb2c518cd1ca3b4ea193794bacff36393b32bd",
     "apps/kira-space/tests/ui/opened-file-edit.spec.ts": "11f4a95bcd2d18517c8862cf9636ea3940a39f73",
     "apps/kira-space/tests/ui/opened-files.spec.ts": "1b684315b43eea3bcc43a9d91ff0e31579bd1bf4",
-    "apps/kira-space/tests/ui/operations-db.spec.ts": "ab8fd4e6df92bc12804c16df204ec218a072f525",
-    "apps/kira-space/tests/ui/operations.spec.ts": "66164189d492f74fec7782a772e91955d793fb94",
+    "apps/kira-space/tests/ui/operations-db.spec.ts": "797d46ebbec75f47def4ead33290a4b792605979",
+    "apps/kira-space/tests/ui/operations.spec.ts": "1c494b50fe7c6eff5d6c47f900d6423b24c5f867",
     "apps/kira-space/tests/ui/ops-git-hook.spec.ts": "9fef35b5f88159492b96ede5803e1dc721aafe51",
     "apps/kira-space/tests/ui/panel-find.spec.ts": "56083b83d82bda502593b0b133d86693b2dee954",
     "apps/kira-space/tests/ui/panel-resize.spec.ts": "8a5ad078f73c48a7df0e8f4b6d77c04de37652c2",
@@ -1712,6 +1712,7 @@
     "apps/kira-space/tests/ui/support/clock.ts": "062ae6597247ba5a324021c57fa234e5fa3ed145",
     "apps/kira-space/tests/ui/support/contract.ts": "fac38c93239efdb76698b5f0488ee8c648b96b18",
     "apps/kira-space/tests/ui/support/dbOps.ts": "01a87eb686913f766260122ce45bec1947ce12d7",
+    "apps/kira-space/tests/ui/support/dockGap.ts": "84032146b1e67a3ccdf1dbca40d37e5eca85cf80",
     "apps/kira-space/tests/ui/support/effectiveMock.ts": "23f70bcc57b01e8915ae44a60659fa5e26271eb8",
     "apps/kira-space/tests/ui/support/firstFrame.ts": "9e831892caaf1758ebc54898930211f0b621ae1f",
     "apps/kira-space/tests/ui/support/freezeProbe.ts": "38590dfe876230c731b7501b2f3d2e84d29aa973",
@@ -3299,6 +3300,24 @@
       "old": "89f2afeb62ef717199893d55165bc24b15726b14",
       "new": "6ac6f487922f4574fecce78ee8dd7907db187ee8",
       "reason": "drop an unused import"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "ab8fd4e6df92bc12804c16df204ec218a072f525",
+      "new": "797d46ebbec75f47def4ead33290a4b792605979",
+      "reason": "dock gap: the margin read moves to a web-only support helper, the geometry assertion runs on both"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "66164189d492f74fec7782a772e91955d793fb94",
+      "new": "1c494b50fe7c6eff5d6c47f900d6423b24c5f867",
+      "reason": "dock gap: the margin read moves to a web-only support helper, the geometry assertion runs on both"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/dockGap.ts",
+      "old": null,
+      "new": "84032146b1e67a3ccdf1dbca40d37e5eca85cf80",
+      "reason": "dock gap: the margin read moves to a web-only support helper, the geometry assertion runs on both"
     }
   ]
 }
