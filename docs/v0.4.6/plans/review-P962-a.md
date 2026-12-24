@@ -1,3 +1,4 @@
 # P962 stream A packets
 
 - base `db0298eb5`, tip `603157428`; A1 early work "beautify" (JSON, XML, shell literals); high tier; web lines 322 (`beautify.ts`); `rs.prod` within baseline 30 (`family` red at `scripts/checks/gpuiPending.ts`, not this packet); specs none (no view); tests `kira-studio` 37, `kira-data` 10; keys left none.
+- base `b4269f5a6`, tip `f30e71440`, branch `stream/p962-a`, not merged (O1 not reviewed); A1 part: cell editor rules (`kira_studio::celleditor`: formats, detect, validate, timestamp, binary, generate) and `Editor::set_placeholder`; high tier; web lines about 1,000 (`formats.ts`, `detect.ts`, `validate.ts`, `timestamp.ts`, `binary.ts`, `generate.ts`); `lint:dup` within baseline; specs none (no view yet); tests `kira-studio` `celleditor` 5 passed, lint clean on `kira-studio` and `kira-editor`; keys left: all A1 keys (`cell-editor`, `mask-preview`, `interaction`), the panel, dock, date picker and grid/console wiring are not written.
