@@ -125,3 +125,8 @@ Append only: need, slice, proposed signature.
   `kira-review` diff/file view and `schema_dialog.rs` (yours/A).
 - F1-15 needs a window-visibility seam in kira-core. F1-20: `row_height` duplicates `kira-connect/src/panel.rs` and
   belongs in kira-core.
+
+## Spec lock chain gap
+
+- `spec-lock/p962-a.json` has no row for `kira-ui/src/mark/record.rs` from `209b7dc4` to `475f3698`, so
+  `specLock.ts --row` refuses for every stream. The owner of that change must add it, with the other missing rows.
