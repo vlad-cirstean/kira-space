@@ -34,3 +34,5 @@ here. P963 is not complete until it lands.
 ## P963 packet A
 
 - P963-3. `primitives.md` row "strict request decode", owner `internal/jsonx` (`Strict`, `KeyChecker`, `Reason`), no guard family.
+- P961-2. `cargo test -p kira-gallery --lib` `coverage::every_public_widget_has_a_gallery_entry` fails: no gallery
+  entry for `tree::matched_text`, `tree::row_shell` (`crates/kira-gallery/src/coverage.rs:113`).
