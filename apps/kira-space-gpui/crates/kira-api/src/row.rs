@@ -6,6 +6,7 @@ use gpui::{
     WeakEntity, Window, div, px,
 };
 use kira_core::text::t;
+pub(crate) use kira_core::view::method::method_colour;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::order::{RowKind, Zone};
 use kira_studio::api::tree::Row;
@@ -15,7 +16,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::faded;
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::tree::{RowShell, matched_text, row_shell};
 
 use crate::panel::CollectionsPanel;
@@ -68,20 +69,6 @@ pub(crate) struct RowView<'a> {
     pub(crate) drop: Option<Zone>,
     pub(crate) query: &'a str,
     pub(crate) rename: Option<&'a Entity<InlineEdit>>,
-}
-
-/// The colour a method is named in, wherever a request shows one.
-pub(crate) fn method_colour(method: &str) -> Colour {
-    match method {
-        "GET" => colours::METHOD_GET,
-        "POST" => colours::METHOD_POST,
-        "PUT" => colours::METHOD_PUT,
-        "PATCH" => colours::METHOD_PATCH,
-        "DELETE" => colours::METHOD_DELETE,
-        "HEAD" => colours::METHOD_HEAD,
-        "OPTIONS" => colours::METHOD_OPTIONS,
-        _ => colours::FG_SUBTLE,
-    }
 }
 
 /// A collection is a library, a folder flips open, a request is named by its method.

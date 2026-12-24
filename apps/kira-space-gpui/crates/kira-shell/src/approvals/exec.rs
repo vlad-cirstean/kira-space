@@ -95,10 +95,10 @@ fn toned(value: &str, note_tone: &str) -> gpui::Div {
 }
 
 /// The consequence notes of an outside command.
-pub(super) fn notes(notes: &[Note], cx: &App) -> Option<AnyElement> {
+pub(super) fn notes(notes: &[&Note], cx: &App) -> Option<AnyElement> {
     (!notes.is_empty()).then(|| {
         let lines = notes.iter().map(|note| {
-            div()
+            let line = div()
                 .flex()
                 .gap(px(lengths::S_2))
                 .child(icon(glyph(tone(&note.tone).0)).size(lengths::T_MD))
@@ -109,7 +109,8 @@ pub(super) fn notes(notes: &[Note], cx: &App) -> Option<AnyElement> {
                         .text_color(colours::SYNTAX_NAME.hsla())
                         .child(text(note.flag.clone())),
                 )
-                .child(toned(&note.text, &note.tone))
+                .child(toned(&note.text, &note.tone));
+            mark("exec-approval-note", line).role(gpui::Role::Paragraph, note.text.clone())
         });
         let row = detail_row(
             t(cx, studio::DB_MCP_APPROVAL_EXEC_NOTES_LABEL, &[]),

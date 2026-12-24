@@ -4,7 +4,12 @@
 mod card;
 mod dialog;
 mod exec;
+mod exec_card;
+mod exec_glyphs;
+mod exec_value;
 mod kinds;
+mod panels;
+mod response;
 
 pub(crate) use kinds::kinds;
 
@@ -55,6 +60,8 @@ impl Surface {
 /// A kind's body and details views, built when an item is first shown.
 #[derive(Default)]
 struct Body {
+    /// What the views were built from: a re-sent item may carry another payload.
+    payload: kira_wire::Json,
     content: Option<AnyView>,
     details: Option<AnyView>,
 }
@@ -87,7 +94,9 @@ impl Approvals {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let items = hydrate(APPROVALS_CHANGED, APPROVALS_SERVICE_LIST, [], cx);
         let prompts = hydrate(PROMPTS_CHANGED, PROMPTS_SERVICE_LIST, [], cx);
-        let view = cx.new(|_| ApprovalsView::default());
+        let mut state = ApprovalsView::default();
+        state.window_key.clone_from(&win.key);
+        let view = cx.new(|_| state);
         let revealed = view.downgrade();
         let subscriptions = vec![
             items.observe(cx),

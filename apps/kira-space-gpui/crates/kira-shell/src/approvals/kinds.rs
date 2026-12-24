@@ -11,6 +11,7 @@ use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdic
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::view::approval::{boxed, detail_row};
+use kira_core::view::method::method_colour;
 use kira_editor::{EditorLanguage, FittedCode};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -26,6 +27,8 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::exec;
+use super::exec_card::ExecCard;
+use super::panels::{InputsPanel, KeptPanel};
 
 /// The kinds a connection's engine icon names; another one is named in words.
 const ENGINES: [&str; 10] = [
@@ -46,22 +49,46 @@ pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
     vec![
         ("db.query", Rc::new(DbQuery)),
         ("exec.run", Rc::new(ExecRun)),
+        ("exec.response", Rc::new(super::response::ExecResponse)),
     ]
 }
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-struct KeptUse {
-    name: String,
-    expires_at: String,
-    pending: bool,
-    source: KeptSource,
+pub(super) struct KeptUse {
+    pub(super) id: String,
+    pub(super) name: String,
+    pub(super) r#type: String,
+    pub(super) secret: bool,
+    pub(super) items: i64,
+    pub(super) preview: String,
+    pub(super) created_at: String,
+    pub(super) expires_at: String,
+    pub(super) pending: bool,
+    pub(super) source: KeptSource,
+    #[serde(deserialize_with = "nullable")]
+    pub(super) sites: Vec<KeptSite>,
 }
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
-struct KeptSource {
-    request: String,
+pub(super) struct KeptSource {
+    pub(super) kind: String,
+    pub(super) request: String,
+    pub(super) client: String,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+pub(super) struct KeptSite {
+    pub(super) field: String,
+    pub(super) index: usize,
+}
+
+fn nullable<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    from: D,
+) -> Result<Vec<T>, D::Error> {
+    Ok(Option::<Vec<T>>::deserialize(from)?.unwrap_or_default())
 }
 
 #[derive(Default, Deserialize)]
@@ -124,13 +151,15 @@ struct Body {
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
-struct Input {
-    name: String,
-    state: String,
+pub(super) struct Input {
+    pub(super) name: String,
+    pub(super) state: String,
+    #[serde(rename = "keepMinutes")]
+    pub(super) keep_minutes: Option<i64>,
 }
 
 #[derive(Deserialize)]
-struct Request {
+pub(super) struct Request {
     method: String,
     url: String,
     host: String,
@@ -582,7 +611,7 @@ impl ApprovalKind for DbQuery {
     }
 }
 
-fn where_data(text: String, label: &'static str) -> WherePart {
+pub(super) fn where_data(text: String, label: &'static str) -> WherePart {
     WherePart {
         text: text.into(),
         label: Some(label),
@@ -592,7 +621,7 @@ fn where_data(text: String, label: &'static str) -> WherePart {
 }
 
 /// A payload the kind cannot read: the card says so and offers Deny only.
-fn unreadable(item: &Item, view: &Entity<ApprovalsView>, cx: &mut App) -> AnyView {
+pub(super) fn unreadable(item: &Item, view: &Entity<ApprovalsView>, cx: &mut App) -> AnyView {
     let id = item.id.clone();
     view.update(cx, |view, cx| {
         view.mark_broken(&id);
@@ -711,6 +740,18 @@ impl Render for QueryDetails {
     }
 }
 
+/// The verdict of a held result: what reading it back means.
+pub(super) fn result_verdict(read: bool, ran: Message, cx: &App) -> Verdict {
+    if read {
+        let words = t(cx, studio::DB_MCP_APPROVAL_VERDICT_READ_RESULT_LABEL, &[]);
+        return verdict(words, Tone::Ok, Some("read"), "eye", Vec::new());
+    }
+    let words = t(cx, studio::DB_MCP_APPROVAL_VERDICT_WRITE_RESULT_LABEL, &[]);
+    let mut found = verdict(words, Tone::Warn, Some("write"), "edit", Vec::new());
+    found.tooltip = Some(t(cx, ran, &[]).into());
+    found
+}
+
 struct ExecRun;
 
 impl ApprovalKind for ExecRun {
@@ -812,37 +853,143 @@ impl ApprovalKind for ExecRun {
     fn content(
         &self,
         item: &Item,
-        view: &Entity<ApprovalsView>,
+        view_state: &Entity<ApprovalsView>,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyView {
         let Some(p) = parse::<Exec>(item) else {
-            return unreadable(item, view, cx);
+            return unreadable(item, view_state, cx);
         };
+        let effect = p.effect.clone();
         let Some(request) = p.request else {
             let stage = p.stage.unwrap_or_default();
             let view = stage.view.or(p.view).unwrap_or_default();
             let fallback = if p.outside { p.raw } else { stage.raw };
-            let raw = Some(view.raw).filter(|raw| !raw.is_empty());
+            let raw = Some(view.raw.clone()).filter(|raw| !raw.is_empty());
+            let raw = raw.unwrap_or(fallback);
+            let notes = p.notes.unwrap_or_default();
+            let card = ExecCard::new(p.outside, effect, view, raw, notes);
             let body = CommandBody {
                 outside: p.outside,
-                raw: raw.unwrap_or(fallback),
-                fields: view.fields,
-                notes: p.notes.unwrap_or_default(),
+                card: cx.new(|_| card),
                 filter: p.filter,
             };
             return cx.new(|_| body).into();
         };
+        let stage = p.stage.unwrap_or_default();
+        let view = stage.view.unwrap_or_default();
+        let raw = if view.raw.is_empty() {
+            stage.raw
+        } else {
+            view.raw.clone()
+        };
+        let card = ExecCard::new(false, effect, view, raw, Vec::new());
+        let inputs = InputsPanel::new(&item.id, &request.inputs, view_state, window, cx);
+        let kept: Vec<KeptUse> = request
+            .kept
+            .iter()
+            .flatten()
+            .filter(|u| !u.pending)
+            .cloned()
+            .collect();
+        let kept = (!kept.is_empty()).then(|| KeptPanel::new(kept, view_state, cx));
+        let body = RequestBody {
+            request: RequestView::new(request, window, cx),
+            card: cx.new(|_| card),
+            inputs,
+            kept,
+            filter: p.filter,
+        };
+        cx.new(|_| body).into()
+    }
+
+    fn sections(&self) -> bool {
+        true
+    }
+}
+
+struct CommandBody {
+    outside: bool,
+    card: Entity<ExecCard>,
+    filter: exec::Filter,
+}
+
+impl Render for CommandBody {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        mark(
+            "exec-approval-body",
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_2))
+                .child(boxed(
+                    if self.outside {
+                        "exec-approval-box-raw"
+                    } else {
+                        "exec-approval-box-command"
+                    },
+                    div().child(self.card.clone()),
+                ))
+                .children(exec::filter("exec", &self.filter, cx)),
+        )
+    }
+}
+
+struct RequestBody {
+    request: RequestView,
+    card: Entity<ExecCard>,
+    inputs: Option<Entity<InputsPanel>>,
+    kept: Option<Entity<KeptPanel>>,
+    filter: exec::Filter,
+}
+
+impl Render for RequestBody {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let inner = div()
+            .child(self.request.element(cx))
+            .child(self.card.clone());
+        let kept = self
+            .kept
+            .clone()
+            .map(|kept| boxed("exec-approval-box-kept", div().child(kept)));
+        let inputs = self
+            .inputs
+            .clone()
+            .map(|inputs| boxed("exec-approval-box-inputs", div().child(inputs)));
+        mark(
+            "exec-approval-body",
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_2))
+                .children(kept)
+                .child(boxed("exec-approval-box-request", inner))
+                .children(inputs)
+                .children(exec::filter("exec", &self.filter, cx)),
+        )
+    }
+}
+
+/// A request as the agent sends it: line, body, headers and variables.
+pub(super) struct RequestView {
+    method: String,
+    url: String,
+    /// A JSON body as an editor, else its text.
+    body: Option<Result<FittedCode, String>>,
+    /// Sent instead of a body text.
+    form: Option<Vec<Pair>>,
+    headers: Vec<Pair>,
+    variables: Vec<Pair>,
+}
+
+impl RequestView {
+    pub(super) fn new(request: Request, window: &mut Window, cx: &mut App) -> Self {
         let form = request.body.as_ref().and_then(|body| body.form.clone());
-        let fields = p
-            .stage
-            .and_then(|stage| stage.view)
-            .map(|view| view.fields)
-            .unwrap_or_default();
-        let filter = p.filter;
+        let mut content_type = String::new();
         let body = request.body.map(|body| {
+            content_type.clone_from(&body.content_type);
             if body.form.is_some() {
-                return Err((String::new(), body.content_type));
+                return Err(String::new());
             }
             let json = (body.content_type.to_ascii_lowercase().contains("json") && !body.truncated)
                 .then(|| beautify::indent_json(&body.text))
@@ -856,18 +1003,13 @@ impl ApprovalKind for ExecRun {
                     window,
                     cx,
                 )),
-                None => Err((body.text, body.content_type)),
+                None => Err(body.text),
             }
         });
         let mut headers = request.headers;
         let named = headers
             .iter()
             .any(|h| h.name.eq_ignore_ascii_case("content-type"));
-        let content_type = match &body {
-            Some(Err((_, content_type))) => content_type.clone(),
-            Some(Ok(_)) => "application/json".to_owned(),
-            None => String::new(),
-        };
         // The body's type is sent either way, so it shows as a header.
         if !named && !content_type.is_empty() {
             headers.push(Pair {
@@ -875,83 +1017,33 @@ impl ApprovalKind for ExecRun {
                 value: content_type,
             });
         }
-        cx.new(|_| RequestBody {
+        Self {
             method: request.method,
             url: request.url,
-            body: body.map(|body| body.map_err(|(text, _)| text)),
+            body,
             form,
             headers,
             variables: request.variables,
-            fields,
-            filter,
-        })
-        .into()
+        }
     }
 
-    fn sections(&self) -> bool {
-        true
-    }
-}
-
-struct CommandBody {
-    outside: bool,
-    raw: String,
-    fields: Vec<exec::Field>,
-    notes: Vec<exec::Note>,
-    filter: exec::Filter,
-}
-
-impl Render for CommandBody {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let raw = div()
-            .font_family("JetBrains Mono")
-            .child(text(self.raw.clone()));
-        let body = div()
-            .children(exec::fields("exec-approval", &self.fields))
-            .child(mark("exec-approval-raw", raw))
-            .children(exec::notes(&self.notes, cx));
-        mark(
-            "exec-approval-body",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_2))
-                .child(boxed(
-                    if self.outside {
-                        "exec-approval-box-raw"
-                    } else {
-                        "exec-approval-box-command"
-                    },
-                    body,
-                ))
-                .children(exec::filter("exec", &self.filter, cx)),
-        )
-    }
-}
-
-struct RequestBody {
-    method: String,
-    url: String,
-    /// A JSON body as an editor, else its text.
-    body: Option<Result<FittedCode, String>>,
-    /// Sent instead of a body text.
-    form: Option<Vec<Pair>>,
-    headers: Vec<Pair>,
-    variables: Vec<Pair>,
-    fields: Vec<exec::Field>,
-    filter: exec::Filter,
-}
-
-impl Render for RequestBody {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    pub(super) fn element(&self, cx: &App) -> gpui::Div {
         let line = div()
             .flex()
             .flex_wrap()
             .gap(px(lengths::S_2))
             .font_family("JetBrains Mono")
-            .child(text(self.method.clone()))
+            .child(
+                div()
+                    .text_color(method_colour(&self.method).hsla())
+                    .child(text(self.method.clone())),
+            )
             .child(div().min_w_0().child(text(self.url.clone())));
-        let mut inner = div().child(mark("api-approval-url", line));
+        let mut inner = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_1))
+            .child(mark("api-approval-url", line));
         match &self.body {
             _ if self.form.is_some() => {
                 let form = self.form.as_deref().unwrap_or_default();
@@ -976,15 +1068,6 @@ impl Render for RequestBody {
                 pairs("api-approval-variables", &self.variables),
             ));
         }
-        inner = inner.children(exec::fields("exec-approval", &self.fields));
-        mark(
-            "exec-approval-body",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_2))
-                .child(boxed("exec-approval-box-request", inner))
-                .children(exec::filter("exec", &self.filter, cx)),
-        )
+        inner
     }
 }
