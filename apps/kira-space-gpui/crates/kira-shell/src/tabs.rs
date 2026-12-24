@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, SharedString, Subscription};
 use kira_core::repos::CodeRepos;
+use kira_core::runs::RunList;
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::Redraw;
@@ -35,9 +36,8 @@ impl SpaceTabHooks for Hooks {
         Some((session.status, session.exit_code))
     }
 
-    /// The run list comes with the Automations module; until then no run is known.
-    fn run_state(&self, _: &str, _: &App) -> Option<RunState> {
-        None
+    fn run_state(&self, run_id: &str, cx: &App) -> Option<RunState> {
+        RunList::try_shared(cx)?.read(cx).state_of(run_id, cx)
     }
 
     fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
@@ -46,6 +46,11 @@ impl SpaceTabHooks for Hooks {
             let redraw = redraw.clone();
             subscriptions.push(cx.observe(&repos, move |_, cx| redraw(cx)));
         }
+        let runs = RunList::shared(cx);
+        subscriptions.push(cx.observe(&runs, {
+            let redraw = redraw.clone();
+            move |_, cx| redraw(cx)
+        }));
         let terminals = TerminalStore::shared(cx);
         subscriptions.push(cx.observe(&terminals, {
             let redraw = redraw.clone();

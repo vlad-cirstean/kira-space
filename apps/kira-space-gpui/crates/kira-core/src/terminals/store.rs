@@ -1,7 +1,9 @@
 //! The app's terminal sessions against the backend: the event stream, open and claim, writes in
 //! order, resizes, and the two sides of a tab move.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -10,6 +12,7 @@ use gpui::{App, AppContext as _, Context, Entity, FutureExt as _, Subscription, 
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::workbench;
 use kira_query::{client, error::error_text, hub};
+use kira_wire::Channel;
 use kira_wire::bridge::{
     TERMINAL_SERVICE_ADOPT, TERMINAL_SERVICE_CLAIM, TERMINAL_SERVICE_CLOSE,
     TERMINAL_SERVICE_DEFAULT_CWD, TERMINAL_SERVICE_HOLD, TERMINAL_SERVICE_OPEN,
@@ -21,7 +24,9 @@ use kira_wire::terminal::{AdoptArgs, CloseArgs, Event, HoldArgs, OpenArgs, Resiz
 use crate::behaviour::ordered::OrderedWrites;
 use crate::log;
 use crate::stores::Shared;
-use crate::terminals::{AdoptedOutput, Output, Status, TerminalSession, Terminals};
+use crate::terminals::{
+    AdoptedOutput, Output, Status, TerminalSession, Terminals, Transport, transport::Opened,
+};
 use crate::text::t;
 
 /// How long a move waits for the events sent before it.
@@ -45,13 +50,17 @@ pub struct Launch {
 }
 
 type Waiter = async_channel::Sender<()>;
+/// Tabs served by a [`Transport`] in place of the terminal service; shared with the write lanes.
+type Transports = Rc<RefCell<HashMap<String, Rc<dyn Transport>>>>;
 
 pub struct TerminalStore {
     pub terminals: Terminals,
     writes: OrderedWrites<u8>,
     routed: HashMap<String, Vec<(i64, Waiter)>>,
     exited: HashMap<String, Vec<Waiter>>,
-    _events: Option<Subscription>,
+    transports: Transports,
+    /// One subscription per event channel, by its name.
+    feeds: HashMap<&'static str, Subscription>,
 }
 
 impl TerminalStore {
@@ -67,13 +76,8 @@ impl TerminalStore {
     }
 
     fn new(cx: &mut Context<Self>) -> Self {
-        let weak = cx.entity().downgrade();
-        let events = hub::subscribe(TERMINAL_DATA, cx, move |push, cx| match push.payload {
-            Ok(event) => {
-                weak.update(cx, |this, cx| this.receive(event, cx)).ok();
-            }
-            Err(error) => log::warn(SCOPE, "unreadable terminal event", Some(&error)),
-        });
+        let mut feeds = HashMap::new();
+        feeds.insert(TERMINAL_DATA.name(), Self::listen(TERMINAL_DATA, cx));
         let call = client::call(TERMINAL_SERVICE_DEFAULT_CWD, [], cx);
         cx.spawn(async move |this, cx| match call.wait().await {
             Ok(found) => {
@@ -87,10 +91,20 @@ impl TerminalStore {
         })
         .detach();
         let executor = cx.to_async();
+        let transports = Transports::default();
+        let routes = transports.clone();
         Self {
             terminals: Terminals::default(),
             writes: OrderedWrites::new(
                 move |id, bytes| {
+                    let routed = routes.borrow().get(id).cloned();
+                    if let Some(transport) = routed {
+                        let (executor, id) = (executor.clone(), id.to_owned());
+                        return Box::pin(async move {
+                            let sent = executor.update(|cx| transport.write(&id, bytes, cx));
+                            sent.await
+                        });
+                    }
                     let args = WriteArgs {
                         terminal_id: id.to_owned(),
                         data: STANDARD.encode(bytes),
@@ -106,8 +120,39 @@ impl TerminalStore {
             ),
             routed: HashMap::new(),
             exited: HashMap::new(),
-            _events: Some(events),
+            transports,
+            feeds,
         }
+    }
+
+    fn listen(channel: Channel<Event>, cx: &mut Context<Self>) -> Subscription {
+        let weak = cx.entity().downgrade();
+        hub::subscribe(channel, cx, move |push, cx| match push.payload {
+            Ok(event) => {
+                weak.update(cx, |this, cx| this.receive(event, cx)).ok();
+            }
+            Err(error) => log::warn(SCOPE, "unreadable terminal event", Some(&error)),
+        })
+    }
+
+    /// Serves `tab_id` from `transport` from its next open on, until the tab is closed.
+    pub fn use_transport(
+        &mut self,
+        tab_id: &str,
+        transport: Rc<dyn Transport>,
+        cx: &mut Context<Self>,
+    ) {
+        let feed = transport.feed();
+        self.feeds
+            .entry(feed.name())
+            .or_insert_with(|| Self::listen(feed, cx));
+        self.transports
+            .borrow_mut()
+            .insert(tab_id.to_owned(), transport);
+    }
+
+    fn transport(&self, tab_id: &str) -> Option<Rc<dyn Transport>> {
+        self.transports.borrow().get(tab_id).cloned()
     }
 
     fn receive(&mut self, event: Event, cx: &mut Context<Self>) {
@@ -181,6 +226,11 @@ impl TerminalStore {
             .register(&tab_id, &launch.code_repo_id, &launch.cwd, &launch.command);
         self.terminals.set_size(&tab_id, launch.cols, launch.rows);
         cx.notify();
+        if let Some(transport) = self.transport(&tab_id) {
+            let opened = transport.open(&launch, cx);
+            self.opened(tab_id, opened, cx);
+            return;
+        }
         if launch.script_id.is_empty() {
             self.send_open(launch, cx);
             return;
@@ -229,12 +279,16 @@ impl TerminalStore {
             ..OpenArgs::default()
         };
         let call = client::call(TERMINAL_SERVICE_OPEN, (args,), cx);
-        let tab_id = launch.tab_id;
+        let opened = async move { call.wait().await.map(|opened| opened.shell) };
+        self.opened(launch.tab_id, Box::pin(opened), cx);
+    }
+
+    fn opened(&mut self, tab_id: String, opened: Opened, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
-            let opened = call.wait().await;
+            let opened = opened.await;
             this.update(cx, |this, cx| {
                 match opened {
-                    Ok(opened) => this.terminals.set_shell(&tab_id, opened.shell),
+                    Ok(shell) => this.terminals.set_shell(&tab_id, shell),
                     Err(error) => this.terminals.fail(&tab_id, error_text(&error)),
                 }
                 cx.notify();
@@ -248,7 +302,7 @@ impl TerminalStore {
         self.writes.write(tab_id, bytes, cx);
     }
 
-    pub fn resize(&mut self, tab_id: &str, cols: i64, rows: i64, cx: &App) {
+    pub fn resize(&mut self, tab_id: &str, cols: i64, rows: i64, cx: &mut App) {
         if self.terminals.last_size(tab_id) == Some((cols, rows)) {
             return;
         }
@@ -258,6 +312,10 @@ impl TerminalStore {
             self.terminals.session(tab_id).map(|s| s.status),
             Some(Status::Exited | Status::Failed)
         ) {
+            return;
+        }
+        if let Some(transport) = self.transport(tab_id) {
+            transport.resize(tab_id, cols, rows, cx);
             return;
         }
         let args = ResizeArgs {
@@ -275,7 +333,12 @@ impl TerminalStore {
         if self.terminals.session(tab_id).is_none() {
             return;
         }
+        let transport = self.transport(tab_id);
         self.detach(tab_id, cx);
+        if let Some(transport) = transport {
+            transport.close(tab_id, cx);
+            return;
+        }
         let args = CloseArgs {
             terminal_id: tab_id.to_owned(),
         };
@@ -287,6 +350,7 @@ impl TerminalStore {
     pub fn detach(&mut self, tab_id: &str, cx: &mut Context<Self>) {
         self.terminals.forget(tab_id);
         self.writes.drop_lane(tab_id);
+        self.transports.borrow_mut().remove(tab_id);
         self.routed.remove(tab_id);
         for done in self.exited.remove(tab_id).unwrap_or_default() {
             done.try_send(()).ok();

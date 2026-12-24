@@ -6,7 +6,10 @@ use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, Entity, Global, Window};
+use gpui::{
+    AnyView, App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _,
+    Render, Styled as _, Window, div,
+};
 use kira_i18n::message::Message;
 use kira_wire::model::{SettingsPatch, TabRecord};
 use kira_wire::prompts::{Kind, Routed};
@@ -154,6 +157,18 @@ pub trait Slice {
         None
     }
 
+    /// A strip above one of the tab views, such as a script run's over its terminal. Asked once,
+    /// when the tab's view is made.
+    fn tab_header(
+        &self,
+        _tab: &TabRecord,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Option<AnyView> {
+        None
+    }
+
     fn modules(&self) -> Vec<ModuleDef> {
         Vec::new()
     }
@@ -266,7 +281,7 @@ impl Slices {
             .collect()
     }
 
-    /// The first slice that knows the tab gives its view.
+    /// The first slice that knows the tab gives its view; the first header offered sits above it.
     pub fn tab_view(
         &self,
         tab: &TabRecord,
@@ -274,9 +289,18 @@ impl Slices {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyView> {
-        self.0
+        let body = self
+            .0
             .iter()
-            .find_map(|slice| slice.tab_view(tab, win, window, cx))
+            .find_map(|slice| slice.tab_view(tab, win, window, cx))?;
+        let header = self
+            .0
+            .iter()
+            .find_map(|slice| slice.tab_header(tab, win, window, cx));
+        Some(match header {
+            Some(header) => cx.new(|_| Headed { header, body }).into(),
+            None => body,
+        })
     }
 
     pub fn window_hosts(
@@ -327,5 +351,22 @@ impl Slices {
         all.status_items.sort_by_key(|item| item.order);
         all.settings_panes.sort_by_key(|pane| pane.order);
         all
+    }
+}
+
+/// A tab view under its header strip.
+struct Headed {
+    header: AnyView,
+    body: AnyView,
+}
+
+impl Render for Headed {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(div().flex_none().child(self.header.clone()))
+            .child(div().flex_1().min_h_0().child(self.body.clone()))
     }
 }

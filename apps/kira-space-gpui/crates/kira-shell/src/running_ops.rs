@@ -1,7 +1,6 @@
 //! The status bar's running operations: a count, and a popover listing each with its stop. Hidden
 //! while nothing runs.
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
@@ -12,31 +11,23 @@ use gpui::{
 use kira_core::clock::Clock;
 use kira_core::layout::LayoutStore;
 use kira_core::oplog::{self, OpLog};
-use kira_core::runs::run_trigger_words;
+use kira_core::runs::{RunList, is_live, run_trigger_words};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::workbench;
 use kira_i18n::{Translator, format};
-use kira_query::client::{self, Keep};
-use kira_query::hub;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::client;
 use kira_studio::connections::Connections;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::timer::Interval;
 use kira_ui::tokens::{colours, lengths};
-use kira_wire::bridge::{
-    SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE_LIST, SCRIPT_RUNS_SERVICE_STOP,
-};
-use kira_wire::channels::SCRIPT_RUNS_CHANGED;
+use kira_wire::bridge::{SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE_STOP};
 use kira_wire::oplog::Record;
-use kira_wire::scriptruns::{IdArgs, ListArgs, Run};
-
-const RUN_LIMIT: i64 = 200;
+use kira_wire::scriptruns::{IdArgs, Run};
 
 struct Row {
     id: String,
@@ -59,9 +50,7 @@ pub(crate) struct RunningOps {
     connections: Entity<Connections>,
     tabs: Entity<TabsStore>,
     layout: Entity<LayoutStore>,
-    runs: Option<Query<Vec<Run>>>,
-    /// Runs as the channel last told them; newer than the list read.
-    pushed: HashMap<String, Run>,
+    runs: Entity<RunList>,
     open: Option<Point<Pixels>>,
     /// Advances the elapsed times while the popover is open.
     tick: Option<Interval>,
@@ -73,15 +62,7 @@ impl RunningOps {
         let log = Shared::<OpLog>::try_get(cx);
         let connections = Connections::shared(cx);
         let tabs = win.stores.tabs.clone();
-        let runs = Key::new(
-            SCRIPT_RUNS_SERVICE_LIST,
-            &(ListArgs {
-                limit: RUN_LIMIT,
-                task_id: String::new(),
-            },),
-        )
-        .ok()
-        .map(|key| Query::new(&key, Keep::Idle, cx));
+        let runs = RunList::shared(cx);
         let mut subscriptions = vec![
             cx.observe(&connections, |_, _, cx| cx.notify()),
             cx.observe(&tabs, |_, _, cx| cx.notify()),
@@ -90,24 +71,13 @@ impl RunningOps {
             log.as_ref()
                 .map(|log| cx.observe(log, |_, _, cx| cx.notify())),
         );
-        subscriptions.extend(runs.as_ref().map(|runs| runs.observe(cx)));
-        let weak = cx.entity().downgrade();
-        subscriptions.push(hub::subscribe(SCRIPT_RUNS_CHANGED, cx, move |push, cx| {
-            if let Ok(run) = push.payload {
-                weak.update(cx, |this: &mut Self, cx| {
-                    this.pushed.insert(run.id.clone(), run);
-                    cx.notify();
-                })
-                .ok();
-            }
-        }));
+        subscriptions.push(cx.observe(&runs, |_, _, cx| cx.notify()));
         Self {
             log,
             connections,
             tabs,
             layout: win.stores.layout.clone(),
             runs,
-            pushed: HashMap::new(),
             open: None,
             tick: None,
             _subscriptions: subscriptions,
@@ -123,22 +93,11 @@ impl RunningOps {
                 .filter(|r| r.status == "running" && !r.background)
                 .map(|record| self.op_row(record, cx))
         });
-        let listed = self
+        let runs = self
             .runs
-            .as_ref()
-            .and_then(|runs| runs.state(cx).data)
-            .map_or(&[][..], Vec::as_slice);
-        let fresh = self
-            .pushed
-            .values()
-            .filter(|run| listed.iter().all(|held| held.id != run.id));
-        let runs = fresh
-            .chain(
-                listed
-                    .iter()
-                    .map(|run| self.pushed.get(&run.id).unwrap_or(run)),
-            )
-            .filter(|run| run.state == "running" || run.state == "waiting")
+            .read(cx)
+            .runs(cx)
+            .filter(|run| is_live(run))
             .map(|run| run_row(run, cx));
         ops.chain(runs).collect()
     }
