@@ -2574,6 +2574,12 @@
       "old": "aafb732b6034d4a6b0ddf9abf9b4aed045b58a5b",
       "new": "d0ebb94dc5e45d2bc012c546d0f700a2776974a5",
       "reason": "grid-copy-menu: a submenu with no room on the right opens beside its parent, not over it"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console.spec.ts",
+      "old": "f8f22a802cb7f91dcc4edbecd6b95749dce0eac6",
+      "new": "0229d4c691f9f75b722b95243ff7a384dc91fa4d",
+      "reason": "console: a new console tab takes the keyboard"
     }
   ]
 }

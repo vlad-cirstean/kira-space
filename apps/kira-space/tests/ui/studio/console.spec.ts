@@ -1,5 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -315,6 +316,26 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
 
 // Click row n=2, then filter to n=2 and n=4: n=4 takes the slot a stale highlight would still point
 // at.
+test('Query console — a new console takes the keyboard', async ({ relaunch }) => {
+  const summary = postgresConnectionSummary('conn-console-focus', 'Console Focus DB', 'amber');
+  const fixture = orderItemsFixture(summary.id);
+  const { window: page } = await relaunch({
+    control: [
+      ...newConnectionControl(connectionCreateArgs('Console Focus DB', 'amber'), summary),
+      ...fixture.control,
+    ],
+    stream: fixture.port,
+  });
+  await connectAndExpand(page, 'Console Focus DB', 'amber');
+  await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
+  const view = page.locator('[data-testid="console-view"]');
+  await expect(view).toBeVisible();
+  // Monaco takes focus only on a click, so the web half ends here.
+  if (!otherDriver(page)) return;
+  await page.keyboard.type('select 1');
+  await expect.poll(() => editorText(view)).toBe('select 1');
+});
+
 test('Query console — a filter change clears the tabular selection, and a gutter click selects the whole row (P19 D8)', async ({
   relaunch,
 }) => {
