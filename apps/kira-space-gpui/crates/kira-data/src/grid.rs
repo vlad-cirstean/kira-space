@@ -823,7 +823,7 @@ impl Render for DataView {
         }
         // The described table allows editing, so a requested edit waits for it.
         if self.meta.is_some() && self.rows.is_some() && fk::EditRequests::take(&self.tab_id, cx) {
-            cx.defer_in(window, |view, window, cx| view.edit_first_value(window, cx));
+            cx.defer_in(window, |view, _, cx| view.select_first_value(cx));
         }
         let coloured = SettingsStore::get(cx).appearance.row_coloring;
         self.grid

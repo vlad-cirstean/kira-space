@@ -149,20 +149,32 @@ impl CellPanel {
     ) -> AnyElement {
         let panel = cx.entity().downgrade();
         let (in_month, selected) = flags;
+        let label: SharedString = label.into();
+        // Cells repeat their test id: each needs its own element and focus.
+        let key: SharedString = format!("{testid}:{in_month:?}:{label}").into();
         let button = action_button(testid)
-            .label(label.into())
+            .focus_key(key.clone())
+            .label(label)
             .variant(ButtonVariant::Ghost)
             .data("selected", flag(selected))
             .on_press(move |window, cx| {
                 panel.update(cx, |panel, cx| press(panel, window, cx)).ok();
             });
-        match in_month {
-            Some(in_month) => button.data("in-month", flag(in_month)).into_any_element(),
-            None => button.into_any_element(),
-        }
+        let button = match in_month {
+            Some(in_month) => button.data("in-month", flag(in_month)),
+            None => button,
+        };
+        div().id(key).child(button).into_any_element()
     }
 
-    fn show_month(&mut self, view: (i32, i32), mode: Mode, cx: &mut Context<Self>) {
+    fn show_month(
+        &mut self,
+        view: (i32, i32),
+        mode: Mode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.focus(&self.time.calendar, cx);
         if let Some(picker) = &mut self.time.picker {
             picker.view = Some(view);
             picker.mode = mode;
@@ -218,9 +230,11 @@ impl CellPanel {
                 .variant(ButtonVariant::Toolbar)
                 .name(say(tip, cx))
                 .tooltip(tooltip_card(say(tip, cx)))
-                .on_press(move |_, cx| {
+                .on_press(move |window, cx| {
                     panel
-                        .update(cx, |panel, cx| panel.show_month(moved(by), mode, cx))
+                        .update(cx, |panel, cx| {
+                            panel.show_month(moved(by), mode, window, cx)
+                        })
                         .ok();
                 })
         };
@@ -249,10 +263,10 @@ impl CellPanel {
                     )))
                     .on_press({
                         let panel = panel.clone();
-                        move |_, cx| {
+                        move |window, cx| {
                             panel
                                 .update(cx, |panel, cx| {
-                                    panel.show_month((year, month), cycle, cx);
+                                    panel.show_month((year, month), cycle, window, cx);
                                 })
                                 .ok();
                         }
@@ -299,7 +313,9 @@ impl CellPanel {
                         "datetime-picker-month-cell",
                         say(short, cx),
                         (None, number == month),
-                        move |panel, _, cx| panel.show_month((year, number), Mode::Days, cx),
+                        move |panel, window, cx| {
+                            panel.show_month((year, number), Mode::Days, window, cx);
+                        },
                         cx,
                     );
                     grid = grid.child(div().w(gpui::relative(1.0 / 3.0)).child(button));
@@ -313,7 +329,9 @@ impl CellPanel {
                         "datetime-picker-year-cell",
                         number.to_string(),
                         (None, number == year),
-                        move |panel, _, cx| panel.show_month((number, month), Mode::Months, cx),
+                        move |panel, window, cx| {
+                            panel.show_month((number, month), Mode::Months, window, cx);
+                        },
                         cx,
                     );
                     grid = grid.child(div().w(gpui::relative(0.25)).child(button));
@@ -322,6 +340,7 @@ impl CellPanel {
             }
         };
         let body = div()
+            .track_focus(&self.time.calendar)
             .flex()
             .flex_col()
             .gap_1()

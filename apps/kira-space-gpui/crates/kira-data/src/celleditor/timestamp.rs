@@ -1,7 +1,7 @@
 //! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
+use gpui::{AnyElement, Context, Entity, FocusHandle, SharedString, Window, div, px};
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_i18n::Arg;
@@ -23,7 +23,11 @@ pub(super) struct Time {
     pub(super) field: Entity<InputState>,
     /// The document, format and zone the field text was written from.
     synced: Option<(String, CellFormat, Zone)>,
+    /// The spelling of the value the field was written from: typing re-encodes in it.
+    shape: Option<Shape>,
     pub(super) picker: Option<Picker>,
+    /// Held by the picker's body, so Escape reaches it after a pressed cell is gone.
+    pub(super) calendar: FocusHandle,
     /// The picker's hour, minute and second.
     pub(super) clock: [Entity<InputState>; 3],
 }
@@ -34,7 +38,9 @@ impl Time {
             zone: Zone::Local,
             field: cx.new(|cx| InputState::new(window, cx)),
             synced: None,
+            shape: None,
             picker: None,
+            calendar: cx.focus_handle(),
             clock: std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx))),
         }
     }
@@ -66,7 +72,9 @@ impl CellPanel {
         }
         self.time.synced = Some(key);
         let local = Clock::zone(cx);
-        let shown = cells::parse_timestamp(format, &self.buffer.doc)
+        let parsed = cells::parse_timestamp(format, &self.buffer.doc);
+        self.time.shape = parsed.as_ref().map(|(_, shape)| shape.clone());
+        let shown = parsed
             .and_then(|(ms, shape)| {
                 cells::to_editable(ms, self.time.zone, &local, shape.fraction.len())
             })
@@ -83,8 +91,7 @@ impl CellPanel {
         ms: i64,
         cx: &mut Context<Self>,
     ) -> Option<String> {
-        let shape = cells::parse_timestamp(format, &self.buffer.doc)
-            .map_or_else(|| plain(format), |(_, shape)| shape);
+        let shape = self.time.shape.clone().unwrap_or_else(|| plain(format));
         cx.notify();
         cells::encode_timestamp(&shape, ms)
     }
@@ -117,7 +124,7 @@ impl CellPanel {
     ) -> AnyElement {
         let local = Clock::zone(cx);
         let parsed = cells::parse_timestamp(format, &self.buffer.doc);
-        let mut readings = div().flex().flex_col();
+        let mut readings = div().flex().items_center().gap_1();
         match parsed.as_ref().map(|(ms, _)| *ms) {
             Some(ms) => {
                 let translator = Translator::new(Clock::locale(cx).clone());
@@ -130,7 +137,10 @@ impl CellPanel {
                         Some(relative(&translator, ms, now)),
                     ),
                 ];
-                for (testid, line) in lines {
+                for (at, (testid, line)) in lines.into_iter().enumerate() {
+                    if at > 0 {
+                        readings = readings.child(text("\u{b7}"));
+                    }
                     readings = readings.child(mark(testid, text(line.unwrap_or_default())));
                 }
             }
@@ -221,10 +231,12 @@ impl CellPanel {
             let content = self.date_picker(format, picker, cx);
             point_popover("cell-editor-timestamp-calendar-popover", picker.at)
                 .child(div().w(px(224.0)).child(content))
-                .on_close(move |_, cx| {
+                .on_close(move |window, cx| {
                     panel
                         .update(cx, |panel, cx| {
                             panel.time.picker = None;
+                            // Back in the editing area, so leaving it stages the pick.
+                            window.focus(&panel.body, cx);
                             cx.notify();
                         })
                         .ok();

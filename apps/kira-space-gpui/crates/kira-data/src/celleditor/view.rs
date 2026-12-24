@@ -97,6 +97,12 @@ fn tipped(id: &'static str, tip: SharedString, content: impl IntoElement) -> Any
         .into_any_element()
 }
 
+fn auto_label(format: CellFormat, cx: &App) -> SharedString {
+    let name = say(format.label(), cx);
+    let args = [("format", Arg::from(name.as_ref()))];
+    say_with(studio::CELL_EDITOR_FORMAT_AUTO_LABEL, &args, cx).into()
+}
+
 type Press = fn(&mut CellPanel, &mut Window, &mut Context<CellPanel>);
 
 fn button(
@@ -170,7 +176,8 @@ impl CellPanel {
                 }),
             }))
         };
-        let auto = say(studio::CELL_EDITOR_FORMAT_AUTO_LABEL, cx);
+        let shown = self.guess().map_or(CellFormat::Text, |g| g.format);
+        let auto = auto_label(shown, cx);
         let mut rows = vec![option(
             "format-auto".into(),
             auto,
@@ -206,9 +213,7 @@ impl CellPanel {
         if self.picked(cx).is_some() {
             return say(format.label(), cx);
         }
-        let name = say(format.label(), cx);
-        let args = [("format", Arg::from(name.as_ref()))];
-        say_with(studio::CELL_EDITOR_FORMAT_AUTO_LABEL, &args, cx).into()
+        auto_label(format, cx)
     }
 
     fn toolbar(&self, format: CellFormat, cx: &mut Context<Self>) -> AnyElement {
@@ -391,23 +396,28 @@ impl CellPanel {
             tip(studio::EDIT_BUFFER_MINIFY_TOOLTIP),
             Mode::Compact,
         ))
+        // Pressing it keeps the focus where it is: leaving the editor would stage what it drops.
         .child(
-            button(
-                "cell-editor-beautify-reset",
-                "discard",
-                say(
-                    if dirty || staged {
-                        studio::EDIT_BUFFER_REVERT_TOOLTIP
-                    } else {
-                        studio::EDIT_BUFFER_REVERTED_TOOLTIP
-                    },
-                    cx,
+            div()
+                .capture_any_mouse_down(|_, window, _| window.prevent_default())
+                .child(
+                    button(
+                        "cell-editor-beautify-reset",
+                        "discard",
+                        say(
+                            if dirty || staged {
+                                studio::EDIT_BUFFER_REVERT_TOOLTIP
+                            } else {
+                                studio::EDIT_BUFFER_REVERTED_TOOLTIP
+                            },
+                            cx,
+                        ),
+                        panel,
+                        |panel, window, cx| panel.revert(window, cx),
+                    )
+                    .name(say(common::REVERT_LABEL, cx))
+                    .disabled(!editable || !(dirty || staged)),
                 ),
-                panel,
-                |panel, window, cx| panel.revert(window, cx),
-            )
-            .name(say(common::REVERT_LABEL, cx))
-            .disabled(!editable || !(dirty || staged)),
         )
         .into_any_element()
     }
@@ -473,7 +483,7 @@ impl CellPanel {
             self.diff = Some((before.clone(), after.clone(), view.clone()));
             view
         });
-        let diff = mark("cell-editor-diff", div().size_full().child(view))
+        let diff = mark("cell-editor-diff", div().flex_1().min_h_0().child(view))
             .data("kira-diff-original-text", before)
             .data("kira-diff-modified-text", after);
         mark(
@@ -488,16 +498,24 @@ impl CellPanel {
             return self.diff_pane(cx);
         }
         let decoded = format.is_encoded() && !format.is_timestamp();
-        let mut main = div().flex().flex_col().min_h_0().child(mark(
-            "cell-editor-encoded",
-            div().size_full().child(self.editor.clone()),
-        ));
+        let encoded = div().flex_1().min_h_0().child(self.editor.clone());
+        let mut main = div()
+            .flex()
+            .flex_col()
+            .min_h_0()
+            .child(mark("cell-editor-encoded", encoded));
         main = if decoded {
             main.flex_basis(relative(7.0 / 12.0))
         } else {
             main.flex_1()
         };
-        let mut body = div().flex().flex_col().flex_1().min_h_0().child(main);
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .overflow_hidden()
+            .child(main);
         let heading = |label: SharedString| div().flex_none().px_2().child(text(label));
         if decoded {
             body = body.child(heading(say(studio::CELL_EDITOR_DECODED_LABEL, cx)));
@@ -513,7 +531,11 @@ impl CellPanel {
                 let hint = say_with(studio::CELL_EDITOR_DECODED_INVALID_HINT, &args, cx);
                 mark(
                     "cell-editor-decoded-empty",
-                    div().flex_1().child(empty_state(hint).icon("warning")),
+                    div()
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_hidden()
+                        .child(empty_state(hint).icon("warning")),
                 )
                 .into_any_element()
             };

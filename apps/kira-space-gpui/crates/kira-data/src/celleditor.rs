@@ -527,10 +527,11 @@ impl CellPanel {
         let Some(cell) = self.cell.as_ref() else {
             return;
         };
-        let (row, column, staged) = (cell.row, cell.column, cell.original.is_some());
+        let (row, column) = (cell.row, cell.column);
         self.seed(window, cx);
         self.sync(window, cx);
-        if staged {
+        // Leaving the editor for the button may stage first: the host drops that too.
+        if self.editable() {
             cx.emit(PanelEvent::Revert { row, column });
         }
         cx.notify();
@@ -617,7 +618,7 @@ pub(crate) fn dock(
     let split =
         split_panes("cell-editor-split", Axis::Vertical, panes).on_resize(move |sizes, _, cx| {
             if let Some(&dock) = sizes.get(1) {
-                let height = f64::from(dock);
+                let height = f64::from((dock + 0.01).floor());
                 store.update(cx, |store, cx| store.set_cell_editor_height(height, cx));
             }
         });
