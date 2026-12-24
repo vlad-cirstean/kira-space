@@ -20,11 +20,12 @@ use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
 use kira_git_state::graph::{RowKind, TipRef};
 use kira_git_state::graph_view::{Loading, RevealStart, Revealed};
 use kira_git_state::notice::{self, FailureNotice};
-use kira_git_state::operation::describe_in_progress;
 use kira_git_state::ops::CheckoutMode;
 use kira_git_state::search::SearchQuery;
 use kira_git_state::selection::Selection;
@@ -51,6 +52,8 @@ use crate::detail_pane::{CommitPane, PaneEvent};
 use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::local_pane::LocalPane;
+use crate::name_dialog::NameDialog;
+use crate::ref_menu::{Ask, Asks, RefMenu, Target};
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
@@ -132,6 +135,10 @@ pub(crate) struct RepoGraphView {
     opened_stash: Option<String>,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
     stash_dialog: Option<(Entity<StashDialog>, Subscription)>,
+    name_dialog: Option<(Entity<NameDialog>, Subscription)>,
+    ref_menu: RefMenu,
+    layers: HostLayers,
+    slot: LayerSlot,
     /// Lives while the force-push question is open: it holds the typed branch name.
     pub(crate) force_dialog: Option<Entity<ForcePushDialog>>,
     _subscriptions: Vec<Subscription>,
@@ -215,7 +222,13 @@ impl RepoGraphView {
                 .into_iter()
                 .chain([cx.subscribe_in(&search_box, window, Self::on_search)])
                 .collect::<Vec<_>>();
-            let refs_popover = cx.new(|cx| RefsPopover::new(session.clone(), window, cx));
+            let asks = cx.new(|_| Asks);
+            let ref_menu = RefMenu {
+                session: session.clone(),
+                asks: asks.clone(),
+            };
+            let menu = ref_menu.clone();
+            let refs_popover = cx.new(|cx| RefsPopover::new(menu, window, cx));
             let subscriptions = subscriptions
                 .into_iter()
                 .chain([cx.subscribe_in(
@@ -225,6 +238,7 @@ impl RepoGraphView {
                         this.set_refs_open(false, window, cx)
                     },
                 )])
+                .chain([cx.subscribe_in(&asks, window, Self::on_ask)])
                 .collect::<Vec<_>>();
             let ready = session
                 .read(cx)
@@ -318,6 +332,10 @@ impl RepoGraphView {
                 find_key: None,
                 settings_dialog: None,
                 stash_dialog: None,
+                name_dialog: None,
+                ref_menu,
+                layers: HostLayers::of(window, cx),
+                slot: LayerSlot::default(),
                 force_dialog: None,
                 refs_popover,
                 refs_open: false,
@@ -853,29 +871,16 @@ impl RepoGraphView {
             })
         };
         let ops = self.session.read(cx).ops.clone();
-        let asked = ops.read(cx);
-        // A half-done operation says why the move waits.
-        let waits = (!asked.can_run("checkout"))
-            .then(|| {
-                asked
-                    .status()?
-                    .in_progress
-                    .as_ref()
-                    .map(describe_in_progress)
-            })
-            .flatten()
-            .map(|(message, param)| match &param {
-                Some((name, value)) => t(cx, message, &[(*name, Arg::from(value.as_str()))]),
-                None => t(cx, message, &[]),
-            });
-        let detach = Entry {
-            id: "checkoutDetached".into(),
-            label: t(cx, git::MENU_CHECKOUT_DETACHED_LABEL, &[]).into(),
-            icon: Some("check".into()),
-            disabled: waits.is_some(),
-            detail: waits.map(Into::into),
-            ..Entry::default()
-        };
+        let stash = self.session.read(cx).stashes.read(cx);
+        if let Some(entry) = stash.entries().iter().find(|e| e.sha == sha).cloned() {
+            let items = self.ref_menu.items(Target::Stash(entry), window, cx);
+            self.show_menu(at, items, window, cx);
+            return;
+        }
+        let label = t(cx, git::MENU_CHECKOUT_DETACHED_LABEL, &[]);
+        let detach = self
+            .ref_menu
+            .gated("checkoutDetached", label, "checkout", "check", cx);
         let target = sha.clone();
         let items = vec![
             MenuItem::item(detach, move |cx| {
@@ -884,6 +889,20 @@ impl RepoGraphView {
                     ops.run_checkout(target, CheckoutMode::Detach, cx);
                 });
             }),
+            self.ref_menu.ask(
+                "createBranchHere",
+                git::MENU_NEW_BRANCH_LABEL,
+                "git-branch",
+                Ask::NewBranch(sha.clone()),
+                cx,
+            ),
+            self.ref_menu.ask(
+                "createTagHere",
+                git::MENU_NEW_TAG_LABEL,
+                "tag",
+                Ask::NewTag(sha.clone()),
+                cx,
+            ),
             MenuItem::Separator,
             copy(
                 "copySha",
@@ -898,6 +917,67 @@ impl RepoGraphView {
                 subject,
             ),
         ];
+        self.show_menu(at, items, window, cx);
+    }
+
+    pub(crate) fn ref_menu_at(
+        &mut self,
+        name: &str,
+        remote: bool,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let refs = self.session.read(cx).refs.read(cx);
+        let target = if remote {
+            let local = name.split_once('/').map_or(name, |(_, local)| local);
+            let checkout = if refs.branch(local).is_some() {
+                local
+            } else {
+                name
+            };
+            Target::Remote {
+                checkout: checkout.to_owned(),
+            }
+        } else {
+            Target::Branch {
+                name: name.to_owned(),
+                is_head: refs.current_branch_name() == Some(name),
+            }
+        };
+        let items = self.ref_menu.items(target, window, cx);
+        self.show_menu(at, items, window, cx);
+    }
+
+    /// An open dialog holds a layer, so an overlay above it keeps the focus.
+    fn sync_dialog_layer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.name_dialog.is_some()
+            || self.stash_dialog.is_some()
+            || self.settings_dialog.is_some()
+            || self.force_dialog.is_some();
+        self.layers.sync(&mut self.slot, shown, window, cx);
+        let top = self.layers.is_top(&self.slot, cx);
+        if let Some((dialog, _)) = &self.name_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some((dialog, _)) = &self.stash_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some((dialog, _)) = &self.settings_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+        if let Some(dialog) = &self.force_dialog {
+            dialog.update(cx, |dialog, _| dialog.set_top(top));
+        }
+    }
+
+    fn show_menu(
+        &mut self,
+        at: Point<Pixels>,
+        items: Vec<MenuItem>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         overlays::open_menu(window, at, items, cx);
         self.menu_open = true;
         self.window_id = Some(window.window_handle().window_id());
@@ -1034,6 +1114,19 @@ impl RepoGraphView {
             cx.notify();
         });
         self.settings_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
+    fn on_ask(&mut self, _: &Entity<Asks>, ask: &Ask, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_refs_open(false, window, cx);
+        let (session, ask) = (self.session.clone(), ask.clone());
+        let dialog = cx.new(|cx| NameDialog::new(session, ask, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.name_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.name_dialog = Some((dialog, closed));
         cx.notify();
     }
 
@@ -1494,9 +1587,13 @@ impl Render for RepoGraphView {
         if let Some((dialog, _)) = &self.stash_dialog {
             root = root.child(dialog.clone());
         }
+        if let Some((dialog, _)) = &self.name_dialog {
+            root = root.child(dialog.clone());
+        }
         if let Some(prompt) = self.prompt(window, cx) {
             root = root.child(prompt);
         }
+        self.sync_dialog_layer(window, cx);
         mark("repo-graph-host", root)
     }
 }

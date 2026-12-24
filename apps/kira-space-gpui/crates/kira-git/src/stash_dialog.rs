@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
 use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -17,6 +18,7 @@ use kira_ui::tokens::lengths;
 use crate::repo_settings::Closed;
 
 pub(crate) struct StashDialog {
+    top: bool,
     ops: Entity<Ops>,
     message: Entity<InputState>,
     include_untracked: bool,
@@ -37,6 +39,7 @@ impl StashDialog {
         let message = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let typed = cx.subscribe(&message, |_, _, _: &InputEvent, cx| cx.notify());
         Self {
+            top: true,
             ops,
             message,
             include_untracked,
@@ -85,6 +88,12 @@ impl StashDialog {
     }
 }
 
+impl DialogView for StashDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
 impl Render for StashDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let label = t(cx, git::DIALOG_STASH_MESSAGE_LABEL, &[]);
@@ -120,6 +129,7 @@ impl Render for StashDialog {
             t(cx, git::TOOLBAR_STASH_TOOLTIP, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .top(self.top)
         .size(DialogSize::Md)
         .dirty(!self.message.read(cx).value().is_empty())
         .on_discard(crate::dialogs::ask_then(move |cx| {

@@ -7,6 +7,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
 use kira_git_state::ops::{ForcePushRoute, Ops, PendingForcePush};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
@@ -19,6 +20,7 @@ use kira_ui::overlay::dialog::{DialogSize, dialog};
 use kira_ui::tokens::lengths;
 
 pub(crate) struct ForcePushDialog {
+    top: bool,
     ops: Entity<Ops>,
     pending: PendingForcePush,
     branch: Entity<InputState>,
@@ -38,6 +40,7 @@ impl ForcePushDialog {
         let branch = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
         let typed = cx.subscribe(&branch, |_, _, _: &InputEvent, cx| cx.notify());
         Self {
+            top: true,
             ops,
             pending,
             branch,
@@ -191,6 +194,12 @@ impl ForcePushDialog {
     }
 }
 
+impl DialogView for ForcePushDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
 impl Render for ForcePushDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let params = [
@@ -205,6 +214,7 @@ impl Render for ForcePushDialog {
             t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_TITLE, &params),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .top(self.top)
         .size(DialogSize::Md)
         .destructive(true)
         .dirty(dirty)
