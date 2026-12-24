@@ -8,7 +8,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px, relative,
 };
 use gpui_component::input::{
     IndentInline, InputEvent, MoveDown, MoveLeft, MoveRight, MoveUp, OutdentInline, TextareaMode,
@@ -501,8 +501,15 @@ impl FieldTable {
             .on_press(move |_, cx| {
                 table.update(cx, |this, cx| this.remove(at, cx)).ok();
             });
+        // A share of the row as the basis: from zero, a growing cell is first measured one
+        // character wide.
+        let total = if self.spec.show_descriptions {
+            4.7
+        } else {
+            3.2
+        };
         let column = |weight: f32| {
-            let mut el = div().min_w_0().flex_basis(px(0.0));
+            let mut el = div().min_w_0().flex_basis(relative(weight / total));
             el.style().flex_grow = Some(weight);
             el
         };
@@ -562,7 +569,7 @@ impl Render for FieldTable {
                 this.tab(true, window, cx);
             }))
             .children(lines);
-        mark(testid, table)
+        mark(testid, table).scroll(&self.scroll)
     }
 }
 
