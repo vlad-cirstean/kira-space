@@ -547,6 +547,7 @@ export class GpuiSession {
         return (reply.result as { text: string | null }).text ?? '';
       },
       clipboardWrite: async (_page, text) => void (await this.input('clipboard', { text })),
+      blurFocused: async () => void (await this.input('blur', {})),
       settle: async (_page, _reason, ms) => {
         if (ms !== undefined) await this.advance(ms);
         else await this.pump();
@@ -880,9 +881,11 @@ export class GpuiLocator implements UiLocator {
     await this.click(options);
   }
 
+  /** As in a browser, nothing happens unless the focus is in the element. */
   async blur(): Promise<void> {
     if (this.session.blank) return;
-    throw new Error('blur has no meaning on GPUI; move focus with a click or Tab');
+    const found = await this.one(undefined);
+    if (hasFocus(found.doc, found.element)) await this.session.input('blur', {});
   }
 
   private async editable(options: ClickOptions): Promise<void> {

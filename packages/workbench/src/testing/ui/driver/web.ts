@@ -34,6 +34,7 @@ export interface UiDriverOps {
   wordPoint(locator: UiLocator, word: string): Promise<{ x: number; y: number } | null>;
   clipboardRead(page: UiPage): Promise<string>;
   clipboardWrite(page: UiPage, text: string): Promise<void>;
+  blurFocused(page: UiPage): Promise<void>;
   /** Forgets what was copied, so a later read shows only a later copy. */
   clipboardReset(): Promise<void>;
   /** `Date.now()` as the app sees it. */
@@ -68,7 +69,14 @@ export type ServiceAnswer = (method: string, args: unknown) => Promise<CallAnswe
 /** What Playwright's pages need no registration for. */
 type WebOps = Pick<
   UiDriverOps,
-  'style' | 'scrollRead' | 'scrollTo' | 'wordPoint' | 'clipboardRead' | 'clipboardWrite' | 'settle'
+  | 'style'
+  | 'scrollRead'
+  | 'scrollTo'
+  | 'wordPoint'
+  | 'clipboardRead'
+  | 'clipboardWrite'
+  | 'blurFocused'
+  | 'settle'
 >;
 
 const drivers = new WeakMap<UiPage, UiDriverOps>();
@@ -147,6 +155,8 @@ const webDriver: WebOps = {
     }),
   clipboardWrite: (page, text) =>
     asPage(page).evaluate((value) => navigator.clipboard.writeText(value), text),
+  blurFocused: (page) =>
+    asPage(page).evaluate(() => (document.activeElement as HTMLElement | null)?.blur()),
   async settle(page, _reason, ms) {
     if (ms !== undefined) {
       await asPage(page).waitForTimeout(ms);
@@ -188,6 +198,9 @@ export const clipboard = {
   read: (page: UiPage): Promise<string> => driverOf(page).clipboardRead(page),
   write: (page: UiPage, text: string): Promise<void> => driverOf(page).clipboardWrite(page, text),
 };
+
+/** Takes the focus from whatever holds it, for an editor whose focused node a spec cannot name. */
+export const blurFocused = (page: UiPage): Promise<void> => driverOf(page).blurFocused(page);
 
 /** Without `ms`: until no call is unanswered and the screen caught up. With `ms`: that much time
  * passes, only for a claim that nothing happens in it. */

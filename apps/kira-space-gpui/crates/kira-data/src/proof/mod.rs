@@ -9,7 +9,6 @@ use gpui::{
     IntoElement, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
-use kira_backend::CallError;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::{Question, Run};
@@ -19,6 +18,7 @@ use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_query::{client, hub};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};

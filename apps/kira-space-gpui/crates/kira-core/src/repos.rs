@@ -1,5 +1,7 @@
 //! The code repository list: re-read on each push, optimistic reorder, lookup by path.
 
+use std::collections::HashMap;
+
 use gpui::{Context, EventEmitter};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -7,7 +9,7 @@ use kira_query::hub;
 use kira_ui::tree::move_key;
 use kira_wire::bridge::{
     CODE_WORKSPACE_SERVICE_LIST_REPOS, CODE_WORKSPACE_SERVICE_REORDER_REPOS,
-    CodeWorkspaceReorderArgs,
+    CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, CodeWorkspaceReorderArgs,
 };
 use kira_wire::channels::ADETASK_REPOS;
 use kira_wire::model::CodeRepo;
@@ -30,6 +32,8 @@ pub struct CodeRepos {
     pub error: Option<String>,
     subscriptions: Vec<gpui::Subscription>,
     listed: bool,
+    /// Linked worktree record to the record of its repository.
+    parents: HashMap<String, String>,
 }
 
 impl CodeRepos {
@@ -40,6 +44,46 @@ impl CodeRepos {
     /// Palette colour name; `none` when unknown.
     pub fn color_of(&self, id: &str) -> &str {
         self.record(id).map_or("none", |r| r.color.as_str())
+    }
+
+    /// A linked worktree of another listed repository: shown under it, not as one of its own.
+    pub fn is_nested(&self, id: &str) -> bool {
+        self.parents.contains_key(id)
+    }
+
+    /// Palette colour name to show: a linked worktree reads as its repository does.
+    pub fn anchor_color_of(&self, id: &str) -> &str {
+        self.color_of(self.parents.get(id).map_or(id, String::as_str))
+    }
+
+    /// A worktree just imported lacks its link until the next read; without this hint it would
+    /// show as a repository of its own meanwhile.
+    pub fn note_parent(&mut self, id: String, parent: String) {
+        self.parents.insert(id, parent);
+    }
+
+    fn read_links(&mut self, cx: &mut Context<Self>) {
+        let call = client::call(CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, [], cx);
+        cx.spawn(async move |this, cx| {
+            let read = call.wait().await;
+            this.update(cx, |this, cx| match read {
+                Ok(links) => {
+                    // Merged, so that a link noted for a record the answer lacks stays.
+                    for link in links {
+                        if link.parent_id.is_empty() {
+                            this.parents.remove(&link.id);
+                        } else {
+                            this.parents.insert(link.id, link.parent_id);
+                        }
+                    }
+                    cx.notify();
+                }
+                // Every record stays its own, the safe side.
+                Err(error) => log::warn("codeRepos", "worktree links failed", Some(&error)),
+            })
+            .ok();
+        })
+        .detach();
     }
 
     pub fn upsert(&mut self, repo: CodeRepo) {
@@ -76,6 +120,7 @@ impl CodeRepos {
             self.records.iter().map(|r| r.id.clone()).collect(),
         ));
         cx.notify();
+        self.read_links(cx);
     }
 
     /// Subscribes first so a push landing mid-call is not lost; each push is payload-free and
@@ -191,7 +236,12 @@ mod tests {
 
     /// Answers the calls made since the last time, `answers[i]` to the i-th, last first.
     fn answer(fake: &Fake, answers: &[Result<&[&str], &str>], cx: &mut TestAppContext) {
-        let calls = fake.take_calls();
+        // Each accepted list also reads the worktree links, left unanswered here.
+        let calls: Vec<_> = fake
+            .take_calls()
+            .into_iter()
+            .filter(|c| !c.method.ends_with("RepoWorktreeLinks"))
+            .collect();
         assert_eq!(calls.len(), answers.len());
         for (call, answer) in calls.iter().zip(answers).rev() {
             let result = match answer {

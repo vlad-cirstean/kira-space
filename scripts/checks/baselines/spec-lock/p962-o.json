@@ -245,6 +245,48 @@
       "old": "6189cb297396538b4c997a8ff62f215ec2befb0e",
       "new": "e6404c6a42d6abd1a982c3bdaff27c84936df3c2",
       "reason": "scrollbars: a run without a DOM shows the two scroller behaviours on the data grid, the browser probes are unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "94724dbaa4463c4be55ae59e265577b30cd6bc8e",
+      "new": "9bc0a017b6f056d52fa698bc1f3d303b4f3cd7fe",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "20c2d60c11c04fcdede96fcf2287f81b4e553d88",
+      "new": "fda2089fd2be94fc63bf107564c35b4b10a77683",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/color-rails.spec.ts",
+      "old": "f6ab9c736634196aa7b507808730fff07ae87502",
+      "new": "b8002ef2f6cf073b605804f7ea847460d39fffda",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "5972160ba3570cec266064bb681b4b0bd0981d80",
+      "new": "657c40309f553d9d29f40fa6dbdd0d1f7cfab8a1",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/s3-object-edit.spec.ts",
+      "old": "1df1f2070c7601315871be9d4a31e77ef355ee97",
+      "new": "d6ecaa31c5670579b278428855dd9d0a7405da3f",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "e953cffa8e7689e217cafc17c0bf4ba0c5fc167a",
+      "new": "8db4936aed9fa5550d0dd47f754355cf5297f5f9",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "f227f6417acb60d120eaa335f116c1f271d8d7a9",
+      "new": "1fa54873fa784e2e52add0c441e8b23b4dbb7b72",
+      "reason": "locator.blur and blurFocused answer without a DOM; the colour-band mock repo carries the required hidden field"
     }
   ]
 }

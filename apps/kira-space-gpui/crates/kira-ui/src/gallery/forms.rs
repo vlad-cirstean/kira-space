@@ -15,7 +15,8 @@ use crate::forms::{
     Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, ToggleItem,
     ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox, form_input,
     form_radio_group, form_select, form_switch, form_textarea, input_group, number_stepper,
-    save_bar, search_field, secret_input, tags_input, toggle_button, toggle_group,
+    save_bar, search_field, secret_input, sync_placeholder, tags_input, toggle_button,
+    toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
@@ -562,6 +563,7 @@ impl FormsGallery {
 
 impl Render for FormsGallery {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        sync_placeholder(self.state("input-lg"), "Placeholder".into(), window, cx);
         let this = cx.entity();
         let bar = |testid: &'static str| {
             div()
