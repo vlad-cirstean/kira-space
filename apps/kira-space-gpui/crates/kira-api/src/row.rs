@@ -14,6 +14,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::style::faded;
 use kira_ui::tokens::{colours, lengths};
 
 use crate::panel::CollectionsPanel;
@@ -219,9 +220,6 @@ pub(crate) fn render(
     } else {
         el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
     };
-    if view.dragged {
-        el = el.opacity(0.5);
-    }
     if let Some(zone @ (Zone::Before | Zone::After)) = view.drop {
         el = el.child(indicator(zone));
     }
@@ -277,7 +275,8 @@ pub(crate) fn render(
             drop.update(cx, |panel, cx| panel.drop_rows(cx)).ok();
         });
 
-    let mut marked = mark("collection-row", el)
+    let alpha = if view.dragged { 0.5 } else { 1.0 };
+    let mut marked = mark("collection-row", faded(el, alpha))
         .depth(row.depth)
         .data(
             "kind",

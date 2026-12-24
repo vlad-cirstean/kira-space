@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, InteractiveElement as _, IntoElement,
     KeyDownEvent, MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _,
@@ -769,9 +770,7 @@ impl EnvironmentsView {
                     let chip = div()
                         .truncate()
                         .border_b_2()
-                        .border_color(
-                            hue(&owner.color).map_or(gpui::transparent_black(), |c| c.hsla()),
-                        )
+                        .when_some(hue(&owner.color), |chip, c| chip.border_color(c.hsla()))
                         .child(mark("matrix-col-name", text(owner.name.clone())));
                     cell = cell.child(chip);
                     if active {

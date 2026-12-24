@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -500,11 +501,7 @@ impl FileDialog {
                 .px(px(lengths::S_3))
                 .h(px(lengths::H_MD))
                 .border_b_2()
-                .border_color(if on {
-                    colours::ACCENT.hsla()
-                } else {
-                    gpui::transparent_black()
-                })
+                .when(on, |tab| tab.border_color(colours::ACCENT.hsla()))
                 .on_click(cx.listener(move |this, _, _, cx| this.show_section(id, cx)))
                 .child(text(label));
             if errors > 0 {
@@ -599,7 +596,7 @@ impl FileDialog {
                     .rounded_full()
                     .border_1()
                     .edge()
-                    .bg(hue(&colour).map_or(gpui::transparent_black(), |c| c.hsla())),
+                    .when_some(hue(&colour), |dot, c| dot.bg(c.hsla())),
             )
             .on_press(move |window, cx| {
                 let rows = COLOURS
