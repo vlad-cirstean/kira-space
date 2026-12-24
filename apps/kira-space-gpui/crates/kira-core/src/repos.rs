@@ -76,6 +76,11 @@ impl CodeRepos {
         self.records.iter().find(|r| r.id == id)
     }
 
+    /// The record of the repository a linked worktree record belongs to.
+    pub fn parent_of(&self, id: &str) -> Option<&str> {
+        self.parents.get(id).map(String::as_str)
+    }
+
     /// Palette colour name; `none` when unknown.
     pub fn color_of(&self, id: &str) -> &str {
         self.record(id).map_or("none", |r| r.color.as_str())
