@@ -1,5 +1,5 @@
 {
-  "base": "6336c915862cf3001e28c59e8bd29414a05506d5",
+  "base": "e8d4051b67b7372a257b02572dfce47c45872761",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -1393,7 +1393,6 @@
     "studio/autocomplete.spec.ts › autocomplete — SQL filter row (WHERE)": 1,
     "studio/autocomplete.spec.ts › autocomplete — arrow keys navigate the completion popup, Tab still accepts, Enter still newlines (P31 D36/D37)": 1,
     "studio/autocomplete.spec.ts › autocomplete — the plain-field popup and the console popup both render (D8)": 1,
-    "studio/autocomplete.spec.ts › console lint — Mongo diagnostics (D24)": 1,
     "studio/browse-folder-nav.spec.ts › redis browse keeps its navigation when Enter opens a key": 1,
     "studio/browse-folder-nav.spec.ts › redis browse keeps its navigation when a key is opened": 1,
     "studio/browse-folder-nav.spec.ts › s3 browse keeps its navigation when an object is opened": 1,
