@@ -93,6 +93,7 @@ pub struct Dialog {
     flush: bool,
     keep_outside: bool,
     prompt: bool,
+    raised: bool,
     /// The labels of the two resize handles; `None` is a fixed dialog.
     resize: Option<(SharedString, SharedString)>,
     instance: u64,
@@ -124,6 +125,7 @@ pub fn dialog(
         flush: false,
         keep_outside: false,
         prompt: false,
+        raised: false,
         resize: None,
         instance: 0,
         width: None,
@@ -149,6 +151,8 @@ setters!(Dialog {
     width: opt(f32),
     /// An agent's question: no key pressed for another surface answers or dismisses it.
     prompt: val(bool),
+    /// Paints over other dialogs: a question one of them asked, deferred before it.
+    raised: val(bool),
     /// A new number is a new dialog: it takes the first focus again.
     instance: val(u64),
     on_close: cb,
@@ -436,7 +440,7 @@ impl RenderOnce for Dialog {
         }
         // Over the window, however small the box of the view that hosts the dialog.
         let viewport = window.viewport_size();
-        deferred(
+        let over = deferred(
             anchored().position(gpui::Point::default()).child(
                 mark(
                     "dialog-scrim",
@@ -479,8 +483,14 @@ impl RenderOnce for Dialog {
                 .data("slot", "dialog-overlay"),
             ),
         )
-        .priority(numbers::Z_DIALOG as usize)
-        .into_any_element()
+        .priority(numbers::Z_DIALOG as usize + usize::from(self.raised));
+        if self.raised {
+            // GPUI paints a nested dialog's deferred draw in a later round, whatever the priority.
+            return deferred(over)
+                .priority(numbers::Z_DIALOG as usize + 1)
+                .into_any_element();
+        }
+        over.into_any_element()
     }
 }
 

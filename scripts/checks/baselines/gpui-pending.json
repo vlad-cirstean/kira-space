@@ -1,5 +1,5 @@
 {
-  "base": "326df587a6f7697aae4044ddac1134ea886a6317",
+  "base": "2b9933923ad6f14204cf5c1148d91c9a7bf10284",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -769,7 +769,6 @@
     "studio/approvals-exec-kept.spec.ts › contract: the reference is marked in the JSON body": 1,
     "studio/approvals-exec-layout.spec.ts › contract: a docker run card starts every line at one value edge": 1,
     "studio/approvals-exec.spec.ts › contract: a destructive kubectl command shows its facts and Run answers by id": 1,
-    "studio/approvals-exec.spec.ts › contract: curl rules use host targets and send the lists the backend enforces": 1,
     "studio/approvals-exemption.spec.ts › contract: Lift for this query answers the item id, Keep the limit denies it": 1,
     "studio/approvals-exemption.spec.ts › contract: two lifted limits list both, the timeout as a duration": 1,
     "studio/approvals-sections.spec.ts › script runs keep the single approval-body box": 1,

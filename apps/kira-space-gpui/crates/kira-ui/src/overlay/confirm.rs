@@ -158,6 +158,7 @@ impl RenderOnce for Confirm {
         let mut dialog = dialog(ids.dialog.clone(), self.title, self.close_label)
             .size(DialogSize::Sm)
             .destructive(danger)
+            .raised(true)
             .top(self.top)
             .inline(self.inline)
             .instance(self.question)
