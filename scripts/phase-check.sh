@@ -1,7 +1,8 @@
 #!/bin/sh
 # phase-check.sh — every check the git hooks leave out, run at each phase end: all rule checks,
 # golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences,
-# duplication, Go tests, crate rules, cargo-shear, clippy, Rust tests and the generated wire code.
+# duplication, Go tests, crate rules, cargo-shear, clippy, Rust tests, the generated wire code and,
+# on Linux, the real-window specs of the GPUI app.
 # Stamped: an unchanged member is skipped.
 # Usage: bun run check:phase [base]
 # `base` is the phase's start commit and scopes the Go tests, nested lint and Rust; without it the
@@ -50,6 +51,10 @@ TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep -Ev '/internal/adapters/|/internal/i
 # GPUI app: the touched crates and their dependents. A Go type or a schema alone can still leave the
 # generated wire code behind.
 RUST="$(rust_targets "$FILES")"
+# The real app on a private X display, so Linux alone; needs what docs/DEV_ENVIRONMENT.md lists.
+if [ "$(uname)" = Linux ] && { [ -n "$RUST" ] || any "$FILES" '\.go$'; }; then
+  stamped gpui-desktop --skips "$NO_DOCS" --rust --go --installed $GO_BUNDLES -- 'bun run test:gpui:desktop'
+fi
 if [ -n "$RUST" ]; then
   [ "$RUST" = all ] && RUST=""
   # shellcheck disable=SC2086
