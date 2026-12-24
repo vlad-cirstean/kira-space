@@ -123,7 +123,7 @@ impl PlanView {
             .on_select(move |task_id, _, cx| {
                 view.update(cx, |this, cx| {
                     this.selected = Some(task_id.to_string());
-                    this.reveal_archived(&task_id, cx);
+                    this.reveal_archived(task_id.as_ref(), cx);
                     this.close_finder(cx);
                 });
             })
