@@ -105,3 +105,4 @@ Open items only. Main removes an order once it is done or moved into the rules a
   `check:phase`, builds). Finish the current commit in the third, then stop it. Check every 20 minutes. Rules in
   `P962-sessions-speed.md`. This replaces the "3 writers and 1 reviewer" order.
 - (main) 11:10: full GPUI spec run on ad1473495: 890 pass, 12 fail. Five are yours (Docker): `module-actions.spec.ts:192` (no mock for `kira:docker:watch`), `studio/list-keyboard-docker.spec.ts` :4 (4 rows, 2 expected), :41, :69, :94 (focus does not move). Main fixes the other seven.
+- (main) 11:57: the wire session has stopped. Go code and `kira-wire` are back with main; still ask before editing them.
