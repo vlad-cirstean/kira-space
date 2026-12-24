@@ -61,6 +61,21 @@ test('Operations panel — the filter matches the connection name, not only the 
   await expect(rows).toHaveCount(2);
 });
 
+test('Operations panel — a command written over several lines shows on one', async ({
+  relaunch,
+}) => {
+  const OP = opRecord({ command: 'select *\n  from x\nwhere id = 1' });
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.opsRecent, response: [OP] }],
+  });
+
+  await page.click('[data-testid="toggle-operations-panel"]');
+  const row = page.locator('[data-testid="op-row"]');
+  await expect(row).toHaveCount(1);
+  // innerText, not toContainText: the matcher collapses the line breaks this checks for.
+  await expect.poll(() => row.innerText()).toContain('select * from x where id = 1');
+});
+
 test('Operations panel — a truncated command cannot be re-run, but can still be copied', async ({
   relaunch,
 }) => {

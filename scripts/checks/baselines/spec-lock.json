@@ -1405,7 +1405,7 @@
     "apps/kira-space/tests/ui/network-offline.spec.ts": "59fb2c518cd1ca3b4ea193794bacff36393b32bd",
     "apps/kira-space/tests/ui/opened-file-edit.spec.ts": "11f4a95bcd2d18517c8862cf9636ea3940a39f73",
     "apps/kira-space/tests/ui/opened-files.spec.ts": "1b684315b43eea3bcc43a9d91ff0e31579bd1bf4",
-    "apps/kira-space/tests/ui/operations-db.spec.ts": "797d46ebbec75f47def4ead33290a4b792605979",
+    "apps/kira-space/tests/ui/operations-db.spec.ts": "22f87a069519532c2d0d011904155d26a3d1e820",
     "apps/kira-space/tests/ui/operations.spec.ts": "1c494b50fe7c6eff5d6c47f900d6423b24c5f867",
     "apps/kira-space/tests/ui/ops-git-hook.spec.ts": "9fef35b5f88159492b96ede5803e1dc721aafe51",
     "apps/kira-space/tests/ui/panel-find.spec.ts": "0922fb1f7b1251f5db96211c0bd3460d73711bfe",
@@ -3493,6 +3493,18 @@
       "old": "56083b83d82bda502593b0b133d86693b2dee954",
       "new": "0922fb1f7b1251f5db96211c0bd3460d73711bfe",
       "reason": "GPUI: the panel search specs mock the git stream a repository opens"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "797d46ebbec75f47def4ead33290a4b792605979",
+      "new": "afcb5a250c0487635864c76745029b3e62009711",
+      "reason": "operations-db: a multi-line command shows on one line in the activity row"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "afcb5a250c0487635864c76745029b3e62009711",
+      "new": "22f87a069519532c2d0d011904155d26a3d1e820",
+      "reason": "operations-db: a multi-line command shows on one line in the activity row"
     }
   ]
 }
