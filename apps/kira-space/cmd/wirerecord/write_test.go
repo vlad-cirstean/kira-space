@@ -72,8 +72,10 @@ var (
 	tempPath    = regexp.MustCompile(`(?:/private)?/(?:tmp|var/folders/[^/]+/[^/]+/T)/(?:ksf\d+|Test[\w-]*\d+(?:/\d+)?|go-build\d+)`)
 	loopback    = regexp.MustCompile(`(127\.0\.0\.1|localhost|\[::1\]):\d+`)
 	// digest matches git object names and content hashes, stamp the time in a backup name.
-	digest = regexp.MustCompile(`\b[0-9a-f]{32,64}\b`)
-	stamp  = regexp.MustCompile(`\d{8}T\d{6}Z`)
+	digest   = regexp.MustCompile(`(\b|_)(?:[0-9a-f]{32,64}|[0-9a-f]{16})\b`)
+	stamp    = regexp.MustCompile(`\d{8}T\d{6}Z`)
+	clock    = regexp.MustCompile(`\(\d{2}:\d{2}\)`)
+	httpDate = regexp.MustCompile(`(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} GMT`)
 )
 
 type cleaner struct {
@@ -93,11 +95,17 @@ func (c *cleaner) str(s string) string {
 	s = tempPath.ReplaceAllString(s, "<tmp>")
 	s = loopback.ReplaceAllString(s, "$1:1")
 	s = stamp.ReplaceAllString(s, "20240101T000000Z")
+	s = clock.ReplaceAllString(s, "(00:00)")
+	s = httpDate.ReplaceAllString(s, "Mon, 01 Jan 2024 00:00:00 GMT")
 	s = digest.ReplaceAllStringFunc(s, func(m string) string {
+		prefix := ""
+		if m[0] == '_' {
+			prefix, m = "_", m[1:]
+		}
 		if _, ok := c.digests[m]; !ok {
 			c.digests[m] = len(c.digests) + 1
 		}
-		return fmt.Sprintf("%0*x", len(m), c.digests[m])
+		return prefix + fmt.Sprintf("%0*x", len(m), c.digests[m])
 	})
 	if len(s) > stringCap {
 		s = strings.ToValidUTF8(s[:stringCap], "")
@@ -144,13 +152,19 @@ func textual(v any, maps bool) bool {
 	return false
 }
 
+// collection is a textual list or map: a bare string under such a name is an environment's name.
+func collection(v any) bool {
+	_, bare := v.(string)
+	return !bare && textual(v, true)
+}
+
 // clean walks v. name is the field that holds it; masked says every string below it is secret.
 func (c *cleaner) clean(name string, v any, masked bool) any {
 	switch x := v.(type) {
 	case map[string]any:
 		out := make(map[string]any, len(x))
 		for _, k := range slices.Sorted(maps.Keys(x)) {
-			secret := secretKey.MatchString(k) && textual(x[k], false) || envKey.MatchString(k) && textual(x[k], true)
+			secret := secretKey.MatchString(k) && textual(x[k], false) || envKey.MatchString(k) && collection(x[k])
 			out[c.str(k)] = c.clean(k, x[k], masked || secret)
 		}
 		return out
@@ -161,6 +175,10 @@ func (c *cleaner) clean(name string, v any, masked bool) any {
 		}
 		return out
 	case string:
+		// A plan's order rev hashes random task ids.
+		if name == "orderRev" && x != "" {
+			return "<rev>"
+		}
 		if masked && x != "" {
 			return "<masked>"
 		}
