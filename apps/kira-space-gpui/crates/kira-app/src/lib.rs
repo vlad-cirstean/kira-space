@@ -4,7 +4,6 @@
 pub mod desktop;
 mod geometry;
 mod host;
-mod launch;
 mod lifecycle;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -13,6 +12,7 @@ pub mod os_events;
 mod restart;
 pub mod shortcut;
 mod slices;
+mod start;
 mod unsaved;
 pub mod window;
 

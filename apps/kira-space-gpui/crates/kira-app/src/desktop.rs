@@ -15,7 +15,7 @@ use kira_core::persisted::{FileStorage, Persisted};
 use kira_query::hub;
 
 use crate::lifecycle::{Lifecycle, exit_inside_loop};
-use crate::{host, launch, os_events};
+use crate::{host, os_events, start};
 
 /// Why the app ends before it shows anything.
 #[derive(Debug)]
@@ -27,7 +27,7 @@ pub struct Failure {
 
 /// The data directory: `--data-dir`, else `KIRA_SPACE_HOME`, else `~/.kira-space`.
 pub fn data_dir(args: impl IntoIterator<Item = OsString>) -> PathBuf {
-    launch::data_dir(args)
+    start::data_dir(args)
 }
 
 /// The app over its launched backend, before its event loop runs.
@@ -51,7 +51,7 @@ impl Desktop {
         let calls = Arc::new(host::Host::new(jobs.clone(), lifecycle.clone()));
         let exiting = lifecycle.exiting.clone();
         let backend =
-            launch::backend(version, program, data_dir, calls, exiting).map_err(|error| {
+            start::backend(version, program, data_dir, calls, exiting).map_err(|error| {
                 Failure {
                     message: error.to_string(),
                     code: error.exit_code(),
@@ -59,7 +59,7 @@ impl Desktop {
             })?;
         Ok(Self {
             backend,
-            settings: launch::settings_path(data_dir),
+            settings: start::settings_path(data_dir),
             jobs,
             ui_jobs,
             lifecycle,
