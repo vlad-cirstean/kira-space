@@ -41,6 +41,17 @@ impl Unsaved {
                 me.update(cx, |this: &mut Self, cx| this.ask(&confirm, cx))
                     .ok();
             });
+            let resync = {
+                let me = cx.weak_entity();
+                // A backend that restarted knows of no unsaved file.
+                hub::on_resync(cx, move |cx| {
+                    me.update(cx, |this: &mut Self, cx| {
+                        this.told = 0;
+                        this.tell(cx);
+                    })
+                    .ok();
+                })
+            };
             Self {
                 win: win.clone(),
                 told: 0,
@@ -48,6 +59,7 @@ impl Unsaved {
                     cx.observe(&buffers, |this, _, cx| this.tell(cx)),
                     cx.observe(&win.stores.tabs, |this, _, cx| this.tell(cx)),
                     held,
+                    resync,
                 ],
                 buffers,
             }

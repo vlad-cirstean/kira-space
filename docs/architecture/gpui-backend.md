@@ -85,6 +85,23 @@ What the desktop shell must do, beyond answering host calls:
 - Exit the app only on `app.exit`, which follows `quit`. Quit waits 2 s per window for its flush ack.
 - Show no result of a cancelled host call.
 
+## Restart after a crash
+
+`relay::Relay` is the one `Backend` the app holds. When the child ends without `app.exit`, calls in flight fail with
+`BackendGone`, new calls fail at once, and nothing is queued or sent again. The relay starts a replacement with
+`--restarted` after 0.25, 1 and 4 s. Window reports and `quit` made meanwhile reach the replacement. Three crashes
+within 60 s, three failed starts or one version mismatch end it: the app shows the launch failure view and exits 5.
+
+On `RESTARTED` the app ends every terminal, reads all server state again and reports unsaved counts again. It closes
+the windows whose content the dead backend held only in memory:
+
+- capture popup: its item;
+- opened-files window: the list of files it may save, and targets not yet read;
+- task Files window: its branch row and file session.
+
+A window with unsaved edits stays. The other two kinds are closed only after `window.open` asked for them again
+(`REOPENED`), or after 10 s. Proof, ADE review and shared-config review windows stay.
+
 ## Generated types
 
 `crates/kira-wire/src/generated` comes from `cmd/genwire` (types, method and channel constants) and

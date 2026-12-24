@@ -29,7 +29,7 @@ fn main() -> ExitCode {
     let (jobs, ui_jobs) = async_channel::unbounded();
     let lifecycle = Lifecycle::default();
     let host = Arc::new(host::Host::new(jobs, lifecycle.clone()));
-    let backend = match start::backend(VERSION, &data_dir, host) {
+    let backend = match start::backend(VERSION, &data_dir, host, lifecycle.exiting.clone()) {
         Ok(backend) => backend,
         Err(error) => {
             let title = kira_i18n::messages::boot_failure_title("Kira Space");
@@ -105,7 +105,8 @@ fn run(
         });
 }
 
-/// A backend that ends on its own ends the app with a failure code.
+/// The relay gave up: the app says why, stays until closed and ends with a failure code. Its
+/// windows stay, so unsaved text can still be copied.
 fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
     hub::on_gone(cx, move |gone, cx| {
         if lifecycle.exiting.load(Ordering::SeqCst) {
@@ -113,7 +114,7 @@ fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
         }
         log::error("backend", "the backend ended", Some(gone));
         lifecycle.code.store(5, Ordering::SeqCst);
-        cx.quit();
+        kira_app::window::open_launch_failure(gone.to_string(), cx);
     })
     .detach();
 }
