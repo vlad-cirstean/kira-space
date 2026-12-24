@@ -9601,6 +9601,9 @@
       }
     },
     "backendRestart": {
+      "openedUnsaved": {
+        "body": "The backend restarted. Unsaved files outside your repositories can’t be saved now. Copy your text first."
+      },
       "restarted": {
         "title": "The backend restarted"
       },

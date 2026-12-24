@@ -12,9 +12,15 @@ pub(crate) struct Lifecycle {
 }
 
 impl Lifecycle {
-    /// Whether the app may end without asking the backend: the backend said so, or it failed.
+    /// Whether the app may end without asking: the backend said so, or the user did once it was
+    /// gone.
     pub(crate) fn may_end(&self) -> bool {
-        self.exiting.load(Ordering::SeqCst) || self.code.load(Ordering::SeqCst) != 0
+        self.exiting.load(Ordering::SeqCst)
+    }
+
+    /// The backend is gone for good.
+    pub(crate) fn failed(&self) -> bool {
+        self.code.load(Ordering::SeqCst) != 0
     }
 }
 

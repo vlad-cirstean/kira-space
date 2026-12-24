@@ -2,9 +2,12 @@
 //! first, and a held close is answered with the discard prompt.
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
+use kira_backend::Call;
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::slices::SliceWindow;
+use kira_core::tabs::access::TabStores;
 use kira_core::tabs::buffers::FileBuffers;
+use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, hub};
@@ -13,6 +16,46 @@ use kira_wire::bridge::{
     LifecycleWindowArgs,
 };
 use kira_wire::channels::WINDOW_CLOSE_HELD;
+
+fn dirty_in(tabs: &Entity<TabsStore>, buffers: &Entity<FileBuffers>, cx: &App) -> Vec<String> {
+    let buffers = buffers.read(cx);
+    tabs.read(cx)
+        .tabs()
+        .iter()
+        .filter(|tab| buffers.is_dirty(&tab.id))
+        .map(|tab| tab.id.clone())
+        .collect()
+}
+
+/// The tabs of window `key` with unsaved edits.
+pub(crate) fn dirty_tabs(key: &str, cx: &mut App) -> Vec<String> {
+    let buffers = FileBuffers::shared(cx);
+    TabStores::store(key, cx).map_or_else(Vec::new, |tabs| dirty_in(&tabs, &buffers, cx))
+}
+
+/// Tells the shell how many files window `key` holds unsaved.
+pub(crate) fn report(key: &str, count: usize, cx: &App) -> Call<()> {
+    let args = LifecycleSetUnsavedArgs {
+        window_key: key.to_owned(),
+        count: i64::try_from(count).unwrap_or(i64::MAX),
+    };
+    client::call(LIFECYCLE_SERVICE_SET_UNSAVED, (args,), cx)
+}
+
+pub(crate) fn discard_question(count: usize, cx: &App) -> Question {
+    Question {
+        title: t(cx, space::WINDOW_CLOSE_DISCARD_TITLE, &[]),
+        message: t(
+            cx,
+            space::WINDOW_CLOSE_DISCARD_BODY,
+            &[("count", count.into())],
+        ),
+        confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
+        tone: Tone::Danger,
+        secondary_label: String::new(),
+        run: None,
+    }
+}
 
 pub(crate) struct Unsaved {
     win: SliceWindow,
@@ -67,12 +110,7 @@ impl Unsaved {
     }
 
     fn dirty(&self, cx: &App) -> Vec<String> {
-        let buffers = self.buffers.read(cx);
-        let tabs = self.win.stores.tabs.read(cx).tabs();
-        tabs.iter()
-            .filter(|tab| buffers.is_dirty(&tab.id))
-            .map(|tab| tab.id.clone())
-            .collect()
+        dirty_in(&self.win.stores.tabs, &self.buffers, cx)
     }
 
     fn tell(&mut self, cx: &mut Context<Self>) {
@@ -81,28 +119,12 @@ impl Unsaved {
             return;
         }
         self.told = count;
-        let args = LifecycleSetUnsavedArgs {
-            window_key: self.win.key.clone(),
-            count: i64::try_from(count).unwrap_or(i64::MAX),
-        };
-        let call = client::call(LIFECYCLE_SERVICE_SET_UNSAVED, (args,), cx);
+        let call = report(&self.win.key, count, cx);
         kira_core::log::fire(call, "window", "cannot report unsaved files", cx);
     }
 
     fn ask(&mut self, confirm: &Entity<ConfirmDialog>, cx: &mut Context<Self>) {
-        let count = self.dirty(cx).len();
-        let question = Question {
-            title: t(cx, space::WINDOW_CLOSE_DISCARD_TITLE, &[]),
-            message: t(
-                cx,
-                space::WINDOW_CLOSE_DISCARD_BODY,
-                &[("count", count.into())],
-            ),
-            confirm_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = discard_question(self.dirty(cx).len(), cx);
         let me = cx.weak_entity();
         confirm.update(cx, |dialog, cx| {
             dialog.ask(

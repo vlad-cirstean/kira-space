@@ -24,6 +24,10 @@ pub const RESTARTED: Channel<()> = Channel::new("shell:backendRestarted");
 /// is its key.
 pub const REOPENED: Channel<String> = Channel::new("shell:windowReopened");
 
+/// A quit was asked for while no backend was there, and follows [`RESTARTED`]. It is not passed
+/// on: a new backend knows of nothing unsaved until the app has told it, then the app quits.
+pub const QUIT_HELD: Channel<()> = Channel::new("shell:quitHeld");
+
 /// This many crashes inside [`Policy::window`] end the relay.
 const CRASHES: usize = 3;
 
@@ -51,7 +55,7 @@ impl Default for Policy {
 
 #[derive(Default)]
 struct State {
-    /// Set from a crash to the swap: what the next backend must still hear.
+    /// Set from the moment the backend is seen gone to the swap: what the next one must still hear.
     held: Option<Vec<WindowState>>,
     quit: bool,
     stopping: bool,
@@ -165,7 +169,7 @@ impl Shared {
             self.forward(&state, report);
         }
         if std::mem::take(&mut state.quit) {
-            self.inner.load().quit();
+            self.event(QUIT_HELD.name(), Json::Null);
         }
         true
     }
@@ -233,8 +237,8 @@ fn run(
         if shared.expected() {
             return;
         }
+        shared.state().held.get_or_insert_default();
         let gone = why(inner.as_ref().as_ref());
-        shared.state().held = Some(Vec::new());
         // Reaps it: the next one needs the home's lock.
         inner.shutdown();
         let now = Instant::now();
@@ -257,6 +261,7 @@ fn run(
             Err(gone) => {
                 // Only this thread sets it.
                 shared.failed.set(gone).ok();
+                shared.state().held = None;
                 return;
             }
         }
@@ -334,7 +339,14 @@ impl Backend for Relay {
 
     fn report_window(&self, report: WindowState) {
         let mut state = self.shared.state();
+        // No backend will ever hear it.
+        if self.shared.failed.get().is_some() {
+            return;
+        }
         state.note(&report);
+        if state.held.is_none() && self.shared.inner.load().is_gone() {
+            state.held = Some(Vec::new());
+        }
         match &mut state.held {
             Some(held) => held.push(report),
             None => self.shared.forward(&state, report),
@@ -348,12 +360,16 @@ impl Backend for Relay {
         }
     }
 
+    fn is_gone(&self) -> bool {
+        self.failed().is_some() || self.shared.inner.load().is_gone()
+    }
+
     fn quit(&self) {
         let mut state = self.shared.state();
-        match state.held {
-            // Quitting the app here would lose what is unsaved: the next backend asks.
-            Some(_) => state.quit = true,
-            None => self.shared.inner.load().quit(),
+        if state.held.is_some() || self.shared.inner.load().is_gone() {
+            state.quit = true;
+        } else {
+            self.shared.inner.load().quit();
         }
     }
 

@@ -28,7 +28,7 @@ fn main() -> ExitCode {
     let data_dir = start::data_dir(std::env::args_os().skip(1));
     let (jobs, ui_jobs) = async_channel::unbounded();
     let lifecycle = Lifecycle::default();
-    let host = Arc::new(host::Host::new(jobs, lifecycle.clone()));
+    let host = Arc::new(host::Host::new(jobs.clone(), lifecycle.clone()));
     let backend = match start::backend(VERSION, &data_dir, host, lifecycle.exiting.clone()) {
         Ok(backend) => backend,
         Err(error) => {
@@ -41,7 +41,7 @@ fn main() -> ExitCode {
     run(
         backend,
         start::settings_path(&data_dir),
-        ui_jobs,
+        (jobs, ui_jobs),
         &lifecycle,
     );
     ExitCode::from(lifecycle.code.load(Ordering::SeqCst))
@@ -78,7 +78,10 @@ fn show_failure(message: String, code: u8) {
 fn run(
     backend: Arc<dyn Backend>,
     settings: std::path::PathBuf,
-    ui_jobs: async_channel::Receiver<host::UiJob>,
+    (jobs, ui_jobs): (
+        async_channel::Sender<host::UiJob>,
+        async_channel::Receiver<host::UiJob>,
+    ),
     lifecycle: &Lifecycle,
 ) {
     let lifecycle = lifecycle.clone();
@@ -87,7 +90,11 @@ fn run(
         move || {
             let may = lifecycle.may_end();
             if !may {
-                backend.quit();
+                if lifecycle.failed() {
+                    jobs.try_send(Box::new(kira_app::window::quit)).ok();
+                } else {
+                    backend.quit();
+                }
             }
             may
         }
@@ -126,8 +133,7 @@ fn run(
         });
 }
 
-/// The relay gave up: the app says why, stays until closed and ends with a failure code. Its
-/// windows stay, so unsaved text can still be copied.
+/// The relay gave up: the app says why, stays until the user leaves and ends with a failure code.
 fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
     hub::on_gone(cx, move |gone, cx| {
         if lifecycle.exiting.load(Ordering::SeqCst) {
@@ -135,7 +141,16 @@ fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
         }
         log::error("backend", "the backend ended", Some(gone));
         lifecycle.code.store(5, Ordering::SeqCst);
-        kira_app::window::open_launch_failure(gone.to_string(), cx);
+        let exiting = lifecycle.exiting.clone();
+        kira_app::window::give_up(
+            gone.to_string(),
+            move |cx| {
+                // What macOS asks on the way out is answered.
+                exiting.store(true, Ordering::SeqCst);
+                cx.quit();
+            },
+            cx,
+        );
     })
     .detach();
 }

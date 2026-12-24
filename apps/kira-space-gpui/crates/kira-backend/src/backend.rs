@@ -48,6 +48,11 @@ pub trait Backend: Send + Sync {
     /// Reports that window `key` asks to close; resolves after the backend's flush handshake.
     fn request_close(&self, key: &str) -> Call<CloseAnswer>;
 
+    /// Whether the backend ended or is ending: what it is told from now on is lost.
+    fn is_gone(&self) -> bool {
+        false
+    }
+
     /// The same path as the menu Quit.
     fn quit(&self);
 

@@ -19,6 +19,7 @@ use kira_core::announce;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::confirm::Choice;
 use kira_core::log;
 use kira_core::per_window;
 use kira_core::shortcuts::ShortcutId;
@@ -83,7 +84,11 @@ struct Entry {
     hidden: Option<u64>,
     /// A close request is waiting for the backend's answer.
     asking: bool,
+    /// A panel over other apps.
+    popup: bool,
 }
+
+type End = Rc<dyn Fn(&mut App)>;
 
 struct Windows {
     backend: Arc<dyn Backend>,
@@ -91,6 +96,8 @@ struct Windows {
     boot: Entity<Boot>,
     open: HashMap<String, Entry>,
     hides: u64,
+    /// Set once the backend is gone for good: what ends the app.
+    end: Option<End>,
 }
 
 impl Global for Windows {}
@@ -107,13 +114,55 @@ pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, slices: Sli
         boot,
         open: HashMap::new(),
         hides: 0,
+        end: None,
     });
     // The Ctrl chord is Linux's: on macOS it belongs to the terminal and the editor.
     cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
     if !cfg!(target_os = "macos") {
         cx.bind_keys([KeyBinding::new("ctrl-q", Quit, None)]);
     }
-    cx.on_action(|_: &Quit, cx| cx.global::<Windows>().backend.quit());
+    // Deferred: the quit may ask in the very window the key was pressed in.
+    cx.on_action(|_: &Quit, cx| cx.defer(quit));
+}
+
+/// The app's quit. While there is a backend it decides; once it is gone this asks for what is
+/// unsaved itself.
+pub fn quit(cx: &mut App) {
+    let windows = cx.global::<Windows>();
+    let Some(end) = windows.end.clone() else {
+        windows.backend.quit();
+        return;
+    };
+    let dirty: Vec<(String, usize)> = Registry::keys(cx)
+        .into_iter()
+        .filter_map(|key| {
+            let count = unsaved::dirty_tabs(&key, cx).len();
+            (count > 0).then_some((key, count))
+        })
+        .collect();
+    let Some((first, _)) = dirty.first() else {
+        end(cx);
+        return;
+    };
+    let count = dirty.iter().map(|(_, count)| count).sum();
+    raise(first, cx);
+    let Some(overlays) =
+        Registry::handle(first, cx).and_then(|handle| OverlayRegistry::of(handle.window_id(), cx))
+    else {
+        return;
+    };
+    let question = unsaved::discard_question(count, cx);
+    overlays.confirm.update(cx, |dialog, cx| {
+        dialog.ask(
+            question,
+            move |choice, cx| {
+                if choice == Choice::Confirm {
+                    end(cx);
+                }
+            },
+            cx,
+        );
+    });
 }
 
 fn report(key: &str, event: WindowEvent, bounds: Option<ReportedBounds>, cx: &App) {
@@ -199,9 +248,11 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
         return;
     }
     let options = options(args, cx);
-    cx.global_mut::<Windows>()
-        .open
-        .insert(key.clone(), Entry::default());
+    let entry = Entry {
+        popup: args.kind == WindowKind::POPUP,
+        ..Entry::default()
+    };
+    cx.global_mut::<Windows>().open.insert(key.clone(), entry);
     let boot = cx.global::<Windows>().boot.clone();
     let shell_key = key.clone();
     let opened = cx.open_window(options, move |window, cx| {
@@ -228,6 +279,18 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
 /// the app.
 pub fn open_launch_failure(message: String, cx: &mut App) {
     cx.on_window_closed(|cx, _| cx.quit()).detach();
+    open_failure(message, |cx| cx.quit(), cx);
+}
+
+/// The relay gave up: a window says why. The others stay, so unsaved text can still be copied.
+/// Closing any of them, the button and the quit key go through [`quit`], which calls `end` once
+/// nothing unsaved is left to lose.
+pub fn give_up(message: String, end: impl Fn(&mut App) + 'static, cx: &mut App) {
+    cx.global_mut::<Windows>().end = Some(Rc::new(end));
+    open_failure(message, |cx| cx.defer(quit), cx);
+}
+
+fn open_failure(message: String, leave: fn(&mut App), cx: &mut App) {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(PRODUCT.into()),
@@ -237,7 +300,14 @@ pub fn open_launch_failure(message: String, cx: &mut App) {
         ..WindowOptions::default()
     };
     let opened = cx.open_window(options, move |window, cx| {
-        let view = cx.new(|_| LaunchFailure(message.into()));
+        window.on_window_should_close(cx, move |_, cx| {
+            leave(cx);
+            false
+        });
+        let view = cx.new(|_| LaunchFailure {
+            message: message.into(),
+            leave,
+        });
         cx.new(|cx| Root::new(view, window, cx))
     });
     cx.spawn(async move |cx| {
@@ -249,11 +319,15 @@ pub fn open_launch_failure(message: String, cx: &mut App) {
     .detach();
 }
 
-struct LaunchFailure(SharedString);
+struct LaunchFailure {
+    message: SharedString,
+    leave: fn(&mut App),
+}
 
 impl Render for LaunchFailure {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        launch_failure(PRODUCT, self.0.clone(), |_, cx| cx.quit(), cx)
+        let leave = self.leave;
+        launch_failure(PRODUCT, self.message.clone(), move |_, cx| leave(cx), cx)
     }
 }
 
@@ -287,9 +361,12 @@ pub fn raise(key: &str, cx: &mut App) -> bool {
         return false;
     };
     let was_hidden = entry.hidden.take().is_some();
+    let popup = entry.popup;
     if let Some(handle) = Registry::handle(key, cx) {
-        // The app may be hidden as a whole.
-        cx.activate(true);
+        // The app may be hidden as a whole. A popup comes up alone, over the app in front.
+        if !popup {
+            cx.activate(true);
+        }
         handle
             .update(cx, |_, window, _| window.activate_window())
             .ok();
@@ -301,15 +378,21 @@ pub fn raise(key: &str, cx: &mut App) -> bool {
     true
 }
 
-/// The Dock icon was clicked with no window on screen: raises the window hidden last. False when
-/// there is no window at all, which leaves opening one to the backend.
+/// The Dock icon was clicked with no window on screen: raises the window hidden last, else a main
+/// one. False when there is neither, which leaves opening one to the backend.
 pub fn reopen(cx: &mut App) -> bool {
-    let latest = cx
-        .global::<Windows>()
-        .open
+    let open = &cx.global::<Windows>().open;
+    let latest = open
         .iter()
+        .filter(|(_, entry)| entry.hidden.is_some())
         .max_by_key(|(_, entry)| entry.hidden)
-        .map(|(key, _)| key.clone());
+        .map(|(key, _)| key.clone())
+        .or_else(|| {
+            open.keys()
+                .filter(|key| Registry::role(key, cx) == Some(WindowRole::Main))
+                .min()
+                .cloned()
+        });
     latest.is_some_and(|key| raise(&key, cx))
 }
 
@@ -334,6 +417,11 @@ pub fn request_close(key: &str, cx: &mut App) -> bool {
 /// Reports `closing` and does what the backend answers.
 fn begin_close(key: &str, cx: &mut App) {
     let windows = cx.global_mut::<Windows>();
+    // Nobody answers a close any more: it asks to leave the app.
+    if windows.end.is_some() {
+        cx.defer(quit);
+        return;
+    }
     let Some(entry) = windows.open.get_mut(key) else {
         return;
     };
@@ -406,6 +494,19 @@ impl Shell {
             this.advance(window, cx);
             cx.notify();
         })];
+        // A boot that failed while the backend was down runs again with the new one.
+        subscriptions.push({
+            let weak = cx.weak_entity();
+            hub::on_resync(cx, move |cx| {
+                weak.update(cx, |this: &mut Self, cx| {
+                    this.boot.update(cx, |boot, cx| boot.retry(cx));
+                    if let Some(window_boot) = &this.window_boot {
+                        window_boot.update(cx, |boot, cx| boot.retry(cx));
+                    }
+                })
+                .ok();
+            })
+        });
         subscriptions.push({
             let key = key.clone();
             cx.observe_window_activation(window, move |_, window, cx| {

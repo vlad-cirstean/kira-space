@@ -449,6 +449,14 @@ impl Backend for Sidecar {
         self.shared.request(&report, |_, _| {})
     }
 
+    fn is_gone(&self) -> bool {
+        if self.shared.state().gone.is_some() {
+            return true;
+        }
+        // A dead child is known here well before its events close.
+        wait_exit(&self.shared.process, Duration::ZERO).is_some()
+    }
+
     fn quit(&self) {
         let id = self.shared.id();
         self.shared
