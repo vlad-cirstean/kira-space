@@ -915,23 +915,40 @@ impl PlanView {
             .spans
             .iter()
             .map(|span| {
-                mark(
+                let selected = self.selected.as_ref() == Some(&span.task_id);
+                let task_id = span.task_id.clone();
+                let row = mark(
                     "ade-span-row",
                     div()
+                        .id(SharedString::from(format!("ade-span-row-{}", span.task_id)))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.selected = Some(task_id.clone());
+                            cx.notify();
+                        }))
                         .flex()
                         .flex_row()
                         .gap_2()
                         .px_2()
                         .rounded_sm()
                         .border_1()
-                        .border_color(span.hue.bands().0.hsla())
+                        .border_color(if selected {
+                            colours::FG.hsla()
+                        } else {
+                            span.hue.bands().0.hsla()
+                        })
                         .bg(span.hue.bands().0.hsla())
                         .text_color(colours::FG_SUBTLE.hsla())
                         .child(div().flex_1().truncate().child(text(span.title.clone())))
                         .child(text(format!("{}/{}", span.day, span.days))),
                 )
                 .data("task-id", span.task_id.clone())
-                .data("hue", span.hue.name())
+                .data("hue", span.hue.name());
+                if selected {
+                    row.data("selected", "true")
+                } else {
+                    row
+                }
             })
             .collect();
         let history: Vec<_> = band
