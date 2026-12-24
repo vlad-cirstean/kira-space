@@ -28,8 +28,7 @@ use kira_core::per_window::PerWindow;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
 use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
 use kira_core::text::t;
-use kira_core::view::layers::{LayerSlot, LayerStack, follow};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::messages::catalog::{common, space, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -436,7 +435,7 @@ impl Render for SettingsView {
 pub(crate) struct SettingsHost {
     view: Option<Entity<SettingsView>>,
     layer: LayerSlot,
-    layers: Option<Entity<LayerStack>>,
+    layers: HostLayers,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -444,11 +443,8 @@ impl SettingsHost {
     pub(crate) fn new(window_key: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let model = settings_dialog(window_key, cx);
         let handle = window.window_handle();
-        let layers = OverlayRegistry::of(handle.window_id(), cx).map(|o| o.layers);
+        let layers = HostLayers::of(window, cx);
         let mut subscriptions = vec![cx.observe_in(&model, window, Self::sync)];
-        if let Some(layers) = &layers {
-            subscriptions.push(follow(layers, cx));
-        }
         let (key, opened) = (window_key.to_owned(), model.clone());
         subscriptions.push(hub::subscribe(MENU_OPEN_SETTINGS, cx, move |push, cx| {
             if push.reaches(&key, handle, cx) {
@@ -471,19 +467,15 @@ impl SettingsHost {
             (false, true) => self.view = None,
             _ => {}
         }
-        if let Some(layers) = &self.layers {
-            self.layer.sync(self.view.is_some(), layers, window, cx);
-        }
+        self.layers
+            .sync(&mut self.layer, self.view.is_some(), window, cx);
         cx.notify();
     }
 }
 
 impl Render for SettingsHost {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let top = self
-            .layers
-            .as_ref()
-            .is_some_and(|layers| self.layer.is_top(layers, cx));
+        let top = self.layers.is_top(&self.layer, cx);
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
         match &self.view {
             Some(view) => {

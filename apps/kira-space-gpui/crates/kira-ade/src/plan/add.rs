@@ -1,5 +1,6 @@
 //! The Add popover (a new task, or an existing branch) and a card's own add menu.
 
+use kira_core::view::toasts::toast_error;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -305,7 +306,7 @@ impl PlanView {
                         cx.update(|cx| {
                             view.update(cx, |this, cx| {
                                 if this.add.is_none() {
-                                    this.toast_error(window, message, cx);
+                                    toast_error(window, message, cx);
                                 }
                             })
                         })

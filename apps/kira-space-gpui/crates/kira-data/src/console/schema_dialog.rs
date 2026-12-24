@@ -8,8 +8,7 @@ use gpui::{
     SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use kira_core::view::confirm::ask_discard;
-use kira_core::view::layers::{LayerSlot, LayerStack, follow};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
@@ -40,16 +39,13 @@ const SUMMARY_DELAY: Duration = Duration::from_millis(250);
 pub(crate) struct SchemaHost {
     open: Option<(Entity<SchemaDialog>, Subscription)>,
     slot: LayerSlot,
-    layers: Option<Entity<LayerStack>>,
-    _layers: Option<Subscription>,
+    layers: HostLayers,
 }
 
 impl SchemaHost {
     pub(crate) fn new(window: &Window, cx: &mut Context<Self>) -> Self {
-        let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         Self {
-            _layers: layers.as_ref().map(|layers| follow(layers, cx)),
-            layers,
+            layers: HostLayers::of(window, cx),
             ..Self::default()
         }
     }
@@ -73,9 +69,7 @@ impl SchemaHost {
     }
 
     fn layer(&mut self, shown: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(layers) = self.layers.clone() {
-            self.slot.sync(shown, &layers, window, cx);
-        }
+        self.layers.sync(&mut self.slot, shown, window, cx);
         cx.notify();
     }
 }
@@ -85,10 +79,7 @@ impl Render for SchemaHost {
         let Some((view, _)) = &self.open else {
             return Empty.into_any_element();
         };
-        let top = self
-            .layers
-            .as_ref()
-            .is_none_or(|layers| self.slot.is_top(layers, cx));
+        let top = self.layers.is_top(&self.slot, cx);
         view.update(cx, |view, _| view.top = top);
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
         view.clone().into_any_element()

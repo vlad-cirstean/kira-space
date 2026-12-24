@@ -1,5 +1,6 @@
 //! Dragging a task card to a day: where it would land, and the plan write of the release.
 
+use kira_core::view::toasts::toast_error;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::IntoFuture;
@@ -223,7 +224,7 @@ impl PlanView {
             let result = call.await;
             this.update(cx, |this, cx| match result {
                 Ok(_) => done(this, cx),
-                Err(error) => this.toast_error(window, say(&error), cx),
+                Err(error) => toast_error(window, say(&error), cx),
             })
             .ok();
         })

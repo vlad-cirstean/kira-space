@@ -4,6 +4,7 @@ use gpui::{App, Context, Window};
 use kira_ade_state::board::rebase::{Fix, RowAction};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
+use kira_core::view::toasts::toast_error;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -47,7 +48,7 @@ impl PlanView {
         let call = client::call(bridge::ADE_TASK_SERVICE_OPEN_REVIEW_WINDOW, (args,), cx);
         cx.spawn(async move |this, cx| {
             if let Err(error) = call.await {
-                this.update(cx, |this, cx| this.toast_error(id, error_text(&error), cx))
+                this.update(cx, |_, cx| toast_error(id, error_text(&error), cx))
                     .ok();
             }
         })

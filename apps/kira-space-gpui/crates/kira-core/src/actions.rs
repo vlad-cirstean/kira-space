@@ -6,12 +6,11 @@ use std::rc::Rc;
 
 use gpui::{AnyWindowHandle, App, Global, Window, WindowId};
 use kira_i18n::messages::catalog::common;
-use kira_ui::overlay::{ToastData, ToastKind};
 
 use crate::commands::{Registration, Shared, hold, holder};
 use crate::log;
 use crate::text::t;
-use crate::view::overlays::OverlayRegistry;
+use crate::view::toasts::toast_error;
 
 pub trait Action: 'static {
     /// Names the request in the log when nothing serves it.
@@ -102,12 +101,8 @@ impl Actions {
         let key = (window.window_id(), TypeId::of::<A>());
         let Some(handler) = holder(&cx.global::<Self>().0, &key) else {
             log::warn("actions", A::NAME, Some(&"nothing serves it"));
-            if let Some(overlays) = OverlayRegistry::of(window.window_id(), cx) {
-                let title = t(cx, common::STATE_FAILED_STATUS, &[]);
-                overlays.toasts.update(cx, |toasts, cx| {
-                    toasts.push(ToastData::new(ToastKind::Error, title), None, cx);
-                });
-            }
+            let title = t(cx, common::STATE_FAILED_STATUS, &[]);
+            toast_error(window.window_id(), title, cx);
             return false;
         };
         cx.defer(move |cx| {

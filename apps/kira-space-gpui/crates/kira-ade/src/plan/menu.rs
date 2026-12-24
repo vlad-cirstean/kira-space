@@ -1,5 +1,6 @@
 //! The task and branch context menus, and the writes their items send.
 
+use kira_core::view::toasts::toast_error;
 use std::future::IntoFuture;
 use std::rc::Rc;
 
@@ -157,8 +158,8 @@ impl PlanView {
     ) {
         cx.spawn(async move |this, cx| {
             if let Err(error) = call.await {
-                this.update(cx, |this, cx| {
-                    this.toast_error(window, text(&error), cx);
+                this.update(cx, |_, cx| {
+                    toast_error(window, text(&error), cx);
                 })
                 .ok();
             }

@@ -5,6 +5,7 @@ use kira_ade_state::dialog::at_risk;
 use kira_core::dialogs::confirm::{Choice, Question, Run, Tone};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::toasts::toast_error;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -74,7 +75,7 @@ impl PlanView {
                     }
                     Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
                     Ok(_) => this.archive_now(task_id, id, cx),
-                    Err(message) => this.toast_error(id, message, cx),
+                    Err(message) => toast_error(id, message, cx),
                 }
             })
             .ok();
@@ -110,7 +111,7 @@ impl PlanView {
             space::ADE_FLOW_CANT_ARCHIVE_ERROR,
             &[("parts", Arg::Text(blocked.join("; ")))],
         );
-        self.toast_error(window, message, cx);
+        toast_error(window, message, cx);
         true
     }
 

@@ -1,6 +1,7 @@
 //! One stack of overlay layers per window, shared by every host. Escape closes the top layer
 //! only, and closing a layer gives focus back to the element that opened it.
 
+use super::overlays::OverlayRegistry;
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
 use kira_ui::overlay::{LayerId, Layers};
 
@@ -75,6 +76,37 @@ impl LayerSlot {
     /// Whether the host's layer is the top one: the flag every widget takes as `top`.
     pub fn is_top(&self, stack: &Entity<LayerStack>, cx: &App) -> bool {
         self.id.is_some_and(|id| stack.read(cx).is_top(id))
+    }
+}
+
+/// The window's stack as a dialog host holds it: it re-renders with the stack, so each slot's
+/// `top` stays current.
+#[derive(Default)]
+pub struct HostLayers {
+    stack: Option<Entity<LayerStack>>,
+    _follow: Option<Subscription>,
+}
+
+impl HostLayers {
+    pub fn of<T: 'static>(window: &Window, cx: &mut Context<T>) -> Self {
+        let stack = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
+        Self {
+            _follow: stack.as_ref().map(|stack| follow(stack, cx)),
+            stack,
+        }
+    }
+
+    pub fn sync(&self, slot: &mut LayerSlot, shown: bool, window: &mut Window, cx: &mut App) {
+        if let Some(stack) = &self.stack {
+            slot.sync(shown, stack, window, cx);
+        }
+    }
+
+    /// With no stack there is nothing above, so the slot is top.
+    pub fn is_top(&self, slot: &LayerSlot, cx: &App) -> bool {
+        self.stack
+            .as_ref()
+            .is_none_or(|stack| slot.is_top(stack, cx))
     }
 }
 

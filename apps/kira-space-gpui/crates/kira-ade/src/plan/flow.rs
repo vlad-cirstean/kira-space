@@ -1,5 +1,6 @@
 //! What Send does for each kind of question, and the turns it waits on.
 
+use kira_core::view::toasts::toast_error;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -144,7 +145,7 @@ impl PlanView {
                     if let Err(Failure::Message(message)) = result
                         && !message.is_empty()
                     {
-                        this.toast_error(id, message, cx);
+                        toast_error(id, message, cx);
                     }
                     return;
                 };
@@ -345,7 +346,7 @@ impl PlanView {
                 })
                 .map_err(gone)?;
                 let (sent, count) = (turns.len(), targets.len());
-                this.update(cx, |this, cx| {
+                this.update(cx, |_, cx| {
                     let line = t(
                         cx,
                         space::ADE_FLOW_ARCHIVE_PARTIAL_ERROR,
@@ -355,7 +356,7 @@ impl PlanView {
                             ("error", Arg::Text(error)),
                         ],
                     );
-                    this.toast_error(id, line, cx);
+                    toast_error(id, line, cx);
                 })
                 .map_err(gone)?;
                 return Ok(());
@@ -390,10 +391,10 @@ fn follow_merge(
 ) {
     cx.spawn(async move |this, cx| {
         let outcome = turn.ended().await;
-        let Ok(record) = this.update(cx, |this, cx| {
+        let Ok(record) = this.update(cx, |_, cx| {
             if outcome == Outcome::Ended {
                 let line = t(cx, space::ADE_FLOW_MERGE_ENDED_ERROR, &[]);
-                this.toast_error(window, line, cx);
+                toast_error(window, line, cx);
                 return None;
             }
             let args = RecordMergeArgs {
@@ -409,8 +410,8 @@ fn follow_merge(
         if let Some(call) = record
             && let Err(error) = call.await
         {
-            this.update(cx, |this, cx| {
-                this.toast_error(window, error_text(&error), cx);
+            this.update(cx, |_, cx| {
+                toast_error(window, error_text(&error), cx);
             })
             .ok();
         }
@@ -440,7 +441,7 @@ fn follow_archive(
         this.update_in(cx, |this, window, cx| {
             if ended {
                 let line = "The session ended before archiving; archive again when ready";
-                this.toast_error(window.window_handle().window_id(), line.to_string(), cx);
+                toast_error(window.window_handle().window_id(), line.to_string(), cx);
             } else {
                 this.request_archive(task_id, String::new(), false, window, cx);
             }

@@ -27,6 +27,7 @@ mod tip;
 use add::{AddForm, CardAdd};
 use drag::PlanDrag;
 use edit::Estimating;
+use kira_core::view::toasts::toast_error;
 use later::ShelfDrag;
 use shell::{Capture, Tab};
 
@@ -65,7 +66,7 @@ use kira_query::{
     query::Query,
 };
 use kira_ui::controls::{ButtonSize, action_button};
-use kira_ui::overlay::{ToastData, ToastKind, tooltip_card};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
@@ -625,15 +626,7 @@ impl PlanView {
                     ("second", Arg::Text(message)),
                 ],
             );
-            self.toast_error(window, title, cx);
-        }
-    }
-
-    pub(crate) fn toast_error(&self, window: WindowId, title: String, cx: &mut Context<Self>) {
-        if let Some(overlays) = OverlayRegistry::of(window, cx) {
-            overlays.toasts.update(cx, |toasts, cx| {
-                toasts.push(ToastData::new(ToastKind::Error, title), None, cx);
-            });
+            toast_error(window, title, cx);
         }
     }
 

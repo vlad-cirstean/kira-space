@@ -5,8 +5,7 @@ use gpui::{
     App, AppContext as _, Context, Empty, Entity, IntoElement, Render, Subscription, Window,
 };
 use kira_core::per_window::PerWindow;
-use kira_core::view::layers::{LayerSlot, LayerStack};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 
 use crate::file_dialog::FileDialog;
 use crate::new_dialog::NewDialog;
@@ -61,7 +60,7 @@ pub(crate) struct ConnectHost {
     file: Option<(String, Entity<FileDialog>)>,
     new_layer: LayerSlot,
     file_layer: LayerSlot,
-    layers: Option<Entity<LayerStack>>,
+    layers: HostLayers,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -71,11 +70,8 @@ impl ConnectHost {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
-        let mut subscriptions = vec![cx.observe_in(&dialogs, window, Self::sync)];
-        if let Some(layers) = &layers {
-            subscriptions.push(kira_core::view::layers::follow(layers, cx));
-        }
+        let layers = HostLayers::of(window, cx);
+        let subscriptions = vec![cx.observe_in(&dialogs, window, Self::sync)];
         Self {
             dialogs,
             new: None,
@@ -107,26 +103,23 @@ impl ConnectHost {
                 (name, view)
             });
         }
-        if let Some(layers) = &self.layers {
-            self.new_layer.sync(self.new.is_some(), layers, window, cx);
-            self.file_layer
-                .sync(self.file.is_some(), layers, window, cx);
-        }
+        self.layers
+            .sync(&mut self.new_layer, self.new.is_some(), window, cx);
+        self.layers
+            .sync(&mut self.file_layer, self.file.is_some(), window, cx);
         cx.notify();
     }
 }
 
 impl Render for ConnectHost {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if let Some(layers) = &self.layers {
-            let new_top = self.new_layer.is_top(layers, cx);
-            let file_top = self.file_layer.is_top(layers, cx);
-            if let Some(view) = &self.new {
-                view.update(cx, |v, cx| v.set_top(new_top, cx));
-            }
-            if let Some((_, view)) = &self.file {
-                view.update(cx, |v, cx| v.set_top(file_top, cx));
-            }
+        let new_top = self.layers.is_top(&self.new_layer, cx);
+        let file_top = self.layers.is_top(&self.file_layer, cx);
+        if let Some(view) = &self.new {
+            view.update(cx, |v, cx| v.set_top(new_top, cx));
+        }
+        if let Some((_, view)) = &self.file {
+            view.update(cx, |v, cx| v.set_top(file_top, cx));
         }
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
         match (&self.new, &self.file) {

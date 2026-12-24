@@ -1,5 +1,6 @@
 //! Writes that run behind a chip on their task: the dialog closes at once, a failure toasts.
 
+use kira_core::view::toasts::toast_error;
 use std::collections::HashMap;
 use std::future::Future;
 use std::rc::Rc;
@@ -111,7 +112,7 @@ impl PlanView {
             this.update(cx, |this, cx| {
                 this.ops.mine.retain(|op| op.id != done);
                 if let Err(message) = result {
-                    this.toast_error(window, message, cx);
+                    toast_error(window, message, cx);
                 }
                 cx.notify();
             })
@@ -171,7 +172,7 @@ impl PlanView {
         }
         for (kind, error) in failed {
             let message = error.unwrap_or_else(|| kind.loading(cx));
-            self.toast_error(window, message, cx);
+            toast_error(window, message, cx);
         }
     }
 }

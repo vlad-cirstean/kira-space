@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use gpui::{
     App, Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Subscription, Task, Window, div, px,
+    Subscription, Task, Window, WindowId, div, px,
 };
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::{self, ToastData, ToastKind, ToastQueue};
@@ -14,8 +14,19 @@ use kira_ui::tokens::lengths;
 
 use crate::clock::Clock;
 use crate::text::t;
+use crate::view::overlays::OverlayRegistry;
 
 type Action = Rc<dyn Fn(&mut App)>;
+
+/// An error toast in `window`, for a caller with no queue of its own.
+pub fn toast_error(window: WindowId, title: impl Into<SharedString>, cx: &mut App) {
+    if let Some(overlays) = OverlayRegistry::of(window, cx) {
+        let data = ToastData::new(ToastKind::Error, title);
+        overlays.toasts.update(cx, |toasts, cx| {
+            toasts.push(data, None, cx);
+        });
+    }
+}
 
 /// The window's toasts. Time comes from [`Clock`], so a test moves it.
 #[derive(Default)]
