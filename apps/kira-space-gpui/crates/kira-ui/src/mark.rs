@@ -38,14 +38,6 @@ pub fn painted(run: &str) {
     let _ = run;
 }
 
-/// [`painted`] for a line a library menu paints. Its first layout can be narrower than a word, so
-/// the wrapper shapes pieces from inside the line.
-pub fn painted_wrapping(line: &str) {
-    painted(line);
-    #[cfg(feature = "record")]
-    record::note_wrapping(line);
-}
-
 /// What only a widget of this crate may state, each value from the field that drives the widget.
 #[derive(Default)]
 pub(crate) struct Widget {

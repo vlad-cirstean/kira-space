@@ -117,7 +117,6 @@ struct Store {
     open: Vec<Node>,
     /// Every string a mark or a widget has shown since `reset`, one entry per line.
     known: HashSet<String>,
-    wrapping: HashSet<String>,
     /// Alpha of each open `faded` element.
     fades: Vec<f32>,
 }
@@ -158,9 +157,6 @@ pub fn wrapped_rows<'a>(shaped: &[&'a str]) -> HashSet<&'a str> {
         for line in &store.known {
             tile(line, shaped, &mut rows);
         }
-        for line in &store.wrapping {
-            rows.extend(shaped.iter().filter(|piece| line.contains(**piece)));
-        }
         rows
     })
 }
@@ -190,10 +186,6 @@ fn tile<'a>(line: &str, shaped: &[&'a str], rows: &mut HashSet<&'a str>) {
             }
         }
     }
-}
-
-pub(crate) fn note_wrapping(line: &str) {
-    with(|store| store.wrapping.insert(line.to_owned()));
 }
 
 /// Counts `text` as shown to specs.
