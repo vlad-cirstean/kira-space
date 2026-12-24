@@ -647,6 +647,84 @@
       "old": "38b66525c3d93ad0dd7fb38e2e6168f50acab99f",
       "new": "9cb6eb1f2e0cbb3dff2aa1b15b476f5cdc9b62d2",
       "reason": "Mocks send every required wire field; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-worktree-remove.spec.ts",
+      "old": "0945a36bdd345577772231de42d386e2390ef488",
+      "new": "4cf166984fd38fbafac53d05697ce734687eb175",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/modules.spec.ts",
+      "old": "e4cbe18ee8d2256bcc3e610954d610bcfb0fba15",
+      "new": "863258276979ba78c68c0d1117bcdd06e00f9128",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/opened-file-edit.spec.ts",
+      "old": "11f4a95bcd2d18517c8862cf9636ea3940a39f73",
+      "new": "64b5ee1e926cd65f84c89f358f24392a3b3c8e6b",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-edit.spec.ts",
+      "old": "a7f9f93f91e286d07f10493960a375f1088cd6b0",
+      "new": "446c30c86eb2757d7c87dd6cdc880f67b8eb450d",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "3ff8828345600b2af29be9b3f05e667bb66a6cb1",
+      "new": "b9bab5150f3fbfb40419e8b36bc86da9bc9ea09b",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "abf473045760752396db694f217b1f6cb5f2e5df",
+      "new": "73e1d5f77af1da1d190ed27727163635ddc3087e",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/session-restore.spec.ts",
+      "old": "4f8e7a9d004b3d5d9f603fde4ffe13d6020b2b2e",
+      "new": "61439ca28576ed36f783decac69cb5457fef7cc3",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/panel-size-per-module.spec.ts",
+      "old": "efc47e0d9387db24d57a16a05379ba8539cc31ee",
+      "new": "abacfba235d9d18250a927d74dd47b4f31cd386a",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts",
+      "old": "964e75afc8c7670bc733e9d8547fa7a4f0877ba5",
+      "new": "c0058535dd7ec7c1214a512c5c538dd15818793b",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts",
+      "old": "89b1de5d33b9c807e4ef2eca10e90cb1507b9a10",
+      "new": "b619a73524376e7cfa3d94553e12333f17d65d08",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/dbOps.ts",
+      "old": "01a87eb686913f766260122ce45bec1947ce12d7",
+      "new": "90b3f36f35a59e3d5335841f1481b060d07d2508",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/tabs-scope-db.spec.ts",
+      "old": "ebcd3a22586e71832a50c2c7aec7090e95970e9a",
+      "new": "1a3eaf5c30368af1809794765bacbca8d9cd7651",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "4069e4cd52ce4449f8263a226acbea71eb4ce3e5",
+      "new": "5e40cd5515d678464fe95ac594db30e0432af226",
+      "reason": "UI mocks state the wire fields Go always sends and answer repo.open as Go does; no assertion changes"
     }
   ]
 }
