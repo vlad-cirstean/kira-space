@@ -53,6 +53,12 @@
       "old": "29e8a63aa1031f30ed73ca67924c3229356be485",
       "new": "b218a7641a1fd21c64613df4e5a7b117c9a30738",
       "reason": "docker specs assert the selected row by aria-selected; web and GPUI agree"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "5c1b50498d162ebfa57ee60627e797d6788d9add",
+      "new": "6d8a383caccbd77ba50058c676c8b2de5a75fd19",
+      "reason": "Docker mode reads its engine status on both clients; only the web run tolerates an unmocked read"
     }
   ]
 }
