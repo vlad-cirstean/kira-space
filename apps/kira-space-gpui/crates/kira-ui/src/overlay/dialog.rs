@@ -8,7 +8,7 @@
 //! - Discard guard: while `dirty`, Escape and the X call `on_discard` (the host asks to discard,
 //!   then closes) and an outside click does nothing.
 //! - First focus: a destructive dialog opens on the X, so Enter closes; otherwise on `initial`,
-//!   else the surface.
+//!   else on the X, as the web does; a prompt and a headerless dialog on the surface.
 //! - Escape closes only a dialog that is `top` of the `Layers` stack.
 //! - Prompt mode: Escape is inert, Shift+Escape hides, and Mod+Enter and Mod+Backspace wait out
 //!   the first 700 ms.
@@ -29,6 +29,7 @@ use crate::overlay::chrome::was_open;
 use crate::overlay::modes::{ChordGuard, Dragged, Edge, MAX_HEIGHT_RATIO, MAX_WIDTH_RATIO, handle};
 use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
+use crate::overlay::tooltip::{DismissChords, QuietFocus, tooltip_card};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{lengths, numbers};
@@ -261,16 +262,30 @@ impl RenderOnce for Dialog {
             let target = root.clone();
             window.defer(cx, move |window, cx| window.focus(&target, cx));
         }
-        if !was_open {
-            let target = if self.destructive {
-                x.clone()
-            } else {
-                self.initial.clone().unwrap_or_else(|| root.clone())
+        if !was_open && !self.inline {
+            let target = match &self.initial {
+                _ if self.destructive => x.clone(),
+                Some(initial) => initial.clone(),
+                // A prompt opens on its inert root, so a key typed elsewhere presses nothing.
+                None if self.prompt || !self.header => root.clone(),
+                None => x.clone(),
             };
-            if !self.inline {
-                window.defer(cx, move |window, cx| window.focus(&target, cx));
-            }
+            let quiet = target == x;
+            window.defer(cx, move |window, cx| {
+                if quiet {
+                    cx.set_global(QuietFocus(Some(target.clone())));
+                }
+                window.focus(&target, cx);
+            });
         }
+        let card = cx.try_global::<DismissChords>().map(|chords| {
+            let chord = if self.prompt {
+                &chords.hide
+            } else {
+                &chords.cancel
+            };
+            tooltip_card(self.close_label.clone()).shortcut(chord.clone())
+        });
 
         let close = closer(self.dirty, self.on_close, self.on_discard);
         let (top, dirty, prompt) = (self.top, self.dirty, self.prompt);
@@ -303,6 +318,7 @@ impl RenderOnce for Dialog {
                 self.close_label,
                 &x,
                 close,
+                card,
             ));
 
         let width = size

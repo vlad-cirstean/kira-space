@@ -7,9 +7,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyView, App, Div, ElementId, FocusHandle, FontWeight, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, RenderOnce, Role, SharedString, Stateful,
-    Styled as _, Window, anchored, deferred, div, px,
+    AnyElement, AnyView, App, Div, ElementId, FocusHandle, FontWeight, Global,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, RenderOnce, Role,
+    SharedString, Stateful, Styled as _, Window, anchored, deferred, div, px,
 };
 
 use crate::controls::Chord;
@@ -207,6 +207,20 @@ pub fn tooltip(
     tooltip_of(card)
 }
 
+/// The chords a dialog's header X shows, set where the shortcut table is bound.
+pub struct DismissChords {
+    pub cancel: Chord,
+    /// A prompt hides instead of cancelling.
+    pub hide: Chord,
+}
+
+impl Global for DismissChords {}
+
+/// A control focused without the keyboard, whose card stays away until the focus leaves.
+pub(crate) struct QuietFocus(pub(crate) Option<FocusHandle>);
+
+impl Global for QuietFocus {}
+
 /// The card under a focused control. A press that focused it keeps the card away, and Escape
 /// hides it until the focus leaves. Lay `control` out as the caller would without a tip.
 pub(crate) fn focus_tipped(
@@ -220,6 +234,12 @@ pub(crate) fn focus_tipped(
     let focused = focus.is_focused(window);
     if !focused {
         quiet.update(cx, |quiet, _| *quiet = false);
+    } else if cx
+        .try_global::<QuietFocus>()
+        .is_some_and(|held| held.0.as_ref() == Some(focus))
+    {
+        cx.set_global(QuietFocus(None));
+        quiet.update(cx, |quiet, _| *quiet = true);
     }
     let shown = focused && !*quiet.read(cx);
     let pressed = quiet.clone();

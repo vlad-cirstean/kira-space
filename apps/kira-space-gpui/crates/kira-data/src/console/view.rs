@@ -26,6 +26,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
 use kira_studio::tree::Tree;
 
+use kira_core::shortcuts::chord;
 use kira_studio::sql::{Formatted, SqlDialect, split_statements, statement_at_offset};
 use kira_studio::view_op::Status;
 use kira_studio::{Connections, path};
@@ -475,21 +476,30 @@ impl ConsoleView {
                     .icon("play")
                     .label(say(common::ACTION_RUN_LABEL, cx))
                     .variant(ButtonVariant::DialogPrimary)
-                    .tooltip(tooltip_card(say(studio::CONSOLE_RUN_TOOLTIP, cx)))
+                    .tooltip(
+                        tooltip_card(say(studio::CONSOLE_RUN_TOOLTIP, cx))
+                            .shortcut(chord(ShortcutId::ViewRun, cx)),
+                    )
                     .pending(self.busy())
                     .on_press(press(|view, _, cx| view.run_current(cx))),
             )
             .child(
                 button("console-run-all", "run-all")
                     .label(say(common::ACTION_RUN_ALL_LABEL, cx))
-                    .tooltip(tooltip_card(say(studio::CONSOLE_RUN_ALL_TOOLTIP, cx)))
+                    .tooltip(
+                        tooltip_card(say(studio::CONSOLE_RUN_ALL_TOOLTIP, cx))
+                            .shortcut(chord(ShortcutId::ViewRunAll, cx)),
+                    )
                     .disabled(self.busy())
                     .on_press(press(|view, _, cx| view.run_everything(cx))),
             )
             .children((self.kind != "redis").then(|| {
                 button("console-format", "indent")
                     .label(say(studio::CONSOLE_FORMAT_LABEL, cx))
-                    .tooltip(tooltip_card(say(studio::CONSOLE_FORMAT_TOOLTIP, cx)))
+                    .tooltip(
+                        tooltip_card(say(studio::CONSOLE_FORMAT_TOOLTIP, cx))
+                            .shortcut(chord(ShortcutId::ViewFormat, cx)),
+                    )
                     .disabled(!typed || !formats)
                     .on_press(press(Self::format))
             }))
@@ -503,7 +513,9 @@ impl ConsoleView {
                 };
                 button("console-explain", "list-tree")
                     .label(say(studio::CONSOLE_EXPLAIN_LABEL, cx))
-                    .tooltip(tooltip_card(say(tip, cx)))
+                    .tooltip(
+                        tooltip_card(say(tip, cx)).shortcut(chord(ShortcutId::ViewExplain, cx)),
+                    )
                     .disabled(!can || self.busy())
                     .on_press(press(|view, _, cx| view.explain(cx)))
             }))
@@ -521,7 +533,7 @@ impl ConsoleView {
             .children((!self.plan_shown()).then(|| {
                 let tip = say(studio::CONSOLE_FIND_IN_RESULT_LABEL, cx);
                 button("console-search", "search")
-                    .tooltip(tooltip_card(tip))
+                    .tooltip(tooltip_card(tip).shortcut(chord(ShortcutId::ViewFind, cx)))
                     .pressed(self.find.open)
                     .on_press(press(|view, window, cx| {
                         if view.find.open {

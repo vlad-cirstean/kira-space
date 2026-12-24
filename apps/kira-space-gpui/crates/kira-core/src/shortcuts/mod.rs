@@ -212,6 +212,11 @@ pub struct Shortcut {
 
 /// Binds every chord of the generated table, each in its scope's key context. Once, at start.
 pub fn bind(cx: &mut App) {
+    let dismiss = kira_ui::overlay::DismissChords {
+        cancel: chord(ShortcutId::FormCancel, cx),
+        hide: chord(ShortcutId::PromptHide, cx),
+    };
+    cx.set_global(dismiss);
     let mac = is_mac(cx);
     let mut bindings = Vec::with_capacity(SHORTCUTS.len());
     for binding in SHORTCUTS {

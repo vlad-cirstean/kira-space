@@ -1,17 +1,11 @@
 //! Small private parts of the overlay widgets: key reads, the close button and the dialog and toast
 //! footer buttons, over the `controls` button and press seam.
 
-use gpui::{
-    AnyElement, FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Role, SharedString, Styled as _, px,
-};
+use gpui::{AnyElement, FocusHandle, IntoElement, KeyDownEvent, SharedString};
 
-use crate::controls::{self, ButtonVariant, pressable};
-use crate::icon::icon;
-use crate::mark::{Widget, mark};
+use crate::controls::{self, ButtonSize, ButtonVariant};
 use crate::overlay::Callback;
-use crate::style::{FocusRing as _, KiraStyle as _};
-use crate::tokens::{colours, lengths};
+use crate::overlay::tooltip::TooltipCard;
 
 /// The key of a key-down with no Ctrl, Alt or Cmd held. Shift passes: it only changes the key text.
 pub(super) fn plain_key(event: &KeyDownEvent) -> Option<&str> {
@@ -61,32 +55,24 @@ pub(super) fn action_button(action: Action) -> AnyElement {
     button.into_any_element()
 }
 
-/// The header X: a ghost icon button.
+/// The header X: a ghost icon button, with `card` under the pointer and keyboard focus.
 pub(super) fn close_button(
     testid: SharedString,
     label: SharedString,
     focus: &FocusHandle,
     on_click: Callback,
+    card: Option<TooltipCard>,
 ) -> AnyElement {
-    let element = pressable(testid.clone(), focus, false, Some(on_click))
-        .flex()
-        .items_center()
-        .justify_center()
-        .size(px(lengths::CONTROL_H))
-        .flex_none()
-        .radius_sm()
-        .cursor_pointer()
-        .text_color(colours::FG_MUTED.hsla())
-        .hover(|style| style.bg(colours::BG_INPUT.hsla()))
-        .focus_ring()
-        .child(icon("close"));
-    mark(testid, element)
-        .focus(focus)
+    let mut button = controls::action_button(testid)
+        .name(label)
+        .icon("close")
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::IconSm)
+        .focus_handle(focus)
         .data("dialog-dismiss", "true")
-        .widget(Widget {
-            role: Some(Role::Button),
-            label: Some(label),
-            ..Widget::default()
-        })
-        .into_any_element()
+        .on_press(move |window, cx| on_click(window, cx));
+    if let Some(card) = card {
+        button = button.tooltip(card);
+    }
+    button.into_any_element()
 }

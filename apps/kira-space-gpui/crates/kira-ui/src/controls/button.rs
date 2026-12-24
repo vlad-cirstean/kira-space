@@ -522,14 +522,20 @@ impl RenderOnce for ActionButton {
             return marked.into_any_element();
         }
         // A column of one keeps the button's size in whatever row or column holds it.
-        div()
+        let column = div()
             .relative()
             .flex()
             .flex_col()
             .flex_none()
             .child(marked)
-            .children(tip)
-            .into_any_element()
+            .children(tip);
+        if disabled {
+            // The web hovers a disabled button through a wrapper; specs find it by this slot.
+            return mark("tooltip-trigger", column)
+                .data("slot", "tooltip-trigger")
+                .into_any_element();
+        }
+        column.into_any_element()
     }
 }
 

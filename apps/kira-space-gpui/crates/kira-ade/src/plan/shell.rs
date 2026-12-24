@@ -8,9 +8,11 @@ use gpui::{
     prelude::FluentBuilder as _, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::{behaviour::action::AsyncAction, text::t};
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::overlay::tooltip_card;
 use kira_ui::{
     controls::{ButtonVariant, action_button},
     forms::form_input,
@@ -186,8 +188,11 @@ impl PlanView {
 
     fn add_button(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let view = cx.entity();
+        let label = t(cx, space::ADE_ADD_TRIGGER_LABEL, &[]);
+        let card = tooltip_card(label.clone()).shortcut(chord(ShortcutId::AppNew, cx));
         action_button("ade-add")
-            .label(t(cx, space::ADE_ADD_TRIGGER_LABEL, &[]))
+            .label(label)
+            .tooltip(card)
             .icon("add")
             .variant(ButtonVariant::Toolbar)
             .on_press(move |window, cx| {

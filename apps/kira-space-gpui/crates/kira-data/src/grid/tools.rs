@@ -5,6 +5,7 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::view::hue::{band, hue};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -13,6 +14,7 @@ use kira_studio::view_op::{Move, Status};
 use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
@@ -301,7 +303,7 @@ impl DataView {
             action_button(id)
                 .icon(icon)
                 .variant(ButtonVariant::Toolbar)
-                .tooltip(kira_ui::overlay::tooltip_card(label))
+                .tooltip(tooltip_card(label))
         };
         let press = |f: fn(&mut DataView, &mut Window, &mut Context<DataView>)| {
             let view = view.clone();
@@ -409,6 +411,10 @@ impl DataView {
                     "refresh",
                     say(common::ACTION_REFRESH_LABEL, cx),
                 )
+                .tooltip(
+                    tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
+                        .shortcut(chord(ShortcutId::ViewRefresh, cx)),
+                )
                 .disabled(loading)
                 .on_press(press(|view, _, cx| view.refresh(cx))),
             )
@@ -430,7 +436,11 @@ impl DataView {
                     .on_press(press(|view, _, cx| view.count(cx))),
             )
             .child(
-                button("toolbar-columns", "list-flat", columns_tip)
+                button("toolbar-columns", "list-flat", columns_tip.clone())
+                    .tooltip(
+                        tooltip_card(columns_tip)
+                            .shortcut(chord(ShortcutId::DataFilterColumns, cx)),
+                    )
                     .disabled(!has_page)
                     .content(div().children(
                         (self.projection.is_some() || !self.column_order.is_empty()).then(|| {
@@ -446,6 +456,10 @@ impl DataView {
                 "toolbar-search",
                 "search",
                 say(common::ACTION_SEARCH_LABEL, cx),
+            )
+            .tooltip(
+                tooltip_card(say(common::ACTION_SEARCH_LABEL, cx))
+                    .shortcut(chord(ShortcutId::ViewFind, cx)),
             )
             .disabled(!has_page)
             .pressed(self.find.open)
@@ -483,6 +497,10 @@ impl DataView {
                     "toolbar-delete-row",
                     "trash",
                     self.delete_tooltip(&marked, cx),
+                )
+                .tooltip(
+                    tooltip_card(self.delete_tooltip(&marked, cx))
+                        .shortcut(chord(ShortcutId::GridDeleteRows, cx)),
                 )
                 .disabled(!self.can_delete(cx) || marked.is_empty())
                 .on_press(press(|view, _, cx| {
