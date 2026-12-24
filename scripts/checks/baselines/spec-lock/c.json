@@ -71,6 +71,12 @@
       "old": "2c5c8ce43cd2f3dd675795d7fbf1fd124de2a85a",
       "new": "6f7a1a1bbe7c2063b3a5829c7e3d38e94083c300",
       "reason": "review fixes: specs assert the edits sent; shared lastEdits helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts",
+      "old": "51a370006da57b97119cb87fda031d6ce6ec1f33",
+      "new": "b2af3a8cac30e9324dc6ff0ac854cf695f1d7716",
+      "reason": "column review spec asserts the unset edit"
     }
   ]
 }
