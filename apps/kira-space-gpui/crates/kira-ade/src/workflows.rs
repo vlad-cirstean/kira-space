@@ -10,19 +10,15 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::behaviour::draft::{GuardedDraft, Source};
-use kira_core::commands::{Commands, Registration};
-use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
+use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
-use kira_editor::{
-    Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
-};
+use kira_editor::{Diagnostic, Diagnostics, EditorLanguage, EditorOptions, Severity};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, save_error};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{form_input, save_bar};
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::panel;
@@ -36,6 +32,7 @@ use kira_wire::adewire::{
 use kira_wire::bridge;
 
 use crate::confirm::ask_discard;
+use crate::draft_editor::{DraftEditor, DraftPane, form_scope};
 
 fn reload_list(cx: &App) {
     client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_WORKFLOWS), cx);
@@ -84,13 +81,8 @@ impl Diagnostics for LineProblem {
 struct PlaybookPane {
     file_name: String,
     query: Option<(Query<PlaybookText>, Subscription)>,
-    draft: GuardedDraft<String>,
-    editor: Entity<Editor>,
-    /// The text the editor holds, so that only a draft that moved is written into it.
-    in_editor: String,
+    doc: DraftEditor,
     error: Option<WorkflowError>,
-    save_key: Option<Registration>,
-    _edited: Subscription,
 }
 
 impl PlaybookPane {
@@ -111,29 +103,11 @@ impl PlaybookPane {
             label: t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_FIELD_ARIA, &[]).into(),
             ..EditorOptions::default()
         };
-        let editor = Editor::new(options, String::new(), window, cx);
-        let _edited = cx.subscribe(
-            &editor,
-            |this: &mut Self, editor, event: &EditorEvent, cx| {
-                if *event == EditorEvent::Changed {
-                    let text = editor.read(cx).text(cx).to_string();
-                    if text != this.in_editor {
-                        this.in_editor.clone_from(&text);
-                        this.draft.edit(text);
-                        cx.notify();
-                    }
-                }
-            },
-        );
         Self {
             file_name,
             query,
-            draft: GuardedDraft::new(String::new()),
-            editor,
-            in_editor: String::new(),
+            doc: DraftEditor::new(options, window, cx),
             error: None,
-            save_key: None,
-            _edited,
         }
     }
 
@@ -158,77 +132,14 @@ impl PlaybookPane {
             line: 0,
             message: String::new(),
         }));
-        self.editor
+        self.doc
+            .editor
             .update(cx, |editor, cx| editor.set_diagnostics(source, cx));
-    }
-
-    fn save(&mut self, cx: &mut Context<Self>) {
-        let file_name = self.file_name.clone();
-        self.draft.save_call(
-            cx,
-            |this: &mut Self| &mut this.draft,
-            move |text, base_hash, cx| {
-                let args = SavePlaybookArgs {
-                    file_name,
-                    text,
-                    base_hash,
-                };
-                client::call(bridge::ADE_TASK_SERVICE_SAVE_PLAYBOOK, (args,), cx)
-            },
-            |entry: PlaybookEntry, cx| {
-                reload_list(cx);
-                entry.hash
-            },
-            |_, cx| {
-                client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT), cx);
-                cx.notify();
-            },
-        );
-        cx.notify();
-    }
-
-    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text
-    /// replaces it.
-    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
-        let args = FileNameArgs {
-            file_name: self.file_name.clone(),
-        };
-        let call = client::call(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT, (args.clone(),), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(fresh) => {
-                        let source = Source {
-                            value: fresh.text.clone(),
-                            hash: fresh.hash.clone(),
-                        };
-                        client::set_answer(
-                            bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT,
-                            (args,),
-                            fresh,
-                            cx,
-                        );
-                        if keep {
-                            this.draft.clear_error();
-                            this.draft.overwrite(&source);
-                            this.save(cx);
-                        } else {
-                            this.draft.reset_to(Some(&source));
-                        }
-                    }
-                    Err(error) => kira_core::log::warn("ade", "playbook reload", Some(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
     }
 
     fn discard(&mut self, cx: &mut Context<Self>) {
         let source = self.source(cx);
-        self.draft.reset_to(source.as_ref());
+        self.doc.draft.reset_to(source.as_ref());
         cx.notify();
     }
 
@@ -250,27 +161,78 @@ impl PlaybookPane {
     }
 }
 
+impl DraftPane for PlaybookPane {
+    fn doc(&mut self) -> &mut DraftEditor {
+        &mut self.doc
+    }
+
+    fn save(&mut self, cx: &mut Context<Self>) {
+        let file_name = self.file_name.clone();
+        self.doc.draft.save_call(
+            cx,
+            |this: &mut Self| &mut this.doc.draft,
+            move |text, base_hash, cx| {
+                let args = SavePlaybookArgs {
+                    file_name,
+                    text,
+                    base_hash,
+                };
+                client::call(bridge::ADE_TASK_SERVICE_SAVE_PLAYBOOK, (args,), cx)
+            },
+            |entry: PlaybookEntry, cx| {
+                reload_list(cx);
+                entry.hash
+            },
+            |_, cx| {
+                client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT), cx);
+                cx.notify();
+            },
+        );
+        cx.notify();
+    }
+
+    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
+        let args = FileNameArgs {
+            file_name: self.file_name.clone(),
+        };
+        let call = client::call(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT, (args.clone(),), cx);
+        cx.spawn(async move |this, cx| {
+            let result = call.wait().await;
+            this.update(cx, |this, cx| {
+                match result {
+                    Ok(fresh) => {
+                        let source = Source {
+                            value: fresh.text.clone(),
+                            hash: fresh.hash.clone(),
+                        };
+                        client::set_answer(
+                            bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT,
+                            (args,),
+                            fresh,
+                            cx,
+                        );
+                        if keep {
+                            this.doc.draft.clear_error();
+                            this.doc.draft.overwrite(&source);
+                            this.save(cx);
+                        } else {
+                            this.doc.draft.reset_to(Some(&source));
+                        }
+                    }
+                    Err(error) => kira_core::log::warn("ade", "playbook reload", Some(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
 impl Render for PlaybookPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let source = self.source(cx);
-        if source.is_some() {
-            self.draft.follow(source.as_ref());
-            if *self.draft.draft() != self.in_editor {
-                self.in_editor.clone_from(self.draft.draft());
-                let draft = self.in_editor.clone();
-                self.editor
-                    .update(cx, |editor, cx| editor.set_text(draft, window, cx));
-            }
-        }
-        let save = cx.entity().downgrade();
-        self.save_key = Some(Commands::register(
-            window,
-            ShortcutId::FormSave,
-            move |_, cx| {
-                save.update(cx, |this, cx| this.save(cx)).ok();
-            },
-            cx,
-        ));
+        self.doc.follow(source.as_ref(), window, cx);
         let this = cx.entity();
         let other = this.clone();
         let bar = save_bar(
@@ -278,12 +240,15 @@ impl Render for PlaybookPane {
             t(cx, common::ACTION_DISCARD_LABEL, &[]),
             t(cx, common::ACTION_SAVE_LABEL, &[]),
         )
-        .dirty(self.draft.dirty())
-        .saving(self.draft.saving())
+        .dirty(self.doc.draft.dirty())
+        .saving(self.doc.draft.saving())
         .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
         .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
         .child(text(t(cx, space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT, &[])));
-        let editor = mark("ade-wf-md", div().h(px(288.)).child(self.editor.clone()));
+        let editor = mark(
+            "ade-wf-md",
+            div().h(px(288.)).child(self.doc.editor.clone()),
+        );
         let problem = self.error.as_ref().map(|e| {
             let body = div()
                 .font_family("JetBrains Mono")
@@ -291,20 +256,7 @@ impl Render for PlaybookPane {
                 .child(text(problem_text(e, cx)));
             mark("ade-wf-md-msg", body)
         });
-        let failed = self.draft.save_error().map(|error| {
-            let mut alert = save_error("ade-wf", error.to_owned());
-            if self.draft.conflict() {
-                let this = cx.entity();
-                let other = this.clone();
-                alert = alert.conflict(
-                    t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                    move |_, cx| this.update(cx, |this, cx| this.reload(false, cx)),
-                    t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                    move |_, cx| other.update(cx, |this, cx| this.reload(true, cx)),
-                );
-            }
-            alert
-        });
+        let failed = self.doc.failure("ade-wf", cx);
         let pane = div()
             .flex()
             .flex_col()
@@ -325,14 +277,7 @@ impl Render for PlaybookPane {
                     .child(self.copy_button(source, cx)),
             )
             .child(mark("ade-wf-md-pane", pane));
-        let context = [KeyScope::View, KeyScope::Form]
-            .iter()
-            .filter_map(|scope| scope.key_context())
-            .collect::<Vec<_>>()
-            .join(" ");
-        div()
-            .key_context(context.as_str())
-            .child(mark("ade-wf-editor", column))
+        form_scope().child(mark("ade-wf-editor", column))
     }
 }
 
@@ -398,7 +343,10 @@ impl WorkflowsPage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let dirty = self.pane.as_ref().is_some_and(|p| p.read(cx).draft.dirty());
+        let dirty = self
+            .pane
+            .as_ref()
+            .is_some_and(|p| p.read(cx).doc.draft.dirty());
         if !dirty {
             then(self, cx);
             return;

@@ -9,6 +9,7 @@ mod approvals;
 mod archived;
 mod automations;
 mod confirm;
+mod draft_editor;
 mod forward;
 mod header;
 mod host_ops;
