@@ -107,6 +107,12 @@
       "old": "9761db2a88294f3c37093275b5c51018e5c39261",
       "new": "4a26959168b027c95e1e1fb19d78d72ddfffb9f6",
       "reason": "only the measuring projects run without the grid state mirror"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "25f7b1ea5996c35d9b166c723ee77a7b050a6f59",
+      "new": "1e07758c3a6d6c61161ba69825873e7cd4789df4",
+      "reason": "the real-window host takes the shell version from the app crate"
     }
   ],
   "desktopAdded": 1
