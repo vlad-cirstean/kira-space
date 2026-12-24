@@ -49,7 +49,7 @@ use crate::doc_list::{self, Doc, DocList, ListState};
 use crate::documents::edit::EDITOR_HEIGHT;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
-use crate::pager::{self, PAGE_SIZES, Paged, sync_jump};
+use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::view::{self, patch_tab, say};
 use crate::{committed, dirty};
 
@@ -66,14 +66,6 @@ fn state_of(page_size: i64, page_index: i64) -> Json {
         "projection": null,
         "expanded": {},
     })
-}
-
-fn page_size_of(state: &Json, fallback: i64) -> i64 {
-    state
-        .get("pageSize")
-        .and_then(Json::as_i64)
-        .filter(|size| PAGE_SIZES.contains(size))
-        .unwrap_or(fallback)
 }
 
 impl TabKind for DocumentKind {
@@ -494,7 +486,7 @@ impl DocumentView {
         let docs = self.shown.as_ref().map(|s| s.docs.len());
         let rows = self.drawn_rows();
         let body = match docs {
-            Some(1..) if rows.is_empty() => self.no_matches(cx),
+            Some(1..) if rows.is_empty() => find::no_matches::<Self>(cx),
             Some(1..) => doc_list::list(self, rows, cx),
             _ => {
                 let title = match docs {
@@ -525,22 +517,6 @@ impl DocumentView {
         } else {
             find::open(self, window, cx);
         }
-    }
-
-    /// The search filters every loaded document away.
-    fn no_matches(&self, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.entity().downgrade();
-        let show_all = action_button("document-show-all-rows")
-            .label(say(studio::SEARCH_SHOW_ALL_ROWS_LABEL, cx))
-            .variant(ButtonVariant::Dialog)
-            .on_press(move |_, cx| {
-                view.update(cx, find::show_all).ok();
-            });
-        let panel = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
-            .icon("search")
-            .fill(true)
-            .child(show_all);
-        mark("document-no-matching-rows", div().size_full().child(panel)).into_any_element()
     }
 }
 

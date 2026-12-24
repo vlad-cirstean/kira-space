@@ -295,7 +295,12 @@ impl DocumentView {
             )
             .child(pager::separator())
             .child(pager::pager("document-", self, has_page, strategy, cx))
-            .child(pager::page_sizes("document-", self, cx))
+            .child(pager::page_sizes(
+                "document-",
+                self.page_size,
+                Self::set_page_size,
+                cx,
+            ))
             .child(pager::separator())
             .child(add)
             .child(

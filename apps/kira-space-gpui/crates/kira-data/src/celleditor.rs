@@ -1,6 +1,7 @@
 //! The cell editor under a grid: the selected cell's value in the format it reads as, staged back
 //! through the host's edits.
 
+use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -19,7 +20,7 @@ use kira_studio::celleditor::{
     self as cells, CellFormat, DetectInput, Generator, Guess, Note, decode_to_text,
     encode_from_text,
 };
-use kira_studio::page::{ColumnDescriptor, TabularPage, TypeClass};
+use kira_studio::page::{ColumnDescriptor, TypeClass};
 use kira_ui::mark;
 use kira_ui::panel::{SplitPane, split_panes};
 
@@ -38,17 +39,17 @@ const DOCK_MAX: f32 = 480.0;
 
 /// The loaded page a cell was read from: indexes mean nothing on any other.
 #[derive(Clone)]
-pub(crate) struct PageStamp(Rc<TabularPage>);
+pub(crate) struct PageStamp(Rc<dyn Any>);
 
 impl PageStamp {
-    pub(crate) fn is(&self, page: &Rc<TabularPage>) -> bool {
-        Rc::ptr_eq(&self.0, page)
+    pub(crate) fn is<T: Any>(&self, page: &Rc<T>) -> bool {
+        std::ptr::addr_eq(Rc::as_ptr(&self.0), Rc::as_ptr(page))
     }
 }
 
 impl PartialEq for PageStamp {
     fn eq(&self, other: &Self) -> bool {
-        self.is(&other.0)
+        std::ptr::addr_eq(Rc::as_ptr(&self.0), Rc::as_ptr(&other.0))
     }
 }
 
@@ -84,7 +85,7 @@ impl Selected {
     pub(crate) fn of(
         connection_id: &str,
         path: &str,
-        page: &Rc<TabularPage>,
+        page: &Rc<impl Any>,
         (row, column): (usize, usize),
         described: &ColumnDescriptor,
         value: Option<String>,

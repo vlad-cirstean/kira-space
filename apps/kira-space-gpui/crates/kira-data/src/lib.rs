@@ -15,6 +15,7 @@ mod documents;
 mod filter_history;
 mod find;
 mod grid;
+mod keyvalue;
 mod pager;
 mod run_state;
 mod saved_row;
@@ -66,6 +67,7 @@ impl Slice for DataSlice {
             Rc::new(console::ConsoleKind),
             Rc::new(definition::DefinitionKind),
             Rc::new(documents::DocumentKind),
+            Rc::new(keyvalue::KeyValueKind),
         ]
     }
 
@@ -146,6 +148,13 @@ impl Slice for DataSlice {
             documents::KIND => Some(
                 cx.new(|cx| documents::DocumentView::new(tab, tabs, window, cx))
                     .into(),
+            ),
+            keyvalue::KIND => Some(
+                cx.new(|cx| {
+                    let layout = win.stores.layout.clone();
+                    keyvalue::KeyValuePane::tab(tab, tabs, layout, window, cx)
+                })
+                .into(),
             ),
             console::KIND => {
                 let pending = cx

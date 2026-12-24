@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gpui::Styled as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Subscription,
     Window, div,
@@ -15,7 +16,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::page::TabularPage;
 use kira_studio::search::{Query, Scan};
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button, empty_state};
 use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
@@ -152,6 +153,12 @@ impl Find {
         held.then(|| self.current().is_some_and(|(at, _)| at == row))
     }
 
+    /// Whether a cell holds a match, and whether it is the one the bar stands on.
+    pub(crate) fn matched_cell(&self, row: usize, column: usize) -> Option<bool> {
+        let held = self.scan.as_ref()?.borrow().has(row, column);
+        held.then(|| self.current() == Some((row, column)))
+    }
+
     /// The match the bar stands on, as page row and column.
     pub(crate) fn current(&self) -> Option<(usize, usize)> {
         let scan = self.scan.as_ref()?.borrow();
@@ -274,6 +281,24 @@ fn scope_line<H: FindHost>(view: &H, cx: &mut Context<H>) -> String {
             say_with(studio::SEARCH_SCOPE_ROWS_STATUS, &args, cx)
         }
     }
+}
+
+/// The search filters every loaded row away.
+pub(crate) fn no_matches<H: FindHost>(cx: &mut Context<H>) -> AnyElement {
+    let view = cx.entity().downgrade();
+    let show_all_id = format!("{}show-all-rows", H::PREFIX);
+    let button = action_button(show_all_id)
+        .label(say(studio::SEARCH_SHOW_ALL_ROWS_LABEL, cx))
+        .variant(ButtonVariant::Dialog)
+        .on_press(move |_, cx| {
+            view.update(cx, show_all).ok();
+        });
+    let panel = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
+        .icon("search")
+        .fill(true)
+        .child(button);
+    let testid = format!("{}no-matching-rows", H::PREFIX);
+    mark(testid, div().size_full().child(panel)).into_any_element()
 }
 
 pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyElement> {

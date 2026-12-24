@@ -342,7 +342,12 @@ impl DataView {
             )
             .child(pager::separator())
             .child(pager::pager("", self, has_page, strategy, cx))
-            .child(pager::page_sizes("", self, cx))
+            .child(pager::page_sizes(
+                "",
+                self.page_size,
+                Self::set_page_size,
+                cx,
+            ))
             .child(
                 button("toolbar-count", "symbol-number", self.count_tooltip(cx))
                     .pending(self.counting.is_some())

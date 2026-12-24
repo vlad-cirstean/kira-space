@@ -26,6 +26,27 @@ use kira_ui::controls::{
 use kira_ui::{icon, mark, text};
 use serde_json::Value;
 
+/// Why a write is off; `None` when the connection takes it.
+pub(crate) fn write_gate(
+    connection_id: &str,
+    capable: &str,
+    stale: bool,
+    cx: &mut App,
+) -> Option<SharedString> {
+    let all = Connections::shared(cx);
+    let all = all.read(cx);
+    let message = if stale {
+        studio::COMMON_CONNECTION_LOST_TOOLTIP
+    } else if !all.has_cap(connection_id, capable) {
+        studio::COMMON_WRITE_UNSUPPORTED_TOOLTIP
+    } else if all.record(connection_id).is_some_and(|r| r.read_only) {
+        studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP
+    } else {
+        return None;
+    };
+    Some(say(message, cx))
+}
+
 /// Writes `patch` into the saved state of the tab a view shows.
 pub(crate) fn patch_tab(
     tabs: &Entity<TabsStore>,

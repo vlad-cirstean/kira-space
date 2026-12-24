@@ -51,7 +51,7 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel};
 use crate::filter_history::History;
 use crate::find::{self, Find};
-use crate::pager::{self, PAGE_SIZES, Paged, sync_jump};
+use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::view::say;
 use crate::view::{self, patch_tab};
 use crate::{committed, dirty};
@@ -76,14 +76,6 @@ fn state_of(page_size: i64, page_index: i64) -> Json {
         "scrollTop": 0,
         "scrollLeft": 0,
     })
-}
-
-fn page_size_of(state: &Json, fallback: i64) -> i64 {
-    state
-        .get("pageSize")
-        .and_then(Json::as_i64)
-        .filter(|size| PAGE_SIZES.contains(size))
-        .unwrap_or(fallback)
 }
 
 fn page_index_of(state: &Json) -> i64 {

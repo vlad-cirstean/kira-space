@@ -8,7 +8,6 @@ use kira_core::view::overlays::OverlayRegistry;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::Connections;
 use kira_studio::beautify::{self, Mode};
 use kira_studio::data::{self, Scope};
 use kira_studio::document;
@@ -22,7 +21,7 @@ use kira_wire::model::MutationRowOp;
 
 use crate::celleditor::reason;
 use crate::documents::DocumentView;
-use crate::view::{detail, on_view, say, say_with};
+use crate::view::{self, detail, on_view, say, say_with};
 use crate::{committed, dirty};
 
 const NEW_DOCUMENT: &str = "{\n  \n}";
@@ -63,37 +62,15 @@ fn row(pairs: &[(&str, &str)]) -> Option<RowValues> {
 impl DocumentView {
     pub(super) fn gates(&self, cx: &mut App) -> Gates {
         let stale = self.stale(cx);
-        let connections = Connections::shared(cx);
-        let connections = connections.read(cx);
-        let id = &self.connection_id;
-        let read_only = connections.record(id).is_some_and(|r| r.read_only);
-        let has = |cap: &str| connections.has_cap(id, cap);
-        let (insert, delete, update) = (has("canInsert"), has("canDelete"), has("canUpdate"));
-        let off = |capable: bool| {
-            let message = if stale {
-                studio::COMMON_CONNECTION_LOST_TOOLTIP
-            } else if !capable {
-                studio::COMMON_WRITE_UNSUPPORTED_TOOLTIP
-            } else if read_only {
-                studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP
-            } else {
-                return None;
-            };
-            Some(say(message, cx))
-        };
-        let update = if stale {
-            Some(say(studio::COMMON_CONNECTION_LOST_TOOLTIP, cx))
-        } else if !update {
-            Some(say(studio::DOCUMENTS_GATE_NO_UPDATE_TOOLTIP, cx))
-        } else if read_only {
-            Some(say(studio::COMMON_CONNECTION_READ_ONLY_TOOLTIP, cx))
-        } else {
-            None
-        };
+        let id = self.connection_id.clone();
+        let mut off = |cap: &str| view::write_gate(&id, cap, stale, cx);
+        let (insert, delete, update) = (off("canInsert"), off("canDelete"), off("canUpdate"));
+        let unsupported = say(studio::COMMON_WRITE_UNSUPPORTED_TOOLTIP, cx);
+        let no_update = say(studio::DOCUMENTS_GATE_NO_UPDATE_TOOLTIP, cx);
         Gates {
-            insert: off(insert),
-            delete: off(delete),
-            update,
+            insert,
+            delete,
+            update: update.map(|why| if why == unsupported { no_update } else { why }),
         }
     }
 

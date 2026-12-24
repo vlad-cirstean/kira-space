@@ -15,10 +15,20 @@ use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
+use kira_wire::Json;
 
 use crate::view::{say, say_with};
 
 pub(crate) const PAGE_SIZES: [i64; 4] = [10, 100, 1000, 10_000];
+
+/// The page size a saved tab state holds, when it is one the picker offers.
+pub(crate) fn page_size_of(state: &Json, fallback: i64) -> i64 {
+    state
+        .get("pageSize")
+        .and_then(Json::as_i64)
+        .filter(|size| PAGE_SIZES.contains(size))
+        .unwrap_or(fallback)
+}
 
 /// A view that shows one page of a longer result.
 pub(crate) trait Paged: Sized + 'static {
@@ -194,9 +204,13 @@ pub(crate) fn pager<V: Paged>(
         .into_any_element()
 }
 
-pub(crate) fn page_sizes<V: Paged>(prefix: &str, view: &V, cx: &mut Context<V>) -> AnyElement {
+pub(crate) fn page_sizes<V: 'static>(
+    prefix: &str,
+    size: i64,
+    set: fn(&mut V, i64, &mut Window, &mut Context<V>),
+    cx: &mut Context<V>,
+) -> AnyElement {
     let host = cx.entity();
-    let size = view.position().1;
     let items = PAGE_SIZES
         .iter()
         .map(|&size| ToggleItem {
@@ -217,7 +231,7 @@ pub(crate) fn page_sizes<V: Paged>(prefix: &str, view: &V, cx: &mut Context<V>) 
     .on_change(move |chosen, window, cx| {
         // Pressing the current size clears a toggle group; a page always has a size.
         if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
-            host.update(cx, |view, cx| view.set_page_size(size, window, cx));
+            host.update(cx, |view, cx| set(view, size, window, cx));
         }
     });
     mark(format!("{prefix}page-size-picker"), div().child(group)).into_any_element()
