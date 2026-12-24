@@ -1,6 +1,6 @@
 // Pairs the nodes of two reduced trees and lists every value that differs.
 
-import { BLENDED, type LookNode, type LookText, type Segment, SIDES, walkNodes } from './tree';
+import { BLENDED, type LookNode, type LookText, type Segment, SIDES, walkBelow } from './tree';
 
 const TOLERANCE = 1;
 /** A border, a separator or a rule: a whole pixel is its whole weight. */
@@ -81,24 +81,19 @@ interface Lone {
   node: LookNode;
 }
 
-const idsUnder = (node: LookNode): Set<string> => {
-  const ids = new Set<string>();
-  walkNodes(node.children, (child) => {
-    ids.add(child.testid);
-    return child.children;
-  });
-  return ids;
-};
-
 /** A node whose test id the other side lacks altogether, or holds only deeper down, gives its
  * children and texts to its parent, so a wrapper only one side has is one finding and not its
  * whole subtree. A node the other side holds somewhere under the paired parent stays. */
 function open(side: Lone['side'], parent: LookNode, other: LookNode, lone: Lone[]): LookNode {
   const direct = new Set(other.children.map((child) => child.testid));
-  const anywhere = idsUnder(other);
+  const anywhere = new Set<string>();
+  walkBelow(other, (child) => {
+    anywhere.add(child.testid);
+    return child.children;
+  });
   const kept: LookNode[] = [];
   const texts = [...parent.texts];
-  walkNodes(parent.children, (node) => {
+  walkBelow(parent, (node) => {
     // A lone leaf stays: a wrapper on the other side may still give its pair.
     const leaf = node.children.length + node.texts.length === 0;
     if (direct.has(node.testid) || anywhere.has(node.testid) || leaf) {

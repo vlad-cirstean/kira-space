@@ -159,6 +159,10 @@ function collect(mark: MarkNode, under: string, origin: Rect, into: Into): void 
   into.nodes.push(nodeOf(mark, own !== null, behind, origin, inner));
 }
 
+/** {@link walkNodes} over everything under `node`. */
+export const walkBelow = (node: LookNode, visit: (node: LookNode) => readonly LookNode[]): void =>
+  walkNodes(node.children, visit);
+
 /** Visits `from` depth first, in order; `visit` names the nodes to go into. */
 export function walkNodes(
   from: readonly LookNode[],
