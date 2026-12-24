@@ -64,7 +64,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 
 | `cmd` | Fields | `result` |
 |---|---|---|
-| `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey` | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
+| `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?` | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
 | `wheel` | `x`, `y`, `dx`, `dy` (DOM sign: positive scrolls right and down), `modifiers?` | none |
@@ -78,6 +78,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `stream` | `stream`, then `data` (base64) or `close: true` | none |
 | `clock` | `advance` (ms), or `next: true` (jump to the next timer) | `advance`: none. `next`: `{ "advanced": ms }`, `null` with no pending timer |
 | `clipboard` | `text?` | without `text`: `{ "text": string or null }`; with it: writes |
+| `screenshot` | `path` | `{ "width", "height" }`; writes a PNG of the window, needs `pixels` at `open` |
 
 The driver holds key modifiers itself (`keyboard.down`), and passes them on later mouse and key commands.
 
@@ -92,16 +93,19 @@ Node = { "n": 12, "testid": "grid-cell", "attrs": { "data-column": "id" },
          "box": Rect, "clip": Rect | null,
          "level"?: number,
          "background"?: colour, "border"?: colour,
+         "radius"?: number | [number, number, number, number],
          "borders"?: { "top"|"right"|"bottom"|"left": { "width": number, "color": colour } },
          "scroll"?: { "left", "top", "width", "height" },
          "children": [ Node | Text ] }
-Text = { "text": string, "box": Rect, "clip": Rect | null, "runs": [ { "start", "end", "color": colour } ] }
+Text = { "text": string, "box": Rect, "clip": Rect | null, "runs": [ { "start", "end", "color": colour } ],
+         "font"?: { "size", "weight", "family" }, "ink"?: { "x", "w" } }
 Rect = { "x", "y", "w", "h" }
 colour = "#rrggbb" | "#rrggbbaa"
 ```
 
 The root is a `Node` without `testid`. `n` identifies a node within the current tree only. `box` is the laid out
-box, `clip` its part inside the content mask (`null` when none). `scroll.width` and `height` are the content size.
+box, `clip` its part inside the content mask (`null` when none). `scroll.width` and `height` are the content size. `ink` is
+where a one-line text's glyphs start and how wide they run; its `box` is the laid out line.
 
 ## Marks
 
@@ -154,6 +158,18 @@ Specs of `kira-ui` widgets live in `apps/kira-space/tests/ui/widgets/`, one file
 
 Web states the truth: a spec is written and run on web first, then on GPUI. A difference between the two is a widget
 bug or a recorded divergence (`docs/v0.4.6/handover/V2.md`), never a looser assertion.
+
+## Look compare
+
+The `visual` specs name the states, with `look(target, name)` of their fixtures. Without `KIRA_LOOK` that is
+`toHaveScreenshot` on web and nothing on GPUI. With `KIRA_LOOK=<dir>` each side writes `<dir>/web|gpui/<state>.json`
+(the mark tree; web derives it from the DOM and `driver/parts.ts`), and `KIRA_LOOK_PICTURES=1` adds a full PNG at
+scale 2. GPUI draws through `HeadlessAppContext` and a wgpu renderer, so pictures need a Vulkan driver (lavapipe
+is enough). `specs/look/compare.ts` pairs the two, judges against `specs/look/accepted.ts` and, with `--pictures`,
+puts each pair side by side. How to run it: `apps/kira-space-gpui/README.md`. It is a tool, not a gate.
+
+A state only one side can draw is a finding (`(state) | present`). `picture: false` marks a state that exists for
+the compare only.
 
 ## Run rules
 
@@ -277,7 +293,8 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
 ## Host internals
 
 `crates/kira-testhost`, layer `test`. One app context is a `TestAppContext` with the platform's own text system,
-the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
+the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection. With `pixels` it is a
+`HeadlessAppContext` with a renderer and the app's assets.
 
 Views: `app` (`kira-app`'s window over the fake backend, what most specs open), `grid` (arguments of `examples/grid`)
 and `probe` (no arguments), one case per driver contract item, in `src/views/probe.rs`. `ade-review-window`,
