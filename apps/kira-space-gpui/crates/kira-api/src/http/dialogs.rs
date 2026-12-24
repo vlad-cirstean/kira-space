@@ -33,13 +33,13 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
-    COLLECTIONS_SERVICE_CREATE_ITEM, COLLECTIONS_SERVICE_LIST, CollectionsCreateItemArgs,
+    COLLECTIONS_SERVICE_CREATE_GRPC_ITEM, COLLECTIONS_SERVICE_CREATE_ITEM,
+    COLLECTIONS_SERVICE_LIST, CollectionsCreateGrpcItemArgs, CollectionsCreateItemArgs,
     CollectionsTree, VARIABLES_SERVICE_LIST, VariablesScopeArgs,
 };
-use kira_wire::model::VariableScope;
+use kira_wire::model::{SavedGrpcRequest, SavedRequest, VariableScope};
 
 use super::send::{Resolved, resolve_request};
-use super::view::HttpView;
 use crate::curl::{CurlWarning, ParsedCurl, WarningKind, parse_curl, to_curl};
 use crate::environments::{Revealed, Revealer, VariableKey, reveal};
 use crate::tabs;
@@ -137,14 +137,23 @@ impl Frame {
 }
 
 /// The request a save-as writes and who hears whether it did.
-pub(super) struct SaveAs {
-    pub state: HttpState,
+/// The request a save-as stores.
+pub(crate) enum Draft {
+    Http(Box<SavedRequest>),
+    Grpc(Box<SavedGrpcRequest>),
+}
+
+/// Binds the tab to the row a save-as made.
+type Bind = Box<dyn Fn(String, String, &mut Window, &mut App)>;
+
+pub(crate) struct SaveAs {
+    pub draft: Draft,
     pub name: String,
-    pub view: WeakEntity<HttpView>,
+    pub bind: Bind,
     pub done: Option<async_channel::Sender<bool>>,
 }
 
-pub(super) fn open_save(key: &str, save: SaveAs, window: &mut Window, cx: &mut App) {
+pub(crate) fn open_save(key: &str, save: SaveAs, window: &mut Window, cx: &mut App) {
     show(
         key,
         |frame, window, cx| SaveDialog::new(frame, save, window, cx),
@@ -308,18 +317,29 @@ impl SaveDialog {
             return;
         }
         self.saving = true;
-        let request = self.save.state.saved();
-        let call = client::call(
-            COLLECTIONS_SERVICE_CREATE_ITEM,
-            (CollectionsCreateItemArgs {
-                collection_id,
-                parent_id,
-                kind: "request".to_owned(),
-                name: name.clone(),
-                request: Some(request),
-            },),
-            cx,
-        );
+        let call = match &self.save.draft {
+            Draft::Http(request) => client::call(
+                COLLECTIONS_SERVICE_CREATE_ITEM,
+                (CollectionsCreateItemArgs {
+                    collection_id,
+                    parent_id,
+                    kind: "request".to_owned(),
+                    name: name.clone(),
+                    request: Some((**request).clone()),
+                },),
+                cx,
+            ),
+            Draft::Grpc(request) => client::call(
+                COLLECTIONS_SERVICE_CREATE_GRPC_ITEM,
+                (CollectionsCreateGrpcItemArgs {
+                    collection_id,
+                    parent_id,
+                    name: name.clone(),
+                    request: Some((**request).clone()),
+                },),
+                cx,
+            ),
+        };
         cx.spawn_in(window, async move |this, cx| {
             let answer = call.wait().await;
             this.update_in(cx, |this, window, cx| {
@@ -329,10 +349,7 @@ impl SaveDialog {
                         this.saved = true;
                         client::invalidate(&Prefix::service("CollectionsService"), cx);
                         let id = item.id.clone();
-                        this.save
-                            .view
-                            .update(cx, |view, cx| view.bind_saved(id, name, window, cx))
-                            .ok();
+                        (this.save.bind)(id, name, window, cx);
                         this.frame.close(window, cx);
                     }
                     Err(error) => {

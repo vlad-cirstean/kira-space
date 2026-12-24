@@ -2,28 +2,22 @@
 
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, IntoElement as _,
-    ParentElement as _, Subscription, Window,
-};
+use gpui::{AnyWindowHandle, App, AppContext as _, Context, Entity, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::studio;
-use kira_query::client::{self, CallError, Keep};
+use kira_query::client::{self, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::api::request::{BinaryFile, FormRow, HttpState, same_saved};
 use kira_studio::api::url;
-use kira_studio::environments::{BINDING_ACTIVE, BINDING_OFF, environment_name};
 use kira_ui::forms::InputSize;
 use kira_ui::forms::{FieldRow, SuggestField};
 use kira_wire::bridge::{
-    COLLECTIONS_SERVICE_GET_REQUEST, COLLECTIONS_SERVICE_SAVE_REQUEST,
-    COLLECTIONS_SERVICE_SET_ENVIRONMENT, ChosenFile, CollectionSummary, CollectionsItemArgs,
-    CollectionsSaveRequestArgs, CollectionsSetEnvironmentArgs, ENVIRONMENTS_SERVICE_EFFECTIVE,
-    EnvironmentsEffectiveArgs, FILES_SERVICE_CHOOSE_OPEN, FilesChooseOpenArgs,
+    COLLECTIONS_SERVICE_GET_REQUEST, COLLECTIONS_SERVICE_SAVE_REQUEST, CollectionsItemArgs,
+    CollectionsSaveRequestArgs, ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs,
 };
 use kira_wire::environments::EffectiveVariable;
 use kira_wire::model::SavedRequest;
@@ -34,12 +28,14 @@ use crate::raw_text;
 use crate::tabs::HTTP;
 
 use super::body::Editors;
-use super::popover::VarPanel;
 use super::send::{Run, resolve_request, unresolved};
 use super::settings::SettingsInputs;
 use super::tables::Tables;
-use super::variables::{Extra, FieldSource, SharedScope};
-use super::{Shared, json_of, state_of, title_of};
+use super::title_of;
+use crate::request::{
+    Extra, FieldSource, RequestView, Shared, SharedScope, VarPanel, VarScope, json_of,
+    settle_write, state_of,
+};
 
 /// The variables a request reads now: they depend on its collection and environment.
 struct Effective {
@@ -100,7 +96,7 @@ impl HttpView {
         cx: &mut Context<Self>,
     ) -> Self {
         let tabs = win.stores.tabs.clone();
-        let state = tabs
+        let state: HttpState = tabs
             .read(cx)
             .tab(tab_id)
             .and_then(|tab| state_of(&tab.state))
@@ -179,9 +175,7 @@ impl HttpView {
             _subscriptions: subscriptions,
         };
         let weak = cx.weak_entity();
-        cx.default_global::<Shared>()
-            .views
-            .insert(view.tab_id.clone(), weak);
+        Shared::watch_view(&view.tab_id, weak, cx);
         // A cached answer sends no notify, so it is read here.
         cx.defer_in(window, |this, window, cx| {
             this.sync_widgets(window, cx);
@@ -244,94 +238,7 @@ impl HttpView {
         }
     }
 
-    /// The collection holding the bound item, `""` for a scratch request.
-    pub(super) fn collection_id(&self, cx: &App) -> String {
-        let Some(item) = self.state.item_id.as_deref() else {
-            return String::new();
-        };
-        self.data
-            .items(cx)
-            .iter()
-            .find(|i| i.id == item)
-            .map(|i| i.collection_id.clone())
-            .unwrap_or_default()
-    }
-
-    pub(super) fn environments<'a>(&'a self, cx: &'a App) -> &'a [kira_wire::model::Environment] {
-        self.data.environments(cx)
-    }
-
-    pub(super) fn collection<'a>(&'a self, cx: &'a App) -> Option<&'a CollectionSummary> {
-        let id = self.collection_id(cx);
-        self.data.collections(cx).iter().find(|c| c.id == id)
-    }
-
-    /// What the environment picker shows: off, active or a file stem.
-    pub(super) fn binding(&self, cx: &App) -> String {
-        let Some(item_binding) = self.collection(cx).map(|c| c.environment.clone()) else {
-            return self
-                .environment_override
-                .clone()
-                .unwrap_or_else(|| self.state.environment.clone());
-        };
-        let binding = if item_binding.is_empty() {
-            BINDING_ACTIVE.to_owned()
-        } else {
-            item_binding
-        };
-        self.environment_override.clone().unwrap_or(binding)
-    }
-
-    /// The environment the panel and the field hints read.
-    pub(super) fn display_environment(&self, cx: &App) -> String {
-        kira_studio::environments::resolve_environment_id(
-            self.environments(cx),
-            &self.binding(cx),
-            None,
-        )
-    }
-
-    /// The colour of the environment in use, by its theme name.
-    pub(super) fn environment_colour(&self, cx: &App) -> Option<String> {
-        let id = self.display_environment(cx);
-        self.environments(cx)
-            .iter()
-            .find(|e| e.id == id)
-            .map(|e| e.color.clone())
-            .filter(|c| !c.is_empty())
-    }
-
-    pub(super) fn select_binding(
-        &mut self,
-        binding: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if super::is_private(&self.tab_id) && binding == BINDING_ACTIVE {
-            self.environment_override = None;
-        } else if super::is_private(&self.tab_id) && binding == BINDING_OFF {
-            self.environment_override = Some(binding);
-        } else if let Some(collection) = self.collection(cx).map(|c| c.id.clone()) {
-            self.environment_override = None;
-            let call = client::call(
-                COLLECTIONS_SERVICE_SET_ENVIRONMENT,
-                (CollectionsSetEnvironmentArgs {
-                    collection_id: collection,
-                    binding,
-                },),
-                cx,
-            );
-            crate::environments::report(call, cx);
-        } else {
-            self.environment_override = None;
-            self.change(window, cx, |state| state.environment = binding);
-        }
-        self.follow_reads(window, cx);
-        cx.notify();
-    }
-
-    /// Keeps the variables and saved-request reads on the request's current targets.
-    fn follow_reads(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn sync_reads(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let key = (self.collection_id(cx), self.display_environment(cx));
         if self.effective.rows.is_none() || self.effective.key != key {
             let args = EnvironmentsEffectiveArgs {
@@ -381,7 +288,7 @@ impl HttpView {
         else {
             return;
         };
-        let mut next = super::variables::Scope::default();
+        let mut next = VarScope::default();
         next.set(&rows);
         if self.scope.borrow().values == next.values {
             return;
@@ -429,51 +336,18 @@ impl HttpView {
         }
     }
 
-    /// Tells the tab strip about the draft and its environment colour.
     pub(super) fn publish(&mut self, cx: &mut Context<Self>) {
-        let dirty = self.dirty(cx);
-        let colour = self.environment_colour(cx);
-        let shared = cx.default_global::<Shared>();
-        let was = (
-            shared.dirty.contains(&self.tab_id),
-            shared.colours.get(&self.tab_id).map(ToString::to_string),
-        );
-        if was == (dirty, colour.clone()) {
-            return;
-        }
-        if dirty {
-            shared.dirty.insert(self.tab_id.clone());
-        } else {
-            shared.dirty.remove(&self.tab_id);
-        }
-        match colour {
-            Some(c) => shared.colours.insert(self.tab_id.clone(), c.into()),
-            None => shared.colours.remove(&self.tab_id),
-        };
+        self.publish_marks(self.dirty(cx), cx);
     }
 
     pub(super) fn title(&self, cx: &App) -> String {
         title_of(&self.state.name, &self.state.url, cx)
     }
 
-    /// What the close question needs: the name to show and whether a save has a target.
-    pub(crate) fn close_facts(&self, cx: &App) -> (String, bool) {
-        (self.title(cx), self.bound(cx))
-    }
-
     /// The references nothing fills, shown as the header chip.
     pub(super) fn unresolved_names(&self) -> Vec<kira_studio::api::template::Reference> {
         let resolved = resolve_request(&self.state, &self.scope.borrow().values, None);
         unresolved(&resolved.refs).into_iter().cloned().collect()
-    }
-
-    /// Every variable the request names, resolved or not.
-    pub(super) fn used_names(&self) -> Vec<String> {
-        resolve_request(&self.state, &self.scope.borrow().values, None)
-            .refs
-            .into_iter()
-            .map(|r| r.name)
-            .collect()
     }
 
     pub(super) fn unresolved_hint(&self, cx: &App) -> String {
@@ -527,52 +401,31 @@ impl HttpView {
     }
 
     /// Asks for one file; only its path, name and size come back.
-    fn choose_file(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-        chosen: impl FnOnce(&mut Self, ChosenFile, &mut Window, &mut Context<Self>) + 'static,
-    ) {
-        let args = FilesChooseOpenArgs {
-            title: t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]),
-            ..FilesChooseOpenArgs::default()
-        };
-        let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = call.wait().await;
-            this.update_in(cx, |this, window, cx| match answer {
-                Ok(picked) => {
-                    if let Some(file) = picked.file.filter(|_| !picked.canceled) {
-                        chosen(this, file, window, cx);
-                    }
-                }
-                Err(error) => {
-                    this.error = Some(kira_query::error::error_text(&error));
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
-    }
-
     pub(super) fn choose_form_file(
         &mut self,
         row: u64,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.choose_file(window, cx, move |view, file, window, cx| {
-            view.set_form_row(row, window, cx, |held| {
-                held.path = file.path;
-                held.file_name = file.name;
-                held.file_size = file.size;
-            });
-        });
+        let title = t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]);
+        self.choose_file(
+            title,
+            Vec::new(),
+            window,
+            cx,
+            move |view, file, window, cx| {
+                view.set_form_row(row, window, cx, |held| {
+                    held.path = file.path;
+                    held.file_name = file.name;
+                    held.file_size = file.size;
+                });
+            },
+        );
     }
 
     pub(super) fn choose_binary_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.choose_file(window, cx, |view, file, window, cx| {
+        let title = t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]);
+        self.choose_file(title, Vec::new(), window, cx, |view, file, window, cx| {
             view.change(window, cx, |state| {
                 state.binary_file = Some(BinaryFile {
                     path: file.path,
@@ -631,7 +484,7 @@ impl HttpView {
 
     /// Saves into the bound item, or asks where to.
     pub(super) fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if super::is_private(&self.tab_id) {
+        if crate::request::is_private(&self.tab_id) {
             return;
         }
         if self.bound(cx) {
@@ -639,29 +492,6 @@ impl HttpView {
         } else {
             super::open_save_as(self, None, window, cx);
         }
-    }
-
-    /// The save a close asks for: `done` hears whether the request is stored afterwards.
-    pub(crate) fn save_then(
-        &mut self,
-        done: Option<async_channel::Sender<bool>>,
-        cx: &mut Context<Self>,
-    ) {
-        let (handle, view) = (self.window, cx.weak_entity());
-        cx.defer(move |cx| {
-            handle
-                .update(cx, |_, window, cx| {
-                    view.update(cx, |view, cx| {
-                        if view.bound(cx) {
-                            view.write_saved(done, false, window, cx);
-                        } else {
-                            super::open_save_as(view, done, window, cx);
-                        }
-                    })
-                    .ok();
-                })
-                .ok();
-        });
     }
 
     /// The new row a save-as made is this tab's now.
@@ -703,23 +533,97 @@ impl HttpView {
         };
         super::edit_raw::open_edit_raw(&self.win_key, source, window, cx);
     }
+}
 
-    pub(super) fn error_strip(&self, _: &mut Context<Self>) -> Option<AnyElement> {
-        let error = self.error.clone()?;
-        Some(
-            kira_ui::mark::mark(
-                "http-request-error",
-                gpui::div().child(
-                    kira_ui::controls::alert(kira_ui::controls::AlertVariant::Error)
-                        .child(kira_ui::mark::text(error)),
-                ),
-            )
-            .into_any_element(),
-        )
+impl RequestView for HttpView {
+    fn env(&self) -> &EnvData {
+        &self.data
     }
 
-    /// `done` hears whether the request is stored now; `force` drops the conflict check.
-    pub(super) fn write_saved(
+    fn env_mut(&mut self) -> &mut EnvData {
+        &mut self.data
+    }
+
+    fn tab_id(&self) -> &str {
+        &self.tab_id
+    }
+
+    fn win_key(&self) -> &str {
+        &self.win_key
+    }
+
+    fn window_of(&self) -> AnyWindowHandle {
+        self.window
+    }
+
+    fn item_id(&self) -> Option<&str> {
+        self.state.item_id.as_deref()
+    }
+
+    fn stored_environment(&self) -> &str {
+        &self.state.environment
+    }
+
+    fn store_environment(&mut self, binding: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.change(window, cx, |state| state.environment = binding);
+    }
+
+    fn override_of(&self) -> Option<&str> {
+        self.environment_override.as_deref()
+    }
+
+    fn override_mut(&mut self) -> &mut Option<String> {
+        &mut self.environment_override
+    }
+
+    fn panel(&self) -> Option<&VarPanel> {
+        self.popover.as_ref()
+    }
+
+    fn panel_mut(&mut self) -> &mut Option<VarPanel> {
+        &mut self.popover
+    }
+
+    fn shown_error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    fn used_names(&self) -> Vec<String> {
+        resolve_request(&self.state, &self.scope.borrow().values, None)
+            .refs
+            .into_iter()
+            .map(|r| r.name)
+            .collect()
+    }
+
+    /// Keeps the variables and saved-request reads on the request's current targets.
+    fn follow_reads(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.sync_reads(window, cx);
+    }
+
+    fn close_facts(&self, cx: &App) -> (String, bool) {
+        (self.title(cx), self.bound(cx))
+    }
+
+    fn save_then(&mut self, done: Option<async_channel::Sender<bool>>, cx: &mut Context<Self>) {
+        let (handle, view) = (self.window, cx.weak_entity());
+        cx.defer(move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |view, cx| {
+                        if view.bound(cx) {
+                            view.write_saved(done, false, window, cx);
+                        } else {
+                            super::open_save_as(view, done, window, cx);
+                        }
+                    })
+                    .ok();
+                })
+                .ok();
+        });
+    }
+
+    fn write_saved(
         &mut self,
         done: Option<async_channel::Sender<bool>>,
         force: bool,
@@ -741,58 +645,22 @@ impl HttpView {
             COLLECTIONS_SERVICE_SAVE_REQUEST,
             (CollectionsSaveRequestArgs {
                 item_id,
-                name: name.clone(),
+                name,
                 request: request.clone(),
                 expect,
                 expect_name,
             },),
             cx,
         );
-        let handle = window.window_handle();
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            let stored = answer.is_ok();
-            let refused = this.update(cx, |view, cx| match answer {
-                Ok(_) => {
-                    view.seen_saved = Some(request);
-                    view.error = None;
-                    client::invalidate(&kira_query::key::Prefix::service("CollectionsService"), cx);
-                    view.publish(cx);
-                    cx.notify();
-                    None
-                }
-                Err(error) => Some(error),
-            });
-            match refused {
-                Ok(Some(CallError::Remote(error))) if error.code == "E_CONFLICT" => {
-                    handle
-                        .update(cx, |_, window, cx| {
-                            super::confirm_overwrite(this, error.message, done, window, cx);
-                        })
-                        .ok();
-                    return;
-                }
-                Ok(Some(error)) => {
-                    this.update(cx, |view, cx| {
-                        view.error = Some(kira_query::error::error_text(&error));
-                        cx.notify();
-                    })
-                    .ok();
-                }
-                _ => {}
-            }
-            if let Some(done) = done {
-                done.send(stored).await.ok();
-            }
-        })
-        .detach();
-    }
-
-    /// The display name of an environment binding that is a file stem.
-    pub(super) fn environment_label(&self, stem: &str, cx: &App) -> String {
-        self.environments(cx)
-            .iter()
-            .find(|e| kira_studio::environments::environment_stem(e) == stem)
-            .map_or_else(|| environment_name(stem).to_owned(), |e| e.name.clone())
+        settle_write(
+            call,
+            |view: &mut Self, cx| {
+                view.seen_saved = Some(request);
+                view.publish(cx);
+            },
+            done,
+            window,
+            cx,
+        );
     }
 }

@@ -1,16 +1,14 @@
 //! The History pane: the recorded responses of a request, one of which can be viewed.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
@@ -31,12 +29,9 @@ use kira_wire::bridge::{
 };
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
 
-use super::is_private;
 use super::status::status_chip;
 use super::view::HttpView;
-
-/// The backend trims a scope to this many entries.
-const PER_SCOPE_LIMIT: usize = 30;
+use crate::request::{ask_clear, cap_note, delete_button, is_private};
 
 pub(super) struct History {
     pub(super) entries: Vec<(ResponseHistoryEntry, Entity<RelativeTime>)>,
@@ -193,34 +188,16 @@ impl HttpView {
     }
 
     fn ask_clear_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(dialog) =
-            OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm)
-        else {
-            return;
-        };
-        let body = t(cx, studio::HTTP_HISTORY_CLEAR_CONFIRM_BODY, &[]);
-        let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
-        let question = Question {
-            title: t(cx, studio::HTTP_HISTORY_CLEAR_CONFIRM_TITLE, &[]),
-            message: join_sentences(&[&body, &irreversible]),
-            confirm_label: t(cx, common::ACTION_CLEAR_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
         let view = cx.weak_entity();
-        dialog.update(cx, |dialog, cx| {
-            dialog.ask(
-                question,
-                move |choice, cx| {
-                    if choice != Choice::Confirm {
-                        return;
-                    }
-                    view.update(cx, |view, cx| view.clear_history(cx)).ok();
-                },
-                cx,
-            );
-        });
+        ask_clear(
+            studio::HTTP_HISTORY_CLEAR_CONFIRM_TITLE,
+            studio::HTTP_HISTORY_CLEAR_CONFIRM_BODY,
+            move |cx| {
+                view.update(cx, |view, cx| view.clear_history(cx)).ok();
+            },
+            window,
+            cx,
+        );
     }
 
     fn clear_history(&mut self, cx: &mut Context<Self>) {
@@ -394,21 +371,12 @@ impl HttpView {
                 .overflow_y_scroll()
                 .children(rows),
         );
-        if history.entries.len() >= PER_SCOPE_LIMIT {
-            let note = t(
-                cx,
-                studio::HTTP_HISTORY_CAP_NOTE_HINT,
-                &[("limit", Arg::from(PER_SCOPE_LIMIT as i64))],
-            );
-            column = column.child(mark(
-                "http-history-cap-note",
-                div()
-                    .flex_none()
-                    .px(px(lengths::S_3))
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(note)),
-            ));
-        }
+        column = column.children(cap_note(
+            "http-history-cap-note",
+            studio::HTTP_HISTORY_CAP_NOTE_HINT,
+            history.entries.len(),
+            cx,
+        ));
         mark("http-history-list", column).into_any_element()
     }
 
@@ -450,20 +418,14 @@ impl HttpView {
         }
         let view = cx.weak_entity();
         let id = entry.id.clone();
-        let delete = action_button("http-history-delete")
-            .icon("trash")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(kira_ui::overlay::tooltip_card(t(
-                cx,
-                common::ACTION_DELETE_LABEL,
-                &[],
-            )))
-            .on_press(move |_, cx: &mut App| {
-                cx.stop_propagation();
+        let delete = delete_button(
+            "http-history-delete",
+            move |cx| {
                 view.update(cx, |view, cx| view.delete_entry(id.clone(), cx))
                     .ok();
-            });
+            },
+            cx,
+        );
         meta = meta.child(div().flex_1()).child(delete);
         let mut row = div()
             .id(gpui::SharedString::from(format!("history-{}", entry.id)))

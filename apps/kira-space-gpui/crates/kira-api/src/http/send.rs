@@ -11,14 +11,13 @@ use kira_studio::api::dynamic::{generate, is_catalogued};
 use kira_studio::api::reference::ReferenceKind;
 use kira_studio::api::request::HttpState;
 use kira_studio::api::template::{Generate, Reference, Values, resolve};
-use kira_studio::environments::{BINDING_ACTIVE, resolve_environment_id};
 use kira_wire::bridge::{
     ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs, HTTP_SERVICE_SEND, HttpSendArgs,
 };
 use kira_wire::httpclient::{Body, Header, Response};
 
 use super::view::HttpView;
-use super::{Shared, is_private};
+use crate::request::{RequestView as _, Shared, VarScope, is_private};
 
 const CANCELLED_CODE: &str = "E_CANCELLED";
 
@@ -77,7 +76,7 @@ pub(super) fn resolve_request(
 }
 
 /// The references nothing fills, once per name.
-pub(super) fn unresolved(refs: &[Reference]) -> Vec<&Reference> {
+pub(crate) fn unresolved(refs: &[Reference]) -> Vec<&Reference> {
     let mut out: Vec<&Reference> = Vec::new();
     for r in refs {
         let missing = r.kind == ReferenceKind::Unknown
@@ -89,7 +88,7 @@ pub(super) fn unresolved(refs: &[Reference]) -> Vec<&Reference> {
     out
 }
 
-pub(super) fn unresolved_hint(refs: &[&Reference], cx: &App) -> String {
+pub(crate) fn unresolved_hint(refs: &[&Reference], cx: &App) -> String {
     refs.iter()
         .map(|r| {
             if r.kind == ReferenceKind::Dynamic {
@@ -118,21 +117,6 @@ pub(super) struct Run {
 }
 
 impl HttpView {
-    /// The environment a send reads: a collection send passes the app's active one, since the
-    /// backend applies the collection's binding.
-    pub(super) fn send_environment(&self, collection_id: &str, cx: &App) -> String {
-        let binding = if collection_id.is_empty() {
-            self.state.environment.as_str()
-        } else {
-            BINDING_ACTIVE
-        };
-        resolve_environment_id(
-            self.environments(cx),
-            binding,
-            self.environment_override.as_deref(),
-        )
-    }
-
     pub(super) fn send(&mut self, cx: &mut Context<Self>) {
         if self.run.running {
             return;
@@ -182,7 +166,7 @@ impl HttpView {
                 return None;
             }
         };
-        let mut scope = super::variables::Scope::default();
+        let mut scope = VarScope::default();
         scope.set(&rows);
         let now = Clock::now(cx).as_second();
         let mut dynamic = |name: &str| generate(name, now);

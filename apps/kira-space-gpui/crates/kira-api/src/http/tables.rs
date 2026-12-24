@@ -25,8 +25,8 @@ use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
 use super::body::file_caption;
-use super::variables::{Extra, FieldSource, SharedScope};
 use super::view::HttpView;
+use crate::request::{Extra, FieldSource, SharedScope};
 
 type Meta = Rc<RefCell<HashMap<u64, FormRow>>>;
 type TypeInputs = Rc<RefCell<HashMap<u64, (Entity<InputState>, Rc<Subscription>)>>>;

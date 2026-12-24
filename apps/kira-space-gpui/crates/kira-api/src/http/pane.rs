@@ -4,59 +4,33 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
+    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::hue::{band, hue};
 use kira_core::view::overlays::open_menu;
-use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
-use kira_studio::environments::{BINDING_ACTIVE, BINDING_OFF, active_environment};
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, status_dot,
-};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
-use kira_ui::tokens::{colours, lengths};
-use kira_ui::{icon, style::KiraStyle as _};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::lengths;
 
 use super::view::HttpView;
-use super::{is_private, set_private};
+use crate::request::{
+    FindHost as _, Head, RequestView as _, VarPopover as _, bar_row, is_private, pressed,
+    set_private,
+};
 
 const PANE_HEIGHT: f32 = 260.0;
 const PANE_RANGE: (f32, f32) = (120.0, 800.0);
-
-/// A toolbar row, wrapping when narrow.
-fn row() -> gpui::Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(lengths::S_3))
-        .px(px(lengths::S_3))
-        .h(px(lengths::BAR_H))
-        .border_b_1()
-        .border_color(colours::BORDER.hsla())
-}
-
-/// A button press that runs `run` on the view.
-pub(super) fn pressed(
-    view: WeakEntity<HttpView>,
-    run: fn(&mut HttpView, &mut Window, &mut Context<HttpView>),
-) -> impl Fn(&mut Window, &mut App) + 'static {
-    move |window, cx| {
-        view.update(cx, |view, cx| run(view, window, cx)).ok();
-    }
-}
 
 impl HttpView {
     /// The chords of the focused view.
@@ -83,94 +57,31 @@ impl HttpView {
     }
 
     fn head(&self, cx: &mut Context<Self>) -> AnyElement {
-        let tint = self.environment_colour(cx).and_then(|name| {
-            let (rest, _) = band(&name)?;
-            Some((hue(&name)?, rest, name))
-        });
-        let mut head = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .h(px(lengths::BAR_H));
-        let mut glyph = div().flex_none().child(icon("globe"));
-        if let Some((colour, rest, _)) = &tint {
-            head = head.bg(rest.hsla());
-            glyph = glyph.text_color(colour.hsla());
-        }
-        let title = self.title(cx);
-        head = head
-            .child(glyph)
-            .child(mark(
-                "http-request-target",
-                div().min_w_0().truncate().child(text(title)),
-            ))
-            .child(mark(
-                "http-method-chip",
-                div()
-                    .flex_none()
-                    .text_scale(kira_ui::style::TextSize::Sm)
-                    .text_color(crate::row::method_colour(&self.state.method).hsla())
-                    .child(text(self.state.method.clone())),
-            ));
-        if self.dirty(cx) {
-            let label = t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[]);
-            head = head.child(mark(
-                "http-dirty",
-                div().child(status_dot(Tone::Warn, false, Some(label.into()))),
-            ));
-        }
+        let chip = mark(
+            "http-method-chip",
+            div()
+                .flex_none()
+                .text_scale(kira_ui::style::TextSize::Sm)
+                .text_color(crate::row::method_colour(&self.state.method).hsla())
+                .child(text(self.state.method.clone())),
+        );
         let unresolved = self.unresolved_names();
-        if !unresolved.is_empty() {
-            let hint = self.unresolved_hint(cx);
-            let count = [("count", Arg::from(unresolved.len() as i64))];
-            let label = t(cx, common::UNRESOLVED_LABEL, &count);
-            let view = cx.weak_entity();
-            head = head.child(
-                action_button("http-unresolved-chip")
-                    .icon("warning")
-                    .label(label)
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .tone(Tone::Warn)
-                    .tooltip(tooltip_card(hint))
-                    .on_press(move |window, cx| {
-                        let at = window.mouse_position();
-                        view.update(cx, |view, cx| view.toggle_variables(at, cx))
-                            .ok();
-                    }),
-            );
-        }
-        if is_private(&self.tab_id) {
-            head = head.child(
-                badge("http-incognito-chip")
-                    .label(t(cx, studio::TABS_INCOGNITO_LABEL, &[]))
-                    .variant(BadgeVariant::Info),
-            );
-        }
-        let off = is_private(&self.tab_id)
+        let unresolved =
+            (!unresolved.is_empty()).then(|| (unresolved.len(), self.unresolved_hint(cx)));
+        let save_off = is_private(&self.tab_id)
             || self.loading_saved(cx)
             || (self.bound(cx) && !self.dirty(cx));
-        let view = cx.weak_entity();
-        let save = t(cx, common::ACTION_SAVE_LABEL, &[]);
-        head = head.child(div().flex_1()).child(
-            action_button("http-save")
-                .icon("save")
-                .label(save)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .disabled(off)
-                .tooltip(
-                    tooltip_card(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                        .shortcut(chord(ShortcutId::FormSave, cx)),
-                )
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| view.save(window, cx)).ok();
-                }),
-        );
-        let hue = tint.map_or_else(String::new, |(_, _, name)| name);
-        mark("view-head", head).data("hue", hue).into_any_element()
+        let parts = Head {
+            prefix: "http",
+            glyph: "globe",
+            title: self.title(cx),
+            chip: Some(chip.into_any_element()),
+            dirty: self.dirty(cx),
+            unresolved,
+            save_off,
+            save: Self::save,
+        };
+        self.head_row(parts, cx)
     }
 
     fn send_bar(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -185,7 +96,7 @@ impl HttpView {
         let view = cx.weak_entity();
         let press = |run| pressed(view.clone(), run);
         let running = self.run.running;
-        let mut bar = row()
+        let mut bar = bar_row()
             .child(
                 button(
                     "http-request-refresh",
@@ -383,7 +294,7 @@ impl HttpView {
                 .pressed(on)
                 .tooltip(tooltip_card(label))
         };
-        let mut bar = row().child(toggle);
+        let mut bar = bar_row().child(toggle);
         if self.filterable() {
             let view = cx.weak_entity();
             let filter = t(cx, common::ACTION_FILTER_LABEL, &[]);
@@ -462,17 +373,6 @@ impl HttpView {
         cx.notify();
     }
 
-    fn active_option(&self, cx: &App) -> String {
-        match active_environment(self.environments(cx)) {
-            Some(e) => t(
-                cx,
-                workbench::ENVIRONMENTS_PICKER_ACTIVE_OPTION,
-                &[("name", e.name.as_str().into())],
-            ),
-            None => t(cx, workbench::ENVIRONMENTS_PICKER_NONE_ACTIVE_OPTION, &[]),
-        }
-    }
-
     fn method_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let method = self.state.method.clone();
         let colour = crate::row::method_colour(&method).hsla();
@@ -529,99 +429,6 @@ impl HttpView {
             value: Some(self.state.method.clone().into()),
             items: rows,
         }]
-    }
-
-    fn environment_picker(&self, cx: &mut Context<Self>) -> AnyElement {
-        let binding = self.binding(cx);
-        let shown = match binding.as_str() {
-            BINDING_OFF => t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-            BINDING_ACTIVE => {
-                let active = self.display_environment(cx);
-                if active.is_empty() {
-                    t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])
-                } else {
-                    self.environment_label(&active, cx)
-                }
-            }
-            stem => self.environment_label(stem, cx),
-        };
-        let view = cx.weak_entity();
-        action_button("api-environment-select")
-            .icon("server-environment")
-            .label(shown)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .data("value", binding)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                let Some(items) = view.update(cx, |view, cx| view.environment_menu(cx)).ok() else {
-                    return;
-                };
-                open_menu(window, at, items, cx);
-            })
-            .into_any_element()
-    }
-
-    fn environment_menu(&self, cx: &mut Context<Self>) -> Vec<MenuItem> {
-        let weak = cx.weak_entity();
-        let choose = |view: &mut Self, binding: String, cx: &mut Context<Self>| {
-            let (handle, weak) = (view.window, cx.weak_entity());
-            cx.defer(move |cx| {
-                handle
-                    .update(cx, |_, window, cx| {
-                        weak.update(cx, |view, cx| view.select_binding(binding, window, cx))
-                            .ok();
-                    })
-                    .ok();
-            });
-        };
-        let radio = |testid: &'static str, value: &str, label: &str, swatch| {
-            crate::environments::radio(testid, value, label, swatch, &weak, choose)
-        };
-        let mut rows = vec![
-            radio(
-                "api-environment-option-off",
-                BINDING_OFF,
-                &t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
-                None,
-            ),
-            radio(
-                "api-environment-option-active",
-                BINDING_ACTIVE,
-                &self.active_option(cx),
-                None,
-            ),
-        ];
-        rows.extend(self.environments(cx).iter().map(|e| {
-            radio(
-                "api-environment-option",
-                &e.id,
-                &e.name,
-                Some(e.color.clone()),
-            )
-        }));
-        let mut items = crate::environments::radios("environment", Some(self.binding(cx)), rows);
-        let window = self.window;
-        let collection = self.collection_id(cx);
-        items.push(MenuItem::Separator);
-        items.push(MenuItem::Item {
-            entry: Entry {
-                id: "manage".into(),
-                test_id: Some("api-environment-manage".into()),
-                label: t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]).into(),
-                icon: Some("settings-gear".into()),
-                ..Entry::default()
-            },
-            danger: false,
-            shortcut: Some(ShortcutId::AppEnvironments),
-            run: Rc::new(move |cx: &mut App| {
-                let open = OpenEnvironments {
-                    collection_id: Some(collection.clone()).filter(|c| !c.is_empty()),
-                };
-                Actions::run(open, window, cx);
-            }),
-        });
-        items
     }
 
     fn request_pane(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
@@ -734,7 +541,7 @@ impl Render for HttpView {
             .child(self.head(cx))
             .child(self.send_bar(cx))
             .child(self.pane_bar(window, cx))
-            .children(self.error_strip(cx))
+            .children(self.error_strip("http-request-error"))
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));
         mark("http-request-view", root)
@@ -742,7 +549,7 @@ impl Render for HttpView {
 }
 
 /// A segmented switch whose items are `<prefix>-<value>`, under the group mark `group`.
-pub(super) fn segmented(
+pub(crate) fn segmented(
     group: &'static str,
     prefix: &'static str,
     items: Vec<(&'static str, String)>,

@@ -21,12 +21,12 @@ use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
 
-use super::find::Find;
 use super::history::History;
 use super::pane::segmented;
 use super::raw::Raw;
 use super::status::status_chip;
 use super::view::HttpView;
+use crate::request::{Find, FindHost};
 
 pub(super) struct ResponseArea {
     body: Entity<Editor>,
@@ -72,6 +72,37 @@ impl ResponseArea {
             sends: 0,
             _subscription: subscription,
         }
+    }
+}
+
+impl FindHost for HttpView {
+    fn find_state(&self) -> &Find {
+        &self.response.find
+    }
+
+    fn find_state_mut(&mut self) -> &mut Find {
+        &mut self.response.find
+    }
+
+    fn findable(&self) -> bool {
+        matches!(
+            self.state.response_pane,
+            ResponsePane::Body | ResponsePane::Raw
+        )
+    }
+
+    fn find_targets(&self) -> Vec<Entity<Editor>> {
+        match self.state.response_pane {
+            ResponsePane::Body => vec![self.response.body_editor()],
+            ResponsePane::Raw => self.response.raw.editors(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn find_editors(&self) -> Vec<Entity<Editor>> {
+        let mut editors = self.response.raw.editors();
+        editors.push(self.response.body_editor());
+        editors
     }
 }
 
@@ -238,7 +269,9 @@ impl HttpView {
             Some(response) => bar = bar.children(self.status_row(response, cx)),
             None => bar = bar.child(div().flex_1()),
         }
-        bar = bar.children(self.find_toggle(cx)).child(panes);
+        bar = bar
+            .children(self.find_toggle("http-find-toggle", cx))
+            .child(panes);
         let bar = mark("response-status-row", bar);
         let empty = || {
             empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[]))

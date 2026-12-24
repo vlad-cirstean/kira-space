@@ -22,8 +22,8 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 
-use super::variables::{BodySource, SharedScope};
 use super::view::HttpView;
+use crate::request::{BodySource, SharedScope};
 
 const CODE_LANGUAGES: [(&str, &str); 3] = [
     ("javascript", "JavaScript"),
