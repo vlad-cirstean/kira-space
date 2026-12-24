@@ -11,7 +11,7 @@ use kira_core::per_window::PerWindow;
 use kira_core::persisted::Persisted;
 use kira_core::view::toasts::toast_error;
 use kira_query::client::{self, Keep};
-use kira_query::error::error_text;
+use kira_query::error::{error_text, is_retryable};
 use kira_query::hub;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
@@ -163,7 +163,8 @@ pub(super) fn watch<V: 'static>(store: &Entity<Docker>, cx: &mut Context<V>) -> 
 /// How one list's read stands.
 pub(super) enum Load {
     Loading,
-    Failed(String),
+    /// The message, and whether Retry is offered.
+    Failed(String, bool),
     Ready,
 }
 
@@ -860,8 +861,8 @@ where
         return Load::Loading;
     }
     match (state.error, state.data) {
-        (Some(error), None) => Load::Failed(error_text(error)),
-        (Some(error), Some(_)) if switched => Load::Failed(error_text(error)),
+        (Some(error), None) => Load::Failed(error_text(error), is_retryable(error)),
+        (Some(error), Some(_)) if switched => Load::Failed(error_text(error), is_retryable(error)),
         (_, None) => Load::Loading,
         _ => Load::Ready,
     }

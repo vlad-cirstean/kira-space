@@ -125,3 +125,11 @@ Left for the owner (held areas), by failure:
 - main: `repo-graph-failures.spec.ts`, `repo-review-interaction.spec.ts` (`repo-*`), all `ade-v2-*`.
 
 Pass now with no change: `list-keyboard`, `studio/data-view`, `studio/panel-size-per-module`.
+
+## Textarea cell wraps (traced, open)
+
+Backtrace of an unmarked substring: taffy `compute_leaf_layout` calls the measure callback of `gpui-base` 1.1.0
+`input/base/element.rs` `request_layout`, which calls `on_layout_changed`, then `measured_wrap` shapes substrings.
+It is a measure-pass wrap, not paint. A block (not flex) `form_textarea` box changes nothing. Untried: patch
+`gpui-base` (vendor it) to skip wrapping below `RIGHT_MARGIN` or unless the width is known and positive; also check
+whether `prepaint` keeps a narrow wrap, since it rewraps only when `last_layout.wrap_width` changes.
