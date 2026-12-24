@@ -206,7 +206,8 @@ func (w *Windows) Report(state hostcall.WindowState, answer func(value any)) {
 func (w *Windows) closing(key string, v *view, answer func(value any)) {
 	reply := func(a hostcall.CloseAction) { answer(hostcall.CloseAnswer{Action: a}) }
 	if v == nil {
-		// A window this backend never opened still keeps its edits: the shell reports the count first.
+		// A window this backend never opened still keeps its edits: the shell reports the count
+		// first.
 		if w.lifecycle.CloseFlush.HoldClose(key, w.lifecycle.Quitter.Quitting()) {
 			reply(hostcall.CloseHeld)
 		} else {
