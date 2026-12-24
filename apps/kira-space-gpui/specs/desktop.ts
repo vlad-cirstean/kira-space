@@ -115,13 +115,17 @@ export class Stage {
     rmSync(this.dir, { recursive: true, force: true });
   }
 
-  /** The app on a new home. `shell` is the script every terminal of it runs. */
+  /**
+   * The app on a new home. `shell` is the bash script every terminal of it runs; what the app runs
+   * through the shell (`-l -i -c`) is run as given instead.
+   */
   async launch(options: { shell?: string } = {}): Promise<App> {
     const home = mkdtempSync(join(this.dir, 'home-'));
     const space = join(home, '.kira-space');
     mkdirSync(space);
     const shell = join(home, 'shell.sh');
-    writeFileSync(shell, options.shell ?? '#!/bin/sh\nexec /bin/sh\n');
+    const guard = 'if [ "$3" = -c ]; then exec /bin/sh -c "$4"; fi';
+    writeFileSync(shell, `#!/bin/bash\n${guard}\n${options.shell ?? 'exec cat'}\n`);
     chmodSync(shell, 0o755);
     const app = new App(this, home, {
       PATH: process.env.PATH ?? '/usr/bin:/bin',
@@ -248,11 +252,19 @@ export class App {
     await this.key('enter', n);
   }
 
-  /** A terminal in the active window, its shell ready for input. */
-  async terminal(ready: string): Promise<void> {
-    await this.clickOn('tab-strip-new');
-    await this.shows(ready);
-    await this.clickOn('terminal-screen');
+  /**
+   * A terminal in the first window, in the module whose "+" opens a shell with no repository,
+   * once its screen holds `ready`; it has the keyboard.
+   */
+  async openTerminal(ready: string): Promise<void> {
+    const modes = await this.waitFor('mode-switcher', 0);
+    const automations = modes.children?.find(
+      (child) => child.attrs?.['data-mode'] === 'automations',
+    );
+    await this.click(automations as Node, 0);
+    await this.clickOn('tab-strip-new', 0);
+    await this.shows(ready, 0);
+    await this.clickOn('terminal-screen', 0);
   }
 
   /** The processes below the app: the backend and what it started. */

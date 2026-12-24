@@ -17,10 +17,8 @@ afterEach(async () => {
 });
 afterAll(() => stage.stop());
 
-// A login shell for a terminal, and `-c` for what the app runs in one.
-const shell = (body: string) =>
-  `#!/bin/sh\nif [ "$3" = -c ]; then exec /bin/sh -c "$4"; fi\necho READY\n${body}\n`;
-const COUNTER = shell('i=0\nwhile :; do i=$((i+1)); echo "n=$i"; sleep 0.2; done');
+const COUNTER = 'echo READY\ni=0\nwhile :; do i=$((i+1)); echo "n=$i"; sleep 0.2; done';
+const ECHO = 'echo READY\nexec cat';
 
 const window = (n: number) => app.windows.find((open) => open.n === n);
 const keys = () => app.windows.map((open) => open.key ?? '');
@@ -51,16 +49,6 @@ const call = async (method: string, args: Record<string, unknown>): Promise<unkn
   };
   if (answer.failed !== undefined) throw new Error(`${method}: ${answer.failed}`);
   return answer.ok;
-};
-
-/** Automations is the module whose "+" opens a shell with no repository. */
-const openTerminal = async () => {
-  const mode = (await app.waitFor('mode-switcher', 0)).children?.find(
-    (child) => child.attrs?.['data-mode'] === 'automations',
-  );
-  await app.click(mode as Node, 0);
-  await app.clickOn('tab-strip-new', 0);
-  await app.shows('READY', 0);
 };
 
 const counted = (lines: string[]): number[] =>
@@ -122,7 +110,7 @@ const editorText = async (n: number) =>
 
 test('a torn-off tab keeps its terminal, and comes back to a tab strip', async () => {
   app = await stage.launch({ shell: COUNTER });
-  await openTerminal();
+  await app.openTerminal('READY');
   await until('output', newest(0), (n) => n > 15);
   // A second tab: a window its last tab leaves is closed.
   await app.clickOn('tab-strip-new', 0);
@@ -181,7 +169,7 @@ test('closing with an unsaved edit asks: cancel keeps the window, discard closes
 
 test('closing the last window keeps the app, and reopening raises it', async () => {
   app = await stage.launch({ shell: COUNTER });
-  await openTerminal();
+  await app.openTerminal('READY');
   const before = await until('output', newest(0), (n) => n > 3);
   await app.send('closewindow', { window: 0 });
   await until(
@@ -208,7 +196,7 @@ test('closing the last window keeps the app, and reopening raises it', async () 
 }, 120_000);
 
 test('the quit key asks while an agent runs: cancel stays, accept ends both', async () => {
-  app = await stage.launch({ shell: shell('exec cat') });
+  app = await stage.launch({ shell: ECHO });
   await app.waitFor('workbench-shell', 0);
   await call('TerminalService.Open', {
     terminalId: 'agent-1',
@@ -342,8 +330,8 @@ const restarted = (old: number) =>
   );
 
 test('a killed backend leaves windows and edits, ends the terminal and answers again', async () => {
-  app = await stage.launch({ shell: shell('exec cat') });
-  await openTerminal();
+  app = await stage.launch({ shell: ECHO });
+  await app.openTerminal('READY');
   const { n } = await unsavedFile();
   const before = keys();
   await restarted(await killBackend());
