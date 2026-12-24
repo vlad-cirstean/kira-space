@@ -131,6 +131,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const README = [
   '# Top',
@@ -414,7 +415,15 @@ studioTest.describe('databases module', () => {
 
   const COLLECTION_TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [
       {
@@ -428,6 +437,7 @@ studioTest.describe('databases module', () => {
         url: 'https://api.example.com/healthz',
         createdAt: NOW,
         updatedAt: NOW,
+        protocol: 'http',
       },
     ],
   };
@@ -565,6 +575,7 @@ studioTest.describe('databases module', () => {
         requestPaneHeight: 0,
         ...state,
       },
+      workspaceId: null,
     };
   }
 

@@ -182,6 +182,9 @@ const PREVIEW = {
   hash: 'h1',
   needs: { tasks: [], branches: [] },
   ade: null,
+  secretIssue: '',
+  envSkipped: [],
+  envSecret: false,
 };
 
 function run(id: string, state: string, createdAt: number): Json {
@@ -210,6 +213,9 @@ function run(id: string, state: string, createdAt: number): Json {
     taskTitle: '',
     branchId: '',
     branchLabel: '',
+    provider: '',
+    resumedFrom: '',
+    resumable: false,
   };
 }
 

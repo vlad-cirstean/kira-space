@@ -49,6 +49,7 @@ const TREE = {
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
+      environment: '',
     },
   ],
   items: [ITEM],

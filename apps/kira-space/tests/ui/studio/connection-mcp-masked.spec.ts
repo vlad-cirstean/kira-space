@@ -18,7 +18,11 @@ async function openTab(
   const lines = ['name: Local', `kind: ${kind}`, 'mcp:'];
   for (const [k, v] of Object.entries(mcp)) lines.push(`  ${k}: ${v}`);
   const text = `${lines.join('\n')}\n`;
-  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
+  return openConnectionTab(relaunch, {
+    text,
+    value: { name: 'Local', kind, mcp },
+    ...{ problem: null },
+  });
 }
 
 const masked = (page: import('@workbench/testing/ui/driver/api').UiPage, value: string) =>

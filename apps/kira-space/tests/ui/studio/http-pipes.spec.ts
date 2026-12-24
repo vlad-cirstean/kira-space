@@ -24,6 +24,7 @@ test('a piped secret is never resolved client-side — the literal reference rea
     isSecret: true,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const MASKED_REQUEST =
     'GET /v1 HTTP/1.1\r\nAuthorization: Bearer {{token | base64}}\r\nHost: api.example.com\r\n\r\n';
@@ -115,6 +116,7 @@ test('the Raw pane and the persisted history entry both show the masked referenc
     isSecret: true,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },

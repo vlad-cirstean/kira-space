@@ -88,7 +88,7 @@ export function pageChunks(
             ? { from: 0, dictionary: IDENTITIES }
             : { from: start, dictionary: [], dictionaryBase: IDENTITIES.length },
         ),
-        final ? {} : { exhausted: false, remaining: total - end },
+        final ? {} : { exhausted: false, remaining: total - end, ...{ loaded: 0 } },
       ),
     );
   }

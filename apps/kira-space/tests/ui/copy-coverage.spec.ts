@@ -598,7 +598,15 @@ studioTest.describe('databases module', () => {
           channel: IPC.collectionsList,
           response: {
             collections: [
-              { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: now, updatedAt: now },
+              {
+                id: 'col-1',
+                name: 'Orders API',
+                sortOrder: 0,
+                createdAt: now,
+                updatedAt: now,
+                file: '/home/test/api/collection.json',
+                environment: '',
+              },
             ],
             items: [
               {
@@ -612,6 +620,7 @@ studioTest.describe('databases module', () => {
                 url: 'https://api.example.com/healthz',
                 createdAt: now,
                 updatedAt: now,
+                protocol: 'http',
               },
             ],
           },

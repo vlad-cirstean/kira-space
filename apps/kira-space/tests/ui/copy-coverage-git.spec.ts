@@ -49,7 +49,10 @@ const STATUS = {
 
 const REFS = {
   branches: [
-    refRow('main', { upstream: 'refs/remotes/origin/main', track: { ahead: 0, behind: 0 } }),
+    refRow('main', {
+      upstream: 'refs/remotes/origin/main',
+      track: { ahead: 0, behind: 0, name: 'origin/main' },
+    }),
     refRow('feature-auth'),
   ],
   remoteBranches: [
@@ -126,8 +129,8 @@ const RESULTS = {
 
 const DECORATED_ROW = rootRow(SHA_A, 'A commit', {
   decoration: [
-    { kind: 'branch', name: 'main', isHead: true },
-    { kind: 'branch', name: 'feature-auth', isHead: false },
+    { kind: 'branch', name: 'main', isHead: true, ...{ index: 0 } },
+    { kind: 'branch', name: 'feature-auth', isHead: false, ...{ index: 0 } },
   ],
 });
 

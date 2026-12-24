@@ -77,6 +77,7 @@ test('a variables change for the active environment resolves the URL chip and Co
     isSecret: false,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -143,7 +144,15 @@ test('a tree change removes an open request item, and Save falls back to Save as
 }) => {
   const TREE_WITH_ITEM = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [
       {

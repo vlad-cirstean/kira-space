@@ -66,7 +66,10 @@ test('the settings glance flags a connection with an override and skips one that
       {
         channel: IPC.connectionsList,
         response: [
-          { ...inheriting(), mcpReview: { read: 'review', write: 'review', ddl: 'review' } },
+          {
+            ...inheriting(),
+            mcpReview: { read: 'review', write: 'review', ddl: 'review', masked: 'inherit' },
+          },
           other(),
         ],
       },

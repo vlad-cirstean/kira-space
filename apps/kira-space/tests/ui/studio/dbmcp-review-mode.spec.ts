@@ -26,7 +26,11 @@ async function openTab(
     } else lines.push(`  ${k}: ${v}`);
   }
   const text = `${lines.join('\n')}\n`;
-  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
+  return openConnectionTab(relaunch, {
+    text,
+    value: { name: 'Local', kind, mcp },
+    ...{ problem: null },
+  });
 }
 
 const checked = (

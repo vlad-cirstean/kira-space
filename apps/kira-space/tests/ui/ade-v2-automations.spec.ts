@@ -276,7 +276,12 @@ test('the automation submenu shows a disabled hint without scripts', async ({ re
 });
 
 // Contract ade-automation. Task and branch ids are the fixture board's; the rest is backend's.
-const ALERTS = { taskId: 'T_alerts', taskTitle: 'Usage alerts by email', branchId: 'd_alerts_api' };
+const ALERTS = {
+  taskId: 'T_alerts',
+  taskTitle: 'Usage alerts by email',
+  branchId: 'd_alerts_api',
+  branchLabel: '',
+};
 
 function contractRun(key: string, extra: Record<string, unknown> = {}) {
   const script = contract('ade-automation', 'CustomScriptsService.Create', {

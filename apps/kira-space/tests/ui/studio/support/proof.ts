@@ -71,6 +71,7 @@ export function bigTable(rows = 160, cols = 12): Json {
     columns: Array.from({ length: cols }, (_, c) => ({
       name: c === 0 ? 'id' : `column_${c}`,
       type: c === 0 ? 'number' : 'text',
+      definition: '',
     })),
     rows: Array.from({ length: rows }, (_, r) =>
       Array.from({ length: cols }, (_, c) => (c === 0 ? r + 1 : `value ${r + 1}.${c}`)),

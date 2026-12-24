@@ -638,6 +638,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     files: [],
     reviews: {},
     promoted: [],
+    contentHashes: {},
   }),
   [IPC.adeTaskReviewWorkingComments]: JSON.stringify({ comments: [] }),
   [IPC.adeTaskReviewWorkingStamp]: JSON.stringify({ stamp: '' }),
@@ -767,11 +768,39 @@ function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): strin
     : undefined;
 }
 
+// `tests/ipc/*.fixture.ts` record a frozen subset of ConnectionSummary; Go sends every field.
+const UNFROZEN_SUMMARY_FIELDS = {
+  preconnectDelaySec: 0,
+  autoExplain: false,
+  throttlePerSec: 0,
+  explainThresholdRows: 0,
+  mcpEnabled: false,
+  mcpDescription: '',
+  mcpReadMode: 'allow',
+  mcpWriteMode: 'prompt',
+  mcpDdlMode: 'deny',
+  mcpMaskedMode: 'inherit',
+  mcpAutoExplain: true,
+  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
+  mcpStatementTimeoutSec: 10,
+  mcpTables: null,
+  maskReviewOn: false,
+  file: '',
+};
+
+function completeSummaries(snapshot: ControlSnapshot): ControlSnapshot {
+  if (snapshot.channel !== IPC.connectionsList || !Array.isArray(snapshot.response)) {
+    return snapshot;
+  }
+  const response = snapshot.response.map((c: object) => ({ ...UNFROZEN_SUMMARY_FIELDS, ...c }));
+  return { ...snapshot, response };
+}
+
 export async function installControlMocks(
   page: UiPage,
   snapshots: readonly ControlSnapshot[],
 ): Promise<ControlMockHandle> {
-  return sharedInstallControlMocks(page, snapshots, {
+  return sharedInstallControlMocks(page, snapshots.map(completeSummaries), {
     fqnToChannel: FQN_TO_CHANNEL,
     wildcardDefaults: WILDCARD_DEFAULTS,
     runtimeJsPath: WAILS_RUNTIME_JS,

@@ -236,6 +236,15 @@ export function alertsApiContract(scenario: string, key: string) {
   const main = rows.map((r, i) => ({
     state: '',
     ...r,
+    // The contract masks `setup` to `{}`.
+    setup: r.setup && {
+      state: 'ready',
+      startedAt: 0,
+      finishedAt: null,
+      exitCode: null,
+      note: '',
+      ...r.setup,
+    },
     id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
     base: 'main',
   }));
@@ -345,6 +354,10 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         current: '',
         waitingOn: '',
         needsYou: false,
+        closed: 0,
+        total: 0,
+        playbook: '',
+        playbookFound: false,
       },
     },
     { channel: IPC.adeTaskProofs, response: { proofs: [] } },
@@ -589,6 +602,8 @@ function script(id: string, name: string, kind: 'script' | 'smart', command: str
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    environment: '',
+    mcp: null,
   };
 }
 
@@ -836,7 +851,14 @@ export async function openSetupLog(
 ): Promise<UiLocator> {
   const board = adeBoard((b) => {
     const row = b.branches.find((x) => x.id === 'b_searchui');
-    if (row) row.setup = { state, startedAt: 1790067000000 };
+    if (row)
+      row.setup = {
+        state,
+        startedAt: 1790067000000,
+        finishedAt: null,
+        exitCode: null,
+        note: '',
+      };
   });
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },

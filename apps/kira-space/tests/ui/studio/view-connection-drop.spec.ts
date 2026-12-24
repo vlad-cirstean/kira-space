@@ -180,7 +180,16 @@ test('console results stay selectable after a drop and a new run clears the stri
 });
 
 function restoredTab(kind: string, connectionId: string, path: string, state: object) {
-  return { id: `tab-restored-${kind}`, connectionId, path, kind, order: 0, active: true, state };
+  return {
+    id: `tab-restored-${kind}`,
+    connectionId,
+    path,
+    kind,
+    order: 0,
+    active: true,
+    state,
+    workspaceId: null,
+  };
 }
 
 test('a restored stream tab shows the reconnect gate without the stale strip', async ({

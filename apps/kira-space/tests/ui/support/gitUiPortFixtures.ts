@@ -82,7 +82,7 @@ export function singleRowChunks(rows: readonly PackedChunkRow[]): GraphStreamChu
           ? { from: 0, dictionary: IDENTITIES }
           : { from: i, dictionary: [], dictionaryBase: IDENTITIES.length },
       ),
-      { exhausted: i === rows.length - 1, remaining: rows.length - 1 - i },
+      { exhausted: i === rows.length - 1, remaining: rows.length - 1 - i, ...{ loaded: 0 } },
     ),
   );
 }
@@ -102,7 +102,7 @@ export function chunkedRows(
           ? { from: 0, dictionary: IDENTITIES }
           : { from: i * size, dictionary: [], dictionaryBase: IDENTITIES.length },
       ),
-      { exhausted: i === count - 1, remaining: count - 1 - i },
+      { exhausted: i === count - 1, remaining: count - 1 - i, ...{ loaded: 0 } },
     ),
   );
 }
@@ -113,7 +113,7 @@ export function oneChunk(rows: readonly PackedChunkRow[]): GraphStreamChunkFixtu
       PORT_REPO.repoId,
       0,
       buildPackedChunk(rows, { from: 0, dictionary: IDENTITIES }),
-      { exhausted: true, remaining: 0 },
+      { exhausted: true, remaining: 0, ...{ loaded: 0 } },
     ),
   ];
 }
@@ -155,17 +155,17 @@ export const realisticRows = (count: number): PackedChunkRow[] =>
     const decoration: NonNullable<PackedChunkRow['decoration']>[number][] = [];
     if (n === 0) {
       decoration.push(
-        { kind: 'branch', name: 'main', isHead: true },
+        { kind: 'branch', name: 'main', isHead: true, ...{ index: 0 } },
         { kind: 'remoteBranch', name: 'origin/main' },
-        { kind: 'branch', name: LONG_BRANCHES[0], isHead: false },
+        { kind: 'branch', name: LONG_BRANCHES[0], isHead: false, ...{ index: 0 } },
         { kind: 'remoteBranch', name: `origin/${LONG_BRANCHES[0]}` },
         { kind: 'tag', name: 'v2.0.0-rc.1' },
-        { kind: 'branch', name: LONG_BRANCHES[1], isHead: false },
+        { kind: 'branch', name: LONG_BRANCHES[1], isHead: false, ...{ index: 0 } },
       );
     } else if (n % 12 === 0) {
       const branch = LONG_BRANCHES[(n / 12) % LONG_BRANCHES.length];
       decoration.push(
-        { kind: 'branch', name: branch, isHead: false },
+        { kind: 'branch', name: branch, isHead: false, ...{ index: 0 } },
         { kind: 'remoteBranch', name: `origin/${branch}` },
       );
     } else if (n % 30 === 5) {
@@ -288,7 +288,7 @@ export const COMMIT_DETAIL = {
     { token: 'Signed-off-by', value: 'Fake Author <fake@example.com>' },
   ],
   signature: { status: 'N', signer: '' },
-  decoration: [{ kind: 'branch', name: 'main', isHead: true }],
+  decoration: [{ kind: 'branch', name: 'main', isHead: true, ...{ index: 0 } }],
   parentIndex: 0,
   files: [file('modified', 'src/example.ts'), file('added', 'README.md')],
 };
@@ -317,7 +317,7 @@ export const PICKER_RESULTS = {
   'stash.list': {
     entries: [
       {
-        index: 0,
+        ...{ index: 0 },
         sha: STASH_SHA,
         baseSha: SHA_A,
         baseSubject: 'A commit',

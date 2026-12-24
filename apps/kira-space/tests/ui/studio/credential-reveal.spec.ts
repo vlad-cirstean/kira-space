@@ -100,7 +100,7 @@ test('a cancelled reveal shows nothing', async ({ relaunch }) => {
       {
         channel: IPC.connectionsReveal,
         args: { id: CONN.id, confirmed: false },
-        response: { password: null, error: null, outcome: 'cancelled' },
+        response: { password: null, error: null, outcome: 'cancelled', uri: null },
       },
     ]),
   });
@@ -117,12 +117,12 @@ test('OS auth unavailable routes through the in-app confirmation', async ({ rela
       {
         channel: IPC.connectionsReveal,
         args: { id: CONN.id, confirmed: false },
-        response: { password: null, error: null, outcome: 'confirmation-required' },
+        response: { password: null, error: null, outcome: 'confirmation-required', uri: null },
       },
       {
         channel: IPC.connectionsReveal,
         args: { id: CONN.id, confirmed: true },
-        response: { password: 'hunter2', error: null, outcome: 'revealed' },
+        response: { password: 'hunter2', error: null, outcome: 'revealed', uri: null },
       },
     ]),
   });

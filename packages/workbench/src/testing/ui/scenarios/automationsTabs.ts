@@ -96,6 +96,9 @@ export function registerTabScenarios(env: Env, options: Options): void {
     hash: 'h1',
     needs: { tasks: [], branches: [] },
     ade: null,
+    secretIssue: '',
+    envSkipped: [],
+    envSecret: false,
   };
 
   const START_ARGS = {
@@ -190,6 +193,14 @@ export function registerTabScenarios(env: Env, options: Options): void {
       taskTitle: '',
       branchId: '',
       branchLabel: '',
+      model: '',
+      sessionId: '',
+      provider: '',
+      prompt: '',
+      params: [],
+      tools: { tools: [], allowedTools: [], mcpServers: [] },
+      resumedFrom: '',
+      resumable: false,
     };
   }
 

@@ -50,7 +50,7 @@ test('an empty plan shows the empty panel', async ({ relaunch }) => {
     b.tasks = [];
     b.branches = [];
     b.pairs = [];
-    b.plan = { day: {}, order: [], queuedAfter: {}, unpushed: {}, backlog: [] };
+    b.plan = { day: {}, order: [], queuedAfter: {}, unpushed: {}, backlog: [], orderRev: '' };
   });
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: empty },
