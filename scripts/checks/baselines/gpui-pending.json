@@ -1,5 +1,5 @@
 {
-  "base": "8783aa9aca4e67a5eed8c1464fbace91e144c42a",
+  "base": "4493c9516710d08569d12ba0f167f7c3a0320106",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -184,7 +184,6 @@
     "ade-v2-review-open.spec.ts › a task with several branches shows a picker": 1,
     "ade-v2-review-open.spec.ts › an open failure shows in the panel": 1,
     "ade-v2-review-open.spec.ts › an uncreated branch is disabled in the panel button and its row": 1,
-    "ade-v2-review-open.spec.ts › the earlier entry points still open their branch": 1,
     "ade-v2-review-open.spec.ts › the picker lists a branch with no commits as disabled with the reason": 1,
     "ade-v2-review-open.spec.ts › the task panel header opens the review": 1,
     "ade-v2-review-removed.spec.ts › dismissing an entry hides it and keeps the rest": 1,
@@ -210,10 +209,8 @@
     "ade-v2-review-working.spec.ts › committed and uncommitted files sit in separate sections": 1,
     "ade-v2-review.spec.ts › a branch with no change request shows why Review is off": 1,
     "ade-v2-review.spec.ts › a commented line number is tinted and opens its thread": 1,
-    "ade-v2-review.spec.ts › a file already marked reviewed still opens its diff": 1,
     "ade-v2-review.spec.ts › a long thread stays inside the editor and scrolls by wheel": 1,
     "ade-v2-review.spec.ts › a ref change of the repo rechecks the head": 1,
-    "ade-v2-review.spec.ts › a review diff opens side by side": 1,
     "ade-v2-review.spec.ts › a review diff shows only the hunk and the commented line": 1,
     "ade-v2-review.spec.ts › a review window boots two panes and the send bar for its branch": 1,
     "ade-v2-review.spec.ts › a stale head blocks the PR comment before any post": 1,

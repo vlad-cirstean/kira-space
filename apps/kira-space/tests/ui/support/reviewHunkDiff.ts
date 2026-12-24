@@ -3,6 +3,7 @@ import { part } from '@workbench/testing/ui/driver/parts';
 import type { reviewTest } from '../fixtures';
 import { adeFixture, adeV2Control } from './adeV2';
 import { contract } from './contract';
+import { repoOpenOk } from './gitStreamMock';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
@@ -48,7 +49,7 @@ export const GIT = {
     },
     'review.files': REVIEW_FILES,
     'review.session.load': null,
-    'repo.open': null,
+    'repo.open': repoOpenOk({ repoId: target.gitRepoId, root: target.worktree }),
   },
 };
 
