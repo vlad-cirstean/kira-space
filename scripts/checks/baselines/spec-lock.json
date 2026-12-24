@@ -1308,7 +1308,7 @@
     "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts": "2f1a9529aae1418bd7128c2cde55c649a71c879c",
     "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts": "f80b7ea623bd8babff86d49ef37a11e7a85a3a95",
     "apps/kira-space/tests/ui/ade-v2-review.spec.ts": "bc992b110176828a1ea2a737b33d3b2de22a68fb",
-    "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "1b2454f6aab0c65b0bbae1efcb31fa495c8deb75",
+    "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "6646ecf386fb8e48cb6db088def4937a81617a4d",
     "apps/kira-space/tests/ui/ade-v2-row-tips.spec.ts": "0e541bc9c16f28ef4f553e6aaa8b4866cac5ac32",
     "apps/kira-space/tests/ui/ade-v2-sandbox.spec.ts": "c5b5cbc25b0153720b69bafe1c26b4d5c3c65a99",
     "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts": "0537190c3ed05db662858fb2a1a6edd7ee792cc2",
@@ -1715,6 +1715,7 @@
     "apps/kira-space/tests/ui/support/dockGap.ts": "84032146b1e67a3ccdf1dbca40d37e5eca85cf80",
     "apps/kira-space/tests/ui/support/effectiveMock.ts": "23f70bcc57b01e8915ae44a60659fa5e26271eb8",
     "apps/kira-space/tests/ui/support/firstFrame.ts": "9e831892caaf1758ebc54898930211f0b621ae1f",
+    "apps/kira-space/tests/ui/support/flushMenu.ts": "90a66e74b45ea8abdd40f96d5554dbb2262e849d",
     "apps/kira-space/tests/ui/support/freezeProbe.ts": "38590dfe876230c731b7501b2f3d2e84d29aa973",
     "apps/kira-space/tests/ui/support/gitStreamMock.ts": "d96a99eb3df972fd186593b887f074380c48d3f2",
     "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts": "c6579c1ea1ca949a7103cf6e332484150ba4489f",
@@ -3318,6 +3319,18 @@
       "old": null,
       "new": "84032146b1e67a3ccdf1dbca40d37e5eca85cf80",
       "reason": "dock gap: the margin read moves to a web-only support helper, the geometry assertion runs on both"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "1b2454f6aab0c65b0bbae1efcb31fa495c8deb75",
+      "new": "6646ecf386fb8e48cb6db088def4937a81617a4d",
+      "reason": "add menu flush: the padding reads move to a web-only support helper, which GPUI marks cannot answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/flushMenu.ts",
+      "old": null,
+      "new": "90a66e74b45ea8abdd40f96d5554dbb2262e849d",
+      "reason": "add menu flush: the padding reads move to a web-only support helper, which GPUI marks cannot answer"
     }
   ]
 }
