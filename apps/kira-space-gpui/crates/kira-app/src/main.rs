@@ -86,15 +86,12 @@ fn run(
 ) {
     let lifecycle = lifecycle.clone();
     kira_app::hold_terminate({
-        let (backend, lifecycle) = (backend.clone(), lifecycle.clone());
+        let lifecycle = lifecycle.clone();
         move || {
             let may = lifecycle.may_end();
+            // The app's own quit: it answers for what is unsaved before the backend is asked.
             if !may {
-                if lifecycle.failed() {
-                    jobs.try_send(Box::new(kira_app::window::quit)).ok();
-                } else {
-                    backend.quit();
-                }
+                jobs.try_send(Box::new(kira_app::window::quit)).ok();
             }
             may
         }

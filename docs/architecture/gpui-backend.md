@@ -92,6 +92,10 @@ What the desktop shell must do, beyond answering host calls:
 `--restarted` after 0.25, 1 and 4 s. Window reports and `quit` made meanwhile reach the replacement. Three crashes
 within 60 s, three failed starts or one version mismatch end it: the app shows the launch failure view and exits 5.
 
+A new backend says hello before it serves, then runs the held calls, `quit` and window reports in no order. So the
+app sends `quit` or a window close only after `LifecycleService.SetUnsaved` answered for each window with unsaved
+edits (`window.rs`).
+
 On `RESTARTED` the app ends every terminal, reads all server state again and reports unsaved counts again. It closes
 the windows whose content the dead backend held only in memory:
 

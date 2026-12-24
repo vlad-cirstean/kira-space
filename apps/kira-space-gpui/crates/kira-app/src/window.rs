@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::{geometry, platform, unsaved};
 use gpui::{
@@ -13,7 +14,7 @@ use gpui::{
     actions, div, point, px, size,
 };
 use gpui_component::Root;
-use kira_backend::Backend;
+use kira_backend::{Backend, CallError};
 use kira_core::actions::Actions;
 use kira_core::announce;
 use kira_core::boot::{Boot, BootStatus};
@@ -125,12 +126,14 @@ pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, slices: Sli
     cx.on_action(|_: &Quit, cx| cx.defer(quit));
 }
 
-/// The app's quit. While there is a backend it decides; once it is gone this asks for what is
-/// unsaved itself.
+/// How long after a backend that ended under a quit's report the quit is tried again.
+const QUIT_RETRY: Duration = Duration::from_millis(250);
+
+/// The app's quit. While there is a backend it decides, once it has answered what is unsaved; once
+/// it is gone this asks for what is unsaved itself.
 pub fn quit(cx: &mut App) {
-    let windows = cx.global::<Windows>();
-    let Some(end) = windows.end.clone() else {
-        windows.backend.quit();
+    let Some(end) = cx.global::<Windows>().end.clone() else {
+        ask_backend_to_quit(cx);
         return;
     };
     let dirty: Vec<(String, usize)> = Registry::keys(cx)
@@ -163,6 +166,32 @@ pub fn quit(cx: &mut App) {
             cx,
         );
     });
+}
+
+fn ask_backend_to_quit(cx: &mut App) {
+    let calls = unsaved::report_all(cx);
+    if calls.is_empty() {
+        cx.global::<Windows>().backend.quit();
+        return;
+    }
+    cx.spawn(async move |cx| match unsaved::answered(calls).await {
+        Ok(()) => cx.update(|cx| {
+            let windows = cx.global::<Windows>();
+            if windows.end.is_some() {
+                quit(cx);
+            } else {
+                windows.backend.quit();
+            }
+        }),
+        // The next backend hears the counts, or the relay gives up and the app asks itself.
+        Err(CallError::BackendGone(_)) => {
+            cx.background_executor().timer(QUIT_RETRY).await;
+            cx.update(quit);
+        }
+        // Quitting on a count the shell does not have would lose the edits.
+        Err(error) => log::error("window", "cannot report unsaved files", Some(&error)),
+    })
+    .detach();
 }
 
 fn report(key: &str, event: WindowEvent, bounds: Option<ReportedBounds>, cx: &App) {
@@ -414,8 +443,9 @@ pub fn request_close(key: &str, cx: &mut App) -> bool {
     true
 }
 
-/// Reports `closing` and does what the backend answers.
+/// Reports `closing` and does what the backend answers. Unsaved edits are answered for first.
 fn begin_close(key: &str, cx: &mut App) {
+    let dirty = unsaved::dirty_tabs(key, cx).len();
     let windows = cx.global_mut::<Windows>();
     // Nobody answers a close any more: it asks to leave the app.
     if windows.end.is_some() {
@@ -428,10 +458,21 @@ fn begin_close(key: &str, cx: &mut App) {
     if std::mem::replace(&mut entry.asking, true) {
         return;
     }
-    let answer = windows.backend.request_close(key);
+    let backend = windows.backend.clone();
     let key = key.to_owned();
+    let first = if dirty == 0 {
+        Ok(backend.request_close(&key))
+    } else {
+        Err(unsaved::report(&key, dirty, cx))
+    };
     cx.spawn(async move |cx| {
-        let answer = answer.await;
+        let answer = match first {
+            Ok(answer) => answer.await,
+            Err(told) => match told.await {
+                Ok(()) => backend.request_close(&key).await,
+                Err(error) => Err(error),
+            },
+        };
         cx.update(|cx| {
             if let Some(entry) = cx.global_mut::<Windows>().open.get_mut(&key) {
                 entry.asking = false;
