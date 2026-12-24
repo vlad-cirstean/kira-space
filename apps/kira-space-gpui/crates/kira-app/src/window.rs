@@ -18,6 +18,7 @@ use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::log;
+use kira_core::per_window;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::slices::{Contributions, SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
@@ -328,6 +329,7 @@ impl Shell {
                 TabStores::unregister(&key, cx);
                 cx.global_mut::<Windows>().open.remove(&key);
                 Registry::unregister(&key, cx);
+                per_window::forget_window(&key, cx);
                 report(&key, WindowEvent::CLOSED, None, cx);
             })
         });

@@ -15,16 +15,16 @@ mod mobile;
 mod qr;
 mod rows;
 
-use std::collections::HashMap;
 use std::ops::Deref;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::per_window::PerWindow;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
 use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
 use kira_core::text::t;
@@ -165,22 +165,9 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
     ]
 }
 
-#[derive(Default)]
-struct Windows(HashMap<String, Entity<SettingsDialog>>);
-
-impl Global for Windows {}
-
 /// The dialog model of one window: what opens it, at a section or not.
 pub fn settings_dialog(window_key: &str, cx: &mut App) -> Entity<SettingsDialog> {
-    if let Some(found) = cx.try_global::<Windows>().and_then(|w| w.0.get(window_key)) {
-        return found.clone();
-    }
-    let model = cx.new(|_| SettingsDialog::default());
-    cx.default_global::<Windows>();
-    cx.update_global(|windows: &mut Windows, _| {
-        windows.0.insert(window_key.to_owned(), model.clone());
-    });
-    model
+    PerWindow::of(window_key, cx, |_| SettingsDialog::default())
 }
 
 pub(crate) fn muted(value: String) -> impl IntoElement {

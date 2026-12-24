@@ -1,0 +1,59 @@
+//! One entity of a type per window, made at first use and dropped with the window.
+
+use std::collections::HashMap;
+
+use gpui::{App, AppContext as _, Context, Entity, Global};
+
+pub struct PerWindow<T: 'static>(HashMap<String, Entity<T>>);
+
+impl<T: 'static> Default for PerWindow<T> {
+    fn default() -> Self {
+        Self(HashMap::new())
+    }
+}
+
+impl<T: 'static> Global for PerWindow<T> {}
+
+/// How each type in use forgets a window.
+#[derive(Default)]
+struct Forgetters(Vec<fn(&str, &mut App)>);
+
+impl Global for Forgetters {}
+
+impl<T: 'static> PerWindow<T> {
+    pub fn of(
+        window_key: &str,
+        cx: &mut App,
+        make: impl FnOnce(&mut Context<T>) -> T,
+    ) -> Entity<T> {
+        if !cx.has_global::<Self>() {
+            cx.set_global(Self::default());
+            cx.default_global::<Forgetters>().0.push(Self::forget);
+        }
+        if let Some(found) = cx.global::<Self>().0.get(window_key) {
+            return found.clone();
+        }
+        let entity = cx.new(make);
+        cx.global_mut::<Self>()
+            .0
+            .insert(window_key.to_owned(), entity.clone());
+        entity
+    }
+
+    pub fn forget(window_key: &str, cx: &mut App) {
+        if cx.has_global::<Self>() {
+            cx.global_mut::<Self>().0.remove(window_key);
+        }
+    }
+}
+
+/// Drops every type's entity of a closed window.
+pub fn forget_window(window_key: &str, cx: &mut App) {
+    let forgetters = cx
+        .try_global::<Forgetters>()
+        .map(|all| all.0.clone())
+        .unwrap_or_default();
+    for forget in forgetters {
+        forget(window_key, cx);
+    }
+}

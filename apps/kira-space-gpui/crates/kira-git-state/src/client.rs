@@ -6,9 +6,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Context, Entity, Global, Task};
+use gpui::{App, Context, Entity, Task};
 use kira_backend::CallError;
 use kira_core::log;
+use kira_core::per_window::PerWindow;
 use kira_query::client;
 use kira_wire::bridge::{self, GitRepoCloseArgs, GitRepoOpenArgs, GitResetWindowArgs};
 use kira_wire::{Method, gitrpc};
@@ -123,23 +124,11 @@ pub struct GitWindow {
     released: async_channel::Sender<(String, u64)>,
 }
 
-#[derive(Default)]
-struct Windows(HashMap<String, Entity<GitWindow>>);
-
-impl Global for Windows {}
-
 impl GitWindow {
     /// The git state of the window `window_key`, made at first use.
     pub fn of(window_key: &str, cx: &mut App) -> Entity<Self> {
-        if let Some(found) = cx.default_global::<Windows>().0.get(window_key) {
-            return found.clone();
-        }
         let key = window_key.to_owned();
-        let window = cx.new(|cx| Self::new(key, cx));
-        cx.default_global::<Windows>()
-            .0
-            .insert(window_key.to_owned(), window.clone());
-        window
+        PerWindow::of(window_key, cx, |cx| Self::new(key, cx))
     }
 
     fn new(window_key: String, cx: &mut Context<Self>) -> Self {
@@ -165,7 +154,7 @@ impl GitWindow {
 
     /// Drops the state of a closed window: a later window with its key starts with a new reset.
     pub fn forget(window_key: &str, cx: &mut App) {
-        cx.default_global::<Windows>().0.remove(window_key);
+        PerWindow::<Self>::forget(window_key, cx);
     }
 
     pub fn window_key(&self) -> &str {

@@ -1,11 +1,10 @@
 //! Which connection dialog of a window is open, and the view that shows it. New connection hands
 //! over to the file dialog once the file exists.
 
-use std::collections::HashMap;
-
 use gpui::{
-    App, AppContext as _, Context, Empty, Entity, Global, IntoElement, Render, Subscription, Window,
+    App, AppContext as _, Context, Empty, Entity, IntoElement, Render, Subscription, Window,
 };
+use kira_core::per_window::PerWindow;
 use kira_core::view::layers::{LayerSlot, LayerStack};
 use kira_core::view::overlays::OverlayRegistry;
 
@@ -24,11 +23,6 @@ pub(crate) trait Layered: Sized + 'static {
 }
 
 #[derive(Default)]
-struct Windows(HashMap<String, Entity<Dialogs>>);
-
-impl Global for Windows {}
-
-#[derive(Default)]
 pub(crate) struct Dialogs {
     new_open: bool,
     /// The connection file open in the file dialog.
@@ -37,14 +31,7 @@ pub(crate) struct Dialogs {
 
 impl Dialogs {
     pub(crate) fn of(window_key: &str, cx: &mut App) -> Entity<Self> {
-        if let Some(held) = cx.try_global::<Windows>().and_then(|w| w.0.get(window_key)) {
-            return held.clone();
-        }
-        let entity = cx.new(|_| Self::default());
-        cx.default_global::<Windows>()
-            .0
-            .insert(window_key.to_owned(), entity.clone());
-        entity
+        PerWindow::of(window_key, cx, |_| Self::default())
     }
 
     pub(crate) fn open_new(&mut self, cx: &mut Context<Self>) {
