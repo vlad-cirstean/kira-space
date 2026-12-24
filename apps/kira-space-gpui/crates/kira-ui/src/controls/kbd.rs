@@ -31,10 +31,14 @@ impl Chord {
 
 /// A key or chord chip: `kbd`.
 pub fn kbd(chord: impl Into<Chord>) -> impl IntoElement {
-    let chord = chord.into();
+    chip("kbd", chord.into())
+}
+
+/// The chip under `testid`: a control names its own `<testid>-shortcut`.
+pub(super) fn chip(testid: impl Into<SharedString>, chord: Chord) -> impl IntoElement {
     let key = chord.key();
     mark(
-        "kbd",
+        testid,
         div()
             .flex()
             .flex_none()
