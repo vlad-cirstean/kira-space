@@ -653,6 +653,30 @@
       "old": "38b66525c3d93ad0dd7fb38e2e6168f50acab99f",
       "new": "9cb6eb1f2e0cbb3dff2aa1b15b476f5cdc9b62d2",
       "reason": "Mocks send every wire field Go always sends; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-bound-review.spec.ts",
+      "old": "1f8d4ca25a158f8e79a312dd400c99fb60c508ad",
+      "new": "5c78b1497a59d3f8b0201dde5e65d72f4d616ba0",
+      "reason": "Mocks send remaining required wire fields; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/apiMode.ts",
+      "old": "2ed5d0c91ea3f111e3b79410c3ddf2f72ce965d3",
+      "new": "0fe48e14f8fd9e51db052e29cc1508f069dfee61",
+      "reason": "Mocks send remaining required wire fields; data only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "7e1a1ba244fae15fc7f11bc3674eff77b07ac0d6",
+      "new": "62007529b48b588123f2e421e9c3b48b0a32c7e6",
+      "reason": "Mocks send remaining required wire fields; data only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsFile.ts",
+      "old": "83f8ee0d324c6c1da4bf4b7871dcfa4d2e281464",
+      "new": "b50c31e578b3a19b83cf562fdb29de6d480287b1",
+      "reason": "Mocks send remaining required wire fields; data only"
     }
   ]
 }

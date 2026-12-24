@@ -236,6 +236,15 @@ export function alertsApiContract(scenario: string, key: string) {
   const main = rows.map((r, i) => ({
     state: '',
     ...r,
+    // The contract masks `setup` to `{}`.
+    setup: r.setup && {
+      state: 'ready',
+      startedAt: 0,
+      finishedAt: null,
+      exitCode: null,
+      note: '',
+      ...r.setup,
+    },
     id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
     base: 'main',
   }));
@@ -842,7 +851,14 @@ export async function openSetupLog(
 ): Promise<UiLocator> {
   const board = adeBoard((b) => {
     const row = b.branches.find((x) => x.id === 'b_searchui');
-    if (row) row.setup = { state, startedAt: 1790067000000 };
+    if (row)
+      row.setup = {
+        state,
+        startedAt: 1790067000000,
+        finishedAt: null,
+        exitCode: null,
+        note: '',
+      };
   });
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },

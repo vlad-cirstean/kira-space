@@ -103,6 +103,7 @@ export function savedHttpRequest(
     urlEncoded: [],
     formData: [],
     binaryFile: null,
+    paramDescriptions: {},
     ...overrides,
   };
 }

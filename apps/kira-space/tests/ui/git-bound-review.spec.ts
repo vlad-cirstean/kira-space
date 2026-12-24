@@ -44,7 +44,15 @@ async function openReview(relaunch: Parameters<Parameters<typeof reviewTest>[2]>
         ...GIT.extraResults,
         'repo.open': {
           kind: 'ok',
-          repo: { repoId: GIT.repoId, root: GIT.repoId, head: { kind: 'branch', name: 'main' } },
+          repo: {
+            repoId: GIT.repoId,
+            root: GIT.repoId,
+            head: { kind: 'branch', name: 'main' },
+            gitDir: `${GIT.repoId}/.git`,
+            commonDir: `${GIT.repoId}/.git`,
+            isBare: false,
+            isLinkedWorktree: false,
+          },
         },
         'changeRequest.reviewState': { ...REVIEW_STATE, headSha: SHA, localHeadSha: SHA },
       },
@@ -115,7 +123,15 @@ test('expanding worktrees holds the repo; refsChanged refetches; collapse releas
   await installGitStreamMock(page, REPO.repoId, {
     'repo.open': {
       kind: 'ok',
-      repo: { repoId: REPO.repoId, root: REPO.root, head: { kind: 'branch', name: 'main' } },
+      repo: {
+        repoId: REPO.repoId,
+        root: REPO.root,
+        head: { kind: 'branch', name: 'main' },
+        gitDir: `${REPO.root}/.git`,
+        commonDir: `${REPO.root}/.git`,
+        isBare: false,
+        isLinkedWorktree: false,
+      },
     },
     'worktree.list': WORKTREES,
   });
