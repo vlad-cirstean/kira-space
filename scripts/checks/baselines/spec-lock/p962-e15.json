@@ -35,6 +35,12 @@
       "old": "150cbd76a95c96b7c97b3b805d4091715bd3567e",
       "new": "d77107f604cb806017620767df7ced4cff2010e3",
       "reason": "timeline: read the rail item by item so both drivers answer, scroll to the chip first, whole wire steps in the mock, aria-current step from the mark"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-timeline.spec.ts",
+      "old": "6ac65d8c7c492c2d41b28b595003c9240311a634",
+      "new": "07bc9fea9aceadfce0c2f98ab3d14aa80c23bd8b",
+      "reason": "timeline mock steps typed as whole wire steps"
     }
   ]
 }
