@@ -4,6 +4,8 @@
 use std::collections::HashMap;
 
 use gpui::{App, Entity, Global, Task, Window, WindowId};
+use kira_core::actions::OpenRun;
+use kira_core::layout::LayoutStore;
 use kira_core::mode::ModeStore;
 use kira_core::runs::is_live;
 use kira_core::slices::SliceWindow;
@@ -33,6 +35,7 @@ pub(crate) struct Win {
     pub(crate) key: String,
     pub(crate) tabs: Entity<TabsStore>,
     pub(crate) mode: Entity<ModeStore>,
+    pub(crate) layout: Entity<LayoutStore>,
 }
 
 /// The windows' stores, for a routed prompt, which names none.
@@ -57,6 +60,7 @@ impl Win {
             key: win.key.clone(),
             tabs: win.stores.tabs.clone(),
             mode: win.stores.mode.clone(),
+            layout: win.stores.layout.clone(),
         }
     }
 
@@ -206,6 +210,20 @@ pub(crate) fn open_run(win: &Win, key: &TabKey, run_id: &str, label: &str, cx: &
             cx,
         )
     });
+}
+
+/// Serves "show this run", from the Operations panel and toasts.
+pub(crate) fn open_listed_run(win: &Win, open: &OpenRun, cx: &mut App) {
+    let store = Automations::of(cx);
+    let key = store
+        .read(cx)
+        .runs()
+        .iter()
+        .find(|r| r.id == open.run_id)
+        .map(TabKey::of)
+        .unwrap_or_default();
+    win.show_automations(cx);
+    open_run(win, &key, &open.run_id, &open.label, cx);
 }
 
 /// The terminal tab of a script, whose command the backend runs in its resolved folder.

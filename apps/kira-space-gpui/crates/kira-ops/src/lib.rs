@@ -8,10 +8,13 @@ use kira_terminal as _;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
+use kira_core::actions::{Actions, OpenRun};
 pub(crate) use kira_core::behaviour::query::matches_query;
+use kira_core::commands::Registration;
 use kira_core::slices::{ModuleDef, PromptFactory, Slice, SliceWindow};
-use kira_core::tabs::kinds::SCRIPT_RUN;
+use kira_core::tabs::kinds::{SCRIPT_RUN, TERMINAL};
 use kira_i18n::messages::catalog::common;
+use kira_wire::Json;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::Kind;
 
@@ -45,6 +48,35 @@ impl Slice for OpsSlice {
     fn prompts(&self) -> Vec<(Kind, PromptFactory)> {
         let schedule: PromptFactory = Rc::new(automations::ScheduleConfirm::routed);
         vec![(Kind::SCHEDULE, schedule)]
+    }
+
+    fn tab_header(
+        &self,
+        tab: &TabRecord,
+        win: &SliceWindow,
+        _window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
+        let script = tab.kind == TERMINAL
+            && tab.state.get("launchKind").and_then(Json::as_str) == Some("script");
+        script.then(|| {
+            cx.new(|cx| automations::ScriptStrip::new(&tab.id, win, cx))
+                .into()
+        })
+    }
+
+    fn register_commands(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Registration> {
+        let win = automations::Win::of(win);
+        vec![Actions::serve::<OpenRun>(
+            window,
+            move |open, _, cx| automations::open_listed_run(&win, &open, cx),
+            cx,
+        )]
     }
 
     fn tab_view(

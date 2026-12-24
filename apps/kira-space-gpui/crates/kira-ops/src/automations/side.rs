@@ -12,6 +12,7 @@ use gpui_component::input::InputState;
 use kira_core::behaviour::reorder::move_block;
 use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
+use kira_core::commands::{Commands, Registration};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
 use kira_core::persisted::Persisted;
@@ -54,6 +55,7 @@ use serde::de::DeserializeOwned;
 use super::data::Automations;
 use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{self, TabKey, Win};
+use super::live::LiveRuns;
 use super::{
     PanelRow, command_summary, config_name, free_collection_name, live_by_script, panel_is_empty,
     panel_rows, schedule_text,
@@ -95,6 +97,8 @@ enum Draw {
 pub(crate) struct SidePanel {
     win: Win,
     store: Entity<Automations>,
+    running: Entity<LiveRuns>,
+    chords: Vec<Registration>,
     search: SearchField<Self>,
     query: String,
     collapsed: Vec<String>,
@@ -113,6 +117,8 @@ pub(crate) struct SidePanel {
 impl SidePanel {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let store = Automations::of(cx);
+        let mode = win.stores.mode.clone();
+        let running = cx.new(|cx| LiveRuns::new(Win::of(win), cx));
         let (mut search, typed) = SearchField::new(
             window,
             cx,
@@ -137,9 +143,14 @@ impl SidePanel {
         if let Some(scripts) = Shared::<CustomScripts>::try_get(cx) {
             subscriptions.push(cx.observe(&scripts, |_, _, cx| cx.notify()));
         }
-        Self {
+        subscriptions.push(cx.observe_in(&mode, window, |this, _, window, cx| {
+            this.hold_chords(window, cx);
+        }));
+        let mut panel = Self {
             win: Win::of(win),
             store,
+            running,
+            chords: Vec::new(),
             search,
             query: kept,
             collapsed: Persisted::read(COLLAPSED_KEY, cx).unwrap_or_default(),
@@ -152,6 +163,33 @@ impl SidePanel {
             next_fires: Vec::new(),
             tick: None,
             _subscriptions: subscriptions,
+        };
+        panel.hold_chords(window, cx);
+        panel
+    }
+
+    /// The new-script chords, while this module is the one shown.
+    fn hold_chords(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.win.mode.read(cx).active() != "automations" {
+            self.chords.clear();
+            return;
+        }
+        if !self.chords.is_empty() {
+            return;
+        }
+        for (id, smart) in [
+            (ShortcutId::AppNew, false),
+            (ShortcutId::AppNewAlternate, true),
+        ] {
+            let weak = cx.weak_entity();
+            self.chords.push(Commands::register(
+                window,
+                id,
+                move |_, cx| {
+                    weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
+                },
+                cx,
+            ));
         }
     }
 
@@ -1378,6 +1416,12 @@ impl Render for SidePanel {
                 )
                 .child(body),
         );
+        let body = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(div().flex_1().min_h_0().child(body))
+            .child(self.running.clone());
         panel_search(
             div().size_full().child(
                 panel("automations-panel", title)
