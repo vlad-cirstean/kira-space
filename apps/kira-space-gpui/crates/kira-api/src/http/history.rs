@@ -33,6 +33,10 @@ use crate::request::{
 pub(super) type History = HistoryList<ResponseHistoryEntry, ResponseHistorySnapshot>;
 
 impl Recorded for ResponseHistoryEntry {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
     fn at(&self) -> &str {
         &self.sent_at
     }

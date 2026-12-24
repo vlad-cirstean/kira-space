@@ -23,8 +23,8 @@ use kira_ui::forms::{ToggleItem, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
-    DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult,
-    LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, SETTINGS_SERVICE_SET, SettingsSetArgs,
+    DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult, SETTINGS_SERVICE_SET,
+    SettingsSetArgs,
 };
 use kira_wire::execcmd::{Action, ReviewClasses};
 use kira_wire::execrules::Rule;
@@ -243,11 +243,7 @@ impl ExecPane {
             .label(t(cx, common::CLI_TOOL_DOCS_LABEL, &[]))
             .variant(ButtonVariant::Link)
             .size(ButtonSize::Inline)
-            .on_press(move |_, cx| {
-                let args = LinkOpenExternalArgs { url: url.clone() };
-                let call = client::call(LINK_SERVICE_OPEN_EXTERNAL, (args,), cx);
-                kira_core::log::fire(call, "settings", "cannot open the docs", cx);
-            });
+            .on_press(move |_, cx| kira_core::external::open_announced(&url, cx));
         body.child(div().flex().child(docs))
     }
 
