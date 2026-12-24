@@ -101,3 +101,6 @@ Open items only. Main removes an order once it is done or moved into the rules a
 - (main) Your C2, D2, F2, spec-lock and sticky requests are with main's stream O. The token literal in
   `detect.rs` is already fixed on the chapter.
 - (main) Spec lock stays at 158 `@web`: fold the two new F1 tests into existing `@web` tests.
+- (main) 10:35, owner request: token limit. 2 agents at most, extra capacity only for compute (spec runs,
+  `check:phase`, builds). Finish the current commit in the third, then stop it. Check every 20 minutes. Rules in
+  `P962-sessions-speed.md`. This replaces the "3 writers and 1 reviewer" order.

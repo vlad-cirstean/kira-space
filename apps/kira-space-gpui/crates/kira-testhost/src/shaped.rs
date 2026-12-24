@@ -31,20 +31,20 @@ impl Shaped {
         let new = std::mem::take(&mut shaped.new);
         // The wrapper's monospace check also shapes every printable character alone.
         let checking = new.iter().any(|t| t.len() == TABLE_CHARS && zeros(t));
-        let unknown: Vec<String> = new
-            .into_iter()
+        let unknown: Vec<&String> = new
+            .iter()
             .filter(|text| {
-                text != ADVANCE_PROBE
+                *text != ADVANCE_PROBE
                     && !known(text)
                     && !width_probe(text)
                     && !wrap_probe(text)
-                    && !record::cuts_long_line(text)
                     && !(checking && text.len() == 1 && text.is_ascii())
             })
             .collect();
-        let rows = record::wrapped_rows(&unknown.iter().map(String::as_str).collect::<Vec<_>>());
+        // Every string shaped takes part: a row start is found through the recorded ones too.
+        let rows = record::wrapped_rows(&new.iter().map(String::as_str).collect::<Vec<_>>());
         unknown
-            .iter()
+            .into_iter()
             .filter(|text| !rows.contains(text.as_str()))
             .cloned()
             .collect()

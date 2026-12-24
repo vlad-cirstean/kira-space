@@ -582,6 +582,11 @@ impl Editor {
         });
     }
 
+    /// Whether the editor's own find bar is open: it takes Escape.
+    pub fn is_find_open(&self) -> bool {
+        self.panel.is_some()
+    }
+
     pub fn focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.update(cx, |state, cx| state.focus(window, cx));
     }
@@ -611,7 +616,10 @@ impl Editor {
             EditorLanguage::Sql => Some("--"),
             EditorLanguage::Json | EditorLanguage::JavaScript | EditorLanguage::Mongo => Some("//"),
             EditorLanguage::Yaml => Some("#"),
-            EditorLanguage::Text | EditorLanguage::Markdown | EditorLanguage::Redis => None,
+            EditorLanguage::Xml
+            | EditorLanguage::Text
+            | EditorLanguage::Markdown
+            | EditorLanguage::Redis => None,
         }
     }
 

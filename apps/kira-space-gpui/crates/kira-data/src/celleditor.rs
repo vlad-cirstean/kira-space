@@ -16,9 +16,10 @@ use kira_editor::{DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, 
 use kira_i18n::messages::catalog::studio;
 use kira_studio::beautify::Mode;
 use kira_studio::celleditor::{
-    self as cells, CellFormat, DetectInput, Generator, Guess, decode_to_text, encode_from_text,
+    self as cells, CellFormat, DetectInput, Generator, Guess, Note, decode_to_text,
+    encode_from_text,
 };
-use kira_studio::page::{ColumnDescriptor, TypeClass};
+use kira_studio::page::{ColumnDescriptor, TabularPage, TypeClass};
 use kira_ui::mark;
 use kira_ui::panel::{SplitPane, split_panes};
 
@@ -32,11 +33,28 @@ mod view;
 const DOCK_MIN: f32 = 120.0;
 const DOCK_MAX: f32 = 480.0;
 
+/// The loaded page a cell was read from: indexes mean nothing on any other.
+#[derive(Clone)]
+pub(crate) struct PageStamp(Rc<TabularPage>);
+
+impl PageStamp {
+    pub(crate) fn is(&self, page: &Rc<TabularPage>) -> bool {
+        Rc::ptr_eq(&self.0, page)
+    }
+}
+
+impl PartialEq for PageStamp {
+    fn eq(&self, other: &Self) -> bool {
+        self.is(&other.0)
+    }
+}
+
 /// The selected cell, as its grid publishes it.
 #[derive(Clone, PartialEq)]
 pub(crate) struct Selected {
     pub connection_id: String,
     pub path: String,
+    pub page: PageStamp,
     /// Display position of the row, and the column's name and type.
     pub row: usize,
     pub column: usize,
@@ -63,6 +81,7 @@ impl Selected {
     pub(crate) fn of(
         connection_id: &str,
         path: &str,
+        page: &Rc<TabularPage>,
         (row, column): (usize, usize),
         described: &ColumnDescriptor,
         value: Option<String>,
@@ -70,6 +89,7 @@ impl Selected {
         Self {
             connection_id: connection_id.to_owned(),
             path: path.to_owned(),
+            page: PageStamp(page.clone()),
             row,
             column,
             name: described.name.clone(),
@@ -147,11 +167,13 @@ impl ReadOnly {
 /// What the host does for the panel.
 pub(crate) enum PanelEvent {
     Stage {
+        page: PageStamp,
         row: usize,
         column: usize,
         value: String,
     },
     Revert {
+        page: PageStamp,
         row: usize,
         column: usize,
     },
@@ -173,6 +195,17 @@ struct Buffer {
     detection: String,
 }
 
+/// What the panel reads from the document, worked out when it changes and not per draw.
+#[derive(Default)]
+struct Derived {
+    guess: Option<Guess>,
+    problem: Option<cells::FormatProblem>,
+    description: Option<Note>,
+    decodes: bool,
+    /// Built while the diff is open.
+    sides: Option<Rc<view::Sides>>,
+}
+
 /// The format's own check of the document, already run.
 struct Lint(Vec<kira_editor::Diagnostic>);
 
@@ -188,11 +221,12 @@ pub(crate) struct CellPanel {
     viewer: bool,
     cell: Option<Selected>,
     buffer: Buffer,
+    derived: Derived,
     editor: Entity<Editor>,
     decoded: Entity<Editor>,
     /// The document the decoded pane shows the bytes of.
     decoded_for: Option<String>,
-    diff: Option<(String, String, Entity<DiffView>)>,
+    diff: Option<(Rc<view::Sides>, Entity<DiffView>)>,
     diff_open: bool,
     find: Option<Entity<InputState>>,
     find_options: kira_ui::panel::FindOptions,
@@ -225,6 +259,7 @@ fn language_of(format: CellFormat) -> EditorLanguage {
     match format {
         CellFormat::Json => EditorLanguage::Json,
         CellFormat::Sql => EditorLanguage::Sql,
+        CellFormat::Xml => EditorLanguage::Xml,
         _ => EditorLanguage::Text,
     }
 }
@@ -279,7 +314,8 @@ impl CellPanel {
                 }
             }),
         ];
-        subscriptions.push(cx.observe_global::<Overrides>(|_, cx| cx.notify()));
+        // A format picked in any panel holds for this one too.
+        subscriptions.push(cx.observe_global_in::<Overrides>(window, Self::reformat));
         Self {
             tab_id,
             viewer,
@@ -290,6 +326,7 @@ impl CellPanel {
                 failure: None,
                 detection: String::new(),
             },
+            derived: Derived::default(),
             editor: main,
             decoded,
             decoded_for: None,
@@ -318,7 +355,8 @@ impl CellPanel {
         if self.cell == cell {
             return;
         }
-        let moved = self.cell.as_ref().map(Selected::key) != cell.as_ref().map(Selected::key);
+        let at = |c: &Selected| (c.key(), c.page.clone());
+        let moved = self.cell.as_ref().map(at) != cell.as_ref().map(at);
         if moved {
             self.stage(cx);
             self.diff_open = false;
@@ -368,7 +406,7 @@ impl CellPanel {
         !self.viewer && self.read_only().is_none() && self.cell.as_ref().is_some_and(|c| c.writable)
     }
 
-    fn guess(&self) -> Option<Guess> {
+    fn detect(&self) -> Option<Guess> {
         let cell = self.cell.as_ref()?;
         cells::detect(&DetectInput {
             text: &self.buffer.detection,
@@ -386,11 +424,11 @@ impl CellPanel {
 
     fn format(&self, cx: &App) -> CellFormat {
         self.picked(cx)
-            .or_else(|| self.guess().map(|g| g.format))
+            .or_else(|| self.derived.guess.as_ref().map(|g| g.format))
             .unwrap_or(CellFormat::Text)
     }
 
-    fn pick(&mut self, format: Option<CellFormat>, window: &mut Window, cx: &mut Context<Self>) {
+    fn pick(&mut self, format: Option<CellFormat>, cx: &mut Context<Self>) {
         let Some(key) = self.cell.as_ref().map(Selected::override_key) else {
             return;
         };
@@ -399,6 +437,9 @@ impl CellPanel {
             Some(format) => overrides.insert(key, format),
             None => overrides.remove(&key),
         };
+    }
+
+    fn reformat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.buffer.detection.clone_from(&self.buffer.doc);
         self.decoded_for = None;
         self.time.stale();
@@ -408,6 +449,7 @@ impl CellPanel {
 
     /// Makes the panes match the document, the format and whether the cell takes edits.
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.derived.guess = self.detect();
         let format = self.format(cx);
         let readonly = !self.editable();
         let language = language_of(format);
@@ -415,7 +457,11 @@ impl CellPanel {
             editor.set_language(language, cx);
             editor.set_readonly(readonly, cx);
         });
-        self.lint(format, cx);
+        self.derived.problem = self.problem(format);
+        self.derived.description = cells::describe_value(format, &self.buffer.doc);
+        self.derived.decodes = decode_to_text(format, &self.buffer.doc).is_some();
+        self.derived.sides = self.diff_open.then(|| Rc::new(self.sides()));
+        self.lint(cx);
         if format.is_encoded() && !format.is_timestamp() {
             self.sync_decoded(format, readonly, window, cx);
         }
@@ -424,11 +470,19 @@ impl CellPanel {
         }
     }
 
-    fn lint(&mut self, format: CellFormat, cx: &mut Context<Self>) {
-        let found = self.problem(format).map(|problem| {
-            let end = self.buffer.doc.len();
+    fn lint(&mut self, cx: &mut Context<Self>) {
+        let found = self.derived.problem.as_ref().map(|problem| {
+            let doc = &self.buffer.doc;
+            // One character at the error, the whole document when its place is unknown.
+            let range = match problem.offset {
+                Some(at) => {
+                    let from = doc.floor_char_boundary(at);
+                    from..doc.ceil_char_boundary(from + 1)
+                }
+                None => 0..doc.len(),
+            };
             kira_editor::Diagnostic {
-                range: problem.offset.unwrap_or(0).min(end)..end,
+                range,
                 message: view::note(&problem.note, cx),
                 severity: kira_editor::Severity::Error,
             }
@@ -545,6 +599,7 @@ impl CellPanel {
         }
         let Some(cell) = &self.cell else { return };
         cx.emit(PanelEvent::Stage {
+            page: cell.page.clone(),
             row: cell.row,
             column: cell.column,
             value: self.buffer.doc.clone(),
@@ -556,20 +611,21 @@ impl CellPanel {
         let Some(cell) = self.cell.as_ref() else {
             return;
         };
-        let (row, column) = (cell.row, cell.column);
+        let (page, row, column) = (cell.page.clone(), cell.row, cell.column);
         self.seed(window, cx);
         self.sync(window, cx);
         // Leaving the editor for the button may stage first: the host drops that too.
         if self.editable() {
-            cx.emit(PanelEvent::Revert { row, column });
+            cx.emit(PanelEvent::Revert { page, row, column });
         }
         cx.notify();
     }
 
     fn toggle_diff(&mut self, cx: &mut Context<Self>) {
         self.diff_open = !self.diff_open;
-        if self.diff_open {
-            self.find = None;
+        self.derived.sides = self.diff_open.then(|| Rc::new(self.sides()));
+        if self.diff_open && self.find.take().is_some() {
+            self.editor.update(cx, |editor, cx| editor.clear_find(cx));
         }
         cx.notify();
     }
