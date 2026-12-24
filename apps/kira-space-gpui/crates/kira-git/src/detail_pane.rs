@@ -4,9 +4,9 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, EventEmitter,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px,
 };
 use kira_core::clock::Clock;
@@ -165,14 +165,7 @@ impl CommitPane {
             return;
         };
         let go = host.go_to_file(&sha, &path, 1, cx);
-        let task = cx.spawn(async move |_, cx| {
-            let error = match go.await {
-                Ok(GoneTo::Unavailable { reason }) => Some(reason),
-                Ok(_) => None,
-                Err(error) => Some(error),
-            };
-            Some(cx.update(|cx| opened(&path, error, cx)))
-        });
+        let task = cx.spawn(async move |_, cx| Some(went_to(go, path, cx).await));
         self.announce_after(task, cx);
     }
 
@@ -598,6 +591,20 @@ impl CommitPane {
         )
         .into_any_element()
     }
+}
+
+/// What to say once a "Go to file" of `path` answers.
+pub(crate) async fn went_to(
+    go: impl Future<Output = Result<GoneTo, String>>,
+    path: String,
+    cx: &mut AsyncApp,
+) -> String {
+    let error = match go.await {
+        Ok(GoneTo::Unavailable { reason }) => Some(reason),
+        Ok(_) => None,
+        Err(error) => Some(error),
+    };
+    cx.update(|cx| opened(&path, error, cx))
 }
 
 pub(crate) fn opened(path: &str, error: Option<String>, cx: &App) -> String {

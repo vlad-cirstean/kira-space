@@ -9,7 +9,9 @@ use kira_core::text::t;
 use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitsession::CommentEntry;
@@ -48,6 +50,13 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
                 .flex_1()
                 .child(text(t(cx, git::REVIEW_COMMENTS_COUNT_LABEL, &count))),
         ))
+        .when(loading && !comments.is_empty(), |el| {
+            let label = t(cx, git::REVIEW_COMMENTS_REFRESHING_STATUS, &[]).into();
+            el.child(mark(
+                "review-comments-refreshing",
+                div().child(spinner(12.0, SpinnerIcon::Loading, Some(label))),
+            ))
+        })
         .child(
             action_button("review-comments-copy")
                 .size(ButtonSize::IconSm)

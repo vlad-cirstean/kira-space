@@ -6,14 +6,17 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, ElementId, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, Overflow, ParentElement as _, Pixels, Role, Size,
+    IntoElement, KeyDownEvent, Overflow, ParentElement as _, Pixels, Point, Role, Size,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _, px, size,
 };
 use gpui_component::{VirtualListScrollHandle, v_virtual_list};
+use kira_core::announce::announce;
 use kira_core::clock::Clock;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::overlays;
 use kira_git_state::commit_detail::Detail;
 use kira_git_state::host::CommitFile;
 use kira_git_state::review::Review;
@@ -28,6 +31,8 @@ use kira_ui::list::{ListHandle, NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
+use crate::detail_pane::went_to;
+use crate::pane::copy_path_item;
 use crate::review::ReviewView;
 use crate::view::load_more_label;
 
@@ -93,11 +98,19 @@ impl ReviewView {
         let files = cx.new(|cx| ChangedFiles::new(mode, window, cx));
         let subscriptions = [
             cx.observe(detail, |_, _, cx| cx.notify()),
-            cx.subscribe(&files, {
+            cx.subscribe_in(&files, window, {
                 let (sha, detail) = (sha.to_owned(), detail.clone());
-                move |this, files, event: &FilesEvent, cx| {
-                    let FilesEvent::Open { file, pinned } = *event else {
-                        return;
+                move |this, files, event: &FilesEvent, window, cx| {
+                    let (file, pinned) = match *event {
+                        FilesEvent::Open { file, pinned } => (file, pinned),
+                        FilesEvent::Menu { file, at } => {
+                            if let Some(file) = files.read(cx).file(file) {
+                                let path = file.path.clone();
+                                this.file_menu(sha.clone(), path, at, window, cx);
+                            }
+                            return;
+                        }
+                        FilesEvent::Mode(_) | FilesEvent::Parent(_) => return,
                     };
                     let Some(path) = files.read(cx).file(file).map(|f| f.path.clone()) else {
                         return;
@@ -122,6 +135,42 @@ impl ReviewView {
         };
         self.commits.open.insert(sha.to_owned(), open);
         files
+    }
+
+    /// The menu of a file of commit `sha`.
+    fn file_menu(
+        &mut self,
+        sha: String,
+        path: String,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = cx.weak_entity();
+        let entry = Entry::new(
+            "goToFile",
+            t(cx, common::GO_TO_FILE_LABEL, &[]),
+            "go-to-file",
+        );
+        let target = path.clone();
+        let go_to = MenuItem::item(entry, move |cx| {
+            view.update(cx, |this, cx| this.go_to_file(&sha, target.clone(), cx))
+                .ok();
+        });
+        let copy = copy_path_item(path, announce, cx);
+        overlays::open_menu(window, at, vec![go_to, copy], cx);
+    }
+
+    fn go_to_file(&mut self, sha: &str, path: String, cx: &mut Context<Self>) {
+        let Some(host) = self.host(cx) else {
+            return;
+        };
+        let go = host.go_to_file(sha, &path, 1, cx);
+        cx.spawn(async move |_, cx| {
+            let message = went_to(go, path, cx).await;
+            cx.update(|cx| announce(message, cx));
+        })
+        .detach();
     }
 
     /// Brings every open tree in line and returns the height of its row's body.

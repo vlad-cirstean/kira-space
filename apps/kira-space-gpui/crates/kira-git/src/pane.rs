@@ -66,12 +66,12 @@ impl PaneFiles {
     }
 }
 
-/// The menu row that copies `path` and has the pane say so.
-fn copy_path_item<V: EventEmitter<PaneEvent> + 'static>(
+/// The menu row that copies `path` and hands the announcement to `say`.
+pub(crate) fn copy_path_item(
     path: String,
-    cx: &mut Context<V>,
+    say: impl Fn(String, &mut App) + 'static,
+    cx: &App,
 ) -> MenuItem {
-    let view = cx.weak_entity();
     let entry = Entry::new(
         "copyPath",
         t(cx, common::ACTION_COPY_PATH_LABEL, &[]),
@@ -79,10 +79,7 @@ fn copy_path_item<V: EventEmitter<PaneEvent> + 'static>(
     );
     MenuItem::item(entry, move |cx| {
         cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
-        view.update(cx, |_, cx| {
-            cx.emit(PaneEvent::Say(t(cx, git::COPY_FILE_PATH_ANNOUNCE, &[])));
-        })
-        .ok();
+        say(t(cx, git::COPY_FILE_PATH_ANNOUNCE, &[]), cx);
     })
 }
 
@@ -118,7 +115,12 @@ pub(crate) trait FilePane: EventEmitter<PaneEvent> + Sized + 'static {
             return;
         };
         let mut items: Vec<MenuItem> = self.file_row(&path, cx).into_iter().collect();
-        items.push(copy_path_item(path, cx));
+        let view = cx.weak_entity();
+        let say = move |message, cx: &mut App| {
+            view.update(cx, |_, cx| cx.emit(PaneEvent::Say(message)))
+                .ok();
+        };
+        items.push(copy_path_item(path, say, cx));
         overlays::open_menu(window, at, items, cx);
     }
 
