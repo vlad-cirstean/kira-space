@@ -150,6 +150,15 @@ impl InputHighlighter for Redis {
     }
 }
 
+/// The runs of Redis command lines, as the editor colours them.
+pub(crate) fn redis_styles(
+    text: &str,
+    resolver: &dyn HighlightStyleResolver,
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    let tokens = redis_tokens(text);
+    Redis { tokens }.styles(&(0..text.len()), resolver)
+}
+
 pub(crate) fn redis_factory() -> InputHighlighterFactory {
     Rc::new(|_| Some(Box::new(Redis::default())))
 }

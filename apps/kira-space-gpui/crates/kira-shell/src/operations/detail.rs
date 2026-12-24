@@ -372,7 +372,8 @@ impl OpsPanel {
                     .child(div().min_w_0().child(text(value)))
             }));
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
-            let colours = words::code_language(&record, self.connections.read(cx))
+            let language = words::code_language(&record, self.connections.read(cx));
+            let colours = language
                 .map(|language| language.highlights(&command, cx))
                 .unwrap_or_default();
             body = body

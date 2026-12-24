@@ -62,10 +62,15 @@ impl EditorLanguage {
     }
 
     /// The syntax colours of `text` by byte range, for code shown without an editor.
-    pub fn highlights(self, text: &str, cx: &App) -> Vec<(Range<usize>, HighlightStyle)> {
+    pub fn highlights(self, text: &str, cx: &mut App) -> Vec<(Range<usize>, HighlightStyle)> {
+        view::init(cx);
+        let theme = &*cx.theme().highlight_theme;
+        if self == Self::Redis {
+            return highlight::redis_styles(text, theme);
+        }
         let mut highlighter = SyntaxHighlighter::new(self.highlighter().name());
         highlighter.update(None, &Rope::from(text), None);
-        highlighter.styles(&(0..text.len()), &*cx.theme().highlight_theme)
+        highlighter.styles(&(0..text.len()), theme)
     }
 
     /// The web's name of the language.
