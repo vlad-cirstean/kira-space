@@ -112,6 +112,38 @@ test('a failed remote op shows the banner, hint, and an Operations shortcut', as
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();
 });
 
+test('a dismissed failure comes back when the same write fails again', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL });
+  await installGitStreamMock(
+    page,
+    REPO.repoId,
+    {
+      ...base,
+      'status.get': status(null),
+      'remote.run': {
+        ok: false,
+        error: { kind: 'NonFastForward', message: 'rejected' },
+        head: { kind: 'branch', name: 'main' },
+        inProgress: null,
+        updates: [],
+      },
+    },
+    goodChunks,
+  );
+  await openGraph(page);
+  const fetch = page.locator('[data-testid="fetch-button"]');
+  const banner = page.locator('[data-testid="failure-banner"]');
+
+  await fetch.click();
+  await expect(banner).toBeVisible();
+  await page.locator('[data-testid="failure-banner-dismiss"]').click();
+  await expect(banner).toHaveCount(0);
+
+  await expect(fetch).toBeEnabled();
+  await fetch.click();
+  await expect(banner).toBeVisible();
+});
+
 test('a stopped auto-fetch shows the marker', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await installGitStreamMock(
