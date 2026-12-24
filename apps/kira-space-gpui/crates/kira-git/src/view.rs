@@ -47,10 +47,12 @@ use serde_json::json;
 
 use crate::columns;
 use crate::detail_pane::{CommitPane, PaneEvent};
+use crate::force_push::ForcePushDialog;
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
+use crate::stash_dialog::StashDialog;
 
 /// What the keys move from, by identity: a refresh or a collapse moves display rows.
 enum Cursor {
@@ -122,6 +124,9 @@ pub(crate) struct RepoGraphView {
     pub(crate) refs_open: bool,
     pane: Entity<CommitPane>,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
+    stash_dialog: Option<(Entity<StashDialog>, Subscription)>,
+    /// Lives while the force-push question is open: it holds the typed branch name.
+    pub(crate) force_dialog: Option<Entity<ForcePushDialog>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -286,6 +291,8 @@ impl RepoGraphView {
                 search_box,
                 find_key: None,
                 settings_dialog: None,
+                stash_dialog: None,
+                force_dialog: None,
                 refs_popover,
                 refs_open: false,
                 pane,
@@ -957,6 +964,24 @@ impl RepoGraphView {
         cx.notify();
     }
 
+    pub(crate) fn open_stash(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let ops = session.ops.clone();
+        let untracked = session
+            .settings
+            .read(cx)
+            .get()
+            .kira_space_stash_include_untracked;
+        let dialog = cx.new(|cx| StashDialog::new(ops, untracked, window, cx));
+        let closed = cx.subscribe_in(&dialog, window, |this, _, _: &Closed, window, cx| {
+            this.stash_dialog = None;
+            window.focus(&this.focus, cx);
+            cx.notify();
+        });
+        self.stash_dialog = Some((dialog, closed));
+        cx.notify();
+    }
+
     /// The find shortcut: opens, or closes when the keys are already in the row.
     fn find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let inside = self.view.search_open && self.search_box.read(cx).has_focus(window, cx);
@@ -1388,7 +1413,10 @@ impl Render for RepoGraphView {
         if let Some((dialog, _)) = &self.settings_dialog {
             root = root.child(dialog.clone());
         }
-        if let Some(prompt) = self.prompt(cx) {
+        if let Some((dialog, _)) = &self.stash_dialog {
+            root = root.child(dialog.clone());
+        }
+        if let Some(prompt) = self.prompt(window, cx) {
             root = root.child(prompt);
         }
         mark("repo-graph-host", root)

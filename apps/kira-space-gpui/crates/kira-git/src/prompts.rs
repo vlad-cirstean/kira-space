@@ -1,19 +1,20 @@
-//! The questions a running operation asks: a blocked checkout, and pulling a branch that is behind.
+//! The questions a running operation asks: checkout, pull and force push.
 
 use gpui::{
-    AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_core::text::t;
 use kira_git_state::ops::{CheckoutRoute, Ops, PostCheckoutPull};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
-use kira_wire::gitpreflight::{CheckoutBlocker, CheckoutPreflight};
+use kira_wire::gitpreflight::{CheckoutBlocker, CheckoutPreflight, PullPreflight};
 
+use crate::force_push::ForcePushDialog;
 use crate::view::RepoGraphView;
 
 /// The first of these explains the rest.
@@ -175,16 +176,65 @@ fn pull_dialog(ops: &Entity<Ops>, pending: &PostCheckoutPull, cx: &App) -> Dialo
     )
 }
 
+/// A pull that would rewrite history over local changes.
+fn blocked_pull_dialog(ops: &Entity<Ops>, pending: &PullPreflight, cx: &App) -> Dialog {
+    let (closed, carried) = (ops.clone(), ops.clone());
+    let strategy = [("strategy", Arg::from(pending.strategy.0.as_ref()))];
+    let body = div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_4))
+        .child(text(t(cx, git::DIALOG_PULL_BODY, &strategy)))
+        .child(alert(AlertVariant::Warn).child(text(t(cx, git::DIALOG_PULL_STASH_HINT, &[]))));
+    dialog(
+        "pull-dialog",
+        t(cx, git::DIALOG_PULL_TITLE, &[]),
+        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+    )
+    .size(DialogSize::Sm)
+    .on_close(move |_, cx| {
+        closed.update(cx, |ops, cx| ops.resolve_pull(false, cx));
+    })
+    .body(body)
+    .footer(
+        action_button("pull-stash-and-carry")
+            .variant(ButtonVariant::DialogPrimary)
+            .size(ButtonSize::KiraLg)
+            .label(t(cx, git::DIALOG_PULL_STASH_AND_PULL_CONFIRM, &[]))
+            .on_press(move |_, cx| {
+                carried.update(cx, |ops, cx| ops.resolve_pull(true, cx));
+            }),
+    )
+}
+
 impl RepoGraphView {
     /// The dialog of the question the running operation waits on.
-    pub(crate) fn prompt(&self, cx: &mut Context<Self>) -> Option<Dialog> {
+    pub(crate) fn prompt(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let ops = self.session.read(cx).ops.clone();
         let asked = ops.read(cx);
-        if let Some(preflight) = asked.pending_checkout() {
-            return Some(checkout_dialog(&ops, preflight, cx));
+        let force = asked.pending_force_push().cloned();
+        match force {
+            None => self.force_dialog = None,
+            Some(pending) => {
+                let ops = ops.clone();
+                let view = self.force_dialog.get_or_insert_with(|| {
+                    cx.new(|cx| ForcePushDialog::new(ops, pending, window, cx))
+                });
+                return Some(view.clone().into_any_element());
+            }
         }
-        asked
-            .pending_post_checkout_pull()
-            .map(|pending| pull_dialog(&ops, pending, cx))
+        let asked = ops.read(cx);
+        let asked = if let Some(preflight) = asked.pending_checkout() {
+            checkout_dialog(&ops, preflight, cx)
+        } else if let Some(pending) = asked.pending_pull() {
+            blocked_pull_dialog(&ops, pending, cx)
+        } else {
+            pull_dialog(&ops, asked.pending_post_checkout_pull()?, cx)
+        };
+        Some(asked.into_any_element())
     }
 }
