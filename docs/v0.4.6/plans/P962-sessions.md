@@ -38,7 +38,7 @@ Give the helper as much as possible; work and machine time both. Main keeps only
 
 ## Later phases
 
-Every plan from P963 on names what each session takes, on the same rule. While main waits or runs a batch, the helper
+Every plan from P964 on names what each session takes, on the same rule. While main waits or runs a batch, the helper
 gets the next item: review, fixes, its spec share, or the next phase's plan.
 
 ## Git
@@ -115,7 +115,7 @@ Give the helper as much as possible; work and machine time both. Main keeps only
 
 ## Later phases
 
-Every plan from P963 on names what each session takes, on the same rule. While main waits or runs a batch, the helper
+Every plan from P964 on names what each session takes, on the same rule. While main waits or runs a batch, the helper
 gets the next item: review, fixes, its spec share, or the next phase's plan.
 
 ## Git

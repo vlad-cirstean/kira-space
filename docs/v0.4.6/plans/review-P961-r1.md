@@ -20,8 +20,8 @@ A has more than 4 important findings: next packet of stream A is read in full.
 | A-21 to A-24 | fixed: 3eae7fe87 |
 | D-1, D-10, D-12 | fixed: 64ee01aec |
 | D-2 to D-9, D-13 to D-16 | fixed: 1475b019c |
-| D-11 | open, P964: plan and lanes are still rebuilt per page on the UI thread; measure on a large repository first |
-| S-1 | open, P964: `webOnly.ts` still claims tokens cover the contrast and no test shows it |
+| D-11 | open, P965: plan and lanes are still rebuilt per page on the UI thread; measure on a large repository first |
+| S-1 | open, P965: `webOnly.ts` still claims tokens cover the contrast and no test shows it |
 
 ## Fix order
 

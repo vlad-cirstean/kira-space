@@ -5,8 +5,8 @@ twice, and does that belong in this chapter.
 
 **Answer: move nothing in this chapter.** Two reasons carry it.
 
-1. Web app must run on the same backend until P967, so a service moved earlier exists twice, in Go and in Rust.
-2. Most adaptation is already built and paid (P958), or survives a later move. What P960 to P966 still add and a later move throws
+1. Web app must run on the same backend until P968, so a service moved earlier exists twice, in Go and in Rust.
+2. Most adaptation is already built and paid (P958), or survives a later move. What P960 to P967 still add and a later move throws
    away is under 1,000 lines (section 2, estimate). The backend has 242,853 production lines.
 
 Three small Go fixes are needed whatever is decided (section 5). They are not moves.
@@ -21,7 +21,7 @@ Non-test Go lines from `git ls-files`, `_test.go` excluded, comments and blanks 
 
 | Group | Dirs | Lines | Note |
 |---|---|---|---|
-| a. Shell, Wails | 7 | 2,978 | About 2,100 go with P967; the rest is reused by the sidecar |
+| a. Shell, Wails | 7 | 2,978 | About 2,100 go with P968; the rest is reused by the sidecar |
 | b. OS-bound | 21 | 10,147 | 1,779 are true OS drivers (group 1 in section 3) |
 | c. Terminal, runner, phone | 17 | 16,514 | About 9,100 are `kira-runner`, a separate program |
 | d. Git | 26 | 29,144 | |
@@ -38,7 +38,7 @@ free of Wails that the sidecar uses today (V: `I:sidecar/hostadapter/windows.go:
 `closeflush.go` (195) and `PersistBounds` (`I:shell/window.go:150`) are used too, but their files import Wails and need a split. Plan says "Wails-free pieces that Go still uses move first".
 
 **Wails type outside the shell** (V). `application.Service` is named by `I:boundmethods`, `I:sidecar/dispatch.go`, `I:sidecar/run.go`,
-`I:flowtest/coverage.go:15`, `cmd/genwire/gen.go`, `S:appwire`, `S:bridge/app.go` and `S:flowharness`. P967 must replace it with an own type, whatever
+`I:flowtest/coverage.go:15`, `cmd/genwire/gen.go`, `S:appwire`, `S:bridge/app.go` and `S:flowharness`. P968 must replace it with an own type, whatever
 moves later.
 
 **Build tags and cgo** (V)
@@ -56,7 +56,7 @@ moves later.
 | `I:sidecar` stdio; `I:kirapaths`; `cmd/kira-backend` | `unix`; `production`; `loopbacklan` | No |
 
 One trap (V + I): `filehandlers` has its real driver only with `!server`. The sidecar must be built without the `server` tag on macOS, or "default app"
-settings go dead. `docs/DEV_ENVIRONMENT.md` shows `-tags server` as the general build command. P966 must not copy it for the bundle.
+settings go dead. `docs/DEV_ENVIRONMENT.md` shows `-tags server` as the general build command. P967 must not copy it for the bundle.
 
 ### Packages
 
@@ -142,14 +142,14 @@ settings go dead. `docs/DEV_ENVIRONMENT.md` shows `-tags server` as the general 
 | P960 | Boot on a Mac meets the Keychain | `S:appboot/appboot.go:95` | `crates/kira-backend/tests/sidecar/main.rs:7` (Linux only) | Test seam, lost later | about 40 |
 | P961, P962 | Terminal output as base64 events, git and grid frames | `I:terminal`, `S:bridge` | Views over `Backend` | Survives. Encoding step lost | under 100 |
 | P961, P962 | Screens call Go methods | 60 bound services, `S:appwire/appwire.go:770` | Generated calls | Survives | 0 |
-| P963 | Real host-call bodies (17 of 18 answer `E_UNAVAILABLE`) | Callers unchanged | `crates/kira-app/src/host.rs:36` | Survives | 400 to 700 |
-| P963 | Six new OS messages: notification click, open file, wake, dock reopen, late shortcut failure, native menu | Handlers in `cmd/kira-backend/shell.go` | `kira-app`, `kira-backend` | OS half survives, message half lost | 200 to 300 lost |
-| P963 | Restart after a sidecar crash | - | `crates/kira-app/src/start.rs:8`: none today | All lost | 150 to 300 |
-| P963 | Window open, close and quit protocol | `I:sidecar/hostadapter/windows.go` | `kira-core::windows` maps key to handle | Go decides. Rules are written once more later | 250 paid |
-| P963 | Tab move with a live terminal | `I:terminal/move.go`, `S:bridge/tabs.go` | Trait in `kira-core` | Rust half survives | 0 lost |
-| P966 | Bundle with a second program, its signing and Keychain identity | `I:secrets/keyring_darwin.go:12` | Packaging scripts | Lost | 50 to 100 |
-| P966 | Updater waits for the wrong process | `I:appupdate/install.go:264` | - | Rust hands over its pid. Lost | about 15 |
-| P965, P966 | Go flow tests against contract files | `I:flowtest/contract.go:75` | Rust reads the same 305 files | Files survive. Go normaliser is rewritten later | Go 483 |
+| P964 | Real host-call bodies (17 of 18 answer `E_UNAVAILABLE`) | Callers unchanged | `crates/kira-app/src/host.rs:36` | Survives | 400 to 700 |
+| P964 | Six new OS messages: notification click, open file, wake, dock reopen, late shortcut failure, native menu | Handlers in `cmd/kira-backend/shell.go` | `kira-app`, `kira-backend` | OS half survives, message half lost | 200 to 300 lost |
+| P964 | Restart after a sidecar crash | - | `crates/kira-app/src/start.rs:8`: none today | All lost | 150 to 300 |
+| P964 | Window open, close and quit protocol | `I:sidecar/hostadapter/windows.go` | `kira-core::windows` maps key to handle | Go decides. Rules are written once more later | 250 paid |
+| P964 | Tab move with a live terminal | `I:terminal/move.go`, `S:bridge/tabs.go` | Trait in `kira-core` | Rust half survives | 0 lost |
+| P967 | Bundle with a second program, its signing and Keychain identity | `I:secrets/keyring_darwin.go:12` | Packaging scripts | Lost | 50 to 100 |
+| P967 | Updater waits for the wrong process | `I:appupdate/install.go:264` | - | Rust hands over its pid. Lost | about 15 |
+| P966, P967 | Go flow tests against contract files | `I:flowtest/contract.go:75` | Rust reads the same 305 files | Files survive. Go normaliser is rewritten later | Go 483 |
 | none | Phone server | `S:mobileweb` | No Rust client | No adaptation at all | 0 |
 | none | File watching, keep-awake start and stop, metrics | `I:fswatch`, `I:keepawake`, `I:metrics` | No Rust work beyond the wake message | No adaptation at all | 0 |
 
@@ -178,14 +178,14 @@ Sum of the unbuilt "lost" rows: 455 to 855 lines (I). Paid rows are sunk: moving
 ### What the first look missed
 
 1. **Window lifecycle and UI state.** The only place where decision logic sits on the far side of the pipe from its consumer. Best first candidate after
-   P967. Not now: Wails uses the same code until then.
+   P968. Not now: Wails uses the same code until then.
 2. **Updater on GPUI is racy** (V in code, not run). `Stage` passes `os.Getpid()`, now the sidecar's pid (`I:appupdate/install.go:264`). The app calls
    `backend.shutdown()` as its last step (`crates/kira-app/src/main.rs`), so the sidecar always ends first. `scripts/install.sh:297` then sees the pid gone and
    `pgrep -x` for the app name (line 306) may still find the app. The update then fails with "was reopened before the update finished". The window is short,
    since the script polls once a second.
 3. **The Mac now blocks the P960 boot check.** Join 1b boots `kira-app` with a temporary data directory. On macOS the sidecar opens the Keychain
    during boot, before any option can change that (`S:appboot/appboot.go:95`). The documented hang applies (I; I did not run it).
-4. **`HelperNeedles`** (`I:metrics/ticker.go:13`) counts WebKit helpers. Dead after P967: delete there.
+4. **`HelperNeedles`** (`I:metrics/ticker.go:13`) counts WebKit helpers. Dead after P968: delete there.
 
 ## 3. Candidate groups
 
@@ -194,11 +194,11 @@ gives 0.25 to 0.75 agent hours per 1,000 lines. No measured port exists. Owner c
 
 | # | Group | Go lines | Coupling (cg) | Contract keys, flow tests (counted) | Hours | Saves now | Adds now | Needs first |
 |---|---|---|---|---|---|---|---|---|
-| 1 | OS drivers: `secrets`, `keepawake`, `localauth`, `imageclip`, `filehandlers` | 1,779 | `Cipher` 13, `Authorizer` 7, `Evaluate` 3, `WriteImages` 1 | 35 keys, capture and file dialogs included; fakes replace the OS | 1 to 2 | Under 50 lines | 5 or more host calls, a second copy for the web app | P963 |
+| 1 | OS drivers: `secrets`, `keepawake`, `localauth`, `imageclip`, `filehandlers` | 1,779 | `Cipher` 13, `Authorizer` 7, `Evaluate` 3, `WriteImages` 1 | 35 keys, capture and file dialogs included; fakes replace the OS | 1 to 2 | Under 50 lines | 5 or more host calls, a second copy for the web app | P964 |
 | 2 | Metrics | 724 | `NewAppTicker` 1, `Ticker` 4 | 1 event | 0.2 to 0.6 | 0 | Root pids from Go | Runner state |
-| 3 | Updater: `appupdate`, `releaseline` | 942 | `Checker` 10, `Installer` 4 | `appflow/update_test.go` | 0.3 to 0.8 | about 15 lines | Second copy; settings read | P966 |
+| 3 | Updater: `appupdate`, `releaseline` | 942 | `Checker` 10, `Installer` 4 | `appflow/update_test.go` | 0.3 to 0.8 | about 15 lines | Second copy; settings read | P967 |
 | 4 | File access and watch: `fswatch`, `fileservice` | 2,246 | `Watcher` 11, `Options` 25, `Service` 32 | Indirect only | 0.6 to 1.7 | 0 | Event stream back into Go | d, f, g |
-| 5 | Window lifecycle and UI state: `shell` rest, `hostadapter`, `windowsvc`, bridge tabs and layout | about 1,810 | `WindowRegistry` 5, `Windows` 5, tab and layout tables read only by their own bridge files | 17 keys; `windowflow` 17 tests | 0.5 to 1.4 | about 250 lines | Second copy; second owner of `kira.db`, or a new store plus data move | P967 |
+| 5 | Window lifecycle and UI state: `shell` rest, `hostadapter`, `windowsvc`, bridge tabs and layout | about 1,810 | `WindowRegistry` 5, `Windows` 5, tab and layout tables read only by their own bridge files | 17 keys; `windowflow` 17 tests | 0.5 to 1.4 | about 250 lines | Second copy; second owner of `kira.db`, or a new store plus data move | P968 |
 | 6 | Terminal, runner, phone | 16,514 | `OpenParams` 25, `Client` 51, phone `Broker` 3 | 15 keys, 14 phone routes; `termflow` 58, `mobileflow` 29 | 4 to 12 | 0 | Second copy; launch calls from ADE | f, g |
 | 7 | Git | 29,144 | `catfile.NewSession` 23, `gitrpc.Deps` 14, `GitWindows` 7 | 146 keys; `gitflow` 71, `githostflow` 17, `reviewflow` 36 | 7 to 22 | 0 | Second copy; ADE calls git in process | g |
 | 8 | DB, API, Docker, exec | 71,072 | `adapterhost.Router` 9 | 188 keys; `dbmcpflow` 160, `dbflow` 77 | 18 to 53 | 0 | Second copy; seven or more drivers | 1, g |
@@ -286,12 +286,12 @@ pub struct Router { go: Arc<dyn Backend>, native: HashMap<&'static str, Arc<dyn 
 
 | Rank | Group | When | Reason | Cost | Saves |
 |---|---|---|---|---|---|
-| 1 | 5. Window lifecycle, UI state | Later: first after P967 | Its only consumer is then Rust. Small, and has contracts | 0.5 to 1.4 h plus seam work | about 250 lines and one round trip per close |
+| 1 | 5. Window lifecycle, UI state | Later: first after P968 | Its only consumer is then Rust. Small, and has contracts | 0.5 to 1.4 h plus seam work | about 250 lines and one round trip per close |
 | 2 | 1. OS drivers | Later: Touch ID, clipboard and file handlers early; Keychain with the last `Cipher` user | Few callers for the first three | 1 to 2 h | Removes most cgo |
-| 3 | 3. Updater | Later, after P966 has shipped once | Belongs to the app process | 0.3 to 0.8 h | Pid hand-over |
+| 3 | 3. Updater | Later, after P967 has shipped once | Belongs to the app process | 0.3 to 0.8 h | Pid hand-over |
 | 4 | 10. Storage, settings | Later, before the large groups | Everything reads it | 6 to 17 h | Opens the rest |
 | 5 | 8, 7, 6, 9 with 2 and 4 | Later, own chapters | No GPUI adaptation is at stake | 47 to 141 h | Sidecar can go |
-| - | Wails shell, `appshell`, Wails adapters, bench commands | Never: deleted | P967 | 0 | - |
+| - | Wails shell, `appshell`, Wails adapters, bench commands | Never: deleted | P968 | 0 | - |
 | - | `kira-runner` | Open, question 2 | Also runs inside Linux containers | - | - |
 
 **"Do nothing now" against "move now".**
@@ -299,8 +299,8 @@ pub struct Router { go: Arc<dyn Backend>, native: HashMap<&'static str, Arc<dyn 
 | | Do nothing now | Move group 1, 3 and 5 in this chapter |
 |---|---|---|
 | Throwaway written later | 455 to 855 lines | About 100 to 250 of those avoided (I) |
-| New throwaway | 0 | Go copy kept to P967, 5 or more host calls, a contract runner built under time pressure |
-| Tests | Go flows and both UI drivers check one backend | P965's run on both drivers would compare two backends |
+| New throwaway | 0 | Go copy kept to P968, 5 or more host calls, a contract runner built under time pressure |
+| Tests | Go flows and both UI drivers check one backend | P966's run on both drivers would compare two backends |
 | Fault finding | One new thing: the UI | Two at once |
 
 Do nothing wins. The real cost of waiting is small: some window rules are written again, once.
@@ -312,20 +312,20 @@ Do nothing wins. The real cost of waiting is small: some window rules are writte
    choose the insecure one behind a build tag, as `cmd/kira-backend/network_loopback.go` does with `loopbacklan`. No environment variable: macOS ignores that on
    purpose. About 40 lines; both `Start` callers change (`main.go:66`, `cmd/kira-backend/main.go:42`). It also removes one of two reasons the sidecar tests
    are Linux only. The other is `/proc/<pid>/environ`.
-2. **P966: pass the app's pid to the installer** instead of `os.Getpid()`. About 15 lines. Wails keeps its own pid.
-3. **P967: delete `HelperNeedles`** and replace Wails' `application.Service` type.
+2. **P967: pass the app's pid to the installer** instead of `os.Getpid()`. About 15 lines. Wails keeps its own pid.
+3. **P968: delete `HelperNeedles`** and replace Wails' `application.Service` type.
 
 ### If the owner still wants a move in this chapter
 
-Only group 5 is defensible, and only after P967.
+Only group 5 is defensible, and only after P968.
 
 | Placement | Effect on numbers |
 |---|---|
-| New phase after P960 | P961 to P969 become P962 to P970: `SPEC.md` rows at lines 70 to 78, and the range in line 16. References: `HANDOVER.md:38`, `P959.md:163,390,392,402`, `P960.md:13,141,243,245,256,259,374`, `gpui-migration-plan.md:591`, `gpui-review-strategy.md:6,209,210,211` |
-| New phase after P963 | P964 to P969 become P965 to P970: `SPEC.md` lines 73 to 78 and 16. References: `P960.md:243` (P966), `gpui-review-strategy.md:6,210,211` |
-| "P967 Part 2" | No number shifts. An agent may split a phase this way. New scope still needs the owner's yes |
+| New phase after P960 | P961 to P970 become P962 to P970: `SPEC.md` rows at lines 70 to 78, and the range in line 16. References: `HANDOVER.md:38`, `P959.md:163,390,392,402`, `P960.md:13,141,243,245,256,259,374`, `gpui-migration-plan.md:591`, `gpui-review-strategy.md:6,209,210,211` |
+| New phase after P964 | P965 to P970 become P966 to P970: `SPEC.md` lines 73 to 78 and 16. References: `P960.md:243` (P967), `gpui-review-strategy.md:6,210,211` |
+| "P968 Part 2" | No number shifts. An agent may split a phase this way. New scope still needs the owner's yes |
 
-`SPEC.md:16` also says P957 to P969 are M1 to M13. A new phase breaks that mapping; a Part 2 does not. Comments in P960's stream branches may cite numbers too.
+`SPEC.md:16` also says P957 to P970 are M1 to M13. A new phase breaks that mapping; a Part 2 does not. Comments in P960's stream branches may cite numbers too.
 
 **Risk to the P961 and P962 streams.** Six writers share `kira-app/src/slices.rs`, `en.json` and `gpui-pending.json`. `kira-ui`, `kira-core`, `kira-query` and
 `Cargo.lock` are frozen after P960. A backend move beside them would touch the lock (new crates), `kira-wire` (every stream rebuilds), `start.rs` and maybe `channels.rs`.
@@ -333,7 +333,7 @@ That breaks the freeze. So no move may overlap P961 or P962.
 
 ## 6. Open questions for the owner
 
-1. Agree that no backend service moves in this chapter, with window lifecycle first after P967?
+1. Agree that no backend service moves in this chapter, with window lifecycle first after P968?
 2. Must `kira-runner` move at all? It is about 9,100 lines, a separate program, works over its own protocol and also runs in Linux containers. It could stay
    Go for good.
 3. Is a test-only sidecar build with the insecure key acceptable? Production scripts would never set the tag. A packaging check should prove it.

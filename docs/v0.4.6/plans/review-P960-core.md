@@ -252,7 +252,7 @@ Fixer order: M1 first (hook is red for each `.rs` or `.ts` commit), then M2 to M
 - `:145-156`: `begin_claim` marks `Running` at once; `end_claim_failed` leaves that session although its doc says "leaves no trace". Web stays
   `starting` through the claim. Keep `Starting` until `replay_adopted`; correct doc.
 - Glue is absent (open item j): backend calls, defaults, event subscription, move between windows. Plan gives the screen to `kira-terminal` and the move
-  to P963; no phase names the glue. Name it in `P960.md` or `SPEC.md`.
+  to P964; no phase names the glue. Name it in `P960.md` or `SPEC.md`.
 - Owner: terminal phase; line for the glue: runner.
 
 ### W9. Stores that are only partly there (open item j)
@@ -302,7 +302,7 @@ Fixer order: M1 first (hook is red for each `.rs` or `.ts` commit), then M2 to M
 
 - `Done` (`kira-core/src/windows.rs:136`) never ends when its worker is dropped. Add a guard that finishes on drop.
 - `windows.rs:282-318`: two flush handlers repeat one body. Fold when fixing M8.
-- `kira-app/src/window.rs:212`: hide minimises, so a hidden window stays in the Dock. P963 owns the platform part.
+- `kira-app/src/window.rs:212`: hide minimises, so a hidden window stays in the Dock. P964 owns the platform part.
 - `CustomScripts`, `MobileAccess`, `MobileTerminals`, `KeepAwake`, `GitCredentials` do not notify when their value changes; `AgentSessions` does. Render
   reads are tracked by GPUI, `cx.observe(&store)` is not served. Make uniform.
 - Hub gives each event to each subscriber with a name compare; payload is cloned only on match. Fine until subscriber count grows.

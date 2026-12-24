@@ -13,7 +13,7 @@ The owner reviews the result first and decides. Overrides the "Chapter end" and 
 chapter. Work and push on `chapter/v0.4.6` only. Never touch `main`.
 
 Owner request 2026-12-22, after the PoC (`plans/gpui-findings.md` said no-go; owner overrides): migrate the desktop
-frontend to GPUI in this chapter. Plan: `plans/gpui-migration-plan.md`; phases P957 to P969 are its M1 to M13, in order.
+frontend to GPUI in this chapter. Plan: `plans/gpui-migration-plan.md`; phases P957 to P970 are its M1 to M13, in order.
 Binding decisions, where they differ from the plan's defaults the line here wins:
 - Existing Playwright UI specs run against web and GPUI; web-only waits stay in the web adapter; specs that need no
   rendering run headless in-process.
@@ -69,13 +69,14 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Done |
 | P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
-| P963: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Open |
-| P964: Look and performance pass | Plan M8 (5.8). | Open |
-| P965: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
-| P966: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
-| P967: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
-| P968: Docs, primitives, guards | Plan M12 (5.8). | Open |
-| P969: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. | Open |
+| P963: Wire correctness | UI and Go backend mismatches fail loudly, backend stays Go: (1) wire fields Go always sends are required in Rust, no silent default; (2) Go rejects unknown request fields, at least in tests and dev builds; (3) a check fails on any method or event without a recorded value in each direction. Fix every mismatch these find. Rolling packet review; no important finding open at phase end. | Open |
+| P964: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Open |
+| P965: Look and performance pass | Plan M8 (5.8). | Open |
+| P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
+| P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
+| P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
+| P969: Docs, primitives, guards | Plan M12 (5.8). | Open |
+| P970: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. | Open |
 
 ## Results
 
@@ -250,4 +251,4 @@ Built, reviewed, gated on Linux. Not Done: short items in `plans/P961-red.md`.
 H2: GPUI suite 783 passed, 1,733 pending (2,516). Look compare grid and console: 613 values, 0 differ. Close flush with the real
 app: a module change was written by the close press alone. Grid draw p50 at 1,000,000 rows 8 to 13 ms (P953: 10 to 16 ms).
 Fixed in H2: most icons drew blank (default asset bundle, unmapped codicon names); square icon buttons drew their labels.
-Not run: Mac-only checks, 22 WebKit failures (P963).
+Not run: Mac-only checks, 22 WebKit failures (P964).

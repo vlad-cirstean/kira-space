@@ -588,7 +588,7 @@ everything in M6 is independent of the rest of M6.
 
 - **M7** stream A: window registry, tab move with a live terminal, close hold, quit gate, popup, proof and files windows. Stream B:
   menus, notifications, shortcut, file open, wake, drop, sidecar restart after a crash.
-  The seam of M2 has no message yet for what the OS tells the shell. M7 (P963) adds each, with its Go handler: notification
+  The seam of M2 has no message yet for what the OS tells the shell. M7 (P964) adds each, with its Go handler: notification
   click (`RevealKind`, `AgentNotify.Click`), macOS open-file (`OpenedFiles.Add`), system wake (`KeepAwakeSystemDidWake`),
   dock reopen (`SetReopen`), a global shortcut that fails after registering (`CaptureReportShortcutError`), and native menu
   actions (`OnEmit`, `work.stopAll`).

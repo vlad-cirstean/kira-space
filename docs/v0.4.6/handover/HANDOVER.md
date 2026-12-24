@@ -44,7 +44,7 @@ moved to `kira-ui` (below `kira-core`), `Debounce::call_after`. Baseline `rs.pro
   - splits "the divider is a focusable separator": needs a gpui-base patch or a replacement handle.
 - W items skipped in P960: W1, W3 to W7, W9 to W11, in `../plans/P960.md` "Left for later phases".
 - V1 leftovers (`V1.md`): `FrameParts` empty in `Shell`, update status-bar item not drawn, `NoRelease` placeholder,
-  `operations_visible` missing (layout wire has none), per-window stores owned by P963, terminal glue owned by P961, palette
+  `operations_visible` missing (layout wire has none), per-window stores owned by P964, terminal glue owned by P961, palette
   command list has no caller. Shift+F10 / menu key on a tab not bound (`wfix.md`).
 - Rust gallery pages hardcode their rows; sharing `gallery.json` needs a `kira-ui` change (`V2.md`).
 - Twin rows left out on purpose: guards U135 (`Kbd` in `Button`), U28 (`Switch` outside settings panes), U4 (`ToggleGroup`
@@ -66,7 +66,7 @@ moved to `kira-ui` (below `kira-core`), `Debounce::call_after`. Baseline `rs.pro
 
 ## Go backend
 
-Stays until after P967. No Rust move this chapter. Go-side fixes for P966 and P967: `../plans/audit-go-to-rust.md`.
+Stays until after P968. No Rust move this chapter. Go-side fixes for P967 and P968: `../plans/audit-go-to-rust.md`.
 
 ## Environment
 

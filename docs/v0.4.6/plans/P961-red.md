@@ -27,8 +27,8 @@ Pending keys in P961 spec lists: 216 stay, each with one owner below (156 in str
 | 2 | P962 C1 connection edit and file dialogs | shortcut-hints 1, studio/confirm-focus 1 |
 | 1 | P962 B5 review view | panel-find 1 |
 | 4 | P962 B2/O4 opened-files window content | module-actions 1, studio/tab-window-move 1, terminal-file-links 2 |
-| 2 | P964 look: web fills the resize band grey on hover and drag; GPUI paints the library's grey pill over the marked hairline | resize-handle-color 2 |
-| 3 | P965: probes web scrollbar CSS; rewrite or drop with the web app | scrollbars 3 |
+| 2 | P965 look: web fills the resize band grey on hover and drag; GPUI paints the library's grey pill over the marked hairline | resize-handle-color 2 |
+| 3 | P966: probes web scrollbar CSS; rewrite or drop with the web app | scrollbars 3 |
 
 ## Streams A, B, D, E, F: reason and owner
 

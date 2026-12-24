@@ -12,7 +12,7 @@ repo tabs a repo colour, terminal tabs a colour and a session badge, script runs
 `SpaceKind` implements neither `rail_colour` nor `badge`. `TabKind::rail_colour(&self, tab)` gets no `cx`, and
 `SpaceTabHooks` has no repo colour, session status or run state. `TabStripView` observes only the tab store and workspace,
 so a badge source changing elsewhere does not redraw the strip.
-Failure: every P961 to P964 view meets a frozen API that cannot express what the web strip shows.
+Failure: every P961 to P965 view meets a frozen API that cannot express what the web strip shows.
 Fix: pass `cx` to `rail_colour`, add hooks for repo colour, session status and run state, implement both methods, and let
 the strip observe the entities behind them.
 
@@ -48,7 +48,7 @@ Fix: keep status and dismissal shared, move `dialog_open` and `check_requested` 
 
 `kira-ui/src/picker/popover.rs:16-68`. Body closure gets no way to close the popup, and `PickerPopover` takes no `open`
 state. Module doc claims a pick closes it. Proven with a scratch test: option clicked, `on_select` ran, popup still open.
-Failure: every P961 to P964 picker stays open after a pick; user must press Escape or click outside.
+Failure: every P961 to P965 picker stays open after a pick; user must press Escape or click outside.
 Escape closes at once even with typed text: the popover's own key binding runs before `Keys::key_down`. Web clears the
 text first (`PickerCombobox.vue:93`), and module doc promises "Escape on an empty search".
 Fix: hand the body a close callback, or take `open` and `on_open_change`; let the combobox handle Escape first.
