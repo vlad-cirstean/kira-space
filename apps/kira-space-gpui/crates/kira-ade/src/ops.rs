@@ -20,6 +20,7 @@ use crate::plan::PlanView;
 pub(crate) enum OpKind {
     ForcePush,
     AttachBranch,
+    Archive,
 }
 
 impl OpKind {
@@ -27,6 +28,7 @@ impl OpKind {
         match self {
             Self::ForcePush => "forcePush",
             Self::AttachBranch => "attachBranch",
+            Self::Archive => "archive",
         }
     }
 
@@ -34,6 +36,7 @@ impl OpKind {
         let message = match self {
             Self::ForcePush => git::TOOLBAR_FORCE_PUSHING_LOADING,
             Self::AttachBranch => space::ADE_OPS_ATTACH_BRANCH_LOADING,
+            Self::Archive => space::ADE_OPS_ARCHIVE_LOADING,
         };
         t(cx, message, &[])
     }
@@ -51,6 +54,11 @@ struct Op {
 pub(crate) struct Ops(Vec<Op>);
 
 impl PlanView {
+    pub(crate) fn running(&self, kind: OpKind, target: &str) -> bool {
+        let id = format!("{}:{target}", kind.name());
+        self.ops.0.iter().any(|op| op.id == id)
+    }
+
     /// Runs `work` unless the op of `target` is running.
     pub(crate) fn run_op<F>(
         &mut self,

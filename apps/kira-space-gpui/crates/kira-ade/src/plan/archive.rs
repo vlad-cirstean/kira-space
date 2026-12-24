@@ -2,7 +2,7 @@
 
 use gpui::{App, AppContext as _, Context, Window, WindowId};
 use kira_ade_state::dialog::at_risk;
-use kira_core::dialogs::confirm::{Question, Run, Tone};
+use kira_core::dialogs::confirm::{Choice, Question, Run, Tone};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
@@ -13,6 +13,7 @@ use kira_wire::adewire::{ArchiveRisk, ArchiveTaskArgs, BranchRisk, TaskArgs};
 use kira_wire::bridge;
 
 use super::PlanView;
+use crate::ops::OpKind;
 
 fn blocked_reason(reason: &str, cx: &App) -> String {
     let message = match reason {
@@ -53,6 +54,10 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // One per task, its risk read included.
+        if self.running(OpKind::Archive, &task_id) || !self.reading_risk.insert(task_id.clone()) {
+            return;
+        }
         let args = TaskArgs {
             task_id: task_id.clone(),
         };
@@ -61,6 +66,7 @@ impl PlanView {
             let risk = call.await.map_err(|error| error_text(&error));
             this.update_in(cx, |this, window, cx| {
                 let id = window.window_handle().window_id();
+                this.reading_risk.remove(&task_id);
                 match risk {
                     Ok(risk) if this.refuse_blocked(&risk, id, cx) => {}
                     Ok(risk) if risk.branches.iter().any(at_risk) => {
@@ -125,23 +131,36 @@ impl PlanView {
             confirm_label: t(cx, space::COMMON_ARCHIVE_LABEL, &[]),
             tone: Tone::Danger,
             secondary_label: String::new(),
-            run: Some(archive(task_id, &[])),
+            run: None,
+        };
+        let view = cx.weak_entity();
+        let answer = move |choice: Choice, cx: &mut App| {
+            if choice == Choice::Confirm {
+                view.update(cx, |this, cx| this.archive_now(task_id, window, cx))
+                    .ok();
+            }
         };
         if let Some(overlays) = OverlayRegistry::of(window, cx) {
             overlays
                 .confirm
-                .update(cx, |confirm, cx| confirm.ask(question, |_, _| {}, cx));
+                .update(cx, |confirm, cx| confirm.ask(question, answer, cx));
         }
     }
 
     fn archive_now(&mut self, task_id: String, window: WindowId, cx: &mut Context<Self>) {
-        let done = archive(task_id, &[])(cx);
-        cx.spawn(async move |this, cx| {
-            if let Err(message) = done.await {
-                this.update(cx, |this, cx| this.toast_error(window, message, cx))
-                    .ok();
-            }
-        })
-        .detach();
+        self.run_archive(task_id, &[], window, cx);
+    }
+
+    /// The write, behind a chip on its task.
+    pub(super) fn run_archive(
+        &mut self,
+        task_id: String,
+        risk: &[BranchRisk],
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        let run = archive(task_id.clone(), risk);
+        let target = task_id.clone();
+        self.run_op(OpKind::Archive, task_id, &target, window, |cx| run(cx), cx);
     }
 }

@@ -22,7 +22,6 @@ use kira_wire::bridge;
 use kira_wire::harness::{AgentEvent, EventKind};
 
 use super::PlanView;
-use super::archive::archive;
 
 /// How often a launch refused during a worktree's setup asks again.
 const SETUP_RETRY: std::time::Duration = std::time::Duration::from_secs(2);
@@ -31,7 +30,7 @@ type Flow = AsyncWindowContext;
 
 enum Failure {
     /// The worktree's setup still runs.
-    Preparing,
+    Preparing(String),
     Message(String),
 }
 
@@ -136,17 +135,24 @@ impl PlanView {
         asking.pending = true;
         asking.error = None;
         let instance = asking.instance;
+        let id = window.window_handle().window_id();
         cx.spawn_in(window, async move |this, cx| {
             let result = work(this.clone(), cx).await;
             this.update(cx, |this, cx| {
                 let Some(asking) = this.asking.as_mut().filter(|a| a.instance == instance) else {
+                    // Closed while it ran: the failure is still the user's to see.
+                    if let Err(Failure::Message(message)) = result
+                        && !message.is_empty()
+                    {
+                        this.toast_error(id, message, cx);
+                    }
                     return;
                 };
                 asking.pending = false;
                 match result {
                     Ok(()) => this.close_asking(cx),
                     Err(Failure::Message(message)) => asking.error = Some(message),
-                    Err(Failure::Preparing) => this.retry_after_setup(instance, cx),
+                    Err(Failure::Preparing(_)) => this.retry_after_setup(instance, cx),
                 }
                 cx.notify();
             })
@@ -329,12 +335,15 @@ impl PlanView {
                 }
             }
             if let Some(failure) = failed {
-                let Failure::Message(error) = failure else {
-                    return Err(failure);
-                };
                 if turns.is_empty() {
-                    return Err(Failure::Message(error));
+                    return Err(failure);
                 }
+                // Some branches have the prompt already: no retry may send it again.
+                let (Failure::Message(error) | Failure::Preparing(error)) = failure;
+                this.update(cx, |this, _| {
+                    turns.iter().for_each(|turn| this.disarm(turn))
+                })
+                .map_err(gone)?;
                 let (sent, count) = (turns.len(), targets.len());
                 this.update(cx, |this, cx| {
                     let line = t(
@@ -365,13 +374,9 @@ impl PlanView {
         let Some(spec) = self.asking.as_ref().map(|a| a.spec.clone()) else {
             return;
         };
-        let run = archive(spec.task_id, &spec.risk);
-        self.run_asking(window, cx, async move |_, cx| {
-            cx.update(|_, cx| run(cx))
-                .map_err(gone)?
-                .await
-                .map_err(Failure::Message)
-        });
+        let id = window.window_handle().window_id();
+        self.close_asking(cx);
+        self.run_archive(spec.task_id, &spec.risk, id, cx);
     }
 }
 
@@ -488,7 +493,7 @@ async fn deliver(
         .map_err(|error| {
             // The code leads the shown form.
             if error.to_string().starts_with("E_PREPARING:") {
-                Failure::Preparing
+                Failure::Preparing(error_text(&error))
             } else {
                 Failure::Message(error_text(&error))
             }

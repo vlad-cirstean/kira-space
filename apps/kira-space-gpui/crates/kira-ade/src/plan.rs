@@ -120,6 +120,8 @@ pub(crate) struct PlanView {
     card_repo: AsyncAction,
     pub(crate) confirm: Confirm,
     pub(crate) ops: Ops,
+    /// Tasks whose archive risk is being read.
+    reading_risk: HashSet<String>,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
     estimate: AsyncAction,
@@ -210,6 +212,7 @@ impl PlanView {
             jump: jump::Jump::default(),
             confirm: Confirm::default(),
             ops: Ops::default(),
+            reading_risk: HashSet::new(),
             renaming: None,
             estimating: None,
             estimate: AsyncAction::default(),
