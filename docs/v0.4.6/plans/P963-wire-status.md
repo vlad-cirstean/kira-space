@@ -76,3 +76,9 @@ Failing and not pending, by file (owner is a guess by area):
 - `studio/tab-multi-select.spec.ts` 1: unheld or main?
 - `tabs-scope-db.spec.ts` 1: unheld or main?
 - `widgets/forms.spec.ts` 1: unheld or main?
+
+## Triage of the 157 (wire)
+
+Taking: mock data and harness under `apps/kira-space/tests/ui` for non-ade specs, and unheld crates that the
+terminal link, repo workspace, module, config sync, copy coverage, list keyboard and widget specs need.
+Not taking: `ade-v2-*` specs (main), held crates (helper, main).
