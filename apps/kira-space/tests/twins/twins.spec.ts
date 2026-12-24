@@ -2,11 +2,15 @@
 // half is `kira-ade-state/tests/twins.rs`.
 import { describe, expect, test } from 'bun:test';
 import { t } from '@theme/i18n';
-import { activityKind, activityLabel } from '../../frontend/src/ade/v2/activity';
+import { activityKind, activityLabel, withTuiActivity } from '../../frontend/src/ade/v2/activity';
+import { branchTag } from '../../frontend/src/ade/v2/board/actions';
 import { foldBranchRows, keepShown } from '../../frontend/src/ade/v2/board/branchFold';
+import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { buildNeedsYou, needsKindLabel, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
+import { shelfIds, withShelved } from '../../frontend/src/ade/v2/board/shelf';
+import { lastSaidOf, taskSessionsOf } from '../../frontend/src/ade/v2/board/taskSessions';
 import type { ChangeRequest, Session } from '../../frontend/src/ade/v2/wire';
-import { mkBranch, mkTask } from '../unit/support/adeV2Fixtures';
+import { mkBranch, mkPlan, mkTask } from '../unit/support/adeV2Fixtures';
 import cases from './cases.json';
 
 const session = (over: object): Session =>
@@ -73,6 +77,63 @@ describe('needs you', () => {
           ageMs,
         })),
       ).toEqual(c.expect as never);
+    });
+  }
+});
+
+describe('branch tags', () => {
+  for (const c of cases.branchTags) {
+    test(c.name, () => {
+      const branch = { ...mkBranch({ id: 'x', taskId: 't' }), ...c.branch } as never;
+      const task = mkTask({ id: 't', branchIds: ['x'] });
+      const tag = branchTag({
+        branch,
+        graph: buildBranchGraph({ tasks: [task], branches: [branch], plan: mkPlan({}), pairs: [] }),
+        plan: { unpushed: (c.unpushed ? { x: true } : {}) as Record<string, boolean> },
+        after: new Map(),
+        nowMs: 0,
+        hadSession: false,
+        mainName: 'main',
+      });
+      expect([tag.kind, tag.tone]).toEqual([c.kind, c.tone] as never);
+    });
+  }
+});
+
+describe('task sessions', () => {
+  for (const c of cases.taskSessions) {
+    test(c.name, () => {
+      const sessions = c.sessions.map(session);
+      expect(taskSessionsOf(sessions)).toEqual({ state: c.state, count: c.count } as never);
+      expect(lastSaidOf(sessions)?.id ?? null).toBe(c.lastSaid);
+    });
+  }
+});
+
+describe('shelves', () => {
+  const [first] = cases.shelves;
+  const board = {
+    tasks: (first?.tasks ?? []).map((id) => mkTask({ id })),
+    plan: mkPlan(first?.plan as never),
+  };
+  test('which shelf holds which task', () => {
+    for (const shelf of ['plan', 'later', 'backlog'] as const)
+      expect(shelfIds(board, shelf)).toEqual(first?.shelves[shelf] as never);
+  });
+  for (const c of cases.shelve) {
+    test(c.name, () => {
+      const { plan } = withShelved(board, c as never);
+      expect([plan.order, plan.day, plan.backlog]).toEqual([c.order, c.day, c.backlog] as never);
+    });
+  }
+});
+
+describe('terminal activity', () => {
+  for (const c of cases.tuiActivity) {
+    test(c.name, () => {
+      const hooks = new Map(c.hook ? [[c.session.terminalId, c.hook as never]] : []);
+      const [out] = withTuiActivity([session(c.session)], hooks);
+      expect([out?.activity, out?.lastActiveAt]).toEqual([c.activity, c.lastActiveAt] as never);
     });
   }
 });

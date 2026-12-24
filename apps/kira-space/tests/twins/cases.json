@@ -286,5 +286,442 @@
         { "id": "stopped:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": 1000000 }
       ]
     }
+  ],
+  "branchTags": [
+    {
+      "name": "worktree being made",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "worktreeOp": "creating",
+        "mergedIntoMain": true
+      },
+      "unpushed": false,
+      "kind": "worktreeBusy",
+      "tone": "blue"
+    },
+    {
+      "name": "no branch yet",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done"
+      },
+      "unpushed": false,
+      "kind": "notCreated",
+      "tone": "grey"
+    },
+    {
+      "name": "setup failed beats merged",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "mergedIntoMain": true,
+        "setup": { "state": "failed", "note": "", "startedAt": 0, "log": "" }
+      },
+      "unpushed": false,
+      "kind": "setupFailed",
+      "tone": "red"
+    },
+    {
+      "name": "merged",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "mergedIntoMain": true,
+        "behind": 2
+      },
+      "unpushed": false,
+      "kind": "merged",
+      "tone": "purple"
+    },
+    {
+      "name": "parked",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "parked",
+        "conflictCheck": "done"
+      },
+      "unpushed": false,
+      "kind": "parked",
+      "tone": "grey"
+    },
+    {
+      "name": "review",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "review",
+        "conflictCheck": "done"
+      },
+      "unpushed": false,
+      "kind": "review",
+      "tone": "blue"
+    },
+    {
+      "name": "base missing",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "gone",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "baseMissing": true
+      },
+      "unpushed": false,
+      "kind": "baseMissing",
+      "tone": "red"
+    },
+    {
+      "name": "not pushed beats behind",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "behind": 2
+      },
+      "unpushed": true,
+      "kind": "notPushed",
+      "tone": "amber"
+    },
+    {
+      "name": "remote ahead",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "upstream": "refs/remotes/origin/feat/x",
+        "upstreamBehind": 2
+      },
+      "unpushed": false,
+      "kind": "remoteAhead",
+      "tone": "amber"
+    },
+    {
+      "name": "behind main",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done",
+        "behind": 3
+      },
+      "unpushed": false,
+      "kind": "behind",
+      "tone": "amber"
+    },
+    {
+      "name": "clean",
+      "branch": {
+        "id": "x",
+        "taskId": "t",
+        "name": "feat/x",
+        "base": "main",
+        "kind": "mine",
+        "conflictCheck": "done"
+      },
+      "unpushed": false,
+      "kind": "clean",
+      "tone": "green"
+    }
+  ],
+  "taskSessions": [
+    { "name": "no agent", "sessions": [], "state": "none", "count": 0, "lastSaid": null },
+    {
+      "name": "stopped agent only",
+      "sessions": [
+        {
+          "id": "a",
+          "mode": "tui",
+          "state": "stopped",
+          "activity": "idle",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "bye",
+          "terminalId": "term-a",
+          "lastMessageAt": 5
+        }
+      ],
+      "state": "none",
+      "count": 0,
+      "lastSaid": "a"
+    },
+    {
+      "name": "open and idle",
+      "sessions": [
+        {
+          "id": "a",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-a"
+        },
+        {
+          "id": "b",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-b"
+        }
+      ],
+      "state": "open",
+      "count": 2,
+      "lastSaid": null
+    },
+    {
+      "name": "running counts the working",
+      "sessions": [
+        {
+          "id": "a",
+          "mode": "tui",
+          "state": "running",
+          "activity": "working",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-a"
+        },
+        {
+          "id": "b",
+          "mode": "tui",
+          "state": "running",
+          "activity": "waiting",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-b"
+        },
+        {
+          "id": "c",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": true,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-c"
+        }
+      ],
+      "state": "running",
+      "count": 2,
+      "lastSaid": null
+    },
+    {
+      "name": "input wins",
+      "sessions": [
+        {
+          "id": "a",
+          "mode": "tui",
+          "state": "running",
+          "activity": "working",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-a"
+        },
+        {
+          "id": "b",
+          "mode": "tui",
+          "state": "running",
+          "activity": "input",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "",
+          "terminalId": "term-b"
+        }
+      ],
+      "state": "input",
+      "count": 2,
+      "lastSaid": null
+    },
+    {
+      "name": "unseen over open",
+      "sessions": [
+        {
+          "id": "a",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": true,
+          "lastActiveAt": 0,
+          "lastMessage": "old",
+          "terminalId": "term-a",
+          "lastMessageAt": 1
+        },
+        {
+          "id": "b",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": false,
+          "lastActiveAt": 0,
+          "lastMessage": "new",
+          "terminalId": "term-b",
+          "lastMessageAt": 2
+        }
+      ],
+      "state": "unseen",
+      "count": 2,
+      "lastSaid": "b"
+    },
+    {
+      "name": "a tie takes the recently active",
+      "sessions": [
+        {
+          "id": "a",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": false,
+          "lastActiveAt": 9,
+          "lastMessage": "one",
+          "terminalId": "term-a",
+          "lastMessageAt": 2
+        },
+        {
+          "id": "b",
+          "mode": "tui",
+          "state": "running",
+          "activity": "idle",
+          "unseen": false,
+          "lastActiveAt": 3,
+          "lastMessage": "two",
+          "terminalId": "term-b",
+          "lastMessageAt": 2
+        }
+      ],
+      "state": "open",
+      "count": 2,
+      "lastSaid": "a"
+    }
+  ],
+  "shelves": [
+    {
+      "name": "shelves by flag and date",
+      "tasks": ["a", "b", "c", "d"],
+      "plan": { "order": ["c", "a", "b"], "day": { "a": "2026-09-22" }, "backlog": ["b"] },
+      "shelves": { "plan": ["a"], "later": ["c", "d"], "backlog": ["b"] }
+    }
+  ],
+  "shelve": [
+    {
+      "name": "after the shelf's last task",
+      "taskId": "a",
+      "shelf": "backlog",
+      "beforeId": "",
+      "order": ["c", "b", "a"],
+      "day": {},
+      "backlog": ["b", "a"]
+    },
+    {
+      "name": "before a task",
+      "taskId": "d",
+      "shelf": "later",
+      "beforeId": "c",
+      "order": ["d", "c", "a", "b"],
+      "day": { "a": "2026-09-22" },
+      "backlog": ["b"]
+    }
+  ],
+  "tuiActivity": [
+    {
+      "name": "attention asks for input",
+      "session": {
+        "id": "a",
+        "mode": "tui",
+        "state": "running",
+        "activity": "idle",
+        "unseen": false,
+        "lastActiveAt": 5,
+        "lastMessage": "",
+        "terminalId": "term-a"
+      },
+      "hook": { "phase": "attention", "background": 0, "at": 9 },
+      "activity": "input",
+      "lastActiveAt": 9
+    },
+    {
+      "name": "background work keeps it working",
+      "session": {
+        "id": "a",
+        "mode": "tui",
+        "state": "running",
+        "activity": "idle",
+        "unseen": false,
+        "lastActiveAt": 5,
+        "lastMessage": "",
+        "terminalId": "term-a"
+      },
+      "hook": { "phase": "idle", "background": 1, "at": 2 },
+      "activity": "working",
+      "lastActiveAt": 5
+    },
+    {
+      "name": "no hook is idle",
+      "session": {
+        "id": "a",
+        "mode": "tui",
+        "state": "running",
+        "activity": "working",
+        "unseen": false,
+        "lastActiveAt": 5,
+        "lastMessage": "",
+        "terminalId": "term-a"
+      },
+      "hook": null,
+      "activity": "idle",
+      "lastActiveAt": 5
+    },
+    {
+      "name": "a headless session is left alone",
+      "session": {
+        "id": "a",
+        "mode": "headless",
+        "state": "running",
+        "activity": "working",
+        "unseen": false,
+        "lastActiveAt": 5,
+        "lastMessage": "",
+        "terminalId": "term-a"
+      },
+      "hook": { "phase": "attention", "background": 0, "at": 9 },
+      "activity": "working",
+      "lastActiveAt": 5
+    }
   ]
 }
