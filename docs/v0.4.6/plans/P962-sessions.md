@@ -19,8 +19,8 @@ Give the helper as much as possible; work and machine time both. Main keeps only
 
 | Session | Workers (max 4 each) | Streams | Web lines |
 |---|---|---|---|
-| Main | owner, lanes A and B (G after B), reviewer | O, A, B, G | about 47k |
-| Helper | 3 lanes (D, C, F, then E), reviewer | D, C, F, E | about 61k |
+| Main | owner, lanes A and B, reviewer | O, A, B | about 47k less G |
+| Helper | 3 lanes (D, C, F, then E, G), reviewer | D, C, F, E, G | about 61k plus G |
 
 - This replaces P962.md's lane order. E touches `kira-ade-task` as G does: main starts G only after E lands,
   or says otherwise in `## Orders`.
@@ -96,8 +96,8 @@ Give the helper as much as possible; work and machine time both. Main keeps only
 
 | Session | Workers (max 4 each) | Streams | Web lines |
 |---|---|---|---|
-| Main | owner, lanes A and B (G after B), reviewer | O, A, B, G | about 47k |
-| Helper | 3 lanes (D, C, F, then E), reviewer | D, C, F, E | about 61k |
+| Main | owner, lanes A and B, reviewer | O, A, B | about 47k less G |
+| Helper | 3 lanes (D, C, F, then E, G), reviewer | D, C, F, E, G | about 61k plus G |
 
 - This replaces P962.md's lane order. E touches `kira-ade-task` as G does: main starts G only after E lands,
   or says otherwise in `## Orders`.
@@ -155,3 +155,5 @@ Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
 - (main) 09:40: your requests are answered in requests-P962.md (restore, runs, query matcher, Secret::expose, move_block_beside, primitives rows). `base64` comes with lane A; D3 may add the same line with its first use.
 - (main) 09:55: D1 requests are with the owner (stream O), URGENT first: shared tree panel and InlineEdit keys. Do not extract it yourselves; keep D1 held and go on with D2 and other slices.
 - (main) 10:05, to the HELPER (session 2): a third session, "wire", now works on this branch (P963, then CI). Its files are `P963-wire-session.md`, `P963-wire-status.md`, `requests-P963-wire.md`: not yours, do not read them as orders or answer them. Your files and orders are unchanged. Do not edit `apps/kira-space/**` or `crates/kira-wire`; ask in your requests file.
+- (main) 10:20, spec ports: the 10:05 limit covers Go code only (`apps/kira-space/internal`, `cmd`, root `*.go`, `crates/kira-wire`). Spec ports under `apps/kira-space/tests/ui` and `data-*` attributes in `packages/*` are yours as before. F1 may land.
+- (main) 10:20, more work: G (`kira-ade-task`) is now yours, after E. Keep 3 writers and 1 reviewer busy at all times: if a lane is held on a request, start the next slice or lane. When your reviewer is free, review main's landed stream O slices and write `review-P962-o-helper.md`; main fixes. C1 requests are with main's owner and lane A writers.

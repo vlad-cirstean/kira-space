@@ -17,9 +17,19 @@ Message isolation: helper never reads or answers session 3 files. Wire never rea
 2. P969, only what runs without the old UI's removal: Rust checks and the macOS build job (`P969-ci-checks.md`).
    Row stays Open. No PR, so CI itself stays unverified: run the same commands locally and say so.
 
+## Queue
+
+Keep 4 workers busy. When an item waits, start the next. Never edit what another session holds.
+
+1. P963: plan, writers, review, fixes.
+2. P961 closing check: `bun run check:phase` against the P961 start commit, on your machine. Fix Go and script failures; file the rest in your requests file.
+3. P969 Rust checks and macOS build job.
+4. P967 packaging and updater: Opus plan, then build scripts and packaging. Shell UI changes go through requests. The owner Mac check stays open.
+5. Opus plans for P964, then P965, once `## Orders` says stream O has landed.
+
 ## Ownership
 
-- Wire owns: `apps/kira-space/**` (Go backend, `genwire`), `apps/kira-space-gpui/crates/kira-wire`, `.github/workflows`
+- Wire owns: the Go code of `apps/kira-space` (`internal`, `cmd`, root `*.go`, `genwire`; not `tests/ui`), `apps/kira-space-gpui/crates/kira-wire`, `.github/workflows`
   for P969. Main and helper do not edit these from now.
 - Any other file (GPUI crates, specs, `tests/support`, `scripts/`, manifests, `primitives.md`): file a request in
   `requests-P963-wire.md`. Exception: a manifest line or `scripts/` file only your phase needs, named in your status.
@@ -48,7 +58,7 @@ Read CLAUDE.md, docs/WORKING_AGREEMENT.md, then docs/v0.4.6/plans/P963-wire-sess
 Do not act on files or orders meant for the helper (P962-sessions.md "## Orders", *-helper.md). Your orders are only
 in "## Orders" of P963-wire-session.md. Write only P963-wire-status.md and requests-P963-wire.md.
 
-Do P963 (Opus plan first), then the P969 Rust checks. Up to 4 workers; you orchestrate and write no code yourself.
+Work through the "Queue" section of that file, P963 first. Keep 4 workers busy; you orchestrate and write no code yourself.
 Set up the machine with bun install, the Linux setup of apps/kira-space-gpui/README.md and
 scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
 ```
