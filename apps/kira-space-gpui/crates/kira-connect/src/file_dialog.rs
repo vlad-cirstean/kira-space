@@ -148,6 +148,8 @@ pub(crate) struct FileDialog {
     pub(crate) password: SecretField,
     pub(crate) uri: SecretField,
     pub(crate) editor: Entity<Editor>,
+    /// The text the editor and the draft last agreed on.
+    in_editor: String,
     /// Save waits for the form's edits to reach the text.
     save_after_apply: bool,
     pub(crate) flush: AsyncAction,
@@ -201,6 +203,7 @@ impl FileDialog {
             cx.subscribe(&editor, |this, editor, event: &EditorEvent, cx| {
                 if *event == EditorEvent::Changed {
                     let text = editor.read(cx).text(cx).to_string();
+                    this.in_editor.clone_from(&text);
                     this.draft.edit(text);
                     this.decode_wait.call(cx, Self::decode);
                     cx.notify();
@@ -229,6 +232,7 @@ impl FileDialog {
             password,
             uri,
             editor,
+            in_editor: String::new(),
             save_after_apply: false,
             flush: AsyncAction::default(),
             lifecycle: AsyncAction::default(),
@@ -963,8 +967,11 @@ impl FileDialog {
         if self.section != Section::Yaml {
             return;
         }
-        let text: SharedString = self.draft.draft().clone().into();
-        if self.editor.read(cx).text(cx) != text {
+        // Only a draft that moved on its own is written: a render can come between a keystroke
+        // and the editor's report of it.
+        if *self.draft.draft() != self.in_editor {
+            self.in_editor.clone_from(self.draft.draft());
+            let text = self.in_editor.clone();
             self.editor
                 .update(cx, |editor, cx| editor.set_text(text, window, cx));
         }

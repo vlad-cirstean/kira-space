@@ -7,7 +7,7 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Subscription, TaskExt as _, Window, div, px,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
@@ -186,7 +186,13 @@ impl ProjectPanel {
             return;
         };
         let task = self.ctx.connections.update(cx, |c, cx| c.reorder(next, cx));
-        task.detach_and_log_err(cx);
+        let (tree, id) = (self.ctx.tree.clone(), dragged.to_owned());
+        cx.spawn(async move |_, cx| {
+            if let Err(error) = task.await {
+                tree.update(cx, |tree, cx| tree.report(&id, "", &error, cx));
+            }
+        })
+        .detach();
     }
 
     /// Escape drops a drag without moving anything.
@@ -418,7 +424,8 @@ impl ProjectPanel {
             })
             .unwrap_or_default();
         // A search shows a subset, so a move would have no clear meaning.
-        let draggable = query.trim().is_empty();
+        // Read off the field, not the tree: its query lags behind the typing.
+        let draggable = self.search.read(cx).value().trim().is_empty();
         let drop = self.drop.clone().filter(|_| cx.has_active_drag());
         let weak = cx.weak_entity();
         let (rows, connections) = (self.rows.clone(), self.ctx.connections.clone());

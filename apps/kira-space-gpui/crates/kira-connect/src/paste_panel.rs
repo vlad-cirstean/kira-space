@@ -7,7 +7,8 @@ use std::time::Duration;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
+    MouseButton, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    px,
 };
 use gpui_component::input::{InputEvent, Paste as PasteAction, Textarea, TextareaState};
 use kira_core::text::t;
@@ -97,8 +98,7 @@ impl PastePanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let placeholder = t(cx, studio::PROJECT_CREDENTIAL_PASTE_INPUT_EXAMPLE, &[]);
-        let input = cx.new(|cx| TextareaState::new(window, cx).placeholder(placeholder));
+        let input = cx.new(|cx| TextareaState::new(window, cx));
         let subscription = cx.subscribe(&input, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 if std::mem::take(&mut this.pasted) {
@@ -204,6 +204,9 @@ impl PastePanel {
         let focus = self.input.read(cx).presentation().focus_handle().clone();
         let hidden = !self.show_text && !value.is_empty();
         let bullets: Vec<String> = if hidden {
+            // The input still shapes its text under the cover. A no-op outside spec builds, which
+            // keep it out of every mark.
+            kira_ui::mark::painted(&value);
             value
                 .split('\n')
                 .map(|line| "•".repeat(line.chars().count()))
@@ -211,6 +214,10 @@ impl PastePanel {
         } else {
             Vec::new()
         };
+        // Drawn here, not by the input: the mark over it must be the one that records the words.
+        let example = value
+            .is_empty()
+            .then(|| t(cx, studio::PROJECT_CREDENTIAL_PASTE_INPUT_EXAMPLE, &[]));
         let marked_value: SharedString = if hidden {
             bullets.join("\n").into()
         } else {
@@ -223,7 +230,30 @@ impl PastePanel {
             .radius_sm()
             .border_color(colours::BORDER.hsla())
             .capture_action(cx.listener(|this, _: &PasteAction, _, _| this.pasted = true))
+            // The input is shorter than the box: a press anywhere in it still types there.
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| {
+                    this.input.update(cx, |input, cx| input.focus(window, cx));
+                    window.prevent_default();
+                }),
+            )
             .child(Textarea::new(&self.input).appearance(false))
+            .when_some(example, |el, example| {
+                let lines = example
+                    .split('\n')
+                    .map(|line| div().child(text(line.to_owned())));
+                el.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .overflow_hidden()
+                        .px(px(lengths::S_3))
+                        .py(px(lengths::S_2))
+                        .text_color(colours::FG_MUTED.hsla())
+                        .children(lines.collect::<Vec<_>>()),
+                )
+            })
             // Covers the typed text; it takes no click, so the input under it keeps the caret.
             .when(hidden, |el| {
                 el.child(
