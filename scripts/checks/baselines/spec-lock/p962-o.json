@@ -179,6 +179,66 @@
       "old": "f42dd1f823315ea2dc3f1662ea0b680e2acbed46",
       "new": "3fd65cbe7d5a01077a405fa0d78cac85e165ffea",
       "reason": "split handle specs: web-only drag attribute behind a support helper, raw pointer move for a covered handle"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts",
+      "old": "148b3771669bcac55c40fc355399a94c29750c90",
+      "new": "c7eb84950f45c759ee3dd25458a671b1e5be1da3",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "b03d0b1a2098901c6866608994a14a9f752a67d4",
+      "new": "66a6b256109cf451ac6087ef38af2afa42f2ba43",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-secret-reveal-isolation.spec.ts",
+      "old": "ee99ccb14be196474a5e466bc179b449a61eca48",
+      "new": "03b88e30ddeaa50b91a61e8eeaf61b6837ce55cf",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-form.spec.ts",
+      "old": "4d1d097bc9ba7558a6762598c218fed547ffa5c9",
+      "new": "a797d02e27305294c2672b45146570b0beae1c96",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "1fe61930fd18e79a1ca6f5bb86540c52daedf954",
+      "new": "574abf219746bb4124e81c087821d13c82c0ea5a",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/collections.spec.ts",
+      "old": "f91caf9ee0c8a4200b4cbd8454fe85bfc04a7fd8",
+      "new": "7d7853e1f520ddcbeb569dd3f22ef17f9705c499",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts",
+      "old": "5c415fc704f418c2cc22fd4c1e0937d8c16a1e05",
+      "new": "db68fdb71146a220a4c78eb5329c0906dab39969",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tabMove.ts",
+      "old": "612a9522439292358428d47c6a7ff77b23044825",
+      "new": "1b460f3e26a19753f9b1bccdf02e0157567c39ec",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "e622d317c660a2bc4c8b1388028ad4baf71c8076",
+      "new": "91abdc4e43500f9f2b4883b23c9024b4e2997386",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitStreamMock.ts",
+      "old": "d96a99eb3df972fd186593b887f074380c48d3f2",
+      "new": "618bd52749100cc9d70150615c144ca3afd6b8ec",
+      "reason": "keep-state spec answers the task artifacts and panel forward reads the ADE task panel makes"
     }
   ]
 }
