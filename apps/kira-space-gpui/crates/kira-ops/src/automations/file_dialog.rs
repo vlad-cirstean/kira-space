@@ -48,7 +48,7 @@ use super::run_model::{self, LEAVES, is_smart, pointers, put};
 const APPLY_DELAY: Duration = Duration::from_millis(250);
 
 /// Puts an answer in the file read's cache, so that the draft never follows an older text.
-fn cache_file(view: &FileView, cx: &App) {
+fn publish_file(view: &FileView, cx: &App) {
     let args = FileArgs {
         file: view.file.clone(),
     };
@@ -371,7 +371,7 @@ impl FileDialog {
                 let call =
                     app.update(|cx| client::call(b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE, (args,), cx));
                 let saved = call.wait().await?;
-                app.update(|cx| cache_file(&saved, cx));
+                app.update(|cx| publish_file(&saved, cx));
                 Ok(saved.hash)
             },
             |this, cx| this.flush_secrets(cx),
@@ -417,7 +417,7 @@ impl FileDialog {
             this.update_in(cx, |this, window, cx| {
                 match result {
                     Ok(fresh) => {
-                        cache_file(&fresh, cx);
+                        publish_file(&fresh, cx);
                         let source = Source {
                             value: fresh.text,
                             hash: fresh.hash,
