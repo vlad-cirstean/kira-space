@@ -8,7 +8,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
-    px,
+    px, relative,
 };
 use gpui_component::input::{InputEvent, Paste as PasteAction, Textarea, TextareaState};
 use kira_core::text::t;
@@ -125,9 +125,13 @@ impl PastePanel {
     }
 
     fn parse_now(&mut self, cx: &mut Context<Self>) {
+        self.picks.clear();
+        self.reread(cx);
+    }
+
+    fn reread(&mut self, cx: &mut Context<Self>) {
         let value = self.input.read(cx).value();
         self.read = (!value.is_empty()).then(|| parse(&value, &self.kind));
-        self.picks.clear();
         cx.notify();
     }
 
@@ -167,8 +171,8 @@ impl PastePanel {
             });
         }
         self.show_password = false;
-        // The password was taken out; a retry reads the text again.
-        self.parse_now(cx);
+        // The password was taken out; a retry reads the text again, keeping the choices.
+        self.reread(cx);
         let [username, password] = values;
         let apply = self.apply.clone();
         cx.defer(move |cx| apply(username, password, cx));
@@ -238,7 +242,11 @@ impl PastePanel {
                     window.prevent_default();
                 }),
             )
-            .child(Textarea::new(&self.input).appearance(false))
+            .child(
+                Textarea::new(&self.input)
+                    .appearance(false)
+                    .h(relative(1.0)),
+            )
             .when_some(example, |el, example| {
                 let lines = example
                     .split('\n')

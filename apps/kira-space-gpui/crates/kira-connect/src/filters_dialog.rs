@@ -1,6 +1,8 @@
 //! "Filters": which object types and objects the project tree shows, over what it has cached.
 
-use std::collections::HashSet;
+use std::cell::OnceCell;
+use std::collections::{BTreeMap, HashSet};
+use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -17,7 +19,7 @@ use kira_query::client;
 use kira_studio::Connections;
 use kira_studio::tree::Tree;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{form_checkbox, form_input};
+use kira_ui::forms::{form_checkbox, search_field};
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     FILTERS_SERVICE_LIST, FILTERS_SERVICE_REPLACE, FiltersListArgs, FiltersReplaceArgs,
@@ -61,6 +63,13 @@ fn ancestors(path: &str) -> HashSet<String> {
         .collect()
 }
 
+/// What the tree, the draft, the name filter and the open rows give; built once per change.
+struct Derived {
+    kinds: BTreeMap<String, usize>,
+    rows: Vec<NodeRow>,
+    preview: (usize, usize),
+}
+
 pub(crate) struct FiltersDialog {
     dialogs: Entity<Dialogs>,
     connections: Entity<Connections>,
@@ -77,6 +86,7 @@ pub(crate) struct FiltersDialog {
     scroll: ScrollHandle,
     load: AsyncAction,
     save: AsyncAction,
+    derived: OnceCell<Rc<Derived>>,
     top: bool,
     _subscriptions: Vec<Subscription>,
 }
@@ -98,12 +108,12 @@ impl FiltersDialog {
         );
         let name = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let subscriptions = vec![
-            cx.observe(&connections, |_, _, cx| cx.notify()),
-            cx.observe(&tree, |_, _, cx| cx.notify()),
+            cx.observe(&connections, |this: &mut Self, _, cx| this.stale(cx)),
+            cx.observe(&tree, |this: &mut Self, _, cx| this.stale(cx)),
             cx.subscribe(&name, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.capped.reset();
-                    cx.notify();
+                    this.stale(cx);
                 }
             }),
         ];
@@ -122,6 +132,7 @@ impl FiltersDialog {
             scroll: ScrollHandle::new(),
             load: AsyncAction::default(),
             save: AsyncAction::default(),
+            derived: OnceCell::new(),
             top: true,
             _subscriptions: subscriptions,
         };
@@ -138,10 +149,11 @@ impl FiltersDialog {
             cx,
             |this| &mut this.load,
             |cx| client::call(FILTERS_SERVICE_LIST, (args,), cx).wait(),
-            |stored, this, _| {
+            |stored, this, cx| {
                 this.draft = stored.clone();
                 this.baseline = stored;
                 this.loaded = true;
+                this.stale(cx);
             },
         );
     }
@@ -169,8 +181,27 @@ impl FiltersDialog {
     fn edit(&mut self, change: impl FnOnce(&mut TreeVisibility), cx: &mut Context<Self>) {
         if self.loaded {
             change(&mut self.draft);
-            cx.notify();
+            self.stale(cx);
         }
+    }
+
+    fn stale(&mut self, cx: &mut Context<Self>) {
+        self.derived.take();
+        cx.notify();
+    }
+
+    fn derived(&self, cx: &Context<Self>) -> Rc<Derived> {
+        self.derived
+            .get_or_init(|| {
+                let source = self.source(cx);
+                let query = self.name.read(cx).value();
+                Rc::new(Derived {
+                    kinds: source.kinds(),
+                    rows: source.rows(&self.draft, &self.expanded, &query),
+                    preview: source.preview(&self.draft),
+                })
+            })
+            .clone()
     }
 
     fn engine(&self, cx: &Context<Self>) -> String {
@@ -231,7 +262,8 @@ impl FiltersDialog {
 
     fn kinds(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let engine = self.engine(cx);
-        let kinds = self.source(cx).kinds();
+        let derived = self.derived(cx);
+        let kinds = &derived.kinds;
         let names: Vec<String> = kinds.keys().cloned().collect();
         let heading = self.heading(
             "filter-kinds",
@@ -253,18 +285,20 @@ impl FiltersDialog {
         if kinds.is_empty() {
             list = list.child(Self::empty(cx));
         }
-        for (kind, found) in kinds {
-            let on = !self.draft.hidden_kinds.contains(&kind);
-            let label = group_label(&kind, &engine, cx);
+        for (kind, &found) in kinds {
+            let on = !self.draft.hidden_kinds.contains(kind);
+            let label = group_label(kind, &engine, cx);
             let this = cx.entity().downgrade();
             let held = kind.clone();
+            let toggle = Rc::new(move |cx: &mut gpui::App| {
+                this.update(cx, |this, cx| this.edit(|v| toggle_kind(v, &held), cx))
+                    .ok();
+            });
+            let pressed = toggle.clone();
             let check = form_checkbox(format!("filter-kind-check-{kind}"), label.clone())
                 .bare()
                 .checked(on)
-                .on_change(move |_, _, cx| {
-                    this.update(cx, |this, cx| this.edit(|v| toggle_kind(v, &held), cx))
-                        .ok();
-                });
+                .on_change(move |_, _, cx| toggle(cx));
             let row = div()
                 .flex()
                 .items_center()
@@ -272,7 +306,15 @@ impl FiltersDialog {
                 .h(px(26.0))
                 .px(px(lengths::S_2))
                 .child(check)
-                .child(div().flex_1().min_w_0().truncate().child(text(label)))
+                .child(
+                    div()
+                        .id(SharedString::from(format!("filter-kind-name:{kind}")))
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .on_click(move |_, _, cx| pressed(cx))
+                        .child(text(label)),
+                )
                 .child(
                     div()
                         .text_color(colours::FG_MUTED.hsla())
@@ -296,7 +338,7 @@ impl FiltersDialog {
             if !this.expanded.remove(&path) {
                 this.expanded.insert(path.clone());
             }
-            cx.notify();
+            this.stale(cx);
         });
         let glyph = if open {
             "chevron-down"
@@ -330,6 +372,14 @@ impl FiltersDialog {
         });
         let this = cx.entity().downgrade();
         let (path, state) = (row.path.clone(), row.state);
+        let disabled = reason.is_some();
+        let toggle = Rc::new(move |cx: &mut gpui::App| {
+            this.update(cx, |this, cx| {
+                this.edit(|v| toggle_node(v, &path, state), cx)
+            })
+            .ok();
+        });
+        let pressed = toggle.clone();
         let check = form_checkbox(
             format!("filter-object-check-{}", row.path),
             row.name.clone(),
@@ -337,13 +387,8 @@ impl FiltersDialog {
         .bare()
         .checked(state == Check::On)
         .indeterminate(state == Check::Partial)
-        .disabled(reason.is_some())
-        .on_change(move |_, _, cx| {
-            this.update(cx, |this, cx| {
-                this.edit(|v| toggle_node(v, &path, state), cx)
-            })
-            .ok();
-        });
+        .disabled(disabled)
+        .on_change(move |_, _, cx| toggle(cx));
         let label = div()
             .id(SharedString::from(format!("filter-label:{}", row.path)))
             .flex()
@@ -355,9 +400,11 @@ impl FiltersDialog {
             .child(check)
             .child(
                 div()
+                    .id(SharedString::from(format!("filter-name:{}", row.path)))
                     .flex_1()
                     .min_w_0()
                     .truncate()
+                    .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx)))
                     .child(text(row.name.clone())),
             );
         let line = div()
@@ -387,18 +434,15 @@ impl FiltersDialog {
 
     fn objects(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let engine = self.engine(cx);
-        let query = self.name.read(cx).value().to_string();
-        let rows = self.source(cx).rows(&self.draft, &self.expanded, &query);
+        let derived = self.derived(cx);
+        let rows = &derived.rows;
         if self.loaded
             && let Some(path) = self.reveal.take()
             && let Some(at) = rows.iter().position(|r| r.path == path)
         {
             self.scroll.scroll_to_item(at);
         }
-        let targets: Vec<(String, Check, bool)> = rows
-            .iter()
-            .map(|r| (r.path.clone(), r.state, r.blocked.is_some()))
-            .collect();
+        let targets = derived.clone();
         // All and None act on the listed rows only, so under a name filter on the matches.
         let heading = self.heading(
             "filter-objects",
@@ -412,11 +456,11 @@ impl FiltersDialog {
                 let targets = targets.clone();
                 this.edit(
                     |v| {
-                        for (path, state, blocked) in targets {
+                        for row in &targets.rows {
                             let done = if on { Check::On } else { Check::Off };
-                            if state != done && !blocked {
+                            if row.state != done && row.blocked.is_none() {
                                 let from = if on { Check::Off } else { Check::On };
-                                toggle_node(v, &path, from);
+                                toggle_node(v, &row.path, from);
                             }
                         }
                     },
@@ -433,7 +477,7 @@ impl FiltersDialog {
             .track_scroll(&self.scroll)
             .border_1()
             .border_color(colours::BORDER.hsla());
-        for row in self.capped.visible(&rows) {
+        for row in self.capped.visible(rows) {
             list = list.child(self.object(row, &engine, cx));
         }
         if rows.is_empty() {
@@ -459,7 +503,17 @@ impl FiltersDialog {
         }
         vec![
             heading,
-            form_input("filter-name-input", &self.name).into_any_element(),
+            search_field(
+                "filter-name-input",
+                &self.name,
+                t(
+                    cx,
+                    studio::PROJECT_FILTERS_DIALOG_NAME_FILTER_PLACEHOLDER,
+                    &[],
+                ),
+                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            )
+            .into_any_element(),
             mark("filter-object-list", list).into_any_element(),
         ]
     }
@@ -491,7 +545,7 @@ impl Render for FiltersDialog {
         let muted = || div().text_color(colours::FG_MUTED.hsla());
         let kinds = self.kinds(cx);
         let objects = self.objects(cx);
-        let (shown, total) = self.source(cx).preview(&self.draft);
+        let (shown, total) = self.derived(cx).preview;
         let preview = t(
             cx,
             studio::PROJECT_FILTERS_DIALOG_PREVIEW_BODY,

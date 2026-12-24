@@ -1,7 +1,8 @@
 //! The filters dialog's model, derived from the listings the tree has cached: nothing is fetched.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
+use kira_core::behaviour::query::Needle;
 use kira_studio::tree::Tree;
 use kira_wire::model::{TreeNode, TreeVisibility};
 
@@ -88,63 +89,85 @@ impl<'a> Source<'a> {
 
     /// Nodes the tree will show, of nodes cached.
     pub(crate) fn preview(&self, hidden: &TreeVisibility) -> (usize, usize) {
+        let hidden = Hidden::of(hidden);
         let all = self.all();
-        let shown = all.iter().filter(|n| !own_hidden(hidden, n)).count();
+        let shown = all.iter().filter(|n| !hidden.own(n)).count();
         (shown, all.len())
     }
 
-    fn matches(&self, node: &TreeNode, query: &str) -> bool {
-        node.name.to_lowercase().contains(query)
-            || self
-                .children(node)
-                .is_some_and(|c| c.iter().any(|c| self.matches(c, query)))
+    fn matches(&self, node: &'a TreeNode, walk: &mut Walk<'a>) -> bool {
+        if let Some(&found) = walk.matched.get(node.path.as_str()) {
+            return found;
+        }
+        let mut found = walk.needle.matches(&node.name);
+        for child in self.children(node).unwrap_or(&[]) {
+            found |= self.matches(child, walk);
+        }
+        walk.matched.insert(&node.path, found);
+        found
     }
 
     /// Looks at the whole cached subtree, whatever the dialog has expanded.
-    fn state(&self, node: &TreeNode, hidden: &TreeVisibility) -> Check {
-        if own_hidden(hidden, node) {
+    fn state(&self, node: &'a TreeNode, walk: &mut Walk<'a>) -> Check {
+        if walk.hidden.own(node) {
             return Check::Off;
         }
-        match self.children(node) {
-            Some(children) if children.iter().any(|c| self.state(c, hidden) != Check::On) => {
-                Check::Partial
-            }
-            _ => Check::On,
+        if let Some(&state) = walk.states.get(node.path.as_str()) {
+            return state;
         }
+        let mut state = Check::On;
+        for child in self.children(node).unwrap_or(&[]) {
+            if self.state(child, walk) != Check::On {
+                state = Check::Partial;
+            }
+        }
+        walk.states.insert(&node.path, state);
+        state
     }
 
     /// The object rows. A name filter keeps matching branches, opened.
     pub(crate) fn rows(
         &self,
-        hidden: &TreeVisibility,
-        expanded: &HashSet<String>,
+        hidden: &'a TreeVisibility,
+        expanded: &'a HashSet<String>,
         query: &str,
     ) -> Vec<NodeRow> {
-        let query = query.trim().to_lowercase();
+        let mut walk = Walk {
+            hidden: Hidden::of(hidden),
+            expanded,
+            filtering: !query.trim().is_empty(),
+            needle: Needle::new(query),
+            matched: HashMap::new(),
+            states: HashMap::new(),
+        };
         let mut out = Vec::new();
         let root = self.tree.children(self.connection_id, "").unwrap_or(&[]);
-        self.emit(root, 0, None, (hidden, expanded, &query), &mut out);
+        self.emit(root, 0, None, &mut walk, &mut out);
         out
     }
 
     fn emit(
         &self,
-        nodes: &[TreeNode],
+        nodes: &'a [TreeNode],
         depth: usize,
         hidden_ancestor: Option<&str>,
-        view: (&TreeVisibility, &HashSet<String>, &str),
+        walk: &mut Walk<'a>,
         out: &mut Vec<NodeRow>,
     ) {
-        let (hidden, expanded, query) = view;
         for node in nodes {
-            if !query.is_empty() && !self.matches(node, query) {
+            if walk.filtering && !self.matches(node, walk) {
                 continue;
             }
             let children = self.children(node);
-            let blocked = if hidden.hidden_kinds.contains(&node.kind) {
+            let blocked = if walk.hidden.kinds.contains(node.kind.as_str()) {
                 Some(Blocked::Kind)
             } else {
                 hidden_ancestor.map(|name| Blocked::Ancestor(name.to_owned()))
+            };
+            let state = if hidden_ancestor.is_some() {
+                Check::Off
+            } else {
+                self.state(node, walk)
             };
             out.push(NodeRow {
                 path: node.path.clone(),
@@ -153,28 +176,49 @@ impl<'a> Source<'a> {
                 depth,
                 has_children: !self.leaf(node) && node.has_children,
                 child_count: children.map_or(0, <[TreeNode]>::len),
-                state: if hidden_ancestor.is_some() {
-                    Check::Off
-                } else {
-                    self.state(node, hidden)
-                },
+                state,
                 blocked,
             });
-            let open = !query.is_empty() || expanded.contains(&node.path);
+            let open = walk.filtering || walk.expanded.contains(&node.path);
             if let Some(children) = children.filter(|_| open) {
-                let below = if own_hidden(hidden, node) {
+                let below = if walk.hidden.own(node) {
                     Some(node.name.as_str())
                 } else {
                     hidden_ancestor
                 };
-                self.emit(children, depth + 1, below, view, out);
+                self.emit(children, depth + 1, below, walk, out);
             }
         }
     }
 }
 
-fn own_hidden(hidden: &TreeVisibility, node: &TreeNode) -> bool {
-    hidden.hidden_kinds.contains(&node.kind) || hidden.hidden_paths.contains(&node.path)
+/// The set as hash sets: a tree asks it once per node.
+struct Hidden<'a> {
+    kinds: HashSet<&'a str>,
+    paths: HashSet<&'a str>,
+}
+
+impl<'a> Hidden<'a> {
+    fn of(visibility: &'a TreeVisibility) -> Self {
+        Self {
+            kinds: visibility.hidden_kinds.iter().map(String::as_str).collect(),
+            paths: visibility.hidden_paths.iter().map(String::as_str).collect(),
+        }
+    }
+
+    fn own(&self, node: &TreeNode) -> bool {
+        self.kinds.contains(node.kind.as_str()) || self.paths.contains(node.path.as_str())
+    }
+}
+
+/// One pass over the cached tree; what a subtree answered is kept.
+struct Walk<'a> {
+    hidden: Hidden<'a>,
+    expanded: &'a HashSet<String>,
+    filtering: bool,
+    needle: Needle,
+    matched: HashMap<&'a str, bool>,
+    states: HashMap<&'a str, Check>,
 }
 
 pub(crate) fn toggle_kind(hidden: &mut TreeVisibility, kind: &str) {

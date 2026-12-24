@@ -246,7 +246,11 @@ impl DatagripImport {
     }
 
     fn import(&mut self, cx: &mut Context<Self>) {
-        if self.preview.is_none() || self.selected.is_empty() || self.confirm.pending() {
+        if self.failed()
+            || self.preview.is_none()
+            || self.selected.is_empty()
+            || self.confirm.pending()
+        {
             return;
         }
         self.pick.reset();
@@ -277,8 +281,13 @@ impl DatagripImport {
         self.report = None;
         self.pick.reset();
         self.scan.reset();
-        self.confirm.reset();
+        self.confirm.abort();
         cx.notify();
+    }
+
+    /// The last pick or scan failed: what an earlier one read is not shown or imported.
+    fn failed(&self) -> bool {
+        self.pick.error().is_some() || self.scan.error().is_some()
     }
 
     fn preview_row(&self, row: &PreviewRow, cx: &mut Context<Self>) -> AnyElement {
@@ -428,7 +437,7 @@ impl DatagripImport {
             out.push(
                 mark(
                     "datagrip-secrets-unavailable",
-                    alert(AlertVariant::Info).child(text(message)),
+                    alert(AlertVariant::Warn).child(text(message)),
                 )
                 .into_any_element(),
             );
@@ -447,7 +456,7 @@ impl DatagripImport {
                 .into_any_element(),
             );
         }
-        if let Some(preview) = &self.preview {
+        if let Some(preview) = self.preview.as_ref().filter(|_| !self.failed()) {
             let mut rows: Vec<AnyElement> = preview
                 .rows
                 .iter()
@@ -496,7 +505,7 @@ impl DatagripImport {
         }
         let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
         let tone = if failed > 0 {
-            AlertVariant::Error
+            AlertVariant::Warn
         } else {
             AlertVariant::Info
         };
@@ -570,7 +579,7 @@ impl Render for DatagripImport {
             .on_close(move |_, cx| {
                 close.update(cx, |this, cx| this.close(cx)).ok();
             });
-        if let Some(report) = &self.report {
+        if let Some(report) = self.report.as_ref().filter(|_| !self.failed()) {
             for item in self.results(report, cx) {
                 view = view.body(item);
             }
@@ -586,7 +595,7 @@ impl Render for DatagripImport {
                 .truncate()
                 .child(text(self.path.clone())),
         );
-        if self.preview.is_none() {
+        if self.preview.is_none() || self.failed() {
             let choose = cx.listener(|this, _: &(), _, cx| this.choose(cx));
             view = view.footer(
                 action_button("datagrip-import-choose-another")

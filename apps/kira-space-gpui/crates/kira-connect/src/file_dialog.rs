@@ -1,6 +1,8 @@
 //! One connection file as a form and as YAML over one draft. Save sends the hash the text was read
 //! with; a file changed elsewhere is refused.
 
+use std::ops::Range;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
@@ -12,7 +14,9 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
+use kira_editor::{
+    Diagnostic, Diagnostics, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
+};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
@@ -174,6 +178,8 @@ pub(crate) struct FileDialog {
     pub(crate) privacy: PrivacyView,
     /// The text the editor and the draft last agreed on.
     in_editor: String,
+    /// The draft problem the editor marks.
+    marked: Option<Problem>,
     /// Save waits for the form's edits to reach the text.
     save_after_apply: bool,
     pub(crate) flush: AsyncAction,
@@ -261,6 +267,7 @@ impl FileDialog {
             tables,
             privacy,
             in_editor: String::new(),
+            marked: None,
             save_after_apply: false,
             flush: AsyncAction::default(),
             lifecycle: AsyncAction::default(),
@@ -870,7 +877,12 @@ impl FileDialog {
             Typed::Throttle => (&["throttle_per_sec"], Some(number())),
             Typed::Threshold => (
                 &["explain_threshold_rows"],
-                value.trim().parse::<i64>().ok().map(Json::from),
+                value
+                    .trim()
+                    .split(['.', 'e'])
+                    .next()
+                    .and_then(|whole| whole.parse::<i64>().ok())
+                    .map(Json::from),
             ),
             Typed::Timeout => {
                 let value = value.trim().parse::<f64>().unwrap_or(TIMEOUT_DEFAULT);
@@ -1036,6 +1048,12 @@ impl FileDialog {
         if self.section != Section::Yaml {
             return;
         }
+        if self.marked != self.form.problem {
+            self.marked.clone_from(&self.form.problem);
+            let marks = Rc::new(Marks(self.marked.clone()));
+            self.editor
+                .update(cx, |editor, cx| editor.set_diagnostics(marks, cx));
+        }
         // Only a draft that moved on its own is written: a render can come between a keystroke
         // and the editor's report of it.
         if *self.draft.draft() != self.in_editor {
@@ -1045,6 +1063,34 @@ impl FileDialog {
                 .update(cx, |editor, cx| editor.set_text(text, window, cx));
         }
     }
+}
+
+/// The draft's problem as a mark on its line.
+struct Marks(Option<Problem>);
+
+impl Diagnostics for Marks {
+    fn diagnose(&self, text: &str) -> Vec<Diagnostic> {
+        self.0
+            .iter()
+            .map(|problem| Diagnostic {
+                range: line_span(text, problem.line),
+                message: problem.message.clone(),
+                severity: Severity::Error,
+            })
+            .collect()
+    }
+}
+
+/// The bytes of the 1-based `line`; the last line for one past the end.
+fn line_span(text: &str, line: i64) -> Range<usize> {
+    let lines = usize::try_from(line.max(1)).unwrap_or(1);
+    let mut end = 0;
+    let mut span = 0..0;
+    for each in text.split_inclusive('\n').take(lines) {
+        span = end..end + each.trim_end_matches('\n').len();
+        end += each.len();
+    }
+    span
 }
 
 fn set_placeholder(

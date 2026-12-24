@@ -2,8 +2,8 @@
 //! over to the file dialog once the file exists.
 
 use gpui::{
-    App, AppContext as _, Context, Empty, Entity, IntoElement, Render, SharedString, Subscription,
-    Window,
+    AnyElement, App, AppContext as _, Context, Empty, Entity, IntoElement, Render, SharedString,
+    Subscription, Window,
 };
 use kira_core::per_window::PerWindow;
 use kira_core::text::t;
@@ -246,22 +246,37 @@ impl Render for ConnectHost {
             let top = self.layers.is_top(&self.filters_layer, cx);
             view.update(cx, |v, cx| v.set_top(top, cx));
         }
-        // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
-        if let Some(view) = &self.credentials {
-            return view.clone().into_any_element();
+        let import_open = self.import.read(cx).open();
+        let import_top = import_open && self.layers.is_top(&self.import_layer, cx);
+        if import_open {
+            self.import.update(cx, |v, cx| v.set_top(import_top, cx));
         }
-        if let Some(view) = &self.filters {
-            return view.clone().into_any_element();
+        // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box. So
+        // one is drawn, the top layer.
+        let open: [Option<(AnyElement, bool)>; 5] = [
+            self.credentials.as_ref().map(|v| {
+                let top = self.layers.is_top(&self.credentials_layer, cx);
+                (v.clone().into_any_element(), top)
+            }),
+            self.filters.as_ref().map(|v| {
+                let top = self.layers.is_top(&self.filters_layer, cx);
+                (v.clone().into_any_element(), top)
+            }),
+            import_open.then(|| (self.import.clone().into_any_element(), import_top)),
+            self.file
+                .as_ref()
+                .map(|(_, v)| (v.clone().into_any_element(), file_top)),
+            self.new
+                .as_ref()
+                .map(|v| (v.clone().into_any_element(), new_top)),
+        ];
+        let mut fallback = None;
+        for (view, top) in open.into_iter().flatten() {
+            if top {
+                return view;
+            }
+            fallback.get_or_insert(view);
         }
-        if self.import.read(cx).open() {
-            let top = self.layers.is_top(&self.import_layer, cx);
-            self.import.update(cx, |v, cx| v.set_top(top, cx));
-            return self.import.clone().into_any_element();
-        }
-        match (&self.new, &self.file) {
-            (_, Some((_, view))) => view.clone().into_any_element(),
-            (Some(view), None) => view.clone().into_any_element(),
-            (None, None) => Empty.into_any_element(),
-        }
+        fallback.unwrap_or_else(|| Empty.into_any_element())
     }
 }

@@ -141,6 +141,8 @@ impl FileDialog {
                     }
                 };
                 match answer.outcome.as_str() {
+                    // Typed since the eye was pressed: the typed text stays.
+                    "revealed" if this.secret(kind).typed(cx).is_some() => {}
                     "revealed" => {
                         let value = match kind {
                             SecretKind::Password => answer.password,

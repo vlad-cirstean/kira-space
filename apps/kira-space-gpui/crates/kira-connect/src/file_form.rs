@@ -4,8 +4,9 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    StatefulInteractiveElement as _, Styled as _, Toggled, Window, div, px,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Role, StatefulInteractiveElement as _, Styled as _, Toggled, WeakEntity,
+    Window, div, px,
 };
 use gpui_component::input::Enter;
 use kira_core::settings::SettingsStore;
@@ -110,6 +111,19 @@ fn link(
         .into_any_element()
 }
 
+/// Mod+Enter and Mod+S save from whatever holds the focus.
+fn save_chord(
+    dialog: WeakEntity<FileDialog>,
+) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) + Clone + 'static {
+    move |event, _, cx| {
+        let key = &event.keystroke;
+        if key.modifiers.secondary(cx) && matches!(key.key.as_str(), "enter" | "s") {
+            cx.stop_propagation();
+            dialog.update(cx, |this, cx| this.save(cx)).ok();
+        }
+    }
+}
+
 impl FileDialog {
     pub(crate) fn dialog_view(
         &mut self,
@@ -122,6 +136,7 @@ impl FileDialog {
             &[("name", self.name(cx).into())],
         );
         let submit = cx.entity().downgrade();
+        let chord = save_chord(submit.clone());
         let body = self.body_view(window, cx);
         let view = frame("connection-file-dialog", title, cx);
         let mut view = guarded(view, Self::close, cx)
@@ -142,10 +157,11 @@ impl FileDialog {
                             submit.update(cx, |this, cx| this.save(cx)).ok();
                         }
                     })
+                    .on_key_down(chord.clone())
                     .child(body),
             );
         for item in self.footer_view(cx) {
-            view = view.footer(item);
+            view = view.footer(div().on_key_down(chord.clone()).child(item));
         }
         view
     }

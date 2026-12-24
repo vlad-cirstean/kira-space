@@ -10,6 +10,7 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::reorder::move_block_beside;
 use kira_core::commands::{Commands, Registration};
 use kira_core::mode::ModeStore;
 use kira_core::settings::SettingsStore;
@@ -159,6 +160,17 @@ impl ProjectPanel {
 
     fn row(&self, key: &str) -> Option<&TreeRow> {
         self.rows.iter().find(|r| r.key == key)
+    }
+
+    /// The pointer left `connection_id`'s row: its drop line goes.
+    pub(crate) fn leave(&mut self, connection_id: &str, cx: &mut Context<Self>) {
+        if self
+            .drop
+            .as_ref()
+            .is_some_and(|d| d.connection_id == connection_id)
+        {
+            self.hover(None, cx);
+        }
     }
 
     pub(crate) fn hover(&mut self, drop: Option<DropAt>, cx: &mut Context<Self>) {
@@ -550,12 +562,7 @@ impl ProjectPanel {
 
 /// `ids` with `dragged` next to `target`, or `None` when that changes nothing.
 fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec<String>> {
-    if dragged == target {
-        return None;
-    }
-    let mut next: Vec<String> = ids.iter().filter(|id| *id != dragged).cloned().collect();
-    let at = next.iter().position(|id| id == target)? + usize::from(after);
-    next.insert(at, dragged.to_owned());
+    let next = move_block_beside(ids, &[dragged.to_owned()], target, after);
     (next != ids).then_some(next)
 }
 

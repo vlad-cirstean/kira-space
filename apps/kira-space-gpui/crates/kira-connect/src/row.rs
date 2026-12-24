@@ -13,6 +13,7 @@ use kira_ui::controls::{SpinnerIcon, Tone, spinner, status_dot};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
 
 use crate::drag::{DraggedConnection, DropAt};
@@ -325,6 +326,9 @@ fn drag_target(
     el.on_drag_move(move |event: &DragMoveEvent<DraggedConnection>, _, cx| {
         let (bounds, at) = (event.bounds, event.event.position);
         if !bounds.contains(&at) {
+            if let Some(id) = &target {
+                watch.update(cx, |panel, cx| panel.leave(id, cx)).ok();
+            }
             return;
         }
         let dragged = event.drag(cx).id.clone();
@@ -354,7 +358,7 @@ fn problem(cx: &App) -> impl IntoElement {
             .text_color(colours::ERROR.hsla())
             .tooltip(tooltip(why.clone(), None))
             .child(icon("error").size(13.0))
-            .child(div().w_0().overflow_hidden().child(text(why))),
+            .child(sr_only(why)),
     )
 }
 
