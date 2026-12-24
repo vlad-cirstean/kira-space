@@ -274,9 +274,14 @@ export class GpuiSession {
   // ---- wire
 
   /** One request; its reply's events are taken in before it returns. */
+  longest = 0;
+
   async send(cmd: string, fields?: Record<string, unknown>): Promise<Reply> {
     if (this.dead) throw new HostFailure('closed', `${cmd}: the app context ended`);
+    const sent = performance.now();
     const reply = await this.host.request(cmd, fields);
+    // Opening a context builds the app: that is a start, not a stall.
+    if (cmd !== 'open') this.longest = Math.max(this.longest, performance.now() - sent);
     this.absorb(reply);
     if (!reply.error) return reply;
     // A panic ends the context and is one of the errors; as in a browser, the action that ran
@@ -513,6 +518,12 @@ export class GpuiSession {
         const middle = line.text.indexOf(word) + word.length / 2;
         const { x, y, w, h } = line.box;
         return { x: x + (w * middle) / line.text.length, y: y + h / 2 };
+      },
+      stalls: {
+        reset: () => {
+          this.longest = 0;
+        },
+        longestMs: () => this.longest,
       },
       pseudoLocale: async () => void (await this.input('pseudolocale', {})),
       markTree: async (target) => (await locator(target).one()).mark,

@@ -1716,7 +1716,7 @@
     "apps/kira-space/tests/ui/support/effectiveMock.ts": "23f70bcc57b01e8915ae44a60659fa5e26271eb8",
     "apps/kira-space/tests/ui/support/firstFrame.ts": "e164cf747271c2dc749f9b0db18aeadf1afd3a23",
     "apps/kira-space/tests/ui/support/flushMenu.ts": "90a66e74b45ea8abdd40f96d5554dbb2262e849d",
-    "apps/kira-space/tests/ui/support/freezeProbe.ts": "38590dfe876230c731b7501b2f3d2e84d29aa973",
+    "apps/kira-space/tests/ui/support/freezeProbe.ts": "02a57b0565b020335621f9147af91a68b0eaecc5",
     "apps/kira-space/tests/ui/support/gitStreamMock.ts": "d96a99eb3df972fd186593b887f074380c48d3f2",
     "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts": "c6579c1ea1ca949a7103cf6e332484150ba4489f",
     "apps/kira-space/tests/ui/support/graphBranchHistoryFixture.ts": "9d46dc6356f8a80ea32b0b4f7cfa09f0255c334c",
@@ -1790,7 +1790,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "21a5fed6934cd1655541c95eeb8d99a684fbc0fe",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "8743507b1582f5b0eb59a1ff28d07eac11c0cbe3",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
@@ -1800,7 +1800,7 @@
     "packages/workbench/src/testing/ui/driver/style.ts": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
-    "packages/workbench/src/testing/ui/driver/web.ts": "5a4115aba78efa210b860f577628d3016c37b2c1",
+    "packages/workbench/src/testing/ui/driver/web.ts": "855ea6af3bb956784e43b1d67b9d993441f997dd",
     "packages/workbench/src/testing/ui/fixtures.ts": "7c45a9ec40734811d526f17f1119b693ad073038",
     "packages/workbench/src/testing/ui/heapProbe.ts": "f20b85c745eb057bada84effe77f31830765b48a",
     "packages/workbench/src/testing/ui/heapSnapshot.ts": "cd4f7e454c070a8a26027c346eb6bd7f37f01aab",
@@ -3433,6 +3433,24 @@
       "old": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
       "new": "5a4115aba78efa210b860f577628d3016c37b2c1",
       "reason": "pseudo-locale switch and a catalog walk over marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/freezeProbe.ts",
+      "old": "38590dfe876230c731b7501b2f3d2e84d29aa973",
+      "new": "02a57b0565b020335621f9147af91a68b0eaecc5",
+      "reason": "freeze probe times the testhost's replies"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "21a5fed6934cd1655541c95eeb8d99a684fbc0fe",
+      "new": "8743507b1582f5b0eb59a1ff28d07eac11c0cbe3",
+      "reason": "freeze probe times the testhost's replies"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "5a4115aba78efa210b860f577628d3016c37b2c1",
+      "new": "855ea6af3bb956784e43b1d67b9d993441f997dd",
+      "reason": "freeze probe times the testhost's replies"
     }
   ]
 }

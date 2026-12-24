@@ -1,5 +1,5 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { settle, webPage } from '@workbench/testing/ui/driver/web';
+import { otherDriver, settle, webPage } from '@workbench/testing/ui/driver/web';
 
 export interface FreezeReading {
   maxGapMs: number;
@@ -17,6 +17,8 @@ interface ProbeWindow {
  * is the assertion.
  */
 export async function installFreezeProbe(page: UiPage): Promise<void> {
+  // A GPUI host times its own replies.
+  if (otherDriver(page)) return;
   await webPage(page).addInitScript(() => {
     let last = performance.now();
     let maxGap = 0;
@@ -60,11 +62,19 @@ export async function installFreezeProbe(page: UiPage): Promise<void> {
   });
 }
 
-export function resetFreezeProbe(page: UiPage): Promise<void> {
+export async function resetFreezeProbe(page: UiPage): Promise<void> {
+  const driver = otherDriver(page);
+  if (driver) return driver.stalls.reset();
   return webPage(page).evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.reset());
 }
 
-export function readFreezeProbe(page: UiPage): Promise<FreezeReading> {
+export async function readFreezeProbe(page: UiPage): Promise<FreezeReading> {
+  const driver = otherDriver(page);
+  if (driver) {
+    const maxGapMs = Math.round(driver.stalls.longestMs());
+    const blockedMs = maxGapMs > 50 ? maxGapMs : 0;
+    return { maxGapMs, blockedMs, longTasks: 0, bodyPointerEvents: '' };
+  }
   return webPage(page).evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.read());
 }
 

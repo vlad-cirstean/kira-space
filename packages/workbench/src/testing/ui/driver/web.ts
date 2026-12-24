@@ -38,6 +38,9 @@ export interface UiDriverOps {
   clipboardReset(): Promise<void>;
   /** `Date.now()` as the app sees it. */
   now(): Promise<number>;
+  /** The longest the app took to answer one request since `reset`: its thread answers them in
+   * turn, so this is its longest stall. */
+  stalls: { reset(): void; longestMs(): number };
   /** Switches the app to the pseudo-locale. */
   pseudoLocale(): Promise<void>;
   /** The drawn subtree of `locator`, for a driver whose app has no DOM to walk. */
