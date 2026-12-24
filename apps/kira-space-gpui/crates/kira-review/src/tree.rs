@@ -114,7 +114,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         selected,
         handle,
     } = spec;
-    let row_testid: SharedString = format!("{testid}-row").into();
+    let prefix = testid.clone();
     let folders: Rc<[Option<bool>]> = rows
         .iter()
         .map(|row| row.has_children.then_some(row.expanded))
@@ -126,7 +126,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
         px(lengths::ROW_HEIGHT),
         move |at, _, cx| {
             row(
-                &row_testid,
+                &prefix,
                 draw(at.index, cx),
                 tree,
                 selected == Some(at.index),
@@ -262,7 +262,7 @@ fn row(testid: &SharedString, item: Item, tree: bool, selected: bool) -> AnyElem
                 })
         }
     };
-    mark(testid.clone(), body)
+    mark(format!("{testid}-row"), body)
         .data("path", path)
         .depth(depth)
         .flag("selected", selected)

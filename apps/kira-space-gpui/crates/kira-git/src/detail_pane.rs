@@ -6,8 +6,8 @@ use std::ops::Range;
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    prelude::FluentBuilder as _, px,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    div, prelude::FluentBuilder as _, px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -50,6 +50,7 @@ pub(crate) struct CommitPane {
     code_repo_id: String,
     files: Entity<ChangedFiles>,
     expanded: bool,
+    scroll: ScrollHandle,
     /// The commit the file tree was last reset for.
     shown: Option<String>,
     translator: Translator,
@@ -83,6 +84,7 @@ impl CommitPane {
             code_repo_id: code_repo_id.to_owned(),
             files,
             expanded: false,
+            scroll: ScrollHandle::new(),
             shown: None,
             translator: Translator::new(Clock::locale(cx).clone()),
             _subscriptions: subscriptions,
@@ -658,6 +660,7 @@ impl CommitPane {
             .gap(px(lengths::S_2))
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .px(px(lengths::S_4));
         if self.expanded {
             inner = inner.py(px(lengths::S_3));
@@ -693,7 +696,7 @@ impl CommitPane {
                 .border_b_1()
                 .border_color(colours::BORDER.hsla())
                 .child(head)
-                .child(inner)
+                .child(mark("commit-meta-scroll", inner).scroll(&self.scroll))
                 .child(footer),
         )
         .into_any_element()

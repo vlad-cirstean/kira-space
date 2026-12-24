@@ -62,7 +62,9 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
   await expect(identity).toHaveCount(2);
   await expect(identity.first()).toContainText('Fake Author');
   await expect(identity.last()).toContainText('Fake Committer');
-  await expect(page.getByRole('term').filter({ hasText: 'Refs' })).toBeVisible();
+  const refsTerm = page.getByRole('term').filter({ hasText: 'Refs' });
+  await refsTerm.scrollIntoViewIfNeeded();
+  await expect(refsTerm).toBeVisible();
   await expect(page.locator('[data-testid="meta-refs"]')).toContainText('main');
   await expect(page.locator('[data-testid="commit-meta-sha"]')).toHaveText('2222222');
 

@@ -163,12 +163,16 @@ impl RepoGraphView {
             },
         )
         .track_scroll(&self.scroll);
-        mark(
+        let viewport = mark(
             "grid-viewport",
             div().flex_1().min_h_0().relative().child(list),
         )
         .scroll(self.scroll.base_handle())
-        .data("pane", "top")
+        .data("pane", "top");
+        mark(
+            "grid-host",
+            div().flex().flex_col().flex_1().min_h_0().child(viewport),
+        )
         .into_any_element()
     }
 

@@ -1149,7 +1149,10 @@ impl RepoGraphView {
         let split = split_panes(
             "repo-graph-split",
             Axis::Horizontal,
-            vec![SplitPane::new(graph), detail],
+            vec![
+                SplitPane::new(div().flex().flex_col().size_full().min_h_0().child(graph)),
+                detail,
+            ],
         )
         .on_resize(move |sizes, _, cx| {
             let Some(&width) = sizes.get(1) else { return };
@@ -1201,7 +1204,7 @@ impl RepoGraphView {
                 .min_h_0()
                 .child(width)
                 .on_drag_move(cx.listener(|this, event, _, cx| this.column_dragged(event, cx)))
-                .child(columns::header())
+                .child(columns::header(self.view.detail_open))
                 .child(list)
                 .children(self.resize_handles(&self.column_focus, cx)),
         );
