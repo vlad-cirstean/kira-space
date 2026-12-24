@@ -63,7 +63,7 @@ fn words(column: &[u8]) -> Option<Vec<u32>> {
         .then(|| words.iter().map(|w| u32::from_le_bytes(*w)).collect())
 }
 
-fn decoration(kind: &str, name: Option<&str>, is_head: bool) -> Option<DecorationRef> {
+pub(crate) fn decoration(kind: &str, name: Option<&str>, is_head: bool) -> Option<DecorationRef> {
     Some(match kind {
         "branch" => DecorationRef::Branch {
             name: name?.to_owned(),

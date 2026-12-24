@@ -31,7 +31,7 @@ pub struct RowEntry {
 const MIN_COLLAPSIBLE: usize = 3;
 pub const OTHER_GROUP_KEY: &str = "\u{0}other";
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Grouped {
     entries: Vec<RowEntry>,
     display_of: Vec<Option<u32>>,
@@ -39,7 +39,7 @@ struct Grouped {
     keys: Vec<String>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct RowPlan {
     /// `None` is the identity plan: display rows are store rows.
     grouped: Option<Grouped>,

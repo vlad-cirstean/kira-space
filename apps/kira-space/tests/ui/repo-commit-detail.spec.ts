@@ -85,7 +85,11 @@ for (const parent of [0, 1] as const) {
       await expect(tree).toContainText(f.path);
     }
     await expect(tree.getByRole('option')).toHaveCount(2);
-    await tree.getByRole('combobox').selectOption(String(detail.parentIndex));
+    if (detail.parentIndex > 0) {
+      await tree.getByRole('combobox').click();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+    }
     await expect
       .poll(async () => (await gitStreamParams(page, 'commit.detail')).at(-1))
       .toMatchObject({ parentIndex: detail.parentIndex });

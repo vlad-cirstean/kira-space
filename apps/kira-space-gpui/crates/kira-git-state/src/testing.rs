@@ -10,7 +10,7 @@ use kira_wire::{Empty, bridge};
 
 use crate::client::GitWindow;
 use crate::graph::TipRef;
-use crate::store::CommitRecord;
+use crate::store::{CommitRecord, PackedChunk};
 
 /// The app's side of a fake backend, and the window `w1` whose reset it answers.
 pub(crate) fn window(fake: &Arc<Fake>, cx: &mut App) -> Entity<GitWindow> {
@@ -39,5 +39,23 @@ pub(crate) fn tip(n: u32, key: &str) -> TipRef {
         sha: sha(n),
         key: key.into(),
         label: key.into(),
+    }
+}
+
+/// Commit rows `from..to`, with no parents.
+pub(crate) fn page(from: u32, to: u32) -> PackedChunk {
+    let count = (to - from) as usize;
+    PackedChunk {
+        from,
+        to,
+        sha_width: 20,
+        shas: (from..to).flat_map(|n| [n as u8 + 1; 20]).collect(),
+        parent_offsets: vec![0; count + 1],
+        identity_ids: vec![0; count * 4],
+        times: vec![0; count * 2],
+        subject_offsets: vec![0; count + 1],
+        dictionary_base: u32::from(from > 0),
+        dictionary: if from == 0 { vec!["a".into()] } else { vec![] },
+        ..PackedChunk::default()
     }
 }

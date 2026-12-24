@@ -182,8 +182,9 @@ test('one click opens the detail pane, a second on the same row closes it', asyn
   await expect(detail(page)).toHaveCount(0);
 });
 
+// Also the browser's roving tabindex, which outlives its row scrolling out of view.
 test('every cell shows a pointer cursor', { tag: '@web' }, async ({ relaunch }) => {
-  const page = await bootGrid(relaunch, ONE);
+  const page = await bootGrid(relaunch, manyRows(300), { tip: manyRowShas(0) });
   await expect(row(page, 0)).toHaveCSS('cursor', 'pointer');
   await expect(row(page, 0).locator(part('grid-cell-message')).first()).toHaveCSS(
     'cursor',
@@ -191,6 +192,12 @@ test('every cell shows a pointer cursor', { tag: '@web' }, async ({ relaunch }) 
   );
   const date = row(page, 0).locator(part('grid-cell-date')).first();
   await expect(date).toHaveCSS('cursor', 'pointer');
+
+  const viewport = page.locator(`${grid} ${part('grid-viewport-top')}`).first();
+  await row(page, 2).click();
+  await scroll(viewport).to({ top: (await scroll(viewport).read()).height });
+  await expect(row(page, 2)).toHaveCount(0);
+  await expect(page.locator(`${grid} ${part('grid-row')}[tabindex="0"]`)).toHaveCount(1);
 });
 
 test('clicking the date cell leaves its text alone', async ({ relaunch }) => {
@@ -217,11 +224,12 @@ test('with the detail pane open the grid keeps graph and message, and the messag
   const ids = await Promise.all((await headers.all()).map((h) => h.getAttribute('data-id')));
   expect(new Set(ids)).toEqual(new Set(['graph', 'message']));
 
+  // The cell holding `content`, or `content` itself where the mark is the cell.
   const cellWidth = async (content: string) =>
     (
       await row(page, 0)
-        .locator(part('grid-cell'))
-        .filter({ has: page.locator(content) })
+        .locator(`${part('grid-cell')}:has(${content}), ${content}`)
+        .first()
         .boundingBox()
     )?.width ?? 0;
   const host = (await scroll(page.locator(`${grid} [data-testid="grid-host"]`)).read()).clientWidth;
@@ -260,7 +268,9 @@ test('a tall grid never grows a horizontal scrollbar, open or closed, and keeps 
   await row(page, 2).click();
   await scroll(viewport).to({ top: (await scroll(viewport).read()).height });
   await expect(row(page, 2)).toHaveCount(0);
-  await expect(page.locator(`${grid} ${part('grid-row')}[tabindex="0"]`)).toHaveCount(1);
+  // The keyboard stays on the list: the next arrow moves on from the row scrolled out.
+  await page.keyboard.press('ArrowDown');
+  await expect(row(page, 3)).toHaveAttribute('aria-selected', 'true');
 });
 
 test('a second chunk at the same lane count keeps the header columns', { tag: '@web' }, async ({

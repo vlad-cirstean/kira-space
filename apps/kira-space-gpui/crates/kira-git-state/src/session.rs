@@ -162,7 +162,7 @@ impl GitSession {
         self.worktrees
             .update(cx, |s, cx| s.set_repo_id(repo_id.clone(), cx));
         self.detail
-            .update(cx, |s, _| s.set_repo_id(repo_id.clone()));
+            .update(cx, |s, cx| s.set_repo_id(repo_id.clone(), cx));
         self.change_requests
             .update(cx, |s, cx| s.set_repo_id(repo_id.clone(), cx));
         self.search

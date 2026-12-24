@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use kira_wire::porcelain;
+
 /// A ref or HEAD marker drawn on a commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DecorationRef {
@@ -10,6 +12,19 @@ pub enum DecorationRef {
     Tag { name: String },
     Head,
     Stash { index: u32 },
+}
+
+impl DecorationRef {
+    /// As `commit.detail` states it.
+    pub fn from_wire(wire: &porcelain::DecorationRef) -> Option<Self> {
+        let index = wire.index.to_string();
+        let name = if wire.kind == porcelain::DecorationRefKind("stash".into()) {
+            &index
+        } else {
+            &wire.name
+        };
+        crate::graph_stream::decoration(&wire.kind.0, Some(name), wire.is_head)
+    }
 }
 
 /// A parent row not loaded yet.
@@ -70,7 +85,7 @@ pub struct Identity<'a> {
     pub timestamp: u32,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Interner {
     ids: HashMap<Box<str>, u32>,
     values: Vec<Box<str>>,
@@ -127,6 +142,7 @@ pub struct CommitRecord {
     pub decoration: Vec<DecorationRef>,
 }
 
+#[derive(Clone)]
 pub struct CommitStore {
     width: usize,
     shas: Vec<u8>,
