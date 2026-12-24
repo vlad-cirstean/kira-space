@@ -5,6 +5,9 @@
 //! The same holds for `testdata/recorded`, which must have a value of every method, event, host
 //! call and stream message in each direction that carries data.
 
+// Test helpers: a missing or unreadable fixture fails the test.
+#![allow(clippy::expect_used)]
+
 mod registry;
 
 use std::collections::{BTreeMap, BTreeSet};
