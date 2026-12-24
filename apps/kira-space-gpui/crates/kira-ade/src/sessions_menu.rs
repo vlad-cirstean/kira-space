@@ -10,12 +10,12 @@ use gpui::{
     WeakEntity, Window, div, point, prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
-use kira_backend::CallError;
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::CallError;
 use kira_query::{client, error::error_text};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::point_popover;

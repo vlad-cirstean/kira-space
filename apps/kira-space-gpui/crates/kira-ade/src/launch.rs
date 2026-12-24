@@ -468,7 +468,7 @@ fn update_sandbox<T>(
     task_id: String,
     sandbox: LaunchSandbox,
     cx: &mut Context<T>,
-) -> impl Future<Output = Result<(), kira_backend::CallError>> + use<T> {
+) -> impl Future<Output = Result<(), kira_query::client::CallError>> + use<T> {
     let args = UpdateTaskArgs {
         task_id,
         patch: TaskPatch {
