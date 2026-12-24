@@ -1,5 +1,5 @@
 {
-  "base": "d5dd8a59741c99a9f7b015e226e9c68a00ded45d",
+  "base": "e6d867b0450200d8133ccc4019ba416fe04740b7",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -199,7 +199,6 @@
     "host-offline.spec.ts › contract: git and file panes of a host task are read-only; a blocked op shows with its reason": 1,
     "host-offline.spec.ts › contract: the picker labels Local, a local-daemon host and a remote one": 1,
     "host-offline.spec.ts › contract: the picker lists Local and each host, and a down host is disabled": 1,
-    "host-offline.spec.ts › contract: the task badge labels Local, a local-daemon host and a remote one": 1,
     "list-keyboard.spec.ts › databases module › collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return": 1,
     "list-keyboard.spec.ts › databases module › http history — arrows, Home/End and Enter view the focused entry": 1,
     "list-keyboard.spec.ts › databases module › project tree — arrows, Home/End, right-click select, Shift+F10 and focus return": 1,

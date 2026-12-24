@@ -65,6 +65,7 @@ test('a host agent is claimed the same way', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     hosted,
     { channel: IPC.hostsList, response: [{ id: 'h1', name: 'box', state: 'connected' }] },
+    { channel: IPC.hostsOps, response: [] },
     { channel: IPC.terminalClaim, response: claim },
     reattached,
   ]);

@@ -5,6 +5,12 @@
       "old": "5d445d6859b45e7e426c7d57a9f3ae78c4f536e4",
       "new": "5e13fdf726443c22bf0e175015cad449c8f79697",
       "reason": "automations mocks match the Go wire: preview, run and saved-scripts answers carry every field, restore state is answered"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-claim.spec.ts",
+      "old": "9a23911a2832e420d1b9a6ceb69b566b4c5278a5",
+      "new": "84fdee4a753558aaa67bc1b7e34a49c2c77d8c17",
+      "reason": "agent-claim: mock the host ops read the Main tab makes for a host task"
     }
   ]
 }
