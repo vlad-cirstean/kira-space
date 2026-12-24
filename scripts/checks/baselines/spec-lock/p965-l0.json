@@ -110,7 +110,7 @@
     },
     {
       "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
-      "old": "6a66b4c99fd51abbb0adf8a512ce2f0bdd493b3b",
+      "old": "24de9fea2ea39d7c2e8edbd7faf0b7ebaa3cb776",
       "new": "dd621a497e12433eb501d7b3866a53f2ca084036",
       "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
     },
@@ -146,7 +146,7 @@
     },
     {
       "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
-      "old": "88c53fc195756b52cc478cd419bb2482c190acba",
+      "old": "c780e036de9304a6f613a36299471d7e910dc5dd",
       "new": "83062c00563556be011a11e207143010f1f72614",
       "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
     },
@@ -203,6 +203,12 @@
       "old": "05d257db912c01dff1701a00c291033c75e48955",
       "new": "a2bd7e9a0e67fb1af73a343350f51511cea5b0d6",
       "reason": "test colours from tokens, no colour literal in the look dump"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "83062c00563556be011a11e207143010f1f72614",
+      "new": "0bad3541b77f035507625ac8f4729b59bbb45924",
+      "reason": "look-run facts merged with the live local-storage read on the GPUI driver"
     }
   ]
 }
