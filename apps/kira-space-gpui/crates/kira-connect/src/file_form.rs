@@ -29,10 +29,9 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
-use kira_wire::bridge::{
-    CONNECTION_CONFIG_SERVICE_FILE, FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs,
-};
+use kira_wire::bridge::{CONNECTION_CONFIG_SERVICE_FILE, FILES_SERVICE_CHOOSE_OPEN};
 
+use crate::engines::sqlite_picker;
 use crate::engines::{Pick, by_kind, engine_grid, is_aws, is_file};
 use crate::file_dialog::{FileDialog, Section};
 use crate::file_secrets::SecretKind;
@@ -756,28 +755,7 @@ impl FileDialog {
     }
 
     fn browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let filter = |name: String, extensions: &[&str]| FileFilter {
-            name,
-            extensions: extensions.iter().map(|&e| e.to_owned()).collect(),
-        };
-        let args = FilesChooseOpenArgs {
-            filters: vec![
-                filter(
-                    t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_SQLITE_FILTER_LABEL,
-                        &[],
-                    ),
-                    &["sqlite", "sqlite3", "db", "db3"],
-                ),
-                filter(t(cx, studio::COMMON_ALL_FILES_LABEL, &[]), &["*"]),
-            ],
-            title: t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_DATABASE_PICKER_TITLE,
-                &[],
-            ),
-        };
+        let args = sqlite_picker(cx);
         let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
         cx.spawn_in(window, async move |this, cx| {
             let result = call.wait().await;

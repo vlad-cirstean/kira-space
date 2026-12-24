@@ -16,6 +16,7 @@ use kira_ui::forms::search_field;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{Colour, colours, lengths};
+use kira_wire::bridge::{FileFilter, FilesChooseOpenArgs};
 
 pub(crate) struct Engine {
     pub(crate) kind: &'static str,
@@ -137,4 +138,30 @@ pub(crate) fn engine_grid(
                 .gap(px(lengths::S_2))
                 .children(cards),
         ))
+}
+
+/// The open-file dialog's question for a SQLite database.
+pub(crate) fn sqlite_picker(cx: &App) -> FilesChooseOpenArgs {
+    let filter = |name: String, extensions: &[&str]| FileFilter {
+        name,
+        extensions: extensions.iter().map(|&e| e.to_owned()).collect(),
+    };
+    FilesChooseOpenArgs {
+        filters: vec![
+            filter(
+                t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_SQLITE_FILTER_LABEL,
+                    &[],
+                ),
+                &["sqlite", "sqlite3", "db", "db3"],
+            ),
+            filter(t(cx, studio::COMMON_ALL_FILES_LABEL, &[]), &["*"]),
+        ],
+        title: t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_DATABASE_PICKER_TITLE,
+            &[],
+        ),
+    }
 }
