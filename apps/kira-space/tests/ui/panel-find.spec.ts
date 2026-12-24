@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { installGitStreamMock } from './support/gitStreamMock';
 import { openReviewListing } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -58,6 +59,7 @@ test('Automations: Cmd+F reveals and focuses the search', async ({ relaunch }) =
 
 test('Git Repos tab: Cmd+F focuses the repo filter', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: GIT_CONTROL });
+  await installGitStreamMock(page, REPO.repoId);
   await expectPanelFind(
     page,
     page.locator(`${t('repo-row')}[data-repo-id="${REPO.id}"]`),
@@ -73,6 +75,7 @@ test('Git Review: Cmd+F reveals and focuses the file filter', async ({ relaunch 
 
 test('menu Find event focuses the panel search holding focus', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: GIT_CONTROL });
+  await installGitStreamMock(page, REPO.repoId);
   await page.locator(t('toggle-search')).focus();
   await emitWailsEvent(page, IPC.viewFind, undefined);
   await expect(page.locator(t('tree-search'))).toBeFocused();

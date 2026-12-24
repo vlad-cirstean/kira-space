@@ -1408,7 +1408,7 @@
     "apps/kira-space/tests/ui/operations-db.spec.ts": "797d46ebbec75f47def4ead33290a4b792605979",
     "apps/kira-space/tests/ui/operations.spec.ts": "1c494b50fe7c6eff5d6c47f900d6423b24c5f867",
     "apps/kira-space/tests/ui/ops-git-hook.spec.ts": "9fef35b5f88159492b96ede5803e1dc721aafe51",
-    "apps/kira-space/tests/ui/panel-find.spec.ts": "56083b83d82bda502593b0b133d86693b2dee954",
+    "apps/kira-space/tests/ui/panel-find.spec.ts": "0922fb1f7b1251f5db96211c0bd3460d73711bfe",
     "apps/kira-space/tests/ui/panel-resize.spec.ts": "8a5ad078f73c48a7df0e8f4b6d77c04de37652c2",
     "apps/kira-space/tests/ui/prompts-typing.spec.ts": "7a553c588095c2600487539b8edc21f05d7cf234",
     "apps/kira-space/tests/ui/prompts.spec.ts": "1eb6ddbee6cb184c34a07894f2b7088eecc89e2f",
@@ -3487,6 +3487,12 @@
       "old": "4aaf7ad64ce6029ac47b476a4b90451b0bc26976",
       "new": "37982b42d202d5eadaf8ef71aae9e9886ca40d6a",
       "reason": "GPUI: an input mark's password or text kind reads as type"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-find.spec.ts",
+      "old": "56083b83d82bda502593b0b133d86693b2dee954",
+      "new": "0922fb1f7b1251f5db96211c0bd3460d73711bfe",
+      "reason": "GPUI: the panel search specs mock the git stream a repository opens"
     }
   ]
 }
