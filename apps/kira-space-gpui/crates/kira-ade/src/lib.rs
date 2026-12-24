@@ -7,6 +7,7 @@ mod agents;
 mod approvals;
 mod confirm;
 mod ops;
+mod panel;
 mod plan;
 mod repos;
 mod status;

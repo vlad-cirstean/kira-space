@@ -15,7 +15,7 @@ mod fold;
 mod jump;
 mod later;
 mod menu;
-mod model;
+pub(crate) mod model;
 mod pr_tip;
 mod row;
 mod rowact;
@@ -37,6 +37,7 @@ use crate::BoardTasks;
 use crate::agents::AgentsPage;
 use crate::confirm::Confirm;
 use crate::ops::Ops;
+use crate::panel::Panel;
 use crate::repos::ReposPage;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
@@ -56,6 +57,7 @@ use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::commands::{Commands, Registration};
+use kira_core::layout::LayoutStore;
 use kira_core::oplog::OpLog;
 use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
@@ -151,7 +153,9 @@ pub(crate) struct PlanView {
     menu_at: Point<Pixels>,
     queries: Option<Queries>,
     hooks: Entity<AgentSessions>,
-    selected: Option<String>,
+    pub(crate) selected: Option<String>,
+    pub(crate) panel: Panel,
+    pub(crate) layout: Entity<LayoutStore>,
     /// Tasks whose folded branch rows are open.
     unfolded: HashSet<String>,
     show_all: bool,
@@ -233,6 +237,7 @@ impl PlanView {
         let mode = stores.mode;
         let mut subscriptions = vec![
             SettingsStore::observe(cx),
+            cx.observe(&stores.layout, |_, _, cx| cx.notify()),
             cx.observe_global::<BoardTasks>(|this, cx| this.take_asked(cx)),
             cx.observe_global_in::<ReposAsk>(window, |this, window, cx| {
                 this.take_repos_ask(window, cx);
@@ -288,6 +293,8 @@ impl PlanView {
             queries,
             hooks,
             selected: None,
+            panel: Panel::default(),
+            layout: stores.layout.clone(),
             unfolded: HashSet::new(),
             show_all: false,
             show_history: false,
@@ -548,7 +555,7 @@ impl PlanView {
         Some(PlanModel::build(&inputs, cx))
     }
 
-    fn board(&self, cx: &Context<Self>) -> Option<Board> {
+    pub(crate) fn board(&self, cx: &Context<Self>) -> Option<Board> {
         self.queries.as_ref()?.board.state(cx).data.cloned()
     }
 
@@ -870,6 +877,14 @@ impl Render for PlanView {
         {
             self.select_shelved(model);
         }
+        if self.tab == Tab::Plan
+            && let Some(model) = &model
+        {
+            self.select_planned(model, cx);
+        }
+        if let Some(model) = &model {
+            self.ensure_panel(model, window, cx);
+        }
         // The shell bar sits above the plan, outside its mark.
         let shell_bar = self.shell_bar(cx).into_any_element();
         let frame = |body: AnyElement| {
@@ -957,7 +972,8 @@ impl Render for PlanView {
             .children(self.add_popover(cx))
             .children(self.card_add_menu(cx));
         if self.tab == Tab::Later {
-            return frame(content.into_any_element()).into_any_element();
+            let page = self.with_panel(content, model.as_ref(), window, cx);
+            return frame(page).into_any_element();
         }
         let content = content
             .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
@@ -966,7 +982,9 @@ impl Render for PlanView {
         if self.drag.active(cx) {
             plan = plan.data("dragging", "true");
         }
-        frame(plan.into_any_element()).into_any_element()
+        let page = div().flex().flex_col().child(plan);
+        let page = self.with_panel(page, model.as_ref(), window, cx);
+        frame(page).into_any_element()
     }
 }
 
