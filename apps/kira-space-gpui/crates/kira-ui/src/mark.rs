@@ -259,8 +259,8 @@ pub fn text(content: impl Into<SharedString>) -> Text {
 pub struct Text {
     content: SharedString,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
-    /// The test id of a mark stated over each highlighted range.
-    marked_ranges: Option<&'static str>,
+    /// The test id of a mark stated over each of these byte ranges.
+    marked_ranges: Option<(&'static str, Vec<Range<usize>>)>,
 }
 
 impl Text {
@@ -276,8 +276,15 @@ impl Text {
 
     /// States each highlighted range as its own mark, as a web `<mark>` is.
     #[must_use]
-    pub fn mark_highlights(mut self, testid: &'static str) -> Self {
-        self.marked_ranges = Some(testid);
+    pub fn mark_highlights(self, testid: &'static str) -> Self {
+        let ranges = self.highlights.iter().map(|(r, _)| r.clone()).collect();
+        self.mark_ranges(testid, ranges)
+    }
+
+    /// As [`Self::mark_highlights`], over these ranges alone; call it after `highlights`.
+    #[must_use]
+    pub fn mark_ranges(mut self, testid: &'static str, ranges: Vec<Range<usize>>) -> Self {
+        self.marked_ranges = Some((testid, ranges));
         self
     }
 
