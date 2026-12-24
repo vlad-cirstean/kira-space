@@ -17,6 +17,12 @@
       "old": "90b3f36f35a59e3d5335841f1481b060d07d2508",
       "new": "c721ec46bb68f6fc11c3be93bb70b9d2012635c2",
       "reason": "complete the operation mocks: db ops carry source, layout modes carry full panel sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-tabs.spec.ts",
+      "old": "8cca7d4bff0a56826408c45cd83717827ae25004",
+      "new": "3f9b3ff489d4210d339ab74995aef8a731c6e23c",
+      "reason": "mock the restore state the ADE tab scenario reads"
     }
   ]
 }

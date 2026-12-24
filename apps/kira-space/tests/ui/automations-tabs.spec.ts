@@ -80,6 +80,7 @@ test('ADE: one tab per script and task; a live repeat focuses instead of startin
   };
   const { window: page, control } = await openPlan(relaunch, [
     SCRIPTS,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.scriptRunsPreview, response: preview },
     { channel: IPC.scriptRunsList, response: [] },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
