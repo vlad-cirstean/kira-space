@@ -61,7 +61,8 @@ fn open_settings(key: &str, cx: &mut App) {
     settings_dialog(key, cx).update(cx, |model, cx| model.open(cx));
 }
 
-fn open_window(cx: &mut App) {
+/// Asks the backend for one more window.
+pub fn open_window(cx: &mut App) {
     let call = client::call(WINDOWS_SERVICE_OPEN_NEW, [], cx);
     log::fire(call, "windows", "cannot open a window", cx);
 }

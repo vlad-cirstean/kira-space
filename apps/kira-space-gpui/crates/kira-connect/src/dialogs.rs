@@ -11,7 +11,7 @@ use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::messages::catalog::common;
 use kira_query::hub;
 use kira_ui::overlay::{Dialog, dialog};
-use kira_wire::channels::MENU_IMPORT_DATA_GRIP;
+use kira_wire::channels::{MENU_IMPORT_DATA_GRIP, MENU_NEW_CONNECTION};
 
 use crate::credentials_dialog::CredentialsDialog;
 use crate::datagrip::DatagripImport;
@@ -129,7 +129,16 @@ impl ConnectHost {
             window.window_handle(),
             import.clone(),
         );
+        let new_connection = {
+            let (key, dialogs) = (window_key.to_owned(), dialogs.clone());
+            hub::subscribe(MENU_NEW_CONNECTION, cx, move |push, cx| {
+                if push.reaches(&key, handle, cx) {
+                    dialogs.update(cx, |dialogs, cx| dialogs.open_new(cx));
+                }
+            })
+        };
         let subscriptions = vec![
+            new_connection,
             cx.observe_in(&dialogs, window, Self::sync),
             cx.observe_in(&import, window, |this, import, window, cx| {
                 let open = import.read(cx).open();

@@ -56,7 +56,8 @@ pub fn panel_search<V: PanelSearch>(root: Div, cx: &mut Context<V>) -> Div {
             view.open_search(window, cx);
         }))
         .on_action(cx.listener(|view, chord: &Shortcut, window, cx| {
-            if chord.id == ShortcutId::PanelFind {
+            // The keymap gives a panel `PanelFind`; the menu's Find dispatches `ViewFind`.
+            if matches!(chord.id, ShortcutId::PanelFind | ShortcutId::ViewFind) {
                 view.open_search(window, cx);
             } else {
                 cx.propagate();

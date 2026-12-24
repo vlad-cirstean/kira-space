@@ -7,7 +7,7 @@ use objc2::MainThreadMarker;
 use objc2::ffi::class_addMethod;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
-use objc2::{msg_send, sel};
+use objc2::{class, msg_send, sel};
 use objc2_app_kit::{NSScreen, NSView, NSWindow};
 use objc2_foundation::{NSRect, ns_string};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -25,6 +25,19 @@ fn native(window: &Window) -> Option<Retained<NSWindow>> {
     // SAFETY: the handle holds the window's live `NSView`, and this runs on the main thread.
     let view = unsafe { handle.ns_view.cast::<NSView>().as_ref() };
     view.window()
+}
+
+/// The panel with the app's name and version, as the bundle states them.
+pub(crate) fn about(cx: &mut App) {
+    cx.foreground_executor()
+        .spawn(async move {
+            // SAFETY: both messages take what is passed, on the main thread.
+            unsafe {
+                let app: Retained<AnyObject> = msg_send![class!(NSApplication), sharedApplication];
+                let _: () = msg_send![&app, orderFrontStandardAboutPanel: None::<&AnyObject>];
+            }
+        })
+        .detach();
 }
 
 /// Takes the window off the screen and out of the Dock; activating it brings it back.

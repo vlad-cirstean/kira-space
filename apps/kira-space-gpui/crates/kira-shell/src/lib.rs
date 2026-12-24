@@ -22,6 +22,7 @@ mod settings;
 
 pub use notify::AgentTasks;
 pub use settings::settings_dialog;
+pub use window::open_window;
 
 use std::rc::Rc;
 
