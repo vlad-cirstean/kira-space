@@ -10,7 +10,7 @@ gpui.workspace = true
 gpui-component.workspace = true
 anyhow.workspace = true
 merman = { workspace = true, features = ["parity-svg"] }
-roxmltree = "0.21"
+roxmltree.workspace = true
 serde_json.workspace = true
 
 [lints]

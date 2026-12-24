@@ -2392,10 +2392,17 @@ dependencies = [
  "smol",
  "tracing",
  "tree-sitter",
+ "tree-sitter-bash",
+ "tree-sitter-go",
+ "tree-sitter-html",
  "tree-sitter-javascript",
  "tree-sitter-json",
  "tree-sitter-md",
+ "tree-sitter-proto",
+ "tree-sitter-python",
+ "tree-sitter-rust",
  "tree-sitter-sequel",
+ "tree-sitter-typescript",
  "tree-sitter-yaml",
  "unicode-bidi",
  "unicode-segmentation",
@@ -3919,6 +3926,7 @@ dependencies = [
  "kira-core",
  "kira-editor",
  "kira-i18n",
+ "kira-markdown",
  "kira-query",
  "kira-ui",
  "kira-wire",
@@ -3937,6 +3945,49 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-ade-task"
+version = "0.0.0"
+dependencies = [
+ "async-channel",
+ "gpui",
+ "gpui-component",
+ "kira-ade-state",
+ "kira-core",
+ "kira-editor",
+ "kira-git-state",
+ "kira-i18n",
+ "kira-markdown",
+ "kira-query",
+ "kira-review",
+ "kira-terminal",
+ "kira-ui",
+ "kira-wire",
+ "serde",
+ "serde_json",
+ "similar",
+]
+
+[[package]]
+name = "kira-api"
+version = "0.0.0"
+dependencies = [
+ "async-channel",
+ "base64 0.22.1",
+ "gpui",
+ "gpui-component",
+ "kira-core",
+ "kira-editor",
+ "kira-i18n",
+ "kira-query",
+ "kira-studio",
+ "kira-ui",
+ "kira-wire",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
 name = "kira-app"
 version = "0.0.0"
 dependencies = [
@@ -3947,12 +3998,15 @@ dependencies = [
  "gpui-kit-assets",
  "gpui_platform",
  "kira-ade",
+ "kira-ade-task",
+ "kira-api",
  "kira-backend",
  "kira-connect",
  "kira-core",
  "kira-data",
  "kira-git",
  "kira-i18n",
+ "kira-ops",
  "kira-query",
  "kira-shell",
  "kira-ui",
@@ -3977,7 +4031,9 @@ dependencies = [
  "gpui",
  "gpui-component",
  "kira-core",
+ "kira-editor",
  "kira-i18n",
+ "kira-markdown",
  "kira-query",
  "kira-studio",
  "kira-ui",
@@ -4058,17 +4114,16 @@ dependencies = [
 name = "kira-git"
 version = "0.0.0"
 dependencies = [
- "async-channel",
  "gpui",
  "gpui-component",
  "kira-core",
  "kira-git-state",
  "kira-graph",
  "kira-i18n",
- "kira-query",
+ "kira-markdown",
+ "kira-review",
  "kira-ui",
  "kira-wire",
- "serde",
  "serde_json",
 ]
 
@@ -4125,6 +4180,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-markdown"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "gpui",
+ "gpui-component",
+ "kira-core",
+ "kira-i18n",
+ "kira-ui",
+ "merman",
+ "roxmltree",
+ "serde_json",
+]
+
+[[package]]
+name = "kira-ops"
+version = "0.0.0"
+dependencies = [
+ "async-channel",
+ "gpui",
+ "gpui-component",
+ "kira-core",
+ "kira-editor",
+ "kira-i18n",
+ "kira-query",
+ "kira-studio",
+ "kira-terminal",
+ "kira-ui",
+ "kira-wire",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kira-query"
 version = "0.0.0"
 dependencies = [
@@ -4137,6 +4226,23 @@ dependencies = [
  "serde_json",
  "swr-core",
  "swr-gpui",
+]
+
+[[package]]
+name = "kira-review"
+version = "0.0.0"
+dependencies = [
+ "gpui",
+ "gpui-component",
+ "kira-core",
+ "kira-editor",
+ "kira-git-state",
+ "kira-i18n",
+ "kira-markdown",
+ "kira-query",
+ "kira-ui",
+ "kira-wire",
+ "similar",
 ]
 
 [[package]]
@@ -4171,6 +4277,7 @@ dependencies = [
  "kira-query",
  "kira-wire",
  "regex",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -8188,6 +8295,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-bash"
+version = "0.23.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "329a4d48623ac337d42b1df84e81a1c9dbb2946907c102ca72db158c1964a52e"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-go"
+version = "0.23.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b13d476345220dbe600147dd444165c5791bf85ef53e28acbedd46112ee18431"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-html"
+version = "0.23.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "261b708e5d92061ede329babaaa427b819329a9d427a1d710abb0f67bbef63ee"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "tree-sitter-javascript"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8224,10 +8361,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-proto"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e4360b434b5980fc397137ef29e1988619fef4159ac86fa7ac5777d459d3924"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-python"
+version = "0.23.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d065aaa27f3aaceaf60c1f0e0ac09e1cb9eb8ed28e7bcdaa52129cffc7f4b04"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-rust"
+version = "0.24.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "439e577dbe07423ec2582ac62c7531120dbfccfa6e5f92406f93dd271a120e45"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "tree-sitter-sequel"
 version = "0.3.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "711e236e1ae0708f911d8413c3b5656f522416cba683ea91589aebc49eda1b5a"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-typescript"
+version = "0.23.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c5f76ed8d947a75cc446d5fccd8b602ebf0cde64ccf2ffa434d873d7a575eff"
 dependencies = [
  "cc",
  "tree-sitter-language",

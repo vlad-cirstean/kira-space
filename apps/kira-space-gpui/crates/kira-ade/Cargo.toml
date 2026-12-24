@@ -11,6 +11,7 @@ kira-ade-state.workspace = true
 kira-core.workspace = true
 kira-editor.workspace = true
 kira-i18n.workspace = true
+kira-markdown.workspace = true
 kira-query.workspace = true
 kira-ui.workspace = true
 kira-wire.workspace = true

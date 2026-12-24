@@ -9,7 +9,9 @@ publish = false
 [workspace.dependencies]
 harness = { path = "harness" }
 kira-ade = { path = "crates/kira-ade" }
+kira-ade-task = { path = "crates/kira-ade-task" }
 kira-ade-state = { path = "crates/kira-ade-state" }
+kira-api = { path = "crates/kira-api" }
 kira-app = { path = "crates/kira-app" }
 kira-backend = { path = "crates/kira-backend" }
 kira-connect = { path = "crates/kira-connect" }
@@ -22,7 +24,10 @@ kira-git-state = { path = "crates/kira-git-state" }
 kira-graph = { path = "crates/kira-graph" }
 kira-grid = { path = "crates/kira-grid" }
 kira-i18n = { path = "crates/kira-i18n" }
+kira-markdown = { path = "crates/kira-markdown" }
+kira-ops = { path = "crates/kira-ops" }
 kira-query = { path = "crates/kira-query" }
+kira-review = { path = "crates/kira-review" }
 kira-shell = { path = "crates/kira-shell" }
 kira-studio = { path = "crates/kira-studio" }
 kira-terminal = { path = "crates/kira-terminal" }
@@ -67,6 +72,8 @@ sys-locale = "=0.3.2"
 unicode-normalization = "0.1"
 base64 = "0.22"
 uuid = { version = "=1.29.3", features = ["v4", "v7"] }
+roxmltree = "0.21"
+url = "2.5"
 
 [workspace.lints.rust]
 dead_code = "warn"

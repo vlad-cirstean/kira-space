@@ -21,7 +21,7 @@ No dual-licensed edition, no non-commercial tier, no feature gated behind a paid
 |---|---|---|---|---|---|
 | `gpui`, `gpui_platform` | `=0.3.0` | Apache-2.0 | `font-kit`, `x11` | every UI crate | locked |
 | `gpui_renderer_wgpu` | `=0.3.0` | Apache-2.0 | none | tier B capture | locked |
-| `gpui-component` | `=1.1.0` (vendored patch) | Apache-2.0 | `tree-sitter-sql` | `kira-ui`, `kira-editor` | locked |
+| `gpui-component` | `=1.1.0` (vendored patch) | Apache-2.0 | `tree-sitter-{bash,go,html,javascript,markdown,proto,python,rust,sql,tsx,typescript,yaml}`, JSON in the base feature | `kira-ui`, `kira-editor` | locked |
 | `gpui-kit-assets` | `=1.1.0` | Apache-2.0 | none | `kira-gallery` bin, `kira-app` | locked |
 | `swr-core`, `swr-gpui` | `=0.4.1` | MIT OR Apache-2.0 | none | `kira-query` | locked |
 | `icu_decimal` | `=2.4.0` | Unicode-3.0 | `ryu` | `kira-i18n` number text | locked |
@@ -32,8 +32,9 @@ No dual-licensed edition, no non-commercial tier, no feature gated behind a paid
 | `uuid` | `=1.29.3` | Apache-2.0 OR MIT | `v4` | `kira-core` ids | locked |
 | `async-channel` | `2.5.0` | Apache-2.0 OR MIT | none | `kira-backend`, terminal, windows | locked |
 | `alacritty_terminal` | `=0.26.0` | Apache-2.0 | none | `kira-terminal` (wave 1, stream 3) | example pins |
-| `merman` | `=0.13.1` | MIT OR Apache-2.0 | `parity-svg` | proof diagrams (wave 2, stream 4) | example pins |
-| `roxmltree` | `0.21` | MIT OR Apache-2.0 | none | diagram SVG reader, with `merman` | example pins |
+| `merman` | `=0.13.1` | MIT OR Apache-2.0 | `parity-svg` | `kira-markdown` diagrams | locked |
+| `roxmltree` | `0.21` | MIT OR Apache-2.0 | none | `kira-markdown` diagram SVG, `kira-studio` XML beautify | locked |
+| `url` | `2.5` | MIT OR Apache-2.0 | none | `kira-api` address display | locked |
 | `global-hotkey` | `=0.11.0` | Apache-2.0 OR MIT | none | shortcut and capture (M7) | example pins |
 | `x11rb` | `0.13.2` | MIT OR Apache-2.0 | `xtest` | tier B window specs, Linux only | example pins |
 | `tree-sitter`, `tree-sitter-sequel` | `=0.27.3`, `=0.3.13` | MIT | none | `kira-editor` SQL highlight (wave 1, stream 2) | example pins |

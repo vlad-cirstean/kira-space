@@ -1,6 +1,7 @@
 //! Studio state: connections, the schema tree, SQL rules, the engine stream and its pages.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
+use roxmltree as _;
 use serde as _;
 use sqlformat as _;
 

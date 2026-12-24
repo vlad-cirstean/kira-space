@@ -14,9 +14,17 @@ kira-core.workspace = true
 kira-i18n.workspace = true
 gpui.workspace = true
 gpui-component = { workspace = true, features = [
+    "tree-sitter-bash",
+    "tree-sitter-go",
+    "tree-sitter-html",
     "tree-sitter-javascript",
     "tree-sitter-markdown",
+    "tree-sitter-proto",
+    "tree-sitter-python",
+    "tree-sitter-rust",
     "tree-sitter-sql",
+    "tree-sitter-tsx",
+    "tree-sitter-typescript",
     "tree-sitter-yaml",
 ] }
 

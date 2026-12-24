@@ -15,5 +15,8 @@ pub(crate) fn all() -> Vec<Rc<dyn Slice>> {
         Rc::new(kira_data::DataSlice),
         Rc::new(kira_git::GitSlice),
         Rc::new(kira_ade::AdeSlice),
+        Rc::new(kira_ade_task::AdeTaskSlice),
+        Rc::new(kira_api::ApiSlice),
+        Rc::new(kira_ops::OpsSlice),
     ]
 }

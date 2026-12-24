@@ -1,0 +1,22 @@
+[package]
+name = "kira-markdown"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+gpui.workspace = true
+gpui-component.workspace = true
+kira-core.workspace = true
+kira-i18n.workspace = true
+kira-ui.workspace = true
+merman = { workspace = true, features = ["parity-svg"] }
+roxmltree.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "widget"

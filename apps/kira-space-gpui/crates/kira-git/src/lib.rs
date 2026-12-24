@@ -1,9 +1,8 @@
 //! Repositories: the commit graph and git state views.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use async_channel as _;
-use kira_query as _;
-use serde as _;
+use kira_markdown as _;
+use kira_review as _;
 
 mod badges;
 mod chrome;
