@@ -1,21 +1,16 @@
 //! The window's Docker dialog: the confirmation before a container is recreated.
 
-use gpui::{
-    AnyElement, App, Context, Empty, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
-};
+use gpui::{App, Empty, Entity, Render, Subscription};
 use kira_core::slices::SliceWindow;
-use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
-use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::text;
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::lengths;
 use kira_wire::docker::EditSpec;
 
 use super::common::section;
 use super::edit_diff::Change;
+use super::edit_parts::prelude::*;
 use super::edit_view::pending_summary;
 use super::store::Docker;
 

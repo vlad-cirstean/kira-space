@@ -1,20 +1,11 @@
 //! The half of the edit form that needs a new container.
 
-use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div,
-    px,
-};
-use kira_core::text::t;
-use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::forms::form_checkbox;
-use kira_ui::mark::mark;
-use kira_ui::tokens::lengths;
 use kira_wire::docker::{EditMount, PortBinding};
 
-use super::edit_form::FieldId;
+use super::edit_parts::prelude::*;
 use super::edit_parts::{Control, Group, choice, row, rows};
 use super::edit_store::Draft;
-use super::edit_view::{Ctx, EditView};
 
 const PROTOCOLS: [&str; 3] = ["tcp", "udp", "sctp"];
 const MOUNT_TYPES: [&str; 2] = ["volume", "bind"];

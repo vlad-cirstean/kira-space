@@ -19,6 +19,11 @@ pub mod docker;
 pub struct OpsSlice;
 
 impl Slice for OpsSlice {
+    fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+        let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
+        vec![host.into()]
+    }
+
     fn name(&self) -> &'static str {
         "ops"
     }
@@ -34,9 +39,5 @@ impl Slice for OpsSlice {
             cx.new(|cx| docker::DockerView::new(win, cx)).into()
         }));
         vec![module]
-    }
-
-    fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
-        vec![cx.new(|cx| docker::DockerHost::new(win, window, cx)).into()]
     }
 }

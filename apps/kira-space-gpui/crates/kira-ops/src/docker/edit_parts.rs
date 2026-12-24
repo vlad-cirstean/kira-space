@@ -2,22 +2,31 @@
 
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Window, div, px,
-};
-use kira_core::text::t;
-use kira_i18n::messages::catalog::{common, docker};
+use gpui::InteractiveElement as _;
 use kira_ui::controls::{ButtonVariant, Tone, action_button, status_dot};
 use kira_ui::forms::{Orientation, ToggleItem, field, form_input, form_textarea, toggle_group};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
+use self::prelude::*;
 use super::common::icon_button;
-use super::edit_form::FieldId;
 use super::edit_store::Draft;
-use super::edit_view::{Ctx, EditView};
+
+/// What every file of the edit form imports.
+pub(super) mod prelude {
+    pub(in crate::docker) use gpui::{
+        AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window,
+        div, px,
+    };
+    pub(in crate::docker) use kira_core::text::t;
+    pub(in crate::docker) use kira_i18n::messages::catalog::{common, docker};
+    pub(in crate::docker) use kira_ui::mark::mark;
+    pub(in crate::docker) use kira_ui::tokens::lengths;
+
+    pub(in crate::docker) use super::super::edit_form::FieldId;
+    pub(in crate::docker) use super::super::edit_view::{Ctx, EditView};
+}
 
 /// What one labelled group of the form says about itself.
 pub(super) struct Group {

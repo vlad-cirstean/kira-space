@@ -186,29 +186,22 @@ impl Docker {
         },);
         self.edits.begin(id, Section::InPlace);
         let call = client::call(b::DOCKER_SERVICE_UPDATE_CONTAINER, args, cx);
-        let id = id.to_owned();
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.edits.applying.remove(&id);
-                match result {
-                    Ok(done) => {
-                        this.edits.warnings.insert(id.clone(), done.warnings);
+        Self::settle(
+            id.to_owned(),
+            call,
+            cx,
+            |this, id, result, _| match result {
+                Ok(done) => {
+                    this.edits.warnings.insert(id.clone(), done.warnings);
+                    this.edits.rebase_once.insert(id);
+                }
+                Err(error) => {
+                    if !this.edits.fail(&id, &error) {
                         this.edits.rebase_once.insert(id);
                     }
-                    Err(error) => {
-                        if !this.edits.fail(&id, &error) {
-                            this.edits.rebase_once.insert(id);
-                        }
-                    }
                 }
-                Self::reread(cx);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+        );
     }
 
     pub(super) fn confirm_recreate(&mut self, id: Option<String>, cx: &mut Context<Self>) {
@@ -231,20 +224,30 @@ impl Docker {
         },);
         self.edits.begin(&id, Section::Recreate);
         let call = client::call(b::DOCKER_SERVICE_RECREATE_CONTAINER, args, cx);
+        Self::settle(id, call, cx, |this, id, result, cx| match result {
+            Ok(done) => {
+                this.edits.discard(&id);
+                this.edits.warnings.insert(done.id.clone(), done.warnings);
+                this.open_container(&done.id, DetailTab::Edit, cx);
+            }
+            Err(error) => {
+                this.edits.fail(&id, &error);
+            }
+        });
+    }
+
+    /// Waits for an apply of `id`'s draft, hands `done` the answer and re-reads the engine.
+    fn settle<R: serde::de::DeserializeOwned + 'static>(
+        id: String,
+        call: client::Call<R>,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, String, Result<R, CallError>, &mut Context<Self>) + 'static,
+    ) {
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
                 this.edits.applying.remove(&id);
-                match result {
-                    Ok(done) => {
-                        this.edits.discard(&id);
-                        this.edits.warnings.insert(done.id.clone(), done.warnings);
-                        this.open_container(&done.id, DetailTab::Edit, cx);
-                    }
-                    Err(error) => {
-                        this.edits.fail(&id, &error);
-                    }
-                }
+                done(this, id, result, cx);
                 Self::reread(cx);
                 cx.notify();
             })

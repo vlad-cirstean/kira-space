@@ -1,24 +1,17 @@
 //! The half of the edit form the engine changes as the container runs.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Window, div, px,
-};
+use gpui::InteractiveElement as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
-use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
-use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
+use kira_ui::mark::text;
 use kira_wire::docker::EditNetwork;
 
 use super::common::icon_button;
 use super::edit_diff::{Mode, Res, has_quota};
-use super::edit_form::FieldId;
+use super::edit_parts::prelude::*;
 use super::edit_parts::{Control, Group, choice};
-use super::edit_view::{Ctx, EditView};
 
 const RESTARTS: [&str; 4] = ["no", "always", "on-failure", "unless-stopped"];
 
@@ -75,9 +68,7 @@ impl EditView {
                 (Res::CpuQuota, "cpuQuota", "docker-edit-cpu-quota"),
                 (Res::CpuPeriod, "cpuPeriod", "docker-edit-cpu-period"),
             ] {
-                let control = Control::new(testid, FieldId::Number(res.key()), res.label(cx), ctx)
-                    .invalid(invalid(res));
-                let control = self.input(control, window, cx);
+                let control = self.number(ctx, res, testid, String::new(), window, cx);
                 let group = res_group(res, key, cx);
                 body = body.child(group.draw(control, cx));
             }
@@ -102,15 +93,8 @@ impl EditView {
         }
 
         let res = Res::CpuShares;
-        let control = Control::new(
-            "docker-edit-cpu-shares",
-            FieldId::Number(res.key()),
-            res.label(cx),
-            ctx,
-        )
-        .placeholder(default.clone())
-        .invalid(invalid(res));
-        let control = self.input(control, window, cx);
+        let testid = "docker-edit-cpu-shares";
+        let control = self.number(ctx, res, testid, default.clone(), window, cx);
         let group = res_group(res, "cpuShares", cx);
         body = body.child(group.draw(control, cx));
 
@@ -174,16 +158,30 @@ impl EditView {
                 t(cx, docker::EDIT_UNLIMITED_LABEL, &[]),
             ),
         ] {
-            let control = Control::new(testid, FieldId::Number(res.key()), res.label(cx), ctx)
-                .placeholder(placeholder)
-                .invalid(invalid(res));
-            let control = self.input(control, window, cx);
+            let control = self.number(ctx, res, testid, placeholder, window, cx);
             let group = res_group(res, key, cx);
             body = body.child(group.draw(control, cx));
         }
 
         body = body.child(self.networks(ctx, &base.networks, &draft.networks, window, cx));
         mark("docker-edit-inplace", body).into_any_element()
+    }
+
+    /// A limit that is a plain number.
+    fn number(
+        &mut self,
+        ctx: Ctx,
+        res: Res,
+        testid: &'static str,
+        placeholder: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let path = format!("resources.{}", res.key());
+        let control = Control::new(testid, FieldId::Number(res.key()), res.label(cx), ctx)
+            .placeholder(placeholder)
+            .invalid(ctx.errors.contains_key(&path));
+        self.input(control, window, cx)
     }
 
     fn restart(

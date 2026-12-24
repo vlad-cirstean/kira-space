@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use gpui::{AppContext as _, Context, Entity, SharedString, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, EventEmitter, SharedString, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_wire::docker::{EditMount, PortBinding, RestartPolicy};
 
@@ -282,23 +282,13 @@ impl Cell {
         let (control, subscription) = if id.is_multiline() {
             let state = cx.new(|cx| TextareaState::new(window, cx));
             state.update(cx, |s, cx| s.set_value(value.clone(), window, cx));
-            let sub = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    let text = state.read(cx).value().to_string();
-                    this.typed(&field, &text, cx);
-                }
-            });
+            let sub = typing(&state, field, |s| s.value().to_string(), cx);
             (Control::Area(state), sub)
         } else {
             let placeholder: SharedString = placeholder.to_owned().into();
             let state = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
             state.update(cx, |s, cx| s.set_value(value.clone(), window, cx));
-            let sub = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    let text = state.read(cx).value().to_string();
-                    this.typed(&field, &text, cx);
-                }
-            });
+            let sub = typing(&state, field, |s| s.value().to_string(), cx);
             (Control::Line(state), sub)
         };
         Self {
@@ -307,6 +297,21 @@ impl Cell {
             _subscription: subscription,
         }
     }
+}
+
+/// Hands what is typed into `state` to the draft.
+fn typing<S: EventEmitter<InputEvent> + 'static>(
+    state: &Entity<S>,
+    field: FieldId,
+    value: fn(&S) -> String,
+    cx: &mut Context<EditView>,
+) -> Subscription {
+    cx.subscribe(state, move |this, state, event: &InputEvent, cx| {
+        if matches!(event, InputEvent::Change) {
+            let typed = value(state.read(cx));
+            this.typed(&field, &typed, cx);
+        }
+    })
 }
 
 /// The input state of every field on show, following the draft when it changes elsewhere.

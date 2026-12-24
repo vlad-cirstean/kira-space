@@ -80,16 +80,16 @@ fn notice(testid: &'static str, variant: AlertVariant, body: impl IntoElement) -
 
 impl EditView {
     pub(super) fn new(store: Entity<Docker>, id: String, cx: &mut Context<Self>) -> Self {
-        let subscription = cx.observe(&store, |_, _, cx| cx.notify());
+        let watch = cx.observe(&store, |_, _, cx| cx.notify());
         Self {
-            store,
             id,
+            store,
             shown: Section::InPlace,
             inputs: Inputs::default(),
             gib: HashMap::new(),
             attach: None,
             scroll: ScrollHandle::new(),
-            _subscription: subscription,
+            _subscription: watch,
         }
     }
 
