@@ -5,7 +5,7 @@ pub fn new_uuid() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// A time-ordered UUID, what the web names its operations with.
+/// A time-ordered UUID, what the web names its tabs and operations with.
 pub fn new_op_uuid() -> String {
     uuid::Uuid::now_v7().to_string()
 }

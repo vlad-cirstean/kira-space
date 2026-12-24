@@ -12,7 +12,7 @@ use super::state::{
 };
 use super::store::{TabsEvent, TabsStore};
 use super::{OpenTab, Opened};
-use crate::ids::new_uuid;
+use crate::ids::new_op_uuid;
 pub use crate::terminals::canonical_path;
 use crate::workspace::GENERAL_WORKSPACE;
 
@@ -352,7 +352,7 @@ impl TabsStore {
         cx: &mut Context<Self>,
     ) -> TabRecord {
         let record = TabRecord {
-            id: new_uuid(),
+            id: new_op_uuid(),
             connection_id: None,
             path: workspace_id.to_owned(),
             kind: REPO_GRAPH.to_owned(),
