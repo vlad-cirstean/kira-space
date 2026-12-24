@@ -665,7 +665,7 @@ impl Render for KeyValuePane {
             root = root.child(self.head(cx)).child(self.chrome_bar(cx));
         }
         let body = self.body(window, cx);
-        let root = root.child(div().flex_1().min_h_0().child(body));
+        let root = root.child(div().flex_1().min_h_0().flex().flex_col().child(body));
         let pane = mark("keyvalue-pane", root);
         if !tab {
             return pane.into_any_element();

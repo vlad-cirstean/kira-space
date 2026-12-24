@@ -2,6 +2,7 @@
 
 mod rows;
 mod tools;
+mod write;
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -130,6 +131,9 @@ pub(crate) struct StreamView {
     column: Option<usize>,
     list: ListHandle,
     action_error: Option<String>,
+    compose: Option<write::Compose>,
+    /// A mutation is on its way.
+    writing: bool,
     find: Find,
     cell_panel: Entity<CellPanel>,
     layout: Entity<LayoutStore>,
@@ -200,6 +204,8 @@ impl StreamView {
             column: None,
             list: ListHandle::new(),
             action_error: None,
+            compose: None,
+            writing: false,
             find,
             cell_panel,
             layout,
@@ -521,6 +527,16 @@ impl StreamView {
         }
     }
 
+    /// Back to nothing read.
+    fn drop_page(&mut self) {
+        self.loading = None;
+        self.state = PagedState::default();
+        self.shown = None;
+        self.polled = false;
+        self.selected = None;
+        self.column = None;
+    }
+
     fn reconnect(&mut self, cx: &mut Context<Self>) {
         let id = self.connection_id.clone();
         view::reconnect(
@@ -535,9 +551,7 @@ impl StreamView {
     fn reconnected(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
         match result {
             Ok(()) => {
-                self.state.status = Status::Idle;
-                self.shown = None;
-                self.polled = false;
+                self.drop_page();
                 self.load_if_due(cx);
             }
             Err(error) => {
@@ -687,7 +701,8 @@ impl StreamView {
         };
         let body = body
             .children(find::bar(self, cx))
-            .child(div().flex_1().min_h_0().child(main));
+            .child(div().flex_1().min_h_0().child(main))
+            .children(self.compose_popover(cx));
         celleditor::dock(body.into_any_element(), &self.cell_panel, &self.layout, cx)
     }
 }
@@ -751,7 +766,7 @@ impl Render for StreamView {
             .child(self.head(cx))
             .child(self.toolbar(cx));
         let body = self.body(window, cx);
-        let root = root.child(div().flex_1().min_h_0().child(body));
+        let root = root.child(div().flex_1().min_h_0().flex().flex_col().child(body));
         mark("stream-view", root).data("path", self.path.clone())
     }
 }

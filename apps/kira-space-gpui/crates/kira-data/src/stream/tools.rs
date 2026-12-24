@@ -90,6 +90,38 @@ impl StreamView {
             .on_press(Self::press(cx, Self::poll))
     }
 
+    fn write_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let stale = self.stale(cx);
+        let lost = stale.then(|| say(studio::COMMON_CONNECTION_LOST_TOOLTIP, cx));
+        let mut items = Vec::new();
+        if self.can("canInsert", cx) {
+            let label = if self.batch() {
+                studio::STREAM_SEND_LABEL
+            } else {
+                studio::STREAM_PRODUCE_LABEL
+            };
+            let tip = lost.clone().unwrap_or_else(|| say(label, cx));
+            let add = button("stream-add-message", "add", tip)
+                .disabled(stale)
+                .on_press(Self::press(cx, Self::toggle_compose));
+            items.push(add.into_any_element());
+        }
+        if self.can("canDelete", cx) {
+            let selected = self.selected.is_some();
+            let label = if selected {
+                studio::STREAM_DELETE_SELECTED_TOOLTIP
+            } else {
+                studio::STREAM_SELECT_FIRST_TOOLTIP
+            };
+            let tip = lost.unwrap_or_else(|| say(label, cx));
+            let delete = button("stream-delete-message", "trash", tip)
+                .disabled(!selected || stale || self.writing)
+                .on_press(Self::press(cx, Self::delete_message));
+            items.push(delete.into_any_element());
+        }
+        items
+    }
+
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let loading = self.state.status == Status::Loading;
         let batch = self.batch();
@@ -154,6 +186,7 @@ impl StreamView {
             .on_press(Self::press(cx, |view, _, cx| view.next_page(cx)));
             bar = bar.child(next);
         }
+        bar = bar.children(self.write_buttons(cx));
         let search = button(
             "stream-search-toggle",
             "search",
