@@ -6,6 +6,8 @@ pub mod hook;
 pub mod keys;
 mod theme;
 mod tokens;
+#[cfg(target_os = "linux")]
+pub mod xtest;
 
 use gpui::{
     App, AppContext as _, Bounds, Entity, Render, Window, WindowBounds, WindowOptions, px, size,

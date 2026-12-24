@@ -16,6 +16,9 @@ async-channel.workspace = true
 anyhow.workspace = true
 hdrhistogram = { workspace = true, optional = true }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb.workspace = true
+
 [features]
 bench = ["gpui/profiler", "dep:hdrhistogram"]
 # Compiles Metal shaders at run time, for a macOS host without the Metal toolchain.

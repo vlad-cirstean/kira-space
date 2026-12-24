@@ -5,12 +5,16 @@ mod app;
 mod faults;
 mod legacy;
 mod protocol;
+#[cfg(target_os = "linux")]
+mod real;
 mod shaped;
 mod tree;
 mod views;
 
 use std::io::{BufRead as _, Write as _};
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
+use std::process::ExitCode;
 
 use gpui_kit_assets as _;
 use gpui_platform as _;
@@ -84,14 +88,34 @@ fn no_context() -> Error {
     Error::new(ErrorKind::Closed, "no view is open")
 }
 
-fn main() {
+fn usage() -> ! {
+    eprintln!("usage: kira-testhost [--blank | --window --backend PATH]");
+    std::process::exit(2);
+}
+
+fn main() -> ExitCode {
     let mut blank = false;
-    for arg in std::env::args().skip(1) {
-        if arg == "--blank" {
-            blank = true;
-        } else {
-            eprintln!("usage: kira-testhost [--blank]");
-            std::process::exit(2);
+    let mut window = false;
+    let mut backend = None;
+    let mut args = std::env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--blank") => blank = true,
+            Some("--window") => window = true,
+            Some("--backend") => backend = args.next().map(PathBuf::from),
+            _ => usage(),
+        }
+    }
+    if window {
+        #[cfg(target_os = "linux")]
+        match backend {
+            Some(backend) if !blank => return real::run(backend),
+            _ => usage(),
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            eprintln!("kira-testhost: --window is X11 only");
+            return ExitCode::from(2);
         }
     }
     // The `grid` example marks through the harness hook, which this turns on.
@@ -116,4 +140,5 @@ fn main() {
     }
     // The context dies with the process; `close` is what checks it.
     std::mem::forget(host);
+    ExitCode::SUCCESS
 }

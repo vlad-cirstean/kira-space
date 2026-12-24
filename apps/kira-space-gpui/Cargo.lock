@@ -2927,6 +2927,7 @@ dependencies = [
  "kira-css",
  "kira-ui",
  "serde_json",
+ "x11rb",
 ]
 
 [[package]]
@@ -4360,6 +4361,7 @@ dependencies = [
  "kira-ui",
  "kira-wire",
  "log",
+ "raw-window-handle",
  "serde",
  "serde_json",
 ]
