@@ -12,7 +12,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::mode::ModeStore;
 use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::{Shortcut, ShortcutId};
+use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
@@ -297,7 +297,7 @@ impl ProjectPanel {
         open_menu(window, at, items, cx);
     }
 
-    /// The tree's chords, bound in the `Tree` key context.
+    /// The tree's chords, bound in the tree's key context.
     fn chord(&mut self, chord: &Shortcut, window: &mut Window, cx: &mut Context<Self>) {
         let key = self
             .list
@@ -412,7 +412,7 @@ impl ProjectPanel {
             .on_menu(menu);
 
         let mut view = div()
-            .key_context("Tree")
+            .key_context(Scope::Tree.key_context().unwrap_or_default())
             .flex()
             .flex_col()
             .size_full()
