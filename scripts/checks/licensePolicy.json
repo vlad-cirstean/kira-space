@@ -146,6 +146,9 @@
       "lsp-types": {
         "reviewed": "2026-12-22"
       },
+      "markdown": {
+        "reviewed": "2026-12-24"
+      },
       "merman": {
         "reviewed": "2026-12-22"
       },
