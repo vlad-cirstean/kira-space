@@ -8,4 +8,4 @@
 - P961 closing check: Sonnet worker in `../wt-1`.
 - P967: plan `plans/P967.md` landed. Writers wait for a free slot and grants P967-3, P967-4.
 - P969 Rust checks: packet D, next free slot.
-- Orders seen: none.
+- Orders seen: requests 1 (granted) and 2 (wire fixes mocks, one push).
