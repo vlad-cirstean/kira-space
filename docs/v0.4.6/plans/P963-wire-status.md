@@ -95,3 +95,12 @@ Left, with likely owner (guessed by area):
   `repo-review-interaction.spec.ts:177` (comment chips), `studio/data-view.spec.ts:630` (run-state colour),
   `studio/panel-size-per-module.spec.ts:59` (pushed width 420 not applied).
 - main: all `ade-v2-*`.
+
+## Full run on 994a1efaf1 (pending included)
+
+41 failing and not pending (22 in ade-*). gpui-pending 554 to 553; left per area: ade 239, studio 155, repo 36, copy 15, consistency 14, others 94.
+
+`ade-v2-review.spec.ts` 16 main, `terminal-links.spec.ts` 5 open, `ade-v2-details-links.spec.ts` 4 main, `ade-v2-review-agent.spec.ts` 2 main, `git-bound-review.spec.ts` 2 open, `operations.spec.ts` 2 helper?, `config-sync.spec.ts` 1 open, `copy-coverage.spec.ts` 1 open, `operations-db.spec.ts` 1 helper?, `repo-graph-failures.spec.ts` 1 open, `repo-review-interaction.spec.ts` 1 open, `scrollbars.spec.ts` 1 open, `studio/data-view.spec.ts` 1 open, `studio/http-raw.spec.ts` 1 helper?, `studio/panel-size-per-module.spec.ts` 1 open, `widgets/forms.spec.ts` 1 main
+
+check:phase on 994a1efaf1 (base bca85ca9): red at lint:licenses, direct.rust review entries missing for arc-swap,
+raw-window-handle, objc2, objc2-app-kit, objc2-foundation (from b9dca7bc31, dd084effaf; owner P964). Stops there.

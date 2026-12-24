@@ -1,5 +1,5 @@
 {
-  "base": "43258063012a4071ad8702ad18c47a4f315880a6",
+  "base": "0ba708db3aa08150d2877bb956a30d76357b557c",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -365,7 +365,6 @@
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
     "review-module-state.spec.ts › back to branch selection forgets the branch's place": 1,
     "review-module-state.spec.ts › review place, filter and scroll survive a module round trip": 1,
-    "script-headless-reattach.spec.ts › contract: a followed headless run shows its output across the update, secret masked": 1,
     "script-reattach.spec.ts › a refused claim opens the script as usual": 1,
     "script-reattach.spec.ts › contract: a script tab claims its running terminal and shows the held output": 1,
     "selection-colour.spec.ts › a selected plan card holds its hover band inside a same-width fg edge, hover is lighter than idle": 1,
