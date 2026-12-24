@@ -18,10 +18,14 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Entity, Window};
 use kira_core::commands::Registration;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::per_window::PerWindow;
+use kira_core::shortcuts::ShortcutId;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow, StatusItem, StatusSide};
 use kira_core::tabs::TabKind;
-use kira_i18n::messages::catalog::studio;
+use kira_core::tabs::store::TabsStore;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::{shared, studio};
 use kira_wire::model::TabRecord;
 
 use crate::panel::CollectionsPanel;
@@ -38,6 +42,32 @@ fn panel_of(win: &SliceWindow, window: &mut Window, cx: &mut App) -> Entity<Coll
     let panel = cx.new(|cx| CollectionsPanel::new(win, window, cx));
     host.update(cx, |host, _| host.0 = Some(panel.clone()));
     panel
+}
+
+fn new_tab_items(store: &Entity<TabsStore>, cx: &mut App) -> Vec<MenuItem> {
+    let item = |id, message, icon, shortcut, kind| {
+        let store = store.clone();
+        let entry = Entry::new(id, t(cx, message, &[]), icon);
+        MenuItem::action(entry, Some(shortcut), false, move |cx| {
+            tabs::open(&store, kind, kira_wire::Json::Null, cx);
+        })
+    };
+    vec![
+        item(
+            "new-request",
+            studio::API_COMMON_NEW_REQUEST_LABEL,
+            "add",
+            ShortcutId::AppNew,
+            tabs::HTTP,
+        ),
+        item(
+            "new-grpc-request",
+            shared::GRPC_NEW_REQUEST_TITLE,
+            "symbol-interface",
+            ShortcutId::AppNewAlternate,
+            tabs::GRPC,
+        ),
+    ]
 }
 
 pub struct ApiSlice;
@@ -112,6 +142,7 @@ impl Slice for ApiSlice {
                 cx.new(|_| start::ApiStart::new(win, panel)).into()
             },
         ));
+        module.new_tab = Some(Rc::new(new_tab_items));
         vec![module]
     }
 

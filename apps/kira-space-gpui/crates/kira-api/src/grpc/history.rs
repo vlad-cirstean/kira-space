@@ -36,6 +36,10 @@ pub(super) fn pairs(rows: &[SavedGrpcMetaRow]) -> Vec<(String, String)> {
 }
 
 impl Recorded for GrpcCallHistoryEntry {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
     fn at(&self) -> &str {
         &self.called_at
     }
