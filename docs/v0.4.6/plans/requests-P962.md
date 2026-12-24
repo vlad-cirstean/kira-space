@@ -409,3 +409,8 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To kira-ui: a button's chord chip joins its label without a space ("Lift for this queryCtrl+Enter").
 - To harness/specs: `toHaveClass` (`approvals-exec`, `studio-mcp-settings`), `toHaveJSProperty` (`dbmcp-preview`) and
   `dragAcross`/`webPage` (`studio-mcp-copy`) are web-only.
+- To kira-editor: `FittedCode` has no range marks, so kept names in a request body draw no `editor-kept`
+  (`dbmcp-kept-params`, `approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp`, 5 cases).
+- To harness/specs: class selectors in `approvals-exec-layout`, `webPage` in `e2e-concurrency` and in the leak checks of
+  `e2e-user-value`, `toHaveClass` in `mcp-prepare` and `approvals-exec-cli` are web-only.
+- To F4: the `script.run` approval kind is unregistered (one `approvals-sections` case).
