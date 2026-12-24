@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::format::display_value;
@@ -521,13 +521,26 @@ impl ContainerView {
 
 /// A pane that scrolls its content.
 pub(super) fn scroller(testid: &'static str, body: impl IntoElement) -> AnyElement {
-    let pane = div()
+    mark(testid, pane(testid, body)).into_any_element()
+}
+
+/// A [`scroller`] whose position a spec can move, to reach what is below the fold.
+pub(super) fn tracked_scroller(
+    testid: &'static str,
+    handle: &ScrollHandle,
+    body: impl IntoElement,
+) -> AnyElement {
+    let pane = pane(testid, body).track_scroll(handle);
+    mark(testid, pane).scroll(handle).into_any_element()
+}
+
+fn pane(testid: &'static str, body: impl IntoElement) -> gpui::Stateful<gpui::Div> {
+    div()
         .id(testid)
         .size_full()
         .overflow_y_scroll()
         .p(px(lengths::S_4))
-        .child(body);
-    mark(testid, pane).into_any_element()
+        .child(body)
 }
 
 impl Render for ContainerView {

@@ -107,5 +107,7 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
     let state = state
         .child(actions)
         .child(muted(t(cx, docker::UNAVAILABLE_RECHECK_HINT, &[])));
-    mark("docker-unavailable", div().size_full().child(state)).into_any_element()
+    mark("docker-unavailable", div().size_full().child(state))
+        .data("slot", "empty-state")
+        .into_any_element()
 }

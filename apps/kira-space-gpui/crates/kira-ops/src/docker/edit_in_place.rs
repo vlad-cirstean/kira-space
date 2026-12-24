@@ -1,8 +1,8 @@
 //! The half of the edit form the engine changes as the container runs.
 
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div,
-    px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
+    Styled as _, Window, div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
@@ -384,7 +384,10 @@ impl EditView {
             if !address.is_empty() {
                 line = line.child(div().flex_none().child(text(address.clone())));
             }
-            list = list.child(mark("docker-edit-network", line.child(remove)).data("name", name));
+            let line = line
+                .child(remove)
+                .id(SharedString::from(format!("docker-edit-network-{name}")));
+            list = list.child(mark("docker-edit-network", line).data("name", name));
         }
         let attach = self.attach.clone().filter(|a| available.contains(a));
         let label = attach

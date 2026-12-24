@@ -3,8 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, ScrollHandle,
+    Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
@@ -15,7 +15,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
 use super::common::{icon_button, muted, section};
-use super::detail::scroller;
+use super::detail::tracked_scroller;
 use super::edit_diff::{Change, Errors, Mode, Section, field_errors};
 use super::edit_form::{FieldId, Inputs};
 use super::store::Docker;
@@ -29,6 +29,7 @@ pub(super) struct EditView {
     pub(super) gib: HashMap<&'static str, bool>,
     /// The network picked to attach.
     pub(super) attach: Option<String>,
+    scroll: ScrollHandle,
     _subscription: Subscription,
 }
 
@@ -87,6 +88,7 @@ impl EditView {
             inputs: Inputs::default(),
             gib: HashMap::new(),
             attach: None,
+            scroll: ScrollHandle::new(),
             _subscription: subscription,
         }
     }
@@ -346,7 +348,7 @@ impl Render for EditView {
                 .gap(px(lengths::S_3))
                 .child(skeleton(px(220.0), px(lengths::H_MD)))
                 .child(skeleton(px(420.0), px(16.0)));
-            return scroller("docker-edit", waiting);
+            return tracked_scroller("docker-edit", &self.scroll, waiting);
         };
         let errors = field_errors(&draft.in_place, &draft.recreate, cx);
         let changes = draft.changes(cx);
@@ -387,16 +389,19 @@ impl Render for EditView {
             let body = self.recreate_form(ctx, window, cx);
             let mut wrap = div().flex().flex_col().gap(px(lengths::S_3)).child(body);
             if !preserved.is_empty() {
-                let line = format!(
-                    "{}: {}",
-                    t(cx, docker::EDIT_PRESERVED_LABEL, &[]),
-                    preserved.join(", ")
-                );
+                // The label and the engine's own words are separate runs: only one is catalog text.
+                let line = div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(lengths::S_2))
+                    .child(muted(format!(
+                        "{}:",
+                        t(cx, docker::EDIT_PRESERVED_LABEL, &[])
+                    )))
+                    .child(muted(preserved.join(", ")));
                 wrap = wrap.child(mark(
                     "docker-edit-preserved",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(muted(line)),
+                    div().text_color(colours::FG_MUTED.hsla()).child(line),
                 ));
             }
             mark("docker-edit-section-recreate", div().child(wrap))
@@ -411,6 +416,6 @@ impl Render for EditView {
             .child(tabs)
             .child(form)
             .child(actions);
-        scroller("docker-edit", body)
+        tracked_scroller("docker-edit", &self.scroll, body)
     }
 }

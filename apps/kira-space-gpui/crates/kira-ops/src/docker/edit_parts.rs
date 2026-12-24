@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div,
-    px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
+    Styled as _, Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
@@ -131,9 +131,11 @@ pub(super) fn row(
         weak.update(cx, |this, cx| this.change_draft(|d| remove(d), cx))
             .ok();
     });
+    // The id keeps the buttons and inputs of one row apart from the same ones of the next.
     mark(
         "docker-edit-row",
         div()
+            .id(SharedString::from(format!("{testid}-{index}")))
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
@@ -168,6 +170,7 @@ pub(super) fn rows(
     mark(
         testid,
         div()
+            .id(testid)
             .flex()
             .flex_col()
             .items_start()

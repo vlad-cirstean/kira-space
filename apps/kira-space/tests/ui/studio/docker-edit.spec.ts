@@ -142,6 +142,15 @@ async function attachChoice(page: UiPage, name: string): Promise<void> {
   await tid(page, `docker-edit-network-option-${name}`).click();
 }
 
+/** Ends an edit of a text field: blur on the web, Tab in the GPUI app. */
+async function commit(page: UiPage, input: UiLocator): Promise<void> {
+  if (!otherDriver(page)) {
+    await input.blur();
+    return;
+  }
+  await page.keyboard.press('Tab');
+}
+
 function withoutIdentity(args: unknown): unknown {
   const { id: _id, baseHash: _hash, ...rest } = args as Json;
   return rest;
@@ -209,7 +218,7 @@ test('contract: in-place apply sends the recorded args and keeps recreate edits'
     '[data-testid="docker-edit-network"][data-name="kira-flow-edit"] [data-testid="docker-edit-network-aliases"]',
   );
   await aliases.fill('svc, api');
-  await aliases.blur();
+  await commit(page, aliases);
   await attachChoice(page, 'kira-flow-edit2');
   await tid(page, 'docker-edit-network-add').click();
   await showTab(page, 'recreate');
