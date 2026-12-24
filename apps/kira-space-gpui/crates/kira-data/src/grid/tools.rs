@@ -1,5 +1,7 @@
 //! The head, the data and filter toolbars, the columns popover, sorting and column order.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
     Styled as _, Subscription, Window, div, px,
@@ -13,7 +15,7 @@ use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, Status};
 use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
-use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::forms::{SuggestField, ToggleItem, toggle_group};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -22,14 +24,15 @@ use serde_json::json;
 
 use super::{DataView, PAGE_SIZES, shown_sort};
 use crate::find;
-use crate::grid::suggest::{Field, Suggest};
+use crate::grid::suggest::{Field, QuerySource};
 use crate::view::{counted, say, say_with};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
     pub(crate) order_by: Entity<InputState>,
     pub(crate) search: Entity<InputState>,
-    pub(super) suggest: Option<Suggest>,
+    pub(super) where_box: Entity<SuggestField>,
+    pub(super) order_box: Entity<SuggestField>,
 }
 
 /// The ORDER BY box shows typed text, never the sort the headers picked.
@@ -53,11 +56,23 @@ impl Filters {
                     .default_value(value)
             })
         };
+        let filter = input(filter.unwrap_or_default().to_owned(), "WHERE");
+        let order_by = input(order_text(sort), "ORDER BY");
+        let search = input(String::new(), "");
+        let view = cx.entity().downgrade();
+        let mut query_box = |id: &'static str, field: Field, input: &Entity<InputState>| {
+            let source = Rc::new(QuerySource {
+                view: view.clone(),
+                field,
+            });
+            cx.new(|cx| SuggestField::new(id, input, source, window, cx))
+        };
         Self {
-            filter: input(filter.unwrap_or_default().to_owned(), "WHERE"),
-            order_by: input(order_text(sort), "ORDER BY"),
-            search: input(String::new(), ""),
-            suggest: None,
+            where_box: query_box("filter-where-input", Field::Where, &filter),
+            order_box: query_box("filter-orderby-input", Field::OrderBy, &order_by),
+            filter,
+            order_by,
+            search,
         }
     }
 
@@ -67,17 +82,9 @@ impl Filters {
         cx: &mut Context<DataView>,
     ) -> Vec<Subscription> {
         let mut list = Vec::new();
-        for (field, input) in [
-            (Field::Where, &self.filter),
-            (Field::OrderBy, &self.order_by),
-        ] {
+        for input in [&self.filter, &self.order_by] {
             list.push(
                 cx.subscribe_in(input, window, move |view, _, event, window, cx| {
-                    match event {
-                        InputEvent::Change => view.suggest(field, cx),
-                        InputEvent::Blur | InputEvent::PressEnter { .. } => view.close_suggest(cx),
-                        _ => {}
-                    }
                     let applies = match event {
                         InputEvent::PressEnter { .. } => true,
                         // Switching tabs takes the box away; the draft waits there, unapplied.
@@ -686,8 +693,8 @@ impl DataView {
             .px_2()
             .h(px(32.0))
             .child(history)
-            .child(self.query_box(Field::Where, "filter-where-input", cx))
-            .child(self.query_box(Field::OrderBy, "filter-orderby-input", cx))
+            .child(div().flex_1().child(self.filters.where_box.clone()))
+            .child(div().flex_1().child(self.filters.order_box.clone()))
             .child(clear);
         let popover = self.history_popover(cx);
         let toolbar = mark("filter-toolbar", bar);

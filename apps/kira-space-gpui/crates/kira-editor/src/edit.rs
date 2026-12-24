@@ -154,19 +154,6 @@ pub(crate) fn next_occurrence(
     Some(at..at + needle.len())
 }
 
-/// The closing half of a character that wraps a selection when typed over it.
-pub(crate) fn closing(open: &str) -> Option<&'static str> {
-    Some(match open {
-        "(" => ")",
-        "[" => "]",
-        "{" => "}",
-        "'" => "'",
-        "\"" => "\"",
-        "`" => "`",
-        _ => return None,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

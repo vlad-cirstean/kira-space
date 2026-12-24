@@ -677,7 +677,7 @@ impl Editor {
         let Some((open, close)) = keys
             .key_char
             .as_deref()
-            .and_then(|open| Some((open.to_owned(), edit::closing(open)?)))
+            .and_then(|open| Some((open.to_owned(), kira_ui::forms::closing(open)?)))
         else {
             return;
         };

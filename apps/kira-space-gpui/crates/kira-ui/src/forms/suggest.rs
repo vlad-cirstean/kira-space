@@ -1,0 +1,439 @@
+//! A single-line field with completion, tinted ranges and a hover over them.
+//!
+//! gpui-component's completion menu belongs to its code editor. Here the input keeps the focus,
+//! the list draws under it and `AutocompleteState` reads the keys. A multi-line body with
+//! completion is a `kira_editor::Editor`, not this.
+
+mod pairs;
+
+use std::ops::Range;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, Bounds, Context, Entity, Hsla, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, anchored,
+    canvas, deferred, div, fill, point, px,
+};
+use gpui_component::input::{
+    Enter, Escape, IndentInline, InputEvent, InputState, MoveDown, MoveUp,
+};
+
+use crate::forms::form_input;
+use crate::overlay::autocomplete::{AutocompleteState, Reply};
+use crate::overlay::{Completion, autocomplete, tooltip_card};
+use crate::timer::Debounce;
+
+pub use pairs::closing;
+
+/// Rows a list offers at most.
+pub const MAX_VISIBLE: usize = 12;
+
+const HOVER_DELAY: Duration = Duration::from_millis(300);
+
+/// One row of the list and what accepting it writes.
+pub struct Offer {
+    pub label: SharedString,
+    pub detail: Option<SharedString>,
+    /// Icon name of the row's kind.
+    pub kind: Option<SharedString>,
+    pub insert: SharedString,
+    /// Where the caret lands, counted from the end of `insert`.
+    pub caret_back: usize,
+}
+
+impl Offer {
+    /// An offer that inserts its label.
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        let label = label.into();
+        Self {
+            insert: label.clone(),
+            label,
+            detail: None,
+            kind: None,
+            caret_back: 0,
+        }
+    }
+}
+
+/// The offers for the word that starts at `from` and ends at the caret.
+pub struct Offers {
+    pub from: usize,
+    pub offers: Vec<Offer>,
+}
+
+/// A range of the text to light, with a translucent colour.
+pub struct Tint {
+    pub range: Range<usize>,
+    pub colour: Hsla,
+}
+
+/// What a field suggests, lights and explains.
+pub trait SuggestSource: 'static {
+    /// The rows to list at `caret`, ranked. `all` asks for every row, as the suggest key does.
+    fn offers(&self, text: &str, caret: usize, all: bool, cx: &mut App) -> Option<Offers>;
+
+    fn tints(&self, _text: &str, _cx: &App) -> Vec<Tint> {
+        Vec::new()
+    }
+
+    /// Lines for the tinted range that holds `offset`.
+    fn hover(&self, _text: &str, _offset: usize, _cx: &App) -> Option<Vec<SharedString>> {
+        None
+    }
+}
+
+/// Prefix matches first, then matches inside; a word typed in full offers nothing.
+pub fn rank(offers: Vec<Offer>, word: &str) -> Vec<Offer> {
+    let word = word.to_lowercase();
+    if word.is_empty() {
+        return Vec::new();
+    }
+    let (mut starts, mut inside) = (Vec::new(), Vec::new());
+    for offer in offers {
+        let label = offer.label.to_lowercase();
+        if label == word {
+            continue;
+        }
+        if label.starts_with(&word) {
+            starts.push(offer);
+        } else if label.contains(&word) {
+            inside.push(offer);
+        }
+    }
+    starts.append(&mut inside);
+    starts.truncate(MAX_VISIBLE);
+    starts
+}
+
+struct Open {
+    from: usize,
+    offers: Vec<Offer>,
+    state: AutocompleteState,
+    /// Enter accepts only after an arrow key, so it never steals a submit.
+    moved: bool,
+}
+
+struct Hover {
+    lines: Vec<SharedString>,
+    at: Point<Pixels>,
+}
+
+pub struct SuggestField {
+    testid: SharedString,
+    input: Entity<InputState>,
+    source: Rc<dyn SuggestSource>,
+    open: Option<Open>,
+    hover: Option<Hover>,
+    hovered: Option<usize>,
+    hover_wait: Debounce<Self>,
+    auto_close: bool,
+    accepting: bool,
+    _changes: Subscription,
+}
+
+impl SuggestField {
+    /// The input stays the caller's: it reads the value and its Enter and Blur events there.
+    pub fn new(
+        testid: impl Into<SharedString>,
+        input: &Entity<InputState>,
+        source: Rc<dyn SuggestSource>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let changes = cx.subscribe_in(input, window, |this, _, event, _, cx| match event {
+            InputEvent::Change => {
+                this.close_hover(cx);
+                if !std::mem::take(&mut this.accepting) {
+                    this.suggest(false, cx);
+                }
+            }
+            InputEvent::Blur | InputEvent::PressEnter { .. } => this.close(cx),
+            InputEvent::Focus => {}
+        });
+        Self {
+            testid: testid.into(),
+            input: input.clone(),
+            source,
+            open: None,
+            hover: None,
+            hovered: None,
+            hover_wait: Debounce::new(HOVER_DELAY),
+            auto_close: true,
+            accepting: false,
+            _changes: changes,
+        }
+    }
+
+    /// Off where quotes and brackets must not pair, as in prose.
+    #[must_use]
+    pub fn auto_close(mut self, auto_close: bool) -> Self {
+        self.auto_close = auto_close;
+        self
+    }
+
+    pub fn input(&self) -> &Entity<InputState> {
+        &self.input
+    }
+
+    /// Lists every offer at the caret.
+    pub fn list_all(&mut self, cx: &mut Context<Self>) {
+        self.suggest(true, cx);
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        if self.open.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    fn suggest(&mut self, all: bool, cx: &mut Context<Self>) {
+        let input = self.input.read(cx);
+        let (text, caret) = (input.value(), input.cursor());
+        let found = self.source.offers(&text, caret, all, cx);
+        self.open = found
+            .filter(|f| !f.offers.is_empty())
+            .map(|Offers { from, mut offers }| {
+                offers.truncate(MAX_VISIBLE);
+                Open {
+                    from,
+                    offers,
+                    state: AutocompleteState { selected: Some(0) },
+                    moved: false,
+                }
+            });
+        cx.notify();
+    }
+
+    fn accept(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(mut open) = self.open.take() else {
+            return;
+        };
+        if at >= open.offers.len() {
+            return;
+        }
+        let offer = open.offers.swap_remove(at);
+        self.accepting = true;
+        self.input.update(cx, |input, cx| {
+            let end = open.from + offer.insert.len() - offer.caret_back;
+            input.set_selected_range(open.from..input.cursor(), cx);
+            input.replace(offer.insert, window, cx);
+            input.set_selected_range(end..end, cx);
+            input.focus(window, cx);
+        });
+        cx.notify();
+    }
+
+    /// A list key; the input keeps it while no list is open.
+    fn list_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        if key == "enter" && !open.moved {
+            self.close(cx);
+            return;
+        }
+        let len = open.offers.len();
+        let selected = open.state.selected;
+        match open.state.key(len, key) {
+            Reply::Ignored => return,
+            Reply::Moved => {
+                // The list stops at its ends.
+                let wrapped = (key == "up" && selected == Some(0))
+                    || (key == "down" && selected == Some(len - 1));
+                if wrapped {
+                    open.state.selected = selected;
+                }
+                open.moved = true;
+                cx.notify();
+            }
+            Reply::Accept(at) => self.accept(at, window, cx),
+            Reply::Dismiss => self.close(cx),
+        }
+        cx.stop_propagation();
+    }
+
+    fn pair(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let held = event.keystroke.modifiers;
+        if held.control || held.alt || held.platform {
+            return;
+        }
+        let key = match event.keystroke.key.as_str() {
+            "backspace" => "backspace",
+            _ => match event.keystroke.key_char.as_deref() {
+                Some(key) => key,
+                None => return,
+            },
+        };
+        let input = self.input.read(cx);
+        let Some(edit) = pairs::paired(&input.value(), input.selected_range(), key) else {
+            return;
+        };
+        self.input.update(cx, |input, cx| {
+            if let Some((range, text)) = edit.replace {
+                input.set_selected_range(range, cx);
+                input.replace(text, window, cx);
+            }
+            input.set_selected_range(edit.selected, cx);
+        });
+        window.prevent_default();
+        cx.stop_propagation();
+    }
+
+    fn close_hover(&mut self, cx: &mut Context<Self>) {
+        self.hovered = None;
+        self.hover_wait.cancel();
+        if self.hover.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    fn pointer_at(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let input = self.input.read(cx);
+        let text = input.value();
+        let under = self.source.tints(&text, cx).into_iter().find_map(|tint| {
+            let found = input.range_to_bounds(&tint.range)?;
+            found
+                .contains(&at)
+                .then(|| (tint.range.start, point(at.x, found.top())))
+        });
+        let Some((offset, top)) = under else {
+            self.close_hover(cx);
+            return;
+        };
+        if self.hovered == Some(offset) {
+            return;
+        }
+        self.close_hover(cx);
+        self.hovered = Some(offset);
+        let Some(lines) = self.source.hover(&text, offset, cx) else {
+            return;
+        };
+        self.hover_wait.call(cx, move |this, cx| {
+            this.hover = Some(Hover { lines, at: top });
+            cx.notify();
+        });
+    }
+
+    fn underlay(&self, cx: &App) -> Option<AnyElement> {
+        let tints = self.source.tints(&self.input.read(cx).value(), cx);
+        if tints.is_empty() {
+            return None;
+        }
+        let input = self.input.clone();
+        let paint = canvas(
+            move |_, _, cx| {
+                let input = input.read(cx);
+                tints
+                    .iter()
+                    .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour)))
+                    .collect::<Vec<(Bounds<Pixels>, Hsla)>>()
+            },
+            |_, found, window, _| {
+                for (bounds, colour) in found {
+                    window.paint_quad(fill(bounds, colour));
+                }
+            },
+        );
+        Some(paint.absolute().size_full().into_any_element())
+    }
+
+    fn list(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let open = self.open.as_ref()?;
+        let items = open
+            .offers
+            .iter()
+            .map(|o| {
+                let mut item = Completion::new(o.label.clone());
+                item.detail.clone_from(&o.detail);
+                item.kind.clone_from(&o.kind);
+                item
+            })
+            .collect();
+        let field = cx.entity().downgrade();
+        let list = autocomplete(items, open.state.selected).on_pick(move |at, window, cx| {
+            field
+                .update(cx, |field, cx| field.accept(at, window, cx))
+                .ok();
+        });
+        Some(
+            deferred(
+                div()
+                    .absolute()
+                    .top_full()
+                    .left_0()
+                    .occlude()
+                    // A click on the list must not blur the input.
+                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                    .child(list),
+            )
+            .into_any_element(),
+        )
+    }
+
+    fn hover_card(&self) -> Option<AnyElement> {
+        let hover = self.hover.as_ref()?;
+        let mut lines = hover.lines.iter();
+        let mut card = tooltip_card(lines.next()?.clone());
+        let rest: Vec<&str> = lines.map(SharedString::as_ref).collect();
+        if !rest.is_empty() {
+            card = card.details(rest.join("\n"));
+        }
+        // Above the field, so it never covers the pointer.
+        Some(
+            deferred(
+                anchored()
+                    .anchor(gpui::Anchor::BottomLeft)
+                    .position(hover.at)
+                    .snap_to_window_with_margin(px(4.0))
+                    .child(card),
+            )
+            .into_any_element(),
+        )
+    }
+}
+
+impl Render for SuggestField {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let underlay = self.underlay(cx);
+        let list = self.list(cx);
+        let hover = self.hover_card();
+        div()
+            .id(SharedString::from(format!("{}:suggest", self.testid)))
+            .relative()
+            .w_full()
+            .min_w_0()
+            .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
+                this.list_key("down", window, cx);
+            }))
+            .capture_action(cx.listener(|this, _: &MoveUp, window, cx| {
+                this.list_key("up", window, cx);
+            }))
+            .capture_action(cx.listener(|this, _: &IndentInline, window, cx| {
+                this.list_key("tab", window, cx);
+            }))
+            .capture_action(cx.listener(|this, _: &Enter, window, cx| {
+                this.list_key("enter", window, cx);
+            }))
+            .capture_action(cx.listener(|this, _: &Escape, window, cx| {
+                this.list_key("escape", window, cx);
+            }))
+            .when(self.auto_close, |el| {
+                el.capture_key_down(cx.listener(Self::pair))
+            })
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                this.pointer_at(event.position, cx);
+            }))
+            .on_hover(cx.listener(|this, over: &bool, _, cx| {
+                if !over {
+                    this.close_hover(cx);
+                }
+            }))
+            .child(form_input(self.testid.clone(), &self.input))
+            .children(underlay)
+            .children(list)
+            .children(hover)
+    }
+}

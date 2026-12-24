@@ -5,6 +5,7 @@ mod field;
 mod inline_edit;
 mod input;
 mod save_bar;
+mod suggest;
 
 pub use choice::{
     Change, Choice, FormCheckbox, FormRadioGroup, FormSwitch, SelectSize, TagsInput, ToggleGroup,
@@ -19,3 +20,4 @@ pub use input::{
     search_field, secret_input,
 };
 pub use save_bar::{SaveBar, save_bar};
+pub use suggest::{MAX_VISIBLE, Offer, Offers, SuggestField, SuggestSource, Tint, closing, rank};
