@@ -1,14 +1,15 @@
 //! A document: prose through the library's text view, diagrams between, one scroll pane.
 
+use std::ops::Range;
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, ElementId, Entity, EventEmitter, ImageSource,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
+    AnyElement, AppContext as _, Bounds, Context, ElementId, Entity, EventEmitter, ImageSource,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, Role, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::text::TextView;
+use gpui_component::text::{TextView, TextViewState};
 use gpui_component::tooltip::Tooltip;
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -29,9 +30,10 @@ pub enum MarkdownEvent {
 }
 
 enum Shown {
-    Prose {
-        text: SharedString,
-        slug: Option<String>,
+    Prose(SharedString),
+    Document {
+        state: Entity<TextViewState>,
+        headings: Vec<(String, Range<usize>)>,
     },
     Diagram(Entity<Diagram>),
 }
@@ -42,7 +44,8 @@ pub struct Markdown {
     description: SharedString,
     flavour: Flavour,
     fit: Fit,
-    text: SharedString,
+    /// `None` until the first `set_text`.
+    text: Option<SharedString>,
     blocks: Vec<Shown>,
     scroll: ScrollHandle,
     waiting: usize,
@@ -64,7 +67,7 @@ impl Markdown {
             description: description.into(),
             flavour,
             fit,
-            text: SharedString::default(),
+            text: None,
             blocks: Vec::new(),
             scroll: ScrollHandle::new(),
             waiting: 0,
@@ -83,18 +86,19 @@ impl Markdown {
         cx: &mut Context<Self>,
     ) {
         let text = text.into();
-        if text == self.text {
+        if self.text.as_ref() == Some(&text) {
             return;
         }
-        self.text = text;
+        self.text = Some(text.clone());
         self.ready.clear();
         self.waiting = 0;
-        self.blocks = source::blocks(&self.text, self.flavour)
+        self.blocks = source::blocks(&text, self.flavour)
             .into_iter()
             .map(|block| match block {
-                Block::Prose { text, slug } => Shown::Prose {
-                    text: text.into(),
-                    slug,
+                Block::Prose(text) => Shown::Prose(text.into()),
+                Block::Document { text, headings } => Shown::Document {
+                    state: cx.new(|cx| TextViewState::markdown(&text, cx)),
+                    headings,
                 },
                 Block::Mermaid(source) => {
                     let (prefix, description) = (self.prefix.clone(), self.description.clone());
@@ -119,20 +123,38 @@ impl Markdown {
         cx.notify();
     }
 
+    /// Brings the heading of `anchor` to the top of the pane.
     fn reveal(&mut self, anchor: &str, cx: &mut Context<Self>) {
-        let at = self.blocks.iter().position(
-            |block| matches!(block, Shown::Prose { slug: Some(slug), .. } if slug == anchor),
-        );
-        if let Some(at) = at {
-            self.scroll.scroll_to_top_of_item(at);
-            cx.emit(MarkdownEvent::Scrolled);
-            cx.notify();
-        }
+        let found = self.blocks.iter().find_map(|block| match block {
+            Shown::Document { state, headings } => headings
+                .iter()
+                .find(|(slug, _)| slug == anchor)
+                .map(|(_, at)| (state.clone(), at.clone())),
+            _ => None,
+        });
+        let Some((state, source)) = found else {
+            return;
+        };
+        state.update(cx, |state, cx| {
+            if let Some(range) = state.rendered_text().range_for_source(source) {
+                state.reveal_range(range.start..range.start, cx).ok();
+            }
+        });
     }
 
-    fn prose(&self, at: usize, text: &SharedString, cx: &mut Context<Self>) -> AnyElement {
-        let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
-        let view = TextView::markdown(id, text.clone())
+    /// Scrolls the pane until a line the view asked for, out of sight, is at its top.
+    fn scroll_to(&mut self, line: Bounds<Pixels>, cx: &mut Context<Self>) {
+        let mut offset = self.scroll.offset();
+        offset.y -= line.top() - self.scroll.bounds().top() - px(lengths::S_4);
+        let lowest = -self.scroll.max_offset().y;
+        offset.y = offset.y.max(lowest).min(px(0.0));
+        self.scroll.set_offset(offset);
+        cx.emit(MarkdownEvent::Scrolled);
+        cx.notify();
+    }
+
+    fn view(&self, view: TextView, cx: &mut Context<Self>) -> AnyElement {
+        let view = view
             .selectable(true)
             // No document loads anything: images are source text, and this covers the rest.
             .image_source(|_| ImageSource::Custom(Arc::new(|_, _| None)));
@@ -159,8 +181,17 @@ impl Render for Markdown {
             .iter()
             .enumerate()
             .map(|(at, block)| match block {
-                Shown::Prose { text, .. } => {
-                    let view = self.prose(at, text, cx);
+                Shown::Prose(text) => {
+                    let id = ElementId::NamedInteger(self.prefix.clone(), at as u64);
+                    let view = self.view(TextView::markdown(id, text.clone()), cx);
+                    div().w_full().flex_none().child(view).into_any_element()
+                }
+                Shown::Document { state, .. } => {
+                    let this = cx.entity().downgrade();
+                    let view = TextView::new(state).on_reveal(move |line, _, cx| {
+                        this.update(cx, |this, cx| this.scroll_to(line, cx)).ok();
+                    });
+                    let view = self.view(view, cx);
                     div().w_full().flex_none().child(view).into_any_element()
                 }
                 Shown::Diagram(diagram) => div()
@@ -193,3 +224,6 @@ impl Render for Markdown {
             .scroll(&self.scroll)
     }
 }
+
+#[cfg(test)]
+mod tests;

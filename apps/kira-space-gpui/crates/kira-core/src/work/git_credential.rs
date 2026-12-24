@@ -26,6 +26,11 @@ impl Secret {
         self.0.is_empty()
     }
 
+    /// For a "show password" field; never for a log or a message.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+
     pub fn take(&mut self) -> String {
         std::mem::take(&mut self.0)
     }

@@ -30,6 +30,7 @@ pub struct TooltipCard {
     body: Option<Rc<dyn Fn() -> AnyElement>>,
     details: Option<SharedString>,
     shortcut: Option<Chord>,
+    testid: &'static str,
 }
 
 pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
@@ -40,6 +41,7 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
         body: None,
         details: None,
         shortcut: None,
+        testid: "tooltip",
     }
 }
 
@@ -47,6 +49,13 @@ impl TooltipCard {
     #[must_use]
     pub fn details(mut self, details: impl Into<SharedString>) -> Self {
         self.details = Some(details.into());
+        self
+    }
+
+    /// The mark of a card a spec tells apart from plain tooltips.
+    #[must_use]
+    pub fn testid(mut self, testid: &'static str) -> Self {
+        self.testid = testid;
         self
     }
 
@@ -175,7 +184,7 @@ impl RenderOnce for TooltipCard {
             .px(px(lengths::S_2))
             .py(px(lengths::S_1))
             .floating_surface();
-        mark("tooltip", body)
+        mark(self.testid, body)
             .data("slot", "tooltip-content")
             .variant("default")
             .widget(Widget {

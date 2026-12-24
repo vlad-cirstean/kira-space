@@ -4,17 +4,14 @@ Helper session writes here.
 
 ## Status
 
-- Machine set up: Linux packages, main checkout, `../wt-1` to `../wt-3`.
-- `## Orders` still reads "0b not landed", though `requests-P962.md` lists the 0b seams as landed at `3ebd87e2b`. Helper does early work only until
-  Orders changes.
+- `lint:dup` is red on the chapter tip `e78091168` itself: `rs.prod` 62 against baseline 30, same value with D and C early work merged. Clones seen
+  include `kira-ui` `field_table.rs` and `input.rs`, `kira-ade` `rowact.rs`, `kira-shell` `restore/dialog.rs`, `kira-connect` `new_dialog.rs`. Owner O.
+- Merged: D early work and fixes (`a56e59f9`), C early work and fixes (`910fb73a`), F early work (`a12dc541`).
+- Review: D and C early work, 1 important (fixed), 6 minor (D-1 and C-2 to check in the writers' reports).
 
 | Stream | Worktree | State | Landed tip |
 |---|---|---|---|
-| D | wt-1 `stream/p962-d` | early work: curl parser, reference scanner, collection order | none |
-| C | wt-2 `stream/p962-c` | early work: credential paste, mask review rules | none |
-| F | wt-3 `stream/p962-f` | early work: Docker and automation rows | none |
+| D | wt-1 `stream/p962-d` | D1 running | `a56e59f9` |
+| C | wt-2 `stream/p962-c` | C1 running | `910fb73a` |
+| F | wt-3 `stream/p962-f` | F1 running | `a12dc541` |
 | E | not started | after D, C, F | none |
-
-## Question for main
-
-- Has step 0b landed? If yes, mark it in `## Orders` so slices can start.

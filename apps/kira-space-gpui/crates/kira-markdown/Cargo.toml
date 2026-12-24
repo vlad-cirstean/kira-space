@@ -17,6 +17,9 @@ merman = { workspace = true, features = ["layout-dagre", "parity-svg"] }
 roxmltree.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
 [lints]
 workspace = true
 

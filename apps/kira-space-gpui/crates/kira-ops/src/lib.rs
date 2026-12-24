@@ -10,6 +10,7 @@ use serde_json as _;
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _};
+pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_i18n::messages::catalog::common;
 
@@ -35,10 +36,4 @@ impl Slice for OpsSlice {
         }));
         vec![module]
     }
-}
-
-/// Case-insensitive substring match on the trimmed query; an empty one matches everything.
-fn matches_query(text: &str, query: &str) -> bool {
-    let needle = query.trim().to_lowercase();
-    needle.is_empty() || text.to_lowercase().contains(&needle)
 }

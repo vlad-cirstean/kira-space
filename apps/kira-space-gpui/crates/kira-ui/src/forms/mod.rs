@@ -22,4 +22,6 @@ pub use input::{
     search_field, secret_input,
 };
 pub use save_bar::{SaveBar, save_bar};
-pub use suggest::{MAX_VISIBLE, Offer, Offers, SuggestField, SuggestSource, Tint, closing, rank};
+pub use suggest::{
+    MAX_VISIBLE, Offer, Offers, SuggestField, SuggestMode, SuggestSource, Tint, closing, rank,
+};

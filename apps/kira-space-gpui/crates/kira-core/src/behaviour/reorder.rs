@@ -4,20 +4,18 @@
 /// Moves `moving` as one block to `to`'s slot: after it when `to` is past the block's first item,
 /// else before.
 pub fn move_block(ids: &[String], moving: &[String], to: &str) -> Vec<String> {
+    let at = |wanted: &dyn Fn(&String) -> bool| ids.iter().position(wanted);
+    let first = at(&|id| moving.contains(id));
+    let after = first.is_some_and(|first| at(&|id| id == to).is_some_and(|to| to > first));
+    move_block_beside(ids, moving, to, after)
+}
+
+/// [`move_block`] with the side of `to` named by the caller.
+pub fn move_block_beside(ids: &[String], moving: &[String], to: &str, after: bool) -> Vec<String> {
     let block: Vec<&String> = ids.iter().filter(|id| moving.contains(id)).collect();
-    let Some(to_index) = ids.iter().position(|id| id == to) else {
-        return ids.to_vec();
-    };
-    let Some(first) = block.first() else {
-        return ids.to_vec();
-    };
-    if moving.iter().any(|id| id == to) {
+    if block.is_empty() || moving.iter().any(|id| id == to) || !ids.iter().any(|id| id == to) {
         return ids.to_vec();
     }
-    let after = ids
-        .iter()
-        .position(|id| id == *first)
-        .is_some_and(|f| to_index > f);
     let mut rest: Vec<String> = ids
         .iter()
         .filter(|id| !moving.contains(id))

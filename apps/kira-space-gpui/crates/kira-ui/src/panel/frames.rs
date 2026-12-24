@@ -581,6 +581,16 @@ pub struct FindBar {
     on_previous: Option<OnText>,
     on_close: Option<OnText>,
     options: Option<(FindOptions, OnOption)>,
+    invalid: bool,
+    no_matches: bool,
+    extras: Vec<AnyElement>,
+}
+
+/// A host's own controls and notes, drawn between the steps and the close button.
+impl gpui::ParentElement for FindBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.extras.extend(elements);
+    }
 }
 
 /// Labels of the find bar's buttons.
@@ -641,10 +651,27 @@ pub fn find_bar(
         on_previous: None,
         on_close: None,
         options: None,
+        invalid: false,
+        no_matches: false,
+        extras: Vec::new(),
     }
 }
 
 impl FindBar {
+    /// Disables the steps while there is nothing to step to.
+    #[must_use]
+    pub fn no_matches(mut self, none: bool) -> Self {
+        self.no_matches = none;
+        self
+    }
+
+    /// Marks a query that cannot run, as a half-typed regex.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
     /// Shows the toggles; the host keeps their state.
     #[must_use]
     pub fn options(
@@ -768,7 +795,9 @@ impl RenderOnce for FindBar {
                 .capture_key_down(close_key)
                 .child(
                     div().flex_1().capture_key_down(input_keys).child(
-                        form_input(format!("{id}-input"), &self.input).size(InputSize::Kira),
+                        form_input(format!("{id}-input"), &self.input)
+                            .size(InputSize::Kira)
+                            .invalid(self.invalid),
                     ),
                 )
                 .children(toggles.into_iter().flatten())
@@ -780,12 +809,15 @@ impl RenderOnce for FindBar {
                 )
                 .child(
                     find_button(format!("{id}-prev"), "chevron-up", self.labels.previous)
+                        .disabled(self.no_matches)
                         .on_press(call(&self.on_previous)),
                 )
                 .child(
                     find_button(format!("{id}-next"), "chevron-down", self.labels.next)
+                        .disabled(self.no_matches)
                         .on_press(call(&self.on_next)),
                 )
+                .children(self.extras)
                 .child(
                     find_button(format!("{id}-close"), "close", self.labels.close)
                         .on_press(call(&self.on_close)),
@@ -793,3 +825,6 @@ impl RenderOnce for FindBar {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

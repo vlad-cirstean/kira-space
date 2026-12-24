@@ -1,5 +1,7 @@
 //! The one log find model: a trimmed, case-insensitive filter that ignores ANSI styling.
 
+use super::query::Needle;
+
 /// The text of a log line without ANSI escape sequences.
 pub fn plain_text(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
@@ -50,18 +52,12 @@ impl LogFilter {
         self.filter = filter.into();
     }
 
-    fn needle(&self) -> String {
-        self.filter.trim().to_lowercase()
-    }
-
     /// The lines that hold the filter, all of them when it is empty.
     pub fn shown<'a, T>(&self, lines: &'a [T], text: impl Fn(&T) -> &str) -> Vec<&'a T> {
-        let needle = self.needle();
+        let needle = Needle::new(&self.filter);
         lines
             .iter()
-            .filter(|line| {
-                needle.is_empty() || plain_text(text(line)).to_lowercase().contains(&needle)
-            })
+            .filter(|line| needle.matches(&plain_text(text(line))))
             .collect()
     }
 }

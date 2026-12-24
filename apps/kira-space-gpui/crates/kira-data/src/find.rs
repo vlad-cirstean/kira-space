@@ -6,17 +6,17 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Subscription,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_grid::{GridView, Pos, Selection};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_studio::page::TabularPage;
 use kira_studio::search::{Query, Scan};
-use kira_ui::controls::{ActionButton, ButtonVariant, action_button};
-use kira_ui::forms::form_input;
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 
@@ -99,20 +99,13 @@ impl Find {
         window: &mut Window,
         cx: &mut Context<H>,
     ) -> Subscription {
-        cx.subscribe_in(
-            &self.input,
-            window,
-            |view, input, event, _, cx| match event {
-                InputEvent::Change => {
-                    view.find_mut().query.text = input.read(cx).value().to_string();
-                    research(view, cx);
-                }
-                InputEvent::PressEnter { secondary, .. } => {
-                    step_match(view, if *secondary { -1 } else { 1 }, cx);
-                }
-                _ => {}
-            },
-        )
+        cx.subscribe_in(&self.input, window, |view, input, event, _, cx| {
+            // Enter steps through `find_bar`.
+            if matches!(event, InputEvent::Change) {
+                view.find_mut().query.text = input.read(cx).value().to_string();
+                research(view, cx);
+            }
+        })
     }
 
     /// The page rows the grid shows, when the search filters them.
@@ -255,26 +248,6 @@ fn step_match<H: FindHost>(view: &mut H, by: isize, cx: &mut Context<H>) {
     go_to_match(view, cx);
 }
 
-fn toggle<H: FindHost>(
-    id: &str,
-    label: &'static str,
-    on: bool,
-    flip: fn(&mut Query),
-    cx: &mut Context<H>,
-) -> ActionButton {
-    let view = cx.entity();
-    action_button(format!("{}{id}", H::PREFIX))
-        .label(label)
-        .variant(ButtonVariant::Toolbar)
-        .pressed(on)
-        .on_press(move |_, cx| {
-            view.update(cx, |view, cx| {
-                flip(&mut view.find_mut().query);
-                research(view, cx);
-            });
-        })
-}
-
 fn scope_line<H: FindHost>(view: &H, cx: &mut Context<H>) -> String {
     let rows = view.find_page().map_or(0, |page| page.row_count) as i64;
     match view.find().filtered() {
@@ -296,7 +269,8 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
     if !host.find().open {
         return None;
     }
-    let id = |name: &str| format!("{}{name}", H::PREFIX);
+    let testid = format!("{}search", H::PREFIX);
+    let id = |name: &str| format!("{testid}-{name}");
     let view = cx.entity();
     let press = |run: fn(&mut H, &mut Window, &mut Context<H>)| {
         let view = view.clone();
@@ -324,24 +298,24 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
         }
         line
     };
+    let labels = FindLabels::new(
+        say(common::ACTION_PREVIOUS_MATCH_LABEL, cx),
+        say(common::ACTION_NEXT_MATCH_LABEL, cx),
+        say(common::ACTION_CLOSE_LABEL, cx),
+    )
+    .toggles(
+        say(workbench::SEARCH_MATCH_CASE_LABEL, cx),
+        say(workbench::SEARCH_WHOLE_WORD_LABEL, cx),
+        say(workbench::SEARCH_REGEX_LABEL, cx),
+    );
     let query = host.find().query.clone();
-    let case = toggle(
-        "search-match-case",
-        "Aa",
-        query.match_case,
-        |q| q.match_case ^= true,
-        cx,
-    );
-    let word = toggle(
-        "search-whole-word",
-        "ab",
-        query.whole_word,
-        |q| q.whole_word ^= true,
-        cx,
-    );
-    let regex = toggle("search-regex", ".*", query.regex, |q| q.regex ^= true, cx);
+    let options = FindOptions {
+        match_case: query.match_case,
+        whole_word: query.whole_word,
+        regex: query.regex,
+    };
     let tooltip = say(studio::SEARCH_FILTER_ROWS_TOOLTIP, cx);
-    let filter_rows = action_button(id("search-filter-rows"))
+    let filter_rows = action_button(id("filter-rows"))
         .icon("filter")
         .variant(ButtonVariant::Toolbar)
         .pressed(host.find().filter_rows)
@@ -350,43 +324,26 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
             view.find_mut().filter_rows ^= true;
             view.find_redraw(false, cx);
         }));
-    let step = |name: &str, icon: &'static str| {
-        action_button(id(name))
-            .icon(icon)
-            .variant(ButtonVariant::Toolbar)
-            .disabled(held == 0)
-    };
-    let input = div().w(px(240.0));
-    let scope = scope_line(host, cx);
-    let mut bar = div()
-        .flex()
-        .items_center()
-        .gap_2()
-        .px_2()
-        .h(px(32.0))
-        .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
-            if event.keystroke.key == "escape" {
-                cx.stop_propagation();
-                close(view, window, cx);
-            }
-        }))
-        .child(input.child(form_input(id("search-input"), &host.find().input)))
-        .child(mark(id("search-count"), div().child(text(count))))
-        .child(
-            step("search-prev", "arrow-up").on_press(press(|view, _, cx| {
-                step_match(view, -1, cx);
-            })),
-        )
-        .child(
-            step("search-next", "arrow-down").on_press(press(|view, _, cx| {
-                step_match(view, 1, cx);
-            })),
-        )
-        .child(case)
-        .child(word)
-        .child(regex)
+    let toggled = view.clone();
+    let mut bar = find_bar(testid.clone(), &host.find().input, count, labels)
+        .options(options, move |option, _, cx| {
+            toggled.update(cx, |view, cx| {
+                let query = &mut view.find_mut().query;
+                match option {
+                    FindOption::MatchCase => query.match_case ^= true,
+                    FindOption::WholeWord => query.whole_word ^= true,
+                    FindOption::Regex => query.regex ^= true,
+                }
+                research(view, cx);
+            });
+        })
+        .invalid(host.find().error.is_some())
+        .no_matches(held == 0)
+        .on_previous(press(|view, _, cx| step_match(view, -1, cx)))
+        .on_next(press(|view, _, cx| step_match(view, 1, cx)))
+        .on_close(press(close))
         .child(filter_rows)
-        .child(mark(id("search-scope"), div().child(text(scope))));
+        .child(mark(id("scope"), div().child(text(scope_line(host, cx)))));
     if scanning {
         let found = counted(studio::SEARCH_SCANNING_LOADING, total as i64, cx);
         bar = bar.child(text(found));
@@ -394,18 +351,14 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
     if total > held {
         let args = [("count", Arg::from(held as i64))];
         let label = say_with(studio::SEARCH_CAPPED_STATUS, &args, cx);
-        bar = bar.child(mark(id("search-capped"), div().child(text(label))));
+        bar = bar.child(mark(id("capped"), div().child(text(label))));
     }
     if host.find_masked() {
         let note = say(studio::SEARCH_MASK_NOTE_STATUS, cx);
-        bar = bar.child(mark(id("search-mask-note"), div().child(text(note))));
+        bar = bar.child(mark(id("mask-note"), div().child(text(note))));
     }
     if let Some(error) = &host.find().error {
-        bar = bar.child(mark(id("search-error"), div().child(text(error.clone()))));
+        bar = bar.child(mark(id("error"), div().child(text(error.clone()))));
     }
-    let close = action_button(id("search-close"))
-        .icon("close")
-        .variant(ButtonVariant::Toolbar)
-        .on_press(press(close));
-    Some(mark(id("search-bar"), bar.child(close)).into_any_element())
+    Some(bar.into_any_element())
 }

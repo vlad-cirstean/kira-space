@@ -3,6 +3,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     Styled as _, Window, div, px,
 };
+use kira_core::restore::{Row, RowState};
 use kira_core::tabs::OpenTab;
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -20,7 +21,7 @@ use kira_wire::scriptruns::{RestoreChoice, RestoreItem};
 use kira_wire::sessionrestore::{self, DockerChoice, State};
 
 use super::RestoreHost;
-use super::rows::{self, Row, RowState};
+use super::rows;
 
 /// The tab of a restored run that has no terminal.
 pub(super) fn run_tab(item: &RestoreItem, run_id: &str) -> OpenTab {

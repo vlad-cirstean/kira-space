@@ -1,7 +1,8 @@
-//! A single-line field with completion, tinted ranges and a hover over them.
+//! A field with completion, coloured and tinted ranges and a hover over them.
 //!
 //! gpui-component's completion menu belongs to its code editor. Here the input keeps the focus,
-//! the list draws under it and `AutocompleteState` reads the keys. A multi-line body with
+//! the list draws under it and `AutocompleteState` reads the keys. Over an `InputState` it is one
+//! line; over a `TextareaState` it wraps, grows and keeps line breaks. A code body with
 //! completion is a `kira_editor::Editor`, not this.
 
 mod pairs;
@@ -10,23 +11,26 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, Hsla, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, anchored,
-    canvas, deferred, div, fill, point, px,
+    AnyElement, App, Bounds, ContentMask, Context, Entity, Hsla, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    anchored, canvas, deferred, div, fill, point, px,
 };
+use gpui_base::input::InputBaseState;
 use gpui_component::input::{
-    Enter, Escape, IndentInline, InputEvent, InputState, MoveDown, MoveUp,
+    Enter, Escape, IndentInline, InputEvent, InputMode, InputModeKind, MoveDown, MoveUp,
+    OutdentInline, TextDecoration, TextareaMode,
 };
 
-use crate::forms::form_input;
+use crate::forms::{InputSize, form_input, form_textarea};
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
 
 pub use pairs::closing;
+#[cfg(test)]
+mod tests;
 
 /// Rows a list offers at most.
 pub const MAX_VISIBLE: usize = 12;
@@ -70,12 +74,73 @@ pub struct Tint {
     pub colour: Hsla,
 }
 
+/// The input modes a field draws: one line, or a growing box.
+pub trait SuggestMode: InputModeKind {
+    #[doc(hidden)]
+    fn boxed(look: Look<'_, Self>) -> AnyElement;
+
+    #[doc(hidden)]
+    fn colour(
+        input: &mut InputBaseState<Self>,
+        colours: Vec<TextDecoration>,
+        cx: &mut Context<InputBaseState<Self>>,
+    );
+}
+
+/// What the box of a field shows.
+#[doc(hidden)]
+pub struct Look<'a, M: InputModeKind> {
+    testid: SharedString,
+    input: &'a Entity<InputBaseState<M>>,
+    label: Option<SharedString>,
+    prefix: Option<(SharedString, bool)>,
+    size: InputSize,
+    invalid: bool,
+    disabled: bool,
+}
+
+macro_rules! suggest_mode {
+    ($mode:ty, $form:ident) => {
+        impl SuggestMode for $mode {
+            fn boxed(look: Look<'_, Self>) -> AnyElement {
+                let mut el = $form(look.testid, look.input)
+                    .size(look.size)
+                    .invalid(look.invalid)
+                    .disabled(look.disabled);
+                if let Some(label) = look.label {
+                    el = el.label(label);
+                }
+                if let Some((prefix, active)) = look.prefix {
+                    el = el.prefix(prefix, active);
+                }
+                el.into_any_element()
+            }
+
+            fn colour(
+                input: &mut InputBaseState<Self>,
+                colours: Vec<TextDecoration>,
+                cx: &mut Context<InputBaseState<Self>>,
+            ) {
+                input.set_decorations(colours, cx);
+            }
+        }
+    };
+}
+
+suggest_mode!(InputMode, form_input);
+suggest_mode!(TextareaMode, form_textarea);
+
 /// What a field suggests, lights and explains.
 pub trait SuggestSource: 'static {
     /// The rows to list at `caret`, ranked. `all` asks for every row, as the suggest key does.
     fn offers(&self, text: &str, caret: usize, all: bool, cx: &mut App) -> Option<Offers>;
 
     fn tints(&self, _text: &str, _cx: &App) -> Vec<Tint> {
+        Vec::new()
+    }
+
+    /// Text colours, as a code language or a variable name asks.
+    fn colours(&self, _text: &str, _cx: &App) -> Vec<TextDecoration> {
         Vec::new()
     }
 
@@ -114,6 +179,9 @@ struct Open {
     state: AutocompleteState,
     /// Enter accepts only after an arrow key, so it never steals a submit.
     moved: bool,
+    /// The selection the offers were made for.
+    selection: Range<usize>,
+    all: bool,
 }
 
 struct Hover {
@@ -121,9 +189,9 @@ struct Hover {
     at: Point<Pixels>,
 }
 
-pub struct SuggestField {
+pub struct SuggestField<M: SuggestMode = InputMode> {
     testid: SharedString,
-    input: Entity<InputState>,
+    input: Entity<InputBaseState<M>>,
     source: Rc<dyn SuggestSource>,
     open: Option<Open>,
     hover: Option<Hover>,
@@ -131,14 +199,20 @@ pub struct SuggestField {
     hover_wait: Debounce<Self>,
     auto_close: bool,
     accepting: bool,
+    label: Option<SharedString>,
+    prefix: Option<(SharedString, bool)>,
+    size: InputSize,
+    invalid: bool,
+    disabled: bool,
     _changes: Subscription,
+    _caret: Subscription,
 }
 
-impl SuggestField {
+impl<M: SuggestMode> SuggestField<M> {
     /// The input stays the caller's: it reads the value and its Enter and Blur events there.
     pub fn new(
         testid: impl Into<SharedString>,
-        input: &Entity<InputState>,
+        input: &Entity<InputBaseState<M>>,
         source: Rc<dyn SuggestSource>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -153,6 +227,16 @@ impl SuggestField {
             InputEvent::Blur | InputEvent::PressEnter { .. } => this.close(cx),
             InputEvent::Focus => {}
         });
+        // A caret moved without an edit leaves offers made for another word.
+        let caret = cx.observe(input, |this, input, cx| {
+            let selection = input.read(cx).selected_range();
+            if let Some(open) = this.open.as_ref()
+                && open.selection != selection
+            {
+                let all = open.all;
+                this.suggest(all, cx);
+            }
+        });
         Self {
             testid: testid.into(),
             input: input.clone(),
@@ -163,7 +247,60 @@ impl SuggestField {
             hover_wait: Debounce::new(HOVER_DELAY),
             auto_close: true,
             accepting: false,
+            label: None,
+            prefix: None,
+            size: InputSize::default(),
+            invalid: false,
+            disabled: false,
             _changes: changes,
+            _caret: caret,
+        }
+    }
+
+    /// The name a spec finds the input by.
+    #[must_use]
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn size(mut self, size: InputSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Words drawn inside the box, ahead of the text.
+    #[must_use]
+    pub fn prefix(mut self, prefix: impl Into<SharedString>) -> Self {
+        self.prefix = Some((prefix.into(), false));
+        self
+    }
+
+    /// Lights the prefix while its value is applied.
+    pub fn set_prefix_active(&mut self, active: bool, cx: &mut Context<Self>) {
+        if let Some((_, lit)) = self.prefix.as_mut()
+            && *lit != active
+        {
+            *lit = active;
+            cx.notify();
+        }
+    }
+
+    pub fn set_invalid(&mut self, invalid: bool, cx: &mut Context<Self>) {
+        if self.invalid != invalid {
+            self.invalid = invalid;
+            cx.notify();
+        }
+    }
+
+    pub fn set_disabled(&mut self, disabled: bool, cx: &mut Context<Self>) {
+        if self.disabled != disabled {
+            self.disabled = disabled;
+            if disabled {
+                self.open = None;
+            }
+            cx.notify();
         }
     }
 
@@ -178,7 +315,7 @@ impl SuggestField {
         self.open.is_some()
     }
 
-    pub fn input(&self) -> &Entity<InputState> {
+    pub fn input(&self) -> &Entity<InputBaseState<M>> {
         &self.input
     }
 
@@ -196,6 +333,7 @@ impl SuggestField {
     fn suggest(&mut self, all: bool, cx: &mut Context<Self>) {
         let input = self.input.read(cx);
         let (text, caret) = (input.value(), input.cursor());
+        let selection = input.selected_range();
         let found = self.source.offers(&text, caret, all, cx);
         self.open = found
             .filter(|f| !f.offers.is_empty())
@@ -206,6 +344,8 @@ impl SuggestField {
                     offers,
                     state: AutocompleteState { selected: Some(0) },
                     moved: false,
+                    selection,
+                    all,
                 }
             });
         cx.notify();
@@ -259,7 +399,14 @@ impl SuggestField {
         cx.stop_propagation();
     }
 
-    fn pair(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn keys(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The suggest key, as the code editor binds it.
+        if event.keystroke.key == "space" && event.keystroke.modifiers.control {
+            self.list_all(cx);
+            window.prevent_default();
+            cx.stop_propagation();
+            return;
+        }
         let held = event.keystroke.modifiers;
         if held.control || held.alt || held.platform {
             return;
@@ -272,6 +419,10 @@ impl SuggestField {
             },
         };
         let input = self.input.read(cx);
+        // Wrapping a selection stays where typed openers must not pair.
+        if !self.auto_close && input.selected_range().is_empty() {
+            return;
+        }
         let Some(edit) = pairs::paired(&input.value(), input.selected_range(), key) else {
             return;
         };
@@ -297,6 +448,11 @@ impl SuggestField {
     fn pointer_at(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let input = self.input.read(cx);
         let text = input.value();
+        // A range scrolled out of the box is not under the pointer.
+        if !input.input_bounds().contains(&at) {
+            self.close_hover(cx);
+            return;
+        }
         let under = self.source.tints(&text, cx).into_iter().find_map(|tint| {
             let found = input.range_to_bounds(&tint.range)?;
             found
@@ -330,15 +486,19 @@ impl SuggestField {
         let paint = canvas(
             move |_, _, cx| {
                 let input = input.read(cx);
-                tints
+                let found = tints
                     .iter()
                     .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour)))
-                    .collect::<Vec<(Bounds<Pixels>, Hsla)>>()
+                    .collect::<Vec<(Bounds<Pixels>, Hsla)>>();
+                (input.input_bounds(), found)
             },
-            |_, found, window, _| {
-                for (bounds, colour) in found {
-                    window.paint_quad(fill(bounds, colour));
-                }
+            // A range scrolled out of the box paints nothing over its neighbours.
+            |_, (clip, found), window, _| {
+                window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
+                    for (bounds, colour) in found {
+                        window.paint_quad(fill(bounds, colour));
+                    }
+                });
             },
         );
         Some(paint.absolute().size_full().into_any_element())
@@ -380,7 +540,7 @@ impl SuggestField {
     fn hover_card(&self) -> Option<AnyElement> {
         let hover = self.hover.as_ref()?;
         let mut lines = hover.lines.iter();
-        let mut card = tooltip_card(lines.next()?.clone());
+        let mut card = tooltip_card(lines.next()?.clone()).testid("autocomplete-hover");
         let rest: Vec<&str> = lines.map(SharedString::as_ref).collect();
         if !rest.is_empty() {
             card = card.details(rest.join("\n"));
@@ -399,8 +559,21 @@ impl SuggestField {
     }
 }
 
-impl Render for SuggestField {
+impl<M: SuggestMode> Render for SuggestField<M> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let text = self.input.read(cx).value();
+        let colours = self.source.colours(&text, cx);
+        self.input
+            .update(cx, |input, cx| M::colour(input, colours, cx));
+        let field = M::boxed(Look {
+            testid: self.testid.clone(),
+            input: &self.input,
+            label: self.label.clone(),
+            prefix: self.prefix.clone(),
+            size: self.size,
+            invalid: self.invalid,
+            disabled: self.disabled,
+        });
         let underlay = self.underlay(cx);
         let list = self.list(cx);
         let hover = self.hover_card();
@@ -416,17 +589,31 @@ impl Render for SuggestField {
                 this.list_key("up", window, cx);
             }))
             .capture_action(cx.listener(|this, _: &IndentInline, window, cx| {
-                this.list_key("tab", window, cx);
+                // A growing box would indent instead of leaving.
+                if this.open.is_none() && M::MULTI_LINE {
+                    window.focus_next(cx);
+                    cx.stop_propagation();
+                } else {
+                    this.list_key("tab", window, cx);
+                }
             }))
-            .capture_action(cx.listener(|this, _: &Enter, window, cx| {
+            .capture_action(cx.listener(|_, _: &OutdentInline, window, cx| {
+                if M::MULTI_LINE {
+                    window.focus_prev(cx);
+                    cx.stop_propagation();
+                }
+            }))
+            .capture_action(cx.listener(|this, action: &Enter, window, cx| {
                 this.list_key("enter", window, cx);
+                // Shift+Enter would still break the line of a box that only wraps.
+                if M::MULTI_LINE && action.shift {
+                    cx.stop_propagation();
+                }
             }))
             .capture_action(cx.listener(|this, _: &Escape, window, cx| {
                 this.list_key("escape", window, cx);
             }))
-            .when(self.auto_close, |el| {
-                el.capture_key_down(cx.listener(Self::pair))
-            })
+            .capture_key_down(cx.listener(Self::keys))
             .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
                 this.pointer_at(event.position, cx);
             }))
@@ -435,7 +622,7 @@ impl Render for SuggestField {
                     this.close_hover(cx);
                 }
             }))
-            .child(form_input(self.testid.clone(), &self.input))
+            .child(field)
             .children(underlay)
             .children(list)
             .children(hover)

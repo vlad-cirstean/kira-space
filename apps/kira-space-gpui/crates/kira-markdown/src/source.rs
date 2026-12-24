@@ -1,6 +1,7 @@
 //! A document's text made safe to draw, and cut where the view draws something of its own.
 
 use std::collections::HashMap;
+use std::ops::Range;
 
 use markdown::mdast::Node;
 use markdown::{ParseOptions, to_mdast};
@@ -9,10 +10,13 @@ use crate::Flavour;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Block {
-    /// Markdown for the text view. `slug` names the heading it starts with.
-    Prose {
+    /// Markdown for one text view.
+    Prose(String),
+    /// A whole document read in one view, so references and footnotes resolve. Each heading has
+    /// its slug and its bytes in `text`.
+    Document {
         text: String,
-        slug: Option<String>,
+        headings: Vec<(String, Range<usize>)>,
     },
     Mermaid(String),
 }
@@ -104,42 +108,51 @@ fn slug(heading: &str, seen: &mut HashMap<String, usize>) -> String {
     slug
 }
 
+fn headings(node: &Node, seen: &mut HashMap<String, usize>, out: &mut Vec<(String, Range<usize>)>) {
+    if let (Node::Heading(_), Some(position)) = (node, node.position()) {
+        let range = position.start.offset..position.end.offset;
+        out.push((slug(&node.to_string(), seen), range));
+    }
+    for child in node.children().into_iter().flatten() {
+        headings(child, seen, out);
+    }
+}
+
 pub(crate) fn blocks(text: &str, flavour: Flavour) -> Vec<Block> {
     let (source, tree) = neutralise(text, flavour);
+    if flavour == Flavour::Reading {
+        let mut found = Vec::new();
+        if let Some(tree) = &tree {
+            headings(tree, &mut HashMap::new(), &mut found);
+        }
+        return match source.trim().is_empty() {
+            true => Vec::new(),
+            false => vec![Block::Document {
+                text: source,
+                headings: found,
+            }],
+        };
+    }
     let mut out = Vec::new();
-    let mut seen = HashMap::new();
-    let (mut from, mut heading) = (0, None);
-    let prose = |from: usize, to: usize, slug: Option<String>, out: &mut Vec<Block>| {
+    let mut from = 0;
+    let prose = |from: usize, to: usize, out: &mut Vec<Block>| {
         let text = source[from..to].trim_matches('\n');
         if !text.trim().is_empty() {
-            out.push(Block::Prose {
-                text: text.to_owned(),
-                slug,
-            });
+            out.push(Block::Prose(text.to_owned()));
         }
     };
     let children = tree.as_ref().and_then(Node::children);
     for node in children.into_iter().flatten() {
-        let Some(position) = node.position() else {
+        let (Node::Code(code), Some(position)) = (node, node.position()) else {
             continue;
         };
-        match node {
-            Node::Code(code)
-                if flavour == Flavour::Proof && code.lang.as_deref() == Some("mermaid") =>
-            {
-                prose(from, position.start.offset, heading.take(), &mut out);
-                out.push(Block::Mermaid(code.value.clone()));
-                from = position.end.offset;
-            }
-            Node::Heading(_) if flavour == Flavour::Reading => {
-                prose(from, position.start.offset, heading.take(), &mut out);
-                from = position.start.offset;
-                heading = Some(slug(&node.to_string(), &mut seen));
-            }
-            _ => {}
+        if code.lang.as_deref() == Some("mermaid") {
+            prose(from, position.start.offset, &mut out);
+            out.push(Block::Mermaid(code.value.clone()));
+            from = position.end.offset;
         }
     }
-    prose(from, source.len(), heading, &mut out);
+    prose(from, source.len(), &mut out);
     out
 }
 
@@ -167,20 +180,26 @@ mod tests {
     }
 
     #[test]
-    fn documents_are_cut_at_top_level_fences_and_headings() {
+    fn proof_is_cut_at_top_level_fences_and_a_read_document_stays_whole() {
         let text = "a\n\n```mermaid\nflowchart LR\n```\n\n> ```mermaid\n> x\n> ```\n";
         let cut = blocks(text, Flavour::Proof);
         assert_eq!(cut.len(), 3);
         assert_eq!(cut[1], Block::Mermaid("flowchart LR".into()));
 
-        let cut = blocks("# A b!\n\n## A b\n", Flavour::Reading);
-        let slugs: Vec<_> = cut
-            .iter()
-            .filter_map(|block| match block {
-                Block::Prose { slug, .. } => slug.clone(),
-                Block::Mermaid(_) => None,
-            })
-            .collect();
+        let text = "# A b!\n\n[t][r]\n\n## A b\n\n[r]: http://h\n";
+        let cut = blocks(text, Flavour::Reading);
+        let [
+            Block::Document {
+                text: whole,
+                headings,
+            },
+        ] = cut.as_slice()
+        else {
+            panic!("one view, got {cut:?}");
+        };
+        assert_eq!(whole, text);
+        let slugs: Vec<_> = headings.iter().map(|(slug, _)| slug.as_str()).collect();
         assert_eq!(slugs, ["a-b", "a-b-1"]);
+        assert_eq!(&whole[headings[1].1.clone()], "## A b");
     }
 }
