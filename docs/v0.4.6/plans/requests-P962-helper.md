@@ -84,3 +84,13 @@ Append only: need, slice, proposed signature.
 ## Slice F2
 
 - O: `base64.workspace = true` in `crates/kira-ops/Cargo.toml` (and its `Cargo.lock` line), for Docker exec (`ExecWrite` takes base64, `DOCKER_EXEC` events carry it). Blocks `ExecView`, the Terminal tab and 2 `docker-module` terminal specs. Open.
+
+## Web app bug, found by the C2 review (ships on `main`)
+
+- IMPORTANT (C2-4): `CONNECTION_FIELDS` in `apps/kira-space/frontend/src/studio/project/connection/form.ts` lacks `mcp.tables` and `mask_review`. The dialog saves only listed fields (`useConfigFormDraft` `diffLeaves`), so limiting MCP tables or changing column mask review in the web app is never saved. Helper does not change web code; main decides who fixes. Open.
+
+## Slices D1 and D2 (branch `stream/p962-d`, tip `b9ee64c5`)
+
+- QUESTION: `lint:dup` `rs.prod` is 64 (baseline 30). D's only clones are 3 pairs, `kira-api` `environments/dialog.rs` against `kira-data` `console/schema_dialog.rs`, removable only by the one-model `DialogHost` in `kira-core` (asked above). May D land before that, or does it wait? Held meanwhile. Open.
+- O: `tree_scope` builds the list itself, so a slice cannot call `virtual_list(..).sticky(..)`. Wanted: a sticky option, e.g. `TreePanel::sticky_row(index)`. Open.
+- O: `lint:rules` `conventions` is red on the chapter: spec-lock rows missing for `kira-testhost/src/tree.rs`, `kira-ui/src/mark/{record,text}.rs`, workbench testing `driver/{host,selectors}.ts`. Open.
