@@ -228,7 +228,7 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
       ],
       gitStream: {
         repoId: REPO.repoId,
-        extraResults: { 'repo.open': null, 'blame.line': BLAME_RESULT },
+        extraResults: { 'repo.open': repoOpenOk(REPO), 'blame.line': BLAME_RESULT },
       },
     });
 
@@ -245,8 +245,7 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
   }
 
   {
-    // Revision-pinned repo-file tab, seeded restored and `active`. Install via `relaunch`'s
-    // `gitStream` with `'repo.open': null`: `undefined` drops the key and hangs (gitStreamMock.ts).
+    // Revision-pinned repo-file tab, seeded restored and `active`.
     const REV = 'b'.repeat(40);
     const { window: page } = await relaunch({
       control: [
@@ -280,7 +279,7 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
       gitStream: {
         repoId: REPO.repoId,
         extraResults: {
-          'repo.open': null,
+          'repo.open': repoOpenOk(REPO),
           'blame.line': BLAME_RESULT,
           'file.read': { kind: 'found', content: 'export const a = 1;\nexport const b = 2;\n' },
         },
@@ -318,7 +317,7 @@ function blameDiffStream(sides: readonly unknown[]) {
   return {
     repoId: REPO.repoId,
     extraResults: {
-      'repo.open': null,
+      'repo.open': repoOpenOk(REPO),
       'blame.line': DIFF_BLAME,
       'file.read': { __sequence: sides },
     },
@@ -623,6 +622,7 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
   await emitWailsEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from('hello\r\n').toString('base64'),
+    end: 7,
     exited: false,
   });
   await expect(page.locator(part('terminal-rows'))).toContainText('hello');

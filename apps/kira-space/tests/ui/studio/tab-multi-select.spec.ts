@@ -264,6 +264,7 @@ test('two live Runs terminals move together; a refused move releases both', asyn
   const { window: page, control } = await relaunch({
     // One snapshot for the move, so the first call gets the refusal on every host.
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       ...setup([]).filter((s) => s.channel !== IPC.tabsMove),
       TERMINAL_OPEN,
       { channel: IPC.terminalHold, response: hold },

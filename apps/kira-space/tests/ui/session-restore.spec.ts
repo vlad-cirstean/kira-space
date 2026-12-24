@@ -162,6 +162,7 @@ test('contract: Restore sends the chosen items, starts the script without openin
   const result = withTerminalIds(mixedResult());
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       ...base(state),
       { channel: IPC.sessionRestoreRestore, response: result },
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },

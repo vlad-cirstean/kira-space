@@ -2,6 +2,14 @@
 export function dbOp(record: Record<string, unknown>): Record<string, unknown> {
   return {
     category: 'db',
+    durationMs: null,
+    connectionId: null,
+    tabId: null,
+    rows: null,
+    commandTruncated: false,
+    path: null,
+    command: null,
+    error: null,
     module: 'database',
     trigger: record.source ?? 'user',
     subject: '',
@@ -22,6 +30,13 @@ export function dbOp(record: Record<string, unknown>): Record<string, unknown> {
 export function gitOp(record: Record<string, unknown>): Record<string, unknown> {
   return {
     category: 'git',
+    durationMs: null,
+    connectionId: null,
+    tabId: null,
+    rows: null,
+    commandTruncated: false,
+    path: null,
+    command: null,
     module: 'git',
     trigger: 'user',
     source: 'Kira Space',

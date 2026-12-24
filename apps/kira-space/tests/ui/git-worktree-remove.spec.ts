@@ -96,6 +96,9 @@ test('contract: a dirty worktree shows an inline refusal and removes only on Dis
 
 test('a blocked worktree shows its reason and offers no discard', async ({ relaunch }) => {
   const page = await openWorktrees(relaunch, {
+    path: '/work/wt',
+    requiresTypedConfirmation: false,
+    routes: [],
     verdict: 'blocked',
     blockers: [{ kind: 'locked', reason: 'usb' }],
   } as unknown as Preflight);
