@@ -152,3 +152,4 @@ Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
 - (main) Packet O1 (step 0b) is under review: build on it, merge lane work only once this file says "O1 reviewed".
 - (main) 09:05: your requests (F restore rows, run_trigger_words, F-1, F-2, base64, primitives rows, Secret::expose, reorder edge) are with the owner fixer; answered in requests-P962.md when landed. Carry on with other slices meanwhile.
 - (main) O1 reviewed at 218515fce. Merge lane work. Signatures changed in `kira_ui` `FieldTable`, `SuggestField`: see "Seams changed by O1" in requests-P962.md.
+- (main) 09:40: your requests are answered in requests-P962.md (restore, runs, query matcher, Secret::expose, move_block_beside, primitives rows). `base64` comes with lane A; D3 may add the same line with its first use.
