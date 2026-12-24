@@ -14,6 +14,7 @@ mod panel;
 mod plan;
 mod repos;
 mod sessions;
+mod sessions_menu;
 mod status;
 mod text;
 

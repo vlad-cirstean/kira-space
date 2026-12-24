@@ -1,12 +1,12 @@
 //! The Sessions tab: the strip of running sessions and the picked one's terminal.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Task, WeakEntity, Window, div, px,
+    AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Pixels, Point, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::action::AsyncAction;
@@ -31,7 +31,9 @@ use kira_wire::adewire::{
 use kira_wire::bridge;
 
 use crate::activity::relative;
+use crate::ops::{OpKind, chip};
 use crate::plan::{PlanView, open_agent_terminal};
+use crate::sessions_menu::Menu;
 use crate::text::keyed;
 
 /// How long a finished session is on screen before it counts as viewed.
@@ -52,9 +54,10 @@ pub(crate) struct Sessions {
     showing: AsyncAction,
     /// The session whose terminal no window holds, after a Show.
     missing: String,
-    /// `restart:` or `close:` and the session.
-    running: HashSet<String>,
-    /// What a tab action refused, by task.
+    pub(crate) menu: Menu,
+    /// A session asked for from outside, to check in the list when it is stopped.
+    reveal: Option<(String, String)>,
+    /// What a take over refused, by task.
     errors: HashMap<String, String>,
     /// The session counting towards being viewed.
     seen: Option<(String, Task<()>)>,
@@ -64,6 +67,18 @@ impl Sessions {
     pub(crate) fn pick(&mut self, task_id: &str, session_id: &str) {
         self.picked
             .insert(task_id.to_string(), session_id.to_string());
+    }
+
+    pub(crate) fn reveal(&mut self, task_id: &str, session_id: &str) {
+        self.reveal = Some((task_id.to_string(), session_id.to_string()));
+    }
+
+    pub(crate) fn clear_error(&mut self, task_id: &str) {
+        self.errors.remove(task_id);
+    }
+
+    pub(crate) fn set_error(&mut self, task_id: String, message: String) {
+        self.errors.insert(task_id, message);
     }
 
     pub(crate) fn request_focus(&mut self, task_id: &str) {
@@ -76,7 +91,7 @@ impl Sessions {
 }
 
 /// Newest activity first.
-fn by_recent(sessions: &mut [Session]) {
+pub(crate) fn by_recent(sessions: &mut [Session]) {
     sessions.sort_by(|a, b| {
         b.last_active_at
             .cmp(&a.last_active_at)
@@ -84,7 +99,7 @@ fn by_recent(sessions: &mut [Session]) {
     });
 }
 
-fn activity_icon(kind: ActivityKind) -> impl IntoElement {
+pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
     let dot = |colour: gpui::Hsla| div().size(px(8.)).rounded_full().bg(colour);
     let badge = |letter: &'static str| {
         div()
@@ -143,6 +158,8 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.panel.sessions.menu.ensure_trigger(cx);
+        self.reveal_stopped(task_id, cx);
         let running = self.running_sessions(task_id, cx);
         let current = self.picked_session(task_id, &running);
         let Some(current) = current.filter(|s| !s.terminal_id.is_empty()) else {
@@ -193,6 +210,21 @@ impl PlanView {
         self.mark_seen(&current, held && window.is_window_active(), cx);
     }
 
+    /// A stopped session asked for from outside is checked in the list.
+    fn reveal_stopped(&mut self, task_id: &str, cx: &App) {
+        let Some((task, id)) = self.panel.sessions.reveal.clone() else {
+            return;
+        };
+        let session = self.sessions(cx).into_iter().find(|s| s.id == id);
+        let Some(session) = session.filter(|_| task == task_id) else {
+            return;
+        };
+        self.panel.sessions.reveal = None;
+        if session.state != "running" {
+            self.open_sessions_menu(task_id, Some(id));
+        }
+    }
+
     fn mark_seen(&mut self, session: &Session, present: bool, cx: &mut Context<Self>) {
         if !session.unseen || !present {
             self.panel.sessions.seen = None;
@@ -216,7 +248,7 @@ impl PlanView {
     }
 
     /// Strip tab name: the agent, then the repo or the task-level scope.
-    fn tab_name(&self, session: &Session, cx: &Context<Self>) -> String {
+    pub(crate) fn tab_name(&self, session: &Session, cx: &Context<Self>) -> String {
         let repo = self
             .board(cx)
             .and_then(|board| {
@@ -288,7 +320,13 @@ impl PlanView {
                     .items_center()
                     .gap_1()
                     .child(activity_icon(kind))
-                    .child(div().truncate().child(text(name))),
+                    .child(div().truncate().child(text(name)))
+                    .children(
+                        [OpKind::RestartSession, OpKind::CloseSession]
+                            .into_iter()
+                            .find(|op| self.running(*op, &session.id))
+                            .map(|op| chip(op, cx)),
+                    ),
             )
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| {
@@ -323,13 +361,15 @@ impl PlanView {
     pub(crate) fn sessions_tab(
         &self,
         task_id: &str,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let running = self.running_sessions(task_id, cx);
         let current = self.picked_session(task_id, &running);
         let mut tab = div().flex().flex_col().flex_1().min_h_0();
-        if !running.is_empty() {
-            let id = current.as_ref().map_or("", |s| s.id.as_str());
+        let id = current.as_ref().map_or("", |s| s.id.as_str());
+        let menu = self.sessions_menu_trigger(task_id, id, window, cx);
+        if menu.is_some() {
             let strip = self.strip(task_id, &running, id, cx);
             tab = tab.child(mark(
                 "ade-session-bar-row",
@@ -337,7 +377,8 @@ impl PlanView {
                     .flex()
                     .items_center()
                     .bg(colours::BG_CHROME.hsla())
-                    .child(strip),
+                    .child(strip)
+                    .children(menu),
             ));
         }
         match current {
@@ -444,88 +485,114 @@ impl PlanView {
         cx.notify();
     }
 
-    fn restart_session(&mut self, session: &Session, cx: &mut Context<Self>) {
+    /// Runs `call` as the session's op; a restart opens the terminal it launches.
+    fn restart_session(&mut self, session: &Session, window: WindowId, cx: &mut Context<Self>) {
         let (id, task_id) = (session.id.clone(), session.task_id.clone());
-        let key = format!("restart:{id}");
-        if !self.panel.sessions.running.insert(key.clone()) {
-            return;
-        }
-        self.panel.sessions.errors.remove(&task_id);
-        let args = RestartSessionArgs { session_id: id };
-        let call = client::call(bridge::ADE_TASK_SERVICE_RESTART_SESSION, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let launched = call.await;
-            this.update(cx, |this, cx| {
-                this.panel.sessions.running.remove(&key);
-                match launched {
-                    Ok(launch) => {
+        let args = RestartSessionArgs {
+            session_id: id.clone(),
+        };
+        let owner = task_id.clone();
+        self.panel.sessions.clear_error(&task_id);
+        self.run_op(
+            OpKind::RestartSession,
+            owner,
+            &id,
+            window,
+            move |cx| {
+                let this = cx.weak_entity();
+                let mut app = cx.to_async();
+                let call = client::call(bridge::ADE_TASK_SERVICE_RESTART_SESSION, (args,), cx);
+                async move {
+                    let launched = call.await.map_err(|error| error_text(&error));
+                    let launch = refused(launched, &this, &task_id, &mut app)?;
+                    this.update(&mut app, |this, cx| {
                         if !launch.terminal_id.is_empty() {
                             open_agent_terminal(&launch, &this.window_key, cx);
                         }
                         if !launch.session_id.is_empty() {
                             this.panel.sessions.pick(&task_id, &launch.session_id);
                         }
-                    }
-                    Err(error) => {
-                        this.panel
-                            .sessions
-                            .errors
-                            .insert(task_id, error_text(&error));
-                    }
+                    })
+                    .ok();
+                    Ok(())
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+            cx,
+        );
     }
 
-    fn close_session(&mut self, session: &Session, cx: &mut Context<Self>) {
-        let (id, task_id) = (session.id.clone(), session.task_id.clone());
-        let key = format!("close:{id}");
-        if !self.panel.sessions.running.insert(key.clone()) {
-            return;
-        }
-        self.panel.sessions.errors.remove(&task_id);
-        let args = CloseSessionArgs { session_id: id };
-        let call = client::call(bridge::ADE_TASK_SERVICE_CLOSE_SESSION, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let closed = call.await;
-            this.update(cx, |this, cx| {
-                this.panel.sessions.running.remove(&key);
-                if let Err(error) = closed {
-                    this.panel
-                        .sessions
-                        .errors
-                        .insert(task_id, error_text(&error));
+    fn close_session(&mut self, session: &Session, window: WindowId, cx: &mut Context<Self>) {
+        let args = CloseSessionArgs {
+            session_id: session.id.clone(),
+        };
+        let task_id = session.task_id.clone();
+        self.panel.sessions.clear_error(&task_id);
+        self.run_op(
+            OpKind::CloseSession,
+            session.task_id.clone(),
+            &session.id,
+            window,
+            move |cx| {
+                let this = cx.weak_entity();
+                let mut app = cx.to_async();
+                let call = client::call(bridge::ADE_TASK_SERVICE_CLOSE_SESSION, (args,), cx);
+                async move {
+                    let closed = call.await.map(drop).map_err(|error| error_text(&error));
+                    refused(closed, &this, &task_id, &mut app)
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+            cx,
+        );
     }
 
-    fn session_items(
+    fn take_over_session(&mut self, session: &Session, window: WindowId, cx: &mut Context<Self>) {
+        let (task_id, id) = (session.task_id.clone(), session.id.clone());
+        self.take_over(task_id, id, window, cx);
+    }
+
+    pub(crate) fn session_items(
         &self,
         view: &WeakEntity<PlanView>,
         session: &Session,
+        window: &Window,
         cx: &App,
     ) -> Vec<MenuItem> {
         let id = &session.id;
-        let act = |name: &str, label: String, glyph: &'static str, run: Act| {
+        let window = window.window_handle().window_id();
+        let act = |name: &str, label: String, glyph: &'static str, disabled: bool, run: Act| {
             let mut entry = Entry::new(format!("ade-session-{name}"), label, glyph);
-            entry.disabled = self
-                .panel
-                .sessions
-                .running
-                .contains(&format!("{name}:{id}"));
+            entry.disabled = disabled;
             let (view, session) = (view.clone(), session.clone());
             MenuItem::item(entry, move |cx| {
-                view.update(cx, |this, cx| run(this, &session, cx)).ok();
+                view.update(cx, |this, cx| run(this, &session, window, cx))
+                    .ok();
             })
+        };
+        let mut items = if session.state == "running" {
+            vec![
+                act(
+                    "restart",
+                    t(cx, space::ADE_SESSION_TAB_RESTART_LABEL, &[]),
+                    "debug-restart",
+                    self.running(OpKind::RestartSession, id),
+                    PlanView::restart_session,
+                ),
+                act(
+                    "close",
+                    t(cx, space::ADE_SESSION_TAB_CLOSE_LABEL, &[]),
+                    "close",
+                    self.running(OpKind::CloseSession, id),
+                    PlanView::close_session,
+                ),
+            ]
+        } else {
+            vec![act(
+                "takeover-menu",
+                t(cx, common::ACTION_TAKE_OVER_LABEL, &[]),
+                "debug-continue",
+                self.panel.sessions.menu.taking(id),
+                PlanView::take_over_session,
+            )]
         };
         let mut copy = Entry::new(
             "ade-session-copy-id",
@@ -537,28 +604,33 @@ impl PlanView {
             copy.disabled = true;
             copy.hint = Some(t(cx, space::ADE_SESSION_LIST_WAITING_ID_STATUS, &[]).into());
         }
-        vec![
-            act(
-                "restart",
-                t(cx, space::ADE_SESSION_TAB_RESTART_LABEL, &[]),
-                "debug-restart",
-                PlanView::restart_session,
-            ),
-            act(
-                "close",
-                t(cx, space::ADE_SESSION_TAB_CLOSE_LABEL, &[]),
-                "close",
-                PlanView::close_session,
-            ),
-            MenuItem::Separator,
-            MenuItem::item(copy, move |cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(agent_id.clone()));
-            }),
-        ]
+        items.push(MenuItem::Separator);
+        items.push(MenuItem::item(copy, move |cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(agent_id.clone()));
+        }));
+        items
     }
 }
 
-type Act = fn(&mut PlanView, &Session, &mut Context<PlanView>);
+/// Keeps what a session op refused on the task's panel too.
+fn refused<T>(
+    result: Result<T, String>,
+    view: &WeakEntity<PlanView>,
+    task_id: &str,
+    cx: &mut AsyncApp,
+) -> Result<T, String> {
+    if let Err(message) = &result {
+        view.update(cx, |this, _| {
+            this.panel
+                .sessions
+                .set_error(task_id.to_string(), message.clone());
+        })
+        .ok();
+    }
+    result
+}
+
+type Act = fn(&mut PlanView, &Session, WindowId, &mut Context<PlanView>);
 
 fn session_menu(
     view: &WeakEntity<PlanView>,
@@ -569,7 +641,7 @@ fn session_menu(
 ) {
     let items = view.update(cx, |this, cx| {
         let session = this.sessions(cx).into_iter().find(|s| s.id == session_id)?;
-        Some(this.session_items(view, &session, cx))
+        Some(this.session_items(view, &session, window, cx))
     });
     if let Ok(Some(items)) = items {
         open_menu(window, at, items, cx);

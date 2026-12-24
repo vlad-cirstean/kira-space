@@ -8,11 +8,12 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, RenderOnce,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
+    Point, RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_component::dialog::Cancel;
-use gpui_component::input::InputState;
+use gpui_component::input::{InputState, MoveEnd, MoveHome};
 
 use super::rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, rank_options, sectionize,
@@ -28,6 +29,17 @@ type OnValue = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
 type Pick = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type Validate = Rc<dyn Fn(&str) -> Option<SharedString>>;
+type DrawRow = Rc<dyn Fn(&PickerOption, bool, &mut Window, &mut App) -> AnyElement>;
+type OnRowMenu = Rc<dyn Fn(&str, Point<Pixels>, &mut Window, &mut App)>;
+
+/// A list whose rows the caller draws.
+#[derive(Clone)]
+struct Rows {
+    /// Every row's test id; the option's value is `data-<attr>`.
+    testid: SharedString,
+    attr: SharedString,
+    draw: DrawRow,
+}
 
 struct ComboState {
     input: Entity<InputState>,
@@ -39,6 +51,8 @@ struct ComboState {
     focus: FocusHandle,
     /// The last ranking, kept until the query or what it ranks changes.
     ranked: Option<Ranking>,
+    /// Not yet drawn.
+    fresh: bool,
 }
 
 struct Ranking {
@@ -86,6 +100,14 @@ pub struct Combobox {
     on_close: Option<OnClose>,
     on_query: Option<OnValue>,
     top: Option<AnyElement>,
+    rows: Option<Rows>,
+    unranked: bool,
+    searchable: bool,
+    search_id: Option<SharedString>,
+    group_mark: Option<SharedString>,
+    highlight: Option<SharedString>,
+    on_row_menu: Option<OnRowMenu>,
+    max_height: Option<f32>,
 }
 
 /// A combobox over `options`. Its test id is the body's; rows are `<id>-option-<value>`, the search
@@ -116,6 +138,14 @@ pub fn combobox(
         on_close: None,
         on_query: None,
         top: None,
+        rows: None,
+        unranked: false,
+        searchable: true,
+        search_id: None,
+        group_mark: None,
+        highlight: None,
+        on_row_menu: None,
+        max_height: None,
     }
 }
 
@@ -195,6 +225,75 @@ impl Combobox {
 
     on_select_method!();
 
+    /// Draws each row. A row is `testid` with its value as `data-<attr>`; the pointer highlights
+    /// it, and Home and End reach the ends. The draw is told whether the row is highlighted.
+    #[must_use]
+    pub fn rows(
+        mut self,
+        testid: impl Into<SharedString>,
+        attr: impl Into<SharedString>,
+        draw: impl Fn(&PickerOption, bool, &mut Window, &mut App) -> AnyElement + 'static,
+    ) -> Self {
+        self.rows = Some(Rows {
+            testid: testid.into(),
+            attr: attr.into(),
+            draw: Rc::new(draw),
+        });
+        self
+    }
+
+    /// Lists the options as given: the caller filters by `on_query`.
+    #[must_use]
+    pub fn unranked(mut self) -> Self {
+        self.unranked = true;
+        self
+    }
+
+    /// `false` drops the search line; the list takes the keyboard itself.
+    #[must_use]
+    pub fn searchable(mut self, searchable: bool) -> Self {
+        self.searchable = searchable;
+        self
+    }
+
+    /// The search's test id, instead of `<id>-search`.
+    #[must_use]
+    pub fn search_id(mut self, testid: impl Into<SharedString>) -> Self {
+        self.search_id = Some(testid.into());
+        self
+    }
+
+    /// The test id of each group heading.
+    #[must_use]
+    pub fn group_mark(mut self, testid: impl Into<SharedString>) -> Self {
+        self.group_mark = Some(testid.into());
+        self
+    }
+
+    /// The row highlighted when the list opens.
+    #[must_use]
+    pub fn highlight(mut self, value: impl Into<SharedString>) -> Self {
+        self.highlight = Some(value.into());
+        self
+    }
+
+    /// A row's menu: right click, `Shift+F10` or the menu key.
+    #[must_use]
+    pub fn on_row_menu(
+        mut self,
+        f: impl Fn(&str, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_row_menu = Some(Rc::new(f));
+        self
+    }
+
+    /// Sizes to its rows up to `height`, instead of filling its parent.
+    #[must_use]
+    pub fn max_height(mut self, height: f32) -> Self {
+        self.max_height = Some(height);
+        self
+    }
+
     /// Escape with no text typed.
     #[must_use]
     pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
@@ -230,17 +329,24 @@ impl RenderOnce for Combobox {
         let id = ElementId::Name(self.testid.clone());
         let placeholder = self.placeholder.clone();
         let step = self.step;
+        let searchable = self.searchable;
         let state = window.use_keyed_state(id.clone(), cx, move |window, cx| {
             let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
-            input.update(cx, |input, cx| input.focus(window, cx));
+            let focus = cx.focus_handle();
+            if searchable {
+                input.update(cx, |input, cx| input.focus(window, cx));
+            } else {
+                window.focus(&focus, cx);
+            }
             ComboState {
                 input,
                 cap: Capped::new(step),
                 query: SharedString::default(),
                 active: None,
                 scroll: ScrollHandle::new(),
-                focus: cx.focus_handle(),
+                focus,
                 ranked: None,
+                fresh: true,
             }
         });
         let (input, query) = {
@@ -267,10 +373,11 @@ impl RenderOnce for Combobox {
             {
                 return kept.result.clone();
             }
+            let needle = if self.unranked { "" } else { &query };
             let result = Rc::new(rank_options(
                 &self.options,
                 &self.groups,
-                &query,
+                needle,
                 &self.recent,
             ));
             s.ranked = Some(Ranking {
@@ -282,6 +389,19 @@ impl RenderOnce for Combobox {
             });
             result
         });
+        if state.read(cx).fresh {
+            let at = self.highlight.as_ref().and_then(|value| {
+                let mut shown = ranked.ordered.iter();
+                shown.position(|r| self.options[r.index].value == *value)
+            });
+            state.update(cx, |s, _| {
+                s.fresh = false;
+                s.active = at.or(s.active);
+                if let Some(at) = at {
+                    s.scroll.scroll_to_item(at);
+                }
+            });
+        }
         let typed = query.trim().to_owned();
         let total = ranked.ordered.len();
         let (cap, active, scroll) = {
@@ -350,14 +470,18 @@ impl RenderOnce for Combobox {
             let mut child = 0;
             for section in sections {
                 if let Some(label) = section.label.filter(|_| ranked.grouped) {
-                    list = list.child(
-                        div()
-                            .px(px(lengths::S_4))
-                            .h(px(lengths::H_SM))
-                            .text_scale(TextSize::Xs)
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(label)),
-                    );
+                    let heading = div()
+                        .px(px(lengths::S_4))
+                        .h(px(lengths::H_SM))
+                        .text_scale(TextSize::Xs)
+                        .text_color(colours::FG_SUBTLE.hsla())
+                        .child(text(label));
+                    list = list.child(match &self.group_mark {
+                        Some(testid) => mark(testid.clone(), heading)
+                            .data("slot", "command-group-heading")
+                            .into_any_element(),
+                        None => heading.into_any_element(),
+                    });
                     child += 1;
                 }
                 for r in section.options {
@@ -368,6 +492,49 @@ impl RenderOnce for Combobox {
                     child += 1;
                     let on = active == Some(index);
                     let pick = pick.clone();
+                    if let Some(rows) = &self.rows {
+                        let element =
+                            ElementId::Name(format!("{}-opt-{}", self.testid, r.index).into());
+                        let content = (rows.draw)(option, on, window, cx);
+                        let (hover, menu) = (state.clone(), self.on_row_menu.clone());
+                        let value = option.value.clone();
+                        let row = div()
+                            .id(element)
+                            .flex_none()
+                            .px(px(lengths::S_4))
+                            .py(px(lengths::S_1))
+                            .role(gpui::Role::ListBoxOption)
+                            .aria_selected(on)
+                            .when(on, |row| row.bg(colours::SELECT.hsla()))
+                            .on_hover(move |over, _, cx| {
+                                if *over {
+                                    hover.update(cx, |s, cx| {
+                                        s.active = Some(index);
+                                        cx.notify();
+                                    });
+                                }
+                            })
+                            .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                                if let Some(f) = &menu {
+                                    cx.stop_propagation();
+                                    f(&value, event.position, window, cx);
+                                }
+                            })
+                            .on_click(move |_, window, cx| pick(index, window, cx))
+                            .child(content);
+                        let mut marked = mark(rows.testid.clone(), row)
+                            .data(&rows.attr, option.value.clone())
+                            .highlighted(on)
+                            .widget(Widget {
+                                role: Some(gpui::Role::ListBoxOption),
+                                ..Widget::default()
+                            });
+                        if self.highlight.as_ref() == Some(&option.value) {
+                            marked = marked.data("selected", "true");
+                        }
+                        list = list.child(marked);
+                        continue;
+                    }
                     let mut row = row_frame(ElementId::Name(
                         format!("{}-opt-{}", self.testid, r.index).into(),
                     ))
@@ -453,13 +620,18 @@ impl RenderOnce for Combobox {
             .id(ElementId::Name(format!("{}-frame", self.testid).into()))
             .flex()
             .flex_col()
-            .size_full()
             .min_h_0()
-            .child(
-                div()
-                    .p(px(lengths::S_3))
-                    .child(form_input(format!("{}-search", self.testid), &input)),
-            )
+            .map(|frame| match self.max_height {
+                Some(height) => frame.max_h(px(height)),
+                None => frame.size_full(),
+            })
+            .children(self.searchable.then(|| {
+                let testid = self
+                    .search_id
+                    .clone()
+                    .unwrap_or_else(|| format!("{}-search", self.testid).into());
+                div().p(px(lengths::S_3)).child(form_input(testid, &input))
+            }))
             .children(self.top)
             .child(body);
         let status = |name: &str, text_: SharedString, tone: gpui::Hsla| {
@@ -503,7 +675,17 @@ impl RenderOnce for Combobox {
             );
         }
 
+        let row_menu = self
+            .on_row_menu
+            .clone()
+            .zip(active.and_then(|at| shown.get(at).zip(children.get(at))))
+            .map(|(menu, (r, child))| {
+                let value = options[r.index].value.clone();
+                (menu, value, *child)
+            });
         let keys = Keys {
+            ends: self.rows.is_some(),
+            row_menu,
             state: state.clone(),
             order,
             children,
@@ -515,6 +697,13 @@ impl RenderOnce for Combobox {
         };
         let focus = state.read(cx).focus.clone();
         let cancel = (!typed.is_empty()).then(|| input.clone());
+        // The search binds Home and End to its caret, ahead of any key listener.
+        if self.rows.is_some() {
+            let (top, end) = (keys.clone(), keys.clone());
+            frame = frame
+                .capture_action(move |_: &MoveHome, _, cx| top.jump("home", cx))
+                .capture_action(move |_: &MoveEnd, _, cx| end.jump("end", cx));
+        }
         mark(
             self.testid.clone(),
             frame
@@ -533,7 +722,12 @@ impl RenderOnce for Combobox {
     }
 }
 
+#[derive(Clone)]
 struct Keys {
+    /// Home and End move the highlight, not the caret.
+    ends: bool,
+    /// The highlighted row's menu: its value and list child.
+    row_menu: Option<(OnRowMenu, SharedString, usize)>,
     state: Entity<ComboState>,
     order: Vec<NavRow>,
     children: Vec<usize>,
@@ -546,23 +740,37 @@ struct Keys {
 }
 
 impl Keys {
+    /// The first row brings its group heading into view.
+    fn jump(&self, key: &str, cx: &mut App) {
+        cx.stop_propagation();
+        if let NavAction::Move(to) = navigate(&self.order, self.active, key, false) {
+            self.state.update(cx, |s, cx| {
+                s.active = Some(to);
+                s.scroll
+                    .scroll_to_item(if to == 0 { 0 } else { self.children[to] });
+                cx.notify();
+            });
+        }
+    }
+
     fn key_down(&self, event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
         let stroke = &event.keystroke;
         if stroke.modifiers.control || stroke.modifiers.platform || stroke.modifiers.alt {
             return;
         }
-        match stroke.key.as_str() {
-            key @ ("down" | "up") if !self.order.is_empty() => {
-                if let NavAction::Move(to) = navigate(&self.order, self.active, key, false) {
-                    self.state.update(cx, |s, cx| {
-                        s.active = Some(to);
-                        // The first row brings its group heading into view.
-                        s.scroll
-                            .scroll_to_item(if to == 0 { 0 } else { self.children[to] });
-                        cx.notify();
-                    });
-                }
+        let menu_key = stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift);
+        if menu_key && let Some((menu, value, child)) = &self.row_menu {
+            let scroll = self.state.read(cx).scroll.clone();
+            if let Some(row) = scroll.bounds_for_item(*child) {
+                menu(value, row.center(), window, cx);
                 cx.stop_propagation();
+            }
+            return;
+        }
+        let ends = self.ends && matches!(stroke.key.as_str(), "home" | "end");
+        match stroke.key.as_str() {
+            key if (ends || matches!(key, "down" | "up")) && !self.order.is_empty() => {
+                self.jump(key, cx);
             }
             "enter" => {
                 if let Some(at) = self.active {

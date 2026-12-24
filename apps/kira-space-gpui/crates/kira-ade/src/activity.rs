@@ -1,6 +1,7 @@
 //! The panel's Activity tab: notes, handovers and task events, newest first.
 
 mod line;
+pub(crate) use line::tool_label;
 
 use std::collections::{HashMap, HashSet};
 

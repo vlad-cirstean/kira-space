@@ -997,6 +997,7 @@ impl Render for PlanView {
             .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
             .children(self.estimate_popover(cx))
+            .children(self.sessions_menu_popover(cx))
             .children(self.add_popover(cx))
             .children(self.card_add_menu(cx));
         if self.tab == Tab::Later {

@@ -30,7 +30,7 @@ pub(super) fn actor(actor: &TimelineActor, cx: &App) -> String {
 }
 
 /// `mcp__server__tool` reads `tool (server)`.
-fn tool_label(name: &str) -> String {
+pub(crate) fn tool_label(name: &str) -> String {
     name.strip_prefix("mcp__")
         .and_then(|rest| rest.split_once("__"))
         .map_or_else(
