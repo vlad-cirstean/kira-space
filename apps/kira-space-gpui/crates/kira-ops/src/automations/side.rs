@@ -9,6 +9,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
+use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::behaviour::reorder::move_block;
 use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
@@ -197,7 +198,8 @@ impl SidePanel {
             self.chords.push(Commands::register(
                 window,
                 id,
-                move |_, cx| {
+                move |window, cx| {
+                    Actions::run(ShowProjectPanel, window.window_handle(), cx);
                     weak.update(cx, |this, cx| this.create(smart, "", cx)).ok();
                 },
                 cx,
