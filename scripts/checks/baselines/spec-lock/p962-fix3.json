@@ -17,6 +17,18 @@
       "old": "92949e80b359266babbcb684fee27100cfbfdf2d",
       "new": "d9467c81da9ee78107972887017204a3283e0ed6",
       "reason": "new assertions for unsaved edits held at window close, the host notice, a filtered folder that reads nothing and a comment opening the working diff"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-file-edit.spec.ts",
+      "old": "6c4a3e386116f07a3cf267f43c4ad8af64848d95",
+      "new": "c804e546fe0a27995d65ceee7674fba54801fe53",
+      "reason": "assertions for the Files window's host notice and for the Review pane's reread, retry, suggested bases and kept filter and diff mode"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "92c613279396a6d430d8f3c0ec8f0854f03bd587",
+      "new": "6523e8a19ff2cbb53992cdc16ea7cdf8439e5113",
+      "reason": "assertions for the Files window's host notice and for the Review pane's reread, retry, suggested bases and kept filter and diff mode"
     }
   ]
 }
