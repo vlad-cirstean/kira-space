@@ -452,7 +452,7 @@ impl OverviewView {
                     .px(px(lengths::S_4))
                     .child(div().w(px(8.0)).flex_none())
                     .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
-                    .child(head(t(cx, docker::FIELD_IMAGE_LABEL, &[]), None))
+                    .child(head(t(cx, docker::FIELD_IMAGE_LABEL, &[]), Some(IMAGE_W)))
                     .child(head(t(cx, docker::FIELD_PORTS_LABEL, &[]), Some(PORTS_W)))
                     .child(head(t(cx, common::METRIC_CPU_LABEL, &[]), Some(CPU_W)))
                     .child(head(t(cx, common::METRIC_MEMORY_LABEL, &[]), Some(MEM_W)))
@@ -465,6 +465,8 @@ impl OverviewView {
 
 // A name sizes to its text up to here: a shrinking one is measured at passing widths.
 const NAME_MAX_W: f32 = 260.0;
+// One column only may grow: a list measures a row unbounded, where two split their content.
+const IMAGE_W: f32 = 260.0;
 const PORTS_W: f32 = 96.0;
 const CPU_W: f32 = 96.0;
 const MEM_W: f32 = 112.0;
@@ -575,8 +577,8 @@ fn table_row(
         .child(div().flex_1().min_w_0().child(name))
         .child(
             div()
-                .flex_1()
-                .min_w_0()
+                .w(px(IMAGE_W))
+                .flex_none()
                 .truncated(Truncate::End)
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(container.image.clone())),
