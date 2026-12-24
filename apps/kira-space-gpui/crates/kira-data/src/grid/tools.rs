@@ -345,7 +345,7 @@ impl DataView {
             .child(
                 button(
                     "pager-first",
-                    "chevron-left-double",
+                    "chevron-left",
                     say(studio::PAGER_FIRST_PAGE_LABEL, cx),
                 )
                 .disabled(!has_page || page == 0)
@@ -356,7 +356,7 @@ impl DataView {
             .child(
                 button(
                     "pager-prev",
-                    "chevron-left",
+                    "arrow-left",
                     say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
                 )
                 .disabled(!has_page || page == 0)
@@ -376,7 +376,7 @@ impl DataView {
             .child(
                 button(
                     "pager-next",
-                    "chevron-right",
+                    "arrow-right",
                     say(common::ACTION_NEXT_PAGE_LABEL, cx),
                 )
                 .disabled(!self.state.has_more)
@@ -388,7 +388,7 @@ impl DataView {
             .child(
                 button(
                     "pager-last",
-                    "chevron-right-double",
+                    "chevron-right",
                     say(studio::PAGER_LAST_PAGE_LABEL, cx),
                 )
                 .disabled(last.is_none())
@@ -431,12 +431,12 @@ impl DataView {
             .child(mark("pager", pager).data("pagination", strategy))
             .child(self.page_sizes(size, cx))
             .child(
-                button("toolbar-count", "symbol-numeric", self.count_tooltip(cx))
+                button("toolbar-count", "symbol-number", self.count_tooltip(cx))
                     .pending(self.counting.is_some())
                     .on_press(press(|view, _, cx| view.count(cx))),
             )
             .child(
-                button("toolbar-columns", "list-flat", columns_tip.clone())
+                button("toolbar-columns", "list-selection", columns_tip.clone())
                     .tooltip(
                         tooltip_card(columns_tip)
                             .shortcut(chord(ShortcutId::DataFilterColumns, cx)),
@@ -474,7 +474,7 @@ impl DataView {
                 studio::GRID_MASK_PREVIEW_ON_TOOLTIP
             };
             bar = bar.child(
-                button("toolbar-mask-preview", "shield", say(tooltip, cx))
+                button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
                     .disabled(!self.pending.is_empty() && !self.privacy.on())
                     .pressed(self.privacy.on())
                     .on_press(press(|view, _, cx| view.toggle_mask_preview(cx))),
@@ -529,7 +529,7 @@ impl DataView {
                 .child(
                     button(
                         "toolbar-preview-command",
-                        "open-preview",
+                        "eye",
                         say(studio::GRID_PREVIEW_COMMAND_LABEL, cx),
                     )
                     .disabled(committing)
@@ -547,7 +547,7 @@ impl DataView {
                 .child(
                     button(
                         "toolbar-commit-changes",
-                        "check",
+                        "save",
                         say(studio::GRID_COMMIT_PENDING_LABEL, cx),
                     )
                     .pending(committing)
