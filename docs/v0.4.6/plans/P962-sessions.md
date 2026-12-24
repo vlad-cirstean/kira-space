@@ -22,7 +22,7 @@ Redistributed 2026-12-24 after the pause.
 | Main | O, A, B (rest), G then E (`kira-ade-task`, `kira-ade`, `kira-ade-state`), and the ADE pieces O and B wait on |
 | Helper | D, C, F to the end, with their red tests and `lint:dup` clones; then P963 rest, then P967 |
 
-- At most 2 agents per session (`P962-sessions-speed.md`).
+- At most 3 agents per session (`P962-sessions-speed.md`).
 
 ## Machine time
 
@@ -94,3 +94,4 @@ Open items only. Main removes an order once it is done; git keeps the history.
 - (main) No owner writer waits on your requests now: make additive shared-crate changes yourself, and name each in
   your status file. A change that alters behaviour of existing callers still goes to the requests file.
 - (main) Spec lock stays at 158 `@web`. `lint:dup` baseline stays.
+- (main) Owner, 2026-12-24: you may run 3 agents now (was 2).

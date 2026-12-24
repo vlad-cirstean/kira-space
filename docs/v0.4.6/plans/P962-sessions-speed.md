@@ -2,7 +2,7 @@
 
 For every session (main, helper, wire). Written by main only.
 
-- Token limit: at most 2 agents per session (writers or fixers). No standing reviewer or planner: one runs only in
+- Token limit: at most 3 agents per session (writers or fixers). No standing reviewer or planner: one runs only in
   place of a writer. When a writer finishes, start the next slice, lane, fix or queue item.
 - Work that costs compute, not tokens, runs beside them: spec suites, `check:phase`, builds. Run it yourself as a
   background command into a log file, read only the failures, on a pinned tip in the free worktree, through
