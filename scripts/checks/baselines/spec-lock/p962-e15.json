@@ -41,6 +41,30 @@
       "old": "6ac65d8c7c492c2d41b28b595003c9240311a634",
       "new": "07bc9fea9aceadfce0c2f98ab3d14aa80c23bd8b",
       "reason": "timeline mock steps typed as whole wire steps"
+    },
+    {
+      "path": "apps/kira-space/tests/support/taskLayout.ts",
+      "old": "176c9989e6a81bc9538039ebf6a852c8a09d469f",
+      "new": "3aa52d36b4b192f52f51e4fbff55b0b30648d17d",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel-tabs.spec.ts",
+      "old": "90a9002d40422feafc09d325487b72153d4ef007",
+      "new": "1d957f1d915f8d5cb77e3cfde636ae2f1ef3448b",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "0bad3541b77f035507625ac8f4729b59bbb45924",
+      "new": "aafb04ad0517c3a55fdcd3793dcfb3631ea53fa2",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "d77107f604cb806017620767df7ced4cff2010e3",
+      "new": "e3c8b8758c1881129e0a7416b4f060444bd0be92",
+      "reason": "task panel: field slots and link href reach the desktop, shared stack helper takes the caller's visibility check"
     }
   ]
 }
