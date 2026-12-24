@@ -1,6 +1,8 @@
 import { defaultSettings } from '../support/appConstants';
 import { expect, part, scroll, test, type UiPage, webEval } from './fixtures';
+import { adeFixture } from './support/adeV2';
 import { freezeClock, runCoalesceWindow } from './support/clock';
+import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
 import {
   manyRowShas,
@@ -175,8 +177,16 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
     .toBeGreaterThan(5000);
 });
 
+// Opening the ADE module reads its board; empty answers are enough here.
+const ADE: ControlSnapshot[] = [
+  { channel: IPC.adeTaskBoard, response: adeFixture('board') },
+  { channel: IPC.adeTaskHistory, response: adeFixture('history') },
+  { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
+  { channel: IPC.adeTaskFilesLaunchers, response: contract('ade-task-files', 'launchers') },
+];
+
 test('switching to the ADE module and back keeps the graph mounted', async ({ relaunch }) => {
-  const page = await boot(relaunch);
+  const page = await boot(relaunch, {}, [...CONTROL, ...ADE]);
   const before = { init: await count(page, 'app.init'), stream: await count(page, 'graph.stream') };
 
   await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
