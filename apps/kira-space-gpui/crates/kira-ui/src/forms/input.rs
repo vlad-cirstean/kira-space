@@ -278,7 +278,12 @@ fn prefixed(prefix: Option<(SharedString, bool)>, editor: impl IntoElement) -> A
         .w_full()
         .min_w_0()
         .gap(px(lengths::S_2))
-        .child(div().flex_none().text_color(colour.hsla()).child(prefix))
+        .child(
+            div()
+                .flex_none()
+                .text_color(colour.hsla())
+                .child(crate::mark::text(prefix)),
+        )
         .child(div().flex_1().min_w_0().child(editor))
         .into_any_element()
 }
