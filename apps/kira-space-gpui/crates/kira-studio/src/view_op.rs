@@ -196,6 +196,28 @@ impl PagedState {
     }
 }
 
+/// The terms a typed ORDER BY names among `columns`, for the header arrows only.
+pub fn text_sort_terms(text: &str, columns: &[&str]) -> Vec<SortTerm> {
+    static TERM: LazyLock<Option<Regex>> =
+        LazyLock::new(|| Regex::new(r#"(?i)^(?:"([^"]+)"|`([^`]+)`|(\w+)\b)\s*(desc|asc)?"#).ok());
+    let Some(term) = TERM.as_ref() else {
+        return Vec::new();
+    };
+    text.split(',')
+        .filter_map(|raw| {
+            let found = term.captures(raw.trim())?;
+            let name = found.get(1).or(found.get(2)).or(found.get(3))?.as_str();
+            let descending = found
+                .get(4)
+                .is_some_and(|d| d.as_str().eq_ignore_ascii_case("desc"));
+            columns.contains(&name).then(|| SortTerm {
+                column: name.to_owned(),
+                direction: if descending { "desc" } else { "asc" }.to_owned(),
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -255,26 +277,4 @@ mod tests {
         });
         assert_eq!(state.last(100), Some(Move::to(2, 100)));
     }
-}
-
-/// The terms a typed ORDER BY names among `columns`, for the header arrows only.
-pub fn text_sort_terms(text: &str, columns: &[&str]) -> Vec<SortTerm> {
-    static TERM: LazyLock<Option<Regex>> =
-        LazyLock::new(|| Regex::new(r#"(?i)^(?:"([^"]+)"|`([^`]+)`|(\w+)\b)\s*(desc|asc)?"#).ok());
-    let Some(term) = TERM.as_ref() else {
-        return Vec::new();
-    };
-    text.split(',')
-        .filter_map(|raw| {
-            let found = term.captures(raw.trim())?;
-            let name = found.get(1).or(found.get(2)).or(found.get(3))?.as_str();
-            let descending = found
-                .get(4)
-                .is_some_and(|d| d.as_str().eq_ignore_ascii_case("desc"));
-            columns.contains(&name).then(|| SortTerm {
-                column: name.to_owned(),
-                direction: if descending { "desc" } else { "asc" }.to_owned(),
-            })
-        })
-        .collect()
 }

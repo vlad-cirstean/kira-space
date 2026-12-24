@@ -7,7 +7,7 @@ use gpui::{
     AnyElement, AppContext as _, Context, Empty, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::view::confirm::ask_discard;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_editor::{Editor, EditorEvent, EditorOptions};
@@ -205,36 +205,6 @@ impl SchemaDialog {
         self.host.update(cx, |host, cx| host.close(window, cx)).ok();
     }
 
-    fn ask_discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-            return;
-        };
-        let question = Question {
-            title: say(common::DISCARD_TITLE, cx).to_string(),
-            message: say(common::DISCARD_BODY, cx).to_string(),
-            confirm_label: say(common::ACTION_DISCARD_LABEL, cx).to_string(),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
-        let view = cx.entity().downgrade();
-        let handle = window.window_handle();
-        let answer = move |choice: Choice, cx: &mut gpui::App| {
-            if choice == Choice::Confirm {
-                cx.defer(move |cx| {
-                    handle
-                        .update(cx, |_, window, cx| {
-                            view.update(cx, |view, cx| view.close(window, cx)).ok();
-                        })
-                        .ok();
-                });
-            }
-        };
-        overlays
-            .confirm
-            .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
-    }
-
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.saving {
             return;
@@ -373,9 +343,15 @@ impl Render for SchemaDialog {
                 view.update(cx, |view, cx| view.close(window, cx)).ok();
             })
             .on_discard(move |window, cx| {
-                discard
-                    .update(cx, |view, cx| view.ask_discard(window, cx))
-                    .ok();
+                let view = discard.clone();
+                let handle = window.window_handle();
+                ask_discard(window, cx, move |cx| {
+                    handle
+                        .update(cx, |_, window, cx| {
+                            view.update(cx, |view, cx| view.close(window, cx)).ok();
+                        })
+                        .ok();
+                });
             })
             .body(text(say(studio::PROJECT_SCHEMA_DIALOG_INTRO_BODY, cx)))
             .body(div().flex_1().min_h_0().child(self.editor.clone()))
