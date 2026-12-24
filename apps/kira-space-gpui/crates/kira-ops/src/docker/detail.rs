@@ -36,7 +36,7 @@ pub(super) struct ContainerView {
     edit: Option<Entity<EditView>>,
     revealed: HashSet<usize>,
     last_action: Option<Action>,
-    _subscription: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 fn badge_variant(tone: Tone) -> BadgeVariant {
@@ -60,7 +60,11 @@ fn tab_key(tab: DetailTab) -> &'static str {
 
 impl ContainerView {
     pub(super) fn new(store: Entity<Docker>, id: String, cx: &mut Context<Self>) -> Self {
-        let subscription = cx.observe(&store, |_, _, cx| cx.notify());
+        let samples = store.read(cx).samples.clone();
+        let subscriptions = [
+            cx.observe(&store, |_, _, cx| cx.notify()),
+            cx.observe(&samples, |_, _, cx| cx.notify()),
+        ];
         Self {
             store,
             id,
@@ -68,7 +72,7 @@ impl ContainerView {
             edit: None,
             revealed: HashSet::new(),
             last_action: None,
-            _subscription: subscription,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -82,7 +86,9 @@ impl ContainerView {
         let docker_store = self.store.read(cx);
         let busy = docker_store.busy.contains(&self.id);
         let live = docker_store
-            .stats
+            .samples
+            .read(cx)
+            .latest
             .get(&self.id)
             .filter(|_| running)
             .cloned();
@@ -550,7 +556,8 @@ impl Render for ContainerView {
         let action_error = docker_store.errors.get(&self.id).cloned();
         let (data, failed) = docker_store.detail().map_or((None, false), |query| {
             let state = query.state(cx);
-            (state.data.cloned(), state.error.is_some())
+            let failed = state.error.is_some();
+            (state.data.filter(|_| !failed).cloned(), failed)
         });
         let Some(detail) = data.filter(|d| d.container.id == self.id) else {
             self.logs = None;

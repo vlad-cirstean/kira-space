@@ -265,7 +265,7 @@ impl Docker {
         cx.spawn(async move |this, cx| {
             let Ok(spec) = call.wait().await else { return };
             this.update(cx, |this, cx| {
-                this.cache_edit_spec(&id, spec.clone(), cx);
+                this.keep_edit_spec(&id, spec.clone(), cx);
                 this.edits.discard(&id);
                 this.edits.ensure(spec);
                 cx.notify();

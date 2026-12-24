@@ -13,8 +13,10 @@ use super::common::endpoint_chip;
 use super::store::Docker;
 
 fn retry(testid: &'static str, store: &Entity<Docker>, cx: &App) -> AnyElement {
+    let retrying = store.read(cx).retrying;
     let store = store.clone();
     action_button(testid)
+        .pending(retrying)
         .icon("refresh")
         .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
         .variant(ButtonVariant::Toolbar)

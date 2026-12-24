@@ -52,7 +52,6 @@ const portLabel = computed(() => {
     :data-container-state="container.state"
     role="option"
     :aria-selected="selected"
-    :data-selected="selected"
     @click="emit('select', container)"
     @dblclick="emit('open', container)"
   >
