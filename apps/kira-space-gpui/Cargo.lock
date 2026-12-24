@@ -4331,6 +4331,7 @@ dependencies = [
  "async-channel",
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-i18n",
  "kira-query",
