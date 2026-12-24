@@ -582,6 +582,15 @@ pub struct FindBar {
     on_close: Option<OnText>,
     options: Option<(FindOptions, OnOption)>,
     invalid: bool,
+    no_matches: bool,
+    extras: Vec<AnyElement>,
+}
+
+/// A host's own controls and notes, drawn between the steps and the close button.
+impl gpui::ParentElement for FindBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.extras.extend(elements);
+    }
 }
 
 /// Labels of the find bar's buttons.
@@ -643,10 +652,19 @@ pub fn find_bar(
         on_close: None,
         options: None,
         invalid: false,
+        no_matches: false,
+        extras: Vec::new(),
     }
 }
 
 impl FindBar {
+    /// Disables the steps while there is nothing to step to.
+    #[must_use]
+    pub fn no_matches(mut self, none: bool) -> Self {
+        self.no_matches = none;
+        self
+    }
+
     /// Marks a query that cannot run, as a half-typed regex.
     #[must_use]
     pub fn invalid(mut self, invalid: bool) -> Self {
@@ -791,12 +809,15 @@ impl RenderOnce for FindBar {
                 )
                 .child(
                     find_button(format!("{id}-prev"), "chevron-up", self.labels.previous)
+                        .disabled(self.no_matches)
                         .on_press(call(&self.on_previous)),
                 )
                 .child(
                     find_button(format!("{id}-next"), "chevron-down", self.labels.next)
+                        .disabled(self.no_matches)
                         .on_press(call(&self.on_next)),
                 )
+                .children(self.extras)
                 .child(
                     find_button(format!("{id}-close"), "close", self.labels.close)
                         .on_press(call(&self.on_close)),
@@ -804,3 +825,6 @@ impl RenderOnce for FindBar {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;
