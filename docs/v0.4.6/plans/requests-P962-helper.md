@@ -60,3 +60,12 @@ Append only: need, slice, proposed signature.
 - O: shared restore dialog. Move the drawing part of `kira-shell/src/restore/dialog.rs` to a shared crate or open it through a slice hook (rows, excluded ids, pending, call error, submit, dismiss). Blocks the F1 banner, F2, F4. Open.
 - O: `virtual_list`: a callback for click, Space and Enter only; `on_select` also fires on arrow moves. `kira-ops` works around it (`RowFocus::watch`). B's `on_move` may cover it. Open.
 - O: `kira_ui` `log_lines`: filter matches marked as `text-mark`. Open.
+
+## Review of slice C1
+
+- O: the config-file dialog shell and draft logic (web `ConfigFileDialog.vue`, `useConfigFormDraft.ts`) sit inside `kira-connect`; D2 and F3 will copy them unless they move to a shared crate (extends the `config_form.rs` ask). Open.
+- A: `is_leaf(node, key_browser)` public in `kira-studio/src/tree/rows.rs`: the only clone block C leaves in `lint:dup`. Open.
+
+## Chapter tip
+
+- `lint:rules` is red on the chapter tip: `check-tokens` reads the test string at `kira-studio/src/celleditor/detect.rs:448` (`0xdeadbeefdeadbeef`) as a colour literal. Lane A. Open.
