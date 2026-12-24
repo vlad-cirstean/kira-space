@@ -86,13 +86,43 @@ fn a_crash_brings_a_new_backend_and_keeps_the_order() {
     let events = relay.events();
     assert_eq!(channel(&events).as_deref(), Some(NAMES.name()));
     assert_eq!(channel(&events).as_deref(), Some(RESTARTED.name()));
-    let said: Vec<_> = [channel(&events), channel(&events)].into();
-    assert!(said.contains(&Some(REOPENED.name().into())), "{said:?}");
-    assert!(said.contains(&Some(NAMES.name().into())), "{said:?}");
+    let said: Vec<_> = std::iter::repeat_with(|| channel(&events))
+        .take(3)
+        .collect();
+    for name in [REOPENED.name(), QUIT_HELD.name(), NAMES.name()] {
+        assert!(said.contains(&Some(name.into())), "{said:?}");
+    }
     let heard: Vec<_> = second.windows().into_iter().map(|w| w.event).collect();
     assert_eq!(heard, [WindowEvent::OPENED, WindowEvent::FOCUSED]);
-    assert_eq!(second.quits(), 1);
+    // The app quits once the new backend knows what is unsaved.
+    assert_eq!(second.quits(), 0);
     assert!(second.calls().is_empty(), "nothing is sent twice");
+}
+
+/// The backend is dead and the relay has not yet seen its events close.
+#[test]
+fn what_is_said_to_a_dead_backend_waits_for_the_next() {
+    let (first, second) = (Fake::new(), Fake::new());
+    let (go, may_go) = mpsc::channel();
+    let next = second.clone();
+    let relay = relay(&first, Arc::default(), move || {
+        may_go.recv().unwrap();
+        Ok(next.clone())
+    });
+    first.exit("killed");
+    relay.quit();
+    relay.report_window(WindowState {
+        event: WindowEvent::SHOWN,
+        key: "w".into(),
+        ..WindowState::default()
+    });
+    go.send(()).unwrap();
+
+    let events = relay.events();
+    assert_eq!(channel(&events).as_deref(), Some(RESTARTED.name()));
+    assert_eq!(channel(&events).as_deref(), Some(QUIT_HELD.name()));
+    assert_eq!(first.quits(), 0);
+    assert_eq!(second.windows().len(), 1);
 }
 
 #[test]
