@@ -71,6 +71,10 @@ impl Clock {
         cx.global::<Self>().zone.clone()
     }
 
+    pub fn zone_name(cx: &App) -> String {
+        Self::zone(cx).iana_name().unwrap_or("UTC").to_owned()
+    }
+
     pub fn locale(cx: &App) -> &Locale {
         &cx.global::<Self>().locale
     }
@@ -105,6 +109,18 @@ impl Clock {
         clock.since = since;
         true
     }
+}
+
+/// Every IANA zone the clock knows, `UTC` first.
+pub fn time_zones() -> Vec<String> {
+    let mut out = vec!["UTC".to_owned()];
+    out.extend(
+        jiff::tz::db()
+            .available()
+            .map(|name| name.as_str().to_owned())
+            .filter(|name| name != "UTC"),
+    );
+    out
 }
 
 #[cfg(test)]

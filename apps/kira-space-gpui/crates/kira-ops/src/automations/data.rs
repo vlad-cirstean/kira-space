@@ -31,6 +31,7 @@ pub(crate) struct Automations {
     listed: bool,
     default_model: String,
     agent_label: String,
+    models: Vec<String>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -57,6 +58,7 @@ impl Automations {
                 if let Ok(info) = info {
                     this.default_model = info.default_model;
                     this.agent_label = info.label;
+                    this.models = info.models.into_iter().map(|m| m.id).collect();
                 }
                 cx.notify();
             })
@@ -69,6 +71,7 @@ impl Automations {
             listed: false,
             default_model: String::new(),
             agent_label: String::new(),
+            models: Vec::new(),
             _subscriptions: subscriptions,
         };
         this.take_runs(&list, cx);
@@ -128,6 +131,19 @@ impl Automations {
         } else {
             self.agent_label.clone()
         }
+    }
+
+    pub(crate) fn models(&self) -> &[String] {
+        &self.models
+    }
+
+    pub(crate) fn default_model(&self) -> &str {
+        &self.default_model
+    }
+
+    pub(crate) fn secret_storage(&self, cx: &App) -> bool {
+        self.snapshot(cx)
+            .is_some_and(|s| s.secret_storage.available)
     }
 
     /// A new smart script's settings, on the active provider's default model.
