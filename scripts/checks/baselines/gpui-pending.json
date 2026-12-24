@@ -1,5 +1,5 @@
 {
-  "base": "9a1423439116bd5226df8c6705bfa3d27208f866",
+  "base": "96f32e6319c5fbbcca4e4fee774dfb50f98a5af8",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -149,8 +149,6 @@
     "ade-v2-task-files-window.spec.ts › contract: a window booted with the target shows its task and branch row": 1,
     "ade-v2-task-files-window.spec.ts › contract: the header icon opens the task Files window once": 1,
     "ade-v2-task-files-window.spec.ts › the title bar follows the task window structure": 1,
-    "ade-v2-task-files.spec.ts › contract: search lists matches and a match opens its file": 1,
-    "ade-v2-task-files.spec.ts › search results stream out of order and merge by path": 1,
     "ade-v2-task-flow.spec.ts › estimate: set, change and clear at any time": 1,
     "ade-v2-task-menu.spec.ts › Shift+F10 on the card head and the panel More button open it": 1,
     "ade-v2-task-panel.spec.ts › Main groups links under Tickets, Pull requests and Other": 1,
@@ -248,7 +246,6 @@
     "list-keyboard.spec.ts › databases module › http history — arrows, Home/End and Enter view the focused entry": 1,
     "list-keyboard.spec.ts › databases module › project tree — arrows, Home/End, right-click select, Shift+F10 and focus return": 1,
     "list-keyboard.spec.ts › repos page — arrows move the selected repository": 1,
-    "list-keyboard.spec.ts › task file search results — arrows, Enter on a file header and Home/End": 1,
     "module-state.spec.ts › Automations: search bar, text and list scroll survive a module round trip": 1,
     "module-state.spec.ts › Git: repo search survives a module round trip": 1,
     "module-state.spec.ts › Terminal tab: output scrolled up survives a module round trip": 1,

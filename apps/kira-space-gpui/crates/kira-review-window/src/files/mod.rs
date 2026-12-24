@@ -2,6 +2,7 @@
 
 mod io;
 mod pane;
+mod search;
 mod tree;
 mod viewer;
 
@@ -35,6 +36,7 @@ pub(crate) struct FilesWindow {
     files: Option<(Entity<TaskFiles>, Subscription)>,
     /// The file a push or the boot target asks for, until the tree is there to show it.
     wanted: Option<FileOpen>,
+    window_key: String,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -65,6 +67,7 @@ impl FilesWindow {
             board,
             files: None,
             wanted: None,
+            window_key: win.key.clone(),
             _subscriptions: subscriptions,
         };
         // A push may have come before the subscription.
@@ -118,7 +121,8 @@ impl FilesWindow {
         if self.files.is_none() {
             let (id, worktree) = (branch.id.clone(), branch.worktree.clone());
             let host = !task.host_id.is_empty();
-            let files = cx.new(|cx| TaskFiles::new(id, worktree, host, window, cx));
+            let key = self.window_key.clone();
+            let files = cx.new(|cx| TaskFiles::new(id, worktree, host, key, window, cx));
             let changed = cx.observe(&files, |_, _, cx| cx.notify());
             self.files = Some((files, changed));
         }

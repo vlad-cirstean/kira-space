@@ -43,6 +43,7 @@ use kira_wire::filesearch::FoundPaths;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use super::search::{Search, SearchEvent};
 use super::tree::{Status, found, listed, sort};
 use super::viewer::Viewer;
 use crate::review::sync::hinted;
@@ -85,6 +86,9 @@ pub(super) struct TaskFiles {
     find: Option<Query<FoundPaths>>,
     launchers: Option<Query<AdeTaskLaunchers>>,
     viewer: Entity<Viewer>,
+    search: Entity<Search>,
+    /// The left side shows the content search, not the tree.
+    searching: bool,
     drawn: Option<Drawn>,
     launch_error: SharedString,
     _subscriptions: Vec<Subscription>,
@@ -95,6 +99,7 @@ impl TaskFiles {
         branch_id: String,
         worktree: String,
         host_task: bool,
+        window_key: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -111,8 +116,14 @@ impl TaskFiles {
             .ok()
             .map(|key| Query::new(&key, Keep::Idle, cx));
         let viewer = cx.new(|cx| Viewer::new(branch_id.clone(), host_task, cx));
+        let search = cx.new(|cx| Search::new(branch_id.clone(), window_key, window, cx));
         let mut subscriptions = vec![
             cx.observe(&viewer, |_, _, cx| cx.notify()),
+            cx.observe(&search, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {
+                SearchEvent::Open { path, line } => this.open(path, Some(*line), window, cx),
+                SearchEvent::Menu { path, at } => this.menu(path, *at, window, cx),
+            }),
             cx.subscribe(&filter, |this: &mut Self, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.debounce.call(cx, |this, cx| this.filtered(cx));
@@ -152,6 +163,8 @@ impl TaskFiles {
             find: None,
             launchers,
             viewer,
+            search,
+            searching: false,
             drawn: None,
             launch_error: SharedString::default(),
             _subscriptions: subscriptions,
@@ -470,12 +483,13 @@ impl TaskFiles {
                     t(cx, space::ADE_FILES_MAIN_TOOLTIP, &[]),
                 )
             }))
-            .child(toggle_group(
-                "ade-files-mode",
-                mode_items(cx),
-                vec!["files".into()],
-            ))
-            .child(div().flex_1().min_w(px(96.0)).child(filter))
+            .child(self.mode(cx))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(96.0))
+                    .children((!self.searching).then_some(filter)),
+            )
             .children(reveal)
             .children(editor)
             .child(
@@ -486,6 +500,18 @@ impl TaskFiles {
                     .tooltip(tooltip_card(t(cx, space::ADE_FILES_REFRESH_TOOLTIP, &[])))
                     .on_press(move |window, cx| refresh(&(), window, cx)),
             )
+    }
+
+    fn mode(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let value = if self.searching { "search" } else { "files" };
+        let picked = cx.listener(|this, value: &Vec<SharedString>, _, cx| {
+            if let Some(value) = value.first() {
+                this.searching = value == "search";
+                cx.notify();
+            }
+        });
+        toggle_group("ade-files-mode", mode_items(cx), vec![value.into()])
+            .on_change(move |value, window, cx| picked(&value, window, cx))
     }
 
     fn notices(&self, cx: &App) -> Vec<AnyElement> {
@@ -599,7 +625,15 @@ impl Render for TaskFiles {
             .on_toggle(toggled)
             .on_menu(menu)
             .focus_rows();
-        let left = mark("ade-files-tree", div().size_full().min_h_0().child(rows));
+        let left = if self.searching {
+            div()
+                .size_full()
+                .min_h_0()
+                .child(self.search.clone())
+                .into_any_element()
+        } else {
+            mark("ade-files-tree", div().size_full().min_h_0().child(rows)).into_any_element()
+        };
         let right = div().size_full().min_h_0().child(self.viewer.clone());
         let width = Persisted::read::<f64>(WIDTH_KEY, cx).map_or(WIDTH, |w| w as f32);
         let room = f32::from(window.viewport_size().width);
