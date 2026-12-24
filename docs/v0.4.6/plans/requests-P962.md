@@ -17,5 +17,17 @@ manifest or a frozen crate.
 
 ## From the beautify review fixer
 
-- Remove `roxmltree.workspace = true` from `kira-studio/Cargo.toml` (review A1-8): no use left, `cargo-shear` refuses it. A1. Open.
+- Remove `roxmltree.workspace = true` from `kira-studio/Cargo.toml` (review A1-8): no use left, `cargo-shear` refuses it. A1. Served 97010cbb6.
 - The `primitives.md` row for `kira_studio::beautify` requested above is added, with family `json-pretty`. Done.
+
+## Step 0b seams, landed
+
+Signatures to write against. All on `chapter/v0.4.6` at 3ebd87e2b.
+
+- Actions, `kira_core::actions`: `OpenTask`, `OpenFile{repo_id,path,reveal}`, `OpenReview{repo_id,branch}`, `OpenEnvironments{collection_id}`, `OpenRun{run_id,label}`, `RevealTerminal{terminal_id}`, `OpenConnection{connection_id}`. The owning slice handles each.
+- Field with completion, `kira_ui::forms`: `trait SuggestSource{offers(text,caret,all,cx)->Option<Offers>; tints(text,cx)->Vec<Tint>; hover(text,offset,cx)->Option<Vec<SharedString>>}`, `SuggestField::new(testid,&Entity<InputState>,Rc<dyn SuggestSource>,window,cx)`, `.auto_close(bool)`, `is_open`, `close`, `list_all`, `rank`, `closing`. Single line only.
+- Find bar, `kira_ui::panel`: `find_bar(..).options(FindOptions, on_toggle)`, `FindLabels::toggles(case,word,regex)`.
+- Name and value table, `kira_ui::forms`: `FieldTable::new(FieldTableSpec,window,cx)`, `rows(cx)`, `set_rows`, `set_filter`, `set_show_descriptions`, event `FieldsChanged`; `FieldTableSpec{name_source,value_source,value_cell,trailing,..}`.
+- Failed save, `kira_ui::controls`: `save_error(prefix,message).variant(..).conflict(refresh,on_refresh,overwrite,on_overwrite).action(el)`.
+- Markdown, `kira_markdown`: `Markdown::new(prefix,description,Flavour::{Proof,Reading},Fit::{Pane,Content})`, `set_text(text,window,cx)`, `scroll()`, events `MarkdownEvent::{Ready,Scrolled}`; `Diagram::new(prefix,source,description,fit,window,cx)`, event `DiagramReady`.
+- Approval card parts, `kira_core::view::approval`: `detail_row(label,value)`, `boxed(testid,div)`, `tone_colour(Tone)`; `kira_editor::FittedCode::new(testid,language,value,label,window,cx)`, `.element(cx)`.
