@@ -1435,7 +1435,7 @@
     "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts": "2e1b6214c850dd405efaa0197d4520aff098de3d",
     "apps/kira-space/tests/ui/repo-graph-toolbar.spec.ts": "c8ea6d330c613fdb0768672b4f01dff793cbea86",
     "apps/kira-space/tests/ui/repo-graph-widths.spec.ts": "174ffa9b1b421d70b5d35eb75e84e91b7d203495",
-    "apps/kira-space/tests/ui/repo-last-active.spec.ts": "c18b2c963a9d912aab18a7657979206c7ec78b33",
+    "apps/kira-space/tests/ui/repo-last-active.spec.ts": "3af5d9d3841725520d4023f128dfe68d3a330709",
     "apps/kira-space/tests/ui/repo-order.spec.ts": "51ae1de068e2a6af3a02f5583b8a00514b572014",
     "apps/kira-space/tests/ui/repo-refs-popover.spec.ts": "c799012a16f34c6e325bd594a74dde0074d0a423",
     "apps/kira-space/tests/ui/repo-resize.spec.ts": "c8e28c1c56dc0246e016cf155a53fa6acb187554",
@@ -2991,6 +2991,12 @@
       "old": "08b70eb8e670ed5c5ae154fefb3b1874e9b2e046",
       "new": "adf9532039b68e4451655283abd0799432c5ab0a",
       "reason": "answers gitHost.providers, which the dialog reads on open and the strict GPUI driver requires"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-last-active.spec.ts",
+      "old": "c18b2c963a9d912aab18a7657979206c7ec78b33",
+      "new": "3af5d9d3841725520d4023f128dfe68d3a330709",
+      "reason": "restored graph tabs call the git service on first paint; the strict driver fails an unanswered call"
     }
   ]
 }

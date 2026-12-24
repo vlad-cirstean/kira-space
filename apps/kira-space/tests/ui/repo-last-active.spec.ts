@@ -1,4 +1,5 @@
 import { expect, test, type UiPage } from './fixtures';
+import { installGitStreamMockOnInit } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -36,7 +37,11 @@ const row = (page: UiPage, r: { id: string }) =>
   page.locator(`[data-testid="repo-row"][data-repo-id="${r.id}"]`);
 
 test('reload reopens on the last active repo', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+  // The restored graph tabs open their repository on the first paint.
+  const { window: page } = await relaunch({
+    control: CONTROL,
+    prepare: (p) => installGitStreamMockOnInit(p, { repoId: X.repoId }),
+  });
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
   await expect(row(page, X)).toHaveAttribute('aria-selected', 'true');
 
