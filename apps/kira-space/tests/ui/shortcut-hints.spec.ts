@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   apiTest,
@@ -111,10 +112,13 @@ const DB_CONTROL: ControlSnapshot[] = [
 ];
 
 for (const platform of PLATFORMS) {
-  const expected = (id: string): string => {
+  // Without a browser the user agent cannot be set: the app prints its host's chords.
+  const col = (page: UiPage): number =>
+    otherDriver(page) && process.platform !== 'darwin' ? 1 : platform.col;
+  const expected = (page: UiPage, id: string): string => {
     const row = CHIPS[id];
     if (!row) throw new Error(`CHIPS has no row for ${id}`);
-    return row[platform.col];
+    return row[col(page)];
   };
   const launch = { prepare: platform.prepare };
 
@@ -126,7 +130,7 @@ for (const platform of PLATFORMS) {
         (await e.textContent()) ?? '',
       ]),
     );
-    for (const [id, text] of found) expect(text, id).toBe(expected(id));
+    for (const [id, text] of found) expect(text, id).toBe(expected(page, id));
   }
 
   async function hint(page: UiPage, trigger: UiLocator, id: string): Promise<void> {
@@ -140,8 +144,8 @@ for (const platform of PLATFORMS) {
       .locator(TIP)
       .filter({ has: page.locator(chip(id)) })
       .first();
-    await expect(tip.locator(chip(id))).toHaveText(expected(id));
-    const text = (await tip.innerText()).replace(expected(id), '').trim();
+    await expect(tip.locator(chip(id))).toHaveText(expected(page, id));
+    const text = (await tip.innerText()).replace(expected(page, id), '').trim();
     expect(text.length, `${id} tooltip has a label before the chip`).toBeGreaterThan(0);
     // reka appends a visually hidden role=tooltip copy for assistive tech; skip it.
     const last = tip.locator(':scope > :not([role="tooltip"])').last();
@@ -152,7 +156,7 @@ for (const platform of PLATFORMS) {
   }
 
   async function menuHint(page: UiPage, itemId: string, id: string): Promise<void> {
-    await expect(page.locator(itemChip(itemId))).toHaveText(expected(id));
+    await expect(page.locator(itemChip(itemId))).toHaveText(expected(page, id));
     await sweep(page);
   }
 
@@ -169,13 +173,13 @@ for (const platform of PLATFORMS) {
         ['open-settings', 'app.settings', ','],
         ['new-window', 'window.new', 'N'],
       ] as const;
-      const mod = platform.col === 0 ? 'Meta' : 'Control';
+      const mod = col(page) === 0 ? 'Meta' : 'Control';
       for (const [testid, id, key] of bar) {
         const button = page.locator(`[data-testid="${testid}"]`);
         await hint(page, button, id);
         await page.mouse.move(0, 0);
         await button.focus();
-        await expect(page.locator(TIP).locator(chip(id)).first()).toHaveText(expected(id));
+        await expect(page.locator(TIP).locator(chip(id)).first()).toHaveText(expected(page, id));
         const shift = id === 'window.new' ? 'Shift+' : '';
         await expect(button).toHaveAttribute('aria-keyshortcuts', `${mod}+${shift}${key}`);
         await page.mouse.click(5, 5);
@@ -319,7 +323,7 @@ for (const platform of PLATFORMS) {
         await expect(file).toBeVisible();
         await expect(
           file.locator(`[data-testid="connection-file-save"] ${chip('form.submit')}`),
-        ).toHaveText(expected('form.submit'));
+        ).toHaveText(expected(page, 'form.submit'));
         await sweep(page);
         await page.click('[data-testid="connection-file-close"]');
 
@@ -334,10 +338,10 @@ for (const platform of PLATFORMS) {
         await expect(prompt).toBeVisible();
         await expect(
           prompt.locator(`[data-testid="mobile-pairing-approve"] ${chip('form.submit')}`),
-        ).toHaveText(expected('form.submit'));
+        ).toHaveText(expected(page, 'form.submit'));
         await expect(
           prompt.locator(`[data-testid="mobile-pairing-deny"] ${chip('prompt.deny')}`),
-        ).toHaveText(expected('prompt.deny'));
+        ).toHaveText(expected(page, 'prompt.deny'));
         await hint(page, prompt.locator('[data-dialog-dismiss]'), 'prompt.hide');
       },
     );
@@ -353,7 +357,7 @@ for (const platform of PLATFORMS) {
       await page.keyboard.press('Shift+Tab');
       await expect(close).toBeFocused();
       await expect(page.locator(TIP).locator(chip('form.cancel')).first()).toHaveText(
-        expected('form.cancel'),
+        expected(page, 'form.cancel'),
       );
     });
 

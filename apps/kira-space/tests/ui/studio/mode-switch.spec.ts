@@ -70,7 +70,10 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await orderItemsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   const studioTab = page.locator('[data-testid="tab"]');
   await expect(studioTab).toHaveCount(1);
@@ -118,7 +121,10 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(restoredTab).toHaveAttribute('data-tab-id', studioTabId ?? '');
   await expect(restoredTab).toHaveAttribute('data-active', 'true');
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   const panelWidthAfter = (await page.locator('[data-testid="project-panel"]').boundingBox())
     ?.width;
@@ -154,12 +160,17 @@ bootTest(
 test('a window-close flush saves pending tab state at once, then acks (P168 Part 13 F21)', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({ control: CONTROL });
+  const { window: page, control } = await relaunch({
+    control: [...CONTROL, { channel: IPC.windowFlushed, response: null }],
+  });
   await createAndConnect(page);
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // The page-size save lands before the ack; the debounce may fire first, so no exact count.
   await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});

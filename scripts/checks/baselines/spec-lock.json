@@ -1462,7 +1462,7 @@
     "apps/kira-space/tests/ui/settings-legacy-keys.spec.ts": "01743ad195336e3dc4f865c9519f4d300d20cb26",
     "apps/kira-space/tests/ui/settings-llm-prompts.spec.ts": "6d03560906ccad183ba75c763c6f8120d60bb53b",
     "apps/kira-space/tests/ui/settings-ops-merged.spec.ts": "cf4b9932f69a0eb4b7e8e9ad9af710c914cadf14",
-    "apps/kira-space/tests/ui/shortcut-hints.spec.ts": "4c5d4451c3074e9c1be1096a9bd6c87413c5d7ea",
+    "apps/kira-space/tests/ui/shortcut-hints.spec.ts": "0aa9ad377f8aa1f552ba5b6c6df93bcfd9d953fe",
     "apps/kira-space/tests/ui/single-select-toggles.spec.ts": "ad0cf426953ca411df82658e91b63e04782fe3b0",
     "apps/kira-space/tests/ui/status-agents.spec.ts": "f6630b315352a913324a613d1958c343c4ea13e3",
     "apps/kira-space/tests/ui/stop-work.spec.ts": "0d314b0898f234f0ecb907304d6ce9d103d42226",
@@ -1606,7 +1606,7 @@
     "apps/kira-space/tests/ui/studio/mask-copy.spec.ts": "37c8f93d83b14fd5e25e60dfd4dde3264ebb60ef",
     "apps/kira-space/tests/ui/studio/mask-preview.spec.ts": "f10d4f51ecd670c235b737d699e4bba0f67f0958",
     "apps/kira-space/tests/ui/studio/mcp-prepare.spec.ts": "a0490df1f71aec6926be0de327af30a929939df7",
-    "apps/kira-space/tests/ui/studio/mode-switch.spec.ts": "631cd17cdaf00e029ce5b52b5344f4bad5a25a93",
+    "apps/kira-space/tests/ui/studio/mode-switch.spec.ts": "e3d8da19811aa3af60d45c991ebc7265bb48f5fd",
     "apps/kira-space/tests/ui/studio/module-state.spec.ts": "a1a6985f45f11eac0a67d1f310898b0a67a45076",
     "apps/kira-space/tests/ui/studio/mutations.spec.ts": "877c96be1957f3e6853126fc001b9bf9d7fff577",
     "apps/kira-space/tests/ui/studio/native-copy.spec.ts": "a455eee63762a1e703fc75d6e249f617419fc0d3",
@@ -1694,7 +1694,7 @@
     "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts": "89b1de5d33b9c807e4ef2eca10e90cb1507b9a10",
     "apps/kira-space/tests/ui/studio/tab-switch-retention.spec.ts": "20dff9f8eff594388163a266d0707290eef463a2",
     "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts": "08cf1f7d7301cb80a50605752ebf2ee43aa59206",
-    "apps/kira-space/tests/ui/studio/tabs.spec.ts": "7bf08b85caa5facbc510173b4c6f35d315b009c9",
+    "apps/kira-space/tests/ui/studio/tabs.spec.ts": "d4f7eae2821a731288e033261a3a72e4f86eac82",
     "apps/kira-space/tests/ui/studio/terminal-claude-missing.spec.ts": "7e43661468e744f59477d2545dd6d5f10241c160",
     "apps/kira-space/tests/ui/studio/tooltips.spec.ts": "5fc876d223379a03a0e3c5e0e3ee61c9edaa3973",
     "apps/kira-space/tests/ui/studio/tree.spec.ts": "193d9e8d69c332bb7c46b218e4c2fd219d377af1",
@@ -1741,7 +1741,7 @@
     "apps/kira-space/tests/ui/support/selection.ts": "16dbdc4010e66a6a4dcb42c379bf6d8c4807f817",
     "apps/kira-space/tests/ui/support/taskKey.ts": "4cee495661f03b8f7927cea506dbe8eda38a0d3a",
     "apps/kira-space/tests/ui/support/taskWindowTitleBar.ts": "94b4f9683650d926bf39ba762b36bc54cd496653",
-    "apps/kira-space/tests/ui/support/toggleGroup.ts": "fa6ec6dfd86c37dec58af7228b1a17e9d95318d6",
+    "apps/kira-space/tests/ui/support/toggleGroup.ts": "a9838f02ec847b146775548eb1201b42eb801d08",
     "apps/kira-space/tests/ui/support/types.ts": "64ab3ca1b60ec56ec09c46fb48e1c03f85590f1c",
     "apps/kira-space/tests/ui/tabs-scope-db.spec.ts": "ebcd3a22586e71832a50c2c7aec7090e95970e9a",
     "apps/kira-space/tests/ui/terminal-file-links.spec.ts": "a0200f73afdb5d6421b7a84c28d5c6c1d6065e98",
@@ -1790,7 +1790,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "8743507b1582f5b0eb59a1ff28d07eac11c0cbe3",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "bd59a226ba46e256b74c3b230633cafb8c533df3",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
@@ -3451,6 +3451,36 @@
       "old": "5a4115aba78efa210b860f577628d3016c37b2c1",
       "new": "855ea6af3bb956784e43b1d67b9d993441f997dd",
       "reason": "freeze probe times the testhost's replies"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "4c5d4451c3074e9c1be1096a9bd6c87413c5d7ea",
+      "new": "0aa9ad377f8aa1f552ba5b6c6df93bcfd9d953fe",
+      "reason": "GPUI: window-scoped events carry the window; pressed state read as aria-pressed; chord columns follow the host without a browser"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mode-switch.spec.ts",
+      "old": "631cd17cdaf00e029ce5b52b5344f4bad5a25a93",
+      "new": "e3d8da19811aa3af60d45c991ebc7265bb48f5fd",
+      "reason": "GPUI: window-scoped events carry the window; pressed state read as aria-pressed; chord columns follow the host without a browser"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tabs.spec.ts",
+      "old": "7bf08b85caa5facbc510173b4c6f35d315b009c9",
+      "new": "d4f7eae2821a731288e033261a3a72e4f86eac82",
+      "reason": "GPUI: window-scoped events carry the window; pressed state read as aria-pressed; chord columns follow the host without a browser"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/toggleGroup.ts",
+      "old": "fa6ec6dfd86c37dec58af7228b1a17e9d95318d6",
+      "new": "a9838f02ec847b146775548eb1201b42eb801d08",
+      "reason": "GPUI: window-scoped events carry the window; pressed state read as aria-pressed; chord columns follow the host without a browser"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "8743507b1582f5b0eb59a1ff28d07eac11c0cbe3",
+      "new": "bd59a226ba46e256b74c3b230633cafb8c533df3",
+      "reason": "GPUI: window-scoped events carry the window; pressed state read as aria-pressed; chord columns follow the host without a browser"
     }
   ]
 }

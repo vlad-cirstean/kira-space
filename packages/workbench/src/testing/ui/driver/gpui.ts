@@ -431,7 +431,12 @@ export class GpuiSession {
         const next = this.queue.shift();
         if (next?.kind === 'answer') await this.answer(next);
         else if (next?.kind === 'emit') {
-          await this.send('emit', { channel: next.name, payload: next.data ?? null });
+          // The app holds one window, so an event sent to a page is that window's.
+          await this.send('emit', {
+            channel: next.name,
+            payload: next.data ?? null,
+            window: this.options?.windowKey,
+          });
         } else if (next) await this.send('stream', next.fields);
         else if (!this.timers.runDue()) return;
       }

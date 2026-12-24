@@ -66,10 +66,16 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
 
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await tabLocator(page, tab1Id).click();
-  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await tabLocator(page, tab1Id).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
@@ -91,7 +97,10 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   await expect(tabs).toHaveCount(3);
   const tab3Id = await tabs.nth(2).getAttribute('data-tab-id');
   if (!tab3Id) throw new Error('expected a third tab id');
-  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click();
   await tabLocator(page, tab3Id).click({ button: 'right' });
