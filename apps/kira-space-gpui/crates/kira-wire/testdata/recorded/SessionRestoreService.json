@@ -1,0 +1,139 @@
+{
+  "SessionRestoreService.Claim": {
+    "result": true
+  },
+  "SessionRestoreService.Restore": {
+    "args": [
+      {
+        "agents": [
+          {
+            "continue": true,
+            "id": "session:<id:1>"
+          },
+          {
+            "continue": false,
+            "id": "session:<id:2>"
+          }
+        ],
+        "docker": null,
+        "scripts": [
+          {
+            "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+            "runId": "<id:3>"
+          }
+        ]
+      }
+    ],
+    "result": {
+      "agents": [
+        {
+          "code": "",
+          "error": "",
+          "id": "session:<id:1>",
+          "launch": {
+            "command": "claude --resume '<id:2>' '--mcp-config' '<space>/ade/runs/task-<id:3>-1.mcp.json' '--allowedTools' 'mcp__kira-space__state' 'mcp__kira-space__create_task' 'mcp__kira-studio-session' 'Edit(/<space>/tasks/<id:3>/**)' 'Write(/<space>/tasks/<id:3>/**)'",
+            "cwd": "<home>/kira-space-wts/<id:3>/api/<wt>",
+            "sessionId": "<id:1>",
+            "terminalId": "<id:4>"
+          }
+        },
+        {
+          "code": "",
+          "error": "",
+          "id": "session:<id:5>",
+          "launch": {
+            "command": "claude --resume '<id:6>' '--mcp-config' '<space>/ade/runs/task-<id:7>-2.mcp.json' '--allowedTools' 'mcp__kira-space__state' 'mcp__kira-space__create_task' 'mcp__kira-studio-session' 'Edit(/<space>/tasks/<id:7>/**)' 'Write(/<space>/tasks/<id:7>/**)'",
+            "cwd": "<home>/kira-space-wts/<id:7>/api/<wt>",
+            "sessionId": "<id:5>",
+            "terminalId": "<id:8>"
+          }
+        }
+      ],
+      "docker": null,
+      "scripts": [
+        {
+          "code": "",
+          "error": "",
+          "runId": "<id:9>",
+          "started": {
+            "runId": "",
+            "terminal": {
+              "cwd": "<space>/automations/plain",
+              "token": "<masked>"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "SessionRestoreService.State": {
+    "result": {
+      "agents": [
+        {
+          "branchId": "<id:1>",
+          "branchLabel": "feat/api-busy",
+          "continue": "optional",
+          "continueDefault": false,
+          "id": "session:<id:2>",
+          "kind": "session",
+          "mode": "tui",
+          "provider": "Claude",
+          "reason": "",
+          "sessionId": "<id:2>",
+          "state": "ready",
+          "taskId": "<id:3>",
+          "taskTitle": "Busy work",
+          "working": false
+        },
+        {
+          "branchId": "<id:4>",
+          "branchLabel": "feat/api-idle",
+          "continue": "optional",
+          "continueDefault": false,
+          "id": "session:<id:5>",
+          "kind": "session",
+          "mode": "tui",
+          "provider": "Claude",
+          "reason": "",
+          "sessionId": "<id:5>",
+          "state": "ready",
+          "taskId": "<id:6>",
+          "taskTitle": "Idle work",
+          "working": false
+        }
+      ],
+      "docker": {
+        "bootAt": 0,
+        "context": "default",
+        "detectedAt": 0,
+        "engineId": "<id:7>",
+        "items": [],
+        "state": "none"
+      },
+      "open": true,
+      "scripts": [
+        {
+          "branchId": "",
+          "branchLabel": "",
+          "color": "blue",
+          "command": "sleep 60",
+          "cwd": "<space>/automations/plain",
+          "endedAt": 1700000000000,
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "kind": "script",
+          "model": "",
+          "params": [],
+          "reason": "",
+          "resume": false,
+          "runId": "<id:8>",
+          "scriptId": "plain",
+          "scriptName": "plain",
+          "status": "ready",
+          "taskId": "",
+          "taskTitle": "",
+          "trigger": "terminal"
+        }
+      ]
+    }
+  }
+}

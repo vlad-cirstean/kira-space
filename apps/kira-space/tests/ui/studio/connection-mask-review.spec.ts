@@ -143,12 +143,13 @@ test('turning the switch on records every live column as reviewed', async ({ rel
 });
 
 test('turning the switch off asks first', async ({ relaunch }) => {
-  const { page } = await open(relaunch, { reviewed: ['notes.id'] });
+  const { page, ipc } = await open(relaunch, { reviewed: ['notes.id'] });
   const on = page.locator('[data-testid="connection-privacy-review-on"]');
   await on.click();
   await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText('unmasked');
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(on).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(() => lastEdits(ipc)).toContain('mask_review=unset');
 });
 
 test('an unreachable server says to connect and keeps the saved entries', async ({ relaunch }) => {

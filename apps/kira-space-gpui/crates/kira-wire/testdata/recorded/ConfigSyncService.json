@@ -1,0 +1,351 @@
+{
+  "ConfigSyncService.Apply": {
+    "args": [
+      {
+        "choices": {
+          "connections/team.yaml": "mine"
+        },
+        "token": "<masked>"
+      }
+    ],
+    "result": {
+      "applied": 2,
+      "backup": "<space>/backups/configsync-20240101T000000Z-2",
+      "blocked": 2,
+      "kept": 1
+    }
+  },
+  "ConfigSyncService.Dismiss": {
+    "args": [
+      {
+        "sha": "0000000000000000000000000000000000000001"
+      }
+    ],
+    "result": {
+      "applied": "0000000000000000000000000000000000000001",
+      "appliedAt": "<time>",
+      "available": false,
+      "branch": "main",
+      "changes": 0,
+      "configured": true,
+      "fetchMinutes": 15,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 1,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "connections",
+          "units": 4
+        }
+      ],
+      "problem": null,
+      "showToast": false,
+      "url": "file://<work>/shared"
+    }
+  },
+  "ConfigSyncService.FetchNow": {
+    "args": [
+      {
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "applied": "0000000000000000000000000000000000000001",
+      "appliedAt": "<time>",
+      "available": true,
+      "branch": "main",
+      "changes": 1,
+      "configured": true,
+      "fetchMinutes": 15,
+      "fetched": "0000000000000000000000000000000000000002",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 1,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "connections",
+          "units": 2
+        }
+      ],
+      "problem": null,
+      "showToast": true,
+      "url": "file://<work>/shared"
+    }
+  },
+  "ConfigSyncService.IsReviewWindow": {
+    "args": [
+      {
+        "windowKey": "configsync-<id:1>"
+      }
+    ],
+    "result": true
+  },
+  "ConfigSyncService.Preview": {
+    "result": {
+      "commit": "0000000000000000000000000000000000000001",
+      "files": [
+        {
+          "after": "# local notes\npath: <work>/a\nnickname: Alpha\ngraph:\n  page_size: 150\nworktree:\n  base_path: <work>/trees\n  prepare_script: make deps\n",
+          "afterExists": true,
+          "current": "# local notes\npath: <work>/a\nnickname: Alpha\ngraph:\n  page_size: 150\nworktree:\n  base_path: <work>/trees\n  prepare_script: make deps\n  prepare_timeout: 15m\nintegration_branches:\n  - develop\nreview:\n  base_candidates:\n    - main\n    - develop\nenvironments:\n  - name: staging\n    deployed_sha_script: curl -fsS https://staging.example.com/version\n",
+          "currentExists": true,
+          "file": "a.yaml",
+          "module": "repos"
+        },
+        {
+          "after": "# Kira repo settings. Options: AGENTS.md in this folder.\npath: <work>/d\n",
+          "afterExists": true,
+          "current": "# Kira repo settings. Options: AGENTS.md in this folder.\npath: <work>/d\nintegration_branches:\n  - develop\nreview:\n  base_candidates:\n    - main\n    - develop\nworktree:\n  prepare_script: bun ci\n  prepare_timeout: 15m\nenvironments:\n  - name: staging\n    deployed_sha_script: curl -fsS https://staging.example.com/version\n",
+          "currentExists": true,
+          "file": "d.yaml",
+          "module": "repos"
+        }
+      ],
+      "rows": [
+        {
+          "deactivated": false,
+          "entry": "environments/staging",
+          "file": "acme-app.yaml",
+          "id": "repos/acme-app.yaml#environments/staging@a.yaml",
+          "kind": "delete",
+          "module": "repos",
+          "origin": "example.com/acme/app",
+          "problem": "",
+          "repo": "<work>/a",
+          "runsCommands": true,
+          "target": "a.yaml",
+          "unsetSecrets": []
+        },
+        {
+          "deactivated": false,
+          "entry": "integration_branches",
+          "file": "acme-app.yaml",
+          "id": "repos/acme-app.yaml#integration_branches@a.yaml",
+          "kind": "delete",
+          "module": "repos",
+          "origin": "example.com/acme/app",
+          "problem": "",
+          "repo": "<work>/a",
+          "runsCommands": false,
+          "target": "a.yaml",
+          "unsetSecrets": []
+        },
+        {
+          "deactivated": false,
+          "entry": "review/base_candidates",
+          "file": "acme-app.yaml",
+          "id": "repos/acme-app.yaml#review/base_candidates@a.yaml",
+          "kind": "delete",
+          "module": "repos",
+          "origin": "example.com/acme/app",
+          "problem": "",
+          "repo": "<work>/a",
+          "runsCommands": false,
+          "target": "a.yaml",
+          "unsetSecrets": []
+        }
+      ],
+      "token": "<masked>"
+    }
+  },
+  "ConfigSyncService.RemoveRepo": {
+    "result": {
+      "applied": "",
+      "appliedAt": "",
+      "available": false,
+      "branch": "",
+      "changes": 0,
+      "configured": false,
+      "fetchMinutes": 0,
+      "fetched": "",
+      "fetchedAt": "",
+      "fetching": false,
+      "modules": [],
+      "problem": null,
+      "showToast": false,
+      "url": ""
+    }
+  },
+  "ConfigSyncService.RepoSharedText": {
+    "args": [
+      {
+        "path": "<work>/a"
+      }
+    ],
+    "result": "# Shared Kira repo settings: applies to every repository with this origin.\norigin: https://example.com/acme/app\nintegration_branches:\n  - develop\nenvironments:\n  - name: staging\n    deployed_sha_script: curl -fsS https://staging.example.com/version\nworktree:\n  prepare_script: bun install\n  prepare_timeout: 15m\nreview:\n  base_candidates:\n    - main\n    - develop\n"
+  },
+  "ConfigSyncService.SetDeactivated": {
+    "args": [
+      {
+        "module": "connections",
+        "off": true,
+        "unit": "extra.yaml"
+      }
+    ],
+    "result": {
+      "applied": "",
+      "appliedAt": "",
+      "available": true,
+      "branch": "main",
+      "changes": 1,
+      "configured": true,
+      "fetchMinutes": 15,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 1,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "connections",
+          "units": 2
+        }
+      ],
+      "problem": null,
+      "showToast": true,
+      "url": "file://<work>/shared"
+    }
+  },
+  "ConfigSyncService.SetFetchMinutes": {
+    "args": [
+      {
+        "minutes": 15
+      }
+    ],
+    "result": {
+      "applied": "",
+      "appliedAt": "",
+      "available": true,
+      "branch": "main",
+      "changes": 2,
+      "configured": true,
+      "fetchMinutes": 15,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "connections",
+          "units": 2
+        }
+      ],
+      "problem": null,
+      "showToast": true,
+      "url": "file://<work>/shared"
+    }
+  },
+  "ConfigSyncService.SetMode": {
+    "args": [
+      {
+        "mode": "shared",
+        "module": "agent"
+      }
+    ],
+    "result": {
+      "applied": "",
+      "appliedAt": "",
+      "available": true,
+      "branch": "main",
+      "changes": 1,
+      "configured": true,
+      "fetchMinutes": 30,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "api",
+          "units": 1
+        },
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "environments",
+          "units": 1
+        }
+      ],
+      "problem": null,
+      "showToast": true,
+      "url": "file://<work>/shared-env"
+    }
+  },
+  "ConfigSyncService.SetRepo": {
+    "args": [
+      {
+        "branch": "main",
+        "url": "file://<work>/shared",
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "applied": "",
+      "appliedAt": "",
+      "available": true,
+      "branch": "main",
+      "changes": 1,
+      "configured": true,
+      "fetchMinutes": 30,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "api",
+          "units": 1
+        },
+        {
+          "deactivated": 0,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "environments",
+          "units": 1
+        }
+      ],
+      "problem": null,
+      "showToast": true,
+      "url": "file://<work>/shared-env"
+    }
+  },
+  "ConfigSyncService.Status": {
+    "result": {
+      "applied": "0000000000000000000000000000000000000001",
+      "appliedAt": "<time>",
+      "available": false,
+      "branch": "main",
+      "changes": 0,
+      "configured": true,
+      "fetchMinutes": 15,
+      "fetched": "0000000000000000000000000000000000000001",
+      "fetchedAt": "<time>",
+      "fetching": false,
+      "modules": [
+        {
+          "deactivated": 1,
+          "mode": "shared",
+          "modes": ["local", "shared"],
+          "name": "connections",
+          "units": 2
+        }
+      ],
+      "problem": null,
+      "showToast": false,
+      "url": "file://<work>/shared"
+    }
+  }
+}

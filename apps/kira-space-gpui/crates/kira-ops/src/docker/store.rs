@@ -148,6 +148,15 @@ impl Samples {
     }
 }
 
+/// Redraws `V` when the store or the stats samples change.
+pub(super) fn watch<V: 'static>(store: &Entity<Docker>, cx: &mut Context<V>) -> [Subscription; 2] {
+    let samples = store.read(cx).samples.clone();
+    [
+        cx.observe(store, |_, _, cx| cx.notify()),
+        cx.observe(&samples, |_, _, cx| cx.notify()),
+    ]
+}
+
 /// How one list's read stands.
 pub(super) enum Load {
     Loading,

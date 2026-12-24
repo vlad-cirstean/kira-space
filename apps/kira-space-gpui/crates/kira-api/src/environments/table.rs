@@ -16,7 +16,7 @@ use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::form_input;
+use kira_ui::forms::{InlineEdit, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, lengths};
@@ -601,6 +601,14 @@ impl EnvironmentsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self
+            .row_edit
+            .as_ref()
+            .is_some_and(|e| e.name == name && e.mode == mode)
+        {
+            return;
+        }
+        self.settle_open(window, cx);
         let matrix = self.matrix(cx);
         let start = match mode {
             RowMode::Rename => name.to_owned(),
@@ -611,12 +619,13 @@ impl EnvironmentsView {
             RowMode::Describe => workbench::ENVIRONMENTS_VARIABLES_ROW_DESCRIPTION_ARIA,
         };
         let label = t(cx, label, &[("name", name.to_owned().into())]);
+        let (target, kept) = (name.to_owned(), name.to_owned());
         let field = inline_field(
             ("matrix-row-input", label),
             &start,
             mode == RowMode::Describe,
-            Self::commit_row_edit,
-            |this| this.row_edit = None,
+            move |this, value, cx| this.commit_row_edit(&target, mode, value, cx),
+            move |this| this.close_row_edit(&kept, mode),
             window,
             cx,
         );
@@ -628,10 +637,29 @@ impl EnvironmentsView {
         cx.notify();
     }
 
-    fn commit_row_edit(&mut self, value: String, cx: &mut Context<Self>) {
-        let Some(RowEdit { name, mode, .. }) = self.row_edit.take() else {
-            return;
-        };
+    fn close_row_edit(&mut self, name: &str, mode: RowMode) {
+        if self
+            .row_edit
+            .as_ref()
+            .is_some_and(|e| e.name == name && e.mode == mode)
+        {
+            self.row_edit = None;
+        }
+    }
+
+    pub(super) fn row_field(&self) -> Option<Entity<InlineEdit>> {
+        self.row_edit.as_ref().map(|e| e.field.clone())
+    }
+
+    fn commit_row_edit(
+        &mut self,
+        name: &str,
+        mode: RowMode,
+        value: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_row_edit(name, mode);
+        let name = name.to_owned();
         cx.notify();
         let op = match mode {
             RowMode::Rename => "rename",
@@ -686,6 +714,10 @@ impl EnvironmentsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let own = self.cell_focus(&names[at.0], at.1, cx);
+        if !own.is_focused(window) {
+            return;
+        }
         let (dr, dc): (isize, isize) = match event.keystroke.key.as_str() {
             "up" => (-1, 0),
             "down" => (1, 0),
@@ -867,6 +899,7 @@ impl EnvironmentsView {
             }
         }
         let (names, chord_name) = (names.clone(), name.clone());
+        let chord_focus = focus.clone();
         mark(
             format!("matrix-name-{name}"),
             self.pinned()
@@ -877,7 +910,10 @@ impl EnvironmentsView {
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                     this.cell_key((row, 0), &names, columns, event, window, cx);
                 }))
-                .on_action(cx.listener(move |this, chord: &Shortcut, _, cx| {
+                .on_action(cx.listener(move |this, chord: &Shortcut, window, cx| {
+                    if !chord_focus.is_focused(window) {
+                        return cx.propagate();
+                    }
                     this.chord(&chord_name, None, chord.id, cx);
                 }))
                 .child(inner),
@@ -910,6 +946,7 @@ impl EnvironmentsView {
         for (index, owner) in columns.iter().enumerate() {
             let focus = self.cell_focus(&name, index + 1, cx);
             let cell = self.cell(matrix, owner, &name, &focus, window, cx);
+            let chord_focus = focus.clone();
             let (names_for_key, total) = (names.clone(), columns.len());
             let (owner_menu, name_menu) = (owner.clone(), name.clone());
             let (owner_chord, name_chord) = (owner.clone(), name.clone());
@@ -924,7 +961,10 @@ impl EnvironmentsView {
                     .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                         this.cell_key((row, index + 1), &names_for_key, total, event, window, cx);
                     }))
-                    .on_action(cx.listener(move |this, chord: &Shortcut, _, cx| {
+                    .on_action(cx.listener(move |this, chord: &Shortcut, window, cx| {
+                        if !chord_focus.is_focused(window) {
+                            return cx.propagate();
+                        }
                         this.chord(&name_chord, Some(&owner_chord), chord.id, cx);
                     }))
                     .on_mouse_down(

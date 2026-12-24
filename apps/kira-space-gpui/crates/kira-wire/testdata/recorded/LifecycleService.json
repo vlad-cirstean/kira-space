@@ -1,0 +1,49 @@
+{
+  "LifecycleService.CloseDiscarding": {
+    "args": [
+      {
+        "windowKey": "w-a"
+      }
+    ]
+  },
+  "LifecycleService.ConfirmQuit": {
+    "args": [
+      {
+        "work": "stop"
+      }
+    ]
+  },
+  "LifecycleService.Flushed": {
+    "args": [
+      {
+        "windowKey": "ghost"
+      }
+    ]
+  },
+  "LifecycleService.QuitStatus": {
+    "result": {
+      "agents": 1,
+      "asking": true,
+      "keepable": 0,
+      "other": 0,
+      "runs": 0,
+      "scripts": 1,
+      "unsaved": 0
+    }
+  },
+  "LifecycleService.SetUnsaved": {
+    "args": [
+      {
+        "count": 1,
+        "windowKey": "w-b"
+      }
+    ]
+  },
+  "LifecycleService.WindowFlushed": {
+    "args": [
+      {
+        "windowKey": "ghost"
+      }
+    ]
+  }
+}

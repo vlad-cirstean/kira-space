@@ -1,0 +1,143 @@
+{
+  "GrpcHistoryService.Adopt": {
+    "args": [
+      {
+        "itemId": "<id:1>",
+        "tabId": "tab-b"
+      }
+    ],
+    "result": {
+      "adopted": 1
+    }
+  },
+  "GrpcHistoryService.Clear": {
+    "args": [
+      {
+        "itemId": "",
+        "tabId": "tab-a"
+      }
+    ]
+  },
+  "GrpcHistoryService.Delete": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "GrpcHistoryService.Get": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "entry": {
+        "calledAt": "<time>",
+        "code": 0,
+        "codeName": "OK",
+        "elapsedMs": 0,
+        "environment": "dev",
+        "id": "<id:1>",
+        "itemId": null,
+        "messageBytes": 16,
+        "messageCount": 1,
+        "method": "kira.flow.v1.Flow/ServerStream",
+        "statusMessage": "",
+        "storedBytes": 754,
+        "streaming": "server",
+        "tabId": "tab-secret",
+        "target": "{{host}}"
+      },
+      "header": [
+        {
+          "description": "",
+          "enabled": true,
+          "name": "content-type",
+          "value": "application/grpc"
+        },
+        {
+          "description": "",
+          "enabled": true,
+          "name": "echo-authorization",
+          "value": "{{authz}}"
+        }
+      ],
+      "message": "{\"text\":\"m\",\"count\":1}",
+      "messages": [
+        {
+          "json": "{\"text\":\"m\",\"index\":0,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+          "offsetMs": 0,
+          "seq": 0,
+          "truncated": false,
+          "wireBytes": 16
+        }
+      ],
+      "messagesElided": false,
+      "metadata": [
+        {
+          "description": "",
+          "enabled": true,
+          "name": "authorization",
+          "value": "{{authz}}"
+        }
+      ],
+      "method": "kira.flow.v1.Flow/ServerStream",
+      "requestMessageTruncated": false,
+      "streaming": "server",
+      "target": "{{host}}",
+      "trailer": [
+        {
+          "description": "",
+          "enabled": true,
+          "name": "trailer-authorization",
+          "value": "{{authz}}"
+        }
+      ]
+    }
+  },
+  "GrpcHistoryService.List": {
+    "args": [
+      {
+        "itemId": "",
+        "tabId": "tab-1"
+      }
+    ],
+    "result": [
+      {
+        "calledAt": "<time>",
+        "code": 3,
+        "codeName": "InvalidArgument",
+        "elapsedMs": 0,
+        "environment": "dev",
+        "id": "<id:1>",
+        "itemId": null,
+        "messageBytes": 0,
+        "messageCount": 0,
+        "method": "kira.flow.v1.Flow/Fail",
+        "statusMessage": "rejected {{authz}}",
+        "storedBytes": 567,
+        "streaming": "unary",
+        "tabId": "tab-secret",
+        "target": "{{host}}"
+      },
+      {
+        "calledAt": "<time>",
+        "code": 0,
+        "codeName": "OK",
+        "elapsedMs": 0,
+        "environment": "dev",
+        "id": "<id:2>",
+        "itemId": null,
+        "messageBytes": 16,
+        "messageCount": 1,
+        "method": "kira.flow.v1.Flow/ServerStream",
+        "statusMessage": "",
+        "storedBytes": 754,
+        "streaming": "server",
+        "tabId": "tab-secret",
+        "target": "{{host}}"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "VariablesService.History": {
+    "args": [
+      {
+        "variableId": "<id:1>"
+      }
+    ],
+    "result": [
+      {
+        "id": "<id:1>",
+        "isSecret": false,
+        "recordedAt": "<time>",
+        "value": "https://three.test",
+        "variableId": "<id:2>"
+      },
+      {
+        "id": "<id:3>",
+        "isSecret": false,
+        "recordedAt": "<time>",
+        "value": "https://two.test",
+        "variableId": "<id:2>"
+      },
+      {
+        "id": "<id:4>",
+        "isSecret": false,
+        "recordedAt": "<time>",
+        "value": "https://one.test",
+        "variableId": "<id:2>"
+      }
+    ]
+  },
+  "VariablesService.List": {
+    "args": [
+      {
+        "ownerId": "<id:1>",
+        "scope": "collection"
+      }
+    ],
+    "result": [
+      {
+        "description": "",
+        "id": "<id:1>",
+        "isSecret": false,
+        "name": "host",
+        "ownerId": "<id:2>",
+        "scope": "environment",
+        "secretSet": false,
+        "sortOrder": 0,
+        "value": "https://staging.example.test"
+      },
+      {
+        "description": "",
+        "id": "<id:3>",
+        "isSecret": true,
+        "name": "token",
+        "ownerId": "<id:2>",
+        "scope": "environment",
+        "secretSet": true,
+        "sortOrder": 1,
+        "value": ""
+      },
+      {
+        "description": "",
+        "id": "<id:4>",
+        "isSecret": false,
+        "name": "retries",
+        "ownerId": "<id:2>",
+        "scope": "environment",
+        "secretSet": false,
+        "sortOrder": 2,
+        "value": "3"
+      }
+    ]
+  },
+  "VariablesService.Reveal": {
+    "args": [
+      {
+        "confirmed": true,
+        "variableId": "<id:1>"
+      }
+    ],
+    "result": {
+      "error": null,
+      "outcome": "revealed",
+      "value": "from-dev"
+    }
+  },
+  "VariablesService.RevealHistory": {
+    "args": [
+      {
+        "confirmed": true,
+        "historyId": "legacy-h1"
+      }
+    ],
+    "result": {
+      "error": null,
+      "outcome": "revealed",
+      "value": "legacy-old"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 //! The tab's state, its toolbar, strips and footer.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
@@ -61,6 +62,7 @@ pub(crate) struct EnvironmentsView {
     pub(super) editing: Option<CellEdit>,
     pub(super) row_edit: Option<RowEdit>,
     adding: Option<Entity<InlineEdit>>,
+    started_adding: bool,
     /// The last rename: requests are not rewritten, so the tab offers a search for the old name.
     pub(super) renamed: Option<(String, String)>,
     pub(super) error: Option<String>,
@@ -82,8 +84,8 @@ pub(super) fn inline_field(
     (testid, label): (&'static str, String),
     start: &str,
     allow_empty: bool,
-    commit: fn(&mut EnvironmentsView, String, &mut Context<EnvironmentsView>),
-    cancel: fn(&mut EnvironmentsView),
+    commit: impl Fn(&mut EnvironmentsView, String, &mut Context<EnvironmentsView>) + Clone + 'static,
+    cancel: impl Fn(&mut EnvironmentsView) + 'static,
     window: &mut Window,
     cx: &mut Context<EnvironmentsView>,
 ) -> Entity<InlineEdit> {
@@ -95,6 +97,7 @@ pub(super) fn inline_field(
             start,
             move |value, _, cx| {
                 let (view, value) = (commits.clone(), value.to_owned());
+                let commit = commit.clone();
                 cx.spawn(async move |cx| {
                     cx.update(|cx| {
                         view.update(cx, |this, cx| commit(this, value, cx)).ok();
@@ -179,6 +182,7 @@ impl EnvironmentsView {
             editing: None,
             row_edit: None,
             adding: None,
+            started_adding: false,
             renamed: None,
             error: None,
             revealed: Revealed::default(),
@@ -203,7 +207,7 @@ impl EnvironmentsView {
         }
     }
 
-    pub(super) fn matrix(&self, cx: &App) -> Matrix {
+    pub(super) fn matrix(&self, cx: &App) -> Rc<Matrix> {
         self.data.matrix(&self.collection, cx)
     }
 
@@ -273,6 +277,9 @@ impl EnvironmentsView {
     }
 
     fn focus_new_row(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The table holds the new-row field, so an empty view has to draw it first.
+        self.started_adding = true;
+        cx.notify();
         self.new_name
             .update(cx, |state, cx| state.focus(window, cx));
     }
@@ -743,7 +750,8 @@ impl Render for EnvironmentsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.data.ensure(&self.collection, cx);
         let matrix = self.matrix(cx);
-        let empty = !matrix.has_names()
+        let empty = !self.started_adding
+            && !matrix.has_names()
             && matrix.environments().next().is_none()
             && self.filter.read(cx).value().is_empty();
         let weak = cx.weak_entity();

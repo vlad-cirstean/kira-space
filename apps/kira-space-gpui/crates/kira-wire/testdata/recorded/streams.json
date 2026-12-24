@@ -1,0 +1,241 @@
+{
+  "adapterhost.CountRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "filter": null,
+      "opId": "<id:2>",
+      "path": "database:kira_test/schema:app/table:items",
+      "refresh": true,
+      "tabId": null
+    }
+  },
+  "adapterhost.ExecuteRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "opId": "<id:2>",
+      "path": "",
+      "statements": [
+        "-- Dump of kira_dump\nDROP TABLE IF EXISTS `kira_dump`",
+        "CREATE TABLE `kira_dump` (id INT PRIMARY KEY AUTO_INCREMENT, body VARCHAR(64))",
+        "/*!50003 SET @saved_cs_client      = @@character_set_client */"
+      ],
+      "tabId": null
+    }
+  },
+  "adapterhost.InvalidateRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "path": "queue:del-q",
+      "scope": "pages"
+    }
+  },
+  "adapterhost.MutateRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "opId": "<id:2>",
+      "ops": [
+        {
+          "changes": {
+            "uni": "control"
+          },
+          "expect": {
+            "big": "9223372036854775806",
+            "ch": "ab   ",
+            "d": "2024-03-10",
+            "dbl": "0.1",
+            "flag": "t",
+            "ip": "192.168.1.5/24",
+            "mood": "happy",
+            "num": "12345678901234567890123457.1234567891",
+            "poly": "((0,0),(2,2),(4,0))",
+            "pt": "(1,2)",
+            "pth": "[(0,0),(3,3)]",
+            "tstz": "2024-03-10 07:04:56.789012+00",
+            "txt": "it's \\ \"q\"",
+            "uid": "<id:3>",
+            "uni": "edit 1",
+            "x": "<a b=\"1\">x</a>"
+          },
+          "key": {
+            "id": "1"
+          },
+          "kind": "update"
+        }
+      ],
+      "path": "database:kira_test/schema:app/table:guard_types",
+      "tabId": null
+    }
+  },
+  "adapterhost.ObjectDownloadRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "destPath": "<tmp>/a.bin",
+      "opId": "<id:2>",
+      "path": "bucket:mutable-bucket/object:dl%2Fbig.bin",
+      "tabId": null
+    }
+  },
+  "adapterhost.PreviewRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "ops": [
+        {
+          "changes": {
+            "select": "x'y\"z",
+            "ünï": null
+          },
+          "key": {
+            "id": "1"
+          },
+          "kind": "update"
+        },
+        {
+          "kind": "insert",
+          "values": {
+            "id": "4",
+            "note": "a\r\nb\n",
+            "select": "ins",
+            "ünï": "7"
+          }
+        },
+        {
+          "key": {
+            "id": "2"
+          },
+          "kind": "delete"
+        }
+      ],
+      "path": "database:main/table:we%22ird%20t"
+    }
+  },
+  "adapterhost.ReadRequestWire": {
+    "toGo": {
+      "connectionId": "<id:1>",
+      "cursor": {
+        "mode": "after",
+        "token": "<masked>"
+      },
+      "filter": null,
+      "opId": "<id:2>",
+      "pageSize": 10,
+      "path": "database:kira_test/schema:app/table:items",
+      "projection": null,
+      "sort": {
+        "kind": "structured",
+        "terms": [
+          {
+            "column": "id",
+            "direction": "asc"
+          }
+        ]
+      },
+      "tabId": null
+    }
+  },
+  "adapterhost.requestFrame": {
+    "toGo": {
+      "id": 26002,
+      "kind": "req",
+      "op": "data:mutate",
+      "payload": {
+        "connectionId": "<id:1>",
+        "opId": "<id:2>",
+        "ops": [
+          {
+            "changes": {
+              "uni": "edit 0"
+            },
+            "expect": {
+              "big": "9223372036854775807",
+              "ch": "ab   ",
+              "d": "2024-03-10",
+              "dbl": "0.1",
+              "flag": "t",
+              "ip": "192.168.1.5/24",
+              "mood": "happy",
+              "num": "12345678901234567890123456.1234567891",
+              "poly": "((0,0),(2,2),(4,0))",
+              "pt": "(1,2)",
+              "pth": "[(0,0),(3,3)]",
+              "tstz": "2024-03-10 07:04:56.789012+00",
+              "txt": "it's \\ \"q\"",
+              "uid": "<id:3>",
+              "uni": "héllo 日本語",
+              "x": "<a b=\"1\">x</a>"
+            },
+            "key": {
+              "id": "1"
+            },
+            "kind": "update"
+          }
+        ],
+        "path": "database:kira_test/schema:app/table:guard_types",
+        "tabId": null
+      }
+    }
+  },
+  "gitrpc.GraphStreamParams": {
+    "toGo": {
+      "range": {
+        "base": "0000000000000000000000000000000000000001",
+        "branch": "main"
+      },
+      "repoId": "<work>/hist",
+      "resumeThroughRow": 300
+    }
+  },
+  "gitrpc.graphChunk": {
+    "toUi": {
+      "commits": {
+        "$fb": "gitwire/1",
+        "d": {
+          "$blob": true
+        }
+      },
+      "exhausted": false,
+      "from": 100,
+      "remaining": 100,
+      "repoId": "<work>/hist",
+      "seq": 2,
+      "source": "cache",
+      "to": 200
+    }
+  },
+  "graphplane.inFrame": {
+    "toGo": {
+      "credit": 10,
+      "id": 2,
+      "params": {
+        "range": {
+          "base": "0000000000000000000000000000000000000001",
+          "branch": "main"
+        },
+        "repoId": "<work>/hist",
+        "resumeThroughRow": 300
+      },
+      "t": "open",
+      "windowKey": "flow-git-15"
+    }
+  },
+  "graphplane.outHeader": {
+    "toUi": {
+      "chunk": {
+        "commits": {
+          "$fb": "gitwire/1",
+          "d": {
+            "$blob": true
+          }
+        },
+        "exhausted": false,
+        "from": 100,
+        "remaining": 100,
+        "repoId": "<work>/hist",
+        "seq": 2,
+        "source": "cache",
+        "to": 200
+      },
+      "id": 3,
+      "t": "chunk"
+    }
+  }
+}

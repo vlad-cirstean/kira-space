@@ -28,7 +28,7 @@ use super::common::{
     muted, row_body, row_height, section, sparkline, usage_bar,
 };
 use super::detail::scroller;
-use super::store::{Action, DetailTab, Docker, Load, Section};
+use super::store::{Action, DetailTab, Docker, Load, Section, watch};
 use super::{disk_rows, disk_size_text, published_ports, state_tone, volume_sizes};
 
 /// Rows of the container table before it scrolls inside itself.
@@ -44,11 +44,7 @@ pub(super) struct OverviewView {
 
 impl OverviewView {
     pub(super) fn new(store: Entity<Docker>, cx: &mut Context<Self>) -> Self {
-        let samples = store.read(cx).samples.clone();
-        let subscriptions = [
-            cx.observe(&store, |_, _, cx| cx.notify()),
-            cx.observe(&samples, |_, _, cx| cx.notify()),
-        ];
+        let subscriptions = watch(&store, cx);
         Self {
             store,
             focus: RowFocus::default(),

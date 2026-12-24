@@ -118,6 +118,7 @@ test('cell edit: Escape cancels with no call, Enter saves the value', async ({ r
   await cell.click();
   await input.fill('100');
   await input.press('Enter');
+  await expect(input).toHaveCount(0);
   await expect.poll(() => edits(control)).toEqual([args('set')]);
 });
 
@@ -229,6 +230,9 @@ test('describe and share an environment variable with agents', async ({ relaunch
   const input = page.locator('[data-testid="matrix-row-input"]');
   await input.fill('API root');
   await input.press('Enter');
+  await expect(input).toHaveCount(0);
+  await expect.poll(() => edits(control)).toHaveLength(1);
+  expect((edits(control)[0] as { edits: unknown[] }).edits[0]).toMatchObject({ op: 'describe' });
   await page.click('[data-testid="matrix-row-menu-host"]');
   await page.locator('[data-testid="menu-item-share"]').focus();
   await page.keyboard.press('ArrowRight');

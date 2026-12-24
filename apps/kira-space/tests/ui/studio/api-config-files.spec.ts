@@ -124,7 +124,7 @@ test('api config files — the tree shows the file, a bad edit shows its line, E
   const dialog = page.locator('[data-testid="api-variables-dialog"]');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute(
-    'aria-selected',
+    'aria-pressed',
     'true',
   );
   await expect(dialog.locator('[data-testid="config-file-problem"]')).toContainText(

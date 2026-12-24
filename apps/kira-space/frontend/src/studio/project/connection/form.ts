@@ -35,7 +35,11 @@ export const CONNECTION_FIELDS: readonly FieldSpec[] = [
   { path: ['mcp', 'review', 'ddl'], unsetWhen: 'inherit' },
   { path: ['mcp', 'review', 'masked'], unsetWhen: 'inherit' },
   { path: ['mcp', 'statement_timeout_sec'], unsetWhen: 10 },
+  // `[]` allows no table; a missing list allows every table.
+  { path: ['mcp', 'tables'] },
   { path: ['masks'], unsetWhenEmpty: true },
+  { path: ['mask_review'], presence: true },
+  { path: ['mask_review', 'columns'] },
 ];
 
 export type ConnectionSection = 'general' | 'advanced' | 'preconnect' | 'mcp' | 'privacy' | 'yaml';
@@ -57,7 +61,7 @@ export const CONNECTION_TAB_POINTERS = {
   advanced: ['/read_only', '/auto_explain', '/throttle_per_sec', '/explain_threshold_rows'],
   preconnect: ['/preconnect'],
   mcp: ['/mcp'],
-  privacy: ['/masks'],
+  privacy: ['/masks', '/mask_review'],
 } as const satisfies Record<Exclude<ConnectionSection, 'yaml'>, readonly string[]>;
 
 const SECRET_REF = /^\$\{secret:([^}]+)\}$/;
