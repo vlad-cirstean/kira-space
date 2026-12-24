@@ -1,4 +1,5 @@
 import { expect, test, type UiPage } from './fixtures';
+import { adeV2Control } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -64,7 +65,10 @@ test('a window reports its focus at boot', async ({ relaunch }) => {
 
 test('contract: reveal-task switches to the Agents module', async ({ relaunch }) => {
   const reveal = contract<{ taskId: string }>('notify-reveal', 'event:kira:agent:revealTask');
-  const { window: page } = await relaunch();
+  // The Agents module reads its board on mount; the window still starts in Git.
+  const { window: page } = await relaunch({
+    control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
+  });
   await emitWailsEvent(page, IPC.agentRevealTask, reveal);
   await expect(page.locator('[data-testid="mode-tab"][data-mode="ade"]')).toHaveAttribute(
     'aria-pressed',

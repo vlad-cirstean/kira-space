@@ -1453,7 +1453,7 @@
     "apps/kira-space/tests/ui/selection-colour.spec.ts": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
     "apps/kira-space/tests/ui/session-restore.spec.ts": "785a8a42b39ea66f782562af07f0b4ab264c1494",
     "apps/kira-space/tests/ui/settings-about.spec.ts": "02ab5a2054b24a2cb79d995f72e092c87b1d4c87",
-    "apps/kira-space/tests/ui/settings-agent-notify.spec.ts": "c5e2c78e898ee73684fc0d43c88411f7f90daeae",
+    "apps/kira-space/tests/ui/settings-agent-notify.spec.ts": "99e434455ec71afe51b99324d5ba3a0b80484b41",
     "apps/kira-space/tests/ui/settings-agent.spec.ts": "c6dd6035b2b3d216db6a66eff900a804eb086d49",
     "apps/kira-space/tests/ui/settings-capture.spec.ts": "b172ff8fe18d9beb09c82479be45a701d624ca18",
     "apps/kira-space/tests/ui/settings-cli-tools.spec.ts": "e5683cecb8828508bf843624b8f8b9f8abf0566f",
@@ -2912,6 +2912,12 @@
       "old": "bd65ac8314bb671620daa1377c16cfcd57f5b5ad",
       "new": "7a553c588095c2600487539b8edc21f05d7cf234",
       "reason": "prompts-typing types into the Operations filter, a field both targets have, not an input injected into the DOM"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-agent-notify.spec.ts",
+      "old": "c5e2c78e898ee73684fc0d43c88411f7f90daeae",
+      "new": "99e434455ec71afe51b99324d5ba3a0b80484b41",
+      "reason": "reveal-task boots with the Agents module's fixtures, which its view reads on mount"
     }
   ]
 }
