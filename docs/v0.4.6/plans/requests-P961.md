@@ -187,3 +187,5 @@ Cargo denies an unused dependency, so a line lands with its first use. The first
 - left to harness (kira-testhost, driver): marks report no scroll overflow, so `scrollWidth` reads fail on a box that does not scroll (`ade-v2-task-row` "card head fits at a narrow plan pane"; its open-task case also needs the panel). [open]
 - left to harness (kira-testhost, driver): marks report no text truncation, which `support/taskKey.ts` `keyGeometry` reads through the browser (`ade-v2-later` "the Jira key sits right of the title column"). [open]
 - left to harness (kira-testhost, driver): no pseudo-locale switch and no catalog-text walk over marks (`kira_i18n` has `Translator::pseudo`), so every `copy:` and `copy-coverage*` spec stays pending. [open]
+- left to harness (spec owner): 16 pending keys drive a browser page (`webPage`), so GPUI cannot run them as written: `studio/console-large-result` 9, `graph-blank-rows` 4, `approvals-first-frame` 2, `stop-work` catalog copy 1. Tag `@web` or port. [open]
+- left to harness (kira-testhost, driver), adds to the `scrollWidth` line above: `ade-v2-task-row` "plan rows keep fixed columns" (2 keys) fails the same way. [open]
