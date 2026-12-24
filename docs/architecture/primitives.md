@@ -96,6 +96,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
 | Secret echo spellings | `apps/kira-space/internal/keptvars` | - | Masking a secret's echo forms: `Spellings` per value, `SortPairs` to merge replacer pairs longest first; never a local escape list or pair sort |
 | Settings draft diff | `packages/workbench/src/behaviour/draftDiff.ts` | - | Dirty check or patch of a draft against its baseline: `changedLeaves`, `valuesEqual`; never a per-leaf if list |
+| Click on a desktop note | `apps/kira-space/internal/appwire/click.go` | - | Any shell that reports a notification click: `NotificationClick(data)`, `RaiseWindow` when the note is unknown |
 | Sidecar frames and host calls | `internal/sidecar` | - | Desktop sidecar protocol: `ReadFrame`, `AppendFrame`, `hostcall.Methods` for a new shell call, `hostcall.OsEvent` (`Handlers.Os`) for an OS message to Go |
 | Sidecar dispatch and connection | `internal/sidecar` | - | A backend served over a pipe: `NewServer` (priority writer, streams, event emitter, `Call` to the shell), `NewBindings` for bound services |
 | Shell interfaces over host calls | `internal/sidecar/hostadapter` | - | An app interface the desktop shell fulfils (dialogs, clipboard, shortcuts, notify), or the sidecar's window state |

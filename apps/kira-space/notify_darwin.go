@@ -6,7 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/internal/desknotify"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
@@ -18,13 +17,7 @@ func notifyServices(wired *appwire.Wired) []application.Service {
 		if r.Error != nil {
 			return
 		}
-		if r.Response.UserInfo["source"] == "prompt" {
-			if kind, ok := r.Response.UserInfo["kind"].(string); ok {
-				wired.Prompts.RevealKind(prompts.Kind(kind))
-			}
-			return
-		}
-		wired.AgentNotify.Click(r.Response.UserInfo)
+		wired.NotificationClick(r.Response.UserInfo)
 	})
 	sink := desknotify.NewWailsSink(ns)
 	wired.AgentNotify.SetSink(agentnotify.SinkFor(sink))
