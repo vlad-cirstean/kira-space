@@ -43,6 +43,48 @@ pub(crate) trait Paged: Sized + 'static {
     fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>);
 }
 
+/// [`Paged`] over a view's own fields; the host adds `set_page_size`.
+macro_rules! paged_fields {
+    () => {
+        fn paged(&self) -> &PagedState {
+            &self.state
+        }
+
+        fn position(&self) -> (i64, i64) {
+            (self.page_index, self.page_size)
+        }
+
+        fn jump_input(&self) -> &Entity<InputState> {
+            &self.jump
+        }
+
+        fn on_screen(&self, cx: &App) -> bool {
+            self.tabs
+                .read(cx)
+                .tab(&self.tab_id)
+                .is_some_and(|t| t.active)
+        }
+
+        fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>) {
+            if let Some(to) = to {
+                self.load(to, cx);
+                sync_jump(self, window, cx);
+            }
+        }
+    };
+}
+pub(crate) use paged_fields;
+
+/// Whether an event of a query box applies the query: Enter, or a blur while the tab is shown;
+/// switching tabs takes the box away, and the draft waits there, unapplied.
+pub(crate) fn applies<V: Paged>(view: &V, event: &InputEvent, cx: &App) -> bool {
+    match event {
+        InputEvent::PressEnter { .. } => true,
+        InputEvent::Blur => view.on_screen(cx),
+        _ => false,
+    }
+}
+
 /// The line between toolbar groups.
 pub(crate) fn separator() -> impl IntoElement {
     mark(

@@ -29,6 +29,24 @@ enum Naming {
 }
 
 /// A view whose applied query the popover keeps and sets.
+/// [`HistoryHost`]'s accessors over a view's own fields.
+macro_rules! history_fields {
+    () => {
+        fn history(&self) -> &History {
+            &self.history
+        }
+
+        fn history_mut(&mut self) -> &mut History {
+            &mut self.history
+        }
+
+        fn scope(&self) -> (String, String) {
+            (self.connection_id.clone(), self.path.clone())
+        }
+    };
+}
+pub(crate) use history_fields;
+
 pub(crate) trait HistoryHost: Sized + 'static {
     fn history(&self) -> &History;
     fn history_mut(&mut self) -> &mut History;

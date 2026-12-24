@@ -6,8 +6,7 @@ use gpui::prelude::*;
 use gpui::{
     AnyElement, App, Context, Entity, KeyDownEvent, SharedString, Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState};
-use kira_core::shortcuts::{ShortcutId, chord};
+use gpui_component::input::InputState;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
@@ -22,9 +21,10 @@ use kira_wire::model::SortSpec;
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
 use crate::filter_history::{self, HistoryHost as _};
-use crate::paged::{PageHost as _, toggle_find};
+use crate::paged::{PageHost as _, halt_button, press, refresh_button, toggle_find, tool_button};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
+use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
 
 const SEARCH_EXAMPLE: &str = "{ status: \"active\" }";
@@ -69,14 +69,6 @@ enum Field {
 struct FieldSource {
     view: gpui::WeakEntity<DocumentView>,
     field: Field,
-}
-
-fn word_start(text: &str, caret: usize) -> usize {
-    text[..caret]
-        .rfind(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '.')))
-        .map_or(0, |at| {
-            at + text[at..].chars().next().map_or(1, char::len_utf8)
-        })
 }
 
 /// A field name as a shell object key.
@@ -180,13 +172,7 @@ impl Filters {
             .into_iter()
             .map(|input| {
                 cx.subscribe_in(input, window, |view, _, event, window, cx| {
-                    let applies = match event {
-                        InputEvent::PressEnter { .. } => true,
-                        // Switching tabs takes the box away; the draft waits there, unapplied.
-                        InputEvent::Blur => view.on_screen(cx),
-                        _ => false,
-                    };
-                    if applies {
+                    if pager::applies(view, event, cx) {
                         view.apply_query(window, cx);
                     }
                 })
@@ -232,18 +218,6 @@ impl DocumentView {
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
-        let button = |id: &'static str, icon: &'static str, label: SharedString| {
-            action_button(id)
-                .icon(icon)
-                .variant(ButtonVariant::Toolbar)
-                .tooltip(tooltip_card(label))
-        };
-        let press = |f: fn(&mut DocumentView, &mut Window, &mut Context<DocumentView>)| {
-            let view = view.clone();
-            move |window: &mut Window, cx: &mut App| {
-                view.update(cx, |view, cx| f(view, window, cx));
-            }
-        };
         let loading = self.state.status == Status::Loading;
         let has_page = self.shown.is_some();
         let strategy = self
@@ -261,9 +235,9 @@ impl DocumentView {
         let tip = why
             .clone()
             .unwrap_or_else(|| say(studio::DOCUMENTS_ADD_LABEL, cx));
-        let add = button("document-add", "add", tip)
+        let add = tool_button("document-add", "add", tip)
             .disabled(why.is_some())
-            .on_press(press(|view, window, cx| view.on_add(window, cx)));
+            .on_press(press(cx, |view, window, cx| view.on_add(window, cx)));
         let add = mark("document-add-wrap", div().child(add));
         let mut bar = div()
             .flex()
@@ -273,26 +247,12 @@ impl DocumentView {
             .px_2()
             .h(px(32.0))
             .child(
-                button(
-                    "document-refresh",
-                    "refresh",
-                    say(common::ACTION_REFRESH_LABEL, cx),
-                )
-                .tooltip(
-                    tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                        .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-                )
-                .disabled(loading)
-                .on_press(press(|view, _, cx| view.refresh(cx))),
+                refresh_button("document-refresh", loading, cx)
+                    .on_press(press(cx, |view: &mut DocumentView, _, cx| view.refresh(cx))),
             )
             .child(
-                button(
-                    "document-stop",
-                    "debug-stop",
-                    say(common::ACTION_STOP_LABEL, cx),
-                )
-                .disabled(!loading)
-                .on_press(press(|view, _, cx| view.stop(cx))),
+                halt_button("document-stop", loading, cx)
+                    .on_press(press(cx, |view: &mut DocumentView, _, cx| view.stop(cx))),
             )
             .child(pager::separator())
             .child(pager::pager("document-", self, has_page, strategy, cx))
@@ -305,8 +265,8 @@ impl DocumentView {
             .child(pager::separator())
             .child(add)
             .child(
-                button("document-count", "symbol-number", count_tip)
-                    .on_press(press(|view, _, cx| view.count(cx))),
+                tool_button("document-count", "symbol-number", count_tip)
+                    .on_press(press(cx, |view, _, cx| view.count(cx))),
             );
         let shown = self.projection.as_ref().map(Vec::len);
         let tip = match shown {
@@ -323,7 +283,7 @@ impl DocumentView {
         };
         let open = view.clone();
         bar = bar.child(
-            button("document-toolbar-projection", "list-selection", tip)
+            tool_button("document-toolbar-projection", "list-selection", tip)
                 .name(say(studio::COMMON_FIELDS_LABEL, cx))
                 .pressed(shown.is_some())
                 .on_press(move |window, cx| {
@@ -336,31 +296,31 @@ impl DocumentView {
         }
         bar = bar
             .child(
-                button(
+                tool_button(
                     "document-expand-all",
                     "expand-all",
                     say(common::ACTION_EXPAND_ALL_LABEL, cx),
                 )
                 .disabled(!has_page)
-                .on_press(press(|view, _, cx| view.set_all_open(true, cx))),
+                .on_press(press(cx, |view, _, cx| view.set_all_open(true, cx))),
             )
             .child(
-                button(
+                tool_button(
                     "document-collapse-all",
                     "collapse-all",
                     say(common::ACTION_COLLAPSE_ALL_LABEL, cx),
                 )
                 .disabled(!has_page)
-                .on_press(press(|view, _, cx| view.set_all_open(false, cx))),
+                .on_press(press(cx, |view, _, cx| view.set_all_open(false, cx))),
             )
             .child(
-                button(
+                tool_button(
                     "document-toolbar-search",
                     "search",
                     say(studio::COMMON_SEARCH_PAGE_LABEL, cx),
                 )
                 .pressed(self.find.open)
-                .on_press(press(toggle_find)),
+                .on_press(press(cx, toggle_find)),
             )
             .child(div().flex_1())
             .child(run_state(

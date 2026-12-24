@@ -1,5 +1,7 @@
 //! What the data views share.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, AnyWindowHandle, App, ClipboardItem, Context, Entity, IntoElement as _,
     ParentElement as _, SharedString, Styled as _, WeakEntity, Window, div, px,
@@ -129,6 +131,39 @@ pub(crate) fn patch_tab(
     });
 }
 
+/// `state` with what `stored` kept of its fields; the page size and index are read by the caller.
+pub(crate) fn merge_stored(stored: &Json, mut state: Json) -> Option<Json> {
+    let fields = state.as_object_mut()?;
+    for (key, value) in stored.as_object()? {
+        if fields.contains_key(key) && key != "pageSize" && key != "pageIndex" {
+            fields.insert(key.clone(), value.clone());
+        }
+    }
+    Some(state)
+}
+
+/// The methods of a `TabKind` whose tabs hold unsaved edits.
+macro_rules! dirty_tab_methods {
+    () => {
+        fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
+            dirty::is_dirty(tab_id, cx)
+        }
+
+        fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
+            vec![dirty::watch(redraw, cx)]
+        }
+
+        fn drop_resources(&self, tab_id: &str, cx: &mut App) {
+            dirty::set(tab_id, false, cx);
+        }
+
+        fn module(&self) -> Option<&'static str> {
+            Some("studio")
+        }
+    };
+}
+pub(crate) use dirty_tab_methods;
+
 /// The menu, title and rail colour every tab of a tree node shares, inside its `TabKind`.
 macro_rules! node_tab_methods {
     () => {
@@ -207,6 +242,33 @@ pub(crate) fn menu_item(
         ..Entry::default()
     };
     MenuItem::item(entry, run)
+}
+
+/// A menu entry that runs `run` on the view of `cx`, in the window `handle`.
+pub(crate) fn view_item<V: 'static>(
+    id: &'static str,
+    label: SharedString,
+    handle: AnyWindowHandle,
+    cx: &mut Context<V>,
+    run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+) -> MenuItem {
+    let view = cx.entity().downgrade();
+    let run = Rc::new(run);
+    menu_item(id, label, move |cx| {
+        let run = run.clone();
+        on_view(view.clone(), handle, cx, move |view, window, cx| {
+            run(view, window, cx);
+        });
+    })
+}
+
+/// Where the identifier ending at `caret` starts.
+pub(crate) fn word_start(text: &str, caret: usize) -> usize {
+    text[..caret]
+        .rfind(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '.')))
+        .map_or(0, |at| {
+            at + text[at..].chars().next().map_or(1, char::len_utf8)
+        })
 }
 
 /// Whether the server's error carries `flag` in its details.

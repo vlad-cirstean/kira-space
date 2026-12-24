@@ -90,14 +90,8 @@ impl TabKind for DataKind {
     }
 
     fn parse(&self, stored: Json) -> Option<Json> {
-        let mut state = state_of(page_size_of(&stored, 100), page_index_of(&stored));
-        let fields = state.as_object_mut()?;
-        for (key, value) in stored.as_object()? {
-            if fields.contains_key(key) && key != "pageSize" && key != "pageIndex" {
-                fields.insert(key.clone(), value.clone());
-            }
-        }
-        Some(state)
+        let state = state_of(page_size_of(&stored, 100), page_index_of(&stored));
+        view::merge_stored(&stored, state)
     }
 
     fn default_state(&self) -> Json {
@@ -119,21 +113,7 @@ impl TabKind for DataKind {
         })
     }
 
-    fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
-        dirty::is_dirty(tab_id, cx)
-    }
-
-    fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
-        vec![dirty::watch(redraw, cx)]
-    }
-
-    fn drop_resources(&self, tab_id: &str, cx: &mut App) {
-        dirty::set(tab_id, false, cx);
-    }
-
-    fn module(&self) -> Option<&'static str> {
-        Some("studio")
-    }
+    view::dirty_tab_methods!();
 }
 
 /// What a finished load tells whoever asked for it: whether the page arrived.
@@ -723,31 +703,7 @@ impl DataView {
 }
 
 impl Paged for DataView {
-    fn paged(&self) -> &PagedState {
-        &self.state
-    }
-
-    fn position(&self) -> (i64, i64) {
-        (self.page_index, self.page_size)
-    }
-
-    fn jump_input(&self) -> &Entity<InputState> {
-        &self.jump
-    }
-
-    fn on_screen(&self, cx: &App) -> bool {
-        self.tabs
-            .read(cx)
-            .tab(&self.tab_id)
-            .is_some_and(|t| t.active)
-    }
-
-    fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(to) = to {
-            self.load(to, cx);
-            sync_jump(self, window, cx);
-        }
-    }
+    pager::paged_fields!();
 
     fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
         self.page_size = size;

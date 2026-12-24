@@ -1,5 +1,6 @@
 //! Columns and keywords offered under the WHERE and ORDER BY boxes.
 
+use crate::view::word_start;
 use gpui::{App, Context, SharedString, WeakEntity};
 use kira_studio::sql::{SqlDialect, ident_needs_quoting, quote_ident};
 use kira_ui::forms::{Offer, Offers, SuggestSource, rank};
@@ -59,15 +60,6 @@ fn offer(label: &str, detail: &str, kind: &'static str, insert: String) -> Offer
         insert: insert.into(),
         ..Offer::new(label.to_owned())
     }
-}
-
-/// Where the identifier ending at `caret` starts.
-fn word_start(text: &str, caret: usize) -> usize {
-    text[..caret]
-        .rfind(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '.')))
-        .map_or(0, |at| {
-            at + text[at..].chars().next().map_or(1, char::len_utf8)
-        })
 }
 
 impl DataView {

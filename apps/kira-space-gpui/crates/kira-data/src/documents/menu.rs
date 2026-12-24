@@ -6,7 +6,7 @@ use kira_i18n::messages::catalog::{common, studio};
 
 use crate::doc_list::{DocList as _, copy_document_menu};
 use crate::documents::DocumentView;
-use crate::view::{copy_item, menu_item, on_view, say};
+use crate::view::{copy_item, menu_item, say};
 
 impl DocumentView {
     fn view_item(
@@ -31,16 +31,8 @@ impl DocumentView {
         cx: &mut Context<Self>,
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> MenuItem {
-        let view = cx.entity().downgrade();
-        let handle = self.window;
         let disabled = off.is_some();
-        let run = std::rc::Rc::new(run);
-        let mut entry = menu_item(id, off.unwrap_or(label), move |cx| {
-            let run = run.clone();
-            on_view(view.clone(), handle, cx, move |view, window, cx| {
-                run(view, window, cx);
-            });
-        });
+        let mut entry = crate::view::view_item(id, off.unwrap_or(label), self.window, cx, run);
         if let MenuItem::Item { entry, .. } = &mut entry {
             entry.disabled = disabled;
         }

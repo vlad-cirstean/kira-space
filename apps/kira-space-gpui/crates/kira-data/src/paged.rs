@@ -11,7 +11,7 @@ use gpui::{
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::MenuItem;
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_core::view::overlays::open_menu;
 use kira_core::view::tree_panel::row_height;
@@ -306,6 +306,20 @@ pub(crate) fn row_list<V: 'static>(
         .on_move(|_, _, _| {})
         .on_menu(menu)
         .into_any_element()
+}
+
+/// The Refresh button of a toolbar, with its shortcut on the tooltip.
+pub(crate) fn refresh_button(id: &'static str, loading: bool, cx: &App) -> ActionButton {
+    let label = view::say(common::ACTION_REFRESH_LABEL, cx);
+    tool_button(id, "refresh", label.clone())
+        .tooltip(tooltip_card(label).shortcut(chord(ShortcutId::ViewRefresh, cx)))
+        .disabled(loading)
+}
+
+/// A Stop button that keeps its colour while a read runs.
+pub(crate) fn halt_button(id: &'static str, loading: bool, cx: &App) -> ActionButton {
+    let label = view::say(common::ACTION_STOP_LABEL, cx);
+    tool_button(id, "debug-stop", label).disabled(!loading)
 }
 
 /// The Stop button of a toolbar, red while a read runs.

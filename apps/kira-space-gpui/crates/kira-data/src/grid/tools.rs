@@ -23,6 +23,7 @@ use super::{DataView, shown_sort};
 use crate::filter_history::{self, History, HistoryHost};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
+use crate::paged::{halt_button, press, refresh_button, tool_button};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
 use crate::view::{counted, say, say_with, view_head};
@@ -85,13 +86,7 @@ impl Filters {
         for input in [&self.filter, &self.order_by] {
             list.push(
                 cx.subscribe_in(input, window, move |view, _, event, window, cx| {
-                    let applies = match event {
-                        InputEvent::PressEnter { .. } => true,
-                        // Switching tabs takes the box away; the draft waits there, unapplied.
-                        InputEvent::Blur => view.on_screen(cx),
-                        _ => false,
-                    };
-                    if applies {
+                    if pager::applies(view, event, cx) {
                         view.apply_query(window, cx);
                     }
                 }),
@@ -280,19 +275,6 @@ impl DataView {
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.entity();
-        let button = |id: &'static str, icon: &'static str, label: gpui::SharedString| {
-            action_button(id)
-                .icon(icon)
-                .variant(ButtonVariant::Toolbar)
-                .tooltip(tooltip_card(label))
-        };
-        let press = |f: fn(&mut DataView, &mut Window, &mut Context<DataView>)| {
-            let view = view.clone();
-            move |window: &mut Window, cx: &mut gpui::App| {
-                view.update(cx, |view, cx| f(view, window, cx));
-            }
-        };
         let loading = self.state.status == Status::Loading;
         let has_page = self.rows.is_some();
         let columns_tip = match &self.meta {
@@ -319,26 +301,12 @@ impl DataView {
             .h(px(32.0));
         bar = bar
             .child(
-                button(
-                    "toolbar-refresh",
-                    "refresh",
-                    say(common::ACTION_REFRESH_LABEL, cx),
-                )
-                .tooltip(
-                    tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                        .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-                )
-                .disabled(loading)
-                .on_press(press(|view, _, cx| view.refresh(cx))),
+                refresh_button("toolbar-refresh", loading, cx)
+                    .on_press(press(cx, |view: &mut DataView, _, cx| view.refresh(cx))),
             )
             .child(
-                button(
-                    "toolbar-stop",
-                    "debug-stop",
-                    say(common::ACTION_STOP_LABEL, cx),
-                )
-                .disabled(!loading)
-                .on_press(press(|view, _, cx| view.stop(cx))),
+                halt_button("toolbar-stop", loading, cx)
+                    .on_press(press(cx, |view: &mut DataView, _, cx| view.stop(cx))),
             )
             .child(pager::separator())
             .child(pager::pager("", self, has_page, strategy, cx))
@@ -349,12 +317,12 @@ impl DataView {
                 cx,
             ))
             .child(
-                button("toolbar-count", "symbol-number", self.count_tooltip(cx))
+                tool_button("toolbar-count", "symbol-number", self.count_tooltip(cx))
                     .pending(self.counting.is_some())
-                    .on_press(press(|view, _, cx| view.count(cx))),
+                    .on_press(press(cx, |view, _, cx| view.count(cx))),
             )
             .child(
-                button("toolbar-columns", "list-selection", columns_tip.clone())
+                tool_button("toolbar-columns", "list-selection", columns_tip.clone())
                     .tooltip(
                         tooltip_card(columns_tip)
                             .shortcut(chord(ShortcutId::DataFilterColumns, cx)),
@@ -365,12 +333,12 @@ impl DataView {
                             status_dot(Tone::Info, false, None).data("slot", "status-dot")
                         }),
                     ))
-                    .on_press(press(|view, window, cx| {
+                    .on_press(press(cx, |view, window, cx| {
                         view.open_columns(window.mouse_position(), window, cx);
                     })),
             );
         bar = bar.child(
-            button(
+            tool_button(
                 "toolbar-search",
                 "search",
                 say(common::ACTION_SEARCH_LABEL, cx),
@@ -381,7 +349,7 @@ impl DataView {
             )
             .disabled(!has_page)
             .pressed(self.find.open)
-            .on_press(press(find::open)),
+            .on_press(press(cx, find::open)),
         );
         if self.privacy.has_rules() {
             let tooltip = if !self.pending.is_empty() {
@@ -392,26 +360,26 @@ impl DataView {
                 studio::GRID_MASK_PREVIEW_ON_TOOLTIP
             };
             bar = bar.child(
-                button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
+                tool_button("toolbar-mask-preview", "eye-closed", say(tooltip, cx))
                     .disabled(!self.pending.is_empty() && !self.privacy.on())
                     .pressed(self.privacy.on())
-                    .on_press(press(|view, _, cx| view.toggle_mask_preview(cx))),
+                    .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
             );
         }
         let writable = self.writable(cx);
         let marked = self.selected_rows(cx);
         bar = bar
             .child(
-                button(
+                tool_button(
                     "toolbar-add-row",
                     "add",
                     say(studio::GRID_ADD_ROW_LABEL, cx),
                 )
                 .disabled(!(writable && has_page) || self.edit.committing)
-                .on_press(press(|view, _, cx| view.add_row(cx))),
+                .on_press(press(cx, |view, _, cx| view.add_row(cx))),
             )
             .child(
-                button(
+                tool_button(
                     "toolbar-delete-row",
                     "trash",
                     self.delete_tooltip(&marked, cx),
@@ -421,7 +389,7 @@ impl DataView {
                         .shortcut(chord(ShortcutId::GridDeleteRows, cx)),
                 )
                 .disabled(!self.can_delete(cx) || marked.is_empty())
-                .on_press(press(|view, _, cx| {
+                .on_press(press(cx, |view, _, cx| {
                     let marked = view.selected_rows(cx);
                     view.delete_rows(&marked, cx);
                 })),
@@ -458,24 +426,26 @@ impl DataView {
             let commit_tip = gate(studio::GRID_COMMIT_PENDING_LABEL, cx);
             bar = bar
                 .child(
-                    button("toolbar-preview-command", "eye", preview_tip)
+                    tool_button("toolbar-preview-command", "eye", preview_tip)
                         .disabled(!can_write || committing || stale)
-                        .on_press(press(|view, window, cx| view.toggle_preview(window, cx))),
+                        .on_press(press(cx, |view, window, cx| {
+                            view.toggle_preview(window, cx)
+                        })),
                 )
                 .child(
-                    button(
+                    tool_button(
                         "toolbar-discard-changes",
                         "discard",
                         say(studio::GRID_DISCARD_PENDING_LABEL, cx),
                     )
                     .disabled(committing || (!can_write && !stale))
-                    .on_press(press(|view, window, cx| view.discard(window, cx))),
+                    .on_press(press(cx, |view, window, cx| view.discard(window, cx))),
                 )
                 .child(
-                    button("toolbar-commit-changes", "save", commit_tip)
+                    tool_button("toolbar-commit-changes", "save", commit_tip)
                         .pending(committing)
                         .disabled(!can_write || committing || stale)
-                        .on_press(press(|view, window, cx| view.commit(window, cx))),
+                        .on_press(press(cx, |view, window, cx| view.commit(window, cx))),
                 );
         }
         bar = bar.child(run_state(&self.tab_id, &self.tr, &mut self.tick, cx));
@@ -587,17 +557,7 @@ impl DataView {
 }
 
 impl HistoryHost for DataView {
-    fn history(&self) -> &History {
-        &self.history
-    }
-
-    fn history_mut(&mut self) -> &mut History {
-        &mut self.history
-    }
-
-    fn scope(&self) -> (String, String) {
-        (self.connection_id.clone(), self.path.clone())
-    }
+    filter_history::history_fields!();
 
     fn applied(&self) -> (Option<String>, Option<SortSpec>) {
         (self.filter.clone(), self.sort.clone())

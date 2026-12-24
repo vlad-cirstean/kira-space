@@ -1,7 +1,6 @@
 //! The cell, row and header menus, their copy formats, and the command preview.
 
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use gpui::{App, ClipboardItem, Context, Pixels, Point, SharedString, Window};
 use kira_core::announce::announce;
@@ -17,7 +16,6 @@ use super::DataView;
 use super::sql::qualified_name;
 use super::tools::sort_by;
 use crate::view::menu_item;
-use crate::view::on_view;
 use crate::view::{counted, say};
 
 #[derive(Clone, Copy)]
@@ -87,15 +85,7 @@ impl DataView {
         cx: &mut Context<Self>,
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> MenuItem {
-        let view = cx.entity().downgrade();
-        let handle = window.window_handle();
-        let run = Rc::new(run);
-        menu_item(id, label, move |cx| {
-            let run = run.clone();
-            on_view(view.clone(), handle, cx, move |view, window, cx| {
-                run(view, window, cx);
-            });
-        })
+        crate::view::view_item(id, label, window.window_handle(), cx, run)
     }
 
     pub(super) fn open_menu(
