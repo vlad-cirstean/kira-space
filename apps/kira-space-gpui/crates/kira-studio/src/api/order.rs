@@ -115,7 +115,13 @@ pub fn siblings<'a>(
     out
 }
 
-fn is_noop(place: &CollectionsMoveItemsArgs, by_id: &ById<'_>, items: &[CollectionItem]) -> bool {
+/// `set` holds `place.item_ids`.
+fn is_noop(
+    place: &CollectionsMoveItemsArgs,
+    set: &HashSet<&str>,
+    by_id: &ById<'_>,
+    items: &[CollectionItem],
+) -> bool {
     let stays = place.item_ids.iter().all(|id| {
         by_id.get(id.as_str()).is_some_and(|item| {
             item.collection_id == place.collection_id && item.parent_id == place.parent_id
@@ -131,7 +137,7 @@ fn is_noop(place: &CollectionsMoveItemsArgs, by_id: &ById<'_>, items: &[Collecti
     let moved: Vec<&str> = place.item_ids.iter().map(String::as_str).collect();
     let mut result = Vec::with_capacity(current.len());
     let mut placed = false;
-    for &id in current.iter().filter(|id| !moved.contains(id)) {
+    for &id in current.iter().filter(|id| !set.contains(*id)) {
         if place.before_id.as_deref() == Some(id) {
             result.extend_from_slice(&moved);
             placed = true;
@@ -190,7 +196,7 @@ pub fn placement_for(
         parent_id,
         before_id,
     };
-    (!is_noop(&place, &by_id, items)).then_some(place)
+    (!is_noop(&place, &set, &by_id, items)).then_some(place)
 }
 
 /// The collection ids after `moved` land on `edge` of `target`; `None` when the target is moved or
