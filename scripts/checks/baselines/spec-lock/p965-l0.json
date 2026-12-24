@@ -107,6 +107,90 @@
       "old": null,
       "new": "4c8e9c60c8f1d5abf7108d5532f7204da3d716f4",
       "reason": "look harness: pictures and font, ink and radius from the host, look() and the DOM walk"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "6a66b4c99fd51abbb0adf8a512ce2f0bdd493b3b",
+      "new": "dd621a497e12433eb501d7b3866a53f2ca084036",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "387838da72eabf81afa14aa5a791bdab10872d96",
+      "new": "53b5cbd19b62179a619f47b92a13d235a494b6f0",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "268431a3ebb3c4491dffab423d9d7fec1b202bda",
+      "new": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "fbee93a091c7a9e087f755cb05128e54d87a3b24",
+      "new": "3a4e9d6dc485f305936da5e7fac6782bdeae171b",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "091b921d7674977124720aa5a054932c73f9f028",
+      "new": "0c4d52f9f08d34b4f5cb3bbd825ad5de408f3983",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space/playwright.gpui.config.ts",
+      "old": "ade0a9bd0d1d4d74489b7afc74915708a1577759",
+      "new": "893cad5f254f97a8a9810047b1ca340ba94dfe69",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "88c53fc195756b52cc478cd419bb2482c190acba",
+      "new": "83062c00563556be011a11e207143010f1f72614",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "fc9e5680d3426113092c3520633cf6e6629c6b3d",
+      "new": "6cf660d280953211e69b67d4feb846defe4a489c",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "1735b7edaa57ce55bc1b43203766ec25f5027161",
+      "new": "150cbd76a95c96b7c97b3b805d4091715bd3567e",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": "1899a7cb1f81b1ad04cab5b1e3ebe7356b1016a5",
+      "new": "05d257db912c01dff1701a00c291033c75e48955",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/lookTree.ts",
+      "old": "4c8e9c60c8f1d5abf7108d5532f7204da3d716f4",
+      "new": "791d2c76015700b989272f64a123394c240fbecb",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/field.rs",
+      "old": null,
+      "new": "6e12d67a4e75db6139f882cbb3f6f4d9784dc072",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/probe.rs",
+      "old": null,
+      "new": "61669c7c8db13749177dc9d200621ede5f396df8",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/lookSetup.ts",
+      "old": null,
+      "new": "cfb291b06d280c3c31bbe14e285a52821a24bd7f",
+      "reason": "look compare fixes: the dump records fills, field text, clear and masked nodes, and both drivers read them"
     }
   ]
 }
