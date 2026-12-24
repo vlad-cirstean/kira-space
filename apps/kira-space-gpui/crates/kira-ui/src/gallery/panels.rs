@@ -9,8 +9,8 @@ use gpui_component::input::InputState;
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::text;
 use crate::panel::{
-    FindLabels, SettingsEntry, SplitPane, TabItem, TabSpec, find_bar, panel, settings_frame,
-    split_panes, status_bar, tab_strip, tabs, view_bar, workbench_frame,
+    FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, find_bar, panel,
+    settings_frame, split_panes, status_bar, tab_strip, tabs, view_bar, workbench_frame,
 };
 use crate::tokens::{Colour, colours};
 
@@ -273,11 +273,16 @@ impl RenderOnce for Panels {
                 "Find bar",
                 40.0,
                 find_bar(
-                    "gallery-find-bar",
+                    "gallery-find",
                     &find_input,
                     "3 of 12",
-                    FindLabels::new("Previous", "Next", "Close"),
-                ),
+                    FindLabels::new("Previous", "Next", "Close").toggles(
+                        "Match case",
+                        "Whole word",
+                        "Regex",
+                    ),
+                )
+                .options(FindOptions::default(), |_, _, _| {}),
             ))
             .child(section(
                 "Operation log steps",

@@ -10,9 +10,10 @@ use gpui::{
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
 use super::split::{SplitPane, split_panes};
-use crate::controls::action_button;
+use crate::controls::{ActionButton, ButtonVariant, action_button};
 use crate::forms::{InputSize, form_input};
 use crate::mark::{mark, text};
+use crate::overlay::tooltip_card;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
@@ -550,8 +551,26 @@ impl RenderOnce for WorkbenchFrame {
 }
 
 type OnText = Rc<dyn Fn(&mut Window, &mut App)>;
+type OnOption = Rc<dyn Fn(FindOption, &mut Window, &mut App)>;
 
-/// Search bar over an editor or log: the query input, a match counter, previous, next and close.
+/// The find bar's three toggles.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FindOptions {
+    pub match_case: bool,
+    pub whole_word: bool,
+    pub regex: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FindOption {
+    MatchCase,
+    WholeWord,
+    Regex,
+}
+
+/// Search bar over an editor or log: the query input, the toggles when the host takes them, a match
+/// counter, previous, next and close. Ids are the web's: `<testid>-bar`, `-input`, `-count`,
+/// `-prev`, `-next`, `-close`, `-match-case`, `-whole-word`, `-regex`.
 #[derive(IntoElement)]
 pub struct FindBar {
     testid: SharedString,
@@ -561,6 +580,7 @@ pub struct FindBar {
     on_next: Option<OnText>,
     on_previous: Option<OnText>,
     on_close: Option<OnText>,
+    options: Option<(FindOptions, OnOption)>,
 }
 
 /// Labels of the find bar's buttons.
@@ -569,6 +589,9 @@ pub struct FindLabels {
     pub previous: SharedString,
     pub next: SharedString,
     pub close: SharedString,
+    pub match_case: SharedString,
+    pub whole_word: SharedString,
+    pub regex: SharedString,
 }
 
 impl FindLabels {
@@ -581,7 +604,24 @@ impl FindLabels {
             previous: previous.into(),
             next: next.into(),
             close: close.into(),
+            match_case: SharedString::default(),
+            whole_word: SharedString::default(),
+            regex: SharedString::default(),
         }
+    }
+
+    /// Names the toggles of a bar with options.
+    #[must_use]
+    pub fn toggles(
+        mut self,
+        match_case: impl Into<SharedString>,
+        whole_word: impl Into<SharedString>,
+        regex: impl Into<SharedString>,
+    ) -> Self {
+        self.match_case = match_case.into();
+        self.whole_word = whole_word.into();
+        self.regex = regex.into();
+        self
     }
 }
 
@@ -600,10 +640,22 @@ pub fn find_bar(
         on_next: None,
         on_previous: None,
         on_close: None,
+        options: None,
     }
 }
 
 impl FindBar {
+    /// Shows the toggles; the host keeps their state.
+    #[must_use]
+    pub fn options(
+        mut self,
+        state: FindOptions,
+        on_toggle: impl Fn(FindOption, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.options = Some((state, Rc::new(on_toggle)));
+        self
+    }
+
     /// Enter in the input and the next button.
     #[must_use]
     pub fn on_next(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
@@ -624,6 +676,14 @@ impl FindBar {
         self.on_close = Some(Rc::new(f));
         self
     }
+}
+
+fn find_button(testid: String, icon: &'static str, label: SharedString) -> ActionButton {
+    action_button(testid)
+        .icon(icon)
+        .variant(ButtonVariant::Toolbar)
+        .tooltip(tooltip_card(label.clone()))
+        .name(label)
 }
 
 impl RenderOnce for FindBar {
@@ -664,9 +724,40 @@ impl RenderOnce for FindBar {
                 }
             }
         };
-        let id = self.testid.clone();
+        let id = self.testid;
+        let toggles = self.options.map(|(state, on_toggle)| {
+            [
+                (
+                    FindOption::MatchCase,
+                    "match-case",
+                    "case-sensitive",
+                    self.labels.match_case,
+                    state.match_case,
+                ),
+                (
+                    FindOption::WholeWord,
+                    "whole-word",
+                    "whole-word",
+                    self.labels.whole_word,
+                    state.whole_word,
+                ),
+                (
+                    FindOption::Regex,
+                    "regex",
+                    "regex",
+                    self.labels.regex,
+                    state.regex,
+                ),
+            ]
+            .map(|(option, name, icon, label, on)| {
+                let on_toggle = on_toggle.clone();
+                find_button(format!("{id}-{name}"), icon, label)
+                    .pressed(on)
+                    .on_press(move |window, cx| on_toggle(option, window, cx))
+            })
+        });
         mark(
-            self.testid,
+            format!("{id}-bar"),
             div()
                 .flex()
                 .items_center()
@@ -680,6 +771,7 @@ impl RenderOnce for FindBar {
                         form_input(format!("{id}-input"), &self.input).size(InputSize::Kira),
                     ),
                 )
+                .children(toggles.into_iter().flatten())
                 .child(
                     div()
                         .text_scale(TextSize::Sm)
@@ -687,18 +779,15 @@ impl RenderOnce for FindBar {
                         .child(mark(format!("{id}-count"), text(self.counter))),
                 )
                 .child(
-                    action_button(format!("{id}-previous"))
-                        .label(self.labels.previous)
+                    find_button(format!("{id}-prev"), "chevron-up", self.labels.previous)
                         .on_press(call(&self.on_previous)),
                 )
                 .child(
-                    action_button(format!("{id}-next"))
-                        .label(self.labels.next)
+                    find_button(format!("{id}-next"), "chevron-down", self.labels.next)
                         .on_press(call(&self.on_next)),
                 )
                 .child(
-                    action_button(format!("{id}-close"))
-                        .label(self.labels.close)
+                    find_button(format!("{id}-close"), "close", self.labels.close)
                         .on_press(call(&self.on_close)),
                 ),
         )

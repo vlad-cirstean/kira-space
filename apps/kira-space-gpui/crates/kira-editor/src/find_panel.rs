@@ -2,14 +2,13 @@
 
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    ParentElement as _, Render, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_i18n::messages::catalog::workbench;
-use kira_ui::controls::action_button;
-use kira_ui::panel::{FindLabels, find_bar};
+use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
 
 use crate::FindQuery;
 
@@ -22,13 +21,6 @@ pub(crate) enum PanelEvent {
     Next,
     Previous,
     Close,
-}
-
-#[derive(Clone, Copy)]
-enum Toggle {
-    Case,
-    Word,
-    Regex,
 }
 
 pub(crate) struct FindPanel {
@@ -78,11 +70,11 @@ impl FindPanel {
         cx.notify();
     }
 
-    fn toggle(&mut self, toggle: Toggle, cx: &mut Context<Self>) {
-        let on = match toggle {
-            Toggle::Case => &mut self.query.match_case,
-            Toggle::Word => &mut self.query.whole_word,
-            Toggle::Regex => &mut self.query.regex,
+    fn toggle(&mut self, option: FindOption, cx: &mut Context<Self>) {
+        let on = match option {
+            FindOption::MatchCase => &mut self.query.match_case,
+            FindOption::WholeWord => &mut self.query.whole_word,
+            FindOption::Regex => &mut self.query.regex,
         };
         *on = !*on;
         cx.emit(PanelEvent::Query);
@@ -96,55 +88,32 @@ impl Render for FindPanel {
             t(cx, common::ACTION_PREVIOUS_MATCH_LABEL, &[]),
             t(cx, common::ACTION_NEXT_MATCH_LABEL, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        )
+        .toggles(
+            t(cx, workbench::SEARCH_MATCH_CASE_LABEL, &[]),
+            t(cx, workbench::SEARCH_WHOLE_WORD_LABEL, &[]),
+            t(cx, workbench::SEARCH_REGEX_LABEL, &[]),
         );
-        let toggles = [
-            (
-                "case",
-                Toggle::Case,
-                self.query.match_case,
-                workbench::SEARCH_MATCH_CASE_LABEL,
-            ),
-            (
-                "word",
-                Toggle::Word,
-                self.query.whole_word,
-                workbench::SEARCH_WHOLE_WORD_LABEL,
-            ),
-            (
-                "regex",
-                Toggle::Regex,
-                self.query.regex,
-                workbench::SEARCH_REGEX_LABEL,
-            ),
-        ];
-        let buttons: Vec<_> = toggles
-            .into_iter()
-            .map(|(id, toggle, on, label)| {
-                let panel = cx.entity().downgrade();
-                action_button(format!("editor-find-{id}"))
-                    .label(t(cx, label, &[]))
-                    .pressed(on)
-                    .on_press(move |_, cx| {
-                        panel.update(cx, |this, cx| this.toggle(toggle, cx)).ok();
-                    })
-            })
-            .collect();
+        let options = FindOptions {
+            match_case: self.query.match_case,
+            whole_word: self.query.whole_word,
+            regex: self.query.regex,
+        };
         let send = |event: PanelEvent| {
             let panel = cx.entity().downgrade();
             move |_: &mut Window, cx: &mut gpui::App| {
                 panel.update(cx, |_, cx| cx.emit(event)).ok();
             }
         };
+        let panel = cx.entity().downgrade();
         let bar = find_bar("editor-find", &self.input, self.counter.clone(), labels)
+            .options(options, move |option, _, cx| {
+                panel.update(cx, |this, cx| this.toggle(option, cx)).ok();
+            })
             .on_next(send(PanelEvent::Next))
             .on_previous(send(PanelEvent::Previous))
             .on_close(send(PanelEvent::Close));
-        div()
-            .key_context(CONTEXT)
-            .flex()
-            .items_center()
-            .child(div().flex_1().child(bar))
-            .children(buttons)
+        div().key_context(CONTEXT).child(bar)
     }
 }
 
