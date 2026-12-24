@@ -985,7 +985,7 @@ impl SidePanel {
                             .as_ref()
                             .filter(|(n, _)| n == name)
                             .map(|(_, e)| e.clone());
-                        group_row(&key, name, *count, *open, chosen, editor, &panel, cx)
+                        group_row(&key, name, (*count, *open), chosen, editor, &panel, cx)
                     }
                 }
             }
@@ -1227,12 +1227,10 @@ fn broken_row(key: &SharedString, file: &str, selected: bool, cx: &App) -> AnyEl
     mark(testid, el).into_any_element()
 }
 
-#[expect(clippy::too_many_arguments, reason = "one row's facts")]
 fn group_row(
     key: &SharedString,
     name: &str,
-    count: usize,
-    open: bool,
+    (count, open): (usize, bool),
     selected: bool,
     editor: Option<Entity<InlineEdit>>,
     panel: &gpui::WeakEntity<SidePanel>,

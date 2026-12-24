@@ -23,7 +23,7 @@ pub use runs::{
 
 pub(crate) use file_dialog::FileDialog;
 pub(crate) use flow::Win;
-pub(crate) use host::Host;
+pub(crate) use host::host;
 pub(crate) use run_dialog::RunDialog;
 pub(crate) use side::SidePanel;
 pub(crate) use start::StartView;

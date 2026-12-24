@@ -6,7 +6,7 @@ use std::time::Duration;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
+    SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::clock::Clock;
@@ -15,6 +15,7 @@ use kira_core::stores::Shared;
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::DialogView;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -33,7 +34,7 @@ use kira_wire::scripts::{CustomScript, Param};
 use super::data::Automations;
 use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
-use super::host::{DialogView, Host};
+use super::host::{Slot, close};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -51,7 +52,6 @@ struct OneOff {
 pub(crate) struct RunDialog {
     win: Win,
     request: RunRequest,
-    host: WeakEntity<Host<RunDialog>>,
     values: BTreeMap<String, Vec<String>>,
     initial: BTreeMap<String, Vec<String>>,
     task_id: String,
@@ -71,6 +71,12 @@ pub(crate) struct RunDialog {
 }
 
 impl DialogView for RunDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
+impl Slot for RunDialog {
     type Key = RunRequest;
 
     fn wanted(dialogs: &Dialogs) -> Option<RunRequest> {
@@ -81,13 +87,7 @@ impl DialogView for RunDialog {
         dialogs.run = None;
     }
 
-    fn build(
-        request: RunRequest,
-        win: &Win,
-        host: WeakEntity<Host<Self>>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    fn build(request: RunRequest, win: &Win, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let store = Automations::of(cx);
         let subscriptions = vec![cx.observe(&store, |this, _, cx| {
             this.previewed = None;
@@ -114,7 +114,6 @@ impl DialogView for RunDialog {
             task_id: request.task_id.clone(),
             branch_id: request.branch_id.clone(),
             request,
-            host,
             initial: values.clone(),
             values,
             one_off: None,
@@ -128,10 +127,6 @@ impl DialogView for RunDialog {
             top: true,
             _subscriptions: subscriptions,
         }
-    }
-
-    fn set_top(&mut self, top: bool) {
-        self.top = top;
     }
 }
 
@@ -210,7 +205,7 @@ impl RunDialog {
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
-        self.host.update(cx, |host, cx| host.close(cx)).ok();
+        close::<Self>(&Dialogs::of(&self.win.key, cx), cx);
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {

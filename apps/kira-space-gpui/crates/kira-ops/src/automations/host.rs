@@ -1,83 +1,49 @@
-//! A window's dialog of one kind, opened by setting its slot in [`Dialogs`].
+//! A window's dialog of one kind, shown while its slot in [`Dialogs`] is set.
 
-use gpui::{
-    AppContext as _, Context, Empty, Entity, IntoElement, Render, Subscription, WeakEntity, Window,
-};
-use kira_core::view::layers::{HostLayers, LayerSlot};
+use gpui::{App, AppContext as _, Context, Entity, Window};
+use kira_core::view::dialog_host::{DialogHost, DialogView};
 
 use super::dialogs::Dialogs;
 use super::flow::Win;
 
-pub(crate) trait DialogView: Render + Sized {
+pub(crate) trait Slot: DialogView + Sized + 'static {
     type Key: Clone + PartialEq + 'static;
 
     fn wanted(dialogs: &Dialogs) -> Option<Self::Key>;
     fn clear(dialogs: &mut Dialogs);
-    fn build(
-        key: Self::Key,
-        win: &Win,
-        host: WeakEntity<Host<Self>>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self;
-    /// Whether no other layer is above, so keys are the dialog's.
-    fn set_top(&mut self, top: bool);
+    fn build(key: Self::Key, win: &Win, window: &mut Window, cx: &mut Context<Self>) -> Self;
 }
 
-pub(crate) struct Host<V: DialogView> {
-    win: Win,
-    dialogs: Entity<Dialogs>,
-    open: Option<(V::Key, Entity<V>, Subscription)>,
-    slot: LayerSlot,
-    layers: HostLayers,
-    _watch: Subscription,
-}
-
-impl<V: DialogView> Host<V> {
-    pub(crate) fn new(win: Win, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let dialogs = Dialogs::of(&win.key, cx);
-        let watch = cx.observe_in(&dialogs, window, Self::sync);
-        Self {
-            win,
-            dialogs,
-            open: None,
-            slot: LayerSlot::default(),
-            layers: HostLayers::of(window, cx),
-            _watch: watch,
-        }
-    }
-
-    fn sync(&mut self, dialogs: Entity<Dialogs>, window: &mut Window, cx: &mut Context<Self>) {
-        let wanted = V::wanted(dialogs.read(cx));
-        if wanted.as_ref() == self.open.as_ref().map(|(key, _, _)| key) {
-            return;
-        }
-        self.open = wanted.map(|key| {
-            let host = cx.entity().downgrade();
-            let view = cx.new(|cx| V::build(key.clone(), &self.win, host, window, cx));
-            let subscription = cx.observe(&view, |_, _, cx| cx.notify());
-            (key, view, subscription)
-        });
-        self.layers
-            .sync(&mut self.slot, self.open.is_some(), window, cx);
+/// Empties `V`'s slot, which closes the dialog.
+pub(crate) fn close<V: Slot>(dialogs: &Entity<Dialogs>, cx: &mut App) {
+    dialogs.update(cx, |d, cx| {
+        V::clear(d);
         cx.notify();
-    }
-
-    pub(crate) fn close(&mut self, cx: &mut Context<Self>) {
-        self.dialogs.update(cx, |d, cx| {
-            V::clear(d);
-            cx.notify();
-        });
-    }
+    });
 }
 
-impl<V: DialogView> Render for Host<V> {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some((_, view, _)) = &self.open else {
-            return Empty.into_any_element();
-        };
-        let top = self.layers.is_top(&self.slot, cx);
-        view.update(cx, |view, _| view.set_top(top));
-        view.clone().into_any_element()
-    }
+pub(crate) fn host<V: Slot>(win: Win, window: &mut Window, cx: &mut App) -> Entity<DialogHost<V>> {
+    let dialogs = Dialogs::of(&win.key, cx);
+    cx.new(|cx| {
+        let mut shown = None;
+        cx.observe_in(
+            &dialogs,
+            window,
+            move |host: &mut DialogHost<V>, dialogs, window, cx| {
+                let wanted = V::wanted(dialogs.read(cx));
+                if wanted == shown {
+                    return;
+                }
+                shown.clone_from(&wanted);
+                match wanted {
+                    Some(key) => {
+                        host.open(|_, window, cx| V::build(key, &win, window, cx), window, cx)
+                    }
+                    None => host.close(window, cx),
+                }
+            },
+        )
+        .detach();
+        DialogHost::new(window, cx)
+    })
 }

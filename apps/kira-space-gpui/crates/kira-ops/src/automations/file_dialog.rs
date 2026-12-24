@@ -2,11 +2,12 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, WeakEntity, Window, div,
+    Subscription, Window, div,
 };
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::DialogView;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::{self, Keep};
@@ -26,7 +27,7 @@ use super::config_name;
 use super::data::Automations;
 use super::dialogs::Dialogs;
 use super::flow::Win;
-use super::host::{DialogView, Host};
+use super::host::{Slot, close};
 
 /// Puts an answer in the file read's cache, so that the draft never follows an older text.
 fn cache_file(view: &FileView, cx: &App) {
@@ -40,7 +41,7 @@ fn cache_file(view: &FileView, cx: &App) {
 
 pub(crate) struct FileDialog {
     file: String,
-    host: WeakEntity<Host<FileDialog>>,
+    dialogs: Entity<Dialogs>,
     store: Entity<Automations>,
     stored: Option<Query<FileView>>,
     draft: GuardedDraft<String>,
@@ -51,6 +52,12 @@ pub(crate) struct FileDialog {
 }
 
 impl DialogView for FileDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
+impl Slot for FileDialog {
     type Key = String;
 
     fn wanted(dialogs: &Dialogs) -> Option<String> {
@@ -61,25 +68,16 @@ impl DialogView for FileDialog {
         dialogs.file = None;
     }
 
-    fn build(
-        file: String,
-        _: &Win,
-        host: WeakEntity<Host<Self>>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        Self::new(file, host, window, cx)
-    }
-
-    fn set_top(&mut self, top: bool) {
-        self.top = top;
+    fn build(file: String, win: &Win, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let dialogs = Dialogs::of(&win.key, cx);
+        Self::new(file, dialogs, window, cx)
     }
 }
 
 impl FileDialog {
     fn new(
         file: String,
-        host: WeakEntity<Host<FileDialog>>,
+        dialogs: Entity<Dialogs>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -115,7 +113,7 @@ impl FileDialog {
         cx.defer_in(window, |this, window, cx| this.load(window, cx));
         Self {
             file,
-            host,
+            dialogs,
             store,
             stored,
             draft: GuardedDraft::new(String::new()),
@@ -222,7 +220,7 @@ impl FileDialog {
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
-        self.host.update(cx, |host, cx| host.close(cx)).ok();
+        close::<Self>(&self.dialogs, cx);
     }
 
     fn body(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
