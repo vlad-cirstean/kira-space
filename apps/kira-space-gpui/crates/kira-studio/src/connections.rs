@@ -117,7 +117,25 @@ impl Connections {
         }
         let store = cx.entity().downgrade();
         let states = store.clone();
+        let restarted = store.clone();
         self.followed = vec![
+            // A new backend holds no live connection and says nothing of the old ones.
+            hub::on_resync(cx, move |cx| {
+                restarted
+                    .update(cx, |this, cx| {
+                        this.states.clear();
+                        cx.notify();
+                        let read = this.hydrate(cx);
+                        cx.spawn(async move |_, _| {
+                            if let Err(error) = read.await {
+                                let what = "cannot read connections";
+                                kira_core::log::warn("connections", what, Some(&error));
+                            }
+                        })
+                        .detach();
+                    })
+                    .ok();
+            }),
             hub::subscribe(CONNECTION_STATE, cx, move |push, cx| {
                 if let Ok(state) = push.payload {
                     states

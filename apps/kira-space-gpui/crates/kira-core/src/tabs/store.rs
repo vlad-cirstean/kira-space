@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, EventEmitter, Global, Task, WeakEntity};
+use gpui::{App, Context, Entity, EventEmitter, Global, Subscription, Task, WeakEntity};
 use kira_backend::{Call, CallError};
-use kira_query::client;
+use kira_query::{client, hub};
 use kira_wire::Json;
 use kira_wire::bridge::{self, TabsListArgs, TabsSaveArgs};
 use kira_wire::model::TabRecord;
@@ -102,6 +102,8 @@ pub struct TabsStore {
     /// list with the few tabs opened since.
     hydrated: bool,
     _flush: FlushHandle,
+    /// A new backend has not heard of a save the old one failed.
+    _resync: Subscription,
 }
 
 impl EventEmitter<TabsEvent> for TabsStore {}
@@ -129,6 +131,13 @@ impl TabsStore {
         let stores = &mut cx.default_global::<Stores>().0;
         stores.retain(|store| store.upgrade().is_some());
         stores.push(weak.clone());
+        let resync = {
+            let weak = weak.clone();
+            hub::on_resync(cx, move |cx| {
+                weak.update(cx, |store: &mut Self, cx| store.save_if_changed(cx))
+                    .ok();
+            })
+        };
         let flush = FlushBarriers::add(
             &window.key,
             move |cx| {
@@ -160,6 +169,7 @@ impl TabsStore {
             mover: None,
             hydrated: false,
             _flush: flush,
+            _resync: resync,
         }
     }
 
