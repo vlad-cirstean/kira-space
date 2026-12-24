@@ -4,9 +4,9 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, WeakEntity, Window, div, px,
+    AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::dialogs::confirm::Tone;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
@@ -908,19 +908,37 @@ impl EnvironmentsView {
                 .key_context(Scope::Grid.key_context().unwrap_or_default())
                 .track_focus(&focus)
                 .bg(colours::BG.hsla())
-                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                    this.cell_key((row, 0), &names, columns, event, window, cx);
-                }))
-                .on_action(cx.listener(move |this, chord: &Shortcut, window, cx| {
-                    if !chord_focus.is_focused(window) {
-                        return cx.propagate();
-                    }
-                    this.chord(&chord_name, None, chord.id, cx);
-                }))
+                .on_key_down(Self::cell_keys((row, 0), names.clone(), columns, cx))
+                .on_action(Self::cell_chords(chord_focus, chord_name, None, cx))
                 .child(inner),
         )
         .focus(&focus)
         .into_any_element()
+    }
+
+    fn cell_keys(
+        at: (usize, usize),
+        names: Rc<Vec<String>>,
+        columns: usize,
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) + 'static {
+        cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            this.cell_key(at, &names, columns, event, window, cx);
+        })
+    }
+
+    fn cell_chords(
+        focus: FocusHandle,
+        name: String,
+        owner: Option<Owner>,
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&Shortcut, &mut Window, &mut App) + 'static {
+        cx.listener(move |this, chord: &Shortcut, window, cx| {
+            if !focus.is_focused(window) {
+                return cx.propagate();
+            }
+            this.chord(&name, owner.as_ref(), chord.id, cx);
+        })
     }
 
     fn data_row(
@@ -959,15 +977,13 @@ impl EnvironmentsView {
                     .flex_1()
                     .h_full()
                     .min_w(px(COLUMN_MIN))
-                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                        this.cell_key((row, index + 1), &names_for_key, total, event, window, cx);
-                    }))
-                    .on_action(cx.listener(move |this, chord: &Shortcut, window, cx| {
-                        if !chord_focus.is_focused(window) {
-                            return cx.propagate();
-                        }
-                        this.chord(&name_chord, Some(&owner_chord), chord.id, cx);
-                    }))
+                    .on_key_down(Self::cell_keys((row, index + 1), names_for_key, total, cx))
+                    .on_action(Self::cell_chords(
+                        chord_focus,
+                        name_chord,
+                        Some(owner_chord),
+                        cx,
+                    ))
                     .on_mouse_down(
                         MouseButton::Right,
                         cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {

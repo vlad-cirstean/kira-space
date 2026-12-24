@@ -224,6 +224,19 @@ pub(crate) enum Extra {
     MetadataValue(Entity<TextareaState>),
 }
 
+/// Every word of each space-separated group, detailed with the group.
+fn grouped(groups: &[(&'static str, &'static str)]) -> Vec<Offer> {
+    groups
+        .iter()
+        .flat_map(|(group, names)| {
+            names.split(' ').map(|name| Offer {
+                detail: Some(SharedString::new_static(group)),
+                ..Offer::new(name)
+            })
+        })
+        .collect()
+}
+
 pub(crate) struct FieldSource {
     pub scope: SharedScope,
     pub extra: Extra,
@@ -237,15 +250,7 @@ impl SuggestSource for FieldSource {
         let word = text.get(..caret)?;
         let offers: Vec<Offer> = match &self.extra {
             Extra::None => return None,
-            Extra::HeaderName => REQUEST_HEADERS
-                .iter()
-                .flat_map(|(group, names)| {
-                    names.split(' ').map(|name| Offer {
-                        detail: Some(SharedString::new_static(group)),
-                        ..Offer::new(name)
-                    })
-                })
-                .collect(),
+            Extra::HeaderName => grouped(&REQUEST_HEADERS),
             Extra::HeaderValue(name) => {
                 let name = name.read(cx).value();
                 value_completions(name.trim())
@@ -253,15 +258,7 @@ impl SuggestSource for FieldSource {
                     .map(Offer::new)
                     .collect()
             }
-            Extra::MetadataName => REQUEST_METADATA
-                .iter()
-                .flat_map(|(group, names)| {
-                    names.split(' ').map(|name| Offer {
-                        detail: Some(SharedString::new_static(group)),
-                        ..Offer::new(name)
-                    })
-                })
-                .collect(),
+            Extra::MetadataName => grouped(&REQUEST_METADATA),
             Extra::MetadataValue(name) => {
                 let name = name.read(cx).value();
                 metadata_value_completions(&name)

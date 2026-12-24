@@ -67,6 +67,7 @@ impl HistoryHost for HttpView {
         clear_body: studio::HTTP_HISTORY_CLEAR_CONFIRM_BODY,
         cap_note: studio::HTTP_HISTORY_CAP_NOTE_HINT,
         view: studio::HTTP_RESPONSE_VIEW_HISTORY_LABEL,
+        empty: studio::COMMON_RESPONSE_EMPTY_EMPTY,
     };
 
     fn history(&self) -> &History {
@@ -104,6 +105,12 @@ impl HistoryHost for HttpView {
 
     fn reveal_viewed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.change(window, cx, |state| state.response_pane = ResponsePane::Body);
+    }
+
+    fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.change(window, cx, |state| {
+            state.response_pane = ResponsePane::History
+        });
     }
 
     fn entries_read(&mut self) {

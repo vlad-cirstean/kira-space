@@ -927,6 +927,9 @@ impl TabsStore {
                 .unwrap_or_else(|| kind.default_state()),
             None => raw.state.clone(),
         };
+        if let Some(kind) = self.kinds.get(&raw.kind) {
+            kind.received(&raw.id, incognito);
+        }
         let record = TabRecord {
             state,
             order: i64::try_from(self.tabs.len()).unwrap_or(i64::MAX),

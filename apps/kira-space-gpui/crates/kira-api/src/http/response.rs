@@ -270,7 +270,7 @@ impl HttpView {
             (None, "headers") => {
                 mark("http-response-headers", div().child(empty())).into_any_element()
             }
-            (None, _) => self.empty_body(cx),
+            (None, _) => self.empty_answer(cx),
             (Some(response), "headers") => self.response_headers(response, cx),
             (Some(response), _) if response.body_encoding == "base64" => {
                 let size = format::bytes(response.body_bytes as f64);
@@ -342,17 +342,6 @@ impl HttpView {
             Some(snapshot) => Some(snapshot.response.clone()),
             None => self.run.response.clone(),
         }
-    }
-
-    fn empty_body(&self, cx: &mut Context<Self>) -> AnyElement {
-        let empty =
-            empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[])).icon("arrow-right");
-        let open = |view: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-            view.change(window, cx, |state| {
-                state.response_pane = ResponsePane::History
-            });
-        };
-        self.with_history_hint(empty, open, cx)
     }
 
     /// What a viewed history entry says about itself.

@@ -9,6 +9,7 @@ use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
+use kira_studio::api::grpc::ResponsePane;
 use kira_ui::controls::{EmptyState, empty_state};
 use kira_ui::mark::text;
 use kira_ui::tokens::lengths;
@@ -69,6 +70,7 @@ impl HistoryHost for GrpcView {
         clear_body: studio::GRPC_HISTORY_CLEAR_CONFIRM_BODY,
         cap_note: studio::GRPC_HISTORY_CAP_NOTE_HINT,
         view: studio::GRPC_RESPONSE_VIEW_HISTORY_LABEL,
+        empty: studio::GRPC_RESPONSE_EMPTY,
     };
 
     fn history(&self) -> &History {
@@ -100,6 +102,12 @@ impl HistoryHost for GrpcView {
 
     fn delete_call(id: String, cx: &App) -> client::Call<()> {
         client::call(GRPC_HISTORY_SERVICE_DELETE, (GrpcHistoryIdArgs { id },), cx)
+    }
+
+    fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.change(window, cx, |state| {
+            state.response_pane = ResponsePane::History
+        });
     }
 
     fn reveal_viewed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

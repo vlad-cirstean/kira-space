@@ -33,7 +33,7 @@ use kira_wire::grpcclient::{MetaPair, Method, Schema as Described, Service};
 use super::call::{fill, tls_of};
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{RequestView as _, VarScope};
+use crate::request::{RequestView as _, VarScope, remove_button};
 
 const SETTLE: Duration = Duration::from_millis(150);
 
@@ -406,11 +406,8 @@ impl GrpcView {
                             .child(text(path.clone())),
                     )
                     .child(
-                        action_button(gpui::SharedString::from(format!("grpc-import-path-{i}")))
-                            .icon("close")
+                        remove_button(format!("grpc-import-path-{i}"))
                             .name(t(cx, common::ACTION_REMOVE_LABEL, &[]))
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::KiraIcon)
                             .on_press(move |window, cx| {
                                 view.update(cx, |view, cx| {
                                     view.change(window, cx, |state| {

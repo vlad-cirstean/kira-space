@@ -27,7 +27,7 @@ use kira_ui::tokens::{colours, lengths};
 
 use super::body::file_caption;
 use super::view::HttpView;
-use crate::request::{Extra, FieldSource, SharedScope};
+use crate::request::{Extra, FieldSource, SharedScope, remove_button};
 
 type Meta = Rc<RefCell<HashMap<u64, FormRow>>>;
 type TypeInputs = Rc<RefCell<HashMap<u64, (Entity<InputState>, Rc<Subscription>)>>>;
@@ -361,12 +361,7 @@ fn field_row(row: &Row) -> FieldRow {
 
 pub(crate) fn rows_of(rows: &[FieldRow]) -> Vec<Row> {
     rows.iter()
-        .map(|r| Row {
-            name: r.name.clone(),
-            value: r.value.clone(),
-            enabled: r.enabled,
-            description: r.description.clone(),
-        })
+        .map(|r| Row::of(&r.name, &r.value, r.enabled, &r.description))
         .collect()
 }
 
@@ -415,11 +410,8 @@ fn file_cell(
                     .child(text(caption)),
             ))
             .child(
-                action_button("http-formdata-clear-file")
-                    .icon("close")
+                remove_button("http-formdata-clear-file")
                     .label(t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::KiraIcon)
                     .on_press(move |window, cx| {
                         clear
                             .update(cx, |view, cx| {

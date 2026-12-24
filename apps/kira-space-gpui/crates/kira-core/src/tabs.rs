@@ -94,6 +94,10 @@ pub trait TabKind {
         true
     }
 
+    /// A tab another window handed over, before it is listed or saved; `incognito` is what the
+    /// sender said. Same borrow as `persisted`.
+    fn received(&self, _tab_id: &str, _incognito: bool) {}
+
     /// The tab is private where it is: a move says so to the window that takes it.
     fn incognito(&self, _tab_id: &str, _cx: &App) -> bool {
         false

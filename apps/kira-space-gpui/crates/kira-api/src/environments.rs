@@ -139,3 +139,5 @@ pub(crate) fn tab_view(
 ) -> Entity<EnvironmentsView> {
     cx.new(|cx| EnvironmentsView::new(win, window, cx))
 }
+
+pub(crate) use view::inline_field;

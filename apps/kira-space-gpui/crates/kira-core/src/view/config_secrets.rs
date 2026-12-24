@@ -5,18 +5,19 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    App, AppContext as _, Context, Div, Entity, IntoElement, ParentElement as _, Render,
+    SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
+    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert,
+    badge,
 };
 use kira_ui::forms::secret_input;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::{Dialog, DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::behaviour::action::AsyncAction;
@@ -72,14 +73,7 @@ impl ConfigSecrets {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let value = cx.new(|cx| InputState::new(window, cx));
-        value.update(cx, |state, cx| state.set_masked(true, window, cx));
-        let subscription =
-            cx.subscribe_in(&value, window, |this, _, event, window, cx| match event {
-                InputEvent::PressEnter { .. } => this.submit(window, cx),
-                InputEvent::Change => cx.notify(),
-                InputEvent::Focus | InputEvent::Blur => {}
-            });
+        let (value, subscription) = secret_value_input(Self::submit, window, cx);
         Self {
             prefix,
             hint: hint.into(),
@@ -190,11 +184,7 @@ impl ConfigSecrets {
         });
         let view = cx.entity();
         let (edit, remove) = (name.clone(), name.clone());
-        let change = action_button(format!("{prefix}-set"))
-            .icon("edit")
-            .label(t(cx, common::CONFIG_SECRETS_SET_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+        let change = secret_set_button(format!("{prefix}-set"), cx)
             .disabled(!self.list.available)
             .on_press({
                 let view = view.clone();
@@ -203,14 +193,9 @@ impl ConfigSecrets {
                 }
             });
         let delete = set.then(|| {
-            action_button(format!("{prefix}-delete"))
-                .icon("trash")
-                .label(t(cx, common::ACTION_DELETE_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .on_press(move |window, cx| {
-                    view.update(cx, |this, cx| this.ask_delete(remove.clone(), window, cx));
-                })
+            secret_delete_button(format!("{prefix}-delete"), cx).on_press(move |window, cx| {
+                view.update(cx, |this, cx| this.ask_delete(remove.clone(), window, cx));
+            })
         });
         let body = div()
             .flex()
@@ -235,18 +220,106 @@ impl ConfigSecrets {
     }
 
     fn entry(&self, name: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let prefix = self.prefix;
+        SecretEntry {
+            prefix: self.prefix,
+            name,
+            input: &self.value,
+            visible: self.visible,
+            error: self.action.error(),
+            blocked: false,
+            pending: self.action.pending(),
+        }
+        .dialog(
+            |this| &mut this.visible,
+            |this, window, cx| this.open(None, window, cx),
+            Self::submit,
+            cx,
+        )
+    }
+}
+
+/// The row button that opens the value dialog.
+pub fn secret_set_button(id: impl Into<SharedString>, cx: &App) -> ActionButton {
+    action_button(id.into())
+        .icon("edit")
+        .label(t(cx, common::CONFIG_SECRETS_SET_LABEL, &[]))
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::Kira)
+}
+
+pub fn secret_delete_button(id: impl Into<SharedString>, cx: &App) -> ActionButton {
+    action_button(id.into())
+        .icon("trash")
+        .label(t(cx, common::ACTION_DELETE_LABEL, &[]))
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::Kira)
+}
+
+/// Why no secret can be kept on this machine; an empty or missing `reason` gets the stock line.
+pub fn storage_off(testid: impl Into<SharedString>, reason: Option<String>, cx: &App) -> Div {
+    let reason = reason
+        .filter(|r| !r.is_empty())
+        .unwrap_or_else(|| t(cx, common::CONFIG_SECRETS_STORAGE_OFF_HINT, &[]));
+    div().child(mark(
+        testid.into(),
+        alert(AlertVariant::Warn).child(text(reason)),
+    ))
+}
+
+/// A masked one-line input for a credential; Enter runs `submit`, typing redraws the owner.
+pub fn secret_value_input<V: 'static>(
+    submit: fn(&mut V, &mut Window, &mut Context<V>),
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> (Entity<InputState>, Subscription) {
+    let value = cx.new(|cx| InputState::new(window, cx));
+    value.update(cx, |state, cx| state.set_masked(true, window, cx));
+    let subscription = cx.subscribe_in(
+        &value,
+        window,
+        move |this, _, event, window, cx| match event {
+            InputEvent::PressEnter { .. } => submit(this, window, cx),
+            InputEvent::Change => cx.notify(),
+            InputEvent::Focus | InputEvent::Blur => {}
+        },
+    );
+    (value, subscription)
+}
+
+/// The dialog a credential is typed in: `<prefix>-dialog`, `-value`, `-close`, `-save`.
+pub struct SecretEntry<'a> {
+    pub prefix: &'a str,
+    pub name: &'a str,
+    pub input: &'a Entity<InputState>,
+    pub visible: bool,
+    pub error: Option<&'a str>,
+    /// Save stays off, besides for an empty value.
+    pub blocked: bool,
+    pub pending: bool,
+}
+
+impl SecretEntry<'_> {
+    /// `visible` is the owner's flag the eye toggles.
+    pub fn dialog<V: 'static>(
+        self,
+        visible: fn(&mut V) -> &mut bool,
+        close: fn(&mut V, &mut Window, &mut Context<V>),
+        save: fn(&mut V, &mut Window, &mut Context<V>),
+        cx: &Context<V>,
+    ) -> Dialog {
         let view = cx.entity();
-        let (close, toggle, save) = (view.clone(), view.clone(), view);
+        let (closes, toggles, saves) = (view.clone(), view.clone(), view);
+        let prefix = self.prefix;
         let input = secret_input(
             format!("{prefix}-value"),
-            &self.value,
+            self.input,
             t(cx, common::SECRET_SHOW_LABEL, &[]),
         )
         .visible(self.visible)
         .on_toggle(move |_, cx| {
-            toggle.update(cx, |this, cx| {
-                this.visible = !this.visible;
+            toggles.update(cx, |this, cx| {
+                let shown = visible(this);
+                *shown = !*shown;
                 cx.notify();
             });
         });
@@ -259,7 +332,7 @@ impl ConfigSecrets {
         let title = t(
             cx,
             common::CONFIG_SECRETS_DIALOG_TITLE,
-            &[("name", name.to_owned().into())],
+            &[("name", self.name.to_owned().into())],
         );
         let hint = div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
             cx,
@@ -273,12 +346,10 @@ impl ConfigSecrets {
         )
         .close_testid(format!("{prefix}-close"))
         .size(DialogSize::Sm)
-        .on_close(move |window, cx| {
-            close.update(cx, |this, cx| this.open(None, window, cx));
-        })
+        .on_close(move |window, cx| closes.update(cx, |this, cx| close(this, window, cx)))
         .body(field)
         .body(hint);
-        if let Some(error) = self.action.error() {
+        if let Some(error) = self.error {
             surface = surface.body(alert(AlertVariant::Error).child(text(error.to_owned())));
         }
         surface.footer(
@@ -286,11 +357,9 @@ impl ConfigSecrets {
                 .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
                 .variant(ButtonVariant::DialogPrimary)
                 .size(ButtonSize::KiraLg)
-                .disabled(self.value.read(cx).value().is_empty())
-                .pending(self.action.pending())
-                .on_press(move |window, cx| {
-                    save.update(cx, |this, cx| this.submit(window, cx));
-                }),
+                .disabled(self.blocked || self.input.read(cx).value().is_empty())
+                .pending(self.pending)
+                .on_press(move |window, cx| saves.update(cx, |this, cx| save(this, window, cx))),
         )
     }
 }
@@ -307,14 +376,10 @@ impl Render for ConfigSecrets {
             .child(text(t(cx, common::CONFIG_SECRETS_TITLE, &[])))
             .child(div().text_color(muted).child(text(self.hint.clone())));
         if !self.list.available {
-            let reason = self
-                .list
-                .reason
-                .clone()
-                .unwrap_or_else(|| t(cx, common::CONFIG_SECRETS_STORAGE_OFF_HINT, &[]));
-            section = section.child(mark(
+            section = section.child(storage_off(
                 format!("{prefix}s-storage-off"),
-                alert(AlertVariant::Warn).child(text(reason)),
+                self.list.reason.clone(),
+                cx,
             ));
         }
         if self.list.rows.is_empty() {

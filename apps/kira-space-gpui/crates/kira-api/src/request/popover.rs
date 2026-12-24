@@ -27,6 +27,7 @@ use kira_wire::environments::VariableEdit;
 use kira_wire::model::{Variable, VariableScope};
 
 use super::RequestView;
+use crate::environments::inline_field;
 use crate::environments::{report, send_edits};
 
 const MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
@@ -212,59 +213,36 @@ pub(crate) trait VarPopover: RequestView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
         let label = t(
             cx,
             studio::API_VARIABLES_REQUEST_FIX_ARIA,
             &[("name", name.as_str().into())],
         );
         let edited = name.clone();
-        let field = cx.new(|cx| {
-            InlineEdit::new(
-                "request-var-input",
-                label,
-                &start,
-                move |value, _, cx| {
-                    let (view, value) = (commits.clone(), value.to_owned());
-                    let (name, target) = (edited.clone(), target.clone());
-                    cx.spawn(async move |cx| {
-                        cx.update(|cx| {
-                            view.update(cx, |view, cx| {
-                                if let Some(panel) = view.panel_mut() {
-                                    panel.editing = None;
-                                }
-                                let target = Target {
-                                    scope: target.0,
-                                    id: target.1,
-                                    name: String::new(),
-                                };
-                                view.set_variable(&target, &name, value, cx);
-                                cx.notify();
-                            })
-                            .ok();
-                        });
-                        Ok(())
-                    })
-                },
-                move |_, cx| {
-                    cancels
-                        .update(cx, |view, cx| {
-                            if let Some(panel) = view.panel_mut() {
-                                panel.editing = None;
-                            }
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-            .allow_empty(true)
-        });
-        let focus = field.clone();
-        window.defer(cx, move |window, cx| {
-            focus.update(cx, |field, cx| field.focus(window, cx));
-        });
+        let field = inline_field(
+            ("request-var-input", label),
+            &start,
+            true,
+            move |view: &mut Self, value, cx| {
+                if let Some(panel) = view.panel_mut() {
+                    panel.editing = None;
+                }
+                let target = Target {
+                    scope: target.0.clone(),
+                    id: target.1.clone(),
+                    name: String::new(),
+                };
+                view.set_variable(&target, &edited, value, cx);
+                cx.notify();
+            },
+            |view| {
+                if let Some(panel) = view.panel_mut() {
+                    panel.editing = None;
+                }
+            },
+            window,
+            cx,
+        );
         if let Some(panel) = self.panel_mut() {
             panel.editing = Some((name, field));
         }
