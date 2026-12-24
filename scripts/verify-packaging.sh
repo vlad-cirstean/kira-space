@@ -297,18 +297,11 @@ check_bundle() {
     [ "$_got" = "$_version" ] || fail "wrong backend version" "$_backend reports '$_got', expected '$_version'"
     if command -v go >/dev/null 2>&1; then
       _tags="$(go version -m "$_backend" 2>/dev/null | sed -n 's/^[[:space:]]*build[[:space:]]*-tags=//p')"
-      case ",$_tags," in
-        *,production,*) ;;
-        *) fail "not a production backend" "$_backend: build tags are '$_tags'" ;;
+      # An allow list: a test-only tag, or `server` (no file handlers) in a release, must not ship.
+      case "$_kind:$_tags" in
+        release:production | stage:production | stage:production,server) ;;
+        *) fail "wrong backend build tags" "$_backend: build tags are '$_tags'" ;;
       esac
-      case ",$_tags," in
-        *,loopbacklan,*) fail "test build tag shipped" "$_backend carries 'loopbacklan'" ;;
-      esac
-      if [ "$_kind" = release ]; then
-        case ",$_tags," in
-          *,server,*) fail "server build shipped" "$_backend carries 'server', which compiles the file handlers out" ;;
-        esac
-      fi
     else
       note "skipped the backend build tags — go not on PATH"
     fi

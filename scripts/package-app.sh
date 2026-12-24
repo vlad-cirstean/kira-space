@@ -67,7 +67,7 @@ mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 cp "$SHELL_BIN" "$CONTENTS/MacOS/$APP_NAME"
 
 # Never `server` on macOS: it compiles the file handlers out. A Linux stage needs it to build
-# without GTK. Never `loopbacklan`: tests only.
+# without GTK.
 TAGS=production
 [ "$OS" = Darwin ] || TAGS=production,server
 CGO_ENABLED=1 sh scripts/build-gate.sh build go build -tags "$TAGS" -trimpath -buildvcs=false \
