@@ -581,6 +581,7 @@ pub struct FindBar {
     on_previous: Option<OnText>,
     on_close: Option<OnText>,
     options: Option<(FindOptions, OnOption)>,
+    invalid: bool,
 }
 
 /// Labels of the find bar's buttons.
@@ -641,10 +642,18 @@ pub fn find_bar(
         on_previous: None,
         on_close: None,
         options: None,
+        invalid: false,
     }
 }
 
 impl FindBar {
+    /// Marks a query that cannot run, as a half-typed regex.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
     /// Shows the toggles; the host keeps their state.
     #[must_use]
     pub fn options(
@@ -768,7 +777,9 @@ impl RenderOnce for FindBar {
                 .capture_key_down(close_key)
                 .child(
                     div().flex_1().capture_key_down(input_keys).child(
-                        form_input(format!("{id}-input"), &self.input).size(InputSize::Kira),
+                        form_input(format!("{id}-input"), &self.input)
+                            .size(InputSize::Kira)
+                            .invalid(self.invalid),
                     ),
                 )
                 .children(toggles.into_iter().flatten())

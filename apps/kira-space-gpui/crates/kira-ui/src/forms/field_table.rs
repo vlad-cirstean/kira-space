@@ -1,5 +1,6 @@
 //! Rows of name and value behind request parameters, headers and form bodies: a blank row last
-//! that becomes real when typed in, an enabled box, a filter and arrow keys between cells.
+//! that becomes real when typed in, an enabled box, a filter and arrow keys between cells. Cells
+//! wrap, grow and keep the line breaks of a saved value.
 
 use std::rc::Rc;
 
@@ -9,15 +10,24 @@ use gpui::{
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState, MoveDown, MoveLeft, MoveRight, MoveUp};
+use gpui_component::input::{
+    IndentInline, InputEvent, MoveDown, MoveLeft, MoveRight, MoveUp, OutdentInline, TextareaMode,
+    TextareaState,
+};
 
 use crate::controls::{ButtonVariant, action_button};
-use crate::forms::{SuggestField, SuggestSource, form_checkbox, form_input};
+use crate::forms::{InputSize, SuggestField, SuggestSource, form_checkbox, form_textarea};
 use crate::mark::mark;
 use crate::tokens::lengths;
 
+/// Rows of a growing cell before it scrolls.
+const MAX_CELL_ROWS: usize = 10;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FieldRow {
+    /// Stays with the row through typing and removals, so a host can key data of its own by it.
+    /// `0` in `set_rows` lets the table pick one.
+    pub id: u64,
     pub name: String,
     pub value: String,
     pub description: String,
@@ -37,15 +47,21 @@ impl FieldRow {
 pub struct FieldsChanged;
 
 /// The source of a cell's suggestions, told the input of the row's name.
-type SourceOf = Rc<dyn Fn(&Entity<InputState>) -> Rc<dyn SuggestSource>>;
-/// A cell the host draws for a row; `true` for the trailing blank one.
-type Cell = Rc<dyn Fn(usize, bool, &mut Window, &mut App) -> Option<AnyElement>>;
+type SourceOf = Rc<dyn Fn(&Entity<TextareaState>) -> Rc<dyn SuggestSource>>;
+/// A cell the host draws for the row of an id; `true` for the trailing blank one.
+type Cell = Rc<dyn Fn(u64, bool, &mut Window, &mut App) -> Option<AnyElement>>;
 
 /// What a table's cells say and offer. Ids are `<prefix>-row`, `-enabled`, `-name`, `-value`,
 /// `-description` and `-remove`, the same on every row.
 #[derive(Clone, Default)]
 pub struct FieldTableSpec {
     pub prefix: SharedString,
+    /// The mark of the whole table; `<prefix>-table` when empty.
+    pub container_testid: SharedString,
+    /// Accessible names of the cells.
+    pub name_label: SharedString,
+    pub value_label: SharedString,
+    pub description_label: SharedString,
     pub show_enabled: bool,
     pub show_descriptions: bool,
     pub name_placeholder: SharedString,
@@ -62,19 +78,32 @@ pub struct FieldTableSpec {
     pub trailing: Option<Cell>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Column {
     Name,
     Value,
     Description,
 }
 
+impl Column {
+    fn id(self) -> &'static str {
+        match self {
+            Self::Name => "name",
+            Self::Value => "value",
+            Self::Description => "description",
+        }
+    }
+}
+
 struct TextCell {
-    input: Entity<InputState>,
-    suggest: Option<Entity<SuggestField>>,
+    input: Entity<TextareaState>,
+    suggest: Option<Entity<SuggestField<TextareaMode>>>,
 }
 
 struct Row {
+    id: u64,
+    /// The host drew the value cell, so the value input is not on screen.
+    custom_value: bool,
     name: TextCell,
     value: TextCell,
     description: TextCell,
@@ -94,6 +123,7 @@ impl Row {
     fn read(&self, cx: &App) -> FieldRow {
         let text = |cell: &TextCell| cell.input.read(cx).value().to_string();
         FieldRow {
+            id: self.id,
             name: text(&self.name),
             value: text(&self.value),
             description: text(&self.description),
@@ -108,6 +138,7 @@ pub struct FieldTable {
     rows: Vec<Row>,
     filter: String,
     scroll: ScrollHandle,
+    next_id: u64,
 }
 
 impl EventEmitter<FieldsChanged> for FieldTable {}
@@ -119,6 +150,7 @@ impl FieldTable {
             rows: Vec::new(),
             filter: String::new(),
             scroll: ScrollHandle::new(),
+            next_id: 1,
         };
         table.set_rows(&[], window, cx);
         table
@@ -130,29 +162,64 @@ impl FieldTable {
         self.rows[..real].iter().map(|row| row.read(cx)).collect()
     }
 
-    /// Shows the host's rows. Cells that already hold their text keep their caret.
+    /// Shows the host's rows. A row keeps its cells and caret while its id stays; an id of `0`
+    /// takes the cells at its position.
     pub fn set_rows(&mut self, rows: &[FieldRow], window: &mut Window, cx: &mut Context<Self>) {
-        self.rows.truncate(rows.len() + 1);
-        let blank = FieldRow::blank();
-        for (at, row) in rows.iter().chain(std::iter::once(&blank)).enumerate() {
-            if at == self.rows.len() {
-                let made = self.row(row, window, cx);
-                self.rows.push(made);
-                continue;
-            }
-            self.rows[at].enabled = row.enabled;
-            for (column, value) in [
-                (Column::Name, &row.name),
-                (Column::Value, &row.value),
-                (Column::Description, &row.description),
-            ] {
-                let input = self.rows[at].cell(column).input.clone();
-                if input.read(cx).value() != value.as_str() {
-                    input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
+        let highest = rows.iter().map(|row| row.id).max().unwrap_or(0);
+        self.next_id = self.next_id.max(highest + 1);
+        let mut old: Vec<Option<Row>> = std::mem::take(&mut self.rows)
+            .into_iter()
+            .map(Some)
+            .collect();
+        for (at, row) in rows.iter().enumerate() {
+            let found = if row.id == 0 {
+                old.get_mut(at)
+                    .filter(|slot| {
+                        slot.as_ref()
+                            .is_some_and(|o| !rows.iter().any(|r| r.id == o.id))
+                    })
+                    .and_then(Option::take)
+            } else {
+                old.iter_mut()
+                    .find(|slot| slot.as_ref().is_some_and(|o| o.id == row.id))
+                    .and_then(Option::take)
+            };
+            let made = match found {
+                Some(mut kept) => {
+                    self.show(&mut kept, row, window, cx);
+                    kept
                 }
+                None => self.row(row, window, cx),
+            };
+            self.rows.push(made);
+        }
+        // The blank row that was there stays, unless it just became one of the host's.
+        let blank = old.pop().flatten().filter(|o| o.read(cx).name.is_empty());
+        let blank = match blank {
+            Some(mut kept) => {
+                let mut empty = FieldRow::blank();
+                empty.id = kept.id;
+                self.show(&mut kept, &empty, window, cx);
+                kept
+            }
+            None => self.row(&FieldRow::blank(), window, cx),
+        };
+        self.rows.push(blank);
+        cx.notify();
+    }
+
+    fn show(&self, kept: &mut Row, row: &FieldRow, window: &mut Window, cx: &mut Context<Self>) {
+        kept.enabled = row.enabled;
+        for (column, value) in [
+            (Column::Name, &row.name),
+            (Column::Value, &row.value),
+            (Column::Description, &row.description),
+        ] {
+            let input = kept.cell(column).input.clone();
+            if input.read(cx).value() != value.as_str() {
+                input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
             }
         }
-        cx.notify();
     }
 
     /// Shows only the rows whose name or value holds `filter`, whatever the case.
@@ -167,17 +234,33 @@ impl FieldTable {
     }
 
     fn row(&mut self, row: &FieldRow, window: &mut Window, cx: &mut Context<Self>) -> Row {
-        let mut input = |value: &str, placeholder: &SharedString| {
+        let id = match row.id {
+            0 => self.next_id,
+            id => id,
+        };
+        self.next_id = self.next_id.max(id + 1);
+        // A cell with suggestions only wraps: Enter submits and never breaks the line.
+        let mut input = |value: &str, placeholder: &SharedString, submits: bool| {
             let (value, placeholder) = (value.to_owned(), placeholder.clone());
             cx.new(|cx| {
-                InputState::new(window, cx)
+                TextareaState::new(window, cx)
+                    .auto_grow(1, MAX_CELL_ROWS)
+                    .submit_on_enter(submits)
                     .placeholder(placeholder)
                     .default_value(value)
             })
         };
-        let name = input(&row.name, &self.spec.name_placeholder);
-        let value = input(&row.value, &self.spec.value_placeholder);
-        let description = input(&row.description, &self.spec.description_placeholder);
+        let name = input(
+            &row.name,
+            &self.spec.name_placeholder,
+            self.spec.name_source.is_some(),
+        );
+        let value = input(
+            &row.value,
+            &self.spec.value_placeholder,
+            self.spec.value_source.is_some(),
+        );
+        let description = input(&row.description, &self.spec.description_placeholder, false);
         let changes = [&name, &value, &description].map(|input| {
             cx.subscribe_in(input, window, |this, input, event, window, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -185,25 +268,45 @@ impl FieldTable {
                 }
             })
         });
-        let mut cell = |id: &str, input: Entity<InputState>, source: &Option<SourceOf>| {
+        let mut cell = |column: Column, input: Entity<TextareaState>, source: &Option<SourceOf>| {
             let suggest = source.as_ref().map(|source| {
-                let testid = format!("{}-{id}", self.spec.prefix);
+                let testid = format!("{}-{}", self.spec.prefix, column.id());
+                let label = self.label(column);
                 let source = source(&name);
-                cx.new(|cx| SuggestField::new(testid, &input, source, window, cx))
+                cx.new(|cx| {
+                    SuggestField::new(testid, &input, source, window, cx)
+                        .label(label)
+                        .size(InputSize::Fluid)
+                })
             });
             TextCell { input, suggest }
         };
         Row {
-            value: cell("value", value, &self.spec.value_source),
-            description: cell("description", description, &None),
-            name: cell("name", name.clone(), &self.spec.name_source),
+            id,
+            custom_value: false,
+            value: cell(Column::Value, value, &self.spec.value_source),
+            description: cell(Column::Description, description, &None),
+            name: cell(Column::Name, name.clone(), &self.spec.name_source),
             enabled: row.enabled,
             _changes: changes,
         }
     }
 
+    fn label(&self, column: Column) -> SharedString {
+        match column {
+            Column::Name => self.spec.name_label.clone(),
+            Column::Value => self.spec.value_label.clone(),
+            Column::Description => self.spec.description_label.clone(),
+        }
+    }
+
     /// Typing in the blank row makes it real and brings the next one.
-    fn typed(&mut self, input: &Entity<InputState>, window: &mut Window, cx: &mut Context<Self>) {
+    fn typed(
+        &mut self,
+        input: &Entity<TextareaState>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let last = self.rows.last();
         let in_blank = last.is_some_and(|row| {
             [&row.name, &row.value, &row.description]
@@ -249,44 +352,65 @@ impl FieldTable {
             .collect()
     }
 
-    fn columns(&self) -> &'static [Column] {
-        if self.spec.show_descriptions {
-            &[Column::Name, Column::Value, Column::Description]
-        } else {
-            &[Column::Name, Column::Value]
+    /// The cells of a row that are on screen.
+    fn columns(&self, at: usize) -> Vec<Column> {
+        let mut columns = vec![Column::Name];
+        if !self.rows[at].custom_value {
+            columns.push(Column::Value);
         }
+        if self.spec.show_descriptions {
+            columns.push(Column::Description);
+        }
+        columns
     }
 
-    /// Up and Down step rows, Left and Right leave a cell at its ends. `false` lets the input act.
+    /// The focused cell, as its line among the shown rows and its column.
+    fn focused(&self, shown: &[usize], window: &Window, cx: &App) -> Option<(usize, Column)> {
+        shown.iter().enumerate().find_map(|(line, &at)| {
+            self.columns(at).into_iter().find_map(|column| {
+                let input = &self.rows[at].cell(column).input;
+                let focused = input.read(cx).focus_handle(cx).is_focused(window);
+                focused.then_some((line, column))
+            })
+        })
+    }
+
+    /// Up and Down step rows of one line, Left and Right leave a cell at its ends. `false` lets
+    /// the input act.
     fn step(&mut self, rows: isize, cells: isize, window: &mut Window, cx: &mut Context<Self>) {
         let shown = self.shown(cx);
-        let columns = self.columns();
-        let found = shown.iter().enumerate().find_map(|(line, &at)| {
-            columns.iter().enumerate().find_map(|(x, &column)| {
-                let cell = self.rows[at].cell(column);
-                let focused = cell.input.read(cx).focus_handle(cx).is_focused(window);
-                focused.then_some((line, x, cell))
-            })
-        });
-        let Some((line, x, cell)) = found else {
+        let Some((line, column)) = self.focused(&shown, window, cx) else {
             return;
         };
+        let at = shown[line];
+        let cell = self.rows[at].cell(column);
         // An open list takes Up and Down.
         if rows != 0 && cell.suggest.as_ref().is_some_and(|s| s.read(cx).is_open()) {
             return;
         }
         let state = cell.input.read(cx);
         let (caret, selected) = (state.cursor(), state.selected_range());
+        let text = state.value();
+        let wrapped = || {
+            let top = |at: usize| state.range_to_bounds(&(at..at)).map(|b| b.top());
+            top(0) != top(text.len())
+        };
+        if rows != 0 && (text.contains('\n') || wrapped()) {
+            return;
+        }
         let at_edge = selected.is_empty()
-            && ((cells < 0 && caret == 0) || (cells > 0 && caret == state.value().len()));
+            && ((cells < 0 && caret == 0) || (cells > 0 && caret == text.len()));
         if cells != 0 && !at_edge {
             return;
         }
-        let target = line
-            .checked_add_signed(rows)
-            .and_then(|line| shown.get(line))
-            .zip(x.checked_add_signed(cells).and_then(|x| columns.get(x)));
-        let Some((&row, &column)) = target else {
+        let Some(&row) = line.checked_add_signed(rows).and_then(|to| shown.get(to)) else {
+            return;
+        };
+        let x = self.columns(at).iter().position(|&c| c == column);
+        let target = x
+            .and_then(|x| x.checked_add_signed(cells))
+            .and_then(|x| self.columns(row).get(x).copied());
+        let Some(column) = target else {
             return;
         };
         let input = self.rows[row].cell(column).input.clone();
@@ -303,23 +427,39 @@ impl FieldTable {
         cx.stop_propagation();
     }
 
+    /// Tab leaves a cell; a growing box would indent.
+    fn tab(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.shown(cx);
+        let Some((line, column)) = self.focused(&shown, window, cx) else {
+            return;
+        };
+        let cell = self.rows[shown[line]].cell(column);
+        // An open list takes Tab.
+        if !back && cell.suggest.as_ref().is_some_and(|s| s.read(cx).is_open()) {
+            return;
+        }
+        if back {
+            window.focus_prev(cx);
+        } else {
+            window.focus_next(cx);
+        }
+        cx.stop_propagation();
+    }
+
     fn cell(&self, at: usize, column: Column) -> AnyElement {
         let cell = self.rows[at].cell(column);
-        let id = match column {
-            Column::Name => "name",
-            Column::Value => "value",
-            Column::Description => "description",
-        };
         match &cell.suggest {
             Some(field) => field.clone().into_any_element(),
-            None => {
-                form_input(format!("{}-{id}", self.spec.prefix), &cell.input).into_any_element()
-            }
+            None => form_textarea(format!("{}-{}", self.spec.prefix, column.id()), &cell.input)
+                .label(self.label(column))
+                .size(InputSize::Fluid)
+                .into_any_element(),
         }
     }
 
-    fn line(&self, at: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let prefix = &self.spec.prefix;
+    fn line(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let prefix = self.spec.prefix.clone();
+        let id = self.rows[at].id;
         let trailing = at + 1 == self.rows.len();
         let table = cx.entity().downgrade();
         let check = self.spec.show_enabled.then(|| {
@@ -336,13 +476,14 @@ impl FieldTable {
             .spec
             .value_cell
             .as_ref()
-            .and_then(|draw| draw(at, trailing, window, cx));
+            .and_then(|draw| draw(id, trailing, window, cx));
+        self.rows[at].custom_value = custom.is_some();
         let value = custom.unwrap_or_else(|| self.cell(at, Column::Value));
         let extra = self
             .spec
             .trailing
             .as_ref()
-            .and_then(|draw| draw(at, trailing, window, cx));
+            .and_then(|draw| draw(id, trailing, window, cx));
         let remove = action_button(format!("{prefix}-remove"))
             .icon("close")
             .name(self.spec.remove_name.clone())
@@ -379,8 +520,12 @@ impl Render for FieldTable {
             .into_iter()
             .map(|at| self.line(at, window, cx))
             .collect();
-        div()
-            .id(SharedString::from(format!("{}-table", self.spec.prefix)))
+        let testid = match self.spec.container_testid.is_empty() {
+            true => SharedString::from(format!("{}-table", self.spec.prefix)),
+            false => self.spec.container_testid.clone(),
+        };
+        let table = div()
+            .id(testid.clone())
             .flex()
             .flex_col()
             .size_full()
@@ -401,6 +546,16 @@ impl Render for FieldTable {
             .capture_action(cx.listener(|this, _: &MoveRight, window, cx| {
                 this.step(0, 1, window, cx);
             }))
-            .children(lines)
+            .capture_action(cx.listener(|this, _: &IndentInline, window, cx| {
+                this.tab(false, window, cx);
+            }))
+            .capture_action(cx.listener(|this, _: &OutdentInline, window, cx| {
+                this.tab(true, window, cx);
+            }))
+            .children(lines);
+        mark(testid, table)
     }
 }
+
+#[cfg(test)]
+mod tests;

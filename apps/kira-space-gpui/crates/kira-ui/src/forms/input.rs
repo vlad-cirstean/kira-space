@@ -100,6 +100,10 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
     } else {
         el.bg(colours::BG_INPUT.hsla())
     };
+    // A fluid box starts one line tall and grows with its text.
+    if multiline && look.size == InputSize::Fluid {
+        return el.min_h(px(lengths::CONTROL_H_LG)).py(px(lengths::S_1));
+    }
     if multiline {
         return el.min_h(px(64.0)).py(px(lengths::S_3));
     }
@@ -243,6 +247,7 @@ pub struct FormInput {
     state: Entity<InputState>,
     look: BoxLook,
     label: Option<SharedString>,
+    prefix: Option<(SharedString, bool)>,
 }
 
 /// A single-line text input.
@@ -252,11 +257,40 @@ pub fn form_input(testid: impl Into<SharedString>, state: &Entity<InputState>) -
         state: state.clone(),
         look: BoxLook::default(),
         label: None,
+        prefix: None,
     }
+}
+
+/// An editor behind the words of its prefix, lit while `active`.
+fn prefixed(prefix: Option<(SharedString, bool)>, editor: impl IntoElement) -> AnyElement {
+    let Some((prefix, active)) = prefix else {
+        return editor.into_any_element();
+    };
+    let colour = if active {
+        colours::STATE_ON
+    } else {
+        colours::FG_MUTED
+    };
+    div()
+        .flex()
+        .items_center()
+        .w_full()
+        .min_w_0()
+        .gap(px(lengths::S_2))
+        .child(div().flex_none().text_color(colour.hsla()).child(prefix))
+        .child(div().flex_1().min_w_0().child(editor))
+        .into_any_element()
 }
 
 impl FormInput {
     look_methods!();
+
+    /// Words inside the box, ahead of the text; `active` lights them.
+    #[must_use]
+    pub fn prefix(mut self, prefix: impl Into<SharedString>, active: bool) -> Self {
+        self.prefix = Some((prefix.into(), active));
+        self
+    }
 }
 
 impl RenderOnce for FormInput {
@@ -266,10 +300,13 @@ impl RenderOnce for FormInput {
             window,
             cx,
             false,
-            Input::new(&self.state)
-                .appearance(false)
-                .disabled(self.look.disabled)
-                .readonly(self.look.readonly)
+            prefixed(
+                self.prefix,
+                Input::new(&self.state)
+                    .appearance(false)
+                    .disabled(self.look.disabled)
+                    .readonly(self.look.readonly)
+            )
         )
     }
 }
@@ -280,6 +317,7 @@ pub struct FormTextarea {
     state: Entity<TextareaState>,
     look: BoxLook,
     label: Option<SharedString>,
+    prefix: Option<(SharedString, bool)>,
 }
 
 /// A multi-line text input of at least 64 px.
@@ -292,11 +330,19 @@ pub fn form_textarea(
         state: state.clone(),
         look: BoxLook::default(),
         label: None,
+        prefix: None,
     }
 }
 
 impl FormTextarea {
     look_methods!();
+
+    /// Words inside the box, ahead of the text; `active` lights them.
+    #[must_use]
+    pub fn prefix(mut self, prefix: impl Into<SharedString>, active: bool) -> Self {
+        self.prefix = Some((prefix.into(), active));
+        self
+    }
 }
 
 impl RenderOnce for FormTextarea {
@@ -306,10 +352,13 @@ impl RenderOnce for FormTextarea {
             window,
             cx,
             true,
-            Textarea::new(&self.state)
-                .appearance(false)
-                .disabled(self.look.disabled)
-                .readonly(self.look.readonly)
+            prefixed(
+                self.prefix,
+                Textarea::new(&self.state)
+                    .appearance(false)
+                    .disabled(self.look.disabled)
+                    .readonly(self.look.readonly)
+            )
         )
     }
 }
@@ -508,6 +557,7 @@ impl RenderOnce for SearchField {
                 ..BoxLook::default()
             },
             label: Some(self.label),
+            prefix: None,
         };
         let clear = {
             let state = self.state.clone();
@@ -611,6 +661,7 @@ impl RenderOnce for SecretInput {
                 ..self.look
             },
             label: self.label,
+            prefix: None,
         };
         let mut eye = addon_button(
             format!("{}-reveal", self.testid),

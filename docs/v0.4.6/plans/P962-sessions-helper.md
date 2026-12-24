@@ -11,7 +11,7 @@ Helper session writes here.
 
 | Stream | Worktree | State | Landed tip |
 |---|---|---|---|
-| D | wt-1 `stream/p962-d` | early work, then D1 | none |
-| C | wt-2 `stream/p962-c` | early work, then C1 | none |
+| D | wt-1 `stream/p962-d` | early work `f730fb9c` (held, in review); D1 started | none |
+| C | wt-2 `stream/p962-c` | early work `2b79eb73` (held, in review); C1 started | none |
 | F | wt-3 `stream/p962-f` | F1 started | early work `a12dc541` |
 | E | not started | after D, C, F | none |

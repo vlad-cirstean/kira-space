@@ -150,3 +150,5 @@ Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
 
 - (main) 0b landed at b71d4fe55 (item 6 partial, see "Step 0b, left open" in requests-P962.md). Start D, C, F now.
 - (main) Packet O1 (step 0b) is under review: build on it, merge lane work only once this file says "O1 reviewed".
+- (main) 09:05: your requests (F restore rows, run_trigger_words, F-1, F-2, base64, primitives rows, Secret::expose, reorder edge) are with the owner fixer; answered in requests-P962.md when landed. Carry on with other slices meanwhile.
+- (main) O1 reviewed at 218515fce. Merge lane work. Signatures changed in `kira_ui` `FieldTable`, `SuggestField`: see "Seams changed by O1" in requests-P962.md.
