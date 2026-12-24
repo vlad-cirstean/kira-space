@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, Subscription, Task};
+use kira_core::timer::Debounce;
 use kira_core::work::blame::{BlameLine, UNCOMMITTED_SHA};
 use kira_git_state::client::{GitWindow, RepoHold};
 use kira_git_state::on_repo_changed;
@@ -72,7 +73,8 @@ pub struct LineBlame {
     cache: HashMap<u32, Option<porcelain::BlameLine>>,
     line: u32,
     shown: BlameLine,
-    pending: Option<Task<()>>,
+    rest: Debounce<LineBlame>,
+    asked: Option<Task<()>>,
     _changed: Subscription,
 }
 
@@ -92,7 +94,8 @@ impl LineBlame {
             cache: HashMap::new(),
             line: 0,
             shown: BlameLine::None,
-            pending: None,
+            rest: Debounce::new(REST),
+            asked: None,
             _changed: changed,
         };
         blame.at(line, cx);
@@ -109,18 +112,20 @@ impl LineBlame {
             return;
         }
         self.line = line;
-        self.pending = None;
+        self.asked = None;
+        self.rest.cancel();
         if let Some(known) = self.cache.get(&line) {
             let known = known.clone();
             self.show(known, cx);
             return;
         }
         self.show(None, cx);
-        self.pending = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(REST).await;
-            let Ok(asked) = this.update(cx, |this, cx| this.source.line(line, cx)) else {
-                return;
-            };
+        self.rest.call(cx, move |this, cx| this.ask(line, cx));
+    }
+
+    fn ask(&mut self, line: u32, cx: &mut Context<Self>) {
+        let asked = self.source.line(line, cx);
+        self.asked = Some(cx.spawn(async move |this, cx| {
             let answer = asked.await;
             this.update(cx, |this, cx| {
                 if this.cache.len() >= KEPT {

@@ -579,18 +579,9 @@ impl FileView {
     }
 
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.read_fresh(window, cx, |this, fresh, window, cx| {
-            match fresh.kind.as_str() {
-                "found" => {
-                    this.sync(fresh.text, fresh.hash, window, cx);
-                    this.leave(window, cx);
-                }
-                "missing" => this.gone(window, cx),
-                _ => {
-                    let message = this.refusal(&fresh, cx);
-                    this.fail(message, cx);
-                }
-            }
+        self.read_disk(window, cx, |this, fresh, window, cx| {
+            this.sync(fresh.text, fresh.hash, window, cx);
+            this.leave(window, cx);
         });
     }
 
@@ -688,12 +679,22 @@ impl FileView {
 
     /// Discards the buffer for the file on disk, staying in edit mode.
     fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.read_disk(window, cx, |this, fresh, window, cx| {
+            this.error = None;
+            this.sync(fresh.text, fresh.hash, window, cx);
+        });
+    }
+
+    /// A fresh read for `found`; a gone file leaves the editor, any other refusal shows.
+    fn read_disk(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        found: impl FnOnce(&mut Self, EditContent, &mut Window, &mut Context<Self>) + 'static,
+    ) {
         self.read_fresh(window, cx, |this, fresh, window, cx| {
             match fresh.kind.as_str() {
-                "found" => {
-                    this.error = None;
-                    this.sync(fresh.text, fresh.hash, window, cx);
-                }
+                "found" => found(this, fresh, window, cx),
                 "missing" => this.gone(window, cx),
                 _ => {
                     let message = this.refusal(&fresh, cx);

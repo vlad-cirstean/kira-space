@@ -19,7 +19,11 @@ pub type Writing = Task<Result<String, CallError>>;
 
 pub trait FileIo: 'static {
     fn read(&self, cx: &mut App) -> Reading;
-    fn read_for_edit(&self, cx: &mut App) -> Editing;
+    /// By default the viewer's read, judged by `edit_content`.
+    fn read_for_edit(&self, cx: &mut App) -> Editing {
+        let read = self.read(cx);
+        cx.background_spawn(async move { read.await.map(edit_content) })
+    }
     fn write(&self, text: String, base_hash: String, cx: &mut App) -> Writing;
 }
 
@@ -111,11 +115,6 @@ impl FileIo for RevisionFileIo {
         })
     }
 
-    fn read_for_edit(&self, cx: &mut App) -> Editing {
-        let read = self.read(cx);
-        cx.background_spawn(async move { read.await.map(edit_content) })
-    }
-
     fn write(&self, _: String, _: String, _: &mut App) -> Writing {
         Task::ready(Err(CallError::Encode("a revision is read only".into())))
     }
@@ -133,11 +132,6 @@ impl FileIo for LocalFileIo {
         };
         let call = client::call(bridge::OPENED_FILES_SERVICE_READ, (args,), cx);
         cx.background_spawn(call.wait())
-    }
-
-    fn read_for_edit(&self, cx: &mut App) -> Editing {
-        let read = self.read(cx);
-        cx.background_spawn(async move { read.await.map(edit_content) })
     }
 
     fn write(&self, text: String, base_hash: String, cx: &mut App) -> Writing {
