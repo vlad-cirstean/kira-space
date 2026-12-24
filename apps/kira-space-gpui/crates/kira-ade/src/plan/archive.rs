@@ -5,7 +5,6 @@ use kira_ade_state::dialog::at_risk;
 use kira_core::dialogs::confirm::{Choice, Question, Run, Tone};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
-use kira_core::view::toasts::toast_error;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -69,13 +68,13 @@ impl PlanView {
                 let id = window.window_handle().window_id();
                 this.reading_risk.remove(&task_id);
                 match risk {
-                    Ok(risk) if this.refuse_blocked(&risk, id, cx) => {}
+                    Ok(risk) if this.refuse_blocked(&task_id, &risk, cx) => {}
                     Ok(risk) if risk.branches.iter().any(at_risk) => {
                         this.ask_archive(&task_id, &risk.branches, window, cx);
                     }
                     Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
                     Ok(_) => this.archive_now(task_id, id, cx),
-                    Err(message) => toast_error(id, message, cx),
+                    Err(message) => this.fail_task(task_id, message, cx),
                 }
             })
             .ok();
@@ -86,8 +85,8 @@ impl PlanView {
     /// A blocked branch is an error.
     fn refuse_blocked(
         &mut self,
+        task_id: &str,
         risk: &ArchiveRisk,
-        window: WindowId,
         cx: &mut Context<Self>,
     ) -> bool {
         let board = self.board(cx);
@@ -111,7 +110,7 @@ impl PlanView {
             space::ADE_FLOW_CANT_ARCHIVE_ERROR,
             &[("parts", Arg::Text(blocked.join("; ")))],
         );
-        toast_error(window, message, cx);
+        self.fail_task(task_id.to_string(), message, cx);
         true
     }
 

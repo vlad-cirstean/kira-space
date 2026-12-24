@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, Subscription, Window, div,
+    SharedString, Styled as _, Subscription, Window, WindowId, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
@@ -12,14 +12,15 @@ use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::{client, error::error_text};
+use kira_query::client::{self, CallError};
+use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{form_input, tags_input};
 use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
-    Board, LaunchSandbox, Session, StartAdHocArgs, TaskPatch, UpdateTaskArgs,
+    Board, Launch, LaunchSandbox, Session, StartAdHocArgs, StartTaskArgs, TaskPatch, UpdateTaskArgs,
 };
 use kira_wire::bridge;
 
@@ -296,27 +297,80 @@ impl PlanView {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let owner = task_id.clone();
         let target = branch_id.clone();
+        self.launch(
+            task_id,
+            &target,
+            window.window_handle().window_id(),
+            move |cx| {
+                let args = StartAdHocArgs {
+                    branch_id: branch_id.clone(),
+                    provider: provider.clone(),
+                };
+                client::call(bridge::ADE_TASK_SERVICE_START_AD_HOC, (args,), cx).wait()
+            },
+            cx,
+        );
+    }
+
+    /// Starts the task's orchestrator: no branch needed.
+    pub(crate) fn start_orchestrator(
+        &mut self,
+        task_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn_in(window, async move |this, cx| {
+            if !ensure_services(&this, &task_id, cx).await {
+                return;
+            }
+            this.update_in(cx, |this, window, cx| {
+                let target = format!("task:{task_id}");
+                let owner = task_id.clone();
+                this.launch(
+                    task_id,
+                    &target,
+                    window.window_handle().window_id(),
+                    move |cx| {
+                        let args = StartTaskArgs {
+                            task_id: owner.clone(),
+                            provider: String::new(),
+                        };
+                        client::call(bridge::ADE_TASK_SERVICE_START_TASK, (args,), cx).wait()
+                    },
+                    cx,
+                );
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Runs `call` as the launch op of `target`, repeating while a worktree prepares, then shows
+    /// the terminal; a refusal stays on the task's panel.
+    fn launch<F>(
+        &mut self,
+        task_id: String,
+        target: &str,
+        window: WindowId,
+        mut call: impl FnMut(&mut App) -> F + 'static,
+        cx: &mut Context<Self>,
+    ) where
+        F: Future<Output = Result<Launch, CallError>> + 'static,
+    {
         self.panel.sessions.clear_error(&task_id);
         self.run_op(
             OpKind::Launch,
-            owner,
-            &target,
-            window.window_handle().window_id(),
+            task_id.clone(),
+            target,
+            window,
             move |cx| {
                 let this = cx.weak_entity();
                 let mut app = cx.to_async();
                 async move {
-                    let launched = when_prepared(&mut app, |cx| {
-                        let args = StartAdHocArgs {
-                            branch_id: branch_id.clone(),
-                            provider: provider.clone(),
-                        };
-                        client::call(bridge::ADE_TASK_SERVICE_START_AD_HOC, (args,), cx).wait()
-                    })
-                    .await
-                    .map_err(|error| error_text(&error));
+                    let launched = when_prepared(&mut app, &mut call)
+                        .await
+                        .map_err(|error| error_text(&error));
                     let launch = refused(launched, &this, &task_id, &mut app)?;
                     this.update(&mut app, |this, cx| {
                         open_agent_terminal(&launch, &this.window_key, cx);

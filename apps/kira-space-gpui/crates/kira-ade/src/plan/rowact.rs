@@ -1,6 +1,6 @@
 //! What a branch row's buttons and menu fixes start.
 
-use gpui::{App, Context, Window};
+use gpui::{App, Context, Window, WindowId};
 use kira_ade_state::board::rebase::{Fix, RowAction};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
@@ -9,7 +9,8 @@ use kira_i18n::{
     Arg,
     messages::catalog::{common, space},
 };
-use kira_query::{client, error::error_text};
+use kira_query::client::{self, CallError};
+use kira_query::error::error_text;
 use kira_wire::bridge::{self, OpenReviewWindowArgs};
 
 use super::PlanView;
@@ -34,7 +35,7 @@ impl PlanView {
         }
     }
 
-    pub(super) fn open_review(
+    pub(crate) fn open_review(
         &mut self,
         branch_id: &str,
         window: &mut Window,
@@ -47,13 +48,37 @@ impl PlanView {
         };
         let id = window.window_handle().window_id();
         let call = client::call(bridge::ADE_TASK_SERVICE_OPEN_REVIEW_WINDOW, (args,), cx);
+        let task_id = self.branch_facts(branch_id, cx).map(|facts| facts.0);
+        self.run_for_task(task_id, call, id, cx);
+    }
+
+    /// Awaits `call`; a refusal shows on the panel of the task, else as a toast.
+    pub(crate) fn run_for_task<T: 'static>(
+        &mut self,
+        task_id: Option<String>,
+        call: impl IntoFuture<Output = Result<T, CallError>, IntoFuture: 'static> + 'static,
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(task_id) = &task_id {
+            self.panel.sessions.clear_error(task_id);
+        }
         cx.spawn(async move |this, cx| {
-            if let Err(error) = call.await {
-                this.update(cx, |_, cx| toast_error(id, error_text(&error), cx))
-                    .ok();
-            }
+            let Err(error) = call.await else { return };
+            this.update(cx, |this, cx| match task_id {
+                Some(task_id) => this.fail_task(task_id, error_text(&error), cx),
+                None => toast_error(window, error_text(&error), cx),
+            })
+            .ok();
         })
         .detach();
+    }
+
+    /// Selects the task and says on its panel what was refused.
+    pub(crate) fn fail_task(&mut self, task_id: String, message: String, cx: &mut Context<Self>) {
+        self.selected = Some(task_id.clone());
+        self.panel.sessions.set_error(task_id, message);
+        cx.notify();
     }
 
     /// The fixes of a row's menu, or one greyed item saying there is none.

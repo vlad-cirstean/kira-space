@@ -56,7 +56,7 @@ const MAX_CHIPS: usize = 3;
 
 pub(crate) struct Card {
     pub(crate) task_id: String,
-    pub(super) title: String,
+    pub(crate) title: String,
     /// The title a task with none of its own is shown under.
     pub(crate) default_title: String,
     /// The Jira key shown before the title, when the task has one.
@@ -82,7 +82,7 @@ pub(crate) struct Card {
     pub(super) tag: Option<TaskTag>,
     pub(super) owner: String,
     pub(super) more_chips: usize,
-    pub(super) rows: Vec<BranchLine>,
+    pub(crate) rows: Vec<BranchLine>,
     pub(super) hidden_rows: usize,
     /// Every branch of the task in stack order, folded ones included.
     pub(crate) row_ids: Vec<String>,

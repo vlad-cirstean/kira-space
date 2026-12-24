@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
-    WeakEntity, Window, div,
+    MouseButton, ParentElement as _, Point, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
@@ -32,6 +32,7 @@ use crate::forward::Forward;
 use crate::links::Links;
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
+use crate::plan::card::menu_on_right_click;
 use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::family::{orchestrator_badge, parent_chip};
 use crate::plan::model::{Card, PlanModel};
@@ -345,7 +346,14 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
-        div().px_3().bg(card.hue.bands().0.hsla()).child(row)
+        div()
+            .flex()
+            .items_center()
+            .pl_3()
+            .pr_2()
+            .bg(card.hue.bands().0.hsla())
+            .child(div().flex_1().min_w_0().child(row))
+            .child(self.panel_actions(card, cx))
     }
 
     fn selected_card<'a>(&self, model: &'a PlanModel) -> Option<&'a Card> {
@@ -497,7 +505,13 @@ impl PlanView {
         div()
             .flex()
             .flex_col()
-            .child(mark("ade-panel-head", mark("ade-task-band", head)))
+            .child(mark(
+                "ade-panel-head",
+                mark(
+                    "ade-task-band",
+                    head.on_mouse_down(MouseButton::Right, menu_on_right_click(&card.task_id, cx)),
+                ),
+            ))
             .child(
                 div()
                     .flex()

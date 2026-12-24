@@ -214,7 +214,7 @@ pub(super) const HEAD_MENU_X: f32 = 48.;
 type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
 
 /// Opens the task's menu at the pointer.
-pub(super) fn menu_on_right_click(task_id: &str, cx: &mut Context<PlanView>) -> Box<RightClick> {
+pub(crate) fn menu_on_right_click(task_id: &str, cx: &mut Context<PlanView>) -> Box<RightClick> {
     let task_id = task_id.to_string();
     Box::new(
         cx.listener(move |this, event: &MouseDownEvent, window, cx| {

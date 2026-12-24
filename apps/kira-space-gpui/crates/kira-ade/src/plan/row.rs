@@ -53,15 +53,15 @@ pub(super) struct Pr {
     tip: Rc<PrTip>,
 }
 
-pub(super) struct BranchLine {
-    pub(super) id: String,
+pub(crate) struct BranchLine {
+    pub(crate) id: String,
     pub(super) code_repo_id: String,
     /// The branch this row names is gone from the repository.
     pub(super) missing: bool,
     pub(super) depth: usize,
-    pub(super) repo: String,
+    pub(crate) repo: String,
     repo_hue: String,
-    pub(super) name: String,
+    pub(crate) name: String,
     /// Behind the fold.
     pub(super) folded: bool,
     pub(super) draft: bool,
@@ -82,7 +82,7 @@ pub(super) struct BranchLine {
     /// The menu's fixes; `None` for a branch that is not mine.
     pub(super) fixes: Option<Vec<Fix>>,
     /// Whether Review code can open, and why.
-    pub(super) review: Option<(bool, Vec<tip::Part>)>,
+    pub(crate) review: Option<(bool, Vec<tip::Part>)>,
     tip: Rc<BranchTip>,
 }
 
