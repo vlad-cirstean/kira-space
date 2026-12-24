@@ -2,6 +2,8 @@ package sidecar
 
 import (
 	"encoding/json"
+
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
 // Control message types; host calls reuse call, cancel, result and error.
@@ -28,6 +30,12 @@ type inbound struct {
 	Value    json.RawMessage `json:"value"`
 	Error    json.RawMessage `json:"error"`
 	Stream   string          `json:"stream"`
+}
+
+// windowMessage is a whole window report.
+type windowMessage struct {
+	T string `json:"t"`
+	hostcall.WindowState
 }
 
 type helloMessage struct {

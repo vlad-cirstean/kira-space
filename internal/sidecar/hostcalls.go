@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
 func unavailable(method string) error {
@@ -45,7 +47,8 @@ func (s *Server) Call(ctx context.Context, method string, args, result any) erro
 		if result == nil {
 			return nil
 		}
-		if err := json.Unmarshal(r.value, result); err != nil {
+		if err := jsonx.Strict(r.value, result); err != nil {
+			slog.Error("sidecar: bad host call answer", "scope", "sidecar", "method", method, "reason", jsonx.Reason(err))
 			return ipcerr.Internal(method + ": bad answer from the desktop shell")
 		}
 		return nil
@@ -57,7 +60,7 @@ func (s *Server) Call(ctx context.Context, method string, args, result any) erro
 	}
 }
 
-func (s *Server) hostAnswer(id uint64, m inbound) {
+func (s *Server) hostAnswer(id uint64, m inbound, body []byte) {
 	s.mu.Lock()
 	reply := s.pending[id]
 	delete(s.pending, id)
@@ -65,12 +68,18 @@ func (s *Server) hostAnswer(id uint64, m inbound) {
 	if reply == nil {
 		return
 	}
+	if err := jsonx.Strict(body, &inbound{}); err != nil {
+		slog.Error("sidecar: bad host message", "scope", "sidecar", "t", m.T, "reason", jsonx.Reason(err))
+		reply <- hostReply{err: devError(ipcerr.CodeInternal, "bad answer from the desktop shell")}
+		return
+	}
 	switch m.T {
 	case tResult:
 		reply <- hostReply{value: m.Value}
 	case tError:
 		var ie ipcerr.Error
-		if err := json.Unmarshal(m.Error, &ie); err != nil || ie.Code == "" {
+		if err := jsonx.Strict(m.Error, &ie); err != nil || ie.Code == "" {
+			slog.Error("sidecar: bad host call error", "scope", "sidecar")
 			reply <- hostReply{err: devError(ipcerr.CodeInternal, "bad error from the desktop shell")}
 			return
 		}

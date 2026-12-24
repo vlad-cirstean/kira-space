@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 	"github.com/kirathecat/kira-studio/internal/lenframe"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -216,7 +217,7 @@ func (s *Server) readAll() error {
 
 func (s *Server) greet(lane Lane, body []byte) error {
 	var m inbound
-	if lane != LaneControl || json.Unmarshal(body, &m) != nil || m.T != tHello {
+	if lane != LaneControl || jsonx.Strict(body, &m) != nil || m.T != tHello {
 		return errors.New("sidecar: the shell did not say hello first")
 	}
 	if m.Protocol != Protocol {
@@ -244,7 +245,16 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 		return fmt.Errorf("%w: lane %d message %d", lenframe.ErrMalformed, lane, id)
 	}
 	if lane == LaneHost {
-		s.hostAnswer(id, m)
+		s.hostAnswer(id, m, body)
+		return nil
+	}
+	var report windowMessage
+	strict := any(&inbound{})
+	if m.T == tWindow {
+		strict = &report
+	}
+	if err := jsonx.Strict(body, strict); err != nil {
+		s.refuse(id, m, body, err)
 		return nil
 	}
 	switch m.T {
@@ -268,12 +278,8 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 			st.shut()
 		}
 	case tWindow:
-		var state hostcall.WindowState
-		if err := json.Unmarshal(body, &state); err != nil {
-			return fmt.Errorf("%w: window report %d", lenframe.ErrMalformed, id)
-		}
 		s.mu.Lock()
-		s.reports = append(s.reports, windowReport{id, state})
+		s.reports = append(s.reports, windowReport{id, report.WindowState})
 		s.mu.Unlock()
 		select {
 		case s.wake <- struct{}{}:
@@ -286,9 +292,29 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 			}
 		}()
 	default:
-		slog.Warn("sidecar: unknown control message", "scope", "sidecar", "t", m.T)
+		slog.Error("sidecar: unknown control message", "scope", "sidecar", "t", m.T)
 	}
 	return nil
+}
+
+// refuse drops a control message Go cannot read in full, and answers one the shell waits on.
+func (s *Server) refuse(id uint64, m inbound, body []byte, cause error) {
+	reason := jsonx.Reason(cause)
+	slog.Error("sidecar: bad control message", "scope", "sidecar", "t", m.T, "method", m.Method, "reason", reason)
+	answer := devError(ipcerr.CodeBadRequest, "bad %s message: %s", m.T, reason)
+	switch m.T {
+	case tCall:
+		s.sendError(id, answer)
+	case tOpen:
+		s.sendMain(LaneControl, id, streamMessage{T: tClose, Stream: m.Stream})
+	case tWindow:
+		var head struct {
+			Event hostcall.WindowEvent `json:"event"`
+		}
+		if json.Unmarshal(body, &head) == nil && head.Event == hostcall.WindowClosing {
+			s.sendError(id, answer)
+		}
+	}
 }
 
 // awaitReady blocks until Serve; false when the connection ended first.
@@ -344,7 +370,7 @@ func (s *Server) openStream(id uint64, name string) {
 	case "gitgraph":
 		lane = LaneGitGraph
 	default:
-		slog.Warn("sidecar: unknown stream", "scope", "sidecar", "stream", name)
+		slog.Error("sidecar: unknown stream", "scope", "sidecar", "stream", name)
 		s.sendMain(LaneControl, id, streamMessage{T: tClose, Stream: name})
 		return
 	}
