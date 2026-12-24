@@ -70,6 +70,7 @@ function selected(row: R): boolean {
           :data-id="idOf(row)"
           role="option"
           :aria-selected="selected(row)"
+          :data-selected="selected(row)"
           v-bind="nav"
           :tabindex="nav.tabindex"
           @click="open(row)"
