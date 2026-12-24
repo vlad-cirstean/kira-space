@@ -35,7 +35,6 @@ pub struct VariableEdit {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EffectiveVariable {
     pub name: String,
     pub value: String,
@@ -49,9 +48,10 @@ pub struct EffectiveVariable {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RevealResult {
+    #[serde(deserialize_with = "crate::required")]
     pub value: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub outcome: String,
 }

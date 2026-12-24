@@ -47,7 +47,6 @@ pub struct RaiseArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Routed {
     pub id: String,
     pub kind: Kind,

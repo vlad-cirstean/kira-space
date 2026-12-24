@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CheckoutTarget {
     pub kind: String,
     pub name: String,
@@ -14,7 +13,6 @@ pub struct CheckoutTarget {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CreatesTracking {
     pub branch: String,
     pub upstream: String,
@@ -35,12 +33,11 @@ impl InProgressKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct InProgressOperation {
     pub kind: InProgressKind,
-    #[serde(rename = "otherSha", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "otherSha", default, skip_serializing_if = "Option::is_none")]
     pub other_sha: Option<String>,
-    #[serde(rename = "headName", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "headName", default, skip_serializing_if = "Option::is_none")]
     pub head_name: Option<String>,
     #[serde(rename = "conflictedPaths", deserialize_with = "crate::null_default")]
     pub conflicted_paths: Vec<String>,
@@ -58,29 +55,36 @@ pub struct InProgressOperation {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CheckoutBlocker {
     pub kind: String,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
     pub paths: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation: Option<InProgressOperation>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub branch: String,
-    #[serde(rename = "worktreePath", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "worktreePath",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub worktree_path: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CheckoutPreflight {
     pub target: CheckoutTarget,
     pub detaches: bool,
-    #[serde(rename = "createsTracking", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "createsTracking",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub creates_tracking: Option<CreatesTracking>,
     #[serde(deserialize_with = "crate::null_default")]
     pub carried: Vec<String>,
@@ -131,12 +135,12 @@ impl PullBlocker {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PullPreflight {
     pub strategy: PullStrategy,
     pub source: PullStrategySource,
     #[serde(rename = "rebaseMerges")]
     pub rebase_merges: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub upstream: Option<String>,
     pub ahead: i64,
     pub behind: i64,
@@ -149,16 +153,16 @@ pub struct PullPreflight {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PushPreflight {
+    #[serde(deserialize_with = "crate::required")]
     pub upstream: Option<String>,
     #[serde(rename = "wouldSetUpstream")]
     pub would_set_upstream: bool,
     pub ahead: i64,
     pub behind: i64,
-    #[serde(rename = "remoteTip")]
+    #[serde(rename = "remoteTip", deserialize_with = "crate::required")]
     pub remote_tip: Option<String>,
-    #[serde(rename = "protectedBy")]
+    #[serde(rename = "protectedBy", deserialize_with = "crate::required")]
     pub protected_by: Option<String>,
     #[serde(rename = "fastForward")]
     pub fast_forward: bool,
@@ -168,17 +172,15 @@ pub struct PushPreflight {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StashBranchName {
     pub valid: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     pub exists: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StashBranchPreflight {
     pub name: StashBranchName,
     pub checkout: CheckoutPreflight,
@@ -187,18 +189,16 @@ pub struct StashBranchPreflight {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct HeadState {
     pub kind: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sha: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StatusCounts {
     pub staged: i64,
     pub unstaged: i64,
@@ -208,7 +208,6 @@ pub struct StatusCounts {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StatusUpstream {
     pub name: String,
     pub ahead: i64,
@@ -217,7 +216,6 @@ pub struct StatusUpstream {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AutoFetchStatus {
     pub state: String,
     pub kind: String,
@@ -227,10 +225,9 @@ pub struct AutoFetchStatus {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StatusSummary {
     pub head: HeadState,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upstream: Option<StatusUpstream>,
     pub counts: StatusCounts,
     #[serde(rename = "isClean")]
@@ -239,43 +236,48 @@ pub struct StatusSummary {
     pub dirty_paths: Vec<String>,
     #[serde(rename = "dirtyTruncated")]
     pub dirty_truncated: bool,
-    #[serde(rename = "inProgress")]
+    #[serde(rename = "inProgress", deserialize_with = "crate::required")]
     pub in_progress: Option<InProgressOperation>,
-    #[serde(rename = "autoFetch")]
+    #[serde(rename = "autoFetch", deserialize_with = "crate::required")]
     pub auto_fetch: Option<AutoFetchStatus>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeAddBlocker {
     pub kind: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub branch: String,
-    #[serde(rename = "worktreePath", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "worktreePath",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub worktree_path: String,
-    #[serde(rename = "startPoint", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "startPoint",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub start_point: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeAddNote {
     pub kind: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeAddPreflight {
     pub path: String,
     pub mode: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub branch: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub blockers: Vec<WorktreeAddBlocker>,
@@ -288,25 +290,27 @@ pub struct WorktreeAddPreflight {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeRemoveBlocker {
     pub kind: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeRemovePreflight {
     pub path: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub blockers: Vec<WorktreeRemoveBlocker>,
     #[serde(rename = "requiresTypedConfirmation")]
     pub requires_typed_confirmation: bool,
-    #[serde(rename = "confirmToken", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "confirmToken",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub confirm_token: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub routes: Vec<String>,

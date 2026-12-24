@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileStat {
     pub size: i64,
     pub hash: String,
@@ -12,34 +11,35 @@ pub struct FileStat {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DiffSide {
     pub kind: String,
     pub text: String,
     pub bytes: i64,
     #[serde(rename = "limitBytes")]
     pub limit_bytes: i64,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stat: Option<FileStat>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub oid: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DiffContent {
     pub path: String,
     pub language: String,
     pub head: DiffSide,
     pub worktree: DiffSide,
-    #[serde(rename = "contentHash", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "contentHash",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub content_hash: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EditContent {
     pub kind: String,
     pub text: String,
@@ -49,7 +49,6 @@ pub struct EditContent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileContent {
     pub kind: String,
     pub text: String,
@@ -57,17 +56,24 @@ pub struct FileContent {
     #[serde(rename = "limitBytes")]
     pub limit_bytes: i64,
     pub language: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stat: Option<FileStat>,
-    #[serde(rename = "notUtf8", skip_serializing_if = "std::ops::Not::not")]
+    #[serde(
+        rename = "notUtf8",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
     pub not_utf8: bool,
-    #[serde(rename = "readOnly", skip_serializing_if = "std::ops::Not::not")]
+    #[serde(
+        rename = "readOnly",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
     pub read_only: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileEntry {
     pub name: String,
     pub dir: bool,

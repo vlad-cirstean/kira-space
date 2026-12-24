@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Row {
     pub id: String,
     pub module: String,
@@ -17,17 +16,16 @@ pub struct Row {
     pub problem: String,
     #[serde(rename = "unsetSecrets", deserialize_with = "crate::null_default")]
     pub unset_secrets: Vec<String>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub target: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub repo: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub origin: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileDiff {
     pub module: String,
     pub file: String,
@@ -41,7 +39,6 @@ pub struct FileDiff {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Preview {
     pub token: String,
     pub commit: String,
@@ -53,7 +50,6 @@ pub struct Preview {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApplyResult {
     pub applied: i64,
     pub kept: i64,
@@ -63,7 +59,6 @@ pub struct ApplyResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Problem {
     pub kind: String,
     pub message: String,
@@ -71,7 +66,6 @@ pub struct Problem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ModuleInfo {
     pub name: String,
     pub mode: String,
@@ -83,7 +77,6 @@ pub struct ModuleInfo {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Status {
     pub configured: bool,
     pub url: String,
@@ -97,6 +90,7 @@ pub struct Status {
     #[serde(rename = "appliedAt")]
     pub applied_at: String,
     pub fetching: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<Problem>,
     pub changes: i64,
     pub available: bool,

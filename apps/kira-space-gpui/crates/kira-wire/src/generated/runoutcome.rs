@@ -34,26 +34,34 @@ impl Source {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Outcome {
     pub status: Status,
     pub reason: String,
     pub source: Source,
     pub reported: bool,
-    #[serde(rename = "exitCode", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "exitCode", default, skip_serializing_if = "Option::is_none")]
     pub exit_code: Option<i64>,
-    #[serde(rename = "lastError", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "lastError",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub last_error: String,
-    #[serde(rename = "outputTail", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "outputTail",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub output_tail: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub summary: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub result: String,
-    #[serde(rename = "costUsd", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "costUsd", default, skip_serializing_if = "Option::is_none")]
     pub cost_usd: Option<f64>,
     #[serde(
         rename = "permissionDenials",
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]

@@ -116,6 +116,7 @@ func generate(in input) (*output, error) {
 		}
 	}
 	u.boxRecursive()
+	g.markSent()
 	return g.render(exprs)
 }
 
@@ -129,6 +130,25 @@ type generator struct {
 	hosts   []methodConst
 	reports []message
 	streams []message
+}
+
+// markSent marks what Go writes: results, payloads, host call arguments and stream messages to
+// the UI.
+func (g *generator) markSent() {
+	for _, c := range g.bound {
+		markSent(c.result)
+	}
+	for _, c := range g.events {
+		markSent(c.result)
+	}
+	for _, c := range g.hosts {
+		markSent(c.args[0])
+	}
+	for _, s := range g.streams {
+		if s.dir == "toUi" {
+			markSent(s.typ)
+		}
+	}
 }
 
 // message is one host report or stream struct, sent in one direction.

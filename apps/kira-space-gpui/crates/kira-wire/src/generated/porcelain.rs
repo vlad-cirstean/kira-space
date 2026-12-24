@@ -8,7 +8,6 @@ use crate::Json;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct BlameLine {
     pub sha: String,
     pub author: String,
@@ -29,13 +28,12 @@ impl DiffLineKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DiffLine {
     pub kind: DiffLineKind,
     pub text: String,
-    #[serde(rename = "oldLine", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "oldLine", default, skip_serializing_if = "Option::is_none")]
     pub old_line: Option<i64>,
-    #[serde(rename = "newLine", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "newLine", default, skip_serializing_if = "Option::is_none")]
     pub new_line: Option<i64>,
     #[serde(rename = "noNewlineAtEof")]
     pub no_newline_at_eof: bool,
@@ -43,7 +41,6 @@ pub struct DiffLine {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DiffHunk {
     #[serde(rename = "oldStart")]
     pub old_start: i64,
@@ -72,25 +69,25 @@ impl FileDiffBodyKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileDiffBody {
     pub kind: FileDiffBodyKind,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
     pub hunks: Vec<DiffHunk>,
-    #[serde(rename = "oldBytes", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "oldBytes", default, skip_serializing_if = "Option::is_none")]
     pub old_bytes: Option<i64>,
-    #[serde(rename = "newBytes", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "newBytes", default, skip_serializing_if = "Option::is_none")]
     pub new_bytes: Option<i64>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub oid: String,
-    #[serde(skip_serializing_if = "crate::is_zero")]
+    #[serde(default, skip_serializing_if = "crate::is_zero")]
     pub bytes: i64,
-    #[serde(rename = "limitBytes", skip_serializing_if = "crate::is_zero")]
+    #[serde(rename = "limitBytes", default, skip_serializing_if = "crate::is_zero")]
     pub limit_bytes: i64,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
 }
 
@@ -110,19 +107,21 @@ impl FileChangeKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileChange {
     pub kind: FileChangeKind,
     pub path: String,
-    #[serde(rename = "originalPath", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "originalPath",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub original_path: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub similarity: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TagAnnotation {
     pub tagger: String,
     pub date: i64,
@@ -132,7 +131,6 @@ pub struct TagAnnotation {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RefRow {
     pub refname: String,
     pub kind: String,
@@ -140,25 +138,32 @@ pub struct RefRow {
     pub short_name: String,
     #[serde(rename = "objectId")]
     pub object_id: String,
-    #[serde(rename = "peeledObjectId", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "peeledObjectId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub peeled_object_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upstream: Option<String>,
-    #[serde(skip_serializing_if = "serde_json::Value::is_null")]
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
     pub track: Json,
     #[serde(rename = "committerDate")]
     pub committer_date: i64,
     #[serde(rename = "isHead")]
     pub is_head: bool,
-    #[serde(rename = "checkedOutIn", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "checkedOutIn",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub checked_out_in: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation: Option<TagAnnotation>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CommitSignature {
     pub status: String,
     pub signer: String,
@@ -166,7 +171,6 @@ pub struct CommitSignature {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CommitTrailer {
     pub token: String,
     pub value: String,
@@ -174,7 +178,6 @@ pub struct CommitTrailer {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CommitIdentity {
     pub name: String,
     pub email: String,
@@ -195,10 +198,9 @@ impl DecorationRefKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DecorationRef {
     pub kind: DecorationRefKind,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
     #[serde(rename = "isHead")]
     pub is_head: bool,
@@ -207,7 +209,6 @@ pub struct DecorationRef {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CommitDetail {
     pub sha: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -229,7 +230,6 @@ pub struct CommitDetail {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StashEntry {
     pub index: i64,
     pub sha: String,
@@ -239,9 +239,14 @@ pub struct StashEntry {
     pub base_subject: String,
     #[serde(rename = "indexSha")]
     pub index_sha: String,
-    #[serde(rename = "untrackedSha", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "untrackedSha",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub untracked_sha: Option<String>,
     pub message: String,
+    #[serde(deserialize_with = "crate::required")]
     pub branch: Option<String>,
     pub timestamp: i64,
     #[serde(rename = "fileCount")]

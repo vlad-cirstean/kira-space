@@ -16,7 +16,6 @@ pub struct Edit {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Problem {
     pub line: i64,
     pub col: i64,
@@ -26,16 +25,15 @@ pub struct Problem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FormResult {
     pub text: String,
     pub value: Json,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<Problem>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ViewProblem {
     pub line: i64,
     pub message: String,

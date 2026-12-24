@@ -6,7 +6,6 @@ use super::execcmd;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Rule {
     pub action: execcmd::Action,
     pub tool: String,

@@ -10,7 +10,6 @@ use super::porcelain;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CommentEntry {
     pub id: String,
     pub path: String,
@@ -24,16 +23,15 @@ pub struct CommentEntry {
     pub kind: String,
     pub state: String,
     pub reply: String,
-    #[serde(rename = "repliedAt")]
+    #[serde(rename = "repliedAt", deserialize_with = "crate::required")]
     pub replied_at: Option<i64>,
-    #[serde(rename = "sentAt")]
+    #[serde(rename = "sentAt", deserialize_with = "crate::required")]
     pub sent_at: Option<i64>,
     pub origin: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CommentListResult {
     pub at: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -42,17 +40,15 @@ pub struct CommentListResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AutoFetchEvent {
     #[serde(rename = "repoId")]
     pub repo_id: String,
-    #[serde(rename = "autoFetch")]
+    #[serde(rename = "autoFetch", deserialize_with = "crate::required")]
     pub auto_fetch: Option<gitpreflight::AutoFetchStatus>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Event {
     #[serde(rename = "repoId")]
     pub repo_id: String,
@@ -61,20 +57,26 @@ pub struct Event {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewFileStatus {
     pub kind: String,
     #[serde(rename = "changedSinceReview")]
     pub changed_since_review: bool,
-    #[serde(rename = "reviewedAt", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "reviewedAt",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub reviewed_at: Option<i64>,
-    #[serde(rename = "reviewedAtSha", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "reviewedAtSha",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub reviewed_at_sha: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewFileEntry {
     pub change: porcelain::FileChange,
     pub review: ReviewFileStatus,
@@ -82,7 +84,6 @@ pub struct ReviewFileEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RangeFilesResult {
     #[serde(rename = "branchTip")]
     pub branch_tip: String,
@@ -94,7 +95,6 @@ pub struct RangeFilesResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewFileDiffResult {
     pub path: String,
     #[serde(rename = "deltaSource")]
@@ -104,17 +104,17 @@ pub struct ReviewFileDiffResult {
     pub reviewed_ranges: Vec<gitreview::LineRange>,
     #[serde(rename = "lineCount")]
     pub line_count: i64,
-    #[serde(rename = "reviewedAtSha")]
+    #[serde(rename = "reviewedAtSha", deserialize_with = "crate::required")]
     pub reviewed_at_sha: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewSnapshotResult {
     pub kind: String,
+    #[serde(deserialize_with = "crate::required")]
     pub text: Option<String>,
-    #[serde(rename = "reviewedAtSha")]
+    #[serde(rename = "reviewedAtSha", deserialize_with = "crate::required")]
     pub reviewed_at_sha: Option<String>,
 }
 
@@ -178,7 +178,6 @@ pub struct OpRequest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct OpError {
     pub kind: String,
     pub message: String,
@@ -186,24 +185,22 @@ pub struct OpError {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct OpResult {
     pub ok: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<OpError>,
     pub head: gitclient::HeadState,
-    #[serde(rename = "inProgress")]
+    #[serde(rename = "inProgress", deserialize_with = "crate::required")]
     pub in_progress: Option<gitpreflight::InProgressOperation>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileDiffResult {
     pub sha: String,
     #[serde(rename = "parentIndex")]
     pub parent_index: i64,
-    #[serde(rename = "baseSha")]
+    #[serde(rename = "baseSha", deserialize_with = "crate::required")]
     pub base_sha: Option<String>,
     pub change: porcelain::FileChange,
     pub body: porcelain::FileDiffBody,
@@ -211,37 +208,34 @@ pub struct FileDiffResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct BlobResult {
     pub kind: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub content: String,
-    #[serde(skip_serializing_if = "crate::is_zero")]
+    #[serde(default, skip_serializing_if = "crate::is_zero")]
     pub bytes: i64,
-    #[serde(rename = "limitBytes", skip_serializing_if = "crate::is_zero")]
+    #[serde(rename = "limitBytes", default, skip_serializing_if = "crate::is_zero")]
     pub limit_bytes: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GoToTarget {
     pub kind: String,
-    #[serde(rename = "absPath", skip_serializing_if = "String::is_empty")]
+    #[serde(rename = "absPath", default, skip_serializing_if = "String::is_empty")]
     pub abs_path: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub hunks: Vec<porcelain::DiffHunk>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub rev: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RefsResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub branches: Vec<porcelain::RefRow>,
@@ -254,47 +248,47 @@ pub struct RefsResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RemoteOpError {
     pub kind: String,
     pub message: String,
-    #[serde(rename = "remoteMessage", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "remoteMessage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub remote_message: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RemoteOpResult {
     pub ok: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<RemoteOpError>,
     #[serde(deserialize_with = "crate::null_default")]
     pub updates: Vec<gitops::RefUpdate>,
     pub head: gitclient::HeadState,
-    #[serde(rename = "inProgress")]
+    #[serde(rename = "inProgress", deserialize_with = "crate::required")]
     pub in_progress: Option<gitpreflight::InProgressOperation>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RemoteProgress {
     #[serde(rename = "repoId")]
     pub repo_id: String,
     pub phase: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub percent: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total: Option<i64>,
     pub remote: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewRemovedEntry {
     pub id: String,
     pub origin: String,
@@ -305,7 +299,9 @@ pub struct ReviewRemovedEntry {
     pub reviewed_at_sha: String,
     #[serde(rename = "contentKind")]
     pub content_kind: String,
+    #[serde(deserialize_with = "crate::required")]
     pub range: Option<gitreview::LineRange>,
+    #[serde(deserialize_with = "crate::required")]
     pub text: Option<String>,
     pub truncated: bool,
     #[serde(rename = "removedAt")]
@@ -314,7 +310,6 @@ pub struct ReviewRemovedEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewRemovedResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub entries: Vec<ReviewRemovedEntry>,
@@ -322,7 +317,6 @@ pub struct ReviewRemovedResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StashShowResult {
     pub sha: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -331,24 +325,23 @@ pub struct StashShowResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeLockInfo {
     pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreePrunableInfo {
     pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeEntry {
     pub path: String,
+    #[serde(deserialize_with = "crate::required")]
     pub head: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub branch: Option<String>,
     #[serde(rename = "isBare")]
     pub is_bare: bool,
@@ -358,7 +351,9 @@ pub struct WorktreeEntry {
     pub is_main: bool,
     #[serde(rename = "isCurrent")]
     pub is_current: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub locked: Option<WorktreeLockInfo>,
+    #[serde(deserialize_with = "crate::required")]
     pub prunable: Option<WorktreePrunableInfo>,
     #[serde(rename = "openElsewhere")]
     pub open_elsewhere: bool,

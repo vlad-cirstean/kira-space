@@ -19,4 +19,4 @@ pub mod model;
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "3a1a720a33c6c7baf222fd2a03d065b6c13d774f5a093e985ffe61f620b2698f";
+pub const SCHEMA_HASH: &str = "0";

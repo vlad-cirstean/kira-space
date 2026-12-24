@@ -10,12 +10,10 @@ use crate::Method;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Empty {}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SaveFileArgs {
     pub directory: String,
     pub filename: String,
@@ -23,7 +21,6 @@ pub struct SaveFileArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct OpenFileArgs {
     pub title: String,
     #[serde(rename = "filterName")]
@@ -34,7 +31,6 @@ pub struct OpenFileArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct OpenDirectoryArgs {
     pub title: String,
 }
@@ -64,7 +60,6 @@ pub struct ClipboardTextResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SetImageArgs {
     #[serde(deserialize_with = "crate::null_default")]
     pub paths: Vec<String>,
@@ -72,14 +67,12 @@ pub struct SetImageArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct UrlArgs {
     pub url: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PathArgs {
     pub path: String,
 }
@@ -98,7 +91,6 @@ impl WindowKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WindowOpenArgs {
     pub kind: WindowKind,
     pub record: appstorage::WindowRecord,
@@ -106,14 +98,12 @@ pub struct WindowOpenArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WindowKeyArgs {
     pub key: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WindowTitleArgs {
     pub key: String,
     pub title: String,
@@ -128,14 +118,12 @@ pub struct WindowResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ShortcutArgs {
     pub accelerator: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Notification {
     pub id: String,
     pub title: String,
@@ -147,7 +135,6 @@ pub struct Notification {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct NotifyClearArgs {
     pub id: String,
 }

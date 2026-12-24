@@ -3,30 +3,81 @@
   "maxNoneValues": 60,
   "keys": {
     "AdeTaskBoard.Board#notes": { "type": "adewire.Board" },
-    "AdeTaskBoard.Board.branches": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#adopted": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#afterRemove": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#before": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#branches": { "type": "[]adewire.Branch" },
+    "AdeTaskBoard.Board.branches": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#adopted": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#afterRemove": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#before": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#branches": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
     "AdeTaskService.Board#detached": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#dirty": { "type": "adewire.Branch" },
+    "AdeTaskService.Board#dirty": {
+      "partial": "adewire.Branch",
+      "from": "AdeTaskService.Board/branches/0"
+    },
     "AdeTaskService.Board#done": { "type": "adewire.Task" },
-    "AdeTaskService.Board#ended-dirty": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#flipped": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#folderGone": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#followed": { "type": "[]adewire.Branch" },
+    "AdeTaskService.Board#ended-dirty": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#flipped": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#folderGone": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#followed": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
     "AdeTaskService.Board#goneKept": { "type": "[]adewire.Branch" },
     "AdeTaskService.Board#goneMerged": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#inferred": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#missing": { "type": "[]adewire.Branch" },
+    "AdeTaskService.Board#inferred": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#missing": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
     "AdeTaskService.Board#noSteps": { "type": "adewire.Task" },
-    "AdeTaskService.Board#onMain": { "type": "[]adewire.Branch" },
+    "AdeTaskService.Board#onMain": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
     "AdeTaskService.Board#plan": { "type": "adewire.Task" },
     "AdeTaskService.Board#prepared": { "none": "a summary the flow builds, not a wire value" },
-    "AdeTaskService.Board#pushed": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#rebased": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#remoteAhead": { "type": "[]adewire.Branch" },
-    "AdeTaskService.Board#renamed": { "type": "[]adewire.Branch" },
+    "AdeTaskService.Board#pushed": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#rebased": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#remoteAhead": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
+    "AdeTaskService.Board#renamed": {
+      "partial": "[]adewire.Branch",
+      "from": "AdeTaskService.Board/branches"
+    },
     "AdeTaskService.Board#repo-noremote-after": { "type": "adewire.RepoState" },
     "AdeTaskService.Board#repo-noremote-before": { "type": "adewire.RepoState" },
     "AdeTaskService.Board#repo-tracked-after": { "type": "adewire.RepoState" },
@@ -37,7 +88,10 @@
     "AdeTaskService.Board#unattached": { "type": "[]adewire.UnattachedWorktree" },
     "AdeTaskService.Branch#commit-after-merge": { "type": "adewire.Branch" },
     "AdeTaskService.Branch#committed": { "type": "adewire.Branch" },
-    "AdeTaskService.Branch#converted": { "partial": "adewire.Branch" },
+    "AdeTaskService.Branch#converted": {
+      "partial": "adewire.Branch",
+      "from": "AdeTaskService.Board/branches/0"
+    },
     "AdeTaskService.Branch#deployments": { "type": "[]adewire.Deployment" },
     "AdeTaskService.Branch#develop-into-main": { "type": "adewire.Branch" },
     "AdeTaskService.Branch#merged": { "type": "adewire.Branch" },
@@ -59,6 +113,7 @@
     "AdeTaskService.TaskFileWrite#gitFile": { "type": "map[string]string" },
     "AdeTaskService.TaskProofs": { "type": "[]adewire.TaskProof" },
     "AgentAccess": { "type": "[]agentapi.EnvView" },
+    "AppService.Info#about": { "partial": "bridge.AppInfo" },
     "ApprovalsService.List#flagPush": { "type": "approvals.Item" },
     "ApprovalsService.List#forcePush": { "type": "approvals.Item" },
     "Board#coverage": { "type": "adewire.SandboxCoverage" },
@@ -66,11 +121,19 @@
     "Board#gaveUp": { "type": "adewire.Task" },
     "Board#waiting": { "type": "adewire.OrchestratorInfo" },
     "CodeWorkspaceService.WriteFile#conflict": { "type": "ipcerr.Error" },
+    "ConfigSyncService.Apply": { "partial": "configsync.ApplyResult" },
+    "ConfigSyncService.Apply#repos": { "partial": "configsync.ApplyResult" },
+    "ConfigSyncService.Preview": { "partial": "configsync.Preview" },
     "ConfigSyncService.Preview#blocked": { "type": "configsync.Row" },
+    "ConfigSyncService.Preview#repos": { "partial": "configsync.Preview" },
+    "ConfigSyncService.Status": { "partial": "configsync.Status" },
+    "ConfigSyncService.Status#repos": { "partial": "configsync.Status" },
+    "ConnectionsService.Connect#connected": { "partial": "model.ConnectionState" },
     "ConnectionsService.List#masked": { "type": "model.ConnectionSummary" },
     "ConnectionsService.List#review": { "type": "model.ConnectionSummary" },
     "CreateItem#close": { "type": "bridge.ItemSummary" },
     "Divergence#timeline": { "type": "adewire.TaskTimeline" },
+    "DockerService.Containers#origins": { "partial": "[]docker.Container" },
     "DockerService.RecreateContainer#auto-remove": { "type": "*ipcerr.Error" },
     "DockerService.RecreateContainer#rollback": { "type": "*ipcerr.Error" },
     "DockerService.UpdateContainer#stale": { "type": "*ipcerr.Error" },
@@ -87,13 +150,26 @@
     "Event#reminder": { "type": "adewire.TimelineEvent" },
     "Forward#finished": { "type": "string" },
     "Gate#open": { "type": "string" },
+    "HttpService.Send": { "partial": "httpclient.Response" },
     "KiraTimeline#sessions": { "type": "adewire.SessionsResult" },
     "KiraTimeline#timeline": { "type": "adewire.TaskTimeline" },
-    "LlmPromptsService.List#entry": { "type": "llmprompts.PromptView" },
-    "LlmPromptsService.List#suffix": { "type": "llmprompts.PromptView" },
-    "LlmPromptsService.Save#entry": { "type": "llmprompts.PromptView" },
+    "LlmPromptsService.List#entry": {
+      "partial": "llmprompts.PromptView",
+      "from": "LlmPromptsService.List/prompts/0"
+    },
+    "LlmPromptsService.List#suffix": {
+      "partial": "llmprompts.PromptView",
+      "from": "LlmPromptsService.List/prompts/0"
+    },
+    "LlmPromptsService.Save#entry": {
+      "partial": "llmprompts.PromptView",
+      "from": "LlmPromptsService.List/prompts/0"
+    },
     "LlmPromptsService.Save#invalid": { "type": "ipcerr.Error" },
-    "LlmPromptsService.Save#suffixNoGit": { "type": "llmprompts.PromptView" },
+    "LlmPromptsService.Save#suffixNoGit": {
+      "partial": "llmprompts.PromptView",
+      "from": "LlmPromptsService.List/prompts/0"
+    },
     "Mail#queued": { "type": "agentmcp.MessageResult" },
     "Message#sentBack": { "type": "string" },
     "OpenedFilesService.IsFilesWindow:other": { "type": "bool" },
@@ -148,7 +224,7 @@
     "Task#acked": { "type": "adewire.Task" },
     "Task#allowlist": { "type": "adewire.Task" },
     "Task#denied": { "type": "adewire.Task" },
-    "Task#links": { "partial": "adewire.Task" },
+    "Task#links": { "partial": "adewire.Task", "from": "AdeTaskService.Board/tasks/0" },
     "Task#needsYou": { "type": "bool" },
     "Task#reminder": { "type": "*adewire.TaskReminder" },
     "TaskTimeline": { "type": "adewire.TaskTimeline" },
@@ -301,25 +377,36 @@
     "ghApiDelete": { "type": "approvals.Item" },
     "ghMerge": { "type": "approvals.Item" },
     "ghRead": { "none": "MCP tool result, read by agents" },
+    "git:commit.detail#copy": {
+      "partial": "porcelain.CommitDetail",
+      "from": "GitService.CommitDetail"
+    },
     "git:gitHost.providers": { "type": "githost.Providers" },
     "git:gitHost.providers#bound": { "type": "githost.Providers" },
+    "git:review.fileDiff#range": { "partial": "gitsession.ReviewFileDiffResult" },
     "git:review.files#after-mark": { "type": "[]gitsession.ReviewFileEntry" },
     "goToTarget": { "type": "gitsession.GoToTarget" },
-    "graph.stream#plane": { "type": "gitrpc.graphChunk" },
+    "graph.stream#plane": { "partial": "gitrpc.graphChunk", "from": "gitrpc.graphChunk" },
     "http:GET /api/ade/board#denied": { "type": "adewire.Board" },
     "http:GET /api/ade/board#plan-order": { "type": "adewire.Board" },
     "http:GET /api/ade/board#task-detail": { "type": "adewire.Board" },
     "http:GET /api/ade/board#unattached": { "type": "adewire.Board" },
     "http:GET /api/ade/log#task-detail": { "type": "adewire.LogPage" },
     "http:GET /api/ade/plan-settings": { "type": "mobileweb.PlanSettings" },
-    "http:GET /api/ade/sessions#task-detail": { "type": "adewire.SessionsResult" },
+    "http:GET /api/ade/sessions#task-detail": {
+      "partial": "adewire.SessionsResult",
+      "from": "AdeTaskService.Sessions"
+    },
     "http:GET /api/approvals#afterNoteEdit": { "type": "[]approvals.Item" },
     "http:GET /api/approvals#pending": { "type": "[]approvals.Item" },
     "http:GET /api/approvals#worktreePrepare": { "type": "[]approvals.Item" },
     "http:GET /api/computer#docker": { "type": "mobileweb.Computer" },
     "http:GET /api/me#expired": { "type": "mobileweb.errorBody" },
     "http:GET /api/me#paired": { "type": "mobileweb.meBody" },
-    "http:GET /api/runs#failed": { "type": "map[string][]scriptruns.Run" },
+    "http:GET /api/runs#failed": {
+      "partial": "map[string][]scriptruns.Run",
+      "from": "kira:scriptRuns:changed/[]"
+    },
     "http:POST /api/ade/later/items": { "type": "adewire.Task" },
     "http:POST /api/ade/tasks/done": { "type": "mobileweb.taskDoneResult" },
     "http:POST /api/ade/tasks/start": { "type": "mobileweb.LaunchResult" },
@@ -410,7 +497,10 @@
     "pg#unflagged": { "type": "bridge.ConsoleExplainResult" },
     "preview:statements": { "type": "[]string" },
     "problem": { "type": "configfs.ViewProblem" },
-    "read#gitFile": { "type": "codeworkspace.FileContent" },
+    "read#gitFile": {
+      "partial": "codeworkspace.FileContent",
+      "from": "CodeWorkspaceService.ReadFile"
+    },
     "read:firstRow": { "none": "rows a flow reads back, not on the wire" },
     "read:positionLost": { "none": "rows a flow reads back, not on the wire" },
     "read:projected": { "none": "rows a flow reads back, not on the wire" },
@@ -494,6 +584,7 @@
     "sqlite#search": { "type": "bridge.ConsoleExplainResult" },
     "sqlite#statements": { "type": "[]string" },
     "sqlite#two": { "type": "bridge.ConsoleExplainResult" },
+    "sse:kira:scriptRuns:changed#failed": { "partial": "scriptruns.Run" },
     "status": { "type": "bridge.AdeTaskFileStatus" },
     "studio-console-redis.json rows": { "none": "result rows by statement, a test summary" },
     "studio-copy-insert.json rows": { "type": "[][]*string" },

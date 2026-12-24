@@ -6,7 +6,6 @@ use super::model;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChildrenResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub nodes: Vec<model::TreeNode>,
@@ -16,7 +15,6 @@ pub struct ChildrenResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DescribeResult {
     pub meta: model::ObjectMeta,
     pub source: String,
@@ -24,7 +22,6 @@ pub struct DescribeResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DefinitionResult {
     pub definition: model::ObjectDefinition,
     pub source: String,
@@ -32,7 +29,6 @@ pub struct DefinitionResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SchemaColumnsResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub relations: Vec<model::RelationColumns>,

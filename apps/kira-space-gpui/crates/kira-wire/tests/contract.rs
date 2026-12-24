@@ -33,7 +33,7 @@ struct Table {
     max_none: usize,
     /// A bare key row skips that key in every contract file, so the rows alone bound nothing.
     max_none_values: usize,
-    keys: BTreeMap<String, Row>,
+    keys: BTreeMap<String, Entry>,
 }
 
 #[derive(serde::Deserialize)]
@@ -43,6 +43,15 @@ enum Row {
     /// Fields present must exist in the type; the contract leaves the others out.
     Partial(String),
     None(String),
+}
+
+#[derive(serde::Deserialize)]
+struct Entry {
+    #[serde(flatten)]
+    row: Row,
+    /// Where a partial row's missing fields come from: a recorded name and the path below its
+    /// value. The key's own method or channel by default.
+    from: Option<String>,
 }
 
 /// `repo.open` is `GitService.RepoOpen`.
@@ -145,6 +154,94 @@ fn difference(want: &Value, got: &Value, partial: bool) -> Option<String> {
     }
 }
 
+/// The recorded name a contract key's value comes from.
+fn source(key: &str) -> String {
+    let name = key.split_once('#').map_or(key, |(name, _)| name);
+    if let Some(channel) = name
+        .strip_prefix("event:")
+        .or_else(|| name.strip_prefix("sse:"))
+    {
+        return channel.to_owned();
+    }
+    match name.strip_prefix("git:") {
+        Some(request) => git_method(request),
+        None => name.to_owned(),
+    }
+}
+
+/// The value Go sent at `from`: a method's result, a channel's payload or a stream message.
+/// A last segment `[]` wraps the value in a list, to complete every list of a map.
+fn template(files: &BTreeMap<String, Recorded>, from: &str) -> Option<Value> {
+    let (from, wrap) = match from.strip_suffix("/[]") {
+        Some(from) => (from, true),
+        None => (from, false),
+    };
+    let mut path = from.split('/');
+    let name = path.next()?;
+    let directions = files.values().find_map(|recorded| recorded.get(name))?;
+    let mut value = ["result", "payload", "toUi"]
+        .iter()
+        .find_map(|direction| directions.get(*direction))?;
+    for segment in path {
+        value = match value {
+            // `0` is a list's first element; any other segment is read from that element.
+            Value::Array(items) if segment == "0" => items.first()?,
+            Value::Array(items) => items.first()?.get(segment)?,
+            _ => value.get(segment)?,
+        };
+    }
+    Some(if wrap {
+        Value::Array(vec![value.clone()])
+    } else {
+        value.clone()
+    })
+}
+
+/// Adds to `value` every field `full` has and it leaves out.
+fn complete(value: &mut Value, full: &Value) {
+    match (value, full) {
+        (Value::Object(value), Value::Object(full)) => {
+            for (key, full) in full {
+                match value.get_mut(key) {
+                    Some(value) => complete(value, full),
+                    None => {
+                        value.insert(key.clone(), full.clone());
+                    }
+                }
+            }
+        }
+        (Value::Array(values), Value::Array(full)) => {
+            if let Some(first) = full.first() {
+                values.iter_mut().for_each(|value| complete(value, first));
+            }
+        }
+        (Value::Array(values), full) => values.iter_mut().for_each(|value| complete(value, full)),
+        // A map of lists, completed from one list.
+        (Value::Object(entries), full @ Value::Array(_)) => {
+            entries.values_mut().for_each(|value| complete(value, full));
+        }
+        _ => {}
+    }
+}
+
+fn recorded() -> BTreeMap<String, Recorded> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(RECORDED);
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(&root).expect("recorded directory") {
+        let path = entry.expect("recorded directory").path();
+        if path.extension().is_none_or(|e| e != "json") {
+            continue;
+        }
+        let file = path.file_name().unwrap_or_default().to_string_lossy();
+        let text = std::fs::read_to_string(&path).expect("recorded file");
+        files.insert(
+            file.into_owned(),
+            serde_json::from_str(&text).expect("recorded file"),
+        );
+    }
+    files
+}
+
 #[test]
 fn contracts_round_trip() {
     let strict = cfg!(feature = "strict");
@@ -160,6 +257,7 @@ fn contracts_round_trip() {
         .collect();
     files.sort();
 
+    let samples = recorded();
     let mut failures = Vec::new();
     let mut used = BTreeSet::new();
     let mut counts = BTreeMap::<&str, usize>::new();
@@ -175,10 +273,13 @@ fn contracts_round_trip() {
                 .keys
                 .get_key_value(&format!("{file} {key}"))
                 .or_else(|| table.keys.get_key_value(key));
+            let from = row
+                .and_then(|(_, entry)| entry.from.clone())
+                .unwrap_or_else(|| source(key));
             let (kind, decoder, partial) = match row {
-                Some((row_key, row)) => {
+                Some((row_key, entry)) => {
                     used.insert(row_key.as_str());
-                    match row {
+                    match &entry.row {
                         Row::Type(expr) => ("type", named(expr), false),
                         Row::Partial(expr) => ("partial", named(expr), true),
                         Row::None(reason) => {
@@ -194,7 +295,11 @@ fn contracts_round_trip() {
                 continue;
             };
             *counts.entry(kind).or_default() += 1;
-            match decoder(want) {
+            let mut input = want.clone();
+            if partial && let Some(full) = template(&samples, &from) {
+                complete(&mut input, &full);
+            }
+            match decoder(&input) {
                 Err(error) => failures.push(format!("{file} {key}: {error}")),
                 Ok(got) => {
                     if let Some(at) = difference(want, &got, partial) {
@@ -210,7 +315,7 @@ fn contracts_round_trip() {
     let none = table
         .keys
         .values()
-        .filter(|row| matches!(row, Row::None(_)))
+        .filter(|entry| matches!(entry.row, Row::None(_)))
         .count();
     if none > table.max_none {
         failures.push(format!(
@@ -243,21 +348,7 @@ type Recorded = BTreeMap<String, BTreeMap<String, Value>>;
 fn every_message_has_a_recorded_value_that_round_trips() {
     let strict = cfg!(feature = "strict");
     assert!(strict, "run with `--features kira-wire/strict`");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(RECORDED);
-    let mut files = BTreeMap::<String, Recorded>::new();
-    for entry in std::fs::read_dir(&root).expect("recorded directory") {
-        let path = entry.expect("recorded directory").path();
-        if path.extension().is_none_or(|e| e != "json") {
-            continue;
-        }
-        let file = path.file_name().unwrap_or_default().to_string_lossy();
-        let text = std::fs::read_to_string(&path).expect("recorded file");
-        files.insert(
-            file.into_owned(),
-            serde_json::from_str(&text).expect("recorded file"),
-        );
-    }
-
+    let mut files = recorded();
     let mut failures = Vec::new();
     for &(file, name, direction, decoder) in registry::RECORDED {
         let value = files

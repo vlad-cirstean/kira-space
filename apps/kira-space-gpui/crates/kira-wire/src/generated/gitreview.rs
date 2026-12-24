@@ -18,7 +18,6 @@ impl CommentAnchor {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LineRange {
     pub start: i64,
     pub end: i64,
@@ -37,7 +36,6 @@ impl Reason {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Candidate {
     pub r#ref: String,
     pub kind: String,
@@ -46,18 +44,21 @@ pub struct Candidate {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RangeState {
     pub kind: String,
-    #[serde(rename = "commitCount", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "commitCount",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub commit_count: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct BaseResolution {
     pub branch: String,
+    #[serde(deserialize_with = "crate::required")]
     pub base: Option<String>,
     pub reason: Reason,
     pub range: RangeState,

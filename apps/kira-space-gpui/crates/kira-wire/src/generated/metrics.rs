@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Usage {
     #[serde(rename = "cpuPercent")]
     pub cpu_percent: f64,
@@ -16,7 +15,6 @@ pub struct Usage {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Sample {
     #[serde(rename = "cpuPercent")]
     pub cpu_percent: f64,

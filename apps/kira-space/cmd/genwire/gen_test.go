@@ -77,9 +77,19 @@ func sample(t *testing.T, pkg string) (*universe, *rtype, error) {
 }
 
 func TestTypeTable(t *testing.T) {
-	u, _, err := sample(t, "sample")
+	u, row, err := sample(t, "sample")
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Row is sent by Go, Draft only by the UI.
+	markSent(row)
+	for path, pkg := range u.pkgs {
+		if strings.HasSuffix(path, "testdata/sample") {
+			draft := pkg.Scope().Lookup("Draft").Type()
+			if _, err := u.rust(draft, "Draft"); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	u.boxRecursive()
 	m := newModule("sample")
@@ -89,9 +99,11 @@ func TestTypeTable(t *testing.T) {
 	src := m.source()
 	for _, want := range []string{
 		"pub shared: String,",
-		"pub pointer: Option<Inner>,",
+		`deserialize_with = "crate::required")]` + "\n    pub pointer: Option<Inner>,",
+		"#[serde(default)]\n    pub deep: String,",
+		"#[serde(default)]\npub struct Draft {",
 		"pub nullable: Option<Vec<i64>>,",
-		`#[serde(skip_serializing_if = "Option::is_none")]` + "\n    pub optional: Option<String>,",
+		`#[serde(default, skip_serializing_if = "Option::is_none")]` + "\n    pub optional: Option<String>,",
 		`deserialize_with = "crate::null_default"` + ")]\n    pub slice: Vec<i64>,",
 		`skip_serializing_if = "BTreeMap::is_empty")]` + "\n    pub map: BTreeMap<String, i64>,",
 		`deserialize_with = "crate::null_entries"` + ")]\n    pub lists: BTreeMap<String, Vec<i64>>,",

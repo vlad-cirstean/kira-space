@@ -13,7 +13,6 @@ pub struct SaveArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ViewProblem {
     pub line: i64,
     pub message: String,
@@ -21,7 +20,6 @@ pub struct ViewProblem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct View {
     pub folder: String,
     pub file: String,
@@ -30,6 +28,7 @@ pub struct View {
     pub text: String,
     pub hash: String,
     pub editable: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,
