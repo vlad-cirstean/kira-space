@@ -66,6 +66,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 |---|---|---|
 | `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?` | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
+| `storage` | | `{ key: string }`: what local storage holds now |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
 | `wheel` | `x`, `y`, `dx`, `dy` (DOM sign: positive scrolls right and down), `modifiers?` | none |
 | `hit` | `node` (tree `n`), `x`, `y` | `{ "hit": bool, "top": n or null }`: whether that mark's hitbox is hovered at the point, else what covers it |
