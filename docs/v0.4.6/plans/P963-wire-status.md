@@ -133,3 +133,8 @@ Backtrace of an unmarked substring: taffy `compute_leaf_layout` calls the measur
 It is a measure-pass wrap, not paint. A block (not flex) `form_textarea` box changes nothing. Untried: patch
 `gpui-base` (vendor it) to skip wrapping below `RIGHT_MARGIN` or unless the width is known and positive; also check
 whether `prepaint` keeps a narrow wrap, since it rewraps only when `last_layout.wrap_width` changes.
+
+## Full run on 57e4109c70 (pending included)
+
+9 failing and not pending. gpui-pending 362 to 354; most left: studio 135, ade 100, repo 24, copy 14, agent 13.
+`ade-v2-review-agent.spec.ts` 2, `ade-v2-panel.spec.ts` 1, `ade-v2-review-uncommitted.spec.ts` 1, `ade-v2-task-flow.spec.ts` 1, `ade-v2-worktree-remove.spec.ts` 1, `copy-coverage.spec.ts` 1, `scrollbars.spec.ts` 1, `studio/http-raw.spec.ts` 1
