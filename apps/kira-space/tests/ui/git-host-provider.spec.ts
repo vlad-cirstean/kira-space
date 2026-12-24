@@ -107,7 +107,14 @@ function forgeChangeRequests() {
     branchUrls: Record<string, string>;
   }>('change-requests');
   for (const r of fx.repos) if (r.host) r.host = FORGE;
-  fx.branches.b_auth = { number: 7, title: 'Fix login', state: 'Open', url: MR_URL };
+  fx.branches.b_auth = {
+    number: 7,
+    title: 'Fix login',
+    state: 'Open',
+    url: MR_URL,
+    baseRef: '',
+    checksState: '',
+  };
   fx.branchUrls.b_auth = 'https://forge.test/acme/web-app/-/tree/feat/oauth-login';
   return fx;
 }
