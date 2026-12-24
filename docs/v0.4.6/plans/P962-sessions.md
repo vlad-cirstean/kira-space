@@ -15,17 +15,31 @@ One writer per file, so these never conflict.
 
 ## Split
 
-| Session | Workers (max 4 each) | Streams |
-|---|---|---|
-| Main | owner, 3 lanes | O (step 0b, seams, harness, frozen crates), A, D, B, G |
-| Helper | 3 lanes, 1 Opus reviewer | C, F, E |
+Give the helper as much as possible; work and machine time both. Main keeps only what must happen in one place.
 
-- Helper lanes: C, F, E, each its own writer. E touches `kira-ade-task` as G does: main starts G only after E lands,
+| Session | Workers (max 4 each) | Streams | Web lines |
+|---|---|---|---|
+| Main | owner, lanes A and B (G after B), reviewer | O, A, B, G | about 47k |
+| Helper | 3 lanes (D, C, F, then E), reviewer | D, C, F, E | about 61k |
+
+- This replaces P962.md's lane order. E touches `kira-ade-task` as G does: main starts G only after E lands,
   or says otherwise in `## Orders`.
-- Helper reviews its own packets (`review-P962-{c,e,f}.md`). Main reviews the rest.
-- Cross-session needs: F4's environment field needs D2 (main). C5 and E3 need `kira-markdown` (main, step 0b).
-  Until then helper builds the rest of the slice and says so in its status file.
-- Helper may start now: the plan's early work for C and F. Views and seams start when `## Orders` says `0b landed`.
+- Helper reviews its own packets, and main's when its reviewer is free and `## Orders` names them.
+- Cross-session needs: C5 and E3 need `kira-markdown` (main, step 0b). Until then helper builds the rest of the slice
+  and says so in its status file. D2 to F4 stays inside the helper.
+- Helper starts when step 0b has landed and is pushed.
+
+## Machine time
+
+- Each session compiles and tests its own streams on its own box; neither runs the other's specs while building.
+- H3 spec run is split at one pinned commit: helper runs the specs of D, C, F, E and fixes their failures; main runs
+  the rest. Cross-cutting specs, look compare, speed and real-app checks stay with main unless ordered over.
+- Fixers work in the session whose stream failed.
+
+## Later phases
+
+Every plan from P963 on names what each session takes, on the same rule. While main waits or runs a batch, the helper
+gets the next item: review, fixes, its spec share, or the next phase's plan.
 
 ## Git
 
@@ -40,8 +54,8 @@ One writer per file, so these never conflict.
 
 `git fetch origin chapter/v0.4.6`, read the other session's files from `origin/chapter/v0.4.6` (`git show`), act on
 what is new, merge if behind and the tree is clean. Schedule the next check with `send_later` (10 minutes,
-`initiation: human_request`). Say nothing to the user when nothing changed. Stop checking when the helper's streams
-are done or `## Orders` says `stop`.
+`initiation: human_request`). Say nothing to the user when nothing changed. Stop checking when `## Orders` says `stop`;
+main says it only when nothing is left to delegate.
 
 ## Helper setup
 
@@ -57,4 +71,4 @@ Read `CLAUDE.md`, `WORKING_AGREEMENT.md`, `P962.md`, this file.
 
 ## Orders
 
-- (main) Start with early work of C and F. 0b not landed.
+- (main) 0b not landed; helper not started yet.
