@@ -4071,12 +4071,15 @@ version = "0.0.0"
 name = "kira-data"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "gpui",
  "gpui-component",
+ "kira-backend",
  "kira-core",
  "kira-editor",
  "kira-grid",
  "kira-i18n",
+ "kira-markdown",
  "kira-query",
  "kira-studio",
  "kira-ui",

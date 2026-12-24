@@ -283,7 +283,8 @@ impl FilePane {
         );
     }
 
-    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces it.
+    /// Reads the file again: `keep` writes the typed draft over it, else the fresh text
+    /// replaces it.
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
         let call = match &self.file {
             File::Context(_) => {
