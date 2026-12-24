@@ -2,12 +2,14 @@
 
 use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, Task};
 use kira_core::actions::Actions;
+use kira_core::announce::announce;
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::client::CallError;
@@ -69,8 +71,9 @@ impl At {
     }
 }
 
-fn copy(text: String, cx: &mut App) {
+fn copy(text: String, said: Message, cx: &mut App) {
     cx.write_to_clipboard(ClipboardItem::new_string(text));
+    announce(t(cx, said, &[]), cx);
 }
 
 pub(crate) fn open(
@@ -241,7 +244,7 @@ fn copy_name(row: &TreeRow, qualified: bool, cx: &App) -> Vec<MenuItem> {
         ),
         Some(ShortcutId::TreeCopyName),
         false,
-        move |cx| copy(name.clone(), cx),
+        move |cx| copy(name.clone(), common::COPY_COPIED_NAME_ANNOUNCE, cx),
     )];
     if qualified {
         let path = row.path.clone();
@@ -253,7 +256,10 @@ fn copy_name(row: &TreeRow, qualified: bool, cx: &App) -> Vec<MenuItem> {
             ),
             None,
             false,
-            move |cx| copy(qualified_name(&path), cx),
+            move |cx| {
+                let said = studio::PROJECT_MENU_COPY_QUALIFIED_NAME_ANNOUNCE;
+                copy(qualified_name(&path), said, cx);
+            },
         ));
     }
     items
@@ -372,7 +378,7 @@ fn reveal_uri(at: At, name: String, confirmed: bool, cx: &mut App) {
             Err(error) => at.fail(kira_query::error::error_text(&error), cx),
             Ok(answer) => match answer.outcome.as_str() {
                 "revealed" => match answer.uri {
-                    Some(uri) => copy(uri, cx),
+                    Some(uri) => copy(uri, studio::PROJECT_MENU_COPY_URI_ANNOUNCE, cx),
                     None => at.fail(t(cx, studio::PROJECT_MENU_NO_STORED_URI_ERROR, &[]), cx),
                 },
                 "cancelled" => {}
@@ -390,15 +396,18 @@ fn reveal_uri(at: At, name: String, confirmed: bool, cx: &mut App) {
 }
 
 /// Asks in the window's confirm dialog and acts on a yes.
-fn ask(at: At, question: Question, yes: impl FnOnce(At, &mut App) + 'static, cx: &mut App) {
-    let Some(dialog) = at.ctx.confirm.clone() else {
+fn ask(mut at: At, question: Question, yes: impl FnOnce(At, &mut App) + 'static, cx: &mut App) {
+    // The dialog keeps the answer: a strong handle to itself inside it would never be freed.
+    let Some(dialog) = at.ctx.confirm.take() else {
         return;
     };
+    let weak = dialog.downgrade();
     dialog.update(cx, |dialog, cx| {
         dialog.ask(
             question,
             move |choice, cx| {
                 if choice == Choice::Confirm {
+                    at.ctx.confirm = weak.upgrade();
                     yes(at, cx);
                 }
             },
@@ -588,7 +597,11 @@ fn connection_menu(at: &At, row: &TreeRow, window: AnyWindowHandle, cx: &App) ->
             if record.mode == "uri" {
                 reveal_uri(copied.clone(), record.name.clone(), false, cx);
             } else {
-                copy(uri::format(record), cx);
+                copy(
+                    uri::format(record),
+                    studio::PROJECT_MENU_COPY_URI_ANNOUNCE,
+                    cx,
+                );
             }
         },
     ));
