@@ -13,6 +13,7 @@ use super::state::{
     ScriptRunState, TabState, TerminalState, to_json,
 };
 use super::{Redraw, TabBadge, TabIcon, TabKind};
+use crate::runs::state_label;
 use crate::terminals::Status;
 use crate::text::t as translate;
 
@@ -44,6 +45,31 @@ pub enum RunState {
     /// It needs the user.
     Blocked,
     Waiting,
+}
+
+impl RunState {
+    /// From `Run::state`; `None` for a cancelled or skipped run.
+    pub fn of(state: &str) -> Option<Self> {
+        [
+            Self::Running,
+            Self::Done,
+            Self::Failed,
+            Self::Blocked,
+            Self::Waiting,
+        ]
+        .into_iter()
+        .find(|s| s.name() == state)
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Done => "done",
+            Self::Failed => "failed",
+            Self::Blocked => "blocked",
+            Self::Waiting => "waiting",
+        }
+    }
 }
 
 /// What the kinds need from the rest of the app. A store frees resources by asking every kind
@@ -260,13 +286,17 @@ impl TabKind for SpaceKind {
                     (Status::Exited, _) => ("check", common::STATE_SUCCEEDED_STATUS),
                 }
             }
-            SCRIPT_RUN => match self.hooks.run_state(text(&tab.state, "runId")?, cx)? {
-                RunState::Running => ("loading", common::STATE_RUNNING_STATUS),
-                RunState::Done => ("check", common::STATE_SUCCEEDED_STATUS),
-                RunState::Failed => ("error", common::STATE_FAILED_STATUS),
-                RunState::Blocked => ("warning", common::NEEDS_YOU_STATUS),
-                RunState::Waiting => ("bell", common::STATE_WAITING_FOR_YOU_STATUS),
-            },
+            SCRIPT_RUN => {
+                let state = self.hooks.run_state(text(&tab.state, "runId")?, cx)?;
+                let icon = match state {
+                    RunState::Running => "loading",
+                    RunState::Done => "check",
+                    RunState::Failed => "error",
+                    RunState::Blocked => "warning",
+                    RunState::Waiting => "bell",
+                };
+                (icon, state_label(state.name()))
+            }
             _ => return None,
         };
         Some(TabBadge {

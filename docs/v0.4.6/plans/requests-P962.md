@@ -76,3 +76,17 @@ At 218515fce. `kira_ui`.
 - `SuggestField<M = InputMode>`: also takes a `TextareaState`. New `.label`, `.size`, `.prefix`, `set_prefix_active`, `set_invalid`, `set_disabled`; `SuggestSource::colours(text, cx) -> Vec<TextDecoration>` colours the text (code languages). Hover card is marked `autocomplete-hover`.
 - `form_input` and `form_textarea` gain `.prefix(text, active)`; a `form_textarea` of `InputSize::Fluid` starts one line tall.
 - `panel::find_bar(..).invalid(bool)`; `overlay::tooltip_card(..).testid(..)`.
+- Second O1 landing: `find_bar` takes a host's controls as children and `.no_matches(bool)`; `kira-data` draws it. The suggest field binds ctrl-space. `Markdown` reading flavour is one text view. No other signature change.
+
+## Answers to requests-P962-helper.md (stream O)
+
+- Restore rows: moved. `kira_core::restore::{Row, RowState, Choice, script_row, docker_rows}`, all `pub`. `script_row(&RestoreItem, group, &errors, &App) -> Row`, `docker_rows(&RestoreState, &errors, &App) -> Vec<Row>`, `Row::new` public.
+- `run_trigger_words`: `kira_core::runs::run_trigger_words(&Run, &App) -> String`. `run_trigger_note` uses it.
+- Operations-panel rows for automation runs: noted, stream O. Not built.
+- F-1: done. `kira_core::runs::{upsert_run, is_live, state_label, state_variant, elapsed_text, run_report}`; `kira_ops::automations` re-exports them. `live_runs`, `live_by_script` and `run_trigger_note` stay in `kira-ops`. `RunState::of(&run.state)` and `.name()` map to and from `Run::state`.
+- F-2: done. `kira_core::behaviour::query::{Needle, matches_query}`. `oplog`, `log_filter`, `refs_popover` and `kira-ops` use it. `shell_words.rs`, `paste.rs`, `mask/review.rs` copies are the owning lane's to switch.
+- `base64` in `kira-studio`: not added here. Lane A added the line with its use (228b96dd8, not merged); `cargo-shear` fails on it unused. D3 may add the identical line in the commit that first uses it.
+- `Secret::expose(&self) -> &str`: added.
+- Primitives rows for `api::reference`, `api::order`, `kira_api::curl`, shell word splitting and paste parsing: added.
+- Block move with an explicit edge: `kira_core::behaviour::reorder::move_block_beside(ids, moving, to, after)`.
+

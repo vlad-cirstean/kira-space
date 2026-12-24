@@ -12,11 +12,12 @@ use gpui::{
 use kira_core::clock::Clock;
 use kira_core::layout::LayoutStore;
 use kira_core::oplog::{self, OpLog};
+use kira_core::runs::run_trigger_words;
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
-use kira_i18n::messages::catalog::{automations, common, workbench};
+use kira_i18n::messages::catalog::workbench;
 use kira_i18n::{Translator, format};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
@@ -33,7 +34,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::channels::SCRIPT_RUNS_CHANGED;
 use kira_wire::oplog::Record;
-use kira_wire::scriptruns::{IdArgs, ListArgs, Run, Trigger};
+use kira_wire::scriptruns::{IdArgs, ListArgs, Run};
 
 const RUN_LIMIT: i64 = 200;
 
@@ -319,7 +320,7 @@ fn millis(ms: i64) -> f64 {
 
 fn run_row(run: &Run, cx: &App) -> Row {
     let detail = if run.task_title.is_empty() {
-        trigger_words(run, cx)
+        run_trigger_words(run, cx)
     } else {
         run.task_title.clone()
     };
@@ -335,25 +336,6 @@ fn run_row(run: &Run, cx: &App) -> Row {
         started: run.started_at.unwrap_or(run.created_at),
         stop: Some(stop),
     }
-}
-
-fn trigger_words(run: &Run, cx: &App) -> String {
-    let message = if run.trigger == Trigger::ADE {
-        return t(
-            cx,
-            automations::RUN_TRIGGER_ADE_LABEL,
-            &[("task", run.task_title.clone().into())],
-        );
-    } else if run.trigger == Trigger::SCHEDULED {
-        automations::RUN_TRIGGER_SCHEDULED_LABEL
-    } else if run.trigger == Trigger::MCP {
-        automations::RUN_TRIGGER_MCP_LABEL
-    } else if run.trigger == Trigger::MANUAL {
-        automations::OPS_TRIGGER_MANUAL_LABEL
-    } else {
-        common::MODULE_TERMINAL_LABEL
-    };
-    t(cx, message, &[])
 }
 
 fn halt(stop: &Stop, cx: &App) {

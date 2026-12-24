@@ -11,12 +11,11 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, Hsla, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, anchored,
-    canvas, deferred, div, fill, point, px,
+    AnyElement, App, Bounds, ContentMask, Context, Entity, Hsla, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    anchored, canvas, deferred, div, fill, point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{
@@ -30,6 +29,8 @@ use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
 
 pub use pairs::closing;
+#[cfg(test)]
+mod tests;
 
 /// Rows a list offers at most.
 pub const MAX_VISIBLE: usize = 12;
@@ -398,7 +399,14 @@ impl<M: SuggestMode> SuggestField<M> {
         cx.stop_propagation();
     }
 
-    fn pair(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn keys(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The suggest key, as the code editor binds it.
+        if event.keystroke.key == "space" && event.keystroke.modifiers.control {
+            self.list_all(cx);
+            window.prevent_default();
+            cx.stop_propagation();
+            return;
+        }
         let held = event.keystroke.modifiers;
         if held.control || held.alt || held.platform {
             return;
@@ -411,6 +419,10 @@ impl<M: SuggestMode> SuggestField<M> {
             },
         };
         let input = self.input.read(cx);
+        // Wrapping a selection stays where typed openers must not pair.
+        if !self.auto_close && input.selected_range().is_empty() {
+            return;
+        }
         let Some(edit) = pairs::paired(&input.value(), input.selected_range(), key) else {
             return;
         };
@@ -436,6 +448,11 @@ impl<M: SuggestMode> SuggestField<M> {
     fn pointer_at(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let input = self.input.read(cx);
         let text = input.value();
+        // A range scrolled out of the box is not under the pointer.
+        if !input.input_bounds().contains(&at) {
+            self.close_hover(cx);
+            return;
+        }
         let under = self.source.tints(&text, cx).into_iter().find_map(|tint| {
             let found = input.range_to_bounds(&tint.range)?;
             found
@@ -469,15 +486,19 @@ impl<M: SuggestMode> SuggestField<M> {
         let paint = canvas(
             move |_, _, cx| {
                 let input = input.read(cx);
-                tints
+                let found = tints
                     .iter()
                     .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour)))
-                    .collect::<Vec<(Bounds<Pixels>, Hsla)>>()
+                    .collect::<Vec<(Bounds<Pixels>, Hsla)>>();
+                (input.input_bounds(), found)
             },
-            |_, found, window, _| {
-                for (bounds, colour) in found {
-                    window.paint_quad(fill(bounds, colour));
-                }
+            // A range scrolled out of the box paints nothing over its neighbours.
+            |_, (clip, found), window, _| {
+                window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
+                    for (bounds, colour) in found {
+                        window.paint_quad(fill(bounds, colour));
+                    }
+                });
             },
         );
         Some(paint.absolute().size_full().into_any_element())
@@ -592,9 +613,7 @@ impl<M: SuggestMode> Render for SuggestField<M> {
             .capture_action(cx.listener(|this, _: &Escape, window, cx| {
                 this.list_key("escape", window, cx);
             }))
-            .when(self.auto_close, |el| {
-                el.capture_key_down(cx.listener(Self::pair))
-            })
+            .capture_key_down(cx.listener(Self::keys))
             .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
                 this.pointer_at(event.position, cx);
             }))
