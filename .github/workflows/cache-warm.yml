@@ -47,6 +47,70 @@ jobs:
             ./apps/kira-space/internal/gitclient \
             ./apps/kira-space/internal/datagrip/...
 
+  # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per job id.
+  cargo:
+    name: warm cargo (${{ matrix.job }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { job: rust, os: ubuntu-24.04 }
+          - { job: ui-gpui-shard, os: ubuntu-24.04 }
+          - { job: gpui-window, os: ubuntu-24.04 }
+          - { job: app-macos, os: macos-26 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust
+        with:
+          cache: ${{ matrix.job }}
+      - run: sh scripts/cargo.sh fetch --locked
+      - if: matrix.job == 'rust'
+        run: sh scripts/install-cargo-shear.sh
+
+  # Mirrors the Go build cache of pr.yml `rust (Linux)`.
+  go-rust:
+    name: warm rust Go cache (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          bindings: "false"
+          go-cache: rust
+          gtk: "true"
+      - run: bun run build:mobile
+      # The tags of scripts/rust-check.sh and of the sidecar tests.
+      - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/genwire
+      - run: go build -tags server,loopbacklan -o /dev/null ./apps/kira-space/cmd/kira-backend
+
+  # Mirrors the Go build cache of pr.yml `app (macOS)`.
+  go-macos-app:
+    name: warm app Go cache (macOS)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          bindings: "false"
+          go-cache: macos-app
+      - run: bun run build:mobile
+      # The flags of scripts/package-app.sh: they are part of the cgo cache keys.
+      - name: Compile the bundle's Go binaries
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "26.0"
+          CGO_CFLAGS: -mmacosx-version-min=26.0
+          CGO_LDFLAGS: -mmacosx-version-min=26.0
+        run: |
+          CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
+          for target in darwin-arm64 linux-amd64 linux-arm64; do
+            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
+              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
+          done
+
   checks-linux:
     name: warm checks (Linux)
     runs-on: ubuntu-24.04

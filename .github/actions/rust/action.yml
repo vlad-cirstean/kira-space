@@ -1,6 +1,11 @@
 name: Rust
 description: Headers the GPUI workspace links against and the cargo download caches. rustup installs the pinned toolchain on the first cargo call.
 
+inputs:
+  cache:
+    description: Job whose cargo download cache to use; empty takes the calling job's own.
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -18,6 +23,8 @@ runs:
           ~/.cargo/registry
           ~/.cargo/git
           .tools/cargo-shear-*
-        key: cargo-${{ runner.os }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh') }}
+        # One entry per job: they fill different sets, and an entry is immutable.
+        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh') }}
         restore-keys: |
+          cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
           cargo-${{ runner.os }}-
