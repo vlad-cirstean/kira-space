@@ -164,7 +164,7 @@ impl PlanView {
             .relative()
             .child(mark(
                 "ade-card-actions",
-                revealed(div().absolute().top_1().right_1(), HEAD_GROUP)
+                revealed(div().absolute().top_1().right(px(8.)), HEAD_GROUP)
                     .child(self.card_add_button(card, cx)),
             ));
         mark("ade-card-head", head)

@@ -44,7 +44,7 @@ export function withOverlay(set: CaseSet, overlay: Overlay): CaseSet {
 }
 
 /** The cases of `here` that answer differently from `base`. Both must ask the same questions. */
-function difference(base: CaseSet | undefined, here: CaseSet): Overlay[number] {
+function overlayOf(base: CaseSet | undefined, here: CaseSet): Overlay[number] {
   const questions = (set: CaseSet): string => JSON.stringify([set.now, set.cases.map(keyOf)]);
   if (!base || questions(base) !== questions(here))
     throw new Error('format-cases: the case list changed; regenerate the base on macOS first');
@@ -170,7 +170,7 @@ async function main(): Promise<void> {
     const base = (await Bun.file(BASE).json()) as CaseSet[];
     out = LINUX;
     data = sets.map((set) =>
-      difference(
+      overlayOf(
         base.find((b) => b.locale === set.locale && b.zone === set.zone),
         set,
       ),
