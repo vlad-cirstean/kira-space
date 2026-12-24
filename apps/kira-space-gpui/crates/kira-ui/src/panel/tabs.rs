@@ -11,6 +11,7 @@ use gpui::{
     div, px,
 };
 
+use crate::controls::{BadgeVariant, badge};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -25,6 +26,8 @@ pub struct TabSpec {
     pub testid: Option<SharedString>,
     /// Drawn before the label.
     pub icon: Option<&'static str>,
+    /// A grey count after the label.
+    pub count: Option<usize>,
 }
 
 impl TabSpec {
@@ -35,7 +38,14 @@ impl TabSpec {
             disabled: false,
             testid: None,
             icon: None,
+            count: None,
         }
+    }
+
+    #[must_use]
+    pub fn count(mut self, count: usize) -> Self {
+        self.count = Some(count);
+        self
     }
 
     #[must_use]
@@ -148,7 +158,13 @@ impl RenderOnce for Tabs {
                 .items_center()
                 .gap(px(lengths::S_2))
                 .children(tab.icon.map(crate::icon))
-                .child(text(tab.label.clone()));
+                .child(text(tab.label.clone()))
+                .children(tab.count.map(|count| {
+                    badge(format!("{}-count", tab.id))
+                        .variant(BadgeVariant::Count)
+                        .attr("slot", "badge")
+                        .label(count.to_string())
+                }));
             if !disabled {
                 item = item.on_click(move |_, window, cx| {
                     if let Some(f) = &on_select {

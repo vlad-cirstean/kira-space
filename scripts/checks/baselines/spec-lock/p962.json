@@ -5,6 +5,12 @@
       "old": "6646ecf386fb8e48cb6db088def4937a81617a4d",
       "new": "c23fd25a2ed6609f35750869dee541294a43d0a8",
       "reason": "scope the last assertion to the popover: the task panel carries the same estimate field"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "c2545c7a77d1106d8d3472b5074e7355fbdb09ae",
+      "new": "e622d317c660a2bc4c8b1388028ad4baf71c8076",
+      "reason": "adeV2 defaults mock the terminal claim and resize that the Sessions tab calls"
     }
   ]
 }

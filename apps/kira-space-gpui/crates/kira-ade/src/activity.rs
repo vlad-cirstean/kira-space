@@ -221,7 +221,7 @@ fn chain(mut entries: Vec<Entry>) -> Vec<Entry> {
     entries
 }
 
-fn relative(at_ms: i64, cx: &App) -> String {
+pub(crate) fn relative(at_ms: i64, cx: &App) -> String {
     let translator = Translator::new(Clock::locale(cx).clone());
     format::relative(&translator, at_ms, Clock::now(cx).as_millisecond())
 }

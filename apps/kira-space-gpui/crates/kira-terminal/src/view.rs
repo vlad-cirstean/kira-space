@@ -139,6 +139,8 @@ pub struct TerminalView {
     screen: Option<Entity<Screen>>,
     focus: FocusHandle,
     focused_once: bool,
+    /// Whether its first draw takes the keyboard.
+    autofocus: bool,
     metrics: Option<Metrics>,
     grid: (usize, usize),
     /// Window position of the first cell, from the last layout.
@@ -174,6 +176,7 @@ impl TerminalView {
                 screen: None,
                 focus: cx.focus_handle(),
                 focused_once: false,
+                autofocus: true,
                 metrics: None,
                 grid: (0, 0),
                 origin: Point::default(),
@@ -191,6 +194,11 @@ impl TerminalView {
                 watching,
             }
         })
+    }
+
+    /// The owner places the keyboard itself.
+    pub fn without_autofocus(&mut self) {
+        self.autofocus = false;
     }
 
     pub fn tab_id(&self) -> &SharedString {
@@ -1083,7 +1091,9 @@ impl Render for TerminalView {
         if !self.focused_once {
             self.focused_once = true;
             self.watch_focus(window, cx);
-            self.focus.focus(window, cx);
+            if self.autofocus {
+                self.focus.focus(window, cx);
+            }
         }
         let metrics = self.measure(window, cx);
         let theme = Theme {
