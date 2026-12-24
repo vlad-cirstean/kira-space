@@ -14,6 +14,8 @@ type contractRow struct {
 	Type    string `json:"type,omitempty"`
 	Partial string `json:"partial,omitempty"`
 	None    string `json:"none,omitempty"`
+	// From is where a partial row's missing fields come from; only the Rust test reads it.
+	From string `json:"from,omitempty"`
 }
 
 type contractTable struct {

@@ -18,6 +18,7 @@ const TREE = {
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
+      environment: '',
     },
   ],
   items: [
@@ -199,6 +200,7 @@ test('collections — import reports what it did, and no file contents cross the
     name: 'Orders API',
     folders: 1,
     requests: 2,
+    secretsUnset: [],
     warnings: [
       {
         kind: 'scripts_inert',

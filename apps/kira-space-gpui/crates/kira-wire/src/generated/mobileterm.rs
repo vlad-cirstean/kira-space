@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Hold {
     #[serde(rename = "terminalId")]
     pub terminal_id: String,

@@ -9,6 +9,7 @@ export function httpTab(id: string, order: number, active = false) {
   return {
     id,
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order,
@@ -32,6 +33,7 @@ export function dataTab(id: string, order: number, active = false) {
   return {
     id,
     connectionId: 'conn-x',
+    workspaceId: null,
     path: `database:d/schema:s/table:${id}`,
     kind: 'data',
     order,

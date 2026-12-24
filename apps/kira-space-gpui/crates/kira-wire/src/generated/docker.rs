@@ -95,7 +95,6 @@ pub struct ExecCloseArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DiskCategory {
     pub count: i64,
     pub active: i64,
@@ -105,7 +104,6 @@ pub struct DiskCategory {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct VolumeDisk {
     pub name: String,
     pub size: i64,
@@ -115,7 +113,6 @@ pub struct VolumeDisk {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DiskUsage {
     #[serde(rename = "takenAt")]
     pub taken_at: String,
@@ -133,7 +130,6 @@ pub struct DiskUsage {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ContainerSize {
     #[serde(rename = "sizeRw")]
     pub size_rw: i64,
@@ -147,7 +143,6 @@ pub struct ContainerSize {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Resources {
     #[serde(rename = "cpuShares")]
     pub cpu_shares: i64,
@@ -174,7 +169,6 @@ pub struct Resources {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestartPolicy {
     pub name: String,
     #[serde(rename = "maxRetries")]
@@ -183,7 +177,6 @@ pub struct RestartPolicy {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EditNetwork {
     pub name: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -194,7 +187,6 @@ pub struct EditNetwork {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct InPlaceSpec {
     pub name: String,
     pub resources: Resources,
@@ -205,7 +197,6 @@ pub struct InPlaceSpec {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PortBinding {
     #[serde(rename = "containerPort")]
     pub container_port: i64,
@@ -218,7 +209,6 @@ pub struct PortBinding {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EditMount {
     pub key: String,
     pub r#type: String,
@@ -230,7 +220,6 @@ pub struct EditMount {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RecreateSpec {
     pub image: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -255,7 +244,6 @@ pub struct RecreateSpec {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AnonVolume {
     pub name: String,
     pub destination: String,
@@ -263,7 +251,6 @@ pub struct AnonVolume {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EditSpec {
     pub id: String,
     pub state: String,
@@ -300,7 +287,6 @@ pub struct UpdateArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct UpdateResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub applied: Vec<String>,
@@ -322,7 +308,6 @@ pub struct RecreateArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RecreateResult {
     pub id: String,
     pub name: String,
@@ -334,7 +319,6 @@ pub struct RecreateResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Endpoint {
     pub context: String,
     pub host: String,
@@ -345,7 +329,6 @@ pub struct Endpoint {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ContextInfo {
     pub name: String,
     pub host: String,
@@ -355,7 +338,6 @@ pub struct ContextInfo {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangedEvent {
     #[serde(deserialize_with = "crate::null_default")]
     pub kinds: Vec<String>,
@@ -377,31 +359,28 @@ pub struct ExecOpenArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ExecOpenResult {
     pub shell: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LogLine {
     pub stream: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub ts: String,
     pub text: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LogsEvent {
     #[serde(rename = "streamId")]
     pub stream_id: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub lines: Vec<LogLine>,
     pub ended: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
 }
 
@@ -422,7 +401,6 @@ pub struct LogsOpenArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EngineInfo {
     pub version: String,
     #[serde(rename = "apiVersion")]
@@ -445,21 +423,19 @@ pub struct EngineInfo {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Status {
     pub state: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
     pub endpoint: Endpoint,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine: Option<EngineInfo>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Port {
     pub ip: String,
     #[serde(rename = "privatePort")]
@@ -471,7 +447,6 @@ pub struct Port {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Container {
     pub id: String,
     pub name: String,
@@ -496,7 +471,6 @@ pub struct Container {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Image {
     pub id: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -509,7 +483,6 @@ pub struct Image {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Volume {
     pub name: String,
     pub driver: String,
@@ -524,7 +497,6 @@ pub struct Volume {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Network {
     pub id: String,
     pub name: String,
@@ -541,7 +513,6 @@ pub struct Network {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Mount {
     pub r#type: String,
     pub name: String,
@@ -553,7 +524,6 @@ pub struct Mount {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct NetworkAttachment {
     pub network: String,
     #[serde(rename = "ipAddress")]
@@ -567,7 +537,6 @@ pub struct NetworkAttachment {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ContainerDetail {
     pub container: Container,
     #[serde(deserialize_with = "crate::null_default")]
@@ -603,14 +572,12 @@ pub struct ContainerDetail {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct InspectResult {
     pub raw: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreItem {
     pub id: String,
     pub name: String,
@@ -620,13 +587,12 @@ pub struct RestoreItem {
     #[serde(rename = "composeService")]
     pub compose_service: String,
     pub status: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreState {
     pub state: String,
     #[serde(rename = "engineId")]
@@ -660,7 +626,6 @@ pub struct RestoreDismissArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreResultItem {
     pub id: String,
     pub name: String,
@@ -670,7 +635,6 @@ pub struct RestoreResultItem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub items: Vec<RestoreResultItem>,
@@ -678,7 +642,6 @@ pub struct RestoreResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StatsSample {
     pub id: String,
     #[serde(rename = "cpuPercent")]
@@ -703,7 +666,6 @@ pub struct StatsSample {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StatsEvent {
     #[serde(deserialize_with = "crate::null_default")]
     pub samples: Vec<StatsSample>,

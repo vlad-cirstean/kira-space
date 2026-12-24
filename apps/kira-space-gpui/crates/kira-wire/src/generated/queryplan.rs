@@ -17,7 +17,6 @@ impl CostUnit {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Issue {
     pub severity: String,
     pub code: String,
@@ -26,7 +25,6 @@ pub struct Issue {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Metric {
     pub label: String,
     pub value: String,
@@ -34,25 +32,27 @@ pub struct Metric {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Cost {
     pub total: f64,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub startup: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Node {
     pub label: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub relation: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub detail: String,
-    #[serde(rename = "estimatedRows", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "estimatedRows",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub estimated_rows: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     #[serde(deserialize_with = "crate::null_default")]
     pub metrics: Vec<Metric>,
@@ -64,7 +64,6 @@ pub struct Node {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct NativeCost {
     pub value: f64,
     pub unit: CostUnit,
@@ -72,18 +71,25 @@ pub struct NativeCost {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Plan {
     pub kind: String,
     pub root: Node,
-    #[serde(rename = "estimatedRowsRead", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "estimatedRowsRead",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub estimated_rows_read: Option<f64>,
-    #[serde(rename = "nativeCost", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "nativeCost",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub native_cost: Option<NativeCost>,
     #[serde(deserialize_with = "crate::null_default")]
     pub issues: Vec<Issue>,
     #[serde(rename = "overThreshold")]
     pub over_threshold: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub raw: String,
 }

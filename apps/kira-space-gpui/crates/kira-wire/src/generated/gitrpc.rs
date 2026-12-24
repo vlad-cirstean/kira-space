@@ -11,7 +11,6 @@ use crate::Json;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AppInitResult {
     #[serde(rename = "serverVersion")]
     pub server_version: String,
@@ -37,14 +36,13 @@ pub struct RepoCloseParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RepoOpenResult {
     pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<gitclient::RepoSummary>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub git: Option<gitclient::GitStatus>,
 }
 
@@ -81,7 +79,6 @@ pub struct SearchRunParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SearchHit {
     pub sha: String,
     pub subject: String,
@@ -97,7 +94,6 @@ pub struct SearchHit {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SearchRunResult {
     pub kind: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -106,7 +102,7 @@ pub struct SearchRunResult {
     pub truncated: bool,
     pub scanned: i64,
     pub complete: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
 }
 
@@ -122,7 +118,6 @@ pub struct GraphStatusParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GraphStatusResult {
     pub loaded: i64,
     pub remaining: i64,
@@ -143,7 +138,6 @@ pub struct GraphLoadMoreParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GraphLoadMoreResult {
     pub started: bool,
 }
@@ -158,7 +152,6 @@ pub struct GraphRefreshParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GraphRefreshResult {
     pub restarted: bool,
 }
@@ -251,7 +244,6 @@ pub struct WorkingDetailParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorkingDetailResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub files: Vec<porcelain::FileChange>,
@@ -259,7 +251,6 @@ pub struct WorkingDetailResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GraphChunk {
     #[serde(rename = "repoId")]
     pub repo_id: String,
@@ -317,7 +308,6 @@ pub struct StashListParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StashListResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub entries: Vec<porcelain::StashEntry>,
@@ -412,7 +402,6 @@ pub struct RemoteCancelParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RemoteCancelResult {
     pub cancelled: bool,
 }
@@ -450,7 +439,6 @@ pub struct ReviewRemovedDismissParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewRemovedDismissResult {
     pub dismissed: i64,
 }
@@ -482,7 +470,6 @@ pub struct ReviewMarkParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewMarkResult {
     pub review: gitsession::ReviewFileStatus,
 }
@@ -501,7 +488,6 @@ pub struct ReviewMarkManyParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewMarkManyEntry {
     pub path: String,
     pub review: gitsession::ReviewFileStatus,
@@ -509,7 +495,6 @@ pub struct ReviewMarkManyEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewMarkManyResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub results: Vec<ReviewMarkManyEntry>,
@@ -553,7 +538,6 @@ pub struct ReviewCommentSetStateParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewCommentSetStateResult {
     pub changed: bool,
 }
@@ -572,14 +556,12 @@ pub struct ReviewCommentEditParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewCommentEditResult {
     pub changed: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewCommentAddResult {
     pub comment: gitsession::CommentEntry,
 }
@@ -607,7 +589,6 @@ pub struct ReviewCommentRemoveParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewCommentRemoveResult {
     pub removed: bool,
 }
@@ -623,7 +604,6 @@ pub struct ReviewCommentClearParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewCommentClearResult {
     pub removed: i64,
 }
@@ -641,7 +621,6 @@ pub struct ReviewCommentExportParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ReviewCommentExportResult {
     pub at: String,
     pub text: String,
@@ -649,7 +628,6 @@ pub struct ReviewCommentExportResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RepoSettingsSnapshot {
     #[serde(rename = "kiraSpace.graph.pageSize")]
     pub kira_space_graph_page_size: i64,
@@ -751,7 +729,6 @@ pub struct RepoSettingsSetParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RepoSettingsChangedPayload {
     #[serde(rename = "repoId")]
     pub repo_id: String,
@@ -760,24 +737,22 @@ pub struct RepoSettingsChangedPayload {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct HostStatus {
     pub kind: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub path: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub version: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub host: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub account: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangeRequestRecord {
     pub number: i64,
     pub title: String,
@@ -791,26 +766,34 @@ pub struct ChangeRequestRecord {
     pub base_ref: String,
     #[serde(rename = "updatedAt")]
     pub updated_at: i64,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub draft: bool,
-    #[serde(rename = "reviewDecision", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "reviewDecision",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub review_decision: String,
-    #[serde(rename = "checksState", skip_serializing_if = "String::is_empty")]
+    #[serde(
+        rename = "checksState",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
     pub checks_state: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangeRequestLookup {
     pub kind: String,
     #[serde(
         rename = "changeRequests",
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
     pub change_requests: Vec<ChangeRequestRecord>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<HostStatus>,
 }
 
@@ -842,7 +825,6 @@ pub struct BranchChangeRequestIndexParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct BranchChangeRequest {
     pub name: String,
     #[serde(rename = "changeRequest")]
@@ -851,7 +833,6 @@ pub struct BranchChangeRequest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct BranchChangeRequestIndexResult {
     pub complete: bool,
     #[serde(rename = "syncedAt")]
@@ -883,8 +864,8 @@ pub struct ChangeRequestBrowserUrlParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangeRequestBrowserUrlResult {
+    #[serde(deserialize_with = "crate::required")]
     pub url: Option<String>,
 }
 
@@ -898,28 +879,34 @@ pub struct GitHostInfoParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GitHostInfoResult {
+    #[serde(deserialize_with = "crate::required")]
     pub host: Option<githost::Info>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangeRequestReviewStateResult {
     pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<HostStatus>,
+    #[serde(default)]
     pub host: githost::Info,
+    #[serde(default)]
     pub number: i64,
+    #[serde(default)]
     pub title: String,
+    #[serde(default)]
     pub state: String,
-    #[serde(rename = "headSha")]
+    #[serde(rename = "headSha", default)]
     pub head_sha: String,
-    #[serde(rename = "localHeadSha")]
+    #[serde(rename = "localHeadSha", default)]
     pub local_head_sha: String,
+    #[serde(default)]
     pub author: String,
+    #[serde(default)]
     pub viewer: String,
+    #[serde(default)]
     pub own: bool,
 }
 
@@ -973,21 +960,19 @@ pub struct ChangeRequestLineCommentParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangeRequestLineCommentResult {
     pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<HostStatus>,
-    #[serde(rename = "headSha", skip_serializing_if = "String::is_empty")]
+    #[serde(rename = "headSha", default, skip_serializing_if = "String::is_empty")]
     pub head_sha: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ChangeRequestPostResult {
     pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<HostStatus>,
 }
 
@@ -1001,7 +986,6 @@ pub struct WorktreeListParams {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct WorktreeListResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub worktrees: Vec<gitsession::WorktreeEntry>,

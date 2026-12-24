@@ -73,7 +73,7 @@ func (m *module) expr(t *rtype) string {
 var emptyAsNull = map[string]bool{"AnswerArgs.options": true}
 
 // attrs are the serde attributes of a field of owner, "" when it needs none.
-func (m *module) attrs(owner string, f field) string {
+func (m *module) attrs(owner *decl, f field) string {
 	var out []string
 	if f.flatten {
 		return "    #[serde(flatten)]\n"
@@ -81,14 +81,22 @@ func (m *module) attrs(owner string, f field) string {
 	if f.wire != f.json {
 		out = append(out, "rename = "+strconv.Quote(f.json))
 	}
+	// A field Go may leave out reads as its default; any other field of a sent struct must be there.
+	omitted := f.omitEmpty || f.omitZero
+	if owner.sent && (f.promoted || omitted && skipFn(f) != "") {
+		out = append(out, "default")
+	}
 	// Go writes a nil slice or map as null; a byte slice is the one string that can be nil.
 	switch {
 	case f.typ.kind == kindMap && f.typ.elem.writesNull():
 		out = append(out, `deserialize_with = "crate::null_entries"`)
 	case f.typ.writesNull():
 		out = append(out, `deserialize_with = "crate::null_default"`)
+	// serde reads a missing Option as None unless a function decodes it.
+	case owner.sent && f.typ.kind == kindOption && !f.promoted && skipFn(f) == "":
+		out = append(out, `deserialize_with = "crate::required"`)
 	}
-	if emptyAsNull[owner+"."+f.json] {
+	if emptyAsNull[owner.name+"."+f.json] {
 		out = append(out, `serialize_with = "crate::empty_as_null"`)
 	}
 	if skip := skipFn(f); skip != "" {
@@ -144,7 +152,9 @@ func (m *module) decl(d *decl) {
 		if !slices.ContainsFunc(d.fields, func(f field) bool { return f.flatten }) {
 			m.body.WriteString("#[cfg_attr(feature = \"strict\", serde(deny_unknown_fields))]\n")
 		}
-		m.body.WriteString("#[serde(default)]\n")
+		if !d.sent {
+			m.body.WriteString("#[serde(default)]\n")
+		}
 		if len(d.fields) == 0 {
 			fmt.Fprintf(&m.body, "pub struct %s {}\n", d.name)
 			return
@@ -159,7 +169,7 @@ func (m *module) decl(d *decl) {
 					t = "Box<" + t + ">"
 				}
 			}
-			fmt.Fprintf(&m.body, "%s    pub %s: %s,\n", m.attrs(d.name, f), f.ident, t)
+			fmt.Fprintf(&m.body, "%s    pub %s: %s,\n", m.attrs(d, f), f.ident, t)
 		}
 		m.body.WriteString("}\n")
 	case declString:

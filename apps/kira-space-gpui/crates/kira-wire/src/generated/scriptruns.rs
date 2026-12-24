@@ -10,7 +10,6 @@ use super::scripts;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TaskChoice {
     pub id: String,
     pub title: String,
@@ -18,7 +17,6 @@ pub struct TaskChoice {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct BranchChoice {
     pub id: String,
     pub label: String,
@@ -28,7 +26,6 @@ pub struct BranchChoice {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Needs {
     #[serde(deserialize_with = "crate::null_default")]
     pub tasks: Vec<TaskChoice>,
@@ -38,7 +35,6 @@ pub struct Needs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RunAde {
     #[serde(rename = "taskId")]
     pub task_id: String,
@@ -134,7 +130,6 @@ pub struct ConfirmArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LogChunk {
     pub seq: i64,
     pub stream: String,
@@ -143,7 +138,6 @@ pub struct LogChunk {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LogPush {
     #[serde(rename = "runId")]
     pub run_id: String,
@@ -170,7 +164,6 @@ pub struct RunArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EnvVar {
     pub name: String,
     pub value: String,
@@ -182,7 +175,6 @@ pub struct EnvVar {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Preview {
     pub kind: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -214,6 +206,7 @@ pub struct Preview {
     pub mcp_servers: Vec<String>,
     pub hash: String,
     pub needs: Needs,
+    #[serde(deserialize_with = "crate::required")]
     pub ade: Option<RunAde>,
 }
 
@@ -237,7 +230,6 @@ pub struct StartArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TerminalStart {
     pub token: String,
     pub cwd: String,
@@ -245,16 +237,15 @@ pub struct TerminalStart {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Started {
     #[serde(rename = "runId")]
     pub run_id: String,
+    #[serde(deserialize_with = "crate::required")]
     pub terminal: Option<TerminalStart>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LogPage {
     #[serde(deserialize_with = "crate::null_default")]
     pub chunks: Vec<LogChunk>,
@@ -275,7 +266,6 @@ impl Trigger {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RunParam {
     pub name: String,
     pub value: String,
@@ -283,7 +273,6 @@ pub struct RunParam {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreItem {
     #[serde(rename = "runId")]
     pub run_id: String,
@@ -317,7 +306,6 @@ pub struct RestoreItem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreState {
     #[serde(deserialize_with = "crate::null_default")]
     pub items: Vec<RestoreItem>,
@@ -342,10 +330,10 @@ pub struct RestoreArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreOutcome {
     #[serde(rename = "runId")]
     pub run_id: String,
+    #[serde(deserialize_with = "crate::required")]
     pub started: Option<Started>,
     pub code: String,
     pub error: String,
@@ -353,7 +341,6 @@ pub struct RestoreOutcome {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RestoreResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub items: Vec<RestoreOutcome>,
@@ -361,7 +348,6 @@ pub struct RestoreResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ResumeLaunch {
     pub command: String,
     pub token: String,
@@ -369,7 +355,6 @@ pub struct ResumeLaunch {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RunTools {
     #[serde(deserialize_with = "crate::null_default")]
     pub tools: Vec<String>,
@@ -381,7 +366,6 @@ pub struct RunTools {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Run {
     pub id: String,
     #[serde(rename = "scriptId")]
@@ -396,12 +380,13 @@ pub struct Run {
     pub terminal_id: String,
     pub cwd: String,
     pub command: String,
+    #[serde(deserialize_with = "crate::required")]
     pub outcome: Option<runoutcome::Outcome>,
     #[serde(rename = "createdAt")]
     pub created_at: i64,
-    #[serde(rename = "startedAt")]
+    #[serde(rename = "startedAt", deserialize_with = "crate::required")]
     pub started_at: Option<i64>,
-    #[serde(rename = "finishedAt")]
+    #[serde(rename = "finishedAt", deserialize_with = "crate::required")]
     pub finished_at: Option<i64>,
     pub model: String,
     #[serde(rename = "sessionId")]

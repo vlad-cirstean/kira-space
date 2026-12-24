@@ -16,7 +16,6 @@ impl Kind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Item {
     pub kind: Kind,
     pub text: String,

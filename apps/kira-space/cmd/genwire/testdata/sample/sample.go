@@ -30,12 +30,22 @@ type Embedded struct {
 	Shared string `json:"shared"`
 }
 
+type Promoted struct {
+	Deep string `json:"deep"`
+}
+
+// Draft is only ever written by the UI.
+type Draft struct {
+	Name string `json:"name"`
+}
+
 type Node struct {
 	Next *Node `json:"next"`
 }
 
 type Row struct {
 	Embedded
+	*Promoted
 	Pointer  *Inner           `json:"pointer"`
 	Optional *string          `json:"optional,omitempty"`
 	Slice    []int            `json:"slice"`

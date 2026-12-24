@@ -12,7 +12,6 @@ use crate::{Json, RowValues};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CodeRepo {
     pub id: String,
     pub name: String,
@@ -29,12 +28,11 @@ pub struct CodeRepo {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CollectionItem {
     pub id: String,
     #[serde(rename = "collectionId")]
     pub collection_id: String,
-    #[serde(rename = "parentId")]
+    #[serde(rename = "parentId", deserialize_with = "crate::required")]
     pub parent_id: Option<String>,
     pub kind: String,
     pub name: String,
@@ -51,7 +49,6 @@ pub struct CollectionItem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedHeader {
     pub name: String,
     pub value: String,
@@ -61,7 +58,6 @@ pub struct SavedHeader {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedField {
     pub name: String,
     pub value: String,
@@ -71,7 +67,6 @@ pub struct SavedField {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedFormField {
     pub name: String,
     pub kind: String,
@@ -89,7 +84,6 @@ pub struct SavedFormField {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedFile {
     pub path: String,
     pub name: String,
@@ -98,7 +92,6 @@ pub struct SavedFile {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedRequest {
     pub method: String,
     pub url: String,
@@ -114,7 +107,7 @@ pub struct SavedRequest {
     pub url_encoded: Vec<SavedField>,
     #[serde(rename = "formData", deserialize_with = "crate::null_default")]
     pub form_data: Vec<SavedFormField>,
-    #[serde(rename = "binaryFile")]
+    #[serde(rename = "binaryFile", deserialize_with = "crate::required")]
     pub binary_file: Option<SavedFile>,
     #[serde(rename = "paramDescriptions", deserialize_with = "crate::null_default")]
     pub param_descriptions: BTreeMap<String, String>,
@@ -122,7 +115,6 @@ pub struct SavedRequest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct McpReview {
     pub read: String,
     pub write: String,
@@ -132,7 +124,6 @@ pub struct McpReview {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConnectionSummary {
     pub id: String,
     pub name: String,
@@ -141,13 +132,19 @@ pub struct ConnectionSummary {
     pub mode: String,
     #[serde(rename = "readOnly")]
     pub read_only: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub host: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub port: Option<i64>,
+    #[serde(deserialize_with = "crate::required")]
     pub database: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub username: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub uri: Option<String>,
     #[serde(deserialize_with = "crate::null_default")]
     pub options: BTreeMap<String, Json>,
+    #[serde(deserialize_with = "crate::required")]
     pub preconnect: Option<String>,
     #[serde(rename = "preconnectSidecar")]
     pub preconnect_sidecar: bool,
@@ -177,7 +174,7 @@ pub struct ConnectionSummary {
     pub mcp_review: McpReview,
     #[serde(rename = "mcpStatementTimeoutSec")]
     pub mcp_statement_timeout_sec: i64,
-    #[serde(rename = "mcpTables")]
+    #[serde(rename = "mcpTables", deserialize_with = "crate::required")]
     pub mcp_tables: Option<Vec<String>>,
     #[serde(rename = "maskReviewOn")]
     pub mask_review_on: bool,
@@ -192,13 +189,13 @@ pub struct ConnectionSummary {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConnectionState {
     #[serde(rename = "connectionId")]
     pub connection_id: String,
     pub status: String,
-    #[serde(rename = "serverVersion")]
+    #[serde(rename = "serverVersion", deserialize_with = "crate::required")]
     pub server_version: Option<String>,
+    #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub since: i64,
     pub caps: Json,
@@ -217,7 +214,6 @@ pub struct PageCursor {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DataSettings {
     #[serde(rename = "defaultPageSize")]
     pub default_page_size: i64,
@@ -225,7 +221,6 @@ pub struct DataSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CacheSettings {
     #[serde(rename = "l2BudgetMb")]
     pub l2_budget_mb: i64,
@@ -233,7 +228,6 @@ pub struct CacheSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DbMcpSettings {
     #[serde(rename = "serverEnabled")]
     pub server_enabled: bool,
@@ -259,7 +253,6 @@ pub struct DbMcpSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ApiSettings {
     #[serde(rename = "httpVersion")]
     pub http_version: String,
@@ -342,7 +335,6 @@ pub struct DbMcpPatch {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConstraintMeta {
     pub name: String,
     pub r#type: String,
@@ -351,29 +343,28 @@ pub struct ConstraintMeta {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DocumentSchemaMeta {
+    #[serde(deserialize_with = "crate::required")]
     pub validator: Option<String>,
     #[serde(rename = "isJsonSchema")]
     pub is_json_schema: bool,
-    #[serde(rename = "validationLevel")]
+    #[serde(rename = "validationLevel", deserialize_with = "crate::required")]
     pub validation_level: Option<String>,
-    #[serde(rename = "validationAction")]
+    #[serde(rename = "validationAction", deserialize_with = "crate::required")]
     pub validation_action: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DefinitionSectionRow {
     pub name: String,
     pub value: String,
+    #[serde(deserialize_with = "crate::required")]
     pub detail: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct DefinitionSection {
     pub title: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -382,7 +373,6 @@ pub struct DefinitionSection {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ObjectDefinition {
     pub path: String,
     pub kind: String,
@@ -396,7 +386,7 @@ pub struct ObjectDefinition {
     pub notes: Vec<String>,
     #[serde(deserialize_with = "crate::null_default")]
     pub constraints: Vec<ConstraintMeta>,
-    #[serde(rename = "documentSchema")]
+    #[serde(rename = "documentSchema", deserialize_with = "crate::required")]
     pub document_schema: Option<DocumentSchemaMeta>,
     #[serde(deserialize_with = "crate::null_default")]
     pub sections: Vec<DefinitionSection>,
@@ -406,7 +396,6 @@ pub struct ObjectDefinition {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedGrpcMetaRow {
     pub name: String,
     pub value: String,
@@ -416,7 +405,6 @@ pub struct SavedGrpcMetaRow {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedGrpcRequest {
     pub target: String,
     #[serde(rename = "tlsMode")]
@@ -440,10 +428,9 @@ pub struct SavedGrpcRequest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GrpcCallHistoryEntry {
     pub id: String,
-    #[serde(rename = "itemId")]
+    #[serde(rename = "itemId", deserialize_with = "crate::required")]
     pub item_id: Option<String>,
     #[serde(rename = "tabId")]
     pub tab_id: String,
@@ -470,7 +457,6 @@ pub struct GrpcCallHistoryEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GrpcCallSnapshotMessage {
     pub seq: i64,
     pub json: String,
@@ -483,7 +469,6 @@ pub struct GrpcCallSnapshotMessage {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GrpcCallSnapshot {
     pub entry: GrpcCallHistoryEntry,
     pub target: String,
@@ -498,7 +483,11 @@ pub struct GrpcCallSnapshot {
     pub messages: Vec<GrpcCallSnapshotMessage>,
     #[serde(rename = "messagesElided")]
     pub messages_elided: bool,
-    #[serde(rename = "metadataElided", skip_serializing_if = "std::ops::Not::not")]
+    #[serde(
+        rename = "metadataElided",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
     pub metadata_elided: bool,
     #[serde(deserialize_with = "crate::null_default")]
     pub header: Vec<SavedGrpcMetaRow>,
@@ -508,28 +497,24 @@ pub struct GrpcCallSnapshot {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PanelProject {
     pub visible: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PanelAde {
     pub width: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PanelCellEditor {
     pub height: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProjectSize {
     pub width: f64,
     #[serde(rename = "widthUserSet")]
@@ -538,14 +523,12 @@ pub struct ProjectSize {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct OperationsSize {
     pub height: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PanelSizes {
     pub project: ProjectSize,
     pub operations: OperationsSize,
@@ -553,7 +536,6 @@ pub struct PanelSizes {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct LayoutPanel {
     pub project: PanelProject,
     pub ade: PanelAde,
@@ -563,7 +545,6 @@ pub struct LayoutPanel {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Layout {
     pub panel: LayoutPanel,
     #[serde(deserialize_with = "crate::null_default")]
@@ -662,7 +643,6 @@ impl MaskKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MaskRule {
     pub id: String,
     #[serde(rename = "connectionId")]
@@ -697,7 +677,6 @@ pub struct MaskRuleFields {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobileDevice {
     pub id: String,
     pub label: String,
@@ -709,7 +688,7 @@ pub struct MobileDevice {
     pub last_seen_at: i64,
     #[serde(rename = "lastIp")]
     pub last_ip: String,
-    #[serde(rename = "revokedAt")]
+    #[serde(rename = "revokedAt", deserialize_with = "crate::required")]
     pub revoked_at: Option<i64>,
     #[serde(rename = "expiresAt")]
     pub expires_at: i64,
@@ -736,7 +715,6 @@ pub struct MutationRowOp {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SortTerm {
     pub column: String,
     pub direction: String,
@@ -744,15 +722,15 @@ pub struct SortTerm {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SortSpec {
     pub kind: String,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
     pub terms: Vec<SortTerm>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
 }
 
@@ -774,7 +752,6 @@ pub struct ConsoleBody {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SavedQuery {
     pub id: String,
     #[serde(rename = "connectionId")]
@@ -786,20 +763,20 @@ pub struct SavedQuery {
     pub pinned: bool,
     #[serde(rename = "createdAt")]
     pub created_at: String,
-    #[serde(rename = "usedAt")]
+    #[serde(rename = "usedAt", deserialize_with = "crate::required")]
     pub used_at: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FilterHistoryEntry {
     pub id: String,
     #[serde(rename = "connectionId")]
     pub connection_id: String,
     pub path: String,
+    #[serde(deserialize_with = "crate::required")]
     pub r#where: Option<String>,
-    #[serde(rename = "orderBy")]
+    #[serde(rename = "orderBy", deserialize_with = "crate::required")]
     pub order_by: Option<SortSpec>,
     #[serde(rename = "usedAt")]
     pub used_at: String,
@@ -807,10 +784,9 @@ pub struct FilterHistoryEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ResponseHistoryEntry {
     pub id: String,
-    #[serde(rename = "itemId")]
+    #[serde(rename = "itemId", deserialize_with = "crate::required")]
     pub item_id: Option<String>,
     #[serde(rename = "tabId")]
     pub tab_id: String,
@@ -832,7 +808,6 @@ pub struct ResponseHistoryEntry {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ResponseHistoryRequest {
     pub method: String,
     pub url: String,
@@ -843,7 +818,6 @@ pub struct ResponseHistoryRequest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ResponseHistorySnapshot {
     pub entry: ResponseHistoryEntry,
     pub request: ResponseHistoryRequest,
@@ -856,6 +830,7 @@ pub struct ResponseHistorySnapshot {
     pub request_body_storage_truncated: bool,
     #[serde(
         rename = "requestFieldsElided",
+        default,
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub request_fields_elided: bool,
@@ -863,7 +838,6 @@ pub struct ResponseHistorySnapshot {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ConnectionDdl {
     #[serde(rename = "connectionId")]
     pub connection_id: String,
@@ -874,7 +848,6 @@ pub struct ConnectionDdl {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AdvancedSettings {
     #[serde(rename = "gitLogLevel")]
     pub git_log_level: String,
@@ -888,7 +861,6 @@ pub struct AdvancedSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Appearance {
     #[serde(rename = "fontFamily")]
     pub font_family: String,
@@ -908,7 +880,6 @@ pub struct Appearance {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct GitSettings {
     #[serde(rename = "protectedBranches", deserialize_with = "crate::null_default")]
     pub protected_branches: Vec<String>,
@@ -922,7 +893,6 @@ pub struct GitSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AdeSettings {
     #[serde(rename = "historyDays")]
     pub history_days: i64,
@@ -940,7 +910,6 @@ pub struct AdeSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct AgentSettings {
     pub provider: String,
     pub hermetic: bool,
@@ -968,7 +937,6 @@ pub struct AgentSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct MobileSettings {
     pub enabled: bool,
     pub port: i64,
@@ -978,7 +946,6 @@ pub struct MobileSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct CaptureSettings {
     pub enabled: bool,
     pub hotkey: String,
@@ -986,7 +953,6 @@ pub struct CaptureSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Settings {
     pub appearance: Appearance,
     pub advanced: AdvancedSettings,
@@ -1162,32 +1128,35 @@ pub struct SettingsPatch {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TabRecord {
     pub id: String,
-    #[serde(rename = "connectionId", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "connectionId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub connection_id: Option<String>,
     pub path: String,
     pub kind: String,
     pub state: Json,
     pub order: i64,
     pub active: bool,
-    #[serde(rename = "workspaceId")]
+    #[serde(rename = "workspaceId", deserialize_with = "crate::required")]
     pub workspace_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TreeNode {
     pub kind: String,
     pub name: String,
     pub path: String,
     #[serde(rename = "hasChildren")]
     pub has_children: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
@@ -1196,23 +1165,22 @@ pub struct TreeNode {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ColumnMeta {
     pub name: String,
     pub position: i64,
     #[serde(rename = "dataType")]
     pub data_type: String,
     pub nullable: bool,
-    #[serde(rename = "defaultExpr")]
+    #[serde(rename = "defaultExpr", deserialize_with = "crate::required")]
     pub default_expr: Option<String>,
     #[serde(rename = "isPrimaryKey")]
     pub is_primary_key: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub comment: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct IndexMeta {
     pub name: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -1220,12 +1188,12 @@ pub struct IndexMeta {
     pub unique: bool,
     pub primary: bool,
     pub partial: bool,
+    #[serde(deserialize_with = "crate::required")]
     pub method: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ForeignKeyMeta {
     pub name: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -1234,15 +1202,14 @@ pub struct ForeignKeyMeta {
     pub referenced_path: String,
     #[serde(rename = "referencedColumns", deserialize_with = "crate::null_default")]
     pub referenced_columns: Vec<String>,
-    #[serde(rename = "onDelete")]
+    #[serde(rename = "onDelete", deserialize_with = "crate::required")]
     pub on_delete: Option<String>,
-    #[serde(rename = "onUpdate")]
+    #[serde(rename = "onUpdate", deserialize_with = "crate::required")]
     pub on_update: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ObjectMeta {
     pub path: String,
     pub kind: String,
@@ -1259,14 +1226,14 @@ pub struct ObjectMeta {
     pub referenced_by: Vec<ForeignKeyMeta>,
     #[serde(deserialize_with = "crate::null_default")]
     pub indexes: Vec<IndexMeta>,
-    #[serde(rename = "rowEstimate")]
+    #[serde(rename = "rowEstimate", deserialize_with = "crate::required")]
     pub row_estimate: Option<i64>,
+    #[serde(deserialize_with = "crate::required")]
     pub comment: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct RelationColumns {
     pub name: String,
     pub kind: String,
@@ -1276,7 +1243,6 @@ pub struct RelationColumns {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct TreeVisibility {
     #[serde(rename = "hiddenKinds", deserialize_with = "crate::null_default")]
     pub hidden_kinds: Vec<String>,
@@ -1295,7 +1261,6 @@ impl VariableScope {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Environment {
     pub id: String,
     pub name: String,
@@ -1310,7 +1275,6 @@ pub struct Environment {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Variable {
     pub id: String,
     pub scope: VariableScope,
@@ -1329,7 +1293,6 @@ pub struct Variable {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct VariableHistoryEntry {
     pub id: String,
     #[serde(rename = "variableId")]

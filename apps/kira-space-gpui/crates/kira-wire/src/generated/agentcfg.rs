@@ -8,7 +8,6 @@ use super::secrets;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ServerList {
     pub source: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -41,7 +40,6 @@ pub struct DeleteSecretArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct SecretView {
     pub name: String,
     pub set: bool,
@@ -50,7 +48,6 @@ pub struct SecretView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileText {
     pub name: String,
     pub text: String,
@@ -58,7 +55,6 @@ pub struct FileText {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct EnvText {
     pub name: String,
     pub value: String,
@@ -66,7 +62,6 @@ pub struct EnvText {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ProviderView {
     pub id: String,
     pub label: String,
@@ -82,12 +77,12 @@ pub struct ProviderView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct View {
     pub file: String,
     pub path: String,
     pub text: String,
     pub hash: String,
+    #[serde(deserialize_with = "crate::required")]
     pub problem: Option<configfs::ViewProblem>,
     #[serde(rename = "lastGood")]
     pub last_good: bool,

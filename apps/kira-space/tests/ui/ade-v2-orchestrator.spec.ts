@@ -45,6 +45,7 @@ function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
       backlog: [],
       day: { [ORCH]: '2026-09-22', [CHILD]: '2026-09-22' },
       order: [ORCH, CHILD],
+      orderRev: '',
       queuedAfter: {},
       unpushed: {},
     };

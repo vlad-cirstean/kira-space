@@ -8,7 +8,6 @@ use crate::Json;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Changed {
     #[serde(rename = "sessionId")]
     pub session_id: String,
@@ -16,7 +15,6 @@ pub struct Changed {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StepMeta {
     pub ordinal: i64,
     pub id: String,
@@ -26,13 +24,12 @@ pub struct StepMeta {
     pub view: String,
     pub bytes: i64,
     pub diff: String,
-    #[serde(rename = "originOrdinal")]
+    #[serde(rename = "originOrdinal", deserialize_with = "crate::required")]
     pub origin_ordinal: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Revision {
     pub rev: i64,
     pub reason: String,
@@ -44,7 +41,6 @@ pub struct Revision {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Detail {
     pub id: String,
     #[serde(rename = "taskId")]
@@ -60,7 +56,6 @@ pub struct Detail {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct StepDetail {
     pub ordinal: i64,
     pub id: String,
@@ -70,7 +65,7 @@ pub struct StepDetail {
     pub view: String,
     pub bytes: i64,
     pub diff: String,
-    #[serde(rename = "originOrdinal")]
+    #[serde(rename = "originOrdinal", deserialize_with = "crate::required")]
     pub origin_ordinal: Option<i64>,
     pub query: String,
     pub data: Json,
@@ -78,23 +73,24 @@ pub struct StepDetail {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Selection {
     pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub col: Option<i64>,
-    #[serde(rename = "anchorRow", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "anchorRow", default, skip_serializing_if = "Option::is_none")]
     pub anchor_row: Option<i64>,
-    #[serde(rename = "anchorCol", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "anchorCol", default, skip_serializing_if = "Option::is_none")]
     pub anchor_col: Option<i64>,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
     pub rows: Vec<i64>,
     #[serde(
+        default,
         deserialize_with = "crate::null_default",
         skip_serializing_if = "Vec::is_empty"
     )]
@@ -103,7 +99,6 @@ pub struct Selection {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ViewState {
     #[serde(rename = "queryScrollTop")]
     pub query_scroll_top: f64,
@@ -111,8 +106,9 @@ pub struct ViewState {
     pub result_scroll_top: f64,
     #[serde(rename = "resultScrollLeft")]
     pub result_scroll_left: f64,
+    #[serde(deserialize_with = "crate::required")]
     pub selection: Option<Selection>,
-    #[serde(rename = "selectedRow")]
+    #[serde(rename = "selectedRow", deserialize_with = "crate::required")]
     pub selected_row: Option<i64>,
     #[serde(deserialize_with = "crate::null_default")]
     pub expanded: Vec<String>,
@@ -122,7 +118,6 @@ pub struct ViewState {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ViewStateEntry {
     pub ordinal: i64,
     pub state: ViewState,

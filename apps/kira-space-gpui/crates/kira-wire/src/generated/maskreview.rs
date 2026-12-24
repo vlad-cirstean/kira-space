@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct ListedColumn {
     pub r#ref: String,
     pub table: String,
@@ -17,12 +16,11 @@ pub struct ListedColumn {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Listing {
     pub applicable: bool,
     #[serde(deserialize_with = "crate::null_default")]
     pub columns: Vec<ListedColumn>,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub incomplete: String,
     #[serde(rename = "checkedAt")]
     pub checked_at: i64,

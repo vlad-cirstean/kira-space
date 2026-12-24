@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FoundPath {
     pub path: String,
     pub dir: bool,
@@ -12,7 +11,6 @@ pub struct FoundPath {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FoundPaths {
     #[serde(deserialize_with = "crate::null_default")]
     pub paths: Vec<FoundPath>,
@@ -21,7 +19,6 @@ pub struct FoundPaths {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Match {
     pub line: i64,
     pub column: i64,
@@ -40,7 +37,6 @@ pub struct Match {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct FileMatches {
     pub path: String,
     #[serde(deserialize_with = "crate::null_default")]
@@ -50,7 +46,6 @@ pub struct FileMatches {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Stats {
     #[serde(rename = "filesScanned")]
     pub files_scanned: i64,

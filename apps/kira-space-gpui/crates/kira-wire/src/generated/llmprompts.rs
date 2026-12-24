@@ -8,7 +8,6 @@ use crate::Json;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct VarView {
     pub name: String,
     pub required: bool,
@@ -41,7 +40,6 @@ impl Applies {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PromptView {
     pub id: String,
     pub kind: Kind,
@@ -74,7 +72,6 @@ pub struct PromptView {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PromptList {
     #[serde(deserialize_with = "crate::null_default")]
     pub prompts: Vec<PromptView>,
@@ -114,7 +111,6 @@ pub struct PreviewArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Problem {
     pub id: String,
     pub message: String,
@@ -124,7 +120,6 @@ pub struct Problem {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct Part {
     pub text: String,
     pub var: String,
@@ -133,7 +128,6 @@ pub struct Part {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-#[serde(default)]
 pub struct PromptPreview {
     #[serde(deserialize_with = "crate::null_default")]
     pub errors: Vec<Problem>,
