@@ -343,7 +343,9 @@ test('start is green, stop is red, and a selected row has no bar', async ({ rela
   );
 
   await running.click();
-  await expect(running).toHaveAttribute('data-selected', 'true');
+  await expect(
+    page.locator('[data-testid="docker-row"][data-name="solo"][aria-selected="true"]'),
+  ).toHaveCount(1);
 });
 
 test('row tooltips come from one shared tooltip', async ({ relaunch }) => {

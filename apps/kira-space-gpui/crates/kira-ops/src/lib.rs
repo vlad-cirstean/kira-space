@@ -5,11 +5,10 @@ use async_channel as _;
 use kira_editor as _;
 use kira_studio as _;
 use kira_terminal as _;
-use serde_json as _;
 
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _};
+use gpui::{AnyView, App, AppContext as _, Window};
 pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_i18n::messages::catalog::common;
@@ -20,6 +19,11 @@ pub mod docker;
 pub struct OpsSlice;
 
 impl Slice for OpsSlice {
+    fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+        let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
+        vec![host.into()]
+    }
+
     fn name(&self) -> &'static str {
         "ops"
     }
