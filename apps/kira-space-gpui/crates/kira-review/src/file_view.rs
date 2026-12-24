@@ -38,6 +38,7 @@ use kira_wire::codeworkspace::{EditContent, FileContent};
 
 use crate::blame::{BlameSource, LineBlame};
 use crate::file_io::FileIo;
+use crate::language::language;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -128,22 +129,6 @@ pub fn file_edit(cx: &mut gpui::App) -> Entity<FileEdit> {
     })
     .detach();
     store
-}
-
-fn language(path: &str) -> EditorLanguage {
-    let extension = path
-        .rsplit_once('.')
-        .map(|(_, ext)| ext.to_ascii_lowercase());
-    match extension.as_deref() {
-        Some("json" | "jsonc") => EditorLanguage::Json,
-        Some("js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "mts" | "cts") => {
-            EditorLanguage::JavaScript
-        }
-        Some("yml" | "yaml") => EditorLanguage::Yaml,
-        Some("md" | "markdown") => EditorLanguage::Markdown,
-        Some("sql") => EditorLanguage::Sql,
-        _ => EditorLanguage::Text,
-    }
 }
 
 /// The byte offset where line `line`, counted from 1, starts.
@@ -376,6 +361,13 @@ impl FileView {
         cx.notify();
     }
 
+    /// The editor is kept, so the caret and the scroll stay.
+    fn set_writable(&mut self, writable: bool, cx: &mut Context<Self>) {
+        if let Some(editor) = &self.editor {
+            editor.update(cx, |editor, cx| editor.set_readonly(!writable, cx));
+        }
+    }
+
     fn build_editor(
         &mut self,
         text: SharedString,
@@ -383,10 +375,6 @@ impl FileView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let kept = self.editor.as_ref().map(|editor| {
-            let editor = editor.read(cx);
-            (editor.selection(cx), editor.scroll_top(cx))
-        });
         let options = EditorOptions {
             language: language(&self.spec.path),
             label: self.spec.path.clone().into(),
@@ -396,13 +384,6 @@ impl FileView {
             auto_close: false,
         };
         let editor = Editor::new(options, text, window, cx);
-        if let Some((selection, top)) = kept {
-            editor.update(cx, |editor, cx| {
-                let end = editor.text(cx).len();
-                editor.set_selection(selection.start.min(end)..selection.end.min(end), cx);
-                editor.set_scroll_top(top, cx);
-            });
-        }
         self.editor_events = Some(cx.subscribe(&editor, Self::on_editor));
         self.editor = Some(editor);
         // A new editor shows no annotation until painted.
@@ -538,7 +519,7 @@ impl FileView {
                 cx.notify();
             });
             this.sync_blame(cx);
-            this.build_editor(this.saved.clone(), false, window, cx);
+            this.set_writable(true, cx);
             if let Some(editor) = &this.editor {
                 editor.update(cx, |editor, cx| editor.focus(window, cx));
             }
@@ -553,7 +534,7 @@ impl FileView {
             cx.notify();
         });
         if self.spec.mode == Mode::Toggle {
-            self.build_editor(self.saved.clone(), true, window, cx);
+            self.set_writable(false, cx);
         }
         self.sync_blame(cx);
         self.show_markdown(window, cx);

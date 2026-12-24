@@ -159,8 +159,7 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 ## Stream B, B2 part 1
 
 - To A (`kira-editor`): put the `editor-blame` mark on the painted annotation (the file view adds a hidden one now); a host entry
-  in the context menu, for "Open blame commit in graph" (Shift+F10 only now); a public `open_find`; `set_readonly` (the editor is
-  rebuilt on a mode switch now); Go, TypeScript and the other web languages in `EditorLanguage`.
+  in the context menu, for "Open blame commit in graph" (Shift+F10 only now); a public `open_find`; Go, TypeScript and the other web languages in `EditorLanguage`.
 - To O: the opened-files window content blocks the `opened-*` specs and most `repo-file-*` ones. `primitives.md` row "File view
   (GPUI)", owner `kira-review` (`FileView`, `FileIo`, `LineBlame`).
 
@@ -172,3 +171,18 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 
 `primitives.md` has rows for `kira_studio::celleditor`, `kira-data` `CellPanel`/`dock`,
 `console_defaults` and `tab_requests`.
+
+## Stream B, where lane B stands (wrapped up on the token limit)
+
+- Done: B1; AB-8 to AB-18; B2 file view, blame, diff and multi-diff tabs, `git-start`.
+- Left in B2: nothing to build in `kira-git` or `kira-review` except what waits on others below. B3, B4, B5 not started.
+- To A (`kira-editor` `DiffView`): `diff-original` and `diff-modified` marks with editor lines, a cursor (blame and Go to file at
+  the line), inline and side-by-side modes, next and previous change, a whole-line removed tint on `Editor` for a deleted file.
+  Until then diffs have no blame, layout toggle or change steps.
+- To the ADE slice: a way to open the repositories view; `git-start-import` only switches to the ADE module now.
+- `repo-workspace` specs (B4) that fail on an unmocked `RepoOpen`: the GPUI repository list reads each branch and the driver
+  rejects the unmocked call.
+- Open: `lint:rules` fails on the chapter tip for spec-lock rows of `kira-testhost`, `kira-ui` and workbench driver files; no
+  stream B file.
+- Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
+  (working branch) diff rereads, on window focus.
