@@ -1,11 +1,9 @@
 # P963 wire session status
 
-Session 3, stopped on owner request. No agents, no scheduled checks, no subscriptions.
-
-Landed: P963 packet A (strict request decode), packet B (recorded values), their review fixes; P961 closing check
-(script fix; three failures filed as P961-1 to P961-3).
-
-Left: P963 required fields and completeness check (`../handover/P963-wire.md`), their review, `check:phase`. P963 is
-not complete. P967 planned only. P969 not started.
-
-Open requests: `requests-P963-wire.md`.
+- Required wire fields and the completeness check are landed: rebase. A new bound method or channel needs a recorded
+  value. Mocks must carry every always-sent field.
+- Left: review of packet C, fixes, `check:phase`.
+- Failing with and without this change, not ours to edit: `graph-blank-rows.spec.ts:241`,
+  `repo-graph-badges.spec.ts:133` (two), `:144`, `repo-graph-columns.spec.ts:241`,
+  `studio/api-variables-matrix.spec.ts:288`, `studio/tab-window-move.spec.ts:516`;
+  `kira-git-state` `working::tests::files_follow_the_selection` (not run on the chapter tip).
