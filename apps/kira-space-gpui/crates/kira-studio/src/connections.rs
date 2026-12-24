@@ -1,5 +1,6 @@
 //! Saved connections and their state.
 
+pub mod mcp;
 pub mod paste;
 
 use std::collections::{HashMap, HashSet};

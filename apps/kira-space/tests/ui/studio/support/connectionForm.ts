@@ -46,3 +46,14 @@ export async function openConnectionTab(
   await page.locator(`[data-testid="connection-tab-${tab}"]`).click();
   return { page, control };
 }
+
+/** The edits of the latest `Form` call, one `path=value` each. */
+export function lastEdits(control: { log(): { channel: string; args: unknown }[] }) {
+  const call = control
+    .log()
+    .filter((e) => e.channel === IPC.connectionConfigForm)
+    .at(-1)?.args as { edits: { path: string[]; value?: unknown; unset: boolean }[] } | undefined;
+  return call?.edits.map(
+    (e) => `${e.path.join('.')}=${e.unset ? 'unset' : JSON.stringify(e.value)}`,
+  );
+}

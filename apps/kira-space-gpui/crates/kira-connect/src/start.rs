@@ -17,11 +17,13 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::{colours, lengths};
 
+use crate::datagrip::DatagripImport;
 use crate::dialogs::Dialogs;
 use crate::recent::{Entry, Recent};
 
 pub(crate) struct StudioStart {
     dialogs: Entity<Dialogs>,
+    import: Entity<DatagripImport>,
     tabs: Entity<TabsStore>,
     connections: Entity<Connections>,
     _subscription: Subscription,
@@ -32,6 +34,7 @@ impl StudioStart {
         let connections = Connections::shared(cx);
         Self {
             dialogs: Dialogs::of(&win.key, cx),
+            import: DatagripImport::of(&win.key, cx),
             tabs: win.stores.tabs.clone(),
             _subscription: cx.observe(&connections, |_, _, cx| cx.notify()),
             connections,
@@ -132,9 +135,22 @@ impl Render for StudioStart {
                 .size(ButtonSize::KiraLg)
                 .tooltip(card)
                 .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_new(cx)));
+            let import_label = say(studio::START_IMPORT_DATA_GRIP_LABEL, cx);
+            let card =
+                tooltip_card(import_label.clone()).shortcut(chord(ShortcutId::AppImport, cx));
+            let import = self.import.clone();
+            let scan = action_button("first-run-import-datagrip")
+                .icon("cloud-download")
+                .label(import_label)
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg)
+                .tooltip(card)
+                .pending(self.import.read(cx).picking())
+                .on_press(move |_, cx| import.update(cx, |import, cx| import.choose(cx)));
             let state = empty_state(say(studio::START_EMPTY_TITLE, cx))
                 .description(say(studio::START_EMPTY_BODY, cx))
-                .child(add);
+                .child(add)
+                .child(scan);
             ("first-run", state)
         } else {
             let mut state = empty_state(say(common::PRODUCT_KIRA_SPACE_LABEL, cx))
