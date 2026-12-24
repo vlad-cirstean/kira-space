@@ -21,7 +21,7 @@ pub(crate) mod model;
 mod pr_tip;
 mod row;
 mod rowact;
-mod said;
+pub(crate) mod said;
 mod sandbox;
 pub(crate) mod shell;
 mod status;

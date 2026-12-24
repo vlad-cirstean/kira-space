@@ -622,7 +622,7 @@ impl RenderOnce for Combobox {
                     .selected(on),
                 );
             }
-            list
+            mark(format!("{}-scroll", self.testid), list).scroll(&scroll)
         };
 
         let mut frame = div()

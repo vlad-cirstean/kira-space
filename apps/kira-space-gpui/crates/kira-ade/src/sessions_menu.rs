@@ -613,21 +613,14 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(more),
         );
-    let said = (!session.last_message.is_empty()).then(|| {
-        let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
-        mark(
-            "ade-session-last-said",
-            div()
-                .line_clamp(2)
-                .child(text(format!("{label} {}", session.last_message))),
-        )
-    });
+    let said =
+        crate::plan::said::said_box("ade-session-last-said", &session.last_message, false, cx);
     div()
         .flex()
         .flex_col()
         .text_scale(TextSize::Sm)
         .child(head)
         .child(meta)
-        .children(said)
+        .child(said)
         .into_any_element()
 }

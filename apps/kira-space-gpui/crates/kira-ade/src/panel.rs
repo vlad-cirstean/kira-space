@@ -287,6 +287,7 @@ impl PlanView {
                 )
                 .child(rows)
         });
+        let sessions = self.main_agents(&task.id, cx);
         mark(
             "ade-main-tab",
             div()
@@ -298,6 +299,7 @@ impl PlanView {
                 .py_3()
                 .child(mark("ade-main-fields", fields))
                 .children(children)
+                .children(sessions)
                 .child(div().pt_3().child(self.main_branches(card, cx)))
                 .child(div().pt_3().child(self.link_strip(cx))),
         )

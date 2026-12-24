@@ -125,6 +125,38 @@ fn glyph(state: TaskSessionState) -> impl IntoElement {
     mark("ade-sessions-glyph", div().child(drawn)).data("glyph", name)
 }
 
+/// The newest reply in a box two lines tall, so no row moves as the text changes. A running agent
+/// with no reply yet says so.
+pub(crate) fn said_box(
+    testid: &'static str,
+    message: &str,
+    waiting: bool,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let shown = if !message.is_empty() {
+        let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
+        Some((format!("{label} {message}"), colours::FG))
+    } else if waiting {
+        let none = t(cx, space::ADE_SESSION_LIST_NO_REPLY_LABEL, &[]);
+        Some((none, colours::FG_MUTED))
+    } else {
+        None
+    };
+    let empty = shown.is_none();
+    let body = div()
+        .min_w_0()
+        .line_height(px(16.))
+        .min_h(px(32.))
+        .line_clamp(2)
+        .children(shown.map(|(words, colour)| div().text_color(colour.hsla()).child(text(words))));
+    let marked = mark(testid, body);
+    if empty {
+        marked.data("empty", "true")
+    } else {
+        marked
+    }
+}
+
 /// The newest reply, two lines at most.
 pub(super) fn last_said(message: &str, cx: &App) -> impl IntoElement + use<> {
     let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
