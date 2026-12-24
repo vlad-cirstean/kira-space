@@ -86,12 +86,8 @@ pub fn apply(cx: &mut App) {
     let mut config = dark_config(lengths::FONT_SIZE, lengths::RADIUS_SM, lengths::RADIUS);
 
     set_fonts(&mut config, cx);
-    #[expect(
-        clippy::expect_used,
-        reason = "constant input, parsed by the test below"
-    )]
-    let highlight = highlight_style().expect("the highlight theme parses");
-    config.highlight = Some(highlight);
+    // Constant input; the test below proves that it parses.
+    config.highlight = highlight_style().ok();
 
     let c = &mut config.colors;
     c.background = hex(colours::BG);
