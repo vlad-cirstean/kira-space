@@ -113,13 +113,12 @@ Owners: ade-* main; repo-*, git-* git-screens writer; operations helper?. `ade-v
 ## Fix pass, `wt-3` (2026-12-24)
 
 Taken: UI harness only, `packages/workbench/src/testing/ui/scenarios/terminalLinks.ts`,
-`apps/kira-space/tests/ui/config-sync.spec.ts`, their spec-lock rows. No crate taken.
+`apps/kira-space/tests/ui/config-sync.spec.ts`, their spec-lock rows. Then, given by main: `kira-ui` `gallery/forms.rs` (input-lg placeholder, fixed).
 
 Left for the owner (held areas), by failure:
 
 - main, `kira-shell`: `copy-coverage.spec.ts` DB MCP approval dialog. `approvals/dialog.rs` names the chord chip
   `approval-chord-approve`, so the `-shortcut` data rule misses it and "Ctrl+Enter" reads as chrome.
-- main, `kira-ui`: `widgets/forms.spec.ts:7`, `gallery/forms.rs:566` sets "Placeholder", web says "Name".
 - main, `kira-ui`: `scrollbars.spec.ts` nested scroller. The scenario injects a DOM probe and has no GPUI branch;
   it needs a nested scroller surface in the gallery, then a branch in `scenarios/scrollbars.ts`.
 - helper, `kira-api`: `studio/http-raw.spec.ts:169`, "Added" text with no mark (`http/edit_raw.rs` view).
