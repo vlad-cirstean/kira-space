@@ -12,7 +12,7 @@ use kira_core::tabs::state::{RepoDiffState, RepoMultiDiffState};
 use kira_core::tabs::store::TabsStore;
 use kira_git_state::client::GitWindow;
 use kira_git_state::host::Host;
-use kira_review::blame::{BlameSource, GitBlame};
+use kira_review::blame::{BlameSource, GitBlame, TaskBlame};
 use kira_review::diff_io::{DiffIo, HeadDiffIo, RevisionDiffIo, WorkingDiffIo};
 use kira_review::diff_view::{DiffPane, DiffSpec, GoToFile, ReviewSite};
 use kira_review::multi_diff::{MultiDiff, OpenPane};
@@ -153,7 +153,10 @@ pub(crate) fn view(
                     path: path.clone(),
                 }),
                 None,
-                None,
+                Some(Rc::new(TaskBlame {
+                    branch_id: working.branch_id.clone(),
+                    path: path.clone(),
+                })),
             ),
             (None, None) => (
                 Rc::new(HeadDiffIo {
