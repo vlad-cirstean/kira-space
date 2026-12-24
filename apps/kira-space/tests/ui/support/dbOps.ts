@@ -50,6 +50,12 @@ export function gitOp(record: Record<string, unknown>): Record<string, unknown> 
     steps: [],
     stepsDropped: 0,
     error: null,
+    command: null,
+    connectionId: null,
+    tabId: null,
+    rows: null,
+    commandTruncated: false,
+    path: null,
     cancellable: record.status === 'running',
     ...record,
   };
