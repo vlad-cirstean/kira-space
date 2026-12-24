@@ -299,6 +299,12 @@
       "old": null,
       "new": "ea11c03108a2fe4dc53162edfc1e62a438b19885",
       "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsWire.ts",
+      "old": "ea11c03108a2fe4dc53162edfc1e62a438b19885",
+      "new": "42f7597dfb0b368014549c21d57bc42dfc5dfd79",
+      "reason": "comment rewrap in the wire mocks"
     }
   ]
 }
