@@ -527,3 +527,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   ceiling, restore the 3 pending keys, or write a GPUI twin.
 - Open: `console-large-result` huge cells fails alone too (578 ms of 500 ms) at load 8 on 4 cores; rerun on an idle box.
 - Not started: driver-neutral click and blur, `color-rails` linked tab colour.
+
+## Review writer handover (stream/p962-r1)
+
+- Landed: R1 (`1ad905c6a`, `54434d26c`), D1 (`d038efc8f`, `d986a5e69`). Not started: D2, D3, D4, R2 onward.
+- D1 API: `DiffView::{set_inline, step_change, can_step_change, land, reveal_line}`; `DiffSpec.review`
+  names the list a diff crosses files in. `set_marks` and `selected_range` come with D2, their first caller.
+- D2 still needs two vendor hooks: app content in place of one line number, and a row before a line
+  (annotations without padding or border). `Diff::line_number(bool)` exists, so name the first otherwise.
+- When unpending `ade-v2-review` "the diff layout toggle": it asserts class `side-by-side`, a Monaco
+  class. Port to `data-layout` on the diff editor, with a spec-lock row.
+- `repo-workspace.spec.ts`: 21 of 23 fail on `test:ui:gpui` at `be3ce9d86`, without review changes
+  (rows never list). They are not in `gpui-pending.json`. `studio/http-history.spec.ts` "restore, and
+  the storage notices" also fails (no status bar); not compared against a base.
