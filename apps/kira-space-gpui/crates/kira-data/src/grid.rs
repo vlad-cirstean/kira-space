@@ -1,5 +1,6 @@
 //! The grid data view: the `data` tab of a table or view.
 
+mod cell;
 mod columns;
 mod committed;
 mod dirty;
@@ -25,6 +26,7 @@ use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
+use kira_core::layout::LayoutStore;
 use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
@@ -52,6 +54,7 @@ use kira_wire::channels::MASK_RULES_CHANGED;
 use kira_wire::model::{ObjectMeta, SortSpec, TabRecord};
 use serde_json::json;
 
+use crate::celleditor::{self, CellPanel};
 use crate::find::{self, Find};
 use crate::view::say;
 use crate::view::{self, patch_tab};
@@ -196,6 +199,8 @@ pub(crate) struct DataView {
     columns: Option<columns::Draft>,
     edit: edit::EditState,
     grid: Entity<GridView>,
+    cell_panel: Entity<CellPanel>,
+    layout: Entity<LayoutStore>,
     jump: Entity<InputState>,
     filters: tools::Filters,
     reconnecting: bool,
@@ -227,11 +232,13 @@ impl DataView {
     pub(crate) fn new(
         tab: &TabRecord,
         tabs: Entity<TabsStore>,
+        layout: Entity<LayoutStore>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let jump = cx.new(|cx| InputState::new(window, cx));
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
+        let cell_panel = cx.new(|cx| CellPanel::new(tab.id.clone(), false, window, cx));
         let widths = widths_of(&tab.state);
         grid.update(cx, |grid, _| grid.restore_widths(widths));
         let filter = tab
@@ -256,6 +263,11 @@ impl DataView {
             cx.observe_self(|view, cx| {
                 dirty::set(&view.tab_id, !view.pending.is_empty(), cx);
             }),
+            cx.subscribe_in(&cell_panel, window, |view, _, event, window, cx| {
+                view.on_panel(event, window, cx);
+            }),
+            // The panel reads the selection when this view draws.
+            cx.observe(&layout, |_, _, cx| cx.notify()),
             cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
                 view.on_grid(*event, window, cx);
             }),
@@ -311,6 +323,8 @@ impl DataView {
             columns: None,
             edit: edit::EditState::default(),
             grid,
+            cell_panel,
+            layout,
             jump,
             filters,
             reconnecting: false,
@@ -820,7 +834,11 @@ impl Render for DataView {
             .min_h_0()
             .child(self.grid.clone())
             .children(self.no_matches(cx));
-        root.child(mark("data-grid", grid))
+        let grid = mark("data-grid", grid).into_any_element();
+        let selected = self.selected_cell(cx);
+        self.cell_panel
+            .update(cx, |panel, cx| panel.show(selected, window, cx));
+        root.child(celleditor::dock(grid, &self.cell_panel, &self.layout, cx))
             .children(self.fk_preview_popover(cx))
     }
 }

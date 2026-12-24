@@ -1,0 +1,247 @@
+//! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
+
+use gpui::prelude::*;
+use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
+use gpui_component::input::InputState;
+use kira_core::clock::Clock;
+use kira_i18n::Arg;
+use kira_i18n::Translator;
+use kira_i18n::format::relative;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::celleditor::{self as cells, CellFormat, Shape, ShapeKind, Zone};
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::forms::{ToggleItem, form_input, toggle_group};
+use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::{mark, text};
+
+use super::CellPanel;
+use super::date_picker::Picker;
+use crate::view::{say, say_with};
+
+pub(super) struct Time {
+    pub(super) zone: Zone,
+    pub(super) field: Entity<InputState>,
+    /// The document, format and zone the field text was written from.
+    synced: Option<(String, CellFormat, Zone)>,
+    pub(super) picker: Option<Picker>,
+    /// The picker's hour, minute and second.
+    pub(super) clock: [Entity<InputState>; 3],
+}
+
+impl Time {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<CellPanel>) -> Self {
+        Self {
+            zone: Zone::Local,
+            field: cx.new(|cx| InputState::new(window, cx)),
+            synced: None,
+            picker: None,
+            clock: std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx))),
+        }
+    }
+
+    /// The field is rewritten at the next sync, whatever it holds.
+    pub(super) fn stale(&mut self) {
+        self.synced = None;
+    }
+}
+
+fn plain(format: CellFormat) -> Shape {
+    Shape::plain(match format {
+        CellFormat::EpochSeconds => ShapeKind::EpochSeconds,
+        CellFormat::EpochMillis => ShapeKind::EpochMillis,
+        _ => ShapeKind::Iso8601,
+    })
+}
+
+impl CellPanel {
+    pub(super) fn sync_time(
+        &mut self,
+        format: CellFormat,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let key = (self.buffer.doc.clone(), format, self.time.zone);
+        if self.time.synced.as_ref() == Some(&key) {
+            return;
+        }
+        self.time.synced = Some(key);
+        let local = Clock::zone(cx);
+        let shown = cells::parse_timestamp(format, &self.buffer.doc)
+            .and_then(|(ms, shape)| {
+                cells::to_editable(ms, self.time.zone, &local, shape.fraction.len())
+            })
+            .unwrap_or_default();
+        self.time
+            .field
+            .update(cx, |field, cx| field.set_value(shown, window, cx));
+    }
+
+    /// Re-encodes the instant `ms` in the spelling the value used.
+    pub(super) fn set_instant(
+        &mut self,
+        format: CellFormat,
+        ms: i64,
+        cx: &mut Context<Self>,
+    ) -> Option<String> {
+        let shape = cells::parse_timestamp(format, &self.buffer.doc)
+            .map_or_else(|| plain(format), |(_, shape)| shape);
+        cx.notify();
+        cells::encode_timestamp(&shape, ms)
+    }
+
+    pub(super) fn time_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let format = self.format(cx);
+        if !format.is_timestamp() || !self.editable() {
+            return;
+        }
+        let typed = self.time.field.read(cx).value().to_string();
+        let local = Clock::zone(cx);
+        let Some(ms) = cells::from_editable(&typed, self.time.zone, &local) else {
+            return;
+        };
+        let Some(doc) = self.set_instant(format, ms, cx) else {
+            return;
+        };
+        if doc == self.buffer.doc {
+            return;
+        }
+        // The field is the source: it keeps what was typed.
+        self.time.synced = Some((doc.clone(), format, self.time.zone));
+        self.write(doc, window, cx);
+    }
+
+    pub(super) fn timestamp_pane(
+        &mut self,
+        format: CellFormat,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let local = Clock::zone(cx);
+        let parsed = cells::parse_timestamp(format, &self.buffer.doc);
+        let mut readings = div().flex().flex_col();
+        match parsed.as_ref().map(|(ms, _)| *ms) {
+            Some(ms) => {
+                let translator = Translator::new(Clock::locale(cx).clone());
+                let now = Clock::now(cx).as_millisecond();
+                let lines = [
+                    ("cell-editor-timestamp-local", cells::local_text(ms, &local)),
+                    ("cell-editor-timestamp-utc", cells::utc_text(ms)),
+                    (
+                        "cell-editor-timestamp-relative",
+                        Some(relative(&translator, ms, now)),
+                    ),
+                ];
+                for (testid, line) in lines {
+                    readings = readings.child(mark(testid, text(line.unwrap_or_default())));
+                }
+            }
+            None => {
+                let name = say(format.label(), cx);
+                let args = [("format", Arg::from(name.as_ref()))];
+                let message = say_with(studio::CELL_EDITOR_TIMESTAMP_UNPARSEABLE_STATUS, &args, cx);
+                readings = readings.child(mark("cell-editor-timestamp-unparseable", text(message)));
+            }
+        }
+        let card = mark(
+            "cell-editor-timestamp",
+            div().child(alert(AlertVariant::Info).icon("clock").child(readings)),
+        );
+        let panel = cx.entity().downgrade();
+        let zones = vec![
+            ToggleItem {
+                value: "local".into(),
+                label: say(common::LOCAL_LABEL, cx),
+                icon: None,
+            },
+            ToggleItem {
+                value: "utc".into(),
+                label: say(studio::CELL_EDITOR_TIMESTAMP_ZONE_UTC_LABEL, cx),
+                icon: None,
+            },
+        ];
+        let selected: SharedString = match self.time.zone {
+            Zone::Local => "local".into(),
+            Zone::Utc => "utc".into(),
+        };
+        let zone = toggle_group("cell-editor-timestamp-zone", zones, vec![selected]).on_change({
+            let panel = panel.clone();
+            move |values, window, cx| {
+                let zone = if values.iter().any(|v| v == "utc") {
+                    Zone::Utc
+                } else {
+                    Zone::Local
+                };
+                panel
+                    .update(cx, |panel, cx| {
+                        panel.time.zone = zone;
+                        panel.sync(window, cx);
+                        cx.notify();
+                    })
+                    .ok();
+            }
+        });
+        let editable = self.editable();
+        let field = form_input("cell-editor-timestamp-field", &self.time.field)
+            .label(say(studio::CELL_EDITOR_TIMESTAMP_FIELD_LABEL, cx))
+            .disabled(!editable);
+        let pattern = [("format", Arg::from("YYYY-MM-DD HH:mm:ss"))];
+        let help = say_with(studio::CELL_EDITOR_TIMESTAMP_FIELD_TOOLTIP, &pattern, cx);
+        let calendar = action_button("cell-editor-timestamp-calendar")
+            .icon("calendar")
+            .variant(ButtonVariant::Toolbar)
+            .name(say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx))
+            .tooltip(tooltip_card(say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx)))
+            .disabled(!editable)
+            .on_press({
+                let panel = panel.clone();
+                move |window, cx| {
+                    let at = window.mouse_position();
+                    panel
+                        .update(cx, |panel, cx| {
+                            panel.time.picker = Some(Picker::at(at));
+                            cx.notify();
+                        })
+                        .ok();
+                }
+            });
+        let row = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap_1()
+            .child(zone)
+            .child(
+                div()
+                    .id("cell-editor-timestamp-field-wrap")
+                    .w(px(220.0))
+                    .tooltip(tooltip_of(tooltip_card(help)))
+                    .child(field),
+            )
+            .child(calendar);
+        let popover = self.time.picker.map(|picker| {
+            let content = self.date_picker(format, picker, cx);
+            point_popover("cell-editor-timestamp-calendar-popover", picker.at)
+                .child(div().w(px(224.0)).child(content))
+                .on_close(move |_, cx| {
+                    panel
+                        .update(cx, |panel, cx| {
+                            panel.time.picker = None;
+                            cx.notify();
+                        })
+                        .ok();
+                })
+        });
+        mark(
+            "cell-editor-timestamp-pane",
+            div()
+                .flex()
+                .flex_col()
+                .flex_none()
+                .gap_1()
+                .px_2()
+                .child(card)
+                .child(row)
+                .children(popover),
+        )
+        .into_any_element()
+    }
+}

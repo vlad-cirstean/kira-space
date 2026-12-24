@@ -302,7 +302,13 @@ impl DataView {
         }
     }
 
-    fn stage(&mut self, row: usize, column: usize, value: Option<String>, cx: &mut Context<Self>) {
+    pub(super) fn stage(
+        &mut self,
+        row: usize,
+        column: usize,
+        value: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         let (Some(rows), Some(name)) = (self.rows.clone(), self.column_name(column)) else {
             return;
         };
