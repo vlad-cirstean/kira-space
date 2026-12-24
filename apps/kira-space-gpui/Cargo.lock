@@ -4271,6 +4271,7 @@ name = "kira-studio"
 version = "0.0.0"
 dependencies = [
  "async-channel",
+ "base64 0.22.1",
  "gpui",
  "hmac 0.12.1",
  "jiff 1.1.1",
