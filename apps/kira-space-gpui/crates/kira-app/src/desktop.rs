@@ -1,7 +1,6 @@
 //! The process around the app: the backend it launches, the calls that backend makes to the
 //! desktop, and how the app ends. `main.rs` runs it, and so does the specs' real-window host.
 
-use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -25,10 +24,13 @@ pub struct Failure {
     pub code: u8,
 }
 
-/// The data directory: `--data-dir`, else `KIRA_SPACE_HOME`, else `~/.kira-space`.
-pub fn data_dir(args: impl IntoIterator<Item = OsString>) -> PathBuf {
-    start::data_dir(args)
-}
+pub use crate::start::data_dir;
+
+/// The shell's version, which the backend must share. The packaging script sets it.
+pub const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
+    Some(version) => version,
+    None => "0.0.0-dev",
+};
 
 /// The app over its launched backend, before its event loop runs.
 pub struct Desktop {
