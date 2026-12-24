@@ -1,0 +1,11 @@
+{
+  "AppService.Info": {
+    "result": {
+      "appVersion": "0.0.0-dev",
+      "go": "go1.27.5",
+      "kiraHome": "<space>",
+      "repoUrl": "https://github.com/vlad-cirstean/kira-space",
+      "wails": "v3.1.0"
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "MobileAccessService.Approve": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "result": "alreadyResolved"
+    }
+  },
+  "MobileAccessService.Deny": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "result": "resolved"
+    }
+  },
+  "MobileAccessService.Devices": {
+    "result": [
+      {
+        "canAgentInput": false,
+        "canWrite": true,
+        "createdAt": 1700000000000,
+        "expiresAt": 1700000000000,
+        "id": "<id:1>",
+        "label": "Ana's phone",
+        "lastIp": "127.0.0.1",
+        "lastSeenAt": 1700000000000,
+        "revokedAt": 1700000000000,
+        "userAgent": "Go-http-client/1.1"
+      }
+    ]
+  },
+  "MobileAccessService.ForgetNetwork": {
+    "result": {
+      "agentInput": false,
+      "appUrl": "",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": false,
+      "stopDetail": "No trusted network. Trust this network to start the phone server.",
+      "stopReason": "notTrusted",
+      "trusted": null,
+      "trustedAt": 0
+    }
+  },
+  "MobileAccessService.LaunchOpened": {
+    "args": [
+      {
+        "error": "",
+        "terminalId": "<id:1>"
+      }
+    ]
+  },
+  "MobileAccessService.PendingPairing": {
+    "result": {
+      "pending": {
+        "clientId": "127.0.0.1",
+        "code": "1234",
+        "expiresAtMs": 1700000000000,
+        "label": "Late phone",
+        "remoteIp": "127.0.0.1",
+        "requestId": "<id:1>",
+        "userAgent": "Go-http-client/1.1"
+      },
+      "queued": 1
+    }
+  },
+  "MobileAccessService.ReclaimTerminal": {
+    "args": [
+      {
+        "cols": 100,
+        "rows": 30,
+        "terminalId": "<id:1>"
+      }
+    ]
+  },
+  "MobileAccessService.Revoke": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "MobileAccessService.SetAgentInputEnabled": {
+    "args": [
+      {
+        "enabled": true
+      }
+    ],
+    "result": {
+      "agentInput": true,
+      "appUrl": "http://127.0.0.1:1/",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": true,
+      "stopDetail": "",
+      "stopReason": "",
+      "trusted": {
+        "address": "",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "trustedAt": 1700000000000
+    }
+  },
+  "MobileAccessService.SetDevicePermissions": {
+    "args": [
+      {
+        "agentInput": true,
+        "id": "<id:1>",
+        "write": true
+      }
+    ]
+  },
+  "MobileAccessService.SetEnabled": {
+    "args": [
+      {
+        "enabled": true
+      }
+    ],
+    "result": {
+      "agentInput": false,
+      "appUrl": "http://127.0.0.1:1/",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": true,
+      "stopDetail": "",
+      "stopReason": "",
+      "trusted": {
+        "address": "",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "trustedAt": 1700000000000
+    }
+  },
+  "MobileAccessService.SetPort": {
+    "args": [
+      {
+        "port": 1
+      }
+    ],
+    "result": {
+      "agentInput": false,
+      "appUrl": "http://127.0.0.1:1/",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": true,
+      "stopDetail": "",
+      "stopReason": "",
+      "trusted": {
+        "address": "",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "trustedAt": 1700000000000
+    }
+  },
+  "MobileAccessService.Status": {
+    "result": {
+      "agentInput": false,
+      "appUrl": "http://127.0.0.1:1/",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": true,
+      "stopDetail": "",
+      "stopReason": "",
+      "trusted": {
+        "address": "",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "trustedAt": 1700000000000
+    }
+  },
+  "MobileAccessService.TerminalHolds": {
+    "result": [
+      {
+        "connected": true,
+        "deviceId": "<id:1>",
+        "label": "Ana's phone",
+        "returnsAt": 0,
+        "sessionId": "<id:2>",
+        "since": 1700000000000,
+        "terminalId": "<id:3>"
+      }
+    ]
+  },
+  "MobileAccessService.TrustCurrentNetwork": {
+    "result": {
+      "agentInput": false,
+      "appUrl": "http://127.0.0.1:1/",
+      "current": {
+        "address": "127.0.0.1",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "enabled": true,
+      "error": "",
+      "port": 1,
+      "running": true,
+      "stopDetail": "",
+      "stopReason": "",
+      "trusted": {
+        "address": "",
+        "interface": "lo",
+        "routerIp": "127.0.0.254",
+        "routerMac": "02:00:00:00:00:01",
+        "subnet": "127.0.0.0/8"
+      },
+      "trustedAt": 1700000000000
+    }
+  }
+}

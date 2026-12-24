@@ -1,0 +1,161 @@
+{
+  "LayoutService.GetAll": {
+    "result": {
+      "modes": {
+        "ade": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "api": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "automations": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "docker": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "git": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "studio": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        }
+      },
+      "panel": {
+        "ade": {
+          "width": 480
+        },
+        "cellEditor": {
+          "height": 180
+        },
+        "project": {
+          "visible": true
+        }
+      }
+    }
+  },
+  "LayoutService.Set": {
+    "args": [
+      {
+        "patch": {
+          "modes": {
+            "git": {
+              "operations": {
+                "height": 310
+              },
+              "project": {
+                "width": 410,
+                "widthUserSet": true
+              }
+            }
+          }
+        }
+      }
+    ],
+    "result": {
+      "modes": {
+        "ade": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "api": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "automations": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "docker": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "git": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        },
+        "studio": {
+          "operations": {
+            "height": 200
+          },
+          "project": {
+            "width": 260,
+            "widthUserSet": false
+          }
+        }
+      },
+      "panel": {
+        "ade": {
+          "width": 480
+        },
+        "cellEditor": {
+          "height": 180
+        },
+        "project": {
+          "visible": true
+        }
+      }
+    }
+  }
+}
