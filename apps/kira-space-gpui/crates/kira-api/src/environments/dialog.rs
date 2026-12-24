@@ -159,6 +159,10 @@ impl FileDialog {
         subscriptions.push(cx.subscribe(&editor, |this, editor, event, cx| {
             if *event == EditorEvent::Changed {
                 let text = editor.read(cx).text(cx).to_string();
+                // Showing the draft raises this too; only an edit of it is decoded again.
+                if *this.draft.draft() == text {
+                    return;
+                }
                 this.draft.edit(text);
                 this.decode.call(cx, Self::read_draft);
                 cx.notify();
