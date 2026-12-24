@@ -26,8 +26,13 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 18] = [
+const NOT_WIDGETS: [(&str, &str); 20] = [
     ("focus_for", "focus handle lookup for a press target"),
+    (
+        "closing",
+        "bracket and quote table of a field and the editor",
+    ),
+    ("rank", "suggestion ranking"),
     ("pressable", "press behaviour added to any element"),
     ("delayed", "timing rule of the spinner"),
     ("tint", "colour helper"),

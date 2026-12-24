@@ -9,7 +9,7 @@ use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, SpinnerIcon, Tone, action_button, alert,
     badge, branch_chip, card, colour_chip, disclosure, empty_state, inline_state, kbd,
-    key_value_list, path_chip, progress, skeleton, spinner, status_dot, value_chip,
+    key_value_list, path_chip, progress, save_error, skeleton, spinner, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -30,6 +30,7 @@ pub const WIDGETS: &[&str] = &[
     "skeleton",
     "card",
     "alert",
+    "save_error",
     "empty_state",
     "inline_state",
     "disclosure",
@@ -376,6 +377,23 @@ impl Render for ControlsGallery {
                                 )
                                 .into_any_element()])
                             .collect(),
+                    ))
+                    .child(section(
+                        "save_error",
+                        vec![
+                            div()
+                                .w(px(420.0))
+                                .child(save_error("gallery-save", "Could not write the file."))
+                                .into_any_element(),
+                            div()
+                                .w(px(420.0))
+                                .child(
+                                    save_error("gallery-conflict", "The file changed on disk.")
+                                        .variant(AlertVariant::Warn)
+                                        .conflict("Refresh", |_, _| {}, "Overwrite", |_, _| {}),
+                                )
+                                .into_any_element(),
+                        ],
                     ))
                     .child(section(
                         "empty_state",
