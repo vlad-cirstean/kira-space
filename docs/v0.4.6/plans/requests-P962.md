@@ -409,3 +409,12 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - To kira-ui: a button's chord chip joins its label without a space ("Lift for this queryCtrl+Enter").
 - To harness/specs: `toHaveClass` (`approvals-exec`, `studio-mcp-settings`), `toHaveJSProperty` (`dbmcp-preview`) and
   `dragAcross`/`webPage` (`studio-mcp-copy`) are web-only.
+## E4, task.create and Agents page (landed)
+
+- Shared, additive: `kira_core::view::config_secrets::ConfigSecrets` (`kira-api` `environments/secrets.rs` can adopt
+  it; needs its `primitives.md` row), `GuardedDraft::base_hash`, `kira_markdown::hard_breaks`; `Markdown` states its
+  plain text unseen in recording builds, so specs read documents.
+- Left in E4: workflows page and tab, `ade-v2-dialogs`, board rows (orchestrator badge and children), port links in
+  settings (G3). E1, E2, E3, G3, G1, G2 not started.
+- `ade-repos` against `kira-git` `repo_list.rs` duplication (writes, remove confirm) still to move to `kira-core`.
+- `lint:dup`: `rs.prod` reads 1339 (1079 at the last note), `family.cache` 107; no clone is in the new files.

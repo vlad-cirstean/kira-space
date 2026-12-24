@@ -20,7 +20,7 @@ mod pr_tip;
 mod row;
 mod rowact;
 mod said;
-mod shell;
+pub(crate) mod shell;
 mod status;
 mod tip;
 
@@ -34,6 +34,7 @@ use shell::{Capture, Tab};
 use std::collections::{HashMap, HashSet};
 
 use crate::BoardTasks;
+use crate::agents::AgentsPage;
 use crate::confirm::Confirm;
 use crate::ops::Ops;
 use crate::repos::ReposPage;
@@ -125,6 +126,7 @@ pub(crate) struct PlanView {
     tab: Tab,
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
+    agents_page: Option<Entity<AgentsPage>>,
     workspace: Entity<WorkspaceStore>,
     capture: Capture,
     shelf_drag: ShelfDrag,
@@ -273,6 +275,7 @@ impl PlanView {
             new_chord: None,
             tab: Tab::Plan,
             repos_page: None,
+            agents_page: None,
             workspace: stores.workspace.clone(),
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
@@ -327,26 +330,25 @@ impl PlanView {
             .clone()
     }
 
-    /// Leaving the Repositories page with unsaved settings asks first.
-    fn switch_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
-        match self.repos_page.clone() {
-            Some(page) if self.tab == Tab::Repos && tab != Tab::Repos => {
-                let view = cx.weak_entity();
-                page.update(cx, |page, cx| {
-                    page.leave(
-                        move |_, cx| {
-                            // Deferred: without unsaved edits this runs inside the plan's update.
-                            cx.defer(move |cx| {
-                                view.update(cx, |view, cx| {
-                                    view.tab = tab;
-                                    cx.notify();
-                                })
-                                .ok();
-                            });
-                        },
-                        cx,
-                    );
-                });
+    /// Leaving a page with unsaved text asks first.
+    fn switch_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
+        let view = cx.weak_entity();
+        // Deferred: without unsaved edits this runs inside the plan's update.
+        let go = move |cx: &mut App| {
+            cx.defer(move |cx| {
+                view.update(cx, |view, cx| {
+                    view.tab = tab;
+                    cx.notify();
+                })
+                .ok();
+            });
+        };
+        match (self.repos_page.clone(), self.agents_page.clone()) {
+            (Some(page), _) if self.tab == Tab::Repos && tab != Tab::Repos => {
+                page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), cx));
+            }
+            (_, Some(page)) if self.tab == Tab::Agents && tab != Tab::Agents => {
+                page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), window, cx));
             }
             _ => {
                 self.tab = tab;
@@ -369,8 +371,8 @@ impl PlanView {
             .size(ButtonSize::KiraLg)
             .icon("repo")
             .label(t(cx, space::ADE_VIEW_IMPORT_LABEL, &[]))
-            .on_press(move |_, cx| {
-                view.update(cx, |this, cx| this.switch_tab(Tab::Repos, cx))
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| this.switch_tab(Tab::Repos, window, cx))
                     .ok();
             });
         let state = empty_state(t(cx, space::ADE_VIEW_EMPTY_TITLE, &[]))
@@ -888,7 +890,7 @@ impl Render for PlanView {
             .flex_1()
             .min_h_0()
             .bg(colours::BG_CHROME.hsla());
-        if self.tab != Tab::Repos && self.no_repos(cx) {
+        if !matches!(self.tab, Tab::Repos | Tab::Agents) && self.no_repos(cx) {
             return self.front_door(cx).into_any_element();
         }
         if self.tab == Tab::Repos {
@@ -900,6 +902,13 @@ impl Render for PlanView {
                     .into_any_element(),
             )
             .into_any_element();
+        }
+        if self.tab == Tab::Agents {
+            let page = self
+                .agents_page
+                .get_or_insert_with(|| cx.new(|_| AgentsPage::new()))
+                .clone();
+            return frame(content.child(page).into_any_element()).into_any_element();
         }
         let content = match (&model, error) {
             (Some(model), _) if self.tab == Tab::Later => {
