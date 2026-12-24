@@ -123,7 +123,11 @@ fn risk_line(risk: Risk, at: usize) -> AnyElement {
     if let Some(tip) = risk.tooltip {
         line = line.tooltip(tooltip(tip, None));
     }
-    mark(testid, line).into_any_element()
+    let mut marked = mark(testid, line);
+    if let Some(limit) = risk.limit {
+        marked = marked.data("limit", limit);
+    }
+    marked.into_any_element()
 }
 
 fn asked_by(who: String, cx: &App) -> AnyElement {
@@ -341,6 +345,7 @@ impl Approvals {
             tone,
             testid: Some(testid.into()),
             tooltip: None,
+            limit: None,
         };
         let mut out = Vec::new();
         if !item.agent_note.is_empty() {
