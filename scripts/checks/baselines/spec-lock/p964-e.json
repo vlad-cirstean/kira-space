@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "c7f9db842f687f711d89068258dd4de6857d8ea3",
+      "new": "00c3f153677d848477621404320e4201d30ef99d",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "9bc0a017b6f056d52fa698bc1f3d303b4f3cd7fe",
+      "new": "78477c18bb22833a4a06046e649b26da096f74c3",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/main.rs",
+      "old": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
+      "new": "0efba3b357649bedaecf20330b54cd1dce59e085",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "fda2089fd2be94fc63bf107564c35b4b10a77683",
+      "new": "0c106e6cf49460db6635caedf48b96c1ed1ac4b1",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "8bf90a4d95371a281d5a192edf94fcbe88c147bc",
+      "new": "b56b382fa1a11efdcdaafc130bb0d0cf3caa67b6",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "scripts/checks/webTag.ts",
+      "old": "31418d09ff1ef2ee9138fce59c1a700ce411e153",
+      "new": "40a6a92c3c604a4e072cc60009a51188e938d145",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": null,
+      "new": "283158e61f59c4f690cc58ddeaab13877f38ae86",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/restart-unsaved.spec.ts",
+      "old": null,
+      "new": "be3c561ded7afd3ae8db5c15e5faaac9a857d67d",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/webState.ts",
+      "old": null,
+      "new": "acae23b18b49ffe1bb649d138e069275046599f1",
+      "reason": "real-window mode of the test host, a desktop-only restart spec and its tag, and grid state attributes for the web run"
+    }
+  ]
+}
