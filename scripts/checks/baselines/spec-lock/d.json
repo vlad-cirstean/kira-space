@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-collection-skipped.spec.ts",
+      "old": "1e3be655b4e9d7231ce8f190c8167358395edb64",
+      "new": "3b3609519f3ff4def22aabec244de7a94124e343",
+      "reason": "variables dialog specs: aria-selected for the GPUI tabs, default config view and file answers the desktop driver requires"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-config-files.spec.ts",
+      "old": "9b4532a26193ede9642558c3f0d1ae5fce22df01",
+      "new": "6a16b53fa9da0794f5dc3013ccb2ac8701348b5c",
+      "reason": "variables dialog specs: aria-selected for the GPUI tabs, default config view and file answers the desktop driver requires"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-form.spec.ts",
+      "old": "a1f24a13f39b05c233c1c234c3a35bd1cc37b2ac",
+      "new": "39af1611088f57ec583450d6d691d02b166cdaad",
+      "reason": "variables dialog specs: aria-selected for the GPUI tabs, default config view and file answers the desktop driver requires"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "c3c9624b04bd136448dd5a39c32a0eb0ca7e8800",
+      "new": "d04365d02d58ef5aa5debafd83b7099acecc778b",
+      "reason": "variables dialog specs: aria-selected for the GPUI tabs, default config view and file answers the desktop driver requires"
+    }
+  ]
+}

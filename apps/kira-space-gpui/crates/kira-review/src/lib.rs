@@ -2,9 +2,13 @@
 
 pub mod blame;
 pub mod changed;
+pub mod diff_io;
+pub mod diff_view;
 pub mod file_io;
 pub mod file_view;
+mod language;
 pub mod model;
+pub mod multi_diff;
 pub mod tree;
 
 // Declared ahead of their first use: Cargo denies an unused dependency.

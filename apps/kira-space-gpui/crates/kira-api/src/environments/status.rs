@@ -1,0 +1,145 @@
+//! The active environment in the status bar of every module; a click opens the picker.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyWindowHandle, App, Context, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, Window, div, px,
+};
+use kira_core::actions::{Actions, OpenEnvironments};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::shortcuts::ShortcutId;
+use kira_core::slices::SliceWindow;
+use kira_core::text::t;
+use kira_core::view::overlays::open_menu;
+use kira_i18n::messages::catalog::{common, workbench};
+use kira_query::client::Keep;
+use kira_query::key::Key;
+use kira_query::query::Query;
+use kira_studio::environments::active_environment;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::mark::text;
+use kira_ui::overlay::tooltip_card;
+use kira_wire::bridge::ENVIRONMENTS_SERVICE_LIST;
+use kira_wire::model::Environment;
+
+use super::actions;
+use super::data::follow;
+
+pub(crate) struct StatusView {
+    window: AnyWindowHandle,
+    environments: Option<Query<Vec<Environment>>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl StatusView {
+    pub(crate) fn new(_: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let environments = Key::new(ENVIRONMENTS_SERVICE_LIST, &[(); 0])
+            .ok()
+            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let mut subscriptions: Vec<Subscription> = follow(cx).into();
+        subscriptions.extend(environments.as_ref().map(|q| q.observe(cx)));
+        Self {
+            window: window.window_handle(),
+            environments,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn list<'a>(&'a self, cx: &'a App) -> &'a [Environment] {
+        self.environments
+            .as_ref()
+            .and_then(|q| q.state(cx).data)
+            .map_or(&[], Vec::as_slice)
+    }
+
+    fn menu(&self, cx: &mut Context<Self>) -> Vec<MenuItem> {
+        let weak = cx.weak_entity();
+        let list = self.list(cx);
+        let current = active_environment(list).map(|e| e.id.clone());
+        let choose = |_: &mut Self, id: String, cx: &mut Context<Self>| {
+            let call = actions::set_active_environment(id, cx);
+            actions::run(call, cx, |_, _, _| {});
+        };
+        let mut rows = vec![super::table::radio(
+            "api-environment-option-none",
+            "",
+            &t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[]),
+            Some("none".to_owned()),
+            &weak,
+            choose,
+        )];
+        rows.extend(list.iter().map(|e| {
+            super::table::radio(
+                "api-environment-option",
+                &e.id,
+                &e.name,
+                Some(e.color.clone()),
+                &weak,
+                choose,
+            )
+        }));
+        let mut items =
+            super::table::radios("environment", Some(current.unwrap_or_default()), rows);
+        let window = self.window;
+        items.push(MenuItem::Separator);
+        items.push(MenuItem::Item {
+            entry: Entry {
+                id: "manage".into(),
+                test_id: Some("api-environment-manage".into()),
+                label: t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]).into(),
+                icon: Some("settings-gear".into()),
+                ..Entry::default()
+            },
+            danger: false,
+            shortcut: Some(ShortcutId::AppEnvironments),
+            run: Rc::new(move |cx: &mut App| {
+                let open = OpenEnvironments {
+                    collection_id: None,
+                };
+                Actions::run(open, window, cx);
+            }),
+        });
+        items
+    }
+}
+
+impl Render for StatusView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (id, name) = active_environment(self.list(cx))
+            .map(|e| (e.id.clone(), e.name.clone()))
+            .unwrap_or_default();
+        let shown = if id.is_empty() {
+            t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])
+        } else {
+            name.clone()
+        };
+        let label = t(
+            cx,
+            workbench::ENVIRONMENTS_ACTIVE_ARIA,
+            &[("name", shown.into())],
+        );
+        let hint = t(cx, workbench::ENVIRONMENTS_STATUS_ITEM_TOOLTIP, &[]);
+        let view = cx.entity();
+        let mut content = div()
+            .flex()
+            .items_center()
+            .gap(px(4.0))
+            .child(kira_ui::icon("server-environment").size(12.0));
+        if !id.is_empty() {
+            content = content.child(div().max_w(px(160.0)).truncate().child(text(name)));
+        }
+        action_button("status-environment")
+            .label(label.clone())
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Inline)
+            .data("value", id)
+            .tooltip(tooltip_card(label).hint(hint))
+            .content(content)
+            .on_press(move |window, cx| {
+                let at = window.mouse_position();
+                let items = view.update(cx, |this, cx| this.menu(cx));
+                open_menu(window, at, items, cx);
+            })
+    }
+}
