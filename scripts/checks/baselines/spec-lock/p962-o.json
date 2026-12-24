@@ -95,6 +95,48 @@
       "old": "2bbd0b2ac92766732cd0fd2df442ffd47b9362d5",
       "new": "2bbde14749fdd70a442154b5a9c57020484c8c51",
       "reason": "automations checks use state both drivers report"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "209b7dc40d939cafca2268766f59deeb1ce35d92",
+      "new": "475f369837c0859a36cd3d5b64b3dc9c2ae22b7a",
+      "reason": "range mark text: a text node can echo part of a sibling's text"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "c014c78625587c97ce7935305e965f4dffe1a82e",
+      "new": "0a5f37b3c7d08c8c3716fe0439198d5f21a39220",
+      "reason": "O: seti file icon marks, range mark text, group label attribute, GPUI path of expectHighlighted, echo text nodes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "acf613fe68837aa8df781f1aa8eabdb74eb17612",
+      "new": "5ce8781223b6968348edac10b7cd8a3f4cac8d00",
+      "reason": "O: seti file icon marks, range mark text, group label attribute, GPUI path of expectHighlighted, echo text nodes"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "5f1d639ff8107b68a9403a4e365b7badbe66cd36",
+      "new": "36ee4b476495732232035e3da6ae0b69407610d8",
+      "reason": "O: seti file icon marks, range mark text, group label attribute, GPUI path of expectHighlighted, echo text nodes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/codeEditor.ts",
+      "old": "79ac34f9eab33fb1e6c4c85310f02b2196b0ead8",
+      "new": "ba6fcbd6766a66a515b1103ab8674bde469f95ae",
+      "reason": "O: seti file icon marks, range mark text, group label attribute, GPUI path of expectHighlighted, echo text nodes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
+      "new": "cf74a903c0255f95d7d3fdf674630333bb27cbdb",
+      "reason": "O: seti file icon marks, range mark text, group label attribute, GPUI path of expectHighlighted, echo text nodes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "37982b42d202d5eadaf8ef71aae9e9886ca40d6a",
+      "new": "0ce7201b5d70573bcd76e07d20e0cdbd2812c198",
+      "reason": "O: seti file icon marks, range mark text, group label attribute, GPUI path of expectHighlighted, echo text nodes"
     }
   ]
 }

@@ -186,3 +186,40 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   stream B file.
 - Open in B2: a HEAD-against-worktree diff tab reads once, so it can go stale while the tab is kept; only the uncommitted
   (working branch) diff rereads, on window focus.
+
+## Owner answers, D1 rest, D2 and F2 (O)
+
+- D `DialogHost`: built, `kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close}`;
+  `schema_dialog` uses it. D may land with its 3 clone pairs, then moves `kira-api` onto it.
+- D1 new-tab menu: built. `ModuleDef::new_tab = Some(Rc::new(|cx| vec![MenuItem..]))` drops the menu
+  under the tab strip's "+" (`MenuItem::action(Entry::new("new-request", ..), shortcut, false, run)`).
+- D3 option groups: `form_select` takes a `SelectState<SearchableVec<SelectGroup<_>>>` as it is.
+  State the labels for specs with `Listed { options: &names, groups: &labels }`; a group mark has
+  role `group` and reads as attribute `label`.
+- F2 `base64` in `kira-ops`: granted to F2. `base64.workspace = true` in `crates/kira-ops/Cargo.toml`
+  and its `"base64 0.22.1",` line in `Cargo.lock`, in the commit that first uses it (added unused it
+  fails `cargo-shear`).
+
+## Owner answers, C2 and D2 (O)
+
+- C2 masking prompt: `Slice::prompts` returns `(Kind::MASKING, factory)`. The factory gets
+  `RoutedPrompt { prompt, top, hide }` and returns the dialog view. Title is `prompt.title`,
+  connection is `prompt.r#ref`. Done.
+- D2 `secret_input`: the eye states `aria-pressed`, and a disabled eye shows `reveal_label` as its
+  tooltip, so pass the "can't be shown" wording as the label when nothing can be revealed. Done.
+- D2 menu ArrowRight: menu rows hold the focus while keys move the highlight, and a row a spec
+  focuses is where the next key starts. Done.
+- D1-10 auto scroll: `kira_ui::list::edge_scroll(&ScrollHandle, window)`, called each frame while the
+  drag is active; `kira-ade` uses it. Done.
+- D1, D3 and B1 sticky rows: `TreePanel::STICKY` (most pinned ancestors) and `sticky_row(index, ..)`.
+  `virtual_list(..).sticky` marks stay as they were. Done.
+- B (from O): `lint:dup` is red on the chapter tip `1de914022` (`rs.prod` 75, baseline 30): clones
+  between `kira-review` `diff_view.rs`, `file_view.rs`, `diff_io.rs`, `file_io.rs`, `multi_diff.rs`,
+  and one `kira-ade` pair (`plan/archive.rs`, `plan/rowact.rs`). Owner of those files clears it.
+
+## Owner answers, P967 (O)
+
+- P967-1: done. `kira-app` sends `option_env!("KIRA_APP_VERSION")`, else `0.0.0-dev` (the Go
+  `buildinfo` default). The packaging script must export it for the cargo build.
+- P967-2: done. A launch error still goes to stderr, then opens a window with the boot failure view
+  and a "Quit Kira Space" button; the process ends with the same exit code.

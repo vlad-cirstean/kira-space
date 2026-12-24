@@ -71,7 +71,7 @@ impl Slice for DataSlice {
             move |action, window, cx| {
                 let host = cx.try_global::<SchemaHosts>().and_then(|h| h.0.get(&id));
                 if let Some(host) = host.and_then(WeakEntity::upgrade) {
-                    host.update(cx, |host, cx| host.open(action.connection_id, window, cx));
+                    console::open_schema(&host, action.connection_id, window, cx);
                 }
             },
             cx,
