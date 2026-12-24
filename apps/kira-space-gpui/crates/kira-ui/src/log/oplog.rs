@@ -1,8 +1,10 @@
 //! Parts of the operation log: a step row and a code block, over plain data.
 
+use std::ops::Range;
+
 use gpui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    App, ElementId, HighlightStyle, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use gpui_component::ActiveTheme as _;
 
@@ -134,6 +136,7 @@ pub struct OpLogCodeBlock {
     testid: SharedString,
     content: SharedString,
     error: bool,
+    highlights: Vec<(Range<usize>, HighlightStyle)>,
 }
 
 pub fn op_log_code_block(
@@ -144,10 +147,21 @@ pub fn op_log_code_block(
         testid: testid.into(),
         content: content.into(),
         error: false,
+        highlights: Vec::new(),
     }
 }
 
 impl OpLogCodeBlock {
+    /// Syntax colours by byte range of the content, each readable as an `editor-token`.
+    #[must_use]
+    pub fn highlights(
+        mut self,
+        highlights: impl IntoIterator<Item = (Range<usize>, HighlightStyle)>,
+    ) -> Self {
+        self.highlights = highlights.into_iter().collect();
+        self
+    }
+
     #[must_use]
     pub fn error(mut self, error: bool) -> Self {
         self.error = error;
@@ -177,7 +191,11 @@ impl RenderOnce for OpLogCodeBlock {
                 .font_family(cx.theme().mono_font_family.clone())
                 .text_scale(TextSize::Sm)
                 .text_color(colour.hsla())
-                .child(text(self.content)),
+                .child(
+                    text(self.content)
+                        .highlights(self.highlights)
+                        .mark_highlights("editor-token"),
+                ),
         )
         .flag("error", self.error)
     }
