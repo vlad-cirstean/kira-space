@@ -11,6 +11,12 @@
       "old": "c2545c7a77d1106d8d3472b5074e7355fbdb09ae",
       "new": "e622d317c660a2bc4c8b1388028ad4baf71c8076",
       "reason": "adeV2 defaults mock the terminal claim and resize that the Sessions tab calls"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "e622d317c660a2bc4c8b1388028ad4baf71c8076",
+      "new": "91abdc4e43500f9f2b4883b23c9024b4e2997386",
+      "reason": "joins the required wire fields to the terminal claim and resize mocks"
     }
   ]
 }

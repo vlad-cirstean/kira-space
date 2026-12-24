@@ -506,3 +506,16 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Served: discard confirm over a nested dialog, `sync_placeholder` row (`kira-connect` `file_dialog.rs` may adopt it).
 - Open (O): `resize-handle-color` needs the pointer handle's mark under `with_handle_appearance`; chord chip joins its
   label without a space; driver-neutral click and blur for specs.
+
+## E2, Sessions tab slice 1 (landed)
+
+- `kira-ade/src/sessions.rs`: third panel tab with count, running strip, terminal pane (claim, Show, missing), tab menu
+  (Restart, Close, Copy ID), panel action errors, seen marking; `kira:adetask:openSession` is heard by the status item.
+- Shared, additive: `TabSpec::count`, `TerminalView::without_autofocus`, count badge padding `S_2`; `adeV2Control` mocks
+  terminal claim and resize (spec-lock `p962.json`).
+- Left in E2: sessions menu, task launch menu, phone hold overlay, host-link banner, `mobileOpenLaunch` focus and unseen
+  cases, services, sandbox, setup, script. Main tab sessions list and branch-row click go with branches.
+- Web-only: `ade-v2-panel-tabs` "Main holds the links" uses `taskLayout`'s web `expect`.
+- To wire (P963): `lint:rules` `conventions` is red on the tip: N23 `cmd/genwire/rust.go:84`, and spec-lock rows missing
+  for `ade-v2-orchestrator`, `studio/{api-secret-reveal-isolation,api-variables-form,api-variables-matrix,collections,
+  settings-apply-on-save}.spec`, `studio/support/tabMove.ts`, `support/gitStreamMock.ts`.
