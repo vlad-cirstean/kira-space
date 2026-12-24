@@ -40,6 +40,7 @@ use crate::launch::HostsEditor;
 use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
+use crate::services::Gate;
 use gpui::{App, AppContext as _, Entity, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
@@ -141,6 +142,10 @@ pub(crate) struct PlanView {
     agents_page: Option<Entity<AgentsPage>>,
     pub(crate) workspace: Entity<WorkspaceStore>,
     pub(crate) tabs: Entity<TabsStore>,
+    pub(crate) gate: Option<Gate>,
+    /// Tasks whose start went on without their services: not asked again.
+    pub(crate) gate_skipped: HashSet<String>,
+    pub(crate) gate_layer: LayerSlot,
     pub(crate) hosts_editor: Option<HostsEditor>,
     pub(crate) hosts_save: AsyncAction,
     pub(crate) hosts_layer: LayerSlot,
@@ -305,6 +310,9 @@ impl PlanView {
             agents_page: None,
             workspace: stores.workspace.clone(),
             tabs: stores.tabs.clone(),
+            gate: None,
+            gate_skipped: HashSet::new(),
+            gate_layer: LayerSlot::default(),
             hosts_editor: None,
             hosts_save: AsyncAction::default(),
             hosts_layer: LayerSlot::default(),
@@ -473,6 +481,8 @@ impl PlanView {
             this.confirm_layer.sync(confirm, &layers, window, cx);
             let hosts = this.hosts_editor_open();
             this.hosts_layer.sync(hosts, &layers, window, cx);
+            let gate = this.gate.is_some();
+            this.gate_layer.sync(gate, &layers, window, cx);
         });
     }
 
@@ -1033,6 +1043,7 @@ impl Render for PlanView {
             .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
             .children(self.hosts_dialog(cx))
+            .children(self.services_dialog(cx))
             .children(self.estimate_popover(cx))
             .children(self.sessions_menu_popover(cx))
             .children(self.add_popover(cx))

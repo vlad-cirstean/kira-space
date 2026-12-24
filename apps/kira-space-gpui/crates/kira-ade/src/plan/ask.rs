@@ -34,6 +34,7 @@ use serde_json::{Value, json};
 use super::PlanView;
 use super::add::{combobox_labels, watched};
 use super::model::repo_label;
+use crate::services::ensure_services;
 use crate::text::count;
 
 type Names = [(&'static str, Arg); 2];
@@ -147,7 +148,21 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.open_asking(Spec::start(branch_id), window, cx);
+        let task_id = self
+            .board(cx)
+            .and_then(|board| board.branches.into_iter().find(|b| b.id == branch_id))
+            .map(|branch| branch.task_id)
+            .unwrap_or_default();
+        let branch_id = branch_id.to_string();
+        cx.spawn_in(window, async move |this, cx| {
+            if ensure_services(&this, &task_id, cx).await {
+                this.update_in(cx, |this, window, cx| {
+                    this.open_asking(Spec::start(&branch_id), window, cx);
+                })
+                .ok();
+            }
+        })
+        .detach();
     }
 
     pub(super) fn ask_archive(

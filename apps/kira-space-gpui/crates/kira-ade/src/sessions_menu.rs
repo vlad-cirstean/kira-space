@@ -28,6 +28,7 @@ use kira_wire::bridge;
 use crate::activity::{relative, tool_label};
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
+use crate::services::ensure_services;
 use crate::sessions::{activity_icon, by_recent};
 use crate::text::keyed;
 
@@ -399,6 +400,14 @@ impl PlanView {
         self.panel.sessions.clear_error(&task_id);
         let id = session_id.clone();
         let task = cx.spawn(async move |this, cx| {
+            if !ensure_services(&this, &task_id, cx).await {
+                this.update(cx, |this, cx| {
+                    this.panel.sessions.menu.taking = None;
+                    cx.notify();
+                })
+                .ok();
+                return;
+            }
             let launched = when_prepared(cx, |cx| {
                 let args = TakeOverArgs {
                     session_id: id.clone(),
