@@ -19,7 +19,7 @@ Message isolation: helper never reads or answers session 3 files. Wire never rea
 
 ## Queue
 
-Keep 4 workers busy. When an item waits, start the next. Never edit what another session holds.
+Keep 3 writers plus 1 reviewer or planner busy, as `P962-sessions-speed.md` says. When an item waits, start the next. Never edit what another session holds.
 
 1. P963: plan, writers, review, fixes.
 2. P961 closing check: `bun run check:phase` against the P961 start commit, on your machine. Fix Go and script failures; file the rest in your requests file.
@@ -58,7 +58,7 @@ Read CLAUDE.md, docs/WORKING_AGREEMENT.md, then docs/v0.4.6/plans/P963-wire-sess
 Do not act on files or orders meant for the helper (P962-sessions.md "## Orders", *-helper.md). Your orders are only
 in "## Orders" of P963-wire-session.md. Write only P963-wire-status.md and requests-P963-wire.md.
 
-Work through the "Queue" section of that file, P963 first. Keep 4 workers busy; you orchestrate and write no code yourself.
+Work through the "Queue" section of that file, P963 first. Follow P962-sessions-speed.md: keep 3 writers and a reviewer busy; you orchestrate and write no code yourself.
 Set up the machine with bun install, the Linux setup of apps/kira-space-gpui/README.md and
 scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
 ```
