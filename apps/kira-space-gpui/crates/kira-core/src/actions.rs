@@ -24,6 +24,9 @@ pub struct OpenConsole {
     pub text: String,
 }
 
+/// Opens the project panel if it is hidden.
+pub struct ShowProjectPanel;
+
 pub struct RevealTab {
     pub tab_id: String,
 }
@@ -50,6 +53,9 @@ pub struct RerunStatements {
 
 impl Action for OpenConsole {
     const NAME: &'static str = "openConsole";
+}
+impl Action for ShowProjectPanel {
+    const NAME: &'static str = "showProjectPanel";
 }
 impl Action for RevealTab {
     const NAME: &'static str = "revealTab";

@@ -20,6 +20,7 @@ use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
 use kira_wire::model::ConnectionSummary;
 
 use crate::dialogs::Dialogs;
+use crate::recent;
 use crate::uri;
 
 /// What a menu row acts through.
@@ -116,6 +117,7 @@ pub(crate) fn open(
         preview_cohort: false,
         replace: None,
     };
+    recent::record(connection_id, path, kind, cx);
     ctx.tabs.update(cx, |tabs, cx| {
         tabs.open(tab, cx);
     });

@@ -259,11 +259,7 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
     items.extend(move_items(store, std::slice::from_ref(&tab.id), false, cx));
     items.push(copy_name);
     if let Some(kind) = kind {
-        let extras = kind.menu_extras(tab, cx);
-        if !extras.is_empty() {
-            items.push(MenuItem::Separator);
-            items.extend(extras);
-        }
+        items.extend(kind.menu_extras(tab, cx));
     }
     items
 }

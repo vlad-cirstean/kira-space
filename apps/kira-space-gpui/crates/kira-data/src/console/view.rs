@@ -42,6 +42,8 @@ use crate::find::{self, Find};
 use crate::grid::source::Empty;
 use crate::view::{self, patch_tab};
 use crate::view::{say, say_with};
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_studio::tree::reveal_menu;
 
 pub(crate) const KIND: &str = "console";
 
@@ -69,6 +71,10 @@ impl TabKind for ConsoleKind {
 
     fn duplicate(&self, tab: &TabRecord) -> Json {
         state_of(&tab.state)
+    }
+
+    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
+        reveal_menu(tab, cx)
     }
 
     fn title(&self, tab: &TabRecord, cx: &App) -> SharedString {

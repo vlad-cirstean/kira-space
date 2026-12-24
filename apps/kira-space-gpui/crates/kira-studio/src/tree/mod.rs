@@ -22,6 +22,9 @@ use kira_wire::model::TreeNode;
 
 pub use rows::{Cache, Rows, TreeRow, group_parent, row_key};
 
+mod reveal;
+pub use reveal::reveal_menu;
+
 use crate::connections::Connections;
 
 #[derive(Default)]
@@ -29,6 +32,8 @@ pub struct Tree {
     cache: Cache,
     query: String,
     selected: Option<String>,
+    /// A revealed row the panel has yet to scroll to.
+    scroll_to: Option<String>,
     /// Bumped when a connection's state is dropped: a load in flight must not write back.
     epochs: HashMap<String, u64>,
     /// Per row, so only the latest load writes.
@@ -91,6 +96,79 @@ impl Tree {
             self.selected = Some(key.to_owned());
             cx.notify();
         }
+    }
+
+    pub fn take_scroll_to(&mut self) -> Option<String> {
+        self.scroll_to.take()
+    }
+
+    /// Expands every ancestor in turn, then selects and scrolls to the row. A key browser's
+    /// database or bucket is a leaf, so the path ends there.
+    pub fn reveal_path(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {
+        let (connection_id, path) = (connection_id.to_owned(), path.to_owned());
+        let root = (!self.cache.expanded.contains(&row_key(&connection_id, "")))
+            .then(|| self.expand(&connection_id, "", cx));
+        cx.spawn(async move |this, cx| {
+            if let Some(root) = root {
+                root.await;
+            }
+            let Ok(key_browser) = this.update(cx, |_, cx| {
+                Connections::shared(cx)
+                    .read(cx)
+                    .has_cap(&connection_id, "keyBrowser")
+            }) else {
+                return;
+            };
+            let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+            let mut ancestor = String::new();
+            let mut target = None;
+            for segment in &segments[..segments.len().saturating_sub(1)] {
+                if !ancestor.is_empty() {
+                    ancestor.push('/');
+                }
+                ancestor.push_str(segment);
+                let key = row_key(&connection_id, &ancestor);
+                if key_browser
+                    && matches!(
+                        crate::path::tail(&ancestor),
+                        Some(("database" | "bucket", _))
+                    )
+                {
+                    target = Some(key);
+                    break;
+                }
+                let Ok(load) = this.update(cx, |this, cx| {
+                    (!this.cache.expanded.contains(&key))
+                        .then(|| this.expand(&connection_id, &ancestor, cx))
+                }) else {
+                    return;
+                };
+                if let Some(load) = load {
+                    load.await;
+                }
+            }
+            this.update(cx, |this, cx| {
+                // A partition's path sits beside its parent, not under it: its row may not render.
+                let parent = row_key(&connection_id, &ancestor);
+                let listed = this
+                    .cache
+                    .children
+                    .get(&parent)
+                    .is_none_or(|nodes| nodes.iter().any(|n| n.path == path));
+                let key = target.unwrap_or_else(|| {
+                    if listed {
+                        row_key(&connection_id, &path)
+                    } else {
+                        parent
+                    }
+                });
+                this.selected = Some(key.clone());
+                this.scroll_to = Some(key);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// A failed tree action shows on its row, as a failed load does.
@@ -169,10 +247,10 @@ impl Tree {
     }
 
     /// Expanding under a disconnected connection connects it first.
-    pub fn expand(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {
+    pub fn expand(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) -> Task<()> {
         let key = row_key(connection_id, path);
         if self.cache.loading.contains(&key) {
-            return;
+            return Task::ready(());
         }
         let intent = self.collapses.get(&key).copied().unwrap_or(0);
         let connections = Connections::shared(cx);
@@ -242,7 +320,6 @@ impl Tree {
                 load.await;
             }
         })
-        .detach();
     }
 
     pub fn collapse(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {

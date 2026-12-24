@@ -55,6 +55,8 @@ use serde_json::json;
 use crate::find::{self, Find};
 use crate::view::say;
 use crate::view::{self, patch_tab};
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_studio::tree::reveal_menu;
 use source::{Empty, Meta, PageSource, column_order};
 
 pub(crate) const KIND: &str = "data";
@@ -115,6 +117,10 @@ impl TabKind for DataKind {
     /// A copy starts from the first page, unfiltered.
     fn duplicate(&self, tab: &TabRecord) -> Json {
         state_of(page_size_of(&tab.state, 100), 0)
+    }
+
+    fn menu_extras(&self, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
+        reveal_menu(tab, cx)
     }
 
     fn title(&self, tab: &TabRecord, _cx: &App) -> SharedString {
@@ -616,6 +622,8 @@ impl DataView {
 
     fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
         self.page_size = size;
+        // Saved on the choice: a window closing before the page arrives keeps it.
+        self.save(json!({ "pageSize": size, "pageIndex": 0 }), cx);
         self.restart(window, cx);
     }
 

@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, Point, Render, Styled as _, Subscription,
-    TaskExt as _, Window, div, px,
+    MouseButton, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
+    Subscription, TaskExt as _, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::mode::ModeStore;
 use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
+use kira_core::shortcuts::{Scope, Shortcut, ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::{OverlayRegistry, open_menu};
@@ -30,6 +30,7 @@ use kira_ui::forms::search_field;
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
+use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
 use kira_ui::style::Density;
 use kira_ui::timer::Debounce;
@@ -217,7 +218,7 @@ impl ProjectPanel {
             } else if row.expanded {
                 tree.collapse(&row.connection_id, &row.path, cx);
             } else {
-                tree.expand(&row.connection_id, &row.path, cx);
+                tree.expand(&row.connection_id, &row.path, cx).detach();
             }
         });
     }
@@ -347,6 +348,9 @@ impl ProjectPanel {
             )
         };
         self.rows = Rc::new(shown.rows);
+        if let Some(key) = self.ctx.tree.update(cx, |t, _| t.take_scroll_to()) {
+            self.list.reveal(key);
+        }
         let list_rows: Vec<ListRow> = self
             .rows
             .iter()
@@ -504,6 +508,11 @@ fn moved(ids: &[String], dragged: &str, target: &str, after: bool) -> Option<Vec
 impl Render for ProjectPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = self.ctx.connections.read(cx).records().is_empty();
+        let add_label = SharedString::from(t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_NEW_CONNECTION_TITLE,
+            &[],
+        ));
         let search_label = if self.show_search {
             t(cx, common::ACTION_HIDE_SEARCH_LABEL, &[])
         } else {
@@ -571,11 +580,8 @@ impl Render for ProjectPanel {
                 .action(
                     action_button("add-connection")
                         .icon("add")
-                        .label(t(
-                            cx,
-                            studio::PROJECT_CONNECTION_DIALOG_NEW_CONNECTION_TITLE,
-                            &[],
-                        ))
+                        .label(add_label.clone())
+                        .tooltip(tooltip_card(add_label).shortcut(chord(ShortcutId::AppNew, cx)))
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::KiraIcon)
                         .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_new(cx))),

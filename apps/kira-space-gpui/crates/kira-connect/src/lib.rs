@@ -6,7 +6,9 @@ mod file_dialog;
 mod menu;
 mod new_dialog;
 mod panel;
+mod recent;
 mod row;
+mod start;
 mod uri;
 
 use std::rc::Rc;
@@ -47,6 +49,9 @@ impl Slice for ConnectSlice {
                     .into()
             },
         ));
+        module.start = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| -> AnyView {
+            cx.new(|cx| start::StudioStart::new(win, cx)).into()
+        }));
         vec![module]
     }
 

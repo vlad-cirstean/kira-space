@@ -6,6 +6,7 @@ use gpui::{
     Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
     Window, div, px,
 };
+use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
 use kira_core::layout::LayoutStore;
 use kira_core::log;
@@ -45,9 +46,11 @@ pub(crate) struct TitleBar {
     mode: Entity<ModeStore>,
     layout: Entity<LayoutStore>,
     awake_watch: Option<Subscription>,
+    /// The bar is held; the next move drags the window.
+    pressed: bool,
     title_scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
-    _commands: [Registration; 2],
+    _commands: [Registration; 3],
 }
 
 fn open_settings(key: &str, cx: &mut App) {
@@ -76,12 +79,21 @@ impl TitleBar {
                 cx,
             ),
             Commands::register(window, ShortcutId::WindowNew, |_, cx| open_window(cx), cx),
+            {
+                let layout = layout.clone();
+                Actions::serve::<ShowProjectPanel>(
+                    window,
+                    move |_, _, cx| layout.update(cx, |s, cx| s.show_project_panel(cx)),
+                    cx,
+                )
+            },
         ];
         let mut bar = Self {
             key: win.key.clone(),
             mode,
             layout,
             awake_watch: None,
+            pressed: false,
             title_scroll: ScrollHandle::new(),
             _subscriptions: subscriptions,
             _commands: commands,
@@ -281,13 +293,29 @@ impl Render for TitleBar {
                 .pl(px(lengths::TITLEBAR_INSET_LEFT))
                 .pr(px(lengths::S_3))
                 .bg(colours::BG_CHROME.hsla())
-                .on_mouse_down(MouseButton::Left, |event, window, _| {
-                    if event.click_count == 2 {
-                        window.titlebar_double_click();
-                    } else {
-                        window.start_window_move();
-                    }
-                })
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
+                        this.pressed = event.click_count == 1;
+                        window.blur(cx);
+                        if event.click_count == 2 {
+                            window.titlebar_double_click();
+                        }
+                    }),
+                )
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, _| this.pressed = false),
+                )
+                // The window moves once the press becomes a drag, so a click stays a click.
+                .on_mouse_move(
+                    cx.listener(|this, event: &gpui::MouseMoveEvent, window, _| {
+                        let held = event.pressed_button == Some(MouseButton::Left);
+                        if std::mem::take(&mut this.pressed) && held {
+                            window.start_window_move();
+                        }
+                    }),
+                )
                 .child(title)
                 .child(switcher)
                 .child(div().ml_auto().child(self.actions(cx))),

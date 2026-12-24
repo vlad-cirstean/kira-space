@@ -28,8 +28,6 @@ pub struct ModeChanged;
 pub struct ModeStore {
     window_key: String,
     active: String,
-    /// What the backend last got, or the mode it started with.
-    written: String,
     write: Debounce<Self>,
     _barrier: FlushHandle,
 }
@@ -55,7 +53,6 @@ impl ModeStore {
         Self {
             window_key: window_key.to_owned(),
             active: "git".to_owned(),
-            written: "git".to_owned(),
             write: Debounce::new(PERSIST_DELAY),
             _barrier: barrier,
         }
@@ -68,7 +65,6 @@ impl ModeStore {
     /// Sets the mode the backend stored, at boot, without writing it back.
     pub fn hydrate(&mut self, mode: &str, cx: &mut Context<Self>) {
         self.active = mode.to_owned();
-        self.written = mode.to_owned();
         cx.emit(ModeChanged);
         cx.notify();
     }
@@ -88,34 +84,20 @@ impl ModeStore {
         self.send(cx)
     }
 
+    /// An unchanged mode is written too, as the web does.
     fn send(&mut self, cx: &mut Context<Self>) -> Done {
         let done = Done::new();
-        if self.written == self.active {
-            done.finish();
-            return done;
-        }
-        let mode = self.active.clone();
-        // Set at send, so a change back while the call runs is written too.
-        let before = std::mem::replace(&mut self.written, mode.clone());
         let call = client::call(
             bridge::WINDOWS_SERVICE_SET_MODE,
             (SetModeArgs {
                 window_key: self.window_key.clone(),
-                mode: mode.clone(),
+                mode: self.active.clone(),
             },),
             cx,
         );
         let finished = done.clone();
-        cx.spawn(async move |store, cx| {
-            let answer = call.await;
-            if let Err(error) = answer {
-                store
-                    .update(cx, |store, _| {
-                        if store.written == mode {
-                            store.written = before;
-                        }
-                    })
-                    .ok();
+        cx.spawn(async move |_, _| {
+            if let Err(error) = call.await {
                 log::warn("mode", "cannot save the mode", Some(&error));
             }
             finished.finish();

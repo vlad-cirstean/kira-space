@@ -231,6 +231,12 @@ impl LayoutStore {
         cx.notify();
     }
 
+    pub fn show_project_panel(&mut self, cx: &mut Context<Self>) {
+        if !self.layout(cx).panel.project.visible {
+            self.toggle_project_panel(cx);
+        }
+    }
+
     pub fn toggle_project_panel(&mut self, cx: &mut Context<Self>) {
         let visible = self.layout(cx).panel.project.visible;
         self.patch(
