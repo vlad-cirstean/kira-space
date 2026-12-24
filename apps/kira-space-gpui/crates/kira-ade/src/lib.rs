@@ -6,6 +6,7 @@ use kira_editor as _;
 mod agents;
 mod approvals;
 mod confirm;
+mod links;
 mod ops;
 mod panel;
 mod plan;

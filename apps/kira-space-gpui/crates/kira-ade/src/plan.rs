@@ -494,6 +494,17 @@ impl PlanView {
             .map_or_else(Vec::new, |r| r.repos.clone())
     }
 
+    /// The hosts' change requests, by branch.
+    pub(crate) fn change_requests(
+        &self,
+        cx: &Context<Self>,
+    ) -> std::collections::BTreeMap<String, kira_wire::adewire::ChangeRequest> {
+        self.queries
+            .as_ref()
+            .and_then(|q| q.change_requests.state(cx).data)
+            .map_or_else(Default::default, |r| r.branches.clone())
+    }
+
     /// The repos a task already waits on a branch for.
     fn draft_repos(&self, task_id: &str, cx: &Context<Self>) -> Vec<String> {
         self.board(cx).map_or_else(Vec::new, |board| {

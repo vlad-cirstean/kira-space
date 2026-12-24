@@ -23,6 +23,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
+use crate::links::Links;
 use crate::plan::PlanView;
 use crate::plan::edit::{self, EstSlot, Estimating};
 use crate::plan::model::{Card, PlanModel};
@@ -69,6 +70,7 @@ pub(crate) struct Panel {
     attach: AsyncAction,
     /// The task whose attach failed or is running.
     attaching: String,
+    pub(crate) links: Links,
 }
 
 fn update(task_id: String, patch: TaskPatch, cx: &mut App) -> Task<Result<(), SharedString>> {
@@ -161,6 +163,7 @@ impl PlanView {
         if let Some(estimate) = &mut self.panel.estimate {
             estimate.follow(&task.est, span, window, cx);
         }
+        self.ensure_links(&task, window, cx);
     }
 
     fn main_tab(&self, task: &TaskRecord, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -197,7 +200,8 @@ impl PlanView {
                 .overflow_y_scroll()
                 .px_3()
                 .py_3()
-                .child(mark("ade-main-fields", fields)),
+                .child(mark("ade-main-fields", fields))
+                .child(div().pt_3().child(self.link_strip(cx))),
         )
     }
 

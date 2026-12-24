@@ -1,0 +1,1199 @@
+//! The task's links as category sections on the Main tab, and every change to them.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Bounds, ClickEvent, ClipboardItem, Context, Entity,
+    FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, canvas, div, px,
+};
+use gpui_component::input::{InputEvent, InputState, Paste as PasteAction};
+use kira_ade_state::links::{LinkItem, LinkSection, Origin, Tier, link_sections};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::clock::Clock;
+use kira_core::external;
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::format::date_time;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, inline_state,
+    skeleton,
+};
+use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
+use kira_ui::overlay::point_popover;
+use kira_ui::tokens::colours;
+use kira_ui::{icon, mark, text};
+use kira_wire::adewire::{
+    AddLinkArgs, ArtifactFound, ArtifactGap, ArtifactsResult, DismissFoundLinkArgs, EditLinkArgs,
+    RemoveArtifactArgs, Task as TaskRecord, TaskArgs, TaskPatch, UpdateTaskArgs,
+};
+use kira_wire::bridge;
+
+use crate::plan::PlanView;
+
+const BOX_MAX: usize = 5;
+const KINDS: [&str; 6] = [
+    "issue",
+    "changeRequest",
+    "branch",
+    "deployment",
+    "doc",
+    "link",
+];
+
+struct AddLine {
+    input: Entity<InputState>,
+    _events: Subscription,
+}
+
+#[derive(Default)]
+pub(crate) struct Links {
+    task: String,
+    query: Option<(Query<ArtifactsResult>, Subscription)>,
+    sections: Vec<LinkSection>,
+    gaps: Vec<ArtifactGap>,
+    loading: bool,
+    failed: Option<String>,
+    /// The row whose card is open, and where.
+    card: Option<(String, Point<Pixels>)>,
+    editing: Option<Entity<InlineEdit>>,
+    copied: bool,
+    add: Option<AddLine>,
+    add_at: Rc<RefCell<Point<Pixels>>>,
+    adding: AsyncAction,
+    known: bool,
+    writing: AsyncAction,
+    focus: HashMap<String, FocusHandle>,
+    /// The row holding the strip's one tab stop.
+    current: String,
+    bounds: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
+    /// The place and key of a row being removed: focus moves to whatever takes it.
+    focus_after: Option<(usize, String)>,
+}
+
+impl Links {
+    fn items(&self) -> impl Iterator<Item = &LinkItem> {
+        self.sections
+            .iter()
+            .flat_map(|s| s.main.iter().chain(&s.related))
+    }
+
+    fn item(&self, key: &str) -> Option<LinkItem> {
+        self.items().find(|item| item.key == key).cloned()
+    }
+
+    fn keys(&self) -> Vec<String> {
+        self.items().map(|item| item.key.clone()).collect()
+    }
+}
+
+fn editable(item: &LinkItem) -> bool {
+    !matches!(item.origin, Origin::Detected | Origin::Found)
+}
+
+fn origin_name(origin: Origin) -> &'static str {
+    match origin {
+        Origin::Jira => "jira",
+        Origin::Host => "host",
+        Origin::Stored => "stored",
+        Origin::Detected => "detected",
+        Origin::Found => "found",
+    }
+}
+
+fn category(id: &str) -> (Message, &'static str) {
+    match id {
+        "changeRequest" => (
+            space::ADE_LINKS_CATEGORY_CHANGE_REQUEST_LABEL,
+            "git-pull-request",
+        ),
+        "issue" => (space::ADE_LINKS_CATEGORY_ISSUE_LABEL, "issues"),
+        "branch" => (common::MODULE_BRANCHES_LABEL, "git-branch"),
+        "deployment" => (space::ADE_LINKS_CATEGORY_DEPLOYMENT_LABEL, "rocket"),
+        "docs" => (space::ADE_LINKS_CATEGORY_DOCS_LABEL, "book"),
+        "chat" => (space::ADE_LINKS_CATEGORY_CHAT_LABEL, "comment-discussion"),
+        "design" => (space::ADE_LINKS_CATEGORY_DESIGN_LABEL, "symbol-color"),
+        _ => (space::ADE_LINKS_CATEGORY_OTHER_LABEL, "link"),
+    }
+}
+
+fn kind_glyph(kind: &str) -> &'static str {
+    match kind {
+        "changeRequest" => "git-pull-request",
+        "issue" => "issues",
+        "branch" => "git-branch",
+        "deployment" => "rocket",
+        "doc" => "file",
+        _ => "link",
+    }
+}
+
+/// The words and badge of an artifact status.
+fn status_face(status: &str, cx: &App) -> (String, BadgeVariant) {
+    let (label, tone) = match status {
+        "open" => (common::ACTION_OPEN_LABEL, BadgeVariant::Info),
+        "merged" => (common::MERGED_STATUS, BadgeVariant::Ok),
+        "deployed" => (space::ADE_BRANCH_STATE_DEPLOYED_STATUS, BadgeVariant::Ok),
+        "pushed" => (
+            space::ADE_ARTIFACTS_STATUS_PUSHED_STATUS,
+            BadgeVariant::Info,
+        ),
+        "closed" => (common::CLOSED_STATUS, BadgeVariant::Default),
+        "draft" => (common::DRAFT_STATUS, BadgeVariant::Default),
+        "local" => (
+            space::ADE_ARTIFACTS_STATUS_LOCAL_STATUS,
+            BadgeVariant::Default,
+        ),
+        "stale" => (common::STALE_STATUS, BadgeVariant::Warn),
+        _ => return (status.to_owned(), BadgeVariant::Default),
+    };
+    (t(cx, label, &[]), tone)
+}
+
+fn source_label(source: &str, cx: &App) -> String {
+    let message = match source {
+        "task" => common::TASK_LABEL,
+        "host" => common::GIT_HOST_LABEL,
+        "jira" => common::PRODUCT_JIRA_LABEL,
+        "git" => common::MODULE_GIT_LABEL,
+        "agent" => common::ORIGIN_AGENT_LABEL,
+        "user" => common::PICKER_YOU_LABEL,
+        "notes" => space::ADE_LINKS_SOURCE_NOTES_LABEL,
+        _ => return source.to_owned(),
+    };
+    t(cx, message, &[])
+}
+
+fn found_label(f: &ArtifactFound, cx: &App) -> String {
+    let text = |value: &str| Arg::Text(value.to_owned());
+    match (f.state.as_str(), f.from_task.is_empty()) {
+        ("handed", _) => t(
+            cx,
+            space::ADE_LINKS_FOUND_HANDOVER_LABEL,
+            &[("from", text(&f.from_step)), ("to", text(&f.to_step))],
+        ),
+        ("draft", _) => t(
+            cx,
+            space::ADE_LINKS_FOUND_DRAFT_LABEL,
+            &[("step", text(&f.from_step))],
+        ),
+        (_, false) => t(
+            cx,
+            space::ADE_LINKS_FOUND_CHILD_LABEL,
+            &[("task", text(&f.from_task))],
+        ),
+        _ => {
+            let zone = Clock::zone(cx);
+            let date = date_time(Clock::locale(cx), f.created_at, &zone).unwrap_or_default();
+            t(
+                cx,
+                space::ADE_LINKS_FOUND_NOTE_LABEL,
+                &[("date", Arg::Text(date))],
+            )
+        }
+    }
+}
+
+impl PlanView {
+    /// Reads the task's links and keeps rows, focus and card in step with them.
+    pub(crate) fn ensure_links(
+        &mut self,
+        task: &TaskRecord,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.panel.links.task != task.id {
+            let args = TaskArgs {
+                task_id: task.id.clone(),
+            };
+            let query = Key::new(bridge::ADE_TASK_SERVICE_ARTIFACTS, &(args,))
+                .ok()
+                .map(|key| {
+                    let query = Query::new(&key, Keep::Idle, cx);
+                    let changes = query.observe(cx);
+                    (query, changes)
+                });
+            self.panel.links = Links {
+                task: task.id.clone(),
+                query,
+                ..Links::default()
+            };
+        }
+        let state = self.panel.links.query.as_ref().map(|q| q.0.state(cx));
+        let data = state.as_ref().and_then(|s| s.data.cloned());
+        let failed = state
+            .as_ref()
+            .and_then(|s| s.error.clone())
+            .map(kira_query::error::error_text);
+        let own = self.own_urls(task, cx);
+        let artifacts = data.as_ref().map_or(&[][..], |d| &d.artifacts[..]);
+        let sections = link_sections(task, artifacts, &own);
+        let links = &mut self.panel.links;
+        links.loading = data.is_none() && failed.is_none();
+        links.failed = failed;
+        links.gaps = data.as_ref().map_or_else(Vec::new, |d| d.gaps.clone());
+        links.sections = sections;
+        let keys = links.keys();
+        links.focus.retain(|key, _| keys.contains(key));
+        for key in &keys {
+            links
+                .focus
+                .entry(key.clone())
+                .or_insert_with(|| cx.focus_handle());
+        }
+        // The first row holds the tab stop until the person moves to another.
+        let stop = Some(&links.current)
+            .filter(|current| keys.contains(current))
+            .or_else(|| keys.first())
+            .cloned()
+            .unwrap_or_default();
+        for (key, handle) in &mut links.focus {
+            *handle = handle.clone().tab_stop(*key == stop);
+        }
+        if links.card.as_ref().is_some_and(|c| !keys.contains(&c.0)) {
+            links.card = None;
+            links.editing = None;
+        }
+        if let Some((at, removed)) = &links.focus_after
+            && !keys.contains(removed)
+        {
+            if let Some(key) = keys.get(*at).or_else(|| keys.last()) {
+                links.current.clone_from(key);
+                if let Some(handle) = links.focus.get(key) {
+                    handle.focus(window, cx);
+                }
+            }
+            links.focus_after = None;
+        }
+    }
+
+    /// Change request URLs of the task's own branches: stored rows with these are its own.
+    fn own_urls(&self, task: &TaskRecord, cx: &Context<Self>) -> Vec<String> {
+        let requests = self.change_requests(cx);
+        task.branch_ids
+            .iter()
+            .filter_map(|id| requests.get(id).map(|r| r.url.clone()))
+            .filter(|url| !url.is_empty())
+            .collect()
+    }
+
+    fn open_card(&mut self, key: &str, at: Option<Point<Pixels>>, cx: &mut Context<Self>) {
+        let at = at.unwrap_or_else(|| {
+            self.panel
+                .links
+                .bounds
+                .borrow()
+                .get(key)
+                .map_or_else(Point::default, |b| b.bottom_left())
+        });
+        self.panel.links.card = Some((key.to_owned(), at));
+        self.panel.links.editing = None;
+        self.panel.links.copied = false;
+        cx.notify();
+    }
+
+    fn close_card(&mut self, refocus: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((key, _)) = self.panel.links.card.take()
+            && refocus
+            && let Some(handle) = self.panel.links.focus.get(&key)
+        {
+            handle.focus(window, cx);
+        }
+        self.panel.links.editing = None;
+        cx.notify();
+    }
+
+    /// Opens a link in the browser; one without a URL shows its card.
+    fn open_link(&mut self, key: &str, cx: &mut Context<Self>) {
+        let Some(item) = self.panel.links.item(key) else {
+            return;
+        };
+        if item.url.is_empty() {
+            self.open_card(key, None, cx);
+        } else {
+            external::open_url(&item.url, cx);
+        }
+    }
+
+    fn link_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let links = &self.panel.links;
+        let keys = links.keys();
+        let Some(at) = keys.iter().position(|key| {
+            links
+                .focus
+                .get(key)
+                .is_some_and(|handle| handle.is_focused(window))
+        }) else {
+            return;
+        };
+        if event.keystroke.key == "escape" && links.card.is_some() {
+            cx.stop_propagation();
+            self.close_card(true, window, cx);
+            return;
+        }
+        let key = keys[at].clone();
+        let Some(item) = links.item(&key) else {
+            return;
+        };
+        let count = keys.len();
+        let stroke = &event.keystroke;
+        let target = match stroke.key.as_str() {
+            "down" if stroke.modifiers.alt => {
+                self.open_card(&key, None, cx);
+                None
+            }
+            "down" | "right" => Some((at + 1) % count),
+            "up" | "left" => Some((at + count - 1) % count),
+            "home" => Some(0),
+            "end" => Some(count - 1),
+            "enter" => {
+                self.open_link(&key, cx);
+                None
+            }
+            "space" => {
+                self.open_card(&key, None, cx);
+                None
+            }
+            "f2" if editable(&item) => {
+                self.open_card(&key, None, cx);
+                self.edit_link(&item, window, cx);
+                None
+            }
+            "delete" | "backspace" if editable(&item) => {
+                self.panel.links.focus_after = Some((at, key));
+                self.commit_link(&item, String::new(), cx);
+                None
+            }
+            "v" if stroke.modifiers.control || stroke.modifiers.platform => {
+                if let Some(pasted) = cx.read_from_clipboard().and_then(|c| c.text())
+                    && !pasted.trim().is_empty()
+                {
+                    self.open_link_add(window, cx);
+                    self.file_line(&pasted, window, cx);
+                }
+                None
+            }
+            _ if stroke.key_char.as_deref() == Some("+") => {
+                self.open_link_add(window, cx);
+                None
+            }
+            _ => return,
+        };
+        cx.stop_propagation();
+        if let Some(next) = target {
+            let key = keys[next].clone();
+            if let Some(handle) = self.panel.links.focus.get(&key) {
+                handle.focus(window, cx);
+            }
+            self.panel.links.current = key;
+            cx.notify();
+        }
+    }
+
+    fn open_link_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.panel.links.add.is_some() {
+            return;
+        }
+        let placeholder = t(cx, space::ADE_DETAILS_ADD_LINE_PLACEHOLDER, &[]);
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let events = cx.subscribe_in(
+            &input,
+            window,
+            |this, input, event, window, cx| match event {
+                InputEvent::PressEnter { .. } => {
+                    let line = input.read(cx).value().to_string();
+                    this.file_line(&line, window, cx);
+                }
+                InputEvent::Change => {
+                    if !input.read(cx).value().is_empty() {
+                        this.panel.links.known = false;
+                    }
+                    cx.notify();
+                }
+                _ => {}
+            },
+        );
+        // After the popover takes focus as it opens.
+        let focused = input.clone();
+        window.defer(cx, move |window, cx| {
+            window.defer(cx, move |window, cx| {
+                focused.update(cx, |input, cx| input.focus(window, cx));
+            });
+        });
+        self.panel.links.known = false;
+        self.panel.links.adding.reset();
+        self.panel.links.add = Some(AddLine {
+            input,
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    /// Files each line of `raw` in order; the input keeps the text until all are filed.
+    fn file_line(&mut self, raw: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let lines: Vec<String> = raw
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if lines.is_empty() || self.panel.links.adding.pending() {
+            return;
+        }
+        if let Some(add) = &self.panel.links.add {
+            let value = lines.join(" ");
+            add.input
+                .update(cx, |input, cx| input.set_value(value, window, cx));
+        }
+        let task_id = self.panel.links.task.clone();
+        let handle = window.window_handle();
+        self.panel.links.adding.run(
+            cx,
+            |this: &mut Self| &mut this.panel.links.adding,
+            move |cx| {
+                let calls: Vec<_> = lines
+                    .into_iter()
+                    .map(|text| {
+                        let args = AddLinkArgs {
+                            task_id: task_id.clone(),
+                            text,
+                        };
+                        client::call(bridge::ADE_TASK_SERVICE_ADD_LINK, (args,), cx)
+                    })
+                    .collect();
+                async move {
+                    let mut known = true;
+                    for call in calls {
+                        known &= call.await?.filed == "known";
+                    }
+                    Ok(known)
+                }
+            },
+            move |known, this, cx| {
+                refetch(cx);
+                this.panel.links.known = known;
+                let Some(input) = this.panel.links.add.as_ref().map(|a| a.input.clone()) else {
+                    return;
+                };
+                handle
+                    .update(cx, |_, window, cx| {
+                        input.update(cx, |input, cx| input.set_value("", window, cx));
+                    })
+                    .ok();
+            },
+        );
+        cx.notify();
+    }
+
+    /// Saves one link's edit; empty text removes it.
+    fn commit_link(&mut self, item: &LinkItem, value: String, cx: &mut Context<Self>) {
+        let task_id = self.panel.links.task.clone();
+        let item = item.clone();
+        self.panel.links.writing.run(
+            cx,
+            |this: &mut Self| &mut this.panel.links.writing,
+            move |cx| {
+                let call = write_link(task_id, &item, value, cx);
+                async move { call.await }
+            },
+            |(), _, cx| refetch(cx),
+        );
+        cx.notify();
+    }
+
+    fn edit_link(&mut self, item: &LinkItem, window: &mut Window, cx: &mut Context<Self>) {
+        let label = t(cx, space::ADE_DETAILS_LINK_ARIA, &[]);
+        let task_id = self.panel.links.task.clone();
+        let committed = item.clone();
+        let view = cx.weak_entity();
+        let cancelled = cx.weak_entity();
+        let edit = cx.new(|cx| {
+            InlineEdit::new(
+                "ade-links-edit-input",
+                label,
+                &item.edit_text,
+                move |value, _, cx| {
+                    let call = write_link(task_id.clone(), &committed, value.to_owned(), cx);
+                    let view = view.clone();
+                    cx.spawn(async move |cx| {
+                        call.await.map_err(|error| {
+                            SharedString::from(kira_query::error::error_text(&error))
+                        })?;
+                        view.update(cx, |this, cx| {
+                            refetch(cx);
+                            this.panel.links.editing = None;
+                            cx.notify();
+                        })
+                        .ok();
+                        Ok(())
+                    })
+                },
+                move |window, cx| {
+                    cancelled
+                        .update(cx, |this, cx| {
+                            // Back to the row, whose Escape closes the card.
+                            if let Some((key, _)) = &this.panel.links.card
+                                && let Some(handle) = this.panel.links.focus.get(key)
+                            {
+                                handle.focus(window, cx);
+                            }
+                            this.panel.links.editing = None;
+                            cx.notify();
+                        })
+                        .ok();
+                },
+                window,
+                cx,
+            )
+            .allow_empty(true)
+        });
+        let focused = edit.clone();
+        window.defer(cx, move |window, cx| {
+            window.defer(cx, move |window, cx| {
+                focused.update(cx, |edit, cx| edit.focus(window, cx));
+            });
+        });
+        self.panel.links.editing = Some(edit);
+        cx.notify();
+    }
+
+    fn set_kind(&mut self, item: &LinkItem, kind: &'static str, cx: &mut Context<Self>) {
+        let Some(id) = item.artifact_id.clone() else {
+            return;
+        };
+        if kind == item.kind {
+            return;
+        }
+        let args = EditLinkArgs {
+            task_id: self.panel.links.task.clone(),
+            slot: "stored".to_owned(),
+            id,
+            text: String::new(),
+            kind: kind.to_owned(),
+        };
+        self.panel.links.writing.run(
+            cx,
+            |this: &mut Self| &mut this.panel.links.writing,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_EDIT_LINK, (args,), cx);
+                async move { call.await.map(drop) }
+            },
+            |(), _, cx| refetch(cx),
+        );
+        cx.notify();
+    }
+
+    /// Files a found link as a main link, as a paste would.
+    fn promote(&mut self, item: &LinkItem, window: &mut Window, cx: &mut Context<Self>) {
+        let line = if item.title.is_empty() || item.title == item.url {
+            item.url.clone()
+        } else {
+            format!("{} {}", item.title, item.url)
+        };
+        self.file_line(&line, window, cx);
+    }
+
+    fn dismiss(&mut self, item: &LinkItem, cx: &mut Context<Self>) {
+        let args = DismissFoundLinkArgs {
+            task_id: self.panel.links.task.clone(),
+            url: item.url.clone(),
+        };
+        self.panel.links.writing.run(
+            cx,
+            |this: &mut Self| &mut this.panel.links.writing,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_DISMISS_FOUND_LINK, (args,), cx);
+                async move { call.await }
+            },
+            |(), _, cx| refetch(cx),
+        );
+        cx.notify();
+    }
+
+    pub(crate) fn link_strip(&self, cx: &mut Context<Self>) -> AnyElement {
+        let links = &self.panel.links;
+        let view = cx.entity();
+        let title = t(cx, space::ADE_DETAILS_LINKS_TITLE, &[]);
+        let add_at = links.add_at.clone();
+        let open = view.clone();
+        let add = action_button("ade-links-add")
+            .icon("add")
+            .name(t(cx, space::ADE_DETAILS_ADD_LINE_ARIA, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::IconSm)
+            .on_press(move |window, cx| open.update(cx, |this, cx| this.open_link_add(window, cx)));
+        let anchor = canvas(
+            move |bounds, _, _| *add_at.borrow_mut() = bounds.bottom_left(),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        let head = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .child(mark("ade-links-title", div().child(text(title))))
+            .child(div().relative().child(add).child(anchor));
+        let gaps = (!links.gaps.is_empty()).then(|| {
+            let lines = links.gaps.iter().map(|gap| {
+                let source = ("source", Arg::Text(gap.source.clone()));
+                let words = if gap.repo.is_empty() {
+                    t(cx, space::ADE_ARTIFACTS_GAP_NO_REPO_BODY, &[source])
+                } else {
+                    let repo = ("repo", Arg::Text(gap.repo.clone()));
+                    t(cx, space::ADE_ARTIFACTS_GAP_BODY, &[source, repo])
+                };
+                mark("ade-links-gap", div().child(text(words)))
+            });
+            mark(
+                "ade-links-gaps",
+                div().text_color(colours::WARN.hsla()).children(lines),
+            )
+        });
+        let failed = links.writing.error().map(|error| {
+            mark(
+                "ade-links-error",
+                div().child(inline_state(InlineKind::Error).child(text(error.to_string()))),
+            )
+        });
+        let hint = (!links.sections.is_empty()).then(|| {
+            let words = t(cx, space::ADE_LINKS_ROW_HINT, &[]);
+            mark(
+                "ade-links-hint",
+                div()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(words)),
+            )
+        });
+        let sections: Vec<AnyElement> = links
+            .sections
+            .iter()
+            .flat_map(|s| self.section(s, cx))
+            .collect();
+        let flow = div()
+            .id("ade-links-keys")
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_start()
+            .gap_x(px(28.))
+            .on_key_down(cx.listener(Self::link_key))
+            .children(sections);
+        let pending = links.loading.then(|| {
+            mark(
+                "ade-links-loading",
+                div().child(mark(
+                    "ade-links-skeleton",
+                    div().child(skeleton(px(96.), px(16.))),
+                )),
+            )
+        });
+        let query_error = links.failed.clone().map(|error| {
+            mark(
+                "query-error",
+                div().child(inline_state(InlineKind::Error).child(text(error))),
+            )
+        });
+        let empty =
+            (!links.loading && links.failed.is_none() && links.sections.is_empty()).then(|| {
+                let words = format!(
+                    "{} {}",
+                    t(cx, space::ADE_DETAILS_EMPTY_BODY, &[]),
+                    t(cx, space::ADE_LINKS_EMPTY_HINT, &[])
+                );
+                mark(
+                    "ade-links-empty",
+                    div().child(inline_state(InlineKind::Empty).child(text(words))),
+                )
+            });
+        mark(
+            "ade-links",
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(head)
+                .children(gaps)
+                .children(failed)
+                .children(hint)
+                .child(mark("ade-links-flow", flow))
+                .children(pending)
+                .children(query_error)
+                .children(empty)
+                .children(self.link_add_popover(cx))
+                .children(self.card_popover(cx)),
+        )
+        .data("mode", "edit")
+        .into_any_element()
+    }
+
+    /// Boxes of at most `BOX_MAX` rows, split evenly, each under the section's header.
+    fn section(&self, section: &LinkSection, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let items: Vec<&LinkItem> = section.main.iter().chain(&section.related).collect();
+        let size = items.len().div_ceil(items.len().div_ceil(BOX_MAX));
+        let (title, glyph) = category(section.id);
+        let title = t(cx, title, &[]);
+        let boxes: Vec<AnyElement> = items
+            .chunks(size.max(1))
+            .map(|chunk| {
+                let head = div()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .whitespace_nowrap()
+                    .child(icon(glyph))
+                    .child(div().min_w_0().truncate().child(text(title.clone())));
+                let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
+                    let rows: Vec<AnyElement> = chunk
+                        .iter()
+                        .filter(|item| item.tier == tier)
+                        .map(|item| self.link_row(item, cx))
+                        .collect();
+                    if rows.is_empty() {
+                        return None;
+                    }
+                    let block = div().flex().flex_col().p_1p5().border_1().rounded_sm();
+                    Some(if tier == Tier::Main {
+                        mark(
+                            "ade-links-main",
+                            block.border_color(colours::BORDER.hsla()).children(rows),
+                        )
+                        .into_any_element()
+                    } else {
+                        mark(
+                            "ade-links-related",
+                            block.border_color(gpui::transparent_black()).children(rows),
+                        )
+                        .into_any_element()
+                    })
+                });
+                mark(
+                    "ade-links-box",
+                    div()
+                        .flex()
+                        .flex_col()
+                        .pb(px(22.))
+                        .child(mark("ade-links-section-title", head))
+                        .children(blocks),
+                )
+                .into_any_element()
+            })
+            .collect();
+        let column = div().flex().flex_col().min_w(px(200.)).flex_1();
+        vec![
+            mark("ade-links-section", column.children(boxes))
+                .data("category", section.id)
+                .into_any_element(),
+        ]
+    }
+
+    fn link_row(&self, item: &LinkItem, cx: &mut Context<Self>) -> AnyElement {
+        let links = &self.panel.links;
+        let main = item.tier == Tier::Main;
+        let open = links.card.as_ref().is_some_and(|c| c.0 == item.key);
+        let state = (main && !item.status.is_empty()).then(|| status_face(&item.status, cx).0);
+        let host = if item.face.host_kind == "jira" {
+            t(cx, common::PRODUCT_JIRA_LABEL, &[])
+        } else {
+            item.face.host.clone()
+        };
+        let line = |left: AnyElement, right: Option<AnyElement>| {
+            div()
+                .flex()
+                .justify_between()
+                .gap_2()
+                .child(left)
+                .children(right)
+        };
+        let primary = div()
+            .min_w_0()
+            .truncate()
+            .child(text(item.face.primary.clone()));
+        let primary = mark("ade-links-row-primary", primary).into_any_element();
+        let state = state.map(|state| {
+            mark("ade-links-row-state", div().flex_none().child(text(state))).into_any_element()
+        });
+        let host = div().min_w_0().truncate().child(text(host));
+        let host = mark("ade-links-row-host", host)
+            .data("host-kind", item.face.host_kind.clone())
+            .into_any_element();
+        let secondary = (!item.face.secondary.is_empty()).then(|| {
+            let words = div().flex_none().child(text(item.face.secondary.clone()));
+            mark("ade-links-row-secondary", words).into_any_element()
+        });
+        let bounds = links.bounds.clone();
+        let key = item.key.clone();
+        let anchor = canvas(
+            move |at, _, _| {
+                bounds.borrow_mut().insert(key, at);
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        let click = item.key.clone();
+        let menu = item.key.clone();
+        let handle = links.focus.get(&item.key);
+        let mut row = div()
+            .id(SharedString::from(format!("ade-link:{}", item.key)))
+            .relative()
+            .flex()
+            .flex_col()
+            .px_2()
+            .py_0p5()
+            .rounded_sm()
+            .cursor_pointer()
+            .aria_expanded(open)
+            .hover(|row| row.bg(colours::BG_ELEVATED.hsla()))
+            .focus(|row| row.bg(colours::BG_ELEVATED.hsla()))
+            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                // Enter and Space are the strip's own keys.
+                if matches!(event, ClickEvent::Keyboard(_)) {
+                    return;
+                }
+                this.panel.links.current.clone_from(&click);
+                this.open_link(&click, cx);
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    this.open_card(&menu, Some(event.position), cx);
+                }),
+            )
+            .child(line(primary, state))
+            .child(line(host, secondary).text_color(colours::FG_SUBTLE.hsla()))
+            .child(anchor);
+        if !main {
+            row = row.text_color(colours::FG_MUTED.hsla());
+        }
+        if let Some(handle) = handle {
+            row = row.track_focus(handle);
+        }
+        let mut row = mark("ade-links-row", row)
+            .data("tier", if main { "main" } else { "related" })
+            .data("category", item.category.clone())
+            .data("origin", origin_name(item.origin))
+            .kind(&item.kind)
+            .flag("mono", item.face.mono)
+            .data("url", item.url.clone())
+            .data("key", item.key.clone());
+        if let Some(handle) = handle {
+            row = row.focus(handle);
+        }
+        row.into_any_element()
+    }
+
+    fn link_add_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let links = &self.panel.links;
+        let add = links.add.as_ref()?;
+        let view = cx.entity();
+        let paste = cx.entity();
+        let known = links.known.then(|| {
+            let words = t(cx, space::ADE_DETAILS_ADD_LINE_KNOWN_BODY, &[]);
+            mark(
+                "ade-links-paste-known",
+                div()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(words)),
+            )
+        });
+        let error = links.adding.error().map(|error| {
+            mark(
+                "ade-links-paste-error",
+                div()
+                    .text_color(colours::ERROR.hsla())
+                    .child(text(error.to_string())),
+            )
+        });
+        let input = add.input.clone();
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .capture_action(move |_: &PasteAction, window, cx| {
+                if !input.read(cx).value().is_empty() {
+                    return;
+                }
+                let Some(pasted) = cx.read_from_clipboard().and_then(|c| c.text()) else {
+                    return;
+                };
+                cx.stop_propagation();
+                paste.update(cx, |this, cx| this.file_line(&pasted, window, cx));
+            })
+            .child(form_input("ade-links-paste", &add.input))
+            .children(known)
+            .children(error);
+        let at = *links.add_at.borrow();
+        Some(
+            point_popover("ade-links-add-popover", at)
+                .on_close(move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.panel.links.add = None;
+                        cx.notify();
+                    });
+                })
+                .child(body)
+                .into_any_element(),
+        )
+    }
+
+    fn card_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (key, at) = self.panel.links.card.as_ref()?;
+        let item = self.panel.links.item(key)?;
+        let view = cx.entity();
+        Some(
+            point_popover("ade-links-card", *at)
+                .on_close(move |window, cx| {
+                    view.update(cx, |this, cx| this.close_card(true, window, cx));
+                })
+                .child(mark("ade-links-card-body", self.card_body(&item, cx)))
+                .into_any_element(),
+        )
+    }
+
+    fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
+        let body = div().flex().flex_col().gap_1();
+        if let Some(edit) = &self.panel.links.editing {
+            return body.child(edit.clone());
+        }
+        let muted = colours::FG_SUBTLE.hsla();
+        let title = if item.title.is_empty() {
+            item.label.clone()
+        } else {
+            item.title.clone()
+        };
+        let url = item.url.clone();
+        let mut heading = div()
+            .id("ade-links-card-title")
+            .flex_1()
+            .min_w_0()
+            .line_clamp(2)
+            .child(text(title));
+        if !url.is_empty() {
+            let open = url.clone();
+            heading = heading
+                .text_color(colours::INFO.hsla())
+                .cursor_pointer()
+                .on_click(move |_, _, cx| {
+                    external::open_url(&open, cx);
+                });
+        }
+        let status = (!item.status.is_empty()).then(|| {
+            let (words, variant) = status_face(&item.status, cx);
+            badge("ade-links-card-status").variant(variant).label(words)
+        });
+        let facts = div()
+            .flex()
+            .gap_2()
+            .text_color(muted)
+            .children(
+                (!item.repo.is_empty())
+                    .then(|| mark("ade-links-card-repo", div().child(text(item.repo.clone())))),
+            )
+            .children((!item.source.is_empty()).then(|| {
+                let words = source_label(&item.source, cx);
+                mark("ade-links-card-source", div().child(text(words)))
+            }));
+        let found = (item.origin == Origin::Found).then(|| {
+            let title = t(cx, space::ADE_LINKS_FOUND_TITLE, &[]);
+            let lines = item.found_in.iter().enumerate().map(|(at, f)| {
+                let words = found_label(f, cx);
+                let line = div().truncate().child(text(words.clone()));
+                mark(format!("ade-links-card-source-{at}"), line).role(gpui::Role::ListItem, words)
+            });
+            mark(
+                "ade-links-card-found",
+                div()
+                    .flex()
+                    .flex_col()
+                    .child(div().text_color(muted).child(text(title)))
+                    .children(lines.collect::<Vec<_>>()),
+            )
+        });
+        let kinds = (editable(item) && item.origin == Origin::Stored).then(|| {
+            let items = KINDS
+                .into_iter()
+                .map(|kind| ToggleItem {
+                    value: kind.into(),
+                    label: SharedString::default(),
+                    icon: Some(kind_glyph(kind).into()),
+                })
+                .collect();
+            let view = cx.entity();
+            let picked = item.clone();
+            toggle_group("ade-links-card-kind", items, vec![item.kind.clone().into()])
+                .size(ToggleSize::Sm)
+                .on_change(move |selected, _, cx| {
+                    let kind = selected
+                        .first()
+                        .and_then(|value| KINDS.into_iter().find(|k| *k == value.as_ref()));
+                    if let Some(kind) = kind {
+                        view.update(cx, |this, cx| this.set_kind(&picked, kind, cx));
+                    }
+                })
+        });
+        body.child(
+            div()
+                .flex()
+                .gap_2()
+                .child(mark("ade-links-card-title", heading))
+                .children(status),
+        )
+        .children((!url.is_empty()).then(|| {
+            mark(
+                "ade-links-card-url",
+                div().truncate().text_color(muted).child(text(url)),
+            )
+        }))
+        .child(facts)
+        .children(found)
+        .children(kinds)
+        .child(self.card_actions(item, cx))
+    }
+
+    fn card_actions(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
+        let button = |testid: &'static str, glyph: &'static str, label: String| {
+            action_button(testid)
+                .icon(glyph)
+                .name(label)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
+        };
+        let act = |run: fn(&mut Self, &LinkItem, &mut Window, &mut Context<Self>),
+                   cx: &mut Context<Self>| {
+            let view = cx.entity();
+            let item = item.clone();
+            move |window: &mut Window, cx: &mut App| {
+                view.update(cx, |this, cx| run(this, &item, window, cx));
+            }
+        };
+        let mut row = div().flex().gap_1().pt_1().border_t_1();
+        row = row.border_color(colours::BORDER.hsla());
+        if !item.url.is_empty() {
+            let open = item.url.clone();
+            let label = t(cx, common::ACTION_OPEN_LABEL, &[]);
+            row = row.child(button("ade-details-open", "link-external", label).on_press(
+                move |_, cx| {
+                    external::open_url(&open, cx);
+                },
+            ));
+            let name = ("label", Arg::Text(item.label.clone()));
+            let label = t(cx, space::ADE_LINK_COPY_TOOLTIP, &[name]);
+            let glyph = if self.panel.links.copied {
+                "check"
+            } else {
+                "copy"
+            };
+            row = row.child(button("ade-links-card-copy", glyph, label).on_press(act(
+                |this, item, _, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(item.url.clone()));
+                    this.panel.links.copied = true;
+                    cx.notify();
+                },
+                cx,
+            )));
+        }
+        if item.origin == Origin::Found {
+            let label = t(cx, space::ADE_LINKS_FOUND_PROMOTE_TOOLTIP, &[]);
+            row = row.child(button("ade-links-card-promote", "add", label).on_press(act(
+                |this, item, window, cx| this.promote(item, window, cx),
+                cx,
+            )));
+            let label = t(cx, common::ACTION_DISMISS_LABEL, &[]);
+            row = row.child(
+                button("ade-links-card-dismiss", "eye-closed", label)
+                    .on_press(act(|this, item, _, cx| this.dismiss(item, cx), cx)),
+            );
+        }
+        if editable(item) {
+            let label = t(cx, common::ACTION_EDIT_LABEL, &[]);
+            row = row.child(button("ade-links-card-edit", "edit", label).on_press(act(
+                |this, item, window, cx| this.edit_link(item, window, cx),
+                cx,
+            )));
+            let label = t(cx, common::ACTION_REMOVE_LABEL, &[]);
+            row = row.child(
+                button("ade-links-card-remove", "close", label).on_press(act(
+                    |this, item, _, cx| this.commit_link(item, String::new(), cx),
+                    cx,
+                )),
+            );
+        }
+        row
+    }
+}
+
+/// Reads the links again after a write.
+fn refetch(cx: &mut App) {
+    client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_ARTIFACTS), cx);
+}
+
+/// The write an edit of `item` to `value` makes; empty text removes the link.
+fn write_link(
+    task_id: String,
+    item: &LinkItem,
+    value: String,
+    cx: &mut App,
+) -> impl Future<Output = Result<(), kira_backend::CallError>> + use<> {
+    let value = value.trim().to_owned();
+    let patch = |patch: TaskPatch| UpdateTaskArgs {
+        task_id: task_id.clone(),
+        patch,
+    };
+    let mut update = None;
+    let mut remove = None;
+    let mut edit = None;
+    match item.origin {
+        Origin::Jira if value.is_empty() => {
+            update = Some(patch(TaskPatch {
+                clear_jira: true,
+                ..TaskPatch::default()
+            }));
+        }
+        Origin::Host if value.is_empty() => {
+            update = Some(patch(TaskPatch {
+                host_url: Some(String::new()),
+                ..TaskPatch::default()
+            }));
+        }
+        _ if value.is_empty() => {
+            remove = item.artifact_id.clone().map(|id| RemoveArtifactArgs {
+                task_id: task_id.clone(),
+                id,
+            });
+        }
+        Origin::Detected | Origin::Found => {}
+        origin => {
+            edit = Some(EditLinkArgs {
+                task_id: task_id.clone(),
+                slot: origin_name(origin).to_owned(),
+                id: item.artifact_id.clone().unwrap_or_default(),
+                text: value,
+                kind: String::new(),
+            });
+        }
+    }
+    let update = update.map(|args| client::call(bridge::ADE_TASK_SERVICE_UPDATE_TASK, (args,), cx));
+    let remove =
+        remove.map(|args| client::call(bridge::ADE_TASK_SERVICE_REMOVE_ARTIFACT, (args,), cx));
+    let edit = edit.map(|args| client::call(bridge::ADE_TASK_SERVICE_EDIT_LINK, (args,), cx));
+    async move {
+        if let Some(call) = update {
+            call.await?;
+        }
+        if let Some(call) = remove {
+            call.await?;
+        }
+        if let Some(call) = edit {
+            call.await?;
+        }
+        Ok(())
+    }
+}
