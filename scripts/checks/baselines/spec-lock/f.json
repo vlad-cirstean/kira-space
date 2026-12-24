@@ -29,6 +29,18 @@
       "old": "b608ccb112b1145b6d90d45e53d46ab1c656c770",
       "new": "264983096238ebe054da0bd3cb8b727521f973f3",
       "reason": "web-only docker styling checks folded into the existing web-only docker test"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts",
+      "old": "6794dea7a4131636ed05cd516c9828b8efa6fc61",
+      "new": "d30dd66fee7250090db200d1a6650361be798313",
+      "reason": "docker edit specs run on the GPUI driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-edit.spec.ts",
+      "old": "35af9233a88fbddfde04548b3239e10acb5b7c4d",
+      "new": "c8e0af2c9f01131cb65dc37ad21baf2293ac95ac",
+      "reason": "docker edit specs run on the GPUI driver"
     }
   ]
 }
