@@ -1,0 +1,65 @@
+//! A read-only editor as tall as its text, for a box that scrolls as a whole.
+
+use gpui::{
+    AnyElement, App, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _,
+    Window, div, px,
+};
+use gpui_component::ActiveTheme as _;
+use kira_ui::mark::mark;
+
+use crate::{Editor, EditorLanguage, EditorOptions};
+
+/// An editor row's height in the theme's code size.
+const ROW: f32 = 20.0;
+/// Kept clear on the sizing text's right for the editor's gutter and margin, so it wraps no later
+/// than the editor does.
+const SIZER_INSET: f32 = 80.0;
+/// A read-only editor as tall as its text laid out at the dialog's width, so no line is below the
+/// box's edge.
+pub struct FittedCode {
+    testid: SharedString,
+    editor: Entity<Editor>,
+    value: SharedString,
+}
+
+impl FittedCode {
+    pub fn new(
+        testid: impl Into<SharedString>,
+        language: EditorLanguage,
+        value: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let options = EditorOptions {
+            language,
+            label: label.into(),
+            readonly: true,
+            flush: true,
+            soft_wrap: true,
+            auto_close: false,
+        };
+        let value: SharedString = value.into();
+        Self {
+            testid: testid.into(),
+            editor: Editor::new(options, value.clone(), window, cx),
+            value,
+        }
+    }
+
+    pub fn element(&self, cx: &App) -> AnyElement {
+        // The text area measures with this run, and the sizer lays the text out; neither is drawn.
+        kira_ui::mark::painted(&"0".repeat(4096));
+        kira_ui::mark::painted(&self.value);
+        let sizer = div()
+            .invisible()
+            .pr(px(SIZER_INSET))
+            .font_family(cx.theme().mono_font_family.clone())
+            .text_size(cx.theme().mono_font_size)
+            .line_height(px(ROW))
+            .child(self.value.clone());
+        let editor = div().absolute().inset_0().child(self.editor.clone());
+        let frame = div().relative().flex_none().child(sizer).child(editor);
+        mark(self.testid.clone(), frame).into_any_element()
+    }
+}

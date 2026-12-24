@@ -10,6 +10,7 @@ use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
 use kira_core::slices::Contributions;
 use kira_core::text::t;
+use kira_core::view::approval::{detail_row, tone_colour};
 use kira_core::view::hue;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, workbench};
@@ -43,16 +44,6 @@ pub(super) fn requester(item: &Item, cx: &App) -> String {
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join(" · ")
-}
-
-pub(super) fn tone_colour(tone: Tone) -> Colour {
-    match tone {
-        Tone::Neutral => colours::FG_MUTED,
-        Tone::Ok => colours::OK,
-        Tone::Caution => colours::HUE_ORANGE,
-        Tone::Warn => colours::WARN,
-        Tone::Error => colours::ERROR,
-    }
 }
 
 fn glyph(tone: Tone) -> &'static str {
@@ -141,21 +132,6 @@ fn risk_line(risk: Risk, at: usize) -> AnyElement {
         line = line.tooltip(tooltip(tip, None));
     }
     mark(testid, line).into_any_element()
-}
-
-/// A label beside its value, as the details list them.
-pub(super) fn detail_row(label: String, value: impl gpui::IntoElement) -> gpui::Div {
-    div()
-        .flex()
-        .gap(px(lengths::S_5))
-        .child(
-            div()
-                .w(px(96.0))
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(label)),
-        )
-        .child(div().min_w_0().flex_1().child(value))
 }
 
 fn asked_by(who: String, cx: &App) -> AnyElement {

@@ -6,13 +6,11 @@ use gpui::{
 };
 use kira_core::approvals::Tone;
 use kira_core::text::t;
+use kira_core::view::approval::{boxed, detail_row, tone_colour};
 use kira_i18n::messages::catalog::studio;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use serde::Deserialize;
-
-use super::card::{detail_row, tone_colour};
-use super::kinds::boxed;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]

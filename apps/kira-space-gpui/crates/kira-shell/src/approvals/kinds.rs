@@ -6,11 +6,11 @@ use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
     Render, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::ActiveTheme as _;
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
 use kira_core::text::t;
-use kira_editor::{Editor, EditorLanguage, EditorOptions};
+use kira_core::view::approval::{boxed, detail_row};
+use kira_editor::{EditorLanguage, FittedCode};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -21,14 +21,8 @@ use kira_wire::approvals::Item;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use super::card::detail_row;
 use super::exec;
 
-/// An editor row's height in the theme's code size.
-const ROW: f32 = 20.0;
-/// Kept clear on the sizing text's right for the editor's gutter and margin, so it wraps no later
-/// than the editor does.
-const SIZER_INSET: f32 = 80.0;
 /// The kinds a connection's engine icon names; another one is named in words.
 const ENGINES: [&str; 10] = [
     "postgres",
@@ -484,11 +478,11 @@ impl ApprovalKind for DbQuery {
         let Some(p) = parse::<Query>(item) else {
             return unreadable(item, view, cx);
         };
-        let statement = Code::new(
+        let statement = FittedCode::new(
             "db-mcp-approval-statement",
             EditorLanguage::Sql,
             p.statement,
-            common::FIELD_COMMAND_LABEL,
+            t(cx, common::FIELD_COMMAND_LABEL, &[]),
             window,
             cx,
         );
@@ -548,68 +542,6 @@ impl Render for Nothing {
     }
 }
 
-/// A read-only editor as tall as its text laid out at the dialog's width, so no line is below the
-/// box's edge.
-struct Code {
-    testid: &'static str,
-    editor: Entity<Editor>,
-    value: SharedString,
-}
-
-impl Code {
-    fn new(
-        testid: &'static str,
-        language: EditorLanguage,
-        value: String,
-        label: Message,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Self {
-        let options = EditorOptions {
-            language,
-            label: t(cx, label, &[]).into(),
-            readonly: true,
-            flush: true,
-            soft_wrap: true,
-            auto_close: false,
-        };
-        let value = SharedString::from(value);
-        Self {
-            testid,
-            editor: Editor::new(options, value.clone(), window, cx),
-            value,
-        }
-    }
-
-    fn element(&self, cx: &App) -> AnyElement {
-        // The text area measures with this run, and the sizer lays the text out; neither is drawn.
-        kira_ui::mark::painted(&"0".repeat(4096));
-        kira_ui::mark::painted(&self.value);
-        let sizer = div()
-            .invisible()
-            .pr(px(SIZER_INSET))
-            .font_family(cx.theme().mono_font_family.clone())
-            .text_size(cx.theme().mono_font_size)
-            .line_height(px(ROW))
-            .child(self.value.clone());
-        let editor = div().absolute().inset_0().child(self.editor.clone());
-        let frame = div().relative().flex_none().child(sizer).child(editor);
-        mark(self.testid, frame).into_any_element()
-    }
-}
-
-pub(super) fn boxed(testid: impl Into<SharedString>, body: gpui::Div) -> AnyElement {
-    let body = body
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
-        .p(px(lengths::S_3))
-        .border_1()
-        .border_color(colours::BORDER.hsla())
-        .rounded(px(lengths::S_1));
-    mark(testid, body).into_any_element()
-}
-
 fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
     let lines = rows.iter().map(|pair| {
         div()
@@ -627,7 +559,7 @@ fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
 }
 
 struct QueryBody {
-    statement: Code,
+    statement: FittedCode,
     params: Vec<Pair>,
     filter: exec::Filter,
 }
@@ -839,11 +771,11 @@ impl ApprovalKind for ExecRun {
                 .then(|| beautify::indent_json(&body.text))
                 .flatten();
             match json {
-                Some(pretty) => Ok(Code::new(
+                Some(pretty) => Ok(FittedCode::new(
                     "api-approval-body-text",
                     EditorLanguage::Json,
                     pretty,
-                    studio::HTTP_PANE_HEADERS_LABEL,
+                    t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
                     window,
                     cx,
                 )),
@@ -924,7 +856,7 @@ struct RequestBody {
     method: String,
     url: String,
     /// A JSON body as an editor, else its text.
-    body: Option<Result<Code, String>>,
+    body: Option<Result<FittedCode, String>>,
     /// Sent instead of a body text.
     form: Option<Vec<Pair>>,
     headers: Vec<Pair>,

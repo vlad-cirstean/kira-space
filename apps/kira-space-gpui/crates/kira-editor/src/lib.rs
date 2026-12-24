@@ -10,6 +10,7 @@ mod diff;
 mod edit;
 mod find;
 mod find_panel;
+mod fitted;
 mod highlight;
 mod lsp;
 mod service;
@@ -25,6 +26,7 @@ use std::ops::Range;
 
 pub use diff::DiffView;
 pub use find::FindQuery;
+pub use fitted::FittedCode;
 pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
     Hover, HoverSource, Severity,
