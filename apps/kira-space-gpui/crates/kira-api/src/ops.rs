@@ -59,6 +59,31 @@ impl CollectionsPanel {
         .detach();
     }
 
+    /// Reads a saved request ahead of a write: nothing to list again, and a row deleted since the
+    /// listing says so.
+    fn read_saved<R: serde::de::DeserializeOwned + 'static>(
+        &mut self,
+        call: Call<R>,
+        cx: &mut Context<Self>,
+        done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let result = call.wait().await;
+            this.update(cx, |this, cx| {
+                match result {
+                    Ok(value) => done(this, value, cx),
+                    Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
+                        this.error = Some(t(cx, studio::API_COLLECTIONS_REQUEST_GONE_ERROR, &[]));
+                    }
+                    Err(error) => this.error = Some(error_text(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     fn fail(&mut self, error: &CallError, cx: &mut Context<Self>) {
         self.error = Some(error_text(error));
         cx.notify();
@@ -141,6 +166,15 @@ impl CollectionsPanel {
     /// Requests and folders with their subtrees. A move into another collection file makes new
     /// rows, which tabs and the selection follow.
     pub(crate) fn move_items(&mut self, args: CollectionsMoveItemsArgs, cx: &mut Context<Self>) {
+        self.move_then(args, cx, |_, _| {});
+    }
+
+    fn move_then(
+        &mut self,
+        args: CollectionsMoveItemsArgs,
+        cx: &mut Context<Self>,
+        after: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+    ) {
         let (ids, collection_id, parent_id) = (
             args.item_ids.clone(),
             args.collection_id.clone(),
@@ -156,6 +190,7 @@ impl CollectionsPanel {
                 .map(|id| item_key(moved.get(id).unwrap_or(id)))
                 .collect();
             this.selection.many(keys);
+            after(this, cx);
         });
     }
 
@@ -165,19 +200,15 @@ impl CollectionsPanel {
         collection_id: String,
         cx: &mut Context<Self>,
     ) {
-        let args = CollectionsMoveItemsArgs {
-            item_ids: rows.iter().map(|r| r.id.clone()).collect(),
-            collection_id,
-            parent_id: None,
-            before_id: None,
-        };
-        self.move_items(args, cx);
+        self.move_items(to_root(rows, collection_id), cx);
     }
 
     pub(crate) fn move_to_new_collection(&mut self, rows: Vec<Picked>, cx: &mut Context<Self>) {
         self.run(new_collection(cx), cx, move |this, made, cx| {
-            this.move_to_collection(&rows, made.id.clone(), cx);
-            this.begin_rename(collection_key(&made.id), cx);
+            let key = collection_key(&made.id);
+            this.move_then(to_root(&rows, made.id), cx, move |this, cx| {
+                this.begin_rename(key, cx);
+            });
         });
     }
 
@@ -232,7 +263,7 @@ impl CollectionsPanel {
             self.run(call, cx, |_, _, _| {});
         } else if row.grpc {
             let saved = client::call(COLLECTIONS_SERVICE_GET_GRPC_REQUEST, (item,), cx);
-            self.run(saved, cx, move |this, request, cx| {
+            self.read_saved(saved, cx, move |this, request, cx| {
                 let args = CollectionsCreateGrpcItemArgs {
                     collection_id,
                     parent_id,
@@ -244,7 +275,7 @@ impl CollectionsPanel {
             });
         } else {
             let saved = client::call(COLLECTIONS_SERVICE_GET_REQUEST, (item,), cx);
-            self.run(saved, cx, move |this, request, cx| {
+            self.read_saved(saved, cx, move |this, request, cx| {
                 let args = CollectionsCreateItemArgs {
                     collection_id,
                     parent_id,
@@ -427,6 +458,15 @@ impl CollectionsPanel {
         for key in reveal_keys(collection_id, parent, self.items(cx)) {
             self.expand(&key, cx);
         }
+    }
+}
+
+fn to_root(rows: &[Picked], collection_id: String) -> CollectionsMoveItemsArgs {
+    CollectionsMoveItemsArgs {
+        item_ids: rows.iter().map(|r| r.id.clone()).collect(),
+        collection_id,
+        parent_id: None,
+        before_id: None,
     }
 }
 

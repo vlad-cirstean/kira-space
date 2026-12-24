@@ -245,6 +245,10 @@ impl FileDialog {
 
     /// Decodes the draft into the form's model.
     fn read_draft(&mut self, cx: &mut Context<Self>) {
+        // Only an environment file has a form.
+        if !self.is_environment(cx) {
+            return;
+        }
         let text = self.draft.draft().clone();
         self.decoded = Some(text.clone());
         let args = ApiFormArgs {

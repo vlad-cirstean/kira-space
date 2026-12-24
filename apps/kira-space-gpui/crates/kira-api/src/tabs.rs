@@ -6,6 +6,7 @@ use gpui::{App, Entity};
 use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_wire::Json;
+use kira_wire::model::CollectionItem;
 use serde::Serialize;
 use serde_json::json;
 
@@ -30,17 +31,26 @@ pub(crate) fn open(tabs: &Entity<TabsStore>, kind: &str, state: Json, cx: &mut A
     });
 }
 
-/// The saved item a request tab is bound to.
-fn item_of(state: &Json) -> Option<&str> {
-    state.get("itemId").and_then(Json::as_str)
+/// A request tab, without the rest of its state: a saved body can be large.
+struct Bound {
+    id: String,
+    kind: String,
+    item: Option<String>,
+    name: Option<String>,
 }
 
-fn bound(tabs: &Entity<TabsStore>, cx: &App) -> Vec<(String, String, Json)> {
+fn bound(tabs: &Entity<TabsStore>, cx: &App) -> Vec<Bound> {
+    let text = |state: &Json, key: &str| state.get(key).and_then(Json::as_str).map(str::to_owned);
     tabs.read(cx)
         .tabs()
         .iter()
         .filter(|t| t.kind == HTTP || t.kind == GRPC)
-        .map(|t| (t.id.clone(), t.kind.clone(), t.state.clone()))
+        .map(|t| Bound {
+            id: t.id.clone(),
+            kind: t.kind.clone(),
+            item: text(&t.state, "itemId"),
+            name: text(&t.state, "name"),
+        })
         .collect()
 }
 
@@ -53,11 +63,11 @@ pub(crate) fn activate_bound(
 ) -> bool {
     let found = bound(tabs, cx)
         .into_iter()
-        .find(|(_, k, state)| k == kind && item_of(state) == Some(item_id));
-    let Some((id, _, _)) = found else {
+        .find(|b| b.kind == kind && b.item.as_deref() == Some(item_id));
+    let Some(found) = found else {
         return false;
     };
-    tabs.update(cx, |tabs, cx| tabs.activate(&id, cx));
+    tabs.update(cx, |tabs, cx| tabs.activate(&found.id, cx));
     true
 }
 
@@ -88,26 +98,36 @@ fn patch(tabs: &Entity<TabsStore>, id: &str, kind: &str, change: &Json, cx: &mut
 
 /// A rename elsewhere arrives only as a new tree: bound tabs follow it, or a save would write the
 /// old name back. An orphan keeps its last name.
-pub(crate) fn sync_names(tabs: &Entity<TabsStore>, names: &HashMap<&str, &str>, cx: &mut App) {
-    for (id, kind, state) in bound(tabs, cx) {
-        let next = item_of(&state).and_then(|item| names.get(item).copied());
-        if let Some(next) = next
-            && state.get("name").and_then(Json::as_str) != Some(next)
-        {
-            patch(tabs, &id, &kind, &json!({ "name": next }), cx);
-        }
+pub(crate) fn sync_names(tabs: &Entity<TabsStore>, items: &[CollectionItem], cx: &App) -> Renames {
+    bound(tabs, cx)
+        .into_iter()
+        .filter_map(|b| {
+            let item = items
+                .iter()
+                .find(|i| Some(i.id.as_str()) == b.item.as_deref())?;
+            (b.name.as_deref() != Some(item.name.as_str()))
+                .then(|| (b.id, b.kind, item.name.clone()))
+        })
+        .collect()
+}
+
+/// Tab id, kind and new name.
+pub(crate) type Renames = Vec<(String, String, String)>;
+
+pub(crate) fn rename(tabs: &Entity<TabsStore>, renames: Renames, cx: &mut App) {
+    for (id, kind, name) in renames {
+        patch(tabs, &id, &kind, &json!({ "name": name }), cx);
     }
 }
 
 /// A move into another collection file makes new rows: tabs bound to a moved row follow.
 pub(crate) fn remap(tabs: &Entity<TabsStore>, moved: &HashMap<String, String>, cx: &mut App) {
-    for (id, kind, state) in bound(tabs, cx) {
-        let item = item_of(&state);
-        let next = item.and_then(|item| moved.get(item));
+    for b in bound(tabs, cx) {
+        let next = b.item.as_ref().and_then(|item| moved.get(item));
         if let Some(next) = next
-            && item != Some(next.as_str())
+            && b.item.as_ref() != Some(next)
         {
-            patch(tabs, &id, &kind, &json!({ "itemId": next }), cx);
+            patch(tabs, &b.id, &b.kind, &json!({ "itemId": next }), cx);
         }
     }
 }
@@ -115,5 +135,5 @@ pub(crate) fn remap(tabs: &Entity<TabsStore>, moved: &HashMap<String, String>, c
 pub(crate) fn has_open(tabs: &Entity<TabsStore>, items: &HashSet<String>, cx: &App) -> bool {
     bound(tabs, cx)
         .iter()
-        .any(|(_, _, state)| item_of(state).is_some_and(|item| items.contains(item)))
+        .any(|b| b.item.as_ref().is_some_and(|item| items.contains(item)))
 }

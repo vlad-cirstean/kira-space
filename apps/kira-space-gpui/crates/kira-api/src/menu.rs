@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, WeakEntity};
 use kira_core::actions::{Actions, OpenEnvironments};
+use kira_core::announce::announce;
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::shortcuts::ShortcutId;
@@ -210,7 +211,11 @@ pub(crate) fn for_row(
             "link",
             None,
             false,
-            move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(url.clone())),
+            move |_, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(url.clone()));
+                let copied = t(cx, studio::COMMON_COPIED_URL_ANNOUNCE, &[]);
+                announce(copied, cx);
+            },
         );
         if let MenuItem::Item { entry, .. } = &mut copy_url {
             entry.disabled = row.url.is_empty();

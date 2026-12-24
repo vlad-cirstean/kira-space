@@ -1,6 +1,6 @@
 //! The Collections panel: header, search, the strips and the tree.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -79,6 +79,11 @@ struct Drag {
     drop: Option<Drop>,
 }
 
+/// Holds the tree query's observer, so a new tree is told apart from any other redraw.
+struct TreeWatch {
+    _subscription: Option<Subscription>,
+}
+
 pub(crate) struct CollectionsPanel {
     pub(crate) tabs: Entity<TabsStore>,
     mode: Entity<ModeStore>,
@@ -94,6 +99,10 @@ pub(crate) struct CollectionsPanel {
     pub(crate) selection: Selection,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     rows: Rc<Vec<Row>>,
+    list_rows: Vec<ListRow>,
+    /// The tree, the expansion or the query changed since `rows` was built.
+    stale: bool,
+    _watch: Entity<TreeWatch>,
     list: ListHandle,
     /// The selection's focus as the list last heard it.
     listed_focus: Option<String>,
@@ -120,7 +129,6 @@ impl CollectionsPanel {
             cx.observe_in(&mode, window, |this, _, window, cx| {
                 this.hold_chords(window, cx);
             }),
-            cx.observe_self(Self::tree_changed),
             cx.subscribe(&search, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.debounce.call(cx, |this, cx| {
@@ -130,11 +138,23 @@ impl CollectionsPanel {
                 }
             }),
         ];
-        subscriptions.extend(tree.as_ref().map(|q| q.observe(cx)));
+        let watch = cx.new(|cx| TreeWatch {
+            _subscription: tree.as_ref().map(|q| q.observe(cx)),
+        });
+        subscriptions.push(cx.observe(&watch, |this, _, cx| {
+            this.stale = true;
+            this.tree_changed(cx);
+            cx.notify();
+        }));
         let (weak, key) = (cx.weak_entity(), win.key.clone());
         subscriptions.push(hub::subscribe(MENU_IMPORT_POSTMAN, cx, move |push, cx| {
             if push.reaches(&key, handle, cx) {
-                weak.update(cx, |this, cx| this.import(cx)).ok();
+                weak.update(cx, |this, cx| {
+                    // The report and its errors show in this module's panel.
+                    this.mode.update(cx, |mode, cx| mode.set_mode("api", cx));
+                    this.import(cx);
+                })
+                .ok();
             }
         }));
         let expanded = Persisted::read::<Vec<String>>(EXPANDED_KEY, cx)
@@ -154,6 +174,9 @@ impl CollectionsPanel {
             selection: Selection::default(),
             renaming: None,
             rows: Rc::default(),
+            list_rows: Vec::new(),
+            stale: true,
+            _watch: watch,
             list: ListHandle::new(),
             listed_focus: None,
             section_open: true,
@@ -167,6 +190,7 @@ impl CollectionsPanel {
             _subscriptions: subscriptions,
         };
         panel.hold_chords(window, cx);
+        panel.tree_changed(cx);
         panel
     }
 
@@ -243,22 +267,15 @@ impl CollectionsPanel {
 
     /// Bound tabs follow a rename.
     fn tree_changed(&mut self, cx: &mut Context<Self>) {
-        let names: HashMap<String, String> = self
-            .items(cx)
-            .iter()
-            .map(|i| (i.id.clone(), i.name.clone()))
-            .collect();
-        let names = names
-            .iter()
-            .map(|(id, name)| (id.as_str(), name.as_str()))
-            .collect();
-        tabs::sync_names(&self.tabs, &names, cx);
+        let renames = tabs::sync_names(&self.tabs, self.items(cx), cx);
+        tabs::rename(&self.tabs, renames, cx);
     }
 
     fn set_query(&mut self, value: &str, cx: &mut Context<Self>) {
         let query = value.trim().to_lowercase();
         if query != self.query {
             self.query = query;
+            self.stale = true;
             cx.notify();
         }
     }
@@ -275,7 +292,8 @@ impl CollectionsPanel {
         }
     }
 
-    fn store_expanded(&self, cx: &mut Context<Self>) {
+    fn store_expanded(&mut self, cx: &mut Context<Self>) {
+        self.stale = true;
         if let Err(error) = Persisted::write(EXPANDED_KEY, &self.expanded, cx) {
             kira_core::log::warn("api", "cannot keep the expanded rows", Some(&error));
         }
@@ -326,8 +344,21 @@ impl CollectionsPanel {
         } else {
             self.selection.only(key);
         }
+        // A rename still waiting for its row is given up once another row is picked.
+        if matches!(self.renaming, Some((_, None))) {
+            self.renaming = None;
+        }
         self.listed_focus = self.selection.focus().map(str::to_owned);
+        // A toggle can leave the focus on a row other than the one pressed.
+        if let Some(focus) = &self.listed_focus {
+            self.list.set_active(SharedString::from(focus.clone()));
+        }
         cx.notify();
+    }
+
+    /// A rename field is open. One still waiting for its row blocks nothing.
+    fn editing(&self) -> bool {
+        matches!(self.renaming, Some((_, Some(_))))
     }
 
     fn selected_rows(&self) -> Vec<Row> {
@@ -397,7 +428,7 @@ impl CollectionsPanel {
     }
 
     fn chord(&mut self, chord: &Shortcut, _: &mut Window, cx: &mut Context<Self>) {
-        if self.renaming.is_some() {
+        if self.editing() {
             cx.propagate();
             return;
         }
@@ -437,10 +468,10 @@ impl CollectionsPanel {
             "escape" if self.drag.take().is_some() => {
                 cx.stop_active_drag(window);
             }
-            "escape" if self.renaming.is_none() && self.selection.len() > 1 => {
+            "escape" if !self.editing() && self.selection.len() > 1 => {
                 self.selection.collapse_to_focus();
             }
-            "up" | "down" if stroke.modifiers.shift && self.renaming.is_none() => {
+            "up" | "down" if stroke.modifiers.shift && !self.editing() => {
                 let at = self
                     .selection
                     .focus()
@@ -467,7 +498,7 @@ impl CollectionsPanel {
     /// refused drag carries none.
     pub(crate) fn begin_drag(&mut self, key: &str, cx: &mut Context<Self>) -> usize {
         self.drag = None;
-        if self.renaming.is_some() {
+        if self.editing() {
             return 0;
         }
         if !self.selection.contains(key) {
@@ -598,6 +629,20 @@ impl CollectionsPanel {
 
     /// Rows for this draw; a row that left the list leaves the selection too.
     fn refresh_rows(&mut self, cx: &App) {
+        if std::mem::take(&mut self.stale) {
+            self.rebuild_rows(cx);
+        }
+        let focus = self.selection.focus();
+        if focus != self.listed_focus.as_deref()
+            && let Some(key) = focus
+            && self.rows.iter().any(|r| r.key == key)
+        {
+            self.list.set_active(SharedString::from(key.to_owned()));
+            self.listed_focus = Some(key.to_owned());
+        }
+    }
+
+    fn rebuild_rows(&mut self, cx: &App) {
         let next = rows(
             self.collections(cx),
             self.items(cx),
@@ -612,15 +657,24 @@ impl CollectionsPanel {
             .map(|r| r.key.clone())
             .collect();
         self.selection.drop_gone(&gone);
-        self.rows = Rc::new(next);
-        let focus = self.selection.focus();
-        if focus != self.listed_focus.as_deref()
-            && let Some(key) = focus
-            && self.rows.iter().any(|r| r.key == key)
+        // An open field whose row left the list could never settle.
+        if let Some((key, Some(_))) = &self.renaming
+            && !now.contains(key.as_str())
         {
-            self.list.set_active(SharedString::from(key.to_owned()));
-            self.listed_focus = Some(key.to_owned());
+            self.renaming = None;
         }
+        self.list_rows = next
+            .iter()
+            .map(|r| {
+                let mut row = ListRow::new(r.key.clone(), "collection-row");
+                row.label = Some(r.name.clone().into());
+                row.depth = r.depth;
+                row.has_children = r.has_children;
+                row.expanded = r.expanded;
+                row
+            })
+            .collect();
+        self.rows = Rc::new(next);
     }
 
     fn rename_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -674,30 +728,13 @@ impl CollectionsPanel {
 
     fn tree_list(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.rename_editor(window, cx);
-        let list_rows: Vec<ListRow> = self
-            .rows
-            .iter()
-            .map(|r| {
-                let mut row = ListRow::new(r.key.clone(), "collection-row");
-                row.label = Some(r.name.clone().into());
-                row.depth = r.depth;
-                row.has_children = r.has_children;
-                row.expanded = r.expanded;
-                row
-            })
-            .collect();
         let height = match SettingsStore::get(cx).appearance.row_density.as_str() {
             "compact" => Density::Compact,
             _ => Density::Comfortable,
         }
         .row_height();
         let weak = cx.weak_entity();
-        let selected: BTreeSet<String> = self
-            .rows
-            .iter()
-            .filter(|r| self.selection.contains(&r.key))
-            .map(|r| r.key.clone())
-            .collect();
+        let selected = self.selection.clone();
         let drop = self
             .drag
             .as_ref()
@@ -709,17 +746,22 @@ impl CollectionsPanel {
             .as_ref()
             .and_then(|(key, editor)| Some((key.clone(), editor.clone()?)));
         let (rows, query, panel) = (self.rows.clone(), self.query.clone(), weak.clone());
-        let list = virtual_list("virtual-list", list_rows, height, move |at, _, cx| {
-            let row = &rows[at.index];
-            let view = RowView {
-                selected: selected.contains(&row.key),
-                dragged: dragging && selected.contains(&row.key),
-                drop: drop.as_ref().filter(|d| d.0 == row.key).map(|d| d.1),
-                query: &query,
-                rename: renaming.as_ref().filter(|r| r.0 == row.key).map(|r| &r.1),
-            };
-            row::render(row, &view, &panel, cx)
-        });
+        let list = virtual_list(
+            "virtual-list",
+            self.list_rows.clone(),
+            height,
+            move |at, _, cx| {
+                let row = &rows[at.index];
+                let view = RowView {
+                    selected: selected.contains(&row.key),
+                    dragged: dragging && selected.contains(&row.key),
+                    drop: drop.as_ref().filter(|d| d.0 == row.key).map(|d| d.1),
+                    query: &query,
+                    rename: renaming.as_ref().filter(|r| r.0 == row.key).map(|r| &r.1),
+                };
+                row::render(row, &view, &panel, cx)
+            },
+        );
         let keyed = |f: fn(&mut Self, &str, &mut Window, &mut Context<Self>)| {
             let (weak, rows) = (weak.clone(), self.rows.clone());
             move |index: usize, window: &mut Window, cx: &mut App| {
@@ -736,8 +778,11 @@ impl CollectionsPanel {
             move |index: usize, expand: bool, _: &mut Window, cx: &mut App| {
                 let Some(row) = rows.get(index) else { return };
                 weak.update(cx, |this, cx| {
-                    if expand != row.expanded {
-                        this.toggle(&row.key, cx);
+                    // By the flag: a search draws a row open that the stored set does not hold.
+                    if expand {
+                        this.expand(&row.key, cx);
+                    } else {
+                        this.collapse(&row.key, cx);
                     }
                 })
                 .ok();
@@ -808,10 +853,44 @@ impl CollectionsPanel {
                 .on_toggle(move |open, window, cx| toggle(&open, window, cx)),
         );
         if self.section_open {
-            let list = self.tree_list(window, cx);
-            column = column.child(div().flex_1().min_h_0().child(list));
+            let tree = self.tree(window, cx);
+            column = column.child(div().flex_1().min_h_0().child(tree));
         }
         column.child(self.problems.clone()).into_any_element()
+    }
+
+    /// The list with its chords, keys and background menu.
+    fn tree(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let list = self.tree_list(window, cx);
+        div()
+            .key_context(Scope::Tree.key_context().unwrap_or_default())
+            .size_full()
+            .on_action(cx.listener(Self::chord))
+            .on_key_down(cx.listener(Self::key_down))
+            .on_drag_move::<DraggedRows>(cx.listener(
+                |this, event: &gpui::DragMoveEvent<DraggedRows>, _, cx| {
+                    // Outside every row there is nowhere to drop.
+                    if !event.bounds.contains(&event.event.position)
+                        && let Some(drag) = &mut this.drag
+                        && drag.drop.take().is_some()
+                    {
+                        cx.notify();
+                    }
+                },
+            ))
+            .child(mark(
+                "tree-background",
+                div()
+                    .size_full()
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
+                            this.background_menu(event.position, window, cx);
+                        }),
+                    )
+                    .child(list),
+            ))
+            .into_any_element()
     }
 
     fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
@@ -922,34 +1001,6 @@ impl Render for CollectionsPanel {
                 kira_core::actions::Actions::run(open, handle, cx);
             });
         let body = self.body(window, cx);
-        let body = div()
-            .key_context(Scope::Tree.key_context().unwrap_or_default())
-            .size_full()
-            .on_action(cx.listener(Self::chord))
-            .on_key_down(cx.listener(Self::key_down))
-            .on_drag_move::<DraggedRows>(cx.listener(
-                |this, event: &gpui::DragMoveEvent<DraggedRows>, _, cx| {
-                    // Outside every row there is nowhere to drop.
-                    if !event.bounds.contains(&event.event.position)
-                        && let Some(drag) = &mut this.drag
-                        && drag.drop.take().is_some()
-                    {
-                        cx.notify();
-                    }
-                },
-            ))
-            .child(mark(
-                "tree-background",
-                div()
-                    .size_full()
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
-                            this.background_menu(event.position, window, cx);
-                        }),
-                    )
-                    .child(body),
-            ));
         panel_search(div().size_full(), cx).child(
             panel(
                 "collections-panel",
