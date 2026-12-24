@@ -17,7 +17,7 @@ use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::{mark, painted, text};
 use kira_ui::tokens::{colours, lengths};
 
 use super::history::pairs;
@@ -256,6 +256,12 @@ impl GrpcView {
             studio::GRPC_RESPONSE_OFFSET_STATUS,
             &[("duration", duration.into())],
         );
+        let size = format::bytes(message.bytes as f64);
+        let number = format!("#{seq}");
+        // A list shapes rows it does not paint, to size itself.
+        for run in [&offset, &size, &number] {
+            painted(run);
+        }
         let subtle = colours::FG_SUBTLE.hsla();
         let view = cx.weak_entity();
         let mut head = div()
@@ -267,7 +273,7 @@ impl GrpcView {
             .cursor_pointer()
             .text_color(subtle)
             .child(mark("grpc-message-offset", div().child(text(offset))))
-            .child(div().child(text(format::bytes(message.bytes as f64))))
+            .child(div().child(text(size)))
             .on_click(move |_, _, cx| {
                 view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
                     .ok();
@@ -284,9 +290,7 @@ impl GrpcView {
                 ));
             head = head.child(mark("grpc-message-truncated", warning));
         }
-        head = head
-            .child(div().flex_1())
-            .child(div().child(text(format!("#{seq}"))));
+        head = head.child(div().flex_1()).child(div().child(text(number)));
         let mut entry = div().flex().flex_col().w_full().child(head);
         if self.expanded(seq) {
             let editor = self.message_editor(seq, message.json, window, cx);
