@@ -118,7 +118,7 @@ impl LiveRuns {
             .gap(px(lengths::S_2))
             .px(px(lengths::S_3))
             .py(px(lengths::S_1))
-            .child(line);
+            .child(mark("run-open", line).role(gpui::Role::Button, run.script_name.clone()));
         if run.state == "running" {
             let id = run.id.clone();
             row = row.child(
