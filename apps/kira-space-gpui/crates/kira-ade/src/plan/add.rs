@@ -103,7 +103,7 @@ macro_rules! watched {
         })
     };
 }
-pub(super) use watched;
+pub(crate) use watched;
 
 /// The menu under a card's add button.
 pub(super) struct CardAdd {

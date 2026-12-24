@@ -16,7 +16,7 @@ use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{PanelForward, TaskArgs};
 use kira_wire::bridge;
 
-use crate::plan::PlanView;
+use crate::plan::{PlanView, watched};
 use crate::text::count;
 
 #[derive(Default)]
@@ -38,13 +38,7 @@ impl PlanView {
         let args = TaskArgs {
             task_id: task_id.to_owned(),
         };
-        let query = Key::new(bridge::ADE_TASK_SERVICE_PANEL_FORWARD, &(args,))
-            .ok()
-            .map(|key| {
-                let query = Query::new(&key, Keep::Idle, cx);
-                let changes = query.observe(cx);
-                (query, changes)
-            });
+        let query = watched!(bridge::ADE_TASK_SERVICE_PANEL_FORWARD, &(args,), cx);
         self.panel.forward = Forward {
             task: task_id.to_owned(),
             query,
