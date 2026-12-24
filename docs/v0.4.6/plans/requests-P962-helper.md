@@ -101,3 +101,13 @@ Append only: need, slice, proposed signature.
 - Red on the chapter, not from D: `tokens` (`kira-editor/src/view.rs:430`, `.opacity(0.)`), `conventions` (spec-lock rows
   missing: `kira-testhost/src/tree.rs`, `kira-ui/src/mark{,/record,/text}.rs`,
   `packages/workbench/src/testing/ui/{codeEditor.ts,driver/host.ts,driver/selectors.ts}`).
+
+## C3: two `kira-shell` seams (blocks db.query extras, db.exemption)
+
+- db.exemption draws db.query's body, private `QueryBody` in `kira-shell/src/approvals/kinds.rs`. Move it to
+  `kira_core::view::approval::query_body(...)`, or let C edit `kira-shell/src/approvals` to register db.exemption.
+- "Review result before it is sent" (web `ReviewResultOption.vue`) has no hook. Add
+  `ApprovalKind::footer_option(&self, item, view, cx) -> Option<AnyElement>`, drawn left in the dialog footer, used by
+  db.query, db.exemption, exec.run.
+- Also: `kira-data/src/grid/privacy.rs` should use `MaskKind::{LISTED,label,correlates}`; `approvals/kinds.rs` should
+  use `mcp::Enforcement::message`; `primitives.md` rows for `kira_studio::connections::mcp` and `mask::review`.
