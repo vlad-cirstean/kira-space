@@ -1586,6 +1586,7 @@
     "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts": "9532f2046909e1dfec848d621f804a9ed7169e12",
     "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts": "0b1234d15e9d689ad4a96b159d0c85ca3e49a2ff",
     "apps/kira-space/tests/ui/studio/grpc-request.spec.ts": "ba67f695990d9f1cb17dcb6b0ade89fc1d9e0eb6",
+    "apps/kira-space/tests/ui/studio/hidden-tab-chords.spec.ts": "6ccf7e6d81f18e5194b5024546ba4c2d0510a49b",
     "apps/kira-space/tests/ui/studio/http-curl.spec.ts": "745fef237bec778ccc2689e0ef74b66da33109b3",
     "apps/kira-space/tests/ui/studio/http-dynamic-values.spec.ts": "44acc7a0fa8c9ed2993468f2a06597641b07839b",
     "apps/kira-space/tests/ui/studio/http-history.spec.ts": "bbad5d21ab33e3ab4e69d38ec23642de06488c9e",
@@ -2966,6 +2967,12 @@
       "old": "301481633f527c6e130aa95f89555778c3559fa3",
       "new": "0eb7c13f4697bb26c1e57bee953f5b387e3688e8",
       "reason": "the DELIMITER script paste is expressed per driver: a DOM paste event on the web, clipboard and Mod+V on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/hidden-tab-chords.spec.ts",
+      "old": null,
+      "new": "6ccf7e6d81f18e5194b5024546ba4c2d0510a49b",
+      "reason": "new scenario: a grid chord never runs a hidden console"
     }
   ]
 }
