@@ -21,7 +21,7 @@ use kira_ui::overlay::{DialogSize, dialog};
 use kira_wire::bridge::GitCredentialPrompt;
 
 use super::chorded;
-use crate::discard::ask_discard;
+use kira_core::view::confirm::ask_discard;
 
 pub(super) struct CredentialPrompt {
     request_id: String,

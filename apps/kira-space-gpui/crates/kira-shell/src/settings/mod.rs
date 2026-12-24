@@ -48,7 +48,7 @@ use kira_wire::model::Settings;
 use kira_wire::{Method, NoArgs};
 use serde::de::DeserializeOwned;
 
-use crate::discard::ask_discard;
+use kira_core::view::confirm::ask_discard;
 
 /// A read a pane follows while it lives: the query, or nothing when its key cannot be built.
 struct Followed<T: 'static> {

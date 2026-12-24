@@ -12,7 +12,6 @@ mod tabs;
 mod window;
 
 // Settings, approvals, restore, operations.
-mod discard;
 mod prompts;
 mod restore;
 mod settings;
