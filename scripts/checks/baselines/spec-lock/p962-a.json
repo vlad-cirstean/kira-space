@@ -47,6 +47,12 @@
       "old": "c2261268db2ce88c784c1af754e3d1cd7acbe301",
       "new": "f8aa3b5eac7c22a9f96af15757feb56bb14268b0",
       "reason": "document-edit finds the word to double-click through the driver, not a DOM walk"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "f41e9d79173c2e4d4f0c726cf78679cbbb3ab2ca",
+      "new": "626215e8d4ddcd293426703d8304716570845f4e",
+      "reason": "the GPUI driver reads tabindex from a mark, for the document list roving stop"
     }
   ]
 }

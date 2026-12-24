@@ -34,6 +34,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (keys) attribs['aria-keyshortcuts'] = keys;
   const active = node.attrs?.['data-activedescendant'];
   if (active) attribs['aria-activedescendant'] = active;
+  const tabindex = node.attrs?.['data-tabindex'];
+  if (tabindex) attribs.tabindex = tabindex;
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
@@ -67,6 +69,7 @@ const ATTRIBUTES = new Set([
   'aria-pressed',
   'aria-disabled',
   'aria-activedescendant',
+  'tabindex',
 ]);
 
 /** True for an attribute a mark can carry: a `data-*` value, or one read from the drawn element.
