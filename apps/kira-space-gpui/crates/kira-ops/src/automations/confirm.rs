@@ -17,7 +17,7 @@ use kira_core::view::chord::{chorded, in_text_surface};
 use kira_core::view::dialog_host::DialogView;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_query::client;
+use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
@@ -28,6 +28,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{ConfirmArgs, IdArgs, Preview, ScheduleArgs, ScheduleStartArgs};
 use kira_wire::scripts::CustomScript;
+use serde::de::DeserializeOwned;
 
 use super::ade::ade_words;
 use super::data::Automations;
@@ -275,39 +276,32 @@ impl ScheduleConfirm {
         self.accepting = true;
         self.error = None;
         cx.notify();
-        // Held until the answer: closing the dialog must not lose what follows.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let result = call.wait().await;
-            held.update(cx, |this, cx| {
-                this.accepting = false;
-                match result {
-                    Ok(started) => {
-                        let schedule = script.schedule.unwrap_or_default();
-                        let key = TabKey {
-                            script_id: script.id,
-                            task_id: schedule.task_id,
-                            branch_id: schedule.branch_id,
-                        };
-                        open_run(&this.win, &key, &started.run_id, &script.name, cx);
-                        (this.hide)(cx);
-                    }
-                    Err(error) => {
-                        this.error = Some(error_text(&error));
-                        if let Source::Now(script_id) = &this.source
-                            && Dialogs::of(&this.win.key, cx).read(cx).run_now.as_ref()
-                                != Some(script_id)
-                        {
-                            lost(error_text(&error), cx);
-                        }
-                        this.previewed = None;
-                        this.ask_preview(cx);
-                    }
+        held(call, cx, move |this, result, cx| {
+            this.accepting = false;
+            match result {
+                Ok(started) => {
+                    let schedule = script.schedule.unwrap_or_default();
+                    let key = TabKey {
+                        script_id: script.id,
+                        task_id: schedule.task_id,
+                        branch_id: schedule.branch_id,
+                    };
+                    open_run(&this.win, &key, &started.run_id, &script.name, cx);
+                    (this.hide)(cx);
                 }
-                cx.notify();
-            });
-        })
-        .detach();
+                Err(error) => {
+                    this.error = Some(error_text(&error));
+                    if let Source::Now(script_id) = &this.source
+                        && Dialogs::of(&this.win.key, cx).read(cx).run_now.as_ref()
+                            != Some(script_id)
+                    {
+                        lost(error_text(&error), cx);
+                    }
+                    this.previewed = None;
+                    this.ask_preview(cx);
+                }
+            }
+        });
     }
 
     /// "Not now": declines a waiting run; a Run now only closes.
@@ -324,20 +318,13 @@ impl ScheduleConfirm {
         self.declining = true;
         self.error = None;
         cx.notify();
-        // Held until the answer: closing the dialog must not lose what follows.
-        let held = cx.entity();
-        cx.spawn(async move |_, cx| {
-            let result = call.wait().await;
-            held.update(cx, |this, cx| {
-                this.declining = false;
-                match result {
-                    Ok(()) => (this.hide)(cx),
-                    Err(error) => this.error = Some(error_text(&error)),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        held(call, cx, move |this, result, cx| {
+            this.declining = false;
+            match result {
+                Ok(()) => (this.hide)(cx),
+                Err(error) => this.error = Some(error_text(&error)),
+            }
+        });
     }
 
     fn due(&self, script: Option<&CustomScript>, cx: &App) -> String {
@@ -549,4 +536,22 @@ impl Render for ScheduleConfirm {
         })
         .child(surface)
     }
+}
+
+/// Hands the answer of `call` to the dialog, held until then: closing it must not lose what follows.
+fn held<T: DeserializeOwned + Send + 'static>(
+    call: Call<T>,
+    cx: &mut Context<ScheduleConfirm>,
+    then: impl FnOnce(&mut ScheduleConfirm, Result<T, CallError>, &mut Context<ScheduleConfirm>)
+    + 'static,
+) {
+    let held = cx.entity();
+    cx.spawn(async move |_, cx| {
+        let result = call.wait().await;
+        held.update(cx, |this, cx| {
+            then(this, result, cx);
+            cx.notify();
+        });
+    })
+    .detach();
 }

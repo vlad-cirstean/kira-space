@@ -7,13 +7,14 @@ use gpui::{
     Render, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::forms::{
     ToggleItem, form_checkbox, form_input, secret_input, sync_placeholder, toggle_group,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{ComboboxLabels, PickerOption, combobox, picker_popover};
+use kira_ui::picker::{PickerOption, combobox, picker_popover};
 use kira_ui::tokens::lengths;
 use kira_wire::scripts::Param;
 
@@ -159,10 +160,7 @@ impl ParamsForm {
                         )
                         .collect::<Vec<_>>(),
                 );
-                let labels = ComboboxLabels::new(
-                    t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
-                    t(cx, common::PICKER_CURRENT_LABEL, &[]),
-                );
+                let labels = picker_labels(cx);
                 let shown = current
                     .first()
                     .map_or_else(|| none.clone(), |v| v.clone().into());
