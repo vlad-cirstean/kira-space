@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{App, AppContext as _, TestAppContext, UpdateGlobal as _};
+use gpui::{App, AppContext as _, Entity, TestAppContext, UpdateGlobal as _};
 use kira_backend::Backend;
 use kira_backend::fake::Fake;
 use kira_backend::relay::{QUIT_HELD, REOPENED, RESTARTED};
@@ -21,7 +21,7 @@ use kira_core::windows::{WindowIdentity, WindowRole, Windows};
 use kira_wire::Json;
 use kira_wire::appstorage::WindowRecord;
 use kira_wire::bridge::TERMINAL_SERVICE_OPEN;
-use kira_wire::hostcall::{WindowKind, WindowOpenArgs};
+use kira_wire::hostcall::{WindowEvent, WindowKind, WindowOpenArgs};
 use kira_wire::model::TabRecord;
 
 fn start(fake: &Arc<Fake>, cx: &mut App) {
@@ -40,6 +40,22 @@ fn open_window(key: &str, cx: &mut App) {
         },
     };
     kira_app::window::open(&args, cx);
+}
+
+/// One local file with unsaved edits in the window of `key`.
+fn dirty_file(key: &str, cx: &mut App) -> Entity<FileBuffers> {
+    let identity = WindowIdentity::new(key, WindowRole::Main);
+    let tabs = cx.new(|cx| TabsStore::new(identity, Vec::new(), cx));
+    let file = TabRecord {
+        id: "f".into(),
+        kind: LOCAL_FILE.into(),
+        ..TabRecord::default()
+    };
+    tabs.update(cx, |tabs, cx| tabs.apply_listed(vec![file], cx));
+    TabStores::register(key, tabs, cx);
+    let buffers = FileBuffers::shared(cx);
+    buffers.update(cx, |buffers, cx| buffers.set_dirty("f", true, cx));
+    buffers
 }
 
 #[gpui::test]
@@ -91,30 +107,22 @@ fn a_restart_ends_terminals_and_closes_what_only_the_old_backend_held(cx: &mut T
     assert_eq!(open(cx), ["main"]);
 }
 
+/// An app over `fake` with its one window, `main`.
+fn started(fake: &Arc<Fake>, cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        start(fake, cx);
+        open_window("main", cx);
+    });
+    cx.run_until_parked();
+}
+
 /// Both ways a quit reaches the app without the old backend: held during the outage, and after
 /// the relay gave up.
 #[gpui::test]
 fn a_quit_waits_for_what_is_unsaved(cx: &mut TestAppContext) {
     let fake = Fake::new();
-    cx.update(|cx| {
-        start(&fake, cx);
-        open_window("main", cx);
-    });
-    cx.run_until_parked();
-    let buffers = cx.update(|cx| {
-        let identity = WindowIdentity::new("main", WindowRole::Main);
-        let tabs = cx.new(|cx| TabsStore::new(identity, Vec::new(), cx));
-        let file = TabRecord {
-            id: "f".into(),
-            kind: LOCAL_FILE.into(),
-            ..TabRecord::default()
-        };
-        tabs.update(cx, |tabs, cx| tabs.apply_listed(vec![file], cx));
-        TabStores::register("main", tabs, cx);
-        let buffers = FileBuffers::shared(cx);
-        buffers.update(cx, |buffers, cx| buffers.set_dirty("f", true, cx));
-        buffers
-    });
+    started(&fake, cx);
+    let buffers = cx.update(|cx| dirty_file("main", cx));
 
     fake.answer_later();
     assert!(fake.publish(QUIT_HELD, &()).is_ok());
@@ -138,4 +146,33 @@ fn a_quit_waits_for_what_is_unsaved(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(ended.get());
     assert_eq!(fake.quits(), 1);
+}
+
+/// A quit or close right after the swap, before the app heard of it, reaches the new backend only
+/// once it answered what is unsaved.
+#[gpui::test]
+fn a_quit_and_a_close_wait_for_the_unsaved_answers(cx: &mut TestAppContext) {
+    let fake = Fake::new();
+    started(&fake, cx);
+    cx.update(|cx| dirty_file("main", cx));
+
+    fake.answer_later();
+    assert!(fake.publish(RESTARTED, &()).is_ok());
+    cx.update(kira_app::window::quit);
+    assert!(cx.update(|cx| kira_app::window::request_close("main", cx)));
+    cx.run_until_parked();
+    let closing = |fake: &Fake| {
+        let reports = fake.windows();
+        reports
+            .iter()
+            .filter(|report| report.event == WindowEvent::CLOSING)
+            .count()
+    };
+    assert_eq!((fake.quits(), closing(&fake)), (0, 0));
+
+    for call in fake.open_calls() {
+        assert!(fake.answer(call, Ok(Json::Null)));
+    }
+    cx.run_until_parked();
+    assert_eq!((fake.quits(), closing(&fake)), (1, 1));
 }

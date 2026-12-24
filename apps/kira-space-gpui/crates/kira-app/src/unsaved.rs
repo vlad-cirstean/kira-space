@@ -2,13 +2,14 @@
 //! first, and a held close is answered with the discard prompt.
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
-use kira_backend::Call;
+use kira_backend::{Call, CallError};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::access::TabStores;
 use kira_core::tabs::buffers::FileBuffers;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::windows::Windows;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, hub};
 use kira_wire::bridge::{
@@ -40,6 +41,25 @@ pub(crate) fn report(key: &str, count: usize, cx: &App) -> Call<()> {
         count: i64::try_from(count).unwrap_or(i64::MAX),
     };
     client::call(LIFECYCLE_SERVICE_SET_UNSAVED, (args,), cx)
+}
+
+/// Tells the shell every window's unsaved count that is not zero. A quit or close waits for the
+/// answers: a restarted backend has no count yet, and runs what waits on it in no order.
+pub(crate) fn report_all(cx: &mut App) -> Vec<Call<()>> {
+    Windows::keys(cx)
+        .into_iter()
+        .filter_map(|key| {
+            let count = dirty_tabs(&key, cx).len();
+            (count > 0).then(|| report(&key, count, cx))
+        })
+        .collect()
+}
+
+pub(crate) async fn answered(calls: Vec<Call<()>>) -> Result<(), CallError> {
+    for call in calls {
+        call.await?;
+    }
+    Ok(())
 }
 
 pub(crate) fn discard_question(count: usize, cx: &App) -> Question {
