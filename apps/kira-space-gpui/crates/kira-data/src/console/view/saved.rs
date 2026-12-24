@@ -2,17 +2,19 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, IntoElement,
-    ParentElement as _, Window, div, point, px,
+    ParentElement as _, Styled as _, Window, div, point, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::action::is_conflict;
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::{point_popover, text_prompt};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
@@ -23,9 +25,11 @@ use kira_wire::bridge::{
 use kira_wire::model::{ConsoleBody, SavedQuery};
 use kira_wire::{Json, Method};
 use serde_json::json;
+use std::rc::Rc;
 
 use super::ConsoleView;
 use super::schema::{Held, hold};
+use crate::paged::RowStop;
 use crate::saved_row::{Acts, saved_row};
 use crate::view::say;
 
@@ -49,6 +53,29 @@ pub(crate) struct Saved {
     /// The overwrite question is open.
     asking: bool,
     error: Option<String>,
+    /// The entry list's roving stop.
+    rows: ListHandle,
+}
+
+/// Entries drawn before the list scrolls.
+const SHOWN: usize = 12;
+
+fn entry_acts() -> Acts<ConsoleView> {
+    Acts {
+        apply: |view, entry, window, cx| view.apply_saved(&entry, window, cx),
+        pin: |view, entry, window, cx| {
+            let next = Some(!entry.pinned);
+            view.update_saved(entry, None, next, window, cx);
+        },
+        rename: Some(|view, entry, window, cx| {
+            view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
+        }),
+        delete: |view, entry, _, cx| {
+            let args = QueriesIdArgs { id: entry.id };
+            let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);
+            view.written(call.wait(), cx);
+        },
+    }
 }
 
 /// Every console's list, not only this one's.
@@ -242,6 +269,44 @@ impl ConsoleView {
         }
     }
 
+    /// The entries as a keyboard list: arrows and type-ahead move, Enter applies.
+    fn saved_list(&self, entries: Vec<SavedQuery>, cx: &mut Context<Self>) -> AnyElement {
+        let rows: Vec<ListRow> = entries
+            .iter()
+            .map(|e| ListRow::new(e.id.clone(), "console-saved-entry").label(e.name.clone()))
+            .collect();
+        let height = row_height(cx) * rows.len().min(SHOWN) as f32;
+        let (view, list) = (cx.entity(), self.saved.rows.clone());
+        let entries = Rc::new(entries);
+        let render = {
+            let (view, entries) = (view.clone(), entries.clone());
+            move |row: RowCtx, _: &mut Window, cx: &mut App| {
+                let entry = &entries[row.index];
+                let stop = RowStop::of(&list, &entry.id, row, cx);
+                view.update(cx, |_, cx| {
+                    let acts = entry_acts();
+                    saved_row(
+                        "console-saved-entry",
+                        row.index,
+                        entry,
+                        acts,
+                        Some(stop),
+                        cx,
+                    )
+                })
+            }
+        };
+        let open = move |index: usize, window: &mut Window, cx: &mut App| {
+            if let Some(entry) = entries.get(index).cloned() {
+                view.update(cx, |view, cx| view.apply_saved(&entry, window, cx));
+            }
+        };
+        let list = virtual_list("console-saved-rows", rows, row_height(cx), render)
+            .handle(&self.saved.rows)
+            .on_open(open);
+        div().h(height).child(list).into_any_element()
+    }
+
     /// The popover, then the name prompt over the whole view.
     pub(super) fn saved_popover(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         if !self.saved.open {
@@ -273,25 +338,8 @@ impl ConsoleView {
             if entries.is_empty() {
                 popover = popover.child(text(say(studio::CONSOLE_SAVED_MENU_EMPTY, cx)));
             }
-            for (at, entry) in entries.iter().enumerate() {
-                let acts = Acts {
-                    apply: |view: &mut Self, entry, window, cx| {
-                        view.apply_saved(&entry, window, cx)
-                    },
-                    pin: |view, entry, window, cx| {
-                        let next = Some(!entry.pinned);
-                        view.update_saved(entry, None, next, window, cx);
-                    },
-                    rename: Some(|view, entry, window, cx| {
-                        view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
-                    }),
-                    delete: |view, entry, _, cx| {
-                        let args = QueriesIdArgs { id: entry.id };
-                        let call = client::call(QUERIES_SERVICE_DELETE, (args,), cx);
-                        view.written(call.wait(), cx);
-                    },
-                };
-                popover = popover.child(saved_row("console-saved-entry", at, entry, acts, cx));
+            if !entries.is_empty() {
+                popover = popover.child(self.saved_list(entries.clone(), cx));
             }
         }
         let save = view.clone();

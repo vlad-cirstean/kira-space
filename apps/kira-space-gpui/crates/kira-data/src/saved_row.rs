@@ -1,5 +1,6 @@
 //! One saved query of a list: apply it, pin it, rename or delete it.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window, div,
@@ -9,6 +10,7 @@ use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::{mark, text};
 use kira_wire::model::SavedQuery;
 
+use crate::paged::RowStop;
 use crate::view::say;
 
 /// What a press of one row does, in the view that holds the list.
@@ -22,12 +24,13 @@ pub(crate) struct Acts<V> {
     pub delete: Act<V>,
 }
 
-/// The row marked `testid`; `at` tells its controls apart.
+/// The row marked `testid`; `at` tells its controls apart. `stop` gives it a focus of its own.
 pub(crate) fn saved_row<V: 'static>(
     testid: &'static str,
     at: usize,
     entry: &SavedQuery,
     acts: Acts<V>,
+    stop: Option<RowStop>,
     cx: &mut Context<V>,
 ) -> AnyElement {
     let press = |act: Act<V>| {
@@ -38,11 +41,18 @@ pub(crate) fn saved_row<V: 'static>(
         }
     };
     let apply = press(acts.apply);
+    let listed = stop.is_some();
     let label = div()
-        .id((testid, at))
+        .id(("saved-entry-label", at))
         .flex_1()
         .child(text(entry.name.clone()))
-        .on_click(move |_, window, cx| apply(window, cx));
+        .on_click(move |_, window, cx| {
+            // The list's row would take the focus the applied query was given.
+            if listed {
+                cx.stop_propagation();
+            }
+            apply(window, cx);
+        });
     let tool = |id: &str, icon: &'static str, label, act: Act<V>| {
         action_button(format!("{id}-{at}"))
             .icon(icon)
@@ -56,6 +66,8 @@ pub(crate) fn saved_row<V: 'static>(
         "star-empty"
     };
     let row = div()
+        .id((testid, at))
+        .when_some(stop.as_ref(), |el, stop| el.track_focus(&stop.focus))
         .flex()
         .items_center()
         .gap_1()
@@ -76,5 +88,10 @@ pub(crate) fn saved_row<V: 'static>(
             say(common::ACTION_DELETE_LABEL, cx),
             acts.delete,
         ));
-    mark(testid, row).into_any_element()
+    let marked = mark(testid, row);
+    let marked = match stop {
+        Some(stop) => stop.mark(marked),
+        None => marked,
+    };
+    marked.into_any_element()
 }

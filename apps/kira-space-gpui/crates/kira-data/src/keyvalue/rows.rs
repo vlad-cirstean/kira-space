@@ -11,7 +11,7 @@ use kira_ui::{mark, text};
 
 use super::KeyValuePane;
 use crate::find;
-use crate::paged::{RowActs, found, row_list};
+use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{copy_item, say};
 
 const GUTTER: f32 = 40.0;
@@ -78,7 +78,7 @@ fn header(page: Option<&KeyValuePage>, cx: &App) -> gpui::Div {
 }
 
 impl KeyValuePane {
-    fn row(&self, at: usize, active: bool, cx: &App) -> AnyElement {
+    fn row(&self, at: usize, stop: &RowStop, cx: &App) -> AnyElement {
         let Some(page) = &self.shown else {
             return div().into_any_element();
         };
@@ -98,17 +98,19 @@ impl KeyValuePane {
             .id(("keyvalue-row", at))
             .role(Role::ListBoxOption)
             .aria_selected(selected)
+            .track_focus(&stop.focus)
             .flex()
             .size_full()
-            .when(active, |el| el.bg(colours::SELECT.hsla()))
+            .when(stop.stop, |el| el.bg(colours::SELECT.hsla()))
             .child(cell(Some(GUTTER)).child(text((at + 1).to_string())))
             .child(field.child(mark(
                 "keyvalue-field",
                 div().child(text(line(&page.fields))),
             )))
             .child(value);
-        mark("keyvalue-row", row)
+        stop.mark(mark("keyvalue-row", row))
             .data("row", at.to_string())
+            .selected(selected)
             .into_any_element()
     }
 
@@ -147,7 +149,7 @@ impl KeyValuePane {
             find::no_matches::<Self>(cx)
         } else {
             let acts = RowActs {
-                draw: |view: &Self, at, active, _, cx| view.row(at, active, cx),
+                draw: |view: &Self, at, stop, _, cx| view.row(at, stop, cx),
                 select: Self::select_row,
                 menu: Self::row_menu,
             };

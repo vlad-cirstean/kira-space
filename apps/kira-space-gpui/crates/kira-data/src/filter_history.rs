@@ -284,7 +284,7 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
             }),
             delete: |_, entry, _, cx| delete_saved(entry.id, cx),
         };
-        popover = popover.child(saved_row("saved-entry", index, entry, acts, cx));
+        popover = popover.child(saved_row("saved-entry", index, entry, acts, None, cx));
     }
     popover = popover.child(text(say(studio::SAVED_LIST_RECENT_LABEL, cx)));
     if view.history().recent.is_empty() {

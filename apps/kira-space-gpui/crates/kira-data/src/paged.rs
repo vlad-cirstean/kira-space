@@ -4,7 +4,10 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, FocusHandle, SharedString, Task, Window, div};
+use gpui::{
+    AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, SharedString, Task, Window,
+    div,
+};
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::MenuItem;
@@ -24,7 +27,7 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::timer::Interval;
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{Mark, mark, text};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
 
@@ -236,9 +239,29 @@ pub(crate) fn toggle_find<H: FindHost>(view: &mut H, window: &mut Window, cx: &m
     }
 }
 
+/// The focus a drawn row holds: `stop` is the list's roving stop.
+pub(crate) struct RowStop {
+    pub stop: bool,
+    pub focus: FocusHandle,
+}
+
+impl RowStop {
+    pub(crate) fn of(list: &ListHandle, key: &str, row: RowCtx, cx: &App) -> Self {
+        Self {
+            stop: row.active,
+            focus: list.row_focus(key, row.active, cx),
+        }
+    }
+
+    pub(crate) fn mark<E: InteractiveElement>(&self, mark: Mark<E>) -> Mark<E> {
+        let tabindex = if self.stop { "0" } else { "-1" };
+        mark.focus(&self.focus).data("tabindex", tabindex)
+    }
+}
+
 /// What the row list of a page view does with a row of the page.
 pub(crate) struct RowActs<V> {
-    pub draw: fn(&V, usize, bool, &Entity<V>, &App) -> AnyElement,
+    pub draw: fn(&V, usize, &RowStop, &Entity<V>, &App) -> AnyElement,
     pub select: fn(&mut V, usize, &mut Context<V>),
     pub menu: fn(&V, usize, &App) -> Vec<MenuItem>,
 }
@@ -259,9 +282,11 @@ pub(crate) fn row_list<V: 'static>(
         .collect();
     let view = cx.entity();
     let render = {
-        let (view, drawn) = (view.clone(), drawn.clone());
+        let (view, drawn, list) = (view.clone(), drawn.clone(), handle.clone());
         move |row: RowCtx, _: &mut Window, cx: &mut App| {
-            (acts.draw)(view.read(cx), drawn[row.index], row.active, &view, cx)
+            let at = drawn[row.index];
+            let stop = RowStop::of(&list, &at.to_string(), row, cx);
+            (acts.draw)(view.read(cx), at, &stop, &view, cx)
         }
     };
     let select = {
@@ -277,6 +302,8 @@ pub(crate) fn row_list<V: 'static>(
     virtual_list(id, rows, row_height(cx), render)
         .handle(handle)
         .on_select(select)
+        // Arrows move the stop only; Space and a click select.
+        .on_move(|_, _, _| {})
         .on_menu(menu)
         .into_any_element()
 }

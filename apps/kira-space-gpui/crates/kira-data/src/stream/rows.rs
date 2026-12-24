@@ -12,7 +12,7 @@ use serde_json::json;
 use super::StreamView;
 use crate::find;
 use crate::keyvalue::{cell, shown_text};
-use crate::paged::{RowActs, found, row_list};
+use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{copy_item, say, say_with};
 
 pub(super) const COLUMNS: usize = 5;
@@ -166,18 +166,19 @@ impl StreamView {
             .child(content)
     }
 
-    fn row(&self, at: usize, active: bool, view: &gpui::Entity<Self>, cx: &App) -> AnyElement {
+    fn row(&self, at: usize, stop: &RowStop, view: &gpui::Entity<Self>, cx: &App) -> AnyElement {
         let Some(page) = &self.shown else {
             return div().into_any_element();
         };
         let selected = self.selected == Some(at);
         let mut row = div()
-            .id(("stream-row", at))
+            .id(("stream-row-option", at))
             .role(Role::ListBoxOption)
             .aria_selected(selected)
+            .track_focus(&stop.focus)
             .flex()
             .size_full()
-            .when(active || selected, |el| el.bg(colours::SELECT.hsla()))
+            .when(stop.stop || selected, |el| el.bg(colours::SELECT.hsla()))
             .child(cell(Some(GUTTER)).child(text((at + 1).to_string())));
         for (column, testid) in CELLS.into_iter().enumerate() {
             let view = view.clone();
@@ -193,7 +194,12 @@ impl StreamView {
                     });
             row = row.child(mark(testid, value));
         }
-        mark("stream-row", row)
+        let option = stop
+            .mark(mark("stream-row-option", row))
+            .data("nav-key", at.to_string())
+            .selected(selected)
+            .role(Role::ListBoxOption, (at + 1).to_string());
+        mark("stream-row", div().size_full().child(option))
             .data("row-index", at.to_string())
             .into_any_element()
     }

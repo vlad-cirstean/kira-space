@@ -374,7 +374,7 @@ impl StreamView {
                 rename: None,
                 delete: |view: &mut Self, entry, _, cx| view.edit_used(&entry.id, true, cx),
             };
-            let row = saved_row("stream-filter-history-entry", index, &entry, acts, cx);
+            let row = saved_row("stream-filter-history-entry", index, &entry, acts, None, cx);
             popover = popover.child(row);
         }
         Some(popover.into_any_element())

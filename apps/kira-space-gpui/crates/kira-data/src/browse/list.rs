@@ -19,6 +19,7 @@ use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 
 use super::BrowseView;
+use crate::paged::RowStop;
 use crate::view::{say, say_with};
 
 /// The glyph of a redis key's type; `None` while it is unknown.
@@ -102,7 +103,7 @@ impl BrowseView {
         mark("browse-list-head", head).into_any_element()
     }
 
-    fn row(&self, at: usize) -> AnyElement {
+    fn row(&self, at: usize, stop: &RowStop) -> AnyElement {
         let Some(node) = self.nodes.get(at) else {
             return div().into_any_element();
         };
@@ -120,6 +121,7 @@ impl BrowseView {
             .role(Role::ListBoxOption)
             .aria_label(node.name.clone())
             .aria_selected(selected)
+            .track_focus(&stop.focus)
             .flex()
             .items_center()
             .gap_2()
@@ -146,7 +148,8 @@ impl BrowseView {
                     .child(text(detail.clone())),
             );
         }
-        mark("browse-row", row)
+        stop.mark(mark("browse-row", row))
+            .selected(selected)
             .data("path", node.path.clone())
             .data("kind", node.kind.clone())
             .into_any_element()
@@ -202,8 +205,13 @@ impl BrowseView {
         };
         let path_of = Rc::new(path_of);
         let render = {
-            let (view, shown) = (view.clone(), shown.clone());
-            move |row: RowCtx, _: &mut Window, cx: &mut App| view.read(cx).row(shown[row.index])
+            let (view, shown, list) = (view.clone(), shown.clone(), self.list.clone());
+            move |row: RowCtx, _: &mut Window, cx: &mut App| {
+                let view = view.read(cx);
+                let at = shown[row.index];
+                let key = view.nodes.get(at).map_or("", |n| n.path.as_str());
+                view.row(at, &RowStop::of(&list, key, row, cx))
+            }
         };
         let act = |run: fn(&mut Self, String, &mut Window, &mut Context<Self>)| {
             let (view, path_of) = (view.clone(), path_of.clone());
