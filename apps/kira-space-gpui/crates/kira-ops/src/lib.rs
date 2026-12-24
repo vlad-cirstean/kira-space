@@ -2,6 +2,7 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use async_channel as _;
+use kira_editor as _;
 use kira_studio as _;
 use kira_terminal as _;
 
@@ -12,8 +13,8 @@ pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_i18n::messages::catalog::common;
 
-// Not registered below: a smart run has no run tab yet, and several menu entries no dialog.
-#[allow(dead_code, unused_imports)]
+// Built by no configuration: a smart run has no run tab yet, and several menu entries no dialog.
+#[cfg(any())]
 pub mod automations;
 pub mod docker;
 
