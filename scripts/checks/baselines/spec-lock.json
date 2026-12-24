@@ -1519,7 +1519,7 @@
     "apps/kira-space/tests/ui/studio/console-explain.spec.ts": "e8caaf9184735926061b07fddd177ee10b4fc34f",
     "apps/kira-space/tests/ui/studio/console-format.spec.ts": "0e35d8c8d460563d745a7f63c306d0de33a867b7",
     "apps/kira-space/tests/ui/studio/console-large-result.spec.ts": "8d867917fe6e4fb42c8afcedc693d3940d575843",
-    "apps/kira-space/tests/ui/studio/console-script.spec.ts": "399ae0028e12ab333a6ccd2cdcf41f01ae76fd6e",
+    "apps/kira-space/tests/ui/studio/console-script.spec.ts": "5d12b41998b7602f05a81083cdae041929cb3f9e",
     "apps/kira-space/tests/ui/studio/console.spec.ts": "f8f22a802cb7f91dcc4edbecd6b95749dce0eac6",
     "apps/kira-space/tests/ui/studio/control-sizing.spec.ts": "77656bbcfccadc582c62c369e0ad112724488605",
     "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts": "6794dea7a4131636ed05cd516c9828b8efa6fc61",
@@ -1684,7 +1684,7 @@
     "apps/kira-space/tests/ui/studio/support/tabs.ts": "ec8f2aae78e55f8d9da05eaa66eb65ade6bec355",
     "apps/kira-space/tests/ui/studio/support/tooltip.ts": "7ff541cb2b04931abcb02e60c5a32d20d04cc995",
     "apps/kira-space/tests/ui/studio/support/tree.ts": "4c3c81564a9577fea702c77b10f9d85e559d7f91",
-    "apps/kira-space/tests/ui/studio/support/webOnly.ts": "301481633f527c6e130aa95f89555778c3559fa3",
+    "apps/kira-space/tests/ui/studio/support/webOnly.ts": "0eb7c13f4697bb26c1e57bee953f5b387e3688e8",
     "apps/kira-space/tests/ui/studio/support/wideTable.ts": "63230c5e69bd0549d234eccf5870c301b583c459",
     "apps/kira-space/tests/ui/studio/support/wireOps.ts": "a209ea1d6ea6d304c1b04055af4c7bac16249b6e",
     "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts": "6f305f4c90d958ba8b59e067447e6b4cfcc9764b",
@@ -2954,6 +2954,18 @@
       "old": "efd9ebf683cef1d02137fcfa0980924cd1efd32c",
       "new": "301481633f527c6e130aa95f89555778c3559fa3",
       "reason": "console result, masked cell and suggestion highlight states read per driver: a GPUI mark has no classes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-script.spec.ts",
+      "old": "399ae0028e12ab333a6ccd2cdcf41f01ae76fd6e",
+      "new": "5d12b41998b7602f05a81083cdae041929cb3f9e",
+      "reason": "the DELIMITER script paste is expressed per driver: a DOM paste event on the web, clipboard and Mod+V on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "301481633f527c6e130aa95f89555778c3559fa3",
+      "new": "0eb7c13f4697bb26c1e57bee953f5b387e3688e8",
+      "reason": "the DELIMITER script paste is expressed per driver: a DOM paste event on the web, clipboard and Mod+V on GPUI"
     }
   ]
 }

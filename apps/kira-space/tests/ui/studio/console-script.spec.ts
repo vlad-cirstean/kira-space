@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, pasteText, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
@@ -13,6 +13,7 @@ import { newConnectionControl } from './support/connectionArgs';
 import { textPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { connectAndExpandControl, connectionSummary } from './support/engineFixture';
+import { pasteIntoEditor } from './support/webOnly';
 
 interface PageSummary {
   columns: string[];
@@ -145,7 +146,7 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   const view = page.locator('[data-testid="console-view"]');
   // A paste event, not insertText: Monaco auto-indents inserted lines, changing the text.
   await view.locator(part('editor-lines')).click();
-  await pasteText(view.locator(`${part('console-input')}`).first(), delimiterScript);
+  await pasteIntoEditor(page, view.locator(`${part('console-input')}`).first(), delimiterScript);
   await page.click('[data-testid="console-run-all"]');
   const tabs = view.locator('[data-testid="console-result-tab"]');
   await expect(tabs).toHaveCount(delimiterStatements.length);

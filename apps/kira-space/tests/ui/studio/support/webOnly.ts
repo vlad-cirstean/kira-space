@@ -1,4 +1,5 @@
-import { onWeb } from '@workbench/testing/ui/driver/web';
+import { clipboard, onWeb } from '@workbench/testing/ui/driver/web';
+import { pasteText } from '@workbench/testing/ui/webOnly';
 import { expect, part, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
 
 /** The inline colour of a cell; GPUI marks have none, and the computed colour covers them. */
@@ -110,4 +111,20 @@ async function expectState(
     await (on ? classed : classed.not).toHaveClass(webClass);
   });
   if (!web) await expect(target).toHaveAttribute(attribute, String(on));
+}
+
+/** A paste as one clipboard event: the web dispatches it, GPUI takes it from the clipboard. */
+export async function pasteIntoEditor(
+  page: UiPage,
+  target: UiLocator,
+  text: string,
+): Promise<void> {
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+    await pasteText(target, text);
+  });
+  if (web) return;
+  await clipboard.write(page, text);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
 }
