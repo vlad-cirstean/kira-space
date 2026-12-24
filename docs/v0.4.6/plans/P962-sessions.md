@@ -15,19 +15,14 @@ One writer per file, so these never conflict.
 
 ## Split
 
-Give the helper as much as possible; work and machine time both. Main keeps only what must happen in one place.
+Redistributed 2026-12-24 after the pause.
 
-| Session | Workers (max 4 each) | Streams | Web lines |
-|---|---|---|---|
-| Main | owner, lanes A and B, reviewer | O, A, B | about 47k less G |
-| Helper | 3 lanes (D, C, F, then E, G), reviewer | D, C, F, E, G | about 61k plus G |
+| Session | Streams and work |
+|---|---|
+| Main | O, A, B (rest), G then E (`kira-ade-task`, `kira-ade`, `kira-ade-state`), and the ADE pieces O and B wait on |
+| Helper | D, C, F to the end, with their red tests and `lint:dup` clones; then P963 rest, then P967 |
 
-- This replaces P962.md's lane order. E touches `kira-ade-task` as G does: main starts G only after E lands,
-  or says otherwise in `## Orders`.
-- Helper reviews its own packets, and main's when its reviewer is free and `## Orders` names them.
-- Cross-session needs: C5 and E3 need `kira-markdown` (main, step 0b). Until then helper builds the rest of the slice
-  and says so in its status file. D2 to F4 stays inside the helper.
-- Helper starts when step 0b has landed and is pushed.
+- At most 2 agents per session (`P962-sessions-speed.md`).
 
 ## Machine time
 
@@ -86,23 +81,16 @@ ask for shared changes in requests-P962-helper.md. No PR, merge or tag.
 
 ## Orders
 
-Open items only. Main removes an order once it is done or moved into the rules above; git keeps the history.
+Open items only. Main removes an order once it is done; git keeps the history.
 
-- (main) Third session "wire" works on this branch. Its files (`P963-*`, `requests-P963-wire.md`) are not the
-  helper's. Do not edit Go code (`apps/kira-space/internal`, `cmd`, root `*.go`) or `crates/kira-wire`; spec ports
-  under `apps/kira-space/tests/ui` and `data-*` attributes in `packages/*` are yours.
-- (main) G (`kira-ade-task`) is the helper's, after E. When the helper's reviewer is free, it reviews main's landed
-  stream O slices into `review-P962-o-helper.md`.
-- (main) Follow `P962-sessions-speed.md`.
-- (main) D may land now with its 3 `DialogHost` clone pairs; `lint:dup` stays red until main stream O adds
-  `DialogHost`, then D's two dialogs move to it. Baseline unchanged.
-- (main) Web bug C2-4: fix it yourselves (`connection/form.ts` `CONNECTION_FIELDS`, with a spec case). That web file
-  is yours for this.
-- (main) Your C2, D2, F2, spec-lock and sticky requests are with main's stream O. The token literal in
-  `detect.rs` is already fixed on the chapter.
-- (main) Spec lock stays at 158 `@web`: fold the two new F1 tests into existing `@web` tests.
-- (main) 10:35, owner request: token limit. 2 agents at most, extra capacity only for compute (spec runs,
-  `check:phase`, builds). Finish the current commit in the third, then stop it. Check every 20 minutes. Rules in
-  `P962-sessions-speed.md`. This replaces the "3 writers and 1 reviewer" order.
-- (main) 11:10: full GPUI spec run on ad1473495: 890 pass, 12 fail. Five are yours (Docker): `module-actions.spec.ts:192` (no mock for `kira:docker:watch`), `studio/list-keyboard-docker.spec.ts` :4 (4 rows, 2 expected), :41, :69, :94 (focus does not move). Main fixes the other seven.
-- (main) 11:57: the wire session has stopped. Go code and `kira-wire` are back with main; still ask before editing them.
+- (main) You are unpaused. First: fetch, merge `origin/chapter/v0.4.6` into each stream branch and land what is
+  held. A lot changed: read `git log` since your last status, and the answers in `requests-P962.md`.
+- (main) E and G are no longer yours. Drop any plan for them.
+- (main) Yours, in order: D3 to D5, C3 to C5, F2 to F4 (restore the parked Automations files); your red tests
+  (`approvals-first-frame` db.query, two `approvals-payload` `task.create` cases if C owns the card, else say so;
+  `studio/http-raw.spec.ts` "the editor"; Docker list specs); your `lint:dup` clones (`kira-api`, `kira-connect`,
+  `kira-ops`), with the config-file dialog shell and draft moved to a shared crate.
+- (main) Then P963 rest (`../handover/P963-wire.md`; Go code and `kira-wire` are yours for it), then P967 (`P967.md`).
+- (main) No owner writer waits on your requests now: make additive shared-crate changes yourself, and name each in
+  your status file. A change that alters behaviour of existing callers still goes to the requests file.
+- (main) Spec lock stays at 158 `@web`. `lint:dup` baseline stays.
