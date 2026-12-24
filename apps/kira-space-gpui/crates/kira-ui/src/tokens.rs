@@ -42,3 +42,7 @@ impl From<Colour> for Hsla {
 }
 
 include!(concat!(env!("OUT_DIR"), "/tokens.rs"));
+
+/// A scannable code keeps these in every theme.
+pub const QR_PAPER: Colour = Colour::new(0x00ff_ffff, 1.0);
+pub const QR_INK: Colour = Colour::new(0, 1.0);

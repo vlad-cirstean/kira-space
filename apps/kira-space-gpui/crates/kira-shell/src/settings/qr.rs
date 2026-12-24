@@ -4,6 +4,7 @@ use gpui::{
     Bounds, IntoElement, ParentElement as _, Styled as _, canvas, div, fill, point, px, size,
 };
 use kira_ui::mark::mark;
+use kira_ui::tokens::{QR_INK, QR_PAPER};
 use qrcode::{Color, EcLevel, QrCode};
 
 /// Side of the square, and the light margin around the code, in modules.
@@ -17,7 +18,7 @@ pub(super) fn qr(url: &str, label: String) -> Option<impl IntoElement> {
     let paint = canvas(
         |_, _, _| {},
         move |bounds, (), window, _| {
-            window.paint_quad(fill(bounds, gpui::white()));
+            window.paint_quad(fill(bounds, QR_PAPER.hsla()));
             let cell = bounds.size.width / (width + 2 * BORDER) as f32;
             for (at, _) in modules
                 .iter()
@@ -30,7 +31,7 @@ pub(super) fn qr(url: &str, label: String) -> Option<impl IntoElement> {
                         cell * (at / width + BORDER) as f32,
                     );
                 let square = Bounds::new(origin, size(cell, cell));
-                window.paint_quad(fill(square, gpui::black()));
+                window.paint_quad(fill(square, QR_INK.hsla()));
             }
         },
     )
