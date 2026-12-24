@@ -206,7 +206,18 @@ export function alertsApiBoard(rows: AdeBoardFx['branches']): AdeBoardFx {
     const task = b.tasks.find((x) => x.id === 'T_alerts');
     const api = b.branches.find((x) => x.id === 'd_alerts_api');
     if (!task || !api) throw new Error('T_alerts rows missing');
-    const [first, ...rest] = rows;
+    // A contract masks `setup` to `{}`; the backend always sends its fields.
+    const [first, ...rest] = rows.map((r) => ({
+      ...r,
+      setup: r.setup && {
+        state: 'ready',
+        startedAt: 0,
+        finishedAt: null,
+        exitCode: null,
+        note: '',
+        ...r.setup,
+      },
+    }));
     if (!first) throw new Error('contract lacks a branch');
     const own = { taskId: 'T_alerts', codeRepoId: 'repo-api' };
     Object.assign(api, { ...first, ...own, id: 'd_alerts_api' });
@@ -236,15 +247,6 @@ export function alertsApiContract(scenario: string, key: string) {
   const main = rows.map((r, i) => ({
     state: '',
     ...r,
-    // The contract masks `setup` to `{}`.
-    setup: r.setup && {
-      state: 'ready',
-      startedAt: 0,
-      finishedAt: null,
-      exitCode: null,
-      note: '',
-      ...r.setup,
-    },
     id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
     base: 'main',
   }));
@@ -312,6 +314,11 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskCaptureTask, response: adeFixture('task') },
     { channel: IPC.adeTaskUpdateTask, response: adeFixture('task') },
     { channel: IPC.adeTaskAddTaskRepo, response: adeFixture('branch') },
+    { channel: IPC.adeTaskCandidateBranches, response: { branches: [] } },
+    {
+      channel: IPC.adeTaskAddExistingBranch,
+      response: { task: adeFixture('task'), branch: adeFixture('branch') },
+    },
     {
       channel: IPC.adeTaskPlaybookText,
       response: contract('ade-playbooks', 'AdeTaskService.PlaybookText#new'),
