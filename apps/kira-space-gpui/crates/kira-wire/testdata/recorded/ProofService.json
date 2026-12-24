@@ -1,0 +1,298 @@
+{
+  "ProofService.AddShotClip": {
+    "args": [
+      {
+        "clipId": "<id:1>",
+        "filename": "01-a.png",
+        "pngBase64": "iVBORw0KGgph"
+      }
+    ]
+  },
+  "ProofService.ChooseShotLocation": {
+    "result": {
+      "canceled": false,
+      "location": {
+        "custom": true,
+        "exists": true,
+        "path": "<tmp>"
+      }
+    }
+  },
+  "ProofService.CloseShotClip": {
+    "args": [
+      {
+        "clipId": "<id:1>"
+      }
+    ]
+  },
+  "ProofService.CloseShotFolder": {
+    "args": [
+      {
+        "folderId": "<id:1>"
+      }
+    ]
+  },
+  "ProofService.CommitShotClip": {
+    "args": [
+      {
+        "clipId": "<id:1>"
+      }
+    ],
+    "result": {
+      "count": 1
+    }
+  },
+  "ProofService.Delete": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ]
+  },
+  "ProofService.OpenFolder": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ]
+  },
+  "ProofService.OpenShotClip": {
+    "result": {
+      "id": "<id:1>"
+    }
+  },
+  "ProofService.OpenShotFolder": {
+    "args": [
+      {
+        "sessionName": "Checkout fix"
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "path": "<home>/Desktop/Checkout fix"
+    }
+  },
+  "ProofService.OpenWindow": {
+    "args": [
+      {
+        "slug": "newest",
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "key": "proof-<id:1>",
+      "opened": true
+    }
+  },
+  "ProofService.ResetShotLocation": {
+    "result": {
+      "custom": false,
+      "exists": true,
+      "path": "<home>/Desktop"
+    }
+  },
+  "ProofService.RevealFolder": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ]
+  },
+  "ProofService.RevealShotFolder": {
+    "args": [
+      {
+        "folderId": "<id:1>"
+      }
+    ]
+  },
+  "ProofService.SaveJpegTo": {
+    "args": [
+      {
+        "filename": "../x.jpg",
+        "folderId": "<id:1>",
+        "jpegBase64": "/9j/eA=="
+      }
+    ],
+    "result": {
+      "path": "<home>/Desktop/Checkout fix/01-a.jpg"
+    }
+  },
+  "ProofService.Session": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ],
+    "result": {
+      "closedAt": 1700000000000,
+      "current": {
+        "createdAt": 1700000000000,
+        "reason": "",
+        "rev": 2,
+        "steps": [
+          {
+            "bytes": 242,
+            "description": "Errors by service",
+            "diff": "changed",
+            "id": "s1",
+            "language": "text",
+            "ordinal": 1,
+            "originOrdinal": 1,
+            "source": "markdown",
+            "view": "markdown"
+          },
+          {
+            "bytes": 111,
+            "description": "Share of 5xx",
+            "diff": "unchanged",
+            "id": "s2",
+            "language": "text",
+            "ordinal": 2,
+            "originOrdinal": 2,
+            "source": "markdown",
+            "view": "markdown"
+          },
+          {
+            "bytes": 92,
+            "description": "Checkout flow",
+            "diff": "unchanged",
+            "id": "s3",
+            "language": "text",
+            "ordinal": 3,
+            "originOrdinal": 3,
+            "source": "markdown",
+            "view": "markdown"
+          }
+        ]
+      },
+      "id": "<id:1>",
+      "name": "Error report",
+      "slug": "error-report",
+      "summary": "",
+      "taskId": "<id:2>",
+      "version": "2.1798109908550"
+    }
+  },
+  "ProofService.SetViewState": {
+    "args": [
+      {
+        "ordinal": 1,
+        "rev": 1,
+        "sessionId": "<id:1>",
+        "state": {
+          "columnWidths": null,
+          "expanded": null,
+          "queryScrollTop": 0,
+          "resultScrollLeft": 8,
+          "resultScrollTop": 120,
+          "selectedRow": null,
+          "selection": null
+        }
+      }
+    ]
+  },
+  "ProofService.ShotClipboard": {
+    "result": {
+      "multiImage": true
+    }
+  },
+  "ProofService.ShotLocation": {
+    "result": {
+      "custom": true,
+      "exists": true,
+      "path": "<tmp>"
+    }
+  },
+  "ProofService.Step": {
+    "args": [
+      {
+        "ordinal": 1,
+        "rev": 1,
+        "sessionId": "<id:1>"
+      }
+    ],
+    "result": {
+      "bytes": 209,
+      "data": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "number"
+          },
+          {
+            "name": "name",
+            "type": "text"
+          },
+          {
+            "name": "tags",
+            "type": "json"
+          }
+        ],
+        "rows": [
+          [1, "alpha", ["a", "b"]],
+          [2, null, null],
+          [
+            9007199254740992,
+            "<b>bold</b>",
+            {
+              "k": 1
+            }
+          ]
+        ]
+      },
+      "description": "Checkout now rejects an expired card: the orders table shows status declined for order 3 and no charge row, where before the fix it showed paid and charged twice, so no customer pays.",
+      "diff": "added",
+      "id": "s1",
+      "language": "sql",
+      "ordinal": 1,
+      "originOrdinal": null,
+      "query": "select id, name, tags from orders",
+      "source": "postgres",
+      "view": "table"
+    }
+  },
+  "ProofService.ViewState": {
+    "args": [
+      {
+        "rev": 1,
+        "sessionId": "<id:1>"
+      }
+    ],
+    "result": [
+      {
+        "ordinal": 1,
+        "state": {
+          "columnWidths": {},
+          "expanded": [],
+          "queryScrollTop": 0,
+          "resultScrollLeft": 8,
+          "resultScrollTop": 120,
+          "selectedRow": null,
+          "selection": null
+        }
+      },
+      {
+        "ordinal": 2,
+        "state": {
+          "columnWidths": {},
+          "expanded": [],
+          "queryScrollTop": 0,
+          "resultScrollLeft": 8,
+          "resultScrollTop": 40,
+          "selectedRow": null,
+          "selection": null
+        }
+      }
+    ]
+  },
+  "ProofService.WindowTarget": {
+    "args": [
+      {
+        "key": "proof-<id:1>"
+      }
+    ],
+    "result": {
+      "sessionId": "<id:1>"
+    }
+  }
+}

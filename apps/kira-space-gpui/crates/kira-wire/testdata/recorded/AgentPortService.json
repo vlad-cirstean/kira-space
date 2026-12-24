@@ -1,0 +1,298 @@
+{
+  "AgentPortService.Backups": {
+    "args": [
+      {
+        "provider": "claude"
+      }
+    ],
+    "result": [
+      {
+        "file": "settings.json.kira-backup-20240101T000000Z",
+        "reason": "",
+        "restorable": true,
+        "role": "settings",
+        "size": 1069,
+        "taken": "<time>",
+        "target": "~/.claude/settings.json"
+      },
+      {
+        "file": "settings.json.kira-backup-20240101T000000Z",
+        "reason": "",
+        "restorable": true,
+        "role": "settings",
+        "size": 907,
+        "taken": "<time>",
+        "target": "~/.claude/settings.json"
+      },
+      {
+        "file": "CLAUDE.md.kira-backup-20240101T000000Z",
+        "reason": "",
+        "restorable": true,
+        "role": "context",
+        "size": 30,
+        "taken": "<time>",
+        "target": "~/.claude/CLAUDE.md"
+      }
+    ]
+  },
+  "AgentPortService.Cancel": {
+    "args": [
+      {
+        "token": "<masked>"
+      }
+    ]
+  },
+  "AgentPortService.ExportApply": {
+    "args": [
+      {
+        "files": ["settings", "context"],
+        "servers": true,
+        "token": "<masked>"
+      }
+    ],
+    "result": {
+      "backups": [
+        "<home>/dotfiles/settings.json.kira-backup-20240101T000000Z",
+        "<home>/.claude/CLAUDE.md.kira-backup-20240101T000000Z",
+        "<home>/.claude.json.kira-backup-20240101T000000Z"
+      ],
+      "notes": [],
+      "secrets": [],
+      "servers": [
+        {
+          "detail": "",
+          "name": "gh",
+          "outcome": "installed"
+        },
+        {
+          "detail": "",
+          "name": "hdr",
+          "outcome": "installed"
+        },
+        {
+          "detail": "",
+          "name": "notes",
+          "outcome": "installed"
+        }
+      ],
+      "written": ["<home>/dotfiles/settings.json", "<home>/.claude/CLAUDE.md"]
+    }
+  },
+  "AgentPortService.ExportPreview": {
+    "args": [
+      {
+        "provider": "claude"
+      }
+    ],
+    "result": {
+      "cliMissing": false,
+      "envNames": ["HOME", "KIRA_SECRET_GH_AUTHORIZATION", "KIRA_SECRET_HDR_X_TEAM"],
+      "files": [
+        {
+          "after": "{\n  \"env\": {\n    \"JIRA_TOKEN\": \"••••\",\n    \"NODE_ENV\": \"development\"\n  },\n  \"permissions\": {\n    \"allow\": [\"Bash(git status)\", \"Read\",\"Bash(go test:*)\"],\n    \"deny\": [\"Bash(rm:*)\"],\n    \"defaultMode\": \"plan\"\n  },\n  \"model\": \"sonnet\",\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [{ \"type\": \"command\", \"command\": \"echo pre\", \"timeout\": 15 }]\n      }\n    ],\n    \"Notification\": [{ \"hooks\": [{ \"type\": \"command\", \"command\": \"echo notify\" }] },{\"hooks\":[{\"type\":\"comma",
+          "before": "{\n  \"env\": {\n    \"JIRA_TOKEN\": \"••••\",\n    \"NODE_ENV\": \"production\"\n  },\n  \"permissions\": {\n    \"allow\": [\"Bash(git status)\", \"Read\"],\n    \"deny\": [\"Bash(rm:*)\"],\n    \"defaultMode\": \"plan\"\n  },\n  \"model\": \"opus\",\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [{ \"type\": \"command\", \"command\": \"echo pre\", \"timeout\": 15 }]\n      }\n    ],\n    \"Notification\": [{ \"hooks\": [{ \"type\": \"command\", \"command\": \"echo notify\" }] }],\n    \"SessionStart\": [\n      { \"matcher\": \"s",
+          "changed": true,
+          "exists": true,
+          "language": "json",
+          "path": "~/dotfiles/settings.json",
+          "role": "settings"
+        },
+        {
+          "after": "Be terse.\n",
+          "before": "Use tabs.\nPrefer small diffs.\n",
+          "changed": true,
+          "exists": true,
+          "language": "markdown",
+          "path": "~/.claude/CLAUDE.md",
+          "role": "context"
+        }
+      ],
+      "notes": [],
+      "provider": "claude",
+      "servers": [
+        {
+          "action": "replace",
+          "name": "gh",
+          "target": "api.example.com",
+          "transport": "http"
+        },
+        {
+          "action": "replace",
+          "name": "hdr",
+          "target": "team.example.com",
+          "transport": "http"
+        },
+        {
+          "action": "replace",
+          "name": "notes",
+          "target": "notes",
+          "transport": "stdio"
+        }
+      ],
+      "skipped": [
+        {
+          "reason": "Claude doesn’t expand variables in its env settings. Set JIRA_TOKEN in your shell instead.",
+          "what": "env.JIRA_TOKEN"
+        }
+      ],
+      "token": "<masked>"
+    }
+  },
+  "AgentPortService.ImportApply": {
+    "args": [
+      {
+        "items": [
+          {
+            "id": "env/JIRA_TOKEN",
+            "mode": ""
+          },
+          {
+            "id": "env/NODE_ENV",
+            "mode": ""
+          },
+          {
+            "id": "allow/Bash(git status)",
+            "mode": ""
+          }
+        ],
+        "token": "<masked>"
+      }
+    ],
+    "result": {
+      "backups": [],
+      "notes": [],
+      "secrets": ["<masked>", "<masked>", "<masked>"],
+      "servers": [],
+      "written": ["<space>/config/agent/settings.yaml", "<space>/config/agent/context.md"]
+    }
+  },
+  "AgentPortService.ImportPreview": {
+    "args": [
+      {
+        "provider": "claude"
+      }
+    ],
+    "result": {
+      "items": [
+        {
+          "current": "",
+          "id": "env/JIRA_TOKEN",
+          "kind": "env",
+          "modes": [],
+          "reason": "",
+          "secrets": [
+            {
+              "field": "env.JIRA_TOKEN",
+              "name": "env-jira_token",
+              "reuse": true
+            }
+          ],
+          "source": "~/.claude/settings.json",
+          "state": "same",
+          "text": "env:\n  JIRA_TOKEN: ${secret:env-jira_token}"
+        },
+        {
+          "current": "env:\n  NODE_ENV: development",
+          "id": "env/NODE_ENV",
+          "kind": "env",
+          "modes": [],
+          "reason": "",
+          "secrets": [],
+          "source": "~/.claude/settings.json",
+          "state": "conflict",
+          "text": "env:\n  NODE_ENV: production"
+        },
+        {
+          "current": "",
+          "id": "allow/Bash(git status)",
+          "kind": "allow",
+          "modes": [],
+          "reason": "",
+          "secrets": [],
+          "source": "~/.claude/settings.json",
+          "state": "same",
+          "text": "permissions:\n  allow:\n    - Bash(git status)"
+        }
+      ],
+      "notes": [],
+      "provider": "claude",
+      "sources": [
+        {
+          "exists": true,
+          "path": "~/.claude/settings.json",
+          "problem": "",
+          "role": "settings"
+        },
+        {
+          "exists": true,
+          "path": "~/.claude/CLAUDE.md",
+          "problem": "",
+          "role": "context"
+        },
+        {
+          "exists": true,
+          "path": "~/.claude.json",
+          "problem": "",
+          "role": "mcp"
+        }
+      ],
+      "token": "<masked>"
+    }
+  },
+  "AgentPortService.List": {
+    "result": [
+      {
+        "files": [
+          {
+            "exists": true,
+            "path": "~/.claude/settings.json",
+            "role": "settings"
+          },
+          {
+            "exists": true,
+            "path": "~/.claude/CLAUDE.md",
+            "role": "context"
+          },
+          {
+            "exists": true,
+            "path": "~/.claude.json",
+            "role": "mcp"
+          }
+        ],
+        "id": "claude",
+        "label": "Claude"
+      },
+      {
+        "files": [
+          {
+            "exists": false,
+            "path": "~/.config/opencode/opencode.json",
+            "role": "config"
+          },
+          {
+            "exists": false,
+            "path": "~/.config/opencode/AGENTS.md",
+            "role": "context"
+          }
+        ],
+        "id": "opencode",
+        "label": "OpenCode"
+      }
+    ]
+  },
+  "AgentPortService.Restore": {
+    "args": [
+      {
+        "file": "CLAUDE.md.kira-backup-20240101T000000Z",
+        "provider": "claude"
+      }
+    ],
+    "result": {
+      "backups": ["<home>/.claude/CLAUDE.md.kira-backup-20240101T000000Z"],
+      "notes": [],
+      "secrets": [],
+      "servers": [],
+      "written": ["<home>/.claude/CLAUDE.md"]
+    }
+  }
+}

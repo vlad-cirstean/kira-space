@@ -1,0 +1,3119 @@
+{
+  "AdeTaskService.AckSandboxDenial": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.AddExistingBranch": {
+    "args": [
+      {
+        "codeRepoId": "<id:1>",
+        "name": "feat/a-existing",
+        "taskId": "<id:2>"
+      }
+    ],
+    "result": {
+      "branch": {
+        "addedAt": 1700000000000,
+        "ahead": 1,
+        "base": "main",
+        "baseBranchId": "",
+        "baseMissing": false,
+        "baseOwner": "",
+        "basePendingFrom": "",
+        "behind": 0,
+        "codeRepoId": "<id:1>",
+        "conflictCheck": "checking",
+        "conflictCheckReason": "",
+        "conflictsIfRebased": [],
+        "deployments": [],
+        "diffStat": {
+          "added": 1,
+          "deleted": 0,
+          "files": 1
+        },
+        "dirty": [],
+        "dirtyToken": "",
+        "id": "<id:2>",
+        "integration": [],
+        "kind": "review",
+        "lastCommitAt": 1700000000000,
+        "mergedAt": null,
+        "mergedIntoMain": false,
+        "name": "sara/topic",
+        "origin": "",
+        "owner": "Test Author",
+        "rebaseInProgress": false,
+        "remoteTip": "0000000000000000000000000000000000000001",
+        "setup": null,
+        "taskId": "<id:3>",
+        "tip": "0000000000000000000000000000000000000001",
+        "upstream": "refs/remotes/origin/sara/topic",
+        "upstreamAhead": 0,
+        "upstreamBehind": 0,
+        "worktree": ""
+      },
+      "task": {
+        "branchIds": ["<id:4>", "<id:5>", "<id:2>"],
+        "color": 0,
+        "createdAt": 1700000000000,
+        "done": false,
+        "est": "",
+        "handoverDrafts": [],
+        "hostLink": null,
+        "hostUrl": "",
+        "id": "<id:3>",
+        "jira": null,
+        "kind": "task",
+        "notes": "",
+        "orchestrator": {
+          "state": "busy",
+          "waiting": 0
+        },
+        "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false,
+          "hosts": [],
+          "network": "on"
+        },
+        "sandboxDenial": null,
+        "step": "",
+        "title": "Ship login",
+        "waitingOn": ""
+      }
+    }
+  },
+  "AdeTaskService.AddFolder": {
+    "args": [
+      {
+        "path": "<work>/folder",
+        "watch": true
+      }
+    ],
+    "result": {
+      "folder": {
+        "hidden": true,
+        "hiddenCount": 3,
+        "path": "<work>/folder",
+        "repoCount": 3,
+        "watch": false
+      },
+      "imported": ["<id:1>"]
+    }
+  },
+  "AdeTaskService.AddHostLink": {
+    "args": [
+      {
+        "taskId": "<id:1>",
+        "url": "https://github.com/acme/api/tree/feat/x/src/app"
+      }
+    ],
+    "result": {
+      "branch": {
+        "addedAt": 1700000000000,
+        "ahead": 1,
+        "base": "main",
+        "baseBranchId": "",
+        "baseMissing": false,
+        "baseOwner": "",
+        "basePendingFrom": "",
+        "behind": 0,
+        "codeRepoId": "<id:1>",
+        "conflictCheck": "checking",
+        "conflictCheckReason": "",
+        "conflictsIfRebased": [],
+        "deployments": [],
+        "diffStat": {
+          "added": 1,
+          "deleted": 0,
+          "files": 1
+        },
+        "dirty": [],
+        "dirtyToken": "",
+        "id": "<id:2>",
+        "integration": [],
+        "kind": "mine",
+        "lastCommitAt": 1700000000000,
+        "mergedAt": null,
+        "mergedIntoMain": false,
+        "name": "feat/login",
+        "origin": "",
+        "owner": "",
+        "rebaseInProgress": false,
+        "remoteTip": "0000000000000000000000000000000000000001",
+        "setup": null,
+        "taskId": "<id:3>",
+        "tip": "0000000000000000000000000000000000000001",
+        "upstream": "refs/remotes/origin/feat/login",
+        "upstreamAhead": 0,
+        "upstreamBehind": 0,
+        "worktree": ""
+      },
+      "task": {
+        "branchIds": ["<id:2>"],
+        "color": 0,
+        "createdAt": 1700000000000,
+        "done": false,
+        "est": "",
+        "handoverDrafts": [],
+        "hostLink": {
+          "kind": "changeRequest",
+          "provider": "github",
+          "ref": "api#11"
+        },
+        "hostUrl": "https://github.com/acme/api/pull/11",
+        "id": "<id:3>",
+        "jira": null,
+        "kind": "task",
+        "notes": "",
+        "orchestrator": {
+          "state": "off",
+          "waiting": 0
+        },
+        "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false,
+          "hosts": [],
+          "network": "on"
+        },
+        "sandboxDenial": null,
+        "step": "",
+        "title": "Fix login",
+        "waitingOn": ""
+      }
+    }
+  },
+  "AdeTaskService.AddLink": {
+    "args": [
+      {
+        "taskId": "<id:1>",
+        "text": "Base image https://hub.docker.com/_/alpine"
+      }
+    ],
+    "result": {
+      "artifact": {
+        "category": "branch",
+        "createdAt": 1700000000000,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "feat/x",
+          "secondary": ""
+        },
+        "id": "<id:1>",
+        "kind": "branch",
+        "ref": "feat/x",
+        "repo": "",
+        "sessionId": "",
+        "source": "user",
+        "status": "",
+        "title": "feat/x",
+        "url": "https://github.com/acme/api/tree/feat/x"
+      },
+      "filed": "stored",
+      "kind": "branch"
+    }
+  },
+  "AdeTaskService.AddNote": {
+    "args": [
+      {
+        "body": "A note with https://notes.example/a in it.",
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "body": "A note with https://notes.example/a in it.",
+      "createdAt": 1700000000000,
+      "dismissed": false,
+      "edited": false,
+      "finished": false,
+      "fromStepId": "",
+      "fromStepName": "",
+      "id": "<id:1>",
+      "sessionId": "",
+      "source": "user",
+      "state": "note",
+      "taskId": "<id:2>",
+      "toStepId": "",
+      "toStepName": "",
+      "updatedAt": 1700000000000
+    }
+  },
+  "AdeTaskService.AddTaskRepo": {
+    "args": [
+      {
+        "base": null,
+        "codeRepoId": "<id:1>",
+        "taskId": "<id:2>"
+      }
+    ],
+    "result": {
+      "addedAt": 1700000000000,
+      "ahead": 0,
+      "base": "main",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<id:1>",
+      "conflictCheck": "done",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<id:2>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": null,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "",
+      "origin": "",
+      "owner": "",
+      "rebaseInProgress": false,
+      "setup": null,
+      "taskId": "<id:3>",
+      "tip": "",
+      "upstream": "",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": ""
+    }
+  },
+  "AdeTaskService.ArchiveRisk": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "branches": [
+        {
+          "blocked": "",
+          "branchId": "<id:1>",
+          "dirty": [],
+          "dirtyToken": "",
+          "unmerged": 0,
+          "worktree": "<home>/kira-space-wts/<id:2>/a/<wt>"
+        },
+        {
+          "blocked": "",
+          "branchId": "<id:3>",
+          "dirty": [
+            {
+              "code": "M",
+              "path": "u1.txt"
+            },
+            {
+              "code": "??",
+              "path": "later.txt"
+            },
+            {
+              "code": "??",
+              "path": "untracked.txt"
+            }
+          ],
+          "dirtyToken": "<masked>",
+          "unmerged": 2,
+          "worktree": "<home>/kira-space-wts/<id:2>/a/<wt>"
+        },
+        {
+          "blocked": "",
+          "branchId": "<id:4>",
+          "dirty": [],
+          "dirtyToken": "",
+          "unmerged": 0,
+          "worktree": "<home>/kira-space-wts/<id:2>/a/<wt>"
+        }
+      ],
+      "taskId": "<id:2>"
+    }
+  },
+  "AdeTaskService.ArchiveTask": {
+    "args": [
+      {
+        "discardTokens": {
+          "<id:1>": "00000000000000000000000000000001"
+        },
+        "taskId": "<id:2>"
+      }
+    ]
+  },
+  "AdeTaskService.ArchivedTask": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "archivedAt": 1700000000000,
+      "branches": [
+        {
+          "addedAt": 1700000000000,
+          "codeRepoId": "<id:1>",
+          "id": "<id:2>",
+          "name": "feat/api-keep",
+          "removed": false
+        }
+      ],
+      "task": {
+        "branchIds": ["<id:2>"],
+        "color": 0,
+        "createdAt": 1700000000000,
+        "done": false,
+        "est": "3h",
+        "handoverDrafts": [],
+        "hostLink": {
+          "kind": "changeRequest",
+          "provider": "forge",
+          "ref": "api!9"
+        },
+        "hostUrl": "https://forge.test/acme/api/-/merge_requests/9",
+        "id": "<id:3>",
+        "jira": {
+          "face": {
+            "host": "jira.test",
+            "hostKind": "web",
+            "mono": true,
+            "primary": "KIRA-12",
+            "secondary": ""
+          },
+          "key": "KIRA-12",
+          "url": "https://jira.test/browse/KIRA-12"
+        },
+        "kind": "task",
+        "notes": "<p>remember the cache</p>",
+        "orchestrator": {
+          "state": "",
+          "waiting": 0
+        },
+        "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false,
+          "hosts": [],
+          "network": "on"
+        },
+        "sandboxDenial": null,
+        "step": "",
+        "title": "Fix login",
+        "waitingOn": ""
+      }
+    }
+  },
+  "AdeTaskService.Artifacts": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "artifacts": [
+        {
+          "category": "changeRequest",
+          "createdAt": 1700000000000,
+          "face": {
+            "host": "forge.test",
+            "hostKind": "web",
+            "mono": false,
+            "primary": "The PR",
+            "secondary": "api!7"
+          },
+          "id": "<id:1>",
+          "kind": "changeRequest",
+          "ref": "api!7",
+          "repo": "",
+          "sessionId": "session-1",
+          "source": "agent",
+          "status": "",
+          "title": "The PR",
+          "url": "https://forge.test/acme/api/-/merge_requests/7"
+        },
+        {
+          "category": "issue",
+          "createdAt": 1700000000000,
+          "face": {
+            "host": "forge.test",
+            "hostKind": "web",
+            "mono": true,
+            "primary": "api#3",
+            "secondary": ""
+          },
+          "id": "",
+          "kind": "issue",
+          "ref": "api#3",
+          "repo": "",
+          "sessionId": "",
+          "source": "task",
+          "status": "",
+          "title": "api#3",
+          "url": "https://forge.test/acme/api/-/issues/3"
+        },
+        {
+          "category": "branch",
+          "createdAt": 1700000000000,
+          "face": {
+            "host": "forge.test",
+            "hostKind": "web",
+            "mono": true,
+            "primary": "feat/api-work",
+            "secondary": ""
+          },
+          "id": "",
+          "kind": "branch",
+          "ref": "<home>/kira-space-wts/<id:2>/api/<wt>",
+          "repo": "api",
+          "sessionId": "",
+          "source": "git",
+          "status": "pushed",
+          "title": "feat/api-work",
+          "url": "https://forge.test/acme/api/-/tree/feat/api-work"
+        }
+      ],
+      "gaps": [
+        {
+          "repo": "api",
+          "source": "host"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.AskOrchestrator": {
+    "args": [
+      {
+        "autostash": false,
+        "branchId": "<id:1>",
+        "message": "",
+        "onto": {
+          "branchId": "",
+          "ref": "dev"
+        },
+        "push": false,
+        "queueWith": "",
+        "request": "changeBase"
+      }
+    ],
+    "result": {
+      "delivered": false,
+      "noOp": true
+    }
+  },
+  "AdeTaskService.AttachWorktree": {
+    "args": [
+      {
+        "codeRepoId": "<id:1>",
+        "path": "<work>/elsewhere/api",
+        "taskId": "<id:2>"
+      }
+    ]
+  },
+  "AdeTaskService.BeginMerge": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "push": true,
+        "target": "develop"
+      }
+    ]
+  },
+  "AdeTaskService.Board": {
+    "result": {
+      "autofetchMinutes": 0,
+      "branches": [
+        {
+          "addedAt": 1700000000000,
+          "ahead": 1,
+          "base": "main",
+          "baseBranchId": "",
+          "baseMissing": false,
+          "baseOwner": "",
+          "basePendingFrom": "",
+          "behind": 1,
+          "codeRepoId": "<id:1>",
+          "conflictCheck": "done",
+          "conflictCheckReason": "",
+          "conflictsIfRebased": ["shared.txt"],
+          "deployments": [],
+          "diffStat": {
+            "added": 1,
+            "deleted": 1,
+            "files": 1
+          },
+          "dirty": [],
+          "dirtyToken": "",
+          "id": "<id:2>",
+          "integration": [],
+          "kind": "mine",
+          "lastCommitAt": 1700000000000,
+          "mergedAt": null,
+          "mergedIntoMain": false,
+          "name": "feat-a",
+          "origin": "",
+          "owner": "",
+          "rebaseInProgress": false,
+          "setup": {
+            "exitCode": 0,
+            "finishedAt": 1700000000000,
+            "note": "",
+            "startedAt": 1700000000000,
+            "state": "ready"
+          },
+          "taskId": "<id:3>",
+          "tip": "0000000000000000000000000000000000000001",
+          "upstream": "",
+          "upstreamAhead": 0,
+          "upstreamBehind": 0,
+          "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
+        },
+        {
+          "addedAt": 1700000000000,
+          "ahead": 1,
+          "base": "main",
+          "baseBranchId": "",
+          "baseMissing": false,
+          "baseOwner": "",
+          "basePendingFrom": "",
+          "behind": 1,
+          "codeRepoId": "<id:1>",
+          "conflictCheck": "done",
+          "conflictCheckReason": "",
+          "conflictsIfRebased": ["shared.txt"],
+          "deployments": [],
+          "diffStat": {
+            "added": 1,
+            "deleted": 1,
+            "files": 1
+          },
+          "dirty": [],
+          "dirtyToken": "",
+          "id": "<id:4>",
+          "integration": [],
+          "kind": "mine",
+          "lastCommitAt": 1700000000000,
+          "mergedAt": null,
+          "mergedIntoMain": false,
+          "name": "feat-b",
+          "origin": "",
+          "owner": "",
+          "rebaseInProgress": false,
+          "setup": {
+            "exitCode": 0,
+            "finishedAt": 1700000000000,
+            "note": "",
+            "startedAt": 1700000000000,
+            "state": "ready"
+          },
+          "taskId": "<id:5>",
+          "tip": "0000000000000000000000000000000000000002",
+          "upstream": "",
+          "upstreamAhead": 0,
+          "upstreamBehind": 0,
+          "worktree": "<home>/kira-space-wts/<id:5>/api/<wt>"
+        },
+        {
+          "addedAt": 1700000000000,
+          "ahead": 1,
+          "base": "main",
+          "baseBranchId": "",
+          "baseMissing": false,
+          "baseOwner": "",
+          "basePendingFrom": "",
+          "behind": 1,
+          "codeRepoId": "<id:1>",
+          "conflictCheck": "done",
+          "conflictCheckReason": "",
+          "conflictsIfRebased": [],
+          "deployments": [],
+          "diffStat": {
+            "added": 1,
+            "deleted": 1,
+            "files": 1
+          },
+          "dirty": [],
+          "dirtyToken": "",
+          "id": "<id:6>",
+          "integration": [],
+          "kind": "mine",
+          "lastCommitAt": 1700000000000,
+          "mergedAt": null,
+          "mergedIntoMain": false,
+          "name": "feat-c",
+          "origin": "",
+          "owner": "",
+          "rebaseInProgress": false,
+          "setup": {
+            "exitCode": 0,
+            "finishedAt": 1700000000000,
+            "note": "",
+            "startedAt": 1700000000000,
+            "state": "ready"
+          },
+          "taskId": "<id:7>",
+          "tip": "0000000000000000000000000000000000000003",
+          "upstream": "",
+          "upstreamAhead": 0,
+          "upstreamBehind": 0,
+          "worktree": "<home>/kira-space-wts/<id:7>/api/<wt>"
+        }
+      ],
+      "pairs": [
+        {
+          "a": "<id:2>",
+          "b": "<id:4>",
+          "conflicts": ["shared.txt"],
+          "shared": ["shared.txt"]
+        }
+      ],
+      "plan": {
+        "backlog": [],
+        "day": {
+          "<id:3>": "2026-10-12"
+        },
+        "order": ["<id:7>", "<id:3>", "<id:5>"],
+        "orderRev": "<rev>",
+        "queuedAfter": {},
+        "unpushed": {}
+      },
+      "repos": [
+        {
+          "codeRepoId": "<id:1>",
+          "lastFetchAt": null,
+          "mainName": "main",
+          "remote": ""
+        }
+      ],
+      "sandboxCoverage": {
+        "access": "advisory",
+        "harden": "advisory",
+        "network": "advisory"
+      },
+      "tasks": [
+        {
+          "branchIds": ["<id:6>"],
+          "color": 7,
+          "createdAt": 1700000000000,
+          "done": false,
+          "est": "",
+          "handoverDrafts": [],
+          "hostLink": null,
+          "hostUrl": "",
+          "id": "<id:7>",
+          "jira": null,
+          "kind": "task",
+          "notes": "",
+          "orchestrator": {
+            "state": "off",
+            "waiting": 0
+          },
+          "owner": "",
+          "sandbox": {
+            "access": "off",
+            "harden": false,
+            "hosts": [],
+            "network": "on"
+          },
+          "sandboxDenial": null,
+          "step": "",
+          "title": "",
+          "waitingOn": ""
+        },
+        {
+          "branchIds": ["<id:2>"],
+          "color": 0,
+          "createdAt": 1700000000000,
+          "done": false,
+          "est": "",
+          "handoverDrafts": [],
+          "hostLink": null,
+          "hostUrl": "",
+          "id": "<id:3>",
+          "jira": null,
+          "kind": "task",
+          "notes": "",
+          "orchestrator": {
+            "state": "off",
+            "waiting": 0
+          },
+          "owner": "",
+          "sandbox": {
+            "access": "off",
+            "harden": false,
+            "hosts": [],
+            "network": "on"
+          },
+          "sandboxDenial": null,
+          "step": "",
+          "title": "",
+          "waitingOn": ""
+        },
+        {
+          "branchIds": ["<id:4>"],
+          "color": 4,
+          "createdAt": 1700000000000,
+          "done": false,
+          "est": "",
+          "handoverDrafts": [],
+          "hostLink": null,
+          "hostUrl": "",
+          "id": "<id:5>",
+          "jira": null,
+          "kind": "task",
+          "notes": "",
+          "orchestrator": {
+            "state": "off",
+            "waiting": 0
+          },
+          "owner": "",
+          "sandbox": {
+            "access": "off",
+            "harden": false,
+            "hosts": [],
+            "network": "on"
+          },
+          "sandboxDenial": null,
+          "step": "",
+          "title": "",
+          "waitingOn": ""
+        }
+      ],
+      "worktreeBasePath": "<home>/kira-space-wts"
+    }
+  },
+  "AdeTaskService.CandidateBranches": {
+    "args": [
+      {
+        "codeRepoId": "<id:1>"
+      }
+    ],
+    "result": {
+      "branches": [
+        {
+          "author": "Test Author",
+          "codeRepoId": "<id:1>",
+          "current": true,
+          "lastCommitAt": 1700000000000,
+          "mine": true,
+          "name": "feat/current",
+          "remoteOnly": false,
+          "subject": "Current work",
+          "upstream": "",
+          "worktree": true
+        },
+        {
+          "author": "Sara",
+          "codeRepoId": "<id:1>",
+          "current": false,
+          "lastCommitAt": 1700000000000,
+          "mine": false,
+          "name": "feat/theirs",
+          "remoteOnly": false,
+          "subject": "Their change",
+          "upstream": "",
+          "worktree": false
+        },
+        {
+          "author": "Test Author",
+          "codeRepoId": "<id:1>",
+          "current": false,
+          "lastCommitAt": 1700000000000,
+          "mine": true,
+          "name": "feat/remote",
+          "remoteOnly": true,
+          "subject": "base",
+          "upstream": "",
+          "worktree": false
+        }
+      ]
+    }
+  },
+  "AdeTaskService.CaptureTask": {
+    "args": [
+      {
+        "day": "2026-03-02",
+        "link": "https://github.com/acme/api/pull/11",
+        "title": "https://github.com/acme/api/pull/11"
+      }
+    ],
+    "result": {
+      "branchIds": [],
+      "color": 1,
+      "createdAt": 1700000000000,
+      "done": false,
+      "est": "",
+      "handoverDrafts": [],
+      "hostLink": {
+        "kind": "issue",
+        "provider": "github",
+        "ref": "api#7"
+      },
+      "hostUrl": "https://github.com/acme/api/issues/7",
+      "id": "<id:1>",
+      "jira": null,
+      "kind": "task",
+      "notes": "",
+      "orchestrator": {
+        "state": "off",
+        "waiting": 0
+      },
+      "owner": "",
+      "sandbox": {
+        "access": "off",
+        "harden": false,
+        "hosts": [],
+        "network": "on"
+      },
+      "sandboxDenial": null,
+      "step": "",
+      "title": "Export fails on empty rows",
+      "waitingOn": ""
+    }
+  },
+  "AdeTaskService.ChangeRequests": {
+    "result": {
+      "branchUrls": {
+        "<id:1>": "https://forge.test/acme/api/-/tree/feat/webhooks",
+        "<id:2>": "https://forge.test/acme/api/-/tree/feat/oauth-login-ui",
+        "<id:3>": "https://forge.test/acme/api/-/tree/feat/usage-billing",
+        "<id:4>": "https://forge.test/acme/api/-/tree/fix/cart-flaky",
+        "<id:5>": "https://forge.test/acme/api/-/tree/feat/billing-dashboard"
+      },
+      "branches": {
+        "<id:1>": {
+          "autoMerge": true,
+          "baseRef": "main",
+          "checksState": "SUCCESS",
+          "mergeable": "mergeable",
+          "number": 212,
+          "reviewDecision": "APPROVED",
+          "state": "open",
+          "title": "Outgoing webhooks",
+          "url": "https://forge.test/acme/api/pull/212"
+        },
+        "<id:2>": {
+          "baseRef": "main",
+          "checksState": "PENDING",
+          "number": 1425,
+          "state": "draft",
+          "title": "Login screen UI",
+          "url": "https://forge.test/acme/api/pull/1425"
+        },
+        "<id:3>": {
+          "baseRef": "main",
+          "checksState": "FAILURE",
+          "comments": 3,
+          "mergeable": "conflicting",
+          "number": 1427,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "reviews": 1,
+          "state": "open",
+          "title": "Usage-based billing",
+          "url": "https://forge.test/acme/api/pull/1427"
+        },
+        "<id:4>": {
+          "baseRef": "main",
+          "checksState": "",
+          "number": 1431,
+          "state": "merged",
+          "title": "Stabilise cart total test",
+          "url": "https://forge.test/acme/api/pull/1431"
+        },
+        "<id:5>": {
+          "baseRef": "main",
+          "checksState": "",
+          "comments": 2,
+          "number": 1433,
+          "state": "closed",
+          "title": "Billing dashboard",
+          "url": "https://forge.test/acme/api/pull/1433"
+        }
+      },
+      "repos": [
+        {
+          "codeRepoId": "<id:6>",
+          "host": {
+            "changeRequest": "Merge request",
+            "changeRequestNoun": "merge request",
+            "changeRequestShort": "MR",
+            "cli": "Forge CLI",
+            "id": "forge",
+            "label": "Forge"
+          },
+          "kind": "ok"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.CloseSession": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.CreateTask": {
+    "args": [
+      {
+        "bases": null,
+        "codeRepoIds": ["<id:1>", "<id:2>", "<id:3>"],
+        "day": null,
+        "hostUrl": "",
+        "jira": null,
+        "notes": "",
+        "title": "Archive one fails"
+      }
+    ],
+    "result": {
+      "branchIds": [],
+      "color": 0,
+      "createdAt": 1700000000000,
+      "done": false,
+      "est": "",
+      "handoverDrafts": [],
+      "hostLink": null,
+      "hostUrl": "",
+      "id": "<id:1>",
+      "jira": {
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "PAY-77",
+          "secondary": ""
+        },
+        "key": "PAY-77",
+        "url": "https://acme.atlassian.net/browse/PAY-77"
+      },
+      "kind": "task",
+      "notes": "",
+      "orchestrator": {
+        "state": "off",
+        "waiting": 0
+      },
+      "owner": "",
+      "sandbox": {
+        "access": "off",
+        "harden": false,
+        "hosts": [],
+        "network": "on"
+      },
+      "sandboxDenial": null,
+      "step": "",
+      "title": "From link",
+      "waitingOn": ""
+    }
+  },
+  "AdeTaskService.DbAudit": {
+    "args": [
+      {
+        "limit": 3,
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "entries": [
+        {
+          "approvals": [
+            {
+              "exemptionLimits": [
+                {
+                  "name": "expensive_query",
+                  "threshold": "1000 rows"
+                }
+              ],
+              "exemptionReason": "quarterly report needs the full table",
+              "id": "<id:1>",
+              "outcome": "denied",
+              "raisedAt": 1700000000000,
+              "reason": "exemption",
+              "resolvedAt": 1700000000000,
+              "stage": "query",
+              "subject": "db.exemption"
+            }
+          ],
+          "connectionName": "audit db",
+          "durationMs": 1,
+          "error": "the user kept limit expensive_query for this statement on \"audit db\"; it did not run. Improve the statement or stop.",
+          "id": "<id:2>",
+          "mode": "read",
+          "sessionId": "<id:3>",
+          "startedAt": 1700000000000,
+          "statement": "SELECT * FROM people   WHERE email = '…'",
+          "statementLen": 62,
+          "statementTruncated": false,
+          "statementWithheld": false,
+          "status": "refused",
+          "stepId": "",
+          "stepName": "",
+          "summary": "",
+          "target": "",
+          "tool": "run_query"
+        },
+        {
+          "approvals": [],
+          "connectionName": "audit db",
+          "durationMs": 1,
+          "error": "refused (message not recorded)",
+          "id": "<id:4>",
+          "mode": "read",
+          "sessionId": "<id:3>",
+          "startedAt": 1700000000000,
+          "statement": "SELECT * FROM people   WHERE email = '…'",
+          "statementLen": 62,
+          "statementTruncated": false,
+          "statementWithheld": false,
+          "status": "refused",
+          "stepId": "",
+          "stepName": "",
+          "summary": "",
+          "target": "",
+          "tool": "run_query"
+        },
+        {
+          "approvals": [
+            {
+              "exemptionLimits": [],
+              "exemptionReason": "",
+              "id": "<id:5>",
+              "outcome": "denied",
+              "raisedAt": 1700000000000,
+              "reason": "permission",
+              "resolvedAt": 1700000000000,
+              "stage": "query",
+              "subject": "db.query"
+            }
+          ],
+          "connectionName": "audit db",
+          "durationMs": 1,
+          "error": "query against \"audit db\" was denied by the user",
+          "id": "<id:6>",
+          "mode": "write",
+          "sessionId": "<id:3>",
+          "startedAt": 1700000000000,
+          "statement": "INSERT INTO people (name, email) VALUES ('…', '…')",
+          "statementLen": 64,
+          "statementTruncated": false,
+          "statementWithheld": false,
+          "status": "refused",
+          "stepId": "",
+          "stepName": "",
+          "summary": "",
+          "target": "",
+          "tool": "run_query"
+        }
+      ],
+      "total": 7
+    }
+  },
+  "AdeTaskService.DetailsFolder": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "path": "<space>/tasks/<id:1>"
+    }
+  },
+  "AdeTaskService.DismissFoundLink": {
+    "args": [
+      {
+        "taskId": "<id:1>",
+        "url": "https://forge.test/acme/api/-/merge_requests/21"
+      }
+    ]
+  },
+  "AdeTaskService.DismissPanelEdits": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.EditLink": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "kind": "",
+        "slot": "stored",
+        "taskId": "<id:2>",
+        "text": "  Other docs  "
+      }
+    ],
+    "result": {
+      "artifact": {
+        "category": "other",
+        "createdAt": 1700000000000,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "x",
+          "secondary": ""
+        },
+        "id": "<id:1>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "",
+        "source": "user",
+        "status": "",
+        "title": "wiki.example/x",
+        "url": "https://wiki.example/x"
+      },
+      "filed": "stored",
+      "kind": "link"
+    }
+  },
+  "AdeTaskService.EndMerge": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.FilesWindowTarget": {
+    "args": [
+      {
+        "windowKey": "adefiles-<id:1>"
+      }
+    ],
+    "result": {
+      "branchId": "<id:1>",
+      "open": {
+        "line": 3,
+        "path": "base.txt"
+      },
+      "taskId": "<id:2>"
+    }
+  },
+  "AdeTaskService.FocusSession": {
+    "args": [
+      {
+        "sessionId": "<id:1>",
+        "taskId": ""
+      }
+    ],
+    "result": true
+  },
+  "AdeTaskService.ForcePush": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "branchId": "<id:1>",
+      "error": {
+        "kind": "LeaseViolation",
+        "message": "error: failed to push some refs to '<work>/api-remote.git'",
+        "remoteMessage": null
+      }
+    }
+  },
+  "AdeTaskService.ForwardPanelEdits": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "ended": [],
+      "failed": [],
+      "sent": ["<id:1>"]
+    }
+  },
+  "AdeTaskService.ForwardReviewComments": {
+    "args": [
+      {
+        "approve": true,
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "count": 2
+    }
+  },
+  "AdeTaskService.Handovers": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "handovers": [
+        {
+          "body": "Draft for review.",
+          "createdAt": 1700000000000,
+          "dismissed": false,
+          "edited": false,
+          "finished": false,
+          "fromStepId": "review",
+          "fromStepName": "",
+          "id": "<id:1>",
+          "sessionId": "session-1",
+          "source": "agent",
+          "state": "draft",
+          "taskId": "<id:2>",
+          "toStepId": "",
+          "toStepName": "",
+          "updatedAt": 1700000000000
+        },
+        {
+          "body": "Mine, edited.",
+          "createdAt": 1700000000000,
+          "dismissed": false,
+          "edited": false,
+          "finished": false,
+          "fromStepId": "",
+          "fromStepName": "",
+          "id": "<id:3>",
+          "sessionId": "session-1",
+          "source": "agent",
+          "state": "note",
+          "taskId": "<id:2>",
+          "toStepId": "",
+          "toStepName": "",
+          "updatedAt": 1700000000000
+        },
+        {
+          "body": "Newer note, tuned.",
+          "createdAt": 1700000000000,
+          "dismissed": false,
+          "edited": false,
+          "finished": false,
+          "fromStepId": "",
+          "fromStepName": "",
+          "id": "<id:4>",
+          "sessionId": "",
+          "source": "user",
+          "state": "note",
+          "taskId": "<id:2>",
+          "toStepId": "",
+          "toStepName": "",
+          "updatedAt": 1700000000000
+        }
+      ]
+    }
+  },
+  "AdeTaskService.History": {
+    "result": {
+      "history": [
+        {
+          "archivedAt": 1700000000000,
+          "codeRepoIds": [],
+          "jiraKey": "KIRA-2999",
+          "mergedAt": null,
+          "taskId": "<id:1>",
+          "title": "Archived task 1999"
+        },
+        {
+          "archivedAt": 1700000000000,
+          "codeRepoIds": [],
+          "jiraKey": "KIRA-2998",
+          "mergedAt": null,
+          "taskId": "<id:2>",
+          "title": "Archived task 1998"
+        },
+        {
+          "archivedAt": 1700000000000,
+          "codeRepoIds": [],
+          "jiraKey": "KIRA-2997",
+          "mergedAt": null,
+          "taskId": "<id:3>",
+          "title": "Archived task 1997"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.HostProviders": {
+    "result": {
+      "providers": [
+        {
+          "changeRequest": "Pull request",
+          "changeRequestNoun": "pull request",
+          "changeRequestShort": "PR",
+          "cli": "GitHub CLI (gh)",
+          "id": "github",
+          "label": "GitHub"
+        },
+        {
+          "changeRequest": "Pull request",
+          "changeRequestNoun": "pull request",
+          "changeRequestShort": "PR",
+          "cli": "Azure CLI (az)",
+          "id": "azure",
+          "label": "Azure Repos"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.ImportPlaybook": {
+    "args": [
+      {
+        "path": "<tmp>/Ship Checklist.md"
+      }
+    ],
+    "result": {
+      "error": null,
+      "fileName": "ship-checklist.md",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "path": "<space>/config/workflows/ship-checklist.md",
+      "playbook": {
+        "id": "ship-checklist",
+        "name": "ship-checklist",
+        "phases": ["Plan", "Ship"]
+      }
+    }
+  },
+  "AdeTaskService.MarkSessionSeen": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ],
+    "result": true
+  },
+  "AdeTaskService.NewPlaybook": {
+    "args": [
+      {
+        "name": "Release check"
+      }
+    ],
+    "result": {
+      "error": null,
+      "fileName": "release-check-2.md",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "path": "<space>/config/workflows/release-check-2.md",
+      "playbook": {
+        "id": "release-check-2",
+        "name": "Release check",
+        "phases": ["First phase"]
+      }
+    }
+  },
+  "AdeTaskService.OpenFilesWindow": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "line": 3,
+        "path": "base.txt"
+      }
+    ],
+    "result": true
+  },
+  "AdeTaskService.OpenReviewWindow": {
+    "args": [
+      {
+        "agent": {
+          "sessionId": "<id:1>",
+          "terminal": {
+            "cols": 100,
+            "rows": 30,
+            "shell": "/bin/sh",
+            "snapshot": "screen of held-again",
+            "status": "running"
+          },
+          "terminalId": "<id:2>"
+        },
+        "branchId": "<id:3>",
+        "windowKey": "w-main"
+      }
+    ],
+    "result": {
+      "agentMoved": true,
+      "opened": true
+    }
+  },
+  "AdeTaskService.PanelForward": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "dropped": 0,
+      "items": [
+        {
+          "at": 1700000000000,
+          "key": "note:<id:1>",
+          "kind": "note",
+          "label": "note notes/<time>-<id:1>.md (00:00)"
+        },
+        {
+          "at": 1700000000000,
+          "key": "link:<id:2>",
+          "kind": "link",
+          "label": "link in links.yaml"
+        },
+        {
+          "at": 1700000000000,
+          "key": "field:title",
+          "kind": "field",
+          "label": "task title"
+        }
+      ],
+      "preview": "The user changed the task panel. Only the changes follow, as a diff; nothing else changed.\n--- note notes/<time>-<id:1>.md (00:00)\n@@ -1,4 +1,4 @@\n alpha\n-bravo\n+bravo final\n charlie\n delta\n--- link in links.yaml\n+ link Runbook https://wiki.example/runbook\n--- task title\n- Fix login\n+ Fix login form\nTake these changes into account in your current work.",
+      "targets": [
+        {
+          "badge": "Orchestrator · claude",
+          "sessionId": "<id:3>"
+        }
+      ],
+      "unreachable": 0
+    }
+  },
+  "AdeTaskService.PlaybookText": {
+    "args": [
+      {
+        "fileName": "release-check.md"
+      }
+    ],
+    "result": {
+      "fileName": "release-check.md",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "path": "<space>/config/workflows/release-check.md",
+      "text": "# Release check\n\nWhat this playbook is for and when to use it.\n\n## First phase\n\nWhat to do and why.\n\nDone when: the outcome that ends this phase.\n"
+    }
+  },
+  "AdeTaskService.ReadLinkText": {
+    "args": [
+      {
+        "text": "ABC-12"
+      }
+    ],
+    "result": {
+      "kind": "branch",
+      "label": "acme/api feat/login"
+    }
+  },
+  "AdeTaskService.ReadLog": {
+    "args": [
+      {
+        "afterSeq": 1,
+        "id": "<id:1>",
+        "kind": "setup"
+      }
+    ],
+    "result": {
+      "chunks": [
+        {
+          "at": 1700000000000,
+          "seq": 1,
+          "stream": "event",
+          "text": "running Run script \"Env hook\""
+        },
+        {
+          "at": 1700000000000,
+          "seq": 2,
+          "stream": "stdout",
+          "text": "region=eu"
+        },
+        {
+          "at": 1700000000000,
+          "seq": 3,
+          "stream": "stdout",
+          "text": "key=••••"
+        }
+      ],
+      "done": true,
+      "id": "<id:1>",
+      "kind": "setup",
+      "nextSeq": 4,
+      "truncated": false
+    }
+  },
+  "AdeTaskService.RebasePreview": {
+    "args": [
+      {
+        "autostash": false,
+        "branchId": "<id:1>",
+        "onto": null,
+        "push": false,
+        "queueWith": ""
+      }
+    ],
+    "result": {
+      "blockers": [],
+      "noOp": true,
+      "prompt": "Rebase feat/api-j (repo api) onto main:\n1. In <home>/kira-space-wts/<id:1>/api/<wt>: git fetch origin, then git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.",
+      "stack": [
+        {
+          "branchId": "<id:2>",
+          "name": "feat/api-j",
+          "ontoRef": "origin/main",
+          "worktree": "<home>/kira-space-wts/<id:1>/api/<wt>"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.RecordMerge": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "target": "develop"
+      }
+    ]
+  },
+  "AdeTaskService.Refresh": {
+    "args": [
+      {
+        "codeRepoIds": ["<id:1>"]
+      }
+    ],
+    "result": {
+      "repos": [
+        {
+          "codeRepoId": "<id:1>",
+          "error": null,
+          "mergedInto": [],
+          "refsChanged": 1
+        },
+        {
+          "codeRepoId": "<id:2>",
+          "error": null,
+          "mergedInto": [],
+          "refsChanged": 0
+        },
+        {
+          "codeRepoId": "<id:3>",
+          "error": {
+            "kind": "RemoteNotFound",
+            "message": "fatal: '<work>/badremote/no-such-remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.",
+            "remoteMessage": null
+          },
+          "mergedInto": [],
+          "refsChanged": 0
+        }
+      ]
+    }
+  },
+  "AdeTaskService.RemoveArtifact": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "taskId": "<id:2>"
+      }
+    ]
+  },
+  "AdeTaskService.RemoveFolder": {
+    "args": [
+      {
+        "path": "<work>/folder"
+      }
+    ]
+  },
+  "AdeTaskService.RemoveTaskBranch": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "discardToken": "<masked>"
+      }
+    ]
+  },
+  "AdeTaskService.RemoveTaskRepo": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "discardToken": ""
+      }
+    ]
+  },
+  "AdeTaskService.RepoBranches": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "codeRepoId": "<id:2>"
+      }
+    ],
+    "result": {
+      "branches": [
+        {
+          "branchId": "<id:1>",
+          "draft": true,
+          "excluded": "self",
+          "local": false,
+          "name": "",
+          "remote": false,
+          "taskId": "<id:2>",
+          "taskTitle": "Fix login"
+        },
+        {
+          "branchId": "<id:3>",
+          "draft": true,
+          "excluded": "stacked",
+          "local": false,
+          "name": "",
+          "remote": false,
+          "taskId": "<id:4>",
+          "taskTitle": "Stacked fix"
+        },
+        {
+          "branchId": "",
+          "draft": false,
+          "excluded": "",
+          "local": false,
+          "name": "develop",
+          "remote": true,
+          "taskId": "",
+          "taskTitle": ""
+        }
+      ],
+      "mainName": "main",
+      "previous": ""
+    }
+  },
+  "AdeTaskService.Repos": {
+    "result": {
+      "folders": [],
+      "repos": [
+        {
+          "codeRepoId": "<id:1>",
+          "environments": [
+            {
+              "deployedShaScript": "curl -fsS https://staging.example.com/version",
+              "name": "staging"
+            }
+          ],
+          "file": "a",
+          "integrationBranches": ["develop"],
+          "name": "a",
+          "nickname": "Alpha",
+          "path": "<work>/a",
+          "prepareScript": "bun install",
+          "prepareTimeout": "15m",
+          "problem": null,
+          "source": "added",
+          "usedByTasks": false,
+          "worktreeBasePath": "<work>/trees"
+        },
+        {
+          "codeRepoId": "<id:2>",
+          "environments": [],
+          "file": "",
+          "integrationBranches": [],
+          "name": "b",
+          "nickname": "",
+          "path": "<work>/b",
+          "prepareScript": "",
+          "prepareTimeout": "15m",
+          "problem": null,
+          "source": "added",
+          "usedByTasks": false,
+          "worktreeBasePath": ""
+        },
+        {
+          "codeRepoId": "<id:3>",
+          "environments": [],
+          "file": "",
+          "integrationBranches": [],
+          "name": "c",
+          "nickname": "",
+          "path": "<work>/c",
+          "prepareScript": "",
+          "prepareTimeout": "15m",
+          "problem": null,
+          "source": "added",
+          "usedByTasks": false,
+          "worktreeBasePath": ""
+        }
+      ]
+    }
+  },
+  "AdeTaskService.RequiredServices": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "items": [
+        {
+          "branchId": "",
+          "codeRepoId": "<id:1>",
+          "params": {
+            "port": ["5432"]
+          },
+          "problem": "",
+          "runId": "<id:2>",
+          "script": "Dev DB",
+          "scriptId": "dev-db",
+          "state": "running"
+        },
+        {
+          "branchId": "<id:3>",
+          "codeRepoId": "<id:1>",
+          "params": {},
+          "problem": "",
+          "runId": "",
+          "script": "Dev server",
+          "scriptId": "dev-server",
+          "state": "stopped"
+        },
+        {
+          "branchId": "",
+          "codeRepoId": "<id:1>",
+          "params": {},
+          "problem": "not found",
+          "runId": "",
+          "script": "Ghost",
+          "scriptId": "",
+          "state": "invalid"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.ResolveHostLink": {
+    "args": [
+      {
+        "taskId": "",
+        "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/12?_a=files"
+      }
+    ],
+    "result": {
+      "author": "mallory@example.com",
+      "branch": "acme/Sandbox/api-fork/feature/login",
+      "changeRequest": {
+        "baseRef": "main",
+        "checksState": "",
+        "number": 15,
+        "state": "open",
+        "title": "Fork: tweak build",
+        "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/15"
+      },
+      "codeRepoId": "<id:1>",
+      "fork": true,
+      "headOwner": "acme/Sandbox/api-fork",
+      "onTaskId": "",
+      "remote": "origin"
+    }
+  },
+  "AdeTaskService.RestartSession": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ],
+    "result": {
+      "command": "claude --resume '<id:1>' '--mcp-config' '<space>/ade/runs/task-<id:2>-2.mcp.json' '--allowedTools' 'mcp__kira-space__state' 'mcp__kira-space__create_task' 'mcp__kira-studio-session' 'Edit(/<space>/tasks/<id:2>/**)' 'Write(/<space>/tasks/<id:2>/**)'",
+      "cwd": "<home>/kira-space-wts/<id:2>/api/<wt>",
+      "sessionId": "<id:3>",
+      "terminalId": "<id:4>"
+    }
+  },
+  "AdeTaskService.RestoreTask": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "branchIds": ["<id:1>"],
+      "color": 0,
+      "createdAt": 1700000000000,
+      "done": false,
+      "est": "3h",
+      "handoverDrafts": [],
+      "hostLink": {
+        "kind": "changeRequest",
+        "provider": "forge",
+        "ref": "api!9"
+      },
+      "hostUrl": "https://forge.test/acme/api/-/merge_requests/9",
+      "id": "<id:2>",
+      "jira": {
+        "face": {
+          "host": "jira.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "KIRA-12",
+          "secondary": ""
+        },
+        "key": "KIRA-12",
+        "url": "https://jira.test/browse/KIRA-12"
+      },
+      "kind": "task",
+      "notes": "<p>remember the cache</p>",
+      "orchestrator": {
+        "state": "",
+        "waiting": 0
+      },
+      "owner": "",
+      "sandbox": {
+        "access": "off",
+        "harden": false,
+        "hosts": [],
+        "network": "on"
+      },
+      "sandboxDenial": null,
+      "step": "",
+      "title": "Fix login",
+      "waitingOn": ""
+    }
+  },
+  "AdeTaskService.RetrySetup": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.ReturnReviewAgent": {
+    "args": [
+      {
+        "terminal": {
+          "cols": 100,
+          "rows": 30,
+          "shell": "/bin/sh",
+          "snapshot": "screen of held-back",
+          "status": "running"
+        },
+        "terminalId": "<id:1>",
+        "windowKey": "<id:2>"
+      }
+    ]
+  },
+  "AdeTaskService.ReviewAgentTake": {
+    "args": [
+      {
+        "windowKey": "<id:1>"
+      }
+    ],
+    "result": {
+      "cwd": "<home>/kira-space-wts/<id:1>/api/<wt>",
+      "terminal": {
+        "cols": 100,
+        "rows": 30,
+        "shell": "/bin/sh",
+        "snapshot": "screen of held-again",
+        "status": "running"
+      },
+      "terminalId": "<id:2>"
+    }
+  },
+  "AdeTaskService.ReviewFetch": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "error": {
+        "kind": "RemoteNotFound",
+        "message": "fatal: '<work>/no-such-remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.",
+        "remoteMessage": null
+      }
+    }
+  },
+  "AdeTaskService.ReviewForwardText": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "text": "My review comments on api feat/api-review-forward (base origin/main):\nid 1 change r.txt:1\nrename this\nid 2 question r.txt:3\nwhy twice?\nAnswer each question. Make the change a change comment asks for."
+    }
+  },
+  "AdeTaskService.ReviewSync": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "base": {
+        "ahead": 0,
+        "behind": 0,
+        "local": false,
+        "name": "origin/main",
+        "short": "main",
+        "state": "remote",
+        "twin": "",
+        "worktree": ""
+      },
+      "branch": {
+        "ahead": 1,
+        "behind": 1,
+        "local": true,
+        "name": "feat/api-sync",
+        "short": "feat/api-sync",
+        "state": "diverged",
+        "twin": "origin/feat/api-sync",
+        "worktree": "<home>/kira-space-wts/<id:1>/api/<wt>"
+      },
+      "lastFetchAt": 1700000000000,
+      "remote": "origin"
+    }
+  },
+  "AdeTaskService.ReviewUpdateLocal": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "side": "branch"
+      }
+    ],
+    "result": {
+      "base": {
+        "ahead": 0,
+        "behind": 0,
+        "local": false,
+        "name": "origin/main",
+        "short": "main",
+        "state": "remote",
+        "twin": "",
+        "worktree": ""
+      },
+      "branch": {
+        "ahead": 0,
+        "behind": 0,
+        "local": true,
+        "name": "feat/api-sync",
+        "short": "feat/api-sync",
+        "state": "current",
+        "twin": "origin/feat/api-sync",
+        "worktree": "<home>/kira-space-wts/<id:1>/api/<wt>"
+      },
+      "lastFetchAt": 1700000000000,
+      "remote": "origin"
+    }
+  },
+  "AdeTaskService.ReviewWindowTarget": {
+    "args": [
+      {
+        "windowKey": "<id:1>"
+      }
+    ],
+    "result": {
+      "base": "origin/main",
+      "branch": "feat/api-keep",
+      "branchId": "<id:1>",
+      "changeRequest": 0,
+      "codeRepoId": "<id:2>",
+      "gitRepoId": "<work>/api",
+      "taskId": "<id:3>",
+      "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
+    }
+  },
+  "AdeTaskService.ReviewWorking": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "contentHashes": {
+        "fresh.txt": "0000000000000000000000000000000000000000000000000000000000000001",
+        "gone.txt": "absent",
+        "keep.txt": "0000000000000000000000000000000000000000000000000000000000000002",
+        "staged.txt": "0000000000000000000000000000000000000000000000000000000000000003"
+      },
+      "files": [
+        {
+          "kind": "deleted",
+          "path": "gone.txt"
+        },
+        {
+          "kind": "modified",
+          "path": "keep.txt"
+        },
+        {
+          "kind": "modified",
+          "path": "staged.txt"
+        }
+      ],
+      "head": "0000000000000000000000000000000000000004",
+      "promoted": [],
+      "reviews": {
+        "fresh.txt": {
+          "changedSinceReview": false,
+          "kind": "none"
+        },
+        "gone.txt": {
+          "changedSinceReview": false,
+          "kind": "none"
+        },
+        "keep.txt": {
+          "changedSinceReview": false,
+          "kind": "none"
+        },
+        "staged.txt": {
+          "changedSinceReview": false,
+          "kind": "none"
+        }
+      },
+      "worktree": "<home>/kira-space-wts/<id:1>/api/<wt>"
+    }
+  },
+  "AdeTaskService.ReviewWorkingCommentAdd": {
+    "args": [
+      {
+        "body": "why bang?",
+        "branchId": "<id:1>",
+        "contentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "kind": "question",
+        "path": "base.txt",
+        "range": {
+          "end": 3,
+          "start": 3
+        }
+      }
+    ],
+    "result": {
+      "anchor": "exact",
+      "anchorSha": "0000000000000000000000000000000000000001",
+      "body": "why bang?",
+      "createdAt": 1700000000000,
+      "id": "<id:1>",
+      "kind": "question",
+      "origin": "working",
+      "path": "base.txt",
+      "range": {
+        "end": 3,
+        "start": 3
+      },
+      "repliedAt": null,
+      "reply": "",
+      "sentAt": null,
+      "state": "open"
+    }
+  },
+  "AdeTaskService.ReviewWorkingComments": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "comments": [
+        {
+          "anchor": "projected",
+          "anchorSha": "0000000000000000000000000000000000000001",
+          "body": "why bang?",
+          "createdAt": 1700000000000,
+          "id": "<id:1>",
+          "kind": "question",
+          "origin": "working",
+          "path": "base.txt",
+          "range": {
+            "end": 4,
+            "start": 4
+          },
+          "repliedAt": null,
+          "reply": "",
+          "sentAt": null,
+          "state": "open"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.ReviewWorkingDiff": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "path": "base.txt"
+      }
+    ],
+    "result": {
+      "contentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "head": {
+        "bytes": 10,
+        "kind": "found",
+        "limitBytes": 8388608,
+        "oid": "0000000000000000000000000000000000000002",
+        "text": "a\nb\nc\nd\ne\n"
+      },
+      "language": "plaintext",
+      "path": "base.txt",
+      "worktree": {
+        "bytes": 11,
+        "kind": "found",
+        "limitBytes": 8388608,
+        "stat": {
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 11
+        },
+        "text": "a\nb\nC!\nd\ne\n"
+      }
+    }
+  },
+  "AdeTaskService.ReviewWorkingFile": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "path": "base.txt"
+      }
+    ],
+    "result": {
+      "body": {
+        "hunks": [
+          {
+            "heading": "",
+            "lines": [
+              {
+                "kind": "add",
+                "newLine": 1,
+                "noNewlineAtEof": false,
+                "text": "top"
+              },
+              {
+                "kind": "context",
+                "newLine": 2,
+                "noNewlineAtEof": false,
+                "oldLine": 1,
+                "text": "a"
+              },
+              {
+                "kind": "context",
+                "newLine": 3,
+                "noNewlineAtEof": false,
+                "oldLine": 2,
+                "text": "b"
+              }
+            ],
+            "newLines": 6,
+            "newStart": 1,
+            "oldLines": 5,
+            "oldStart": 1
+          }
+        ],
+        "kind": "text"
+      },
+      "contentKind": "text",
+      "lineCount": 6,
+      "path": "base.txt",
+      "reviewedRanges": [
+        {
+          "end": 4,
+          "start": 4
+        }
+      ]
+    }
+  },
+  "AdeTaskService.ReviewWorkingMark": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "contentHashes": {
+          "base.txt": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "paths": ["base.txt"],
+        "ranges": [
+          {
+            "end": 3,
+            "start": 3
+          }
+        ],
+        "reviewed": true
+      }
+    ],
+    "result": {
+      "files": [
+        {
+          "path": "c.txt",
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        },
+        {
+          "path": "d.txt",
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        }
+      ]
+    }
+  },
+  "AdeTaskService.ReviewWorkingStamp": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "paths": ["base.txt", "work.txt"]
+      }
+    ],
+    "result": {
+      "stamp": "0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  },
+  "AdeTaskService.SavePlaybook": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "fileName": "release-check.md",
+        "text": "# Release gate\n\nBefore a release.\n\n## Verify\n\nRun the tests.\n\n## Tag\n\nTag it.\n"
+      }
+    ],
+    "result": {
+      "error": null,
+      "fileName": "release-check.md",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "path": "<space>/config/workflows/release-check.md",
+      "playbook": {
+        "id": "release-check",
+        "name": "Release gate",
+        "phases": ["Verify", "Tag"]
+      }
+    }
+  },
+  "AdeTaskService.Send": {
+    "args": [
+      {
+        "message": "hello from the board",
+        "sessionId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.Sessions": {
+    "result": {
+      "sessions": [
+        {
+          "activity": "",
+          "agentSessionId": "<id:1>",
+          "background": 0,
+          "branchId": "<id:2>",
+          "cwd": "<home>/kira-space-wts/<id:3>/api/<wt>",
+          "id": "<id:4>",
+          "lastActiveAt": 1700000000000,
+          "mode": "tui",
+          "provider": "claude",
+          "resumes": "",
+          "sandbox": null,
+          "startedAt": 1700000000000,
+          "state": "running",
+          "taskId": "<id:3>",
+          "terminalId": "<id:5>",
+          "unseen": false
+        },
+        {
+          "activity": "",
+          "agentSessionId": "s1",
+          "background": 0,
+          "branchId": "<id:6>",
+          "cwd": "<home>/kira-space-wts/<id:7>/api/<wt>",
+          "id": "<id:8>",
+          "lastActiveAt": 1700000000000,
+          "lastMessage": "all done",
+          "lastMessageAt": 1700000000000,
+          "lastTool": "Bash",
+          "lastToolAt": 1700000000000,
+          "mode": "tui",
+          "provider": "claude",
+          "resumes": "",
+          "sandbox": null,
+          "startedAt": 1700000000000,
+          "state": "running",
+          "taskId": "<id:7>",
+          "terminalId": "<id:9>",
+          "unseen": false
+        },
+        {
+          "activity": "",
+          "agentSessionId": "<id:10>",
+          "background": 0,
+          "branchId": "<id:11>",
+          "cwd": "<home>/kira-space-wts/<id:12>/api/<wt>",
+          "id": "<id:13>",
+          "lastActiveAt": 1700000000000,
+          "mode": "tui",
+          "provider": "claude",
+          "resumes": "",
+          "sandbox": null,
+          "startedAt": 1700000000000,
+          "state": "stopped",
+          "taskId": "<id:12>",
+          "terminalId": "",
+          "unseen": false
+        }
+      ]
+    }
+  },
+  "AdeTaskService.SetBranchBase": {
+    "args": [
+      {
+        "base": {
+          "branchId": "",
+          "ref": "develop"
+        },
+        "branchId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.SetBranchTemp": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "temp": false
+      }
+    ]
+  },
+  "AdeTaskService.SetFolderHidden": {
+    "args": [
+      {
+        "hidden": true,
+        "path": "<work>/folder"
+      }
+    ],
+    "result": {
+      "hidden": true,
+      "hiddenCount": 2,
+      "path": "<work>/folder",
+      "repoCount": 2,
+      "watch": false
+    }
+  },
+  "AdeTaskService.SetFolderWatch": {
+    "args": [
+      {
+        "path": "<work>/folder",
+        "watch": true
+      }
+    ],
+    "result": {
+      "hidden": false,
+      "hiddenCount": 0,
+      "path": "<work>/folder",
+      "repoCount": 2,
+      "watch": true
+    }
+  },
+  "AdeTaskService.SetPlan": {
+    "args": [
+      {
+        "days": {
+          "<id:10>": "2030-06-01",
+          "<id:11>": "2030-06-01",
+          "<id:12>": "2030-06-01",
+          "<id:13>": "2030-06-01",
+          "<id:14>": "2030-06-01",
+          "<id:15>": "2030-06-01",
+          "<id:16>": "2030-06-01",
+          "<id:17>": "2030-06-01",
+          "<id:18>": "2030-06-01",
+          "<id:19>": "2030-06-01",
+          "<id:1>": "2030-06-01",
+          "<id:20>": "2030-06-01",
+          "<id:21>": "2030-06-01",
+          "<id:22>": "2030-06-01",
+          "<id:23>": "2030-06-01",
+          "<id:24>": "2030-06-01",
+          "<id:25>": "2030-06-01",
+          "<id:26>": "2030-06-01",
+          "<id:27>": "2030-06-01",
+          "<id:28>": "2030-06-01",
+          "<id:29>": "2030-06-01",
+          "<id:2>": "2030-06-01",
+          "<id:30>": "2030-06-01",
+          "<id:31>": "2030-06-01",
+          "<id:32>": "2030-06-01",
+          "<id:33>": "2030-06-01",
+          "<id:34>": "2030-06-01",
+          "<id:35>": "2030-06-01",
+          "<id:36>": "2030-06-01",
+          "<id:37>": "2030-06-01",
+          "<id:38>": "2030-06-01",
+          "<id:39>": "2030-06-01",
+          "<id:3>": "2030-06-01",
+          "<id:40>": "2030-06-01",
+          "<id:41>": "2030-06-01",
+          "<id:42>": "2030-06-01",
+          "<id:43>": "2030-06-01",
+          "<id:44>": "2030-06-01",
+          "<id:45>": "2030-06-01",
+          "<id:46>": "2030-06-01",
+          "<id:47>": "2030-06-01",
+          "<id:48>": "2030-06-01",
+          "<id:49>": "2030-06-01",
+          "<id:4>": "2030-06-01",
+          "<id:50>": "2030-06-01",
+          "<id:5>": "2030-06-01",
+          "<id:6>": "2030-06-01",
+          "<id:7>": "2030-06-01",
+          "<id:8>": "2030-06-01",
+          "<id:9>": "2030-06-01"
+        },
+        "order": ["<id:50>", "<id:49>", "<id:48>"],
+        "orderRev": "<rev>"
+      }
+    ]
+  },
+  "AdeTaskService.SetQueuedAfter": {
+    "args": [
+      {
+        "afterBranchId": "<id:1>",
+        "branchId": "<id:2>"
+      }
+    ]
+  },
+  "AdeTaskService.SetTaskBranch": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "discardToken": "<masked>",
+        "existing": true,
+        "name": "feat/a-other"
+      }
+    ],
+    "result": {
+      "addedAt": 1700000000000,
+      "ahead": 1,
+      "base": "main",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<id:1>",
+      "conflictCheck": "done",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "diffStat": {
+        "added": 3,
+        "deleted": 0,
+        "files": 1
+      },
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<id:2>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": 1700000000000,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/api-keep",
+      "origin": "",
+      "owner": "",
+      "rebaseInProgress": false,
+      "remoteTip": "0000000000000000000000000000000000000001",
+      "setup": null,
+      "taskId": "<id:3>",
+      "tip": "0000000000000000000000000000000000000002",
+      "upstream": "refs/remotes/origin/main",
+      "upstreamAhead": 1,
+      "upstreamBehind": 0,
+      "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
+    }
+  },
+  "AdeTaskService.ShelveTask": {
+    "args": [
+      {
+        "beforeId": "<id:1>",
+        "shelf": "backlog",
+        "taskId": "<id:2>"
+      }
+    ]
+  },
+  "AdeTaskService.StartAdHoc": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "provider": "claude"
+      }
+    ],
+    "result": {
+      "command": "/usr/bin/env -u 'OPENCODE_CONFIG_CONTENT' 'XDG_CONFIG_HOME=<space>/ade/runs/<id:1>-iso/xdg' 'OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1' opencode",
+      "cwd": "<home>/kira-space-wts/<id:2>/api/<wt>",
+      "sessionId": "<id:3>",
+      "terminalId": "<id:4>"
+    }
+  },
+  "AdeTaskService.StartBranch": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "message": "edited note, work in <home>/kira-space-wts/api/a"
+      }
+    ],
+    "result": {
+      "command": "/usr/bin/env 'TMPDIR=<space>/ade/runs/sandbox/<id:1>-<id:2>/tmp' 'XDG_CACHE_HOME=<space>/ade/runs/sandbox-cache/xdg' 'GOCACHE=<space>/ade/runs/sandbox-cache/go-build' 'GOMODCACHE=<space>/ade/runs/sandbox-cache/gomod' 'GOFLAGS=-modcacherw' 'npm_config_cache=<space>/ade/runs/sandbox-cache/npm' 'BUN_INSTALL_CACHE_DIR=<space>/ade/runs/sandbox-cache/bun' 'PIP_CACHE_DIR=<space>/ade/runs/sandbox-cache/pip' 'YARN_CACHE_FOLDER=<space>/ade/runs/sandbox-cache/yarn' 'GIT_CONFIG_C",
+      "cwd": "<home>/kira-space-wts/<id:3>/api/<wt>",
+      "sessionId": "<id:1>",
+      "terminalId": "<id:4>"
+    }
+  },
+  "AdeTaskService.StartTask": {
+    "args": [
+      {
+        "provider": "",
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "command": "claude --session-id '<id:1>' '--mcp-config' '<space>/ade/runs/task-<id:2>-1.mcp.json' '--allowedTools' 'mcp__kira-space__state' 'mcp__kira-space__create_task' 'mcp__kira-studio-session' 'Edit(/<space>/tasks/<id:2>/**)' 'Write(/<space>/tasks/<id:2>/**)'",
+      "cwd": "<home>/kira-space-wts/<id:2>/api/<wt>",
+      "sessionId": "<id:3>",
+      "terminalId": "<id:4>"
+    }
+  },
+  "AdeTaskService.TakeOver": {
+    "args": [
+      {
+        "sessionId": "<id:1>",
+        "stopIfRunning": true
+      }
+    ],
+    "result": {
+      "command": "/usr/bin/env 'TMPDIR=<space>/ade/runs/sandbox/<id:1>-<id:2>/tmp' 'XDG_CACHE_HOME=<space>/ade/runs/sandbox-cache/xdg' 'GOCACHE=<space>/ade/runs/sandbox-cache/go-build' 'GOMODCACHE=<space>/ade/runs/sandbox-cache/gomod' 'GOFLAGS=-modcacherw' 'npm_config_cache=<space>/ade/runs/sandbox-cache/npm' 'BUN_INSTALL_CACHE_DIR=<space>/ade/runs/sandbox-cache/bun' 'PIP_CACHE_DIR=<space>/ade/runs/sandbox-cache/pip' 'YARN_CACHE_FOLDER=<space>/ade/runs/sandbox-cache/yarn' 'GIT_CONFIG_C",
+      "cwd": "<home>/kira-space-wts/<id:3>/api/<wt>",
+      "sessionId": "<id:1>",
+      "terminalId": "<id:4>"
+    }
+  },
+  "AdeTaskService.TaskFileBlame": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "line": 1,
+        "path": "b.txt"
+      }
+    ],
+    "result": {
+      "author": "Not Committed Yet",
+      "authorTimeSeconds": 1700000000,
+      "sha": "0000000000000000000000000000000000000001",
+      "summary": "Version of b.txt from b.txt"
+    }
+  },
+  "AdeTaskService.TaskFileGoToTarget": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "path": "base.txt",
+        "rev": "main"
+      }
+    ],
+    "result": {
+      "absPath": "<home>/kira-space-wts/<id:1>/api/<wt>/base.txt",
+      "hunks": [
+        {
+          "heading": "",
+          "lines": [
+            {
+              "kind": "context",
+              "newLine": 1,
+              "noNewlineAtEof": false,
+              "oldLine": 1,
+              "text": "base"
+            },
+            {
+              "kind": "add",
+              "newLine": 2,
+              "noNewlineAtEof": false,
+              "text": "worktree"
+            }
+          ],
+          "newLines": 2,
+          "newStart": 1,
+          "oldLines": 1,
+          "oldStart": 1
+        }
+      ],
+      "kind": "live"
+    }
+  },
+  "AdeTaskService.TaskFileOpenInEditor": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "path": "src/a.go"
+      }
+    ]
+  },
+  "AdeTaskService.TaskFileRead": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "path": ".env"
+      }
+    ],
+    "result": {
+      "bytes": 65,
+      "kind": "found",
+      "language": "plaintext",
+      "limitBytes": 8388608,
+      "readOnly": true,
+      "stat": {
+        "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "size": 65
+      },
+      "text": "gitdir: <work>/api/.git/worktrees/<wt>\n"
+    }
+  },
+  "AdeTaskService.TaskFileReveal": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "path": "src/a.go"
+      }
+    ]
+  },
+  "AdeTaskService.TaskFileWrite": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "branchId": "<id:1>",
+        "path": "main.txt",
+        "text": "main edit\n"
+      }
+    ],
+    "result": {
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  },
+  "AdeTaskService.TaskFiles": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "dir": "src"
+      }
+    ],
+    "result": {
+      "entries": [
+        {
+          "dir": true,
+          "name": ".git"
+        },
+        {
+          "dir": false,
+          "name": "base.txt"
+        },
+        {
+          "dir": true,
+          "name": "src"
+        }
+      ],
+      "main": true,
+      "root": "<work>/api",
+      "truncated": false
+    }
+  },
+  "AdeTaskService.TaskFilesCancelSearch": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.TaskFilesClose": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ]
+  },
+  "AdeTaskService.TaskFilesFind": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "query": ".git"
+      }
+    ],
+    "result": {
+      "paths": [
+        {
+          "dir": false,
+          "path": ".env"
+        },
+        {
+          "dir": false,
+          "path": ".env.example"
+        },
+        {
+          "dir": false,
+          "path": ".env.local"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "AdeTaskService.TaskFilesLaunchers": {
+    "result": {
+      "editor": true,
+      "reveal": "fileManager"
+    }
+  },
+  "AdeTaskService.TaskFilesSearch": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "caseSensitive": false,
+        "query": "absent-term",
+        "regex": false,
+        "wholeWord": false,
+        "windowKey": "scope3"
+      }
+    ],
+    "result": {
+      "searchId": "<id:1>"
+    }
+  },
+  "AdeTaskService.TaskFilesStatus": {
+    "args": [
+      {
+        "branchId": "<id:1>"
+      }
+    ],
+    "result": {
+      "status": {
+        "README.md": "?",
+        "escape": "?",
+        "src": "?"
+      }
+    }
+  },
+  "AdeTaskService.TaskProofs": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "proofs": [
+        {
+          "closedAt": 1700000000000,
+          "linkedAt": 1700000000000,
+          "name": "Second",
+          "proofId": "<id:1>",
+          "rev": 1,
+          "sessionId": "<id:2>",
+          "slug": "second",
+          "steps": [
+            {
+              "description": "Second flow",
+              "id": "s1",
+              "ordinal": 1,
+              "source": "mermaid",
+              "view": "markdown"
+            },
+            {
+              "description": "Second rows",
+              "id": "s2",
+              "ordinal": 2,
+              "source": "postgres",
+              "view": "table"
+            }
+          ],
+          "summary": "Checks Second"
+        },
+        {
+          "closedAt": 1700000000000,
+          "linkedAt": 1700000000000,
+          "name": "First",
+          "proofId": "<id:3>",
+          "rev": 1,
+          "sessionId": "session-2",
+          "slug": "first",
+          "steps": [
+            {
+              "description": "First flow",
+              "id": "s1",
+              "ordinal": 1,
+              "source": "mermaid",
+              "view": "markdown"
+            },
+            {
+              "description": "First rows",
+              "id": "s2",
+              "ordinal": 2,
+              "source": "postgres",
+              "view": "table"
+            }
+          ],
+          "summary": "Checks First"
+        }
+      ]
+    }
+  },
+  "AdeTaskService.Timeline": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "closed": 2,
+      "current": "Build",
+      "events": [
+        {
+          "actor": {
+            "role": "orchestrator"
+          },
+          "at": 1700000000000,
+          "id": "<id:1>",
+          "kind": "steps.set",
+          "steps": [
+            {
+              "name": "Plan"
+            },
+            {
+              "name": "Build",
+              "steps": [
+                {
+                  "name": "unit tests"
+                },
+                {
+                  "name": "e2e"
+                },
+                {
+                  "name": "lint"
+                }
+              ]
+            },
+            {
+              "name": "Review"
+            }
+          ],
+          "taskId": "<id:2>"
+        },
+        {
+          "actor": {
+            "role": "orchestrator"
+          },
+          "at": 1700000000000,
+          "id": "<id:3>",
+          "kind": "step.enter",
+          "step": "Build",
+          "taskId": "<id:2>"
+        },
+        {
+          "actor": {
+            "name": "build",
+            "role": "step"
+          },
+          "at": 1700000000000,
+          "id": "<id:4>",
+          "kind": "steps.set",
+          "step": "Build",
+          "steps": [
+            {
+              "name": "unit tests",
+              "state": "done"
+            },
+            {
+              "name": "e2e",
+              "state": "partial"
+            },
+            {
+              "name": "lint"
+            }
+          ],
+          "taskId": "<id:2>"
+        }
+      ],
+      "needsYou": false,
+      "playbook": "",
+      "playbookFound": false,
+      "steps": [
+        {
+          "closed": 2,
+          "mark": "current",
+          "name": "Build",
+          "repeats": 1,
+          "steps": [
+            {
+              "closed": 0,
+              "mark": "done",
+              "name": "unit tests",
+              "repeats": 0
+            },
+            {
+              "closed": 0,
+              "mark": "partial",
+              "name": "e2e",
+              "repeats": 0
+            },
+            {
+              "closed": 0,
+              "mark": "skipped",
+              "name": "lint",
+              "reason": "no linter in this repo",
+              "repeats": 0
+            }
+          ]
+        },
+        {
+          "closed": 0,
+          "mark": "pending",
+          "name": "Plan",
+          "repeats": 0
+        },
+        {
+          "closed": 0,
+          "mark": "pending",
+          "name": "Review",
+          "repeats": 0
+        }
+      ],
+      "stepsText": "[>] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
+      "total": 4,
+      "waitingOn": ""
+    }
+  },
+  "AdeTaskService.UpdateHandover": {
+    "args": [
+      {
+        "body": "Other window.",
+        "id": "<id:1>",
+        "updatedAt": 1700000000000
+      }
+    ]
+  },
+  "AdeTaskService.UpdateTask": {
+    "args": [
+      {
+        "patch": {
+          "clearJira": false,
+          "color": null,
+          "done": null,
+          "est": "3h",
+          "hostUrl": "https://forge.test/acme/api/-/merge_requests/9",
+          "jira": {
+            "key": "KIRA-12",
+            "url": "https://jira.test/browse/KIRA-12"
+          },
+          "kind": null,
+          "sandbox": null,
+          "title": null,
+          "waitingOn": null
+        },
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "branchIds": ["<id:1>"],
+      "color": 0,
+      "createdAt": 1700000000000,
+      "done": false,
+      "est": "3h",
+      "handoverDrafts": [],
+      "hostLink": {
+        "kind": "changeRequest",
+        "provider": "forge",
+        "ref": "api!9"
+      },
+      "hostUrl": "https://forge.test/acme/api/-/merge_requests/9",
+      "id": "<id:2>",
+      "jira": {
+        "face": {
+          "host": "jira.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "KIRA-12",
+          "secondary": ""
+        },
+        "key": "KIRA-12",
+        "url": "https://jira.test/browse/KIRA-12"
+      },
+      "kind": "task",
+      "notes": "",
+      "orchestrator": {
+        "state": "off",
+        "waiting": 0
+      },
+      "owner": "",
+      "sandbox": {
+        "access": "off",
+        "harden": false,
+        "hosts": [],
+        "network": "on"
+      },
+      "sandboxDenial": null,
+      "step": "",
+      "title": "Fix login",
+      "waitingOn": ""
+    }
+  },
+  "AdeTaskService.UpdateTaskRepo": {
+    "args": [
+      {
+        "branchId": "<id:1>",
+        "codeRepoId": "<id:2>"
+      }
+    ],
+    "result": {
+      "addedAt": 1700000000000,
+      "ahead": 0,
+      "base": "main",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<id:1>",
+      "conflictCheck": "done",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<id:2>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": null,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "",
+      "origin": "",
+      "owner": "",
+      "rebaseInProgress": false,
+      "setup": null,
+      "taskId": "<id:3>",
+      "tip": "",
+      "upstream": "",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": ""
+    }
+  },
+  "AdeTaskService.Workflows": {
+    "result": {
+      "dir": "<space>/config/workflows",
+      "playbooks": [
+        {
+          "error": null,
+          "fileName": "alpha.md",
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "path": "<space>/config/workflows/alpha.md",
+          "playbook": {
+            "id": "alpha",
+            "name": "Alpha",
+            "phases": ["One", "Two"]
+          }
+        },
+        {
+          "error": {
+            "line": 0,
+            "message": "The playbook is not UTF-8 text."
+          },
+          "fileName": "bad.md",
+          "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "path": "<space>/config/workflows/bad.md",
+          "playbook": null
+        },
+        {
+          "error": null,
+          "fileName": "same.md",
+          "hash": "0000000000000000000000000000000000000000000000000000000000000003",
+          "path": "<space>/config/workflows/same.md",
+          "playbook": {
+            "id": "same",
+            "name": "Same",
+            "phases": []
+          }
+        }
+      ]
+    }
+  }
+}

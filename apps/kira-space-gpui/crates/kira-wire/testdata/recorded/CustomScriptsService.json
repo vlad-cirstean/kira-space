@@ -1,0 +1,447 @@
+{
+  "CustomScriptsService.Create": {
+    "args": [
+      {
+        "fields": {
+          "collection": "",
+          "color": "blue",
+          "command": "printf '%s' \"$KIRA_PARAM_WHO\" > <tmp>/who\nprintf '%s' \"$KIRA_PARAM_PICK\" > <tmp>/pick\nprintf '%s' \"$KIRA_PARAM_ALL\" > <tmp>/all\necho \"who=$KIRA_PARAM_WHO\"",
+          "dirMode": "",
+          "kind": "script",
+          "mcp": null,
+          "name": "tick",
+          "params": [
+            {
+              "default": null,
+              "name": "who",
+              "options": null,
+              "required": true,
+              "secret": false,
+              "type": "text"
+            },
+            {
+              "default": ["a"],
+              "name": "pick",
+              "options": ["a", "b"],
+              "required": false,
+              "secret": false,
+              "type": "select"
+            },
+            {
+              "default": null,
+              "name": "all",
+              "options": ["x", "y", "z"],
+              "required": false,
+              "secret": false,
+              "type": "multiselect"
+            }
+          ],
+          "schedule": {
+            "branchId": "",
+            "confirm": false,
+            "cron": "* * * * *",
+            "enabled": true,
+            "params": {
+              "all": ["x", "z"],
+              "pick": ["b"],
+              "who": ["it's \"quoted\" $HOME \\ back  spaced"]
+            },
+            "taskId": "",
+            "timeout": "",
+            "timezone": "UTC"
+          },
+          "smart": null,
+          "useAdeDir": false,
+          "workingDir": ""
+        },
+        "secretValues": null
+      }
+    ],
+    "result": {
+      "collection": "",
+      "color": "blue",
+      "command": "printf '%s' \"$KIRA_PARAM_WHO\" > <tmp>/who\nprintf '%s' \"$KIRA_PARAM_PICK\" > <tmp>/pick\nprintf '%s' \"$KIRA_PARAM_ALL\" > <tmp>/all\necho \"who=$KIRA_PARAM_WHO\"",
+      "createdAt": "<time>",
+      "dirMode": "kira",
+      "environment": "off",
+      "id": "tick",
+      "kind": "script",
+      "mcp": null,
+      "name": "tick",
+      "params": [
+        {
+          "default": [],
+          "name": "who",
+          "options": [],
+          "required": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "default": ["a"],
+          "name": "pick",
+          "options": ["a", "b"],
+          "required": false,
+          "secret": false,
+          "type": "select"
+        },
+        {
+          "default": [],
+          "name": "all",
+          "options": ["x", "y", "z"],
+          "required": false,
+          "secret": false,
+          "type": "multiselect"
+        }
+      ],
+      "savedSecrets": [],
+      "schedule": {
+        "branchId": "",
+        "confirm": false,
+        "cron": "* * * * *",
+        "enabled": true,
+        "params": {
+          "all": ["x", "z"],
+          "pick": ["b"],
+          "who": ["it's \"quoted\" $HOME \\ back  spaced"]
+        },
+        "taskId": "",
+        "timeout": "30m",
+        "timezone": "UTC"
+      },
+      "smart": null,
+      "sortOrder": 0,
+      "updatedAt": "<time>",
+      "useAdeDir": false,
+      "workingDir": ""
+    }
+  },
+  "CustomScriptsService.Delete": {
+    "args": [
+      {
+        "id": "drop"
+      }
+    ]
+  },
+  "CustomScriptsService.DeleteCollection": {
+    "args": [
+      {
+        "name": "C"
+      }
+    ]
+  },
+  "CustomScriptsService.File": {
+    "args": [
+      {
+        "file": "ask.yaml"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "file": "deploy.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "id": "deploy",
+      "lastGood": true,
+      "path": "<space>/config/runs/deploy.yaml",
+      "problem": {
+        "line": 3,
+        "message": "kind must be one of \"script\", \"smart\"."
+      },
+      "text": "name: Ship\ncollection: Ops\nkind: bogus\ncommand: echo ship {env}\nparams:\n  - name: env\n    type: select\n    options: [staging, prod]\n    default: staging\n  - name: token\n    type: text\n    secret: true\n"
+    }
+  },
+  "CustomScriptsService.Form": {
+    "args": [
+      {
+        "edits": [
+          {
+            "path": ["mcp", "enabled"],
+            "unset": false,
+            "value": true
+          },
+          {
+            "path": ["mcp", "run"],
+            "unset": false,
+            "value": "allow"
+          },
+          {
+            "path": ["mcp", "description"],
+            "unset": false,
+            "value": "Ships the build."
+          }
+        ],
+        "file": "ship.yaml",
+        "text": "# Ship the build.\nname: Ship # shown in the panel\nschedule:\n  enabled: false\n  confirm: false\n  cron: \"0 9 * * *\"\ncommand: echo ship\ncolor: blue\ncollection: Ops\n"
+      }
+    ],
+    "result": {
+      "problem": null,
+      "text": "# Ship the build.\nname: Ship # shown in the panel\nschedule:\n  enabled: false\n  confirm: false\n  cron: \"0 9 * * *\"\ncommand: echo ship\ncolor: blue\ncollection: Ops\nmcp:\n  enabled: true\n  run: allow\n  description: Ships the build.\n",
+      "value": {
+        "collection": "Ops",
+        "color": "blue",
+        "command": "echo ship",
+        "mcp": {
+          "description": "Ships the build.",
+          "enabled": true,
+          "run": "allow"
+        },
+        "name": "Ship",
+        "schedule": {
+          "confirm": false,
+          "cron": "0 9 * * *",
+          "enabled": false
+        }
+      }
+    }
+  },
+  "CustomScriptsService.List": {
+    "result": {
+      "collections": [
+        {
+          "name": "Deploy",
+          "sortOrder": 0
+        }
+      ],
+      "dir": "<space>/config/runs",
+      "problems": [],
+      "scripts": [
+        {
+          "collection": "",
+          "color": "blue",
+          "command": "echo install",
+          "createdAt": "<time>",
+          "dirMode": "kira",
+          "environment": "off",
+          "id": "install-deps",
+          "kind": "script",
+          "mcp": null,
+          "name": "Install deps",
+          "params": [
+            {
+              "default": [],
+              "name": "mode",
+              "options": ["ci", "dev"],
+              "required": true,
+              "secret": false,
+              "type": "select"
+            },
+            {
+              "default": [],
+              "name": "flags",
+              "options": ["a", "b", "c"],
+              "required": false,
+              "secret": false,
+              "type": "multiselect"
+            },
+            {
+              "default": [],
+              "name": "token",
+              "options": [],
+              "required": false,
+              "secret": true,
+              "type": "text"
+            }
+          ],
+          "savedSecrets": ["<masked>"],
+          "schedule": null,
+          "smart": null,
+          "sortOrder": 0,
+          "updatedAt": "<time>",
+          "useAdeDir": true,
+          "workingDir": ""
+        },
+        {
+          "collection": "Deploy",
+          "color": "blue",
+          "command": "echo abc",
+          "createdAt": "<time>",
+          "dirMode": "kira",
+          "environment": "off",
+          "id": "staging-sha",
+          "kind": "script",
+          "mcp": null,
+          "name": "Staging sha",
+          "params": [],
+          "savedSecrets": [],
+          "schedule": null,
+          "smart": null,
+          "sortOrder": 0,
+          "updatedAt": "<time>",
+          "useAdeDir": false,
+          "workingDir": ""
+        },
+        {
+          "collection": "",
+          "color": "blue",
+          "command": "Review it",
+          "createdAt": "<time>",
+          "dirMode": "kira",
+          "environment": "off",
+          "id": "review",
+          "kind": "smart",
+          "mcp": null,
+          "name": "Review",
+          "params": [],
+          "savedSecrets": [],
+          "schedule": null,
+          "smart": {
+            "bashPatterns": [],
+            "maxBudgetUsd": 0.5,
+            "mcp": [],
+            "model": "opus",
+            "noCostCap": false,
+            "timeout": "5m",
+            "tools": ["Read"]
+          },
+          "sortOrder": 1,
+          "updatedAt": "<time>",
+          "useAdeDir": true,
+          "workingDir": ""
+        }
+      ],
+      "secretStorage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  },
+  "CustomScriptsService.Move": {
+    "args": [
+      {
+        "beforeId": "x",
+        "collection": "A",
+        "id": "z"
+      }
+    ]
+  },
+  "CustomScriptsService.RenameCollection": {
+    "args": [
+      {
+        "name": "A",
+        "newName": "C"
+      }
+    ]
+  },
+  "CustomScriptsService.Reorder": {
+    "args": [
+      {
+        "collection": "",
+        "ids": ["s3", "s1", "s2"]
+      }
+    ]
+  },
+  "CustomScriptsService.ReorderCollections": {
+    "args": [
+      {
+        "names": ["Y", "X"]
+      }
+    ]
+  },
+  "CustomScriptsService.SaveFile": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "file": "ask.yaml",
+        "text": "# Kira run. Options: AGENTS.md in this folder.\nname: ask\nkind: script\ncommand: echo \"area=$KIRA_PARAM_REGION token=$KIRA_PARAM_TOKEN\"\ndir: kira\nparams:\n  - name: region\n    type: select\n    options:\n      - eu\n      - us\n    default: eu\n  - name: token\n    type: text\n    secret: true\nmcp:\n  enabled: true\n  description: Echoes the region and a token.\n"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "file": "ask.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "id": "ask",
+      "lastGood": false,
+      "path": "<space>/config/runs/ask.yaml",
+      "problem": null,
+      "text": "# Kira run. Options: AGENTS.md in this folder.\nname: ask\nkind: script\ncommand: echo \"area=$KIRA_PARAM_REGION token=$KIRA_PARAM_TOKEN\"\ndir: kira\nparams:\n  - name: region\n    type: select\n    options:\n      - eu\n      - us\n    default: eu\n  - name: token\n    type: text\n    secret: true\nmcp:\n  enabled: true\n  description: Echoes the region and a token.\n"
+    }
+  },
+  "CustomScriptsService.SetScheduleTarget": {
+    "args": [
+      {
+        "branchId": "",
+        "id": "nightly",
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "collection": "",
+      "color": "blue",
+      "command": "echo hi",
+      "createdAt": "<time>",
+      "dirMode": "kira",
+      "environment": "off",
+      "id": "nightly",
+      "kind": "script",
+      "mcp": null,
+      "name": "nightly",
+      "params": [],
+      "savedSecrets": [],
+      "schedule": {
+        "branchId": "",
+        "confirm": false,
+        "cron": "0 9 * * 1-5",
+        "enabled": true,
+        "params": {},
+        "taskId": "<id:1>",
+        "timeout": "30m",
+        "timezone": "UTC"
+      },
+      "smart": null,
+      "sortOrder": 0,
+      "updatedAt": "<time>",
+      "useAdeDir": false,
+      "workingDir": ""
+    }
+  },
+  "CustomScriptsService.SetSecrets": {
+    "args": [
+      {
+        "id": "deploy",
+        "values": {
+          "token": "<masked>"
+        }
+      }
+    ],
+    "result": {
+      "collection": "Ops",
+      "color": "blue",
+      "command": "echo deploy {env}",
+      "createdAt": "<time>",
+      "dirMode": "kira",
+      "environment": "off",
+      "id": "deploy",
+      "kind": "script",
+      "mcp": null,
+      "name": "Deploy",
+      "params": [
+        {
+          "default": ["staging"],
+          "name": "env",
+          "options": ["staging", "prod"],
+          "required": false,
+          "secret": false,
+          "type": "select"
+        },
+        {
+          "default": [],
+          "name": "token",
+          "options": [],
+          "required": false,
+          "secret": true,
+          "type": "text"
+        }
+      ],
+      "savedSecrets": ["<masked>"],
+      "schedule": null,
+      "smart": null,
+      "sortOrder": 0,
+      "updatedAt": "<time>",
+      "useAdeDir": false,
+      "workingDir": ""
+    }
+  }
+}
