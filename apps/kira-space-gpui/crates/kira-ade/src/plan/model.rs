@@ -210,16 +210,8 @@ pub(super) fn local_day(ms: i64, cx: &App) -> String {
 }
 
 pub(super) fn repo_label(repos: &[Repo], code_repo_id: &str) -> String {
-    let repo = repos.iter().find(|r| r.code_repo_id == code_repo_id);
-    repo.map(|r| {
-        if r.nickname.is_empty() {
-            r.name.clone()
-        } else {
-            r.nickname.clone()
-        }
-    })
-    .filter(|label| !label.is_empty())
-    .unwrap_or_else(|| code_repo_id.to_string())
+    kira_ade_state::repos::repo_label(repos, code_repo_id)
+        .unwrap_or_else(|| code_repo_id.to_string())
 }
 
 fn hours_text(hours: f64, cx: &App) -> String {

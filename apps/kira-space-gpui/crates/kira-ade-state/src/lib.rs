@@ -9,6 +9,7 @@ pub mod agents;
 pub mod board;
 pub mod dialog;
 pub mod links;
+pub mod repos;
 pub mod sessions;
 pub mod task_sessions;
 pub mod turn;
