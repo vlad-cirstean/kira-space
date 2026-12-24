@@ -137,8 +137,7 @@ pub(super) fn fit(width: f32) -> Vec<Column> {
     }
     let needed = |kept: &[Column]| {
         let fixed: f32 = kept.iter().map(|c| c.width()).sum();
-        #[expect(clippy::cast_precision_loss, reason = "eight columns at most")]
-        let gaps = GAP * (kept.len() - 1) as f32;
+        let gaps = GAP * f32::from(u8::try_from(kept.len() - 1).unwrap_or(u8::MAX));
         fixed + COMMAND_MIN + gaps + 2.0 * PAD
     };
     while needed(&kept) > width {

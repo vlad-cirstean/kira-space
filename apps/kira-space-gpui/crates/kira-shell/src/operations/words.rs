@@ -75,12 +75,13 @@ pub(super) fn status_note(record: &Record, cx: &App) -> Option<String> {
     })
 }
 
+/// Milliseconds as the formatters take them; 49 days saturate.
+pub(super) fn float_ms(ms: i64) -> f64 {
+    f64::from(u32::try_from(ms.max(0)).unwrap_or(u32::MAX))
+}
+
 pub(super) fn millis(duration: Option<i64>) -> Option<f64> {
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "a duration stays far below 2^52 ms"
-    )]
-    duration.map(|ms| ms as f64)
+    duration.map(float_ms)
 }
 
 /// The clock of an op started today, else its day and minute.

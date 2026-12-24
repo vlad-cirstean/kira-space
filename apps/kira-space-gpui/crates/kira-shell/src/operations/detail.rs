@@ -11,7 +11,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, TINT, action_button, tint};
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
@@ -121,8 +121,7 @@ impl OpsPanel {
             .flatten();
         let mut line = div().flex().items_center().gap(px(lengths::S_1));
         if depth > 0 {
-            #[expect(clippy::cast_precision_loss, reason = "three levels at most")]
-            let indent = (depth - 1) as f32 * 12.0;
+            let indent = f32::from(u8::try_from(depth - 1).unwrap_or(u8::MAX)) * 12.0;
             line = line.pl(px(indent)).child(icon("indent").size(12.0));
         }
         let body = match note {
@@ -155,8 +154,7 @@ impl OpsPanel {
         if left <= 0 {
             return None;
         }
-        #[expect(clippy::cast_precision_loss, reason = "a delay of seconds")]
-        let shown = format::elapsed(((left + 999) / 1000 * 1000) as f64);
+        let shown = format::elapsed(words::float_ms((left + 999) / 1000 * 1000));
         Some(t(
             cx,
             studio::OPERATIONS_PRECONNECT_DELAY_STATUS,
@@ -182,7 +180,7 @@ impl OpsPanel {
             .relative()
             .group("op-row")
             .when(record.status == "error", |d| {
-                d.bg(colours::ERROR.hsla().opacity(0.15))
+                d.bg(tint(colours::ERROR, TINT))
             })
             .when(active, |d| d.bg(colours::BG_ELEVATED.hsla()));
         for column in columns {
@@ -215,8 +213,7 @@ impl OpsPanel {
                     .child(text(record.kind.clone()))
                     .into_any_element(),
                 Column::Duration if running => {
-                    #[expect(clippy::cast_precision_loss, reason = "an age in ms")]
-                    let age = (Clock::now(cx).as_millisecond() - at).max(0) as f64;
+                    let age = words::float_ms(Clock::now(cx).as_millisecond() - at);
                     mark("op-elapsed", div().child(text(format::elapsed(age)))).into_any_element()
                 }
                 Column::Duration => {
@@ -280,8 +277,8 @@ impl OpsPanel {
                 });
             hover = hover.child(
                 div()
-                    .opacity(0.0)
-                    .group_hover("op-row", |s| s.opacity(1.0))
+                    .invisible()
+                    .group_hover("op-row", |s| s.visible())
                     .child(button),
             );
         }

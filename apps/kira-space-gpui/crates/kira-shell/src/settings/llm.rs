@@ -23,6 +23,7 @@ use kira_query::{client, hub};
 use kira_ui::controls::{AlertVariant, InlineKind};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
+    tint,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
@@ -471,7 +472,7 @@ impl LlmPane {
             .bg(if selected {
                 colours::SELECT.hsla()
             } else {
-                gpui::transparent_black()
+                tint(colours::SELECT, 0.0)
             })
             .child(div().min_w_0().truncate().child(text(title(view, cx))))
             .child(badges)
