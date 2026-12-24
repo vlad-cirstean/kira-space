@@ -35,6 +35,12 @@ pub(crate) struct Confirm {
     asked: u64,
 }
 
+impl Confirm {
+    pub(crate) fn open(&self) -> bool {
+        self.question.is_some()
+    }
+}
+
 impl PlanView {
     pub(crate) fn ask(&mut self, question: Question, cx: &mut Context<Self>) {
         self.confirm.write.reset();
@@ -88,6 +94,7 @@ impl PlanView {
         })
         .pending(self.confirm.write.pending())
         .error(error.unwrap_or_default())
+        .top(self.is_top(&self.confirm_layer, cx))
         .question(self.confirm.asked)
         .on_confirm(move |_, cx| view.update(cx, |this, cx| this.answer_yes(cx)))
         .on_cancel(move |_, cx| close.update(cx, |this, cx| this.close_question(cx)));

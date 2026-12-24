@@ -16,6 +16,8 @@ use kira_wire::bridge::{
 };
 use kira_wire::livework::Summary;
 use kira_wire::shell::QuitStatus;
+use std::cell::Cell;
+use std::rc::Rc;
 
 /// "3 agents and 1 script are running."
 fn running_work(counts: [i64; 4], cx: &App) -> String {
@@ -89,7 +91,14 @@ fn run<V: 'static>(
 }
 
 /// A prompt that stops or leaves work, showing its own pending and failure.
-fn asks(title: String, message: String, label: String, act: &Act, cx: &App) -> Confirm {
+fn asks(
+    title: String,
+    message: String,
+    label: String,
+    act: &Act,
+    top: &Cell<bool>,
+    cx: &App,
+) -> Confirm {
     confirm(
         title,
         message,
@@ -98,6 +107,7 @@ fn asks(title: String, message: String, label: String, act: &Act, cx: &App) -> C
         t(cx, common::ACTION_CLOSE_LABEL, &[]),
     )
     .tone(Tone::Danger)
+    .top(top.get())
     .pending(act.pending)
     .error(act.error.clone())
 }
@@ -116,12 +126,13 @@ fn press<V: 'static>(
 }
 
 pub(super) struct QuitPrompt {
+    top: Rc<Cell<bool>>,
     status: Option<QuitStatus>,
     act: Act,
 }
 
 impl QuitPrompt {
-    pub(super) fn new(cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(top: Rc<Cell<bool>>, cx: &mut Context<Self>) -> Self {
         let call = client::call(LIFECYCLE_SERVICE_QUIT_STATUS, [], cx);
         settle(
             call,
@@ -130,6 +141,7 @@ impl QuitPrompt {
             cx,
         );
         Self {
+            top,
             status: None,
             act: Act::default(),
         }
@@ -179,7 +191,7 @@ impl Render for QuitPrompt {
             &[("app", PRODUCT.into())],
         );
         let message = join_sentences(&message.iter().map(String::as_str).collect::<Vec<_>>());
-        let mut view = asks(title, message, label, &self.act, cx)
+        let mut view = asks(title, message, label, &self.act, &self.top, cx)
             .on_confirm(press(act, quit("stop"), cx))
             .on_cancel(press(act, cancel, cx));
         if s.keepable > 0 {
@@ -192,6 +204,7 @@ impl Render for QuitPrompt {
 }
 
 pub(super) struct StopWorkPrompt {
+    top: Rc<Cell<bool>>,
     /// Empty: every host.
     host: String,
     live: Option<Summary>,
@@ -199,7 +212,7 @@ pub(super) struct StopWorkPrompt {
 }
 
 impl StopWorkPrompt {
-    pub(super) fn new(r#ref: String, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(r#ref: String, top: Rc<Cell<bool>>, cx: &mut Context<Self>) -> Self {
         let host = if r#ref == "all" { String::new() } else { r#ref };
         let call = client::call(
             WORK_SERVICE_LIVE,
@@ -208,6 +221,7 @@ impl StopWorkPrompt {
         );
         settle(call, |v: &mut Self| &mut v.act, |v, l| v.live = Some(l), cx);
         Self {
+            top,
             host,
             live: None,
             act: Act::default(),
@@ -254,7 +268,7 @@ impl Render for StopWorkPrompt {
         };
         let label = t(cx, common::ACTION_STOP_ALL_LABEL, &[]);
         let act: fn(&mut Self) -> &mut Act = |v| &mut v.act;
-        asks(title, message, label, &self.act, cx)
+        asks(title, message, label, &self.act, &self.top, cx)
             .on_confirm(press(act, stop, cx))
             .on_cancel(press(act, dismiss, cx))
     }

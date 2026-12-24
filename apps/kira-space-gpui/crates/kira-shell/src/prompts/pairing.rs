@@ -1,6 +1,7 @@
 //! The phone pairing prompt: the code and origin to compare. Closing hides it; only Deny denies.
 //! Mod+Enter approves, Mod+Backspace denies.
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -39,6 +40,7 @@ fn answer(approve: bool, id: String, cx: &mut App) {
 
 pub(super) struct PairingDialog {
     request_id: String,
+    top: Rc<Cell<bool>>,
     access: Option<Entity<MobileAccess>>,
     decision: PendingDecision,
     hide: Rc<dyn Fn(&mut App)>,
@@ -48,6 +50,7 @@ pub(super) struct PairingDialog {
 impl PairingDialog {
     pub(super) fn new(
         request_id: String,
+        top: Rc<Cell<bool>>,
         hide: impl Fn(&mut App) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -57,6 +60,7 @@ impl PairingDialog {
             dialog.update(cx, |_, cx| cx.notify()).ok();
         });
         Self {
+            top,
             request_id,
             access,
             decision: PendingDecision::default(),
@@ -114,6 +118,7 @@ impl Render for PairingDialog {
             t(cx, space::MOBILE_PAIRING_DIALOG_TITLE, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .top(self.top.get())
         .size(DialogSize::Sm)
         .prompt(true)
         .on_close(move |_, cx| hide(cx))

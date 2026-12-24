@@ -18,6 +18,8 @@ use gpui::{
 };
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
+use kira_core::view::layers::{LayerSlot, LayerStack, follow};
+use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::hub;
@@ -61,6 +63,13 @@ pub(crate) struct PromptHost {
     open: Option<(String, AnyView)>,
     /// Prompts waiting behind the open one.
     more: Rc<Cell<usize>>,
+    /// This window's dialog layer, held while a prompt or the approvals dialog shows.
+    layer: LayerSlot,
+    layers: Option<Entity<LayerStack>>,
+    /// Whether that layer is the top one; the open dialog reads it each draw.
+    top: Rc<Cell<bool>>,
+    /// The open view draws a dialog of its own (the update one has its own layer).
+    stacks: bool,
     /// The waiting head: its title and how many wait behind it.
     deferred: Option<(String, usize)>,
     _subscriptions: Vec<Subscription>,
@@ -72,7 +81,8 @@ impl PromptHost {
         let typing = Typing::new(window, cx);
         let approvals = cx.new(|cx| Approvals::new(win, window, cx));
         let pushed = cx.weak_entity();
-        let subscriptions = vec![
+        let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
+        let mut subscriptions = vec![
             cx.observe(&approvals, |_, _, cx| cx.notify()),
             list.observe(cx),
             list.on_change(cx, |this, cx| this.prune(cx)),
@@ -81,6 +91,7 @@ impl PromptHost {
                 pushed.update(cx, |this, cx| this.reveal(event.id, cx)).ok();
             }),
         ];
+        subscriptions.extend(layers.as_ref().map(|layers| follow(layers, cx)));
         Self {
             window_key: win.key.clone(),
             list,
@@ -90,6 +101,10 @@ impl PromptHost {
             approvals,
             open: None,
             more: Rc::default(),
+            layer: LayerSlot::default(),
+            layers,
+            top: Rc::default(),
+            stacks: false,
             deferred: None,
             _subscriptions: subscriptions,
         }
@@ -169,19 +184,23 @@ impl PromptHost {
                 me.update(cx, |this, cx| this.hide(&id, cx)).ok();
             }
         };
+        self.stacks = head.kind != Kind::UPDATE;
+        let top = self.top.clone();
         let view: AnyView = if head.kind == Kind::GIT_CREDENTIAL {
             let more = self.more.clone();
-            cx.new(|cx| git_credential::CredentialPrompt::new(head.r#ref, more, hide, window, cx))
-                .into()
+            cx.new(|cx| {
+                git_credential::CredentialPrompt::new(head.r#ref, more, top, hide, window, cx)
+            })
+            .into()
         } else if head.kind == Kind::MOBILE_PAIRING {
-            cx.new(|cx| pairing::PairingDialog::new(head.r#ref, hide, cx))
+            cx.new(|cx| pairing::PairingDialog::new(head.r#ref, top, hide, cx))
                 .into()
         } else if head.kind == Kind::UPDATE {
             cx.new(|cx| update::UpdatePrompt::new(window, cx)).into()
         } else if head.kind == Kind::QUIT {
-            cx.new(work::QuitPrompt::new).into()
+            cx.new(|cx| work::QuitPrompt::new(top, cx)).into()
         } else {
-            cx.new(|cx| work::StopWorkPrompt::new(head.r#ref, cx))
+            cx.new(|cx| work::StopWorkPrompt::new(head.r#ref, top, cx))
                 .into()
         };
         self.open = Some((id, view));
@@ -222,10 +241,20 @@ impl PromptHost {
 impl Render for PromptHost {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync(window, cx);
+        let layers = self.layers.as_ref();
+        let top = layers.is_none_or(|layers| self.layer.is_top(layers, cx));
+        self.top.set(top);
         let approvals = self.approvals.update(cx, |approvals, cx| {
             // Another prompt on screen stands the approvals dialog down to its toast.
-            approvals.surface(self.open.is_some(), window, cx)
+            approvals.surface(self.open.is_some(), top, window, cx)
         });
+        let shown = self.open.is_some() && self.stacks || approvals.dialog.is_some();
+        if let Some(layers) = self.layers.clone() {
+            // The stack is another entity: it moves after this draw.
+            cx.defer_in(window, move |this, window, cx| {
+                this.layer.sync(shown, &layers, window, cx);
+            });
+        }
         let deferred = self.deferred.clone();
         if self.open.is_none() && deferred.is_none() && approvals.is_empty() {
             return div();

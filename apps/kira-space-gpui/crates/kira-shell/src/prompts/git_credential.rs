@@ -30,6 +30,7 @@ pub(super) struct CredentialPrompt {
     visible: bool,
     /// Prompts waiting behind this one; the host keeps it current.
     more: Rc<Cell<usize>>,
+    top: Rc<Cell<bool>>,
     hide: Rc<dyn Fn(&mut App)>,
     _subscriptions: Vec<Subscription>,
 }
@@ -38,6 +39,7 @@ impl CredentialPrompt {
     pub(super) fn new(
         request_id: String,
         more: Rc<Cell<usize>>,
+        top: Rc<Cell<bool>>,
         hide: impl Fn(&mut App) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -60,6 +62,7 @@ impl CredentialPrompt {
             input,
             visible: false,
             more,
+            top,
             hide: Rc::new(hide),
             _subscriptions: subscriptions,
         }
@@ -133,6 +136,7 @@ impl Render for CredentialPrompt {
             t(cx, space::GIT_CREDENTIAL_DIALOG_TITLE, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .top(self.top.get())
         .size(DialogSize::Sm)
         .prompt(true)
         .initial_focus(&focus)

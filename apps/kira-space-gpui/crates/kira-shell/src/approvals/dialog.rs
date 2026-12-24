@@ -94,6 +94,7 @@ impl Approvals {
         .size(DialogSize::Xxl)
         .fixed_height(true)
         .prompt(true)
+        .top(self.top)
         .on_close(move |_, cx| {
             me.update(cx, |this, cx| this.minimise(cx)).ok();
         });

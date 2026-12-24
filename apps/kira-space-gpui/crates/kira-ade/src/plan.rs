@@ -49,6 +49,7 @@ use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -140,6 +141,10 @@ pub(crate) struct PlanView {
     /// The open agent dialog, and how many were opened before it.
     asking: Option<Box<ask::Asking>>,
     asked: u64,
+    /// This window's dialog layers for the agent dialog and the confirm above it.
+    asking_layer: LayerSlot,
+    pub(crate) confirm_layer: LayerSlot,
+    layers: Option<Entity<LayerStack>>,
     /// Delivered prompts whose turn is still awaited.
     turns: Vec<flow::Waiting>,
     window: AnyWindowHandle,
@@ -183,6 +188,8 @@ impl PlanView {
                 queries.agent.observe(cx),
             ]);
         }
+        let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
+        subscriptions.extend(layers.as_ref().map(|layers| follow(layers, cx)));
         Self {
             tab: Tab::Plan,
             capture: Capture::default(),
@@ -211,12 +218,34 @@ impl PlanView {
             refresh: AsyncAction::default(),
             asking: None,
             asked: 0,
+            asking_layer: LayerSlot::default(),
+            confirm_layer: LayerSlot::default(),
+            layers,
             turns: Vec::new(),
             window: window.window_handle(),
             window_key,
             view: cx.entity().downgrade(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Puts the open dialogs on the window's layer stack, the confirm above the agent dialog.
+    fn stack_dialogs(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(layers) = self.layers.clone() else {
+            return;
+        };
+        cx.defer_in(window, move |this, window, cx| {
+            let asking = this.asking.is_some();
+            this.asking_layer.sync(asking, &layers, window, cx);
+            let confirm = this.confirm.open();
+            this.confirm_layer.sync(confirm, &layers, window, cx);
+        });
+    }
+
+    pub(crate) fn is_top(&self, slot: &LayerSlot, cx: &App) -> bool {
+        self.layers
+            .as_ref()
+            .is_none_or(|layers| slot.is_top(layers, cx))
     }
 
     /// The listed sessions, a terminal agent's activity taken from its hooks.
@@ -650,6 +679,7 @@ impl PlanView {
 
 impl Render for PlanView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.stack_dialogs(window, cx);
         self.ensure_rename_field(window, cx);
         self.ensure_capture(window, cx);
         self.ensure_date_field(window, cx);

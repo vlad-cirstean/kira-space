@@ -72,6 +72,8 @@ pub(crate) struct Approvals {
     typing: Typing,
     /// The group last shown: an answered item leaves the list, so focus alone cannot say where to
     /// stay.
+    /// The prompt host's layer is the top one.
+    top: bool,
     group: Option<String>,
     bodies: HashMap<String, Body>,
     /// The item whose details are open.
@@ -110,6 +112,7 @@ impl Approvals {
             prompts,
             view,
             typing: Typing::new(window, cx),
+            top: false,
             group: None,
             bodies: HashMap::new(),
             details: None,
@@ -182,9 +185,11 @@ impl Approvals {
     pub(crate) fn surface(
         &mut self,
         covered: bool,
+        top: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Surface {
+        self.top = top;
         let mine = self.mine(cx);
         if mine.is_empty() {
             self.clock = None;
