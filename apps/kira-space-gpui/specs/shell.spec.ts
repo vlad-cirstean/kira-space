@@ -322,6 +322,19 @@ const restarted = (old: number) =>
     (pids) => pids.length === 1,
   );
 
+/** A call the backend that is up now answers. */
+const answers = () =>
+  until(
+    'a new call works',
+    async () =>
+      call('OpenedFilesService.TerminalResolve', {
+        terminalId: 'none',
+        fallbackCwd: app.home,
+        paths: ['note.md'],
+      }).catch((error: Error) => error.message),
+    (answer) => typeof answer === 'object',
+  );
+
 test('a killed backend leaves windows and edits, ends the terminal and answers again', async () => {
   app = await stage().launch({ shell: ECHO });
   await app.openTerminal('READY');
@@ -333,25 +346,16 @@ test('a killed backend leaves windows and edits, ends the terminal and answers a
   expect(keys()).toEqual(before);
   expect(await editorText(n)).toBe('hello\nx');
   expect(find(app.tree, 'tab')[0]?.attrs?.['data-dirty']).toBe('true');
-  await until(
-    'a new call works',
-    async () =>
-      call('OpenedFilesService.TerminalResolve', {
-        terminalId: 'none',
-        fallbackCwd: app.home,
-        paths: ['note.md'],
-      }).catch((error: Error) => error.message),
-    (answer) => typeof answer === 'object',
-  );
+  await answers();
 }, 120_000);
 
 test('three backend deaths in a row end in the failure view and exit code 5', async () => {
   app = await stage().launch();
   await app.waitFor('workbench-shell', 0);
-  let old = 0;
-  for (let death = 0; death < 3; death++) {
-    old = await killBackend();
-    await restarted(old);
+  // A backend that answered was up, so its death is a crash and not a start that failed.
+  for (let death = 0; death < 2; death++) {
+    await restarted(await killBackend());
+    await answers();
   }
   await killBackend();
   const quit = await app.waitFor('boot-failure-quit');
