@@ -133,6 +133,9 @@ struct FileDialog {
     editor: Entity<Editor>,
     name: Entity<InputState>,
     description: Entity<InputState>,
+    /// What each form input last showed or sent. A draw can run before the typed change is heard,
+    /// so an input is only rewritten when the model moved away from this.
+    shown: HashMap<String, String>,
     hosts: HashMap<String, (Entity<InputState>, Subscription)>,
     decode: Debounce<Self>,
     apply: Debounce<Self>,
@@ -219,6 +222,7 @@ impl FileDialog {
             editor,
             name,
             description,
+            shown: HashMap::new(),
             hosts: HashMap::new(),
             decode: Debounce::new(DECODE_DELAY),
             apply: Debounce::new(APPLY_DELAY),
@@ -318,6 +322,7 @@ impl FileDialog {
     }
 
     fn set_model(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
+        self.shown.insert(key.to_owned(), text_of(&value));
         let Some(map) = self.model.as_object_mut() else {
             return;
         };
@@ -606,7 +611,8 @@ impl FileDialog {
             (self.description.clone(), "description"),
         ] {
             let value = text_of(&self.model[key]);
-            if input.read(cx).value().as_ref() != value {
+            if self.shown.get(key) != Some(&value) {
+                self.shown.insert(key.to_owned(), value.clone());
                 input.update(cx, |input, cx| input.set_value(value, window, cx));
             }
         }
