@@ -1,5 +1,6 @@
 //! One key's value: the pane of a `keyvalue` tab and of the browse preview.
 
+mod edit;
 mod rows;
 mod tools;
 
@@ -37,7 +38,7 @@ use kira_wire::Json;
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
-use crate::celleditor::{self, CellPanel, Selected};
+use crate::celleditor::{self, CellPanel, PageStamp, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::pager::page_size_of;
 use crate::view::{self, patch_tab, say};
@@ -87,8 +88,9 @@ pub(crate) struct Host {
     pub view_key: String,
     pub connection_id: String,
     pub path: String,
-    /// The tab whose saved state holds the page; the preview keeps none and draws no chrome.
-    pub saved: Option<Entity<TabsStore>>,
+    pub tabs: Entity<TabsStore>,
+    /// A browse selection: no chrome, no saved page.
+    pub preview: bool,
 }
 
 pub(crate) struct KeyValuePane {
@@ -99,6 +101,13 @@ pub(crate) struct KeyValuePane {
     shown: Option<Rc<KeyValuePage>>,
     list: ListHandle,
     action_error: Option<String>,
+    draft: Option<edit::Draft>,
+    draft_error: Option<String>,
+    draft_subscriptions: Vec<Subscription>,
+    saving: bool,
+    /// The object body the cell editor holds, waiting for Save.
+    object_draft: Option<String>,
+    object_error: Option<String>,
     find: Find,
     cell_panel: Entity<CellPanel>,
     layout: Entity<LayoutStore>,
@@ -129,7 +138,8 @@ impl KeyValuePane {
             view_key: tab.id.clone(),
             connection_id: tab.connection_id.clone().unwrap_or_default(),
             path: tab.path.clone(),
-            saved: Some(tabs),
+            tabs,
+            preview: false,
         };
         let mut pane = Self::new(host, layout, window, cx);
         pane.page_index = index.map_or(0, |i| i.max(0));
@@ -150,6 +160,9 @@ impl KeyValuePane {
         let mut subscriptions = vec![
             cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
             find.subscribe(window, cx),
+            cx.subscribe_in(&cell_panel, window, |view, _, event, _, cx| {
+                view.cell_edited(event, cx);
+            }),
             SettingsStore::observe(cx),
         ];
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
@@ -163,6 +176,12 @@ impl KeyValuePane {
             shown: None,
             list: ListHandle::new(),
             action_error: None,
+            draft: None,
+            draft_error: None,
+            draft_subscriptions: Vec::new(),
+            saving: false,
+            object_draft: None,
+            object_error: None,
             find,
             cell_panel,
             layout,
@@ -257,6 +276,9 @@ impl KeyValuePane {
             Ok(Page::KeyValue(page)) => {
                 if self.state.apply(op_id, &page.position) {
                     self.selected = None;
+                    // A draft belongs to the page it was typed over.
+                    self.object_draft = None;
+                    self.object_error = None;
                     self.shown = Some(Rc::new(page));
                     find::rescan(self, cx);
                 }
@@ -280,9 +302,9 @@ impl KeyValuePane {
     }
 
     fn save(&self, cx: &mut Context<Self>) {
-        if let Some(tabs) = &self.host.saved {
+        if !self.host.preview {
             let patch = state_of(self.page_size, self.page_index);
-            patch_tab(tabs, &self.host.view_key, KIND, &patch, cx);
+            patch_tab(&self.host.tabs, &self.host.view_key, KIND, &patch, cx);
         }
     }
 
@@ -428,7 +450,24 @@ impl KeyValuePane {
         cell.truncated = page.values.is_truncated(row);
         cell.has_primary_key = true;
         cell.stale = self.stale(cx);
+        cell.writable = self.editable_body(cx) == Some(row);
         Some(cell)
+    }
+
+    fn cell_edited(&mut self, event: &PanelEvent, cx: &mut Context<Self>) {
+        let ours = |stamp: &PageStamp| self.shown.as_ref().is_some_and(|p| stamp.is(p));
+        match event {
+            PanelEvent::Stage { page, value, .. } if ours(page) => {
+                self.object_draft = Some(value.clone());
+            }
+            PanelEvent::Revert { page, .. } if ours(page) => {
+                self.object_draft = None;
+                self.object_error = None;
+            }
+            PanelEvent::Stage { .. } | PanelEvent::Revert { .. } => {}
+            PanelEvent::Close => self.selected = None,
+        }
+        cx.notify();
     }
 
     fn select_row(&mut self, row: usize, cx: &mut Context<Self>) {
@@ -498,7 +537,7 @@ impl KeyValuePane {
             return mark("keyvalue-reconnect", div().size_full().child(panel)).into_any_element();
         }
         let mut body = div().flex().flex_col().size_full();
-        if self.host.saved.is_some() && self.stale(cx) {
+        if !self.host.preview && self.stale(cx) {
             body = body.child(view::stale_strip(
                 "keyvalue-stale",
                 "keyvalue-stale-reconnect",
@@ -517,7 +556,9 @@ impl KeyValuePane {
             .children(self.errors())
             .children(find::bar(self, cx))
             .children(self.too_large(cx))
-            .child(div().flex_1().min_h_0().child(self.table(cx)));
+            .children(self.pending_strip(cx))
+            .child(div().flex_1().min_h_0().child(self.table(cx)))
+            .children(self.draft_popover(cx));
         celleditor::dock(list.into_any_element(), &self.cell_panel, &self.layout, cx)
     }
 
@@ -598,7 +639,7 @@ impl FindHost for KeyValuePane {
 
 impl Render for KeyValuePane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tab = self.host.saved.is_some();
+        let tab = !self.host.preview;
         self.find_key =
             tab.then(|| view::command(ShortcutId::ViewFind, Self::toggle_find, window, cx));
         self.refresh_key = tab.then(|| {

@@ -6,12 +6,14 @@ use gpui::{
 };
 use kira_core::announce::announce;
 use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::confirm::{Choice, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
+use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -23,6 +25,7 @@ use kira_studio::path;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
+use kira_wire::RowValues;
 use kira_wire::model::TabRecord;
 
 use kira_ui::{icon, mark, text};
@@ -61,6 +64,38 @@ pub(crate) fn write_gate(
         return None;
     };
     Some(say(message, cx))
+}
+
+/// The cells of a mutation, by column name.
+pub(crate) fn row_values(pairs: &[(&str, &str)]) -> RowValues {
+    RowValues(
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), Some((*v).to_owned())))
+            .collect(),
+    )
+}
+
+/// Runs `confirmed` on the view once `question` is answered yes.
+pub(crate) fn confirm<V: 'static>(
+    question: Question,
+    window: &mut Window,
+    cx: &mut Context<V>,
+    confirmed: impl FnOnce(&mut V, &mut Window, &mut Context<V>) + 'static,
+) {
+    let handle = window.window_handle();
+    let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
+        return;
+    };
+    let view = cx.entity().downgrade();
+    let reply = move |choice: Choice, cx: &mut App| {
+        if choice == Choice::Confirm {
+            on_view(view, handle, cx, confirmed);
+        }
+    };
+    overlays
+        .confirm
+        .update(cx, |dialog, cx| dialog.ask(question, reply, cx));
 }
 
 /// Writes `patch` into the saved state of the tab a view shows.

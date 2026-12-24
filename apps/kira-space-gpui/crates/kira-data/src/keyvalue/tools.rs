@@ -131,6 +131,61 @@ impl KeyValuePane {
         Some(mark("keyvalue-badges", line).into_any_element())
     }
 
+    /// Add, edit, delete and, for an object, download.
+    fn writes(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let gates = self.gates(cx);
+        let object = self.is_object();
+        let delete = if object {
+            studio::KEY_VALUE_DELETE_OBJECT_TOOLTIP
+        } else {
+            studio::KEY_VALUE_DELETE_KEY_TOOLTIP
+        };
+        let mut items = vec![
+            (
+                "keyvalue-add",
+                "add",
+                say(studio::KEY_VALUE_ADD_TOOLTIP, cx),
+                gates.add,
+                Self::add_key as fn(&mut Self, &mut Window, &mut Context<Self>),
+            ),
+            (
+                "keyvalue-edit",
+                "edit",
+                say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx),
+                gates.edit,
+                Self::edit_value,
+            ),
+            (
+                "keyvalue-delete",
+                "trash",
+                say(delete, cx),
+                gates.delete,
+                Self::delete_key,
+            ),
+        ];
+        if object {
+            let off = (!gates.download).then(|| say(studio::COMMON_WRITE_UNSUPPORTED_TOOLTIP, cx));
+            items.push((
+                "keyvalue-download",
+                "cloud-download",
+                say(studio::KEY_VALUE_DOWNLOAD_OBJECT_TOOLTIP, cx),
+                off,
+                Self::download,
+            ));
+        }
+        items
+            .into_iter()
+            // An object is added by upload, which the browse list owns.
+            .filter(|(id, ..)| !(object && *id == "keyvalue-add"))
+            .map(|(id, icon, label, off, run)| {
+                button(id, icon, off.clone().unwrap_or(label))
+                    .disabled(off.is_some())
+                    .on_press(Self::press(cx, run))
+                    .into_any_element()
+            })
+            .collect()
+    }
+
     /// Keys or fields loaded, and the last count.
     fn status_line(&self, cx: &App) -> String {
         let Some(page) = &self.shown else {
@@ -213,7 +268,11 @@ impl KeyValuePane {
         .pressed(self.find.open)
         .shortcut(chord(ShortcutId::ViewFind, cx))
         .on_press(Self::press(cx, Self::toggle_find));
-        bar = bar.child(count).child(pager::separator()).child(search);
+        bar = bar.child(count).child(pager::separator());
+        for write in self.writes(cx) {
+            bar = bar.child(write);
+        }
+        bar = bar.child(pager::separator()).child(search);
         mark("keyvalue-toolbar", bar).into_any_element()
     }
 }

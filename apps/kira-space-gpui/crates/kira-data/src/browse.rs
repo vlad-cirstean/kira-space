@@ -328,7 +328,8 @@ impl BrowseView {
                 view_key: format!("{}::preview", self.tab_id),
                 connection_id: self.connection_id.clone(),
                 path: path.clone(),
-                saved: None,
+                tabs: self.tabs.clone(),
+                preview: true,
             };
             let (layout, size) = (self.layout.clone(), self.preview_size);
             cx.new(|cx| KeyValuePane::preview(host, size, layout, window, cx))

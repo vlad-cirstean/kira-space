@@ -2,9 +2,8 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
-use kira_core::view::overlays::OverlayRegistry;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -16,12 +15,11 @@ use kira_studio::view_op::Move;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use crate::celleditor::reason;
 use crate::documents::DocumentView;
-use crate::view::{self, detail, on_view, say, say_with};
+use crate::view::{self, detail, row_values, say, say_with};
 use crate::{committed, dirty};
 
 const NEW_DOCUMENT: &str = "{\n  \n}";
@@ -48,15 +46,6 @@ pub(super) struct Gates {
     pub(super) insert: Option<SharedString>,
     pub(super) delete: Option<SharedString>,
     update: Option<SharedString>,
-}
-
-fn row(pairs: &[(&str, &str)]) -> Option<RowValues> {
-    Some(RowValues(
-        pairs
-            .iter()
-            .map(|(k, v)| ((*k).to_owned(), Some((*v).to_owned())))
-            .collect(),
-    ))
 }
 
 impl DocumentView {
@@ -188,14 +177,14 @@ impl DocumentView {
         let op = match &draft.id {
             None => MutationRowOp {
                 kind: "insert".to_owned(),
-                values: row(&[("$document", &text)]),
+                values: Some(row_values(&[("$document", &text)])),
                 ..MutationRowOp::default()
             },
             Some(id) => MutationRowOp {
                 kind: "update".to_owned(),
-                key: row(&[("_id", id)]),
-                changes: row(&[("$document", &text)]),
-                expect: row(&[("$document", &draft.original)]),
+                key: Some(row_values(&[("_id", id)])),
+                changes: Some(row_values(&[("$document", &text)])),
+                expect: Some(row_values(&[("$document", &draft.original)])),
                 ..MutationRowOp::default()
             },
         };
@@ -282,34 +271,12 @@ impl DocumentView {
             run: None,
         };
         let op = MutationRowOp { expect: None, ..op };
-        self.ask(question, window, cx, move |view, window, cx| {
+        view::confirm(question, window, cx, move |view, window, cx| {
             view.send(op, closes, window, cx);
         });
     }
 
     /// Runs `confirmed` when the person agrees; a declined question changes nothing.
-    fn ask(
-        &mut self,
-        question: Question,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-        confirmed: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
-    ) {
-        let handle = window.window_handle();
-        let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
-            return;
-        };
-        let view = cx.entity().downgrade();
-        let reply = move |choice: Choice, cx: &mut App| {
-            if choice == Choice::Confirm {
-                on_view(view, handle, cx, confirmed);
-            }
-        };
-        overlays
-            .confirm
-            .update(cx, |dialog, cx| dialog.ask(question, reply, cx));
-    }
-
     pub(super) fn delete(&mut self, row_at: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(doc) = self.shown.as_ref().and_then(|s| s.docs.get(row_at)) else {
             return;
@@ -323,10 +290,10 @@ impl DocumentView {
             format!("{body} {irreversible}"),
             cx,
         );
-        self.ask(question, window, cx, move |view, window, cx| {
+        view::confirm(question, window, cx, move |view, window, cx| {
             let op = MutationRowOp {
                 kind: "delete".to_owned(),
-                key: row(&[("_id", &id)]),
+                key: Some(row_values(&[("_id", &id)])),
                 ..MutationRowOp::default()
             };
             view.send(op, None, window, cx);

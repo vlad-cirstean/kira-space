@@ -190,6 +190,27 @@ pub fn mutate(
     send("data:mutate", payload, pick, cx)
 }
 
+/// Streams an object into `dest`, answering the bytes written.
+pub fn object_download(
+    tab_id: &str,
+    connection_id: &str,
+    path: &str,
+    dest: &str,
+    cx: &mut App,
+) -> Task<Result<f64, EngineError>> {
+    let payload = json!({
+        "tabId": tab_id,
+        "connectionId": connection_id,
+        "path": path,
+        "destPath": dest,
+    });
+    let pick = |payload| match payload {
+        Payload::ObjectDownload { bytes } => Some(bytes),
+        _ => None,
+    };
+    send("data:objectDownload", payload, pick, cx)
+}
+
 /// Ends a running operation; its request then answers `E_CANCELLED`.
 pub fn cancel(op_id: &str, cx: &mut App) {
     let args = OpsCancelArgs {

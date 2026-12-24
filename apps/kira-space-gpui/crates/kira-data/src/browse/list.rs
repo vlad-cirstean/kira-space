@@ -159,6 +159,10 @@ impl BrowseView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A right click previews the row it opens the menu of.
+        if self.node(path).is_some_and(|n| !n.has_children) {
+            self.select(path.to_owned(), window, cx);
+        }
         let items = self.menu(path, cx);
         if !items.is_empty() {
             open_menu(window, at, items, cx);
