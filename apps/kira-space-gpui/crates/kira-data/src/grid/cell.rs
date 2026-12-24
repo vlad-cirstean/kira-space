@@ -2,10 +2,12 @@
 
 use gpui::{App, Context, Window};
 use kira_grid::Selection;
+use kira_i18n::messages::catalog::studio;
 use kira_studio::Connections;
 
 use super::DataView;
-use crate::celleditor::{PanelEvent, Selected};
+use crate::celleditor::{PageStamp, PanelEvent, Selected};
+use crate::view::say;
 
 impl DataView {
     /// The one selected cell, `None` for a range, rows or columns.
@@ -46,6 +48,7 @@ impl DataView {
         let base = Selected::of(
             &self.connection_id,
             &self.path,
+            rows.page(),
             (row, column),
             described,
             None,
@@ -65,14 +68,35 @@ impl DataView {
         })
     }
 
+    /// Whether the cell's page is still the loaded one; says so when it is not.
+    fn loaded(&mut self, page: &PageStamp, cx: &mut Context<Self>) -> bool {
+        let same = self.rows.as_ref().is_some_and(|rows| page.is(rows.page()));
+        if !same {
+            self.edit.error = Some(say(studio::GRID_EDIT_NOT_STAGED_ERROR, cx).to_string());
+            cx.notify();
+        }
+        same
+    }
+
     pub(super) fn on_panel(&mut self, event: &PanelEvent, _: &mut Window, cx: &mut Context<Self>) {
         match event {
-            PanelEvent::Stage { row, column, value } => {
+            PanelEvent::Stage {
+                page,
+                row,
+                column,
+                value,
+            } => {
+                if !self.loaded(page, cx) {
+                    return;
+                }
                 if self.can_edit(cx) {
                     self.stage(*row, *column, Some(value.clone()), cx);
                 }
             }
-            PanelEvent::Revert { row, column } => {
+            PanelEvent::Revert { page, row, column } => {
+                if !self.loaded(page, cx) {
+                    return;
+                }
                 let original = self.source_column(*column).and_then(|(rows, source)| {
                     let name = &rows.page().columns.get(source)?.name;
                     self.pending.original(&rows, *row, name).cloned()

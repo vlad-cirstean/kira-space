@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Entity, Task};
+use gpui::{App, AppContext as _, Context, Entity, Task};
 use kira_git_state::client::{GitWindow, RepoHold};
 use kira_query::client::{self, CallError};
 use kira_wire::bridge::{
@@ -11,6 +11,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::codeworkspace::{EditContent, FileContent};
 use kira_wire::gitrpc::FileReadParams;
+use kira_wire::gitsession::BlobResult;
 
 pub type Reading = Task<Result<FileContent, CallError>>;
 pub type Editing = Task<Result<EditContent, CallError>>;
@@ -81,30 +82,44 @@ pub struct RevisionFileIo {
     pub path: String,
 }
 
+/// A file's blob at `rev` of the repository `hold` keeps open.
+pub(crate) fn read_revision(
+    git: &Entity<GitWindow>,
+    hold: &Rc<RepoHold>,
+    repo_id: &str,
+    rev: &str,
+    path: &str,
+    cx: &mut App,
+) -> Task<Result<BlobResult, CallError>> {
+    let params = FileReadParams {
+        repo_id: repo_id.to_owned(),
+        rev: rev.to_owned(),
+        path: path.to_owned(),
+    };
+    git.update(cx, |git, cx| {
+        let call = move |git: &mut GitWindow, cx: &mut Context<GitWindow>| {
+            git.call(
+                bridge::GIT_SERVICE_FILE_READ,
+                move |window_key| GitFileReadArgs { window_key, params },
+                cx,
+            )
+        };
+        git.held(hold, call, cx)
+    })
+}
+
 impl FileIo for RevisionFileIo {
     fn read(&self, cx: &mut App) -> Reading {
-        let (git, hold) = (self.git.clone(), self.hold.clone());
-        let params = FileReadParams {
-            repo_id: self.repo_id.clone(),
-            rev: self.rev.clone(),
-            path: self.path.clone(),
-        };
-        let opened = hold.opened();
-        cx.spawn(async move |cx| {
-            let gone = || CallError::Encode("the window closed".into());
-            opened.await.ok_or_else(gone)??;
-            let call = cx.update(|cx| {
-                git.update(cx, |git, cx| {
-                    git.call(
-                        bridge::GIT_SERVICE_FILE_READ,
-                        move |window_key| GitFileReadArgs { window_key, params },
-                        cx,
-                    )
-                })
-            });
-            let blob = call.await?;
-            drop(hold);
-            Ok(FileContent {
+        let blob = read_revision(
+            &self.git,
+            &self.hold,
+            &self.repo_id,
+            &self.rev,
+            &self.path,
+            cx,
+        );
+        cx.background_spawn(async move {
+            blob.await.map(|blob| FileContent {
                 kind: blob.kind,
                 text: blob.content,
                 bytes: blob.bytes,

@@ -1,5 +1,5 @@
 {
-  "base": "20c4a57fe5bffb0c90e2946e4f476ac6f652531b",
+  "base": "9c122747d0f2d6983834a467aa73e25c8087e9e8",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -889,7 +889,6 @@
     "repo-file-gate.spec.ts › switching away from a file and back sends the previous stat and shows the same text": 1,
     "repo-floating-geometry.spec.ts › a dropdown menu flips above the click point with no room below": 1,
     "repo-floating-geometry.spec.ts › the base selector popover shifts back on-screen near the right edge": 1,
-    "repo-graph-keep-state.spec.ts › closing the workspace unmounts the kept graph; reopening mounts cold": 1,
     "repo-order.spec.ts › Alt+ArrowUp on a repo or worktree row moves nothing": 1,
     "repo-order.spec.ts › drag a repo above another sends ReorderRepos and shows the new order": 1,
     "repo-resize.spec.ts › commit grid columns — drag and arrows resize the graph column, Home hits the minimum": 1,
@@ -915,9 +914,7 @@
     "repo-services.spec.ts › adding a service through the picker edits the services list": 1,
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
     "repo-workspace.spec.ts › Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain Enter stay CR": 1,
-    "repo-workspace.spec.ts › a repo workspace: \"Open all changes\" on a commit opens one multi-diff tab listing every changed path": 1,
     "repo-workspace.spec.ts › a repo workspace: a HEAD-vs-worktree diff blames the working tree, without a rev": 1,
-    "repo-workspace.spec.ts › a repo workspace: a deleted file diff shows its old text with no blame": 1,
     "repo-workspace.spec.ts › a repo workspace: a multi-diff section blames its own file at the diff revision": 1,
     "repo-workspace.spec.ts › a repo workspace: a working-tree diff tab renders the diff host": 1,
     "repo-workspace.spec.ts › a repo workspace: switching the panel to Review mounts the review sidebar": 1,
