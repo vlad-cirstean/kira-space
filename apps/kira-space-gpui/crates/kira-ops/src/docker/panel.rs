@@ -484,7 +484,7 @@ impl DockerPanel {
         match docker_store.load(section, cx) {
             Load::Ready => {}
             Load::Loading => return list_loading(cx),
-            Load::Failed(error) => return list_failed(error, cx),
+            Load::Failed(error, retry) => return list_failed(error, retry, cx),
         }
         match section {
             Section::Containers => self.containers(cx),
@@ -616,18 +616,22 @@ fn network_resource(network: &Network) -> Resource {
 fn list_loading(cx: &App) -> AnyElement {
     let state = empty_state(t(cx, common::STATE_LOADING_LOADING, &[]))
         .loading(true)
-        .fill(true);
-    mark("docker-list-loading", div().size_full().child(state)).into_any_element()
+        .fill(true)
+        .testid("query-loading");
+    div().size_full().child(state).into_any_element()
 }
 
-fn list_failed(error: String, cx: &App) -> AnyElement {
-    let retry = action_button("docker-list-retry")
-        .icon("refresh")
-        .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-        .variant(ButtonVariant::Toolbar)
-        .on_press(|_, cx| Docker::reread(cx));
-    let state = empty_state(error).icon("warning").fill(true).child(retry);
-    mark("docker-list-error", div().size_full().child(state)).into_any_element()
+fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
+    let mut state = empty_state(error).icon("warning").fill(true);
+    if retryable {
+        let retry = action_button("query-retry")
+            .icon("refresh")
+            .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .on_press(|_, cx| Docker::reread(cx));
+        state = state.child(retry);
+    }
+    mark("query-error", div().size_full().child(state)).into_any_element()
 }
 
 fn list_empty(glyph: &'static str, title: String, hint: Option<String>) -> AnyElement {
