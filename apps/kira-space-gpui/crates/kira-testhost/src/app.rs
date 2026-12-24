@@ -420,6 +420,13 @@ impl ViewContext {
                 }
             }),
             Command::Focus { node } => self.focus(node),
+            Command::PseudoLocale {} => {
+                self.cx.update(|cx| {
+                    let locale = Clock::locale(cx).clone();
+                    kira_core::text::set_pseudo(locale, cx);
+                });
+                Ok(None)
+            }
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
         }
     }

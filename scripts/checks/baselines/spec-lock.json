@@ -903,11 +903,11 @@
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
     "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "c7f9db842f687f711d89068258dd4de6857d8ea3",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "07dc17b2c0678049038563ada4a7e33fa51060e7",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "3840e42d519439c9758e5d4b335df3732646096b",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
-    "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "134b37e7f973c49244757dc7a94eaec69df93e88",
+    "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "1c362b325736e74c46591db01222e5a454ed88ef",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "185581e9a79cc0ee730e754680ff14950f96bec1",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "c014c78625587c97ce7935305e965f4dffe1a82e",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
@@ -1767,7 +1767,7 @@
     "packages/workbench/src/testing/ui/approvals.ts": "3bc8ed898eba0192f1e2478871631580884e07b4",
     "packages/workbench/src/testing/ui/codeEditor.ts": "79ac34f9eab33fb1e6c4c85310f02b2196b0ead8",
     "packages/workbench/src/testing/ui/contract.ts": "1221ff109a3f2c10a386084b73f4b35d531ffb5e",
-    "packages/workbench/src/testing/ui/copyCoverage.ts": "feaf3f255a7599f3c1024003d7416314de6e3e8b",
+    "packages/workbench/src/testing/ui/copyCoverage.ts": "cb3dee4af2100adaeaffe13fc69b1a808460b362",
     "packages/workbench/src/testing/ui/drag.ts": "123cd4ae240e1cf66f5d394251cb0e3fd08a69e2",
     "packages/workbench/src/testing/ui/driver/api.ts": "7b67dd62726d4b7bc156cf7b0ca1bb36bed723f7",
     "packages/workbench/src/testing/ui/driver/calls.ts": "586bd3ec472fff703aaa31f601766afe1d32b20b",
@@ -1790,7 +1790,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "cd9fdce7f20e6aea084315ed82f751c6f9c5fca1",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "21a5fed6934cd1655541c95eeb8d99a684fbc0fe",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "809ac7d3a0ef9dc2c2ade9da602dad073e13b4f9",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
@@ -1800,7 +1800,7 @@
     "packages/workbench/src/testing/ui/driver/style.ts": "6f8effd812a7b7251bf4b29f8be38226d8fd97ad",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
-    "packages/workbench/src/testing/ui/driver/web.ts": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
+    "packages/workbench/src/testing/ui/driver/web.ts": "5a4115aba78efa210b860f577628d3016c37b2c1",
     "packages/workbench/src/testing/ui/fixtures.ts": "7c45a9ec40734811d526f17f1119b693ad073038",
     "packages/workbench/src/testing/ui/heapProbe.ts": "f20b85c745eb057bada84effe77f31830765b48a",
     "packages/workbench/src/testing/ui/heapSnapshot.ts": "cd4f7e454c070a8a26027c346eb6bd7f37f01aab",
@@ -3403,6 +3403,36 @@
       "old": "9e831892caaf1758ebc54898930211f0b621ae1f",
       "new": "e164cf747271c2dc749f9b0db18aeadf1afd3a23",
       "reason": "first-frame probe reads the first tree on a driver without a frame loop"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "07dc17b2c0678049038563ada4a7e33fa51060e7",
+      "new": "3840e42d519439c9758e5d4b335df3732646096b",
+      "reason": "pseudo-locale switch and a catalog walk over marks"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "134b37e7f973c49244757dc7a94eaec69df93e88",
+      "new": "1c362b325736e74c46591db01222e5a454ed88ef",
+      "reason": "pseudo-locale switch and a catalog walk over marks"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/copyCoverage.ts",
+      "old": "feaf3f255a7599f3c1024003d7416314de6e3e8b",
+      "new": "cb3dee4af2100adaeaffe13fc69b1a808460b362",
+      "reason": "pseudo-locale switch and a catalog walk over marks"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "cd9fdce7f20e6aea084315ed82f751c6f9c5fca1",
+      "new": "21a5fed6934cd1655541c95eeb8d99a684fbc0fe",
+      "reason": "pseudo-locale switch and a catalog walk over marks"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
+      "new": "5a4115aba78efa210b860f577628d3016c37b2c1",
+      "reason": "pseudo-locale switch and a catalog walk over marks"
     }
   ]
 }

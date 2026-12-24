@@ -1,7 +1,9 @@
 /** Reads and waits the surface cannot express as a locator member. Free functions, so Playwright's
  * objects stay unwrapped; each looks up the driver of its page and defaults to Playwright's. */
+
 import type { Locator, Page } from '@playwright/test';
 import type { CallMatcher } from './calls.ts';
+import type { MarkNode } from './host.ts';
 import type { UiLocator, UiPage } from './surface';
 
 export interface UiScrollState {
@@ -36,6 +38,10 @@ export interface UiDriverOps {
   clipboardReset(): Promise<void>;
   /** `Date.now()` as the app sees it. */
   now(): Promise<number>;
+  /** Switches the app to the pseudo-locale. */
+  pseudoLocale(): Promise<void>;
+  /** The drawn subtree of `locator`, for a driver whose app has no DOM to walk. */
+  markTree(locator: UiLocator): Promise<MarkNode>;
   settle(page: UiPage, reason: string, ms?: number): Promise<void>;
   /** Runs `run` where the in-page mocks of this page live. `run` sees only its argument and the
    * globals there. */

@@ -46,6 +46,8 @@ pub(crate) enum Command {
     Focus {
         node: usize,
     },
+    /// Switches the app to the pseudo-locale.
+    PseudoLocale {},
     Key {
         key: String,
         /// One half of a press; both halves when absent.

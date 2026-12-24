@@ -514,6 +514,8 @@ export class GpuiSession {
         const { x, y, w, h } = line.box;
         return { x: x + (w * middle) / line.text.length, y: y + h / 2 };
       },
+      pseudoLocale: async () => void (await this.input('pseudolocale', {})),
+      markTree: async (target) => (await locator(target).one()).mark,
       clipboardRead: async () => {
         const reply = await this.input('clipboard', {});
         return (reply.result as { text: string | null }).text ?? '';
