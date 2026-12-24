@@ -573,3 +573,17 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
   stopped service: the run dialog is private to `kira-ops` (`automations/dialogs.rs` `RunRequest`).
 - Ask: a `kira-core` ask (like `ade_pages::ReposAsk`) carrying script id, task, branch and prefill, opened by
   `kira-ops` as the run dialog with task and branch fixed. The gate then adds the button and closes unstarted.
+
+## ADE writer handover (stream/p962-e13)
+
+- Landed: Main tab branch list with branch menu and forms; "Run a script" task menu item (new `RunAutomation`
+  action, served by `kira-ops`); archived task panel (read-only links, Activity and Sessions, Restore, Resume).
+- Non-ADE-review `ade*.spec.ts` with pending included: 423 pass, 186 fail, all 186 listed. Nothing unlisted fails.
+- Blocked on the repo settings form (waits for the user): `ade-v2-repo-script` "invalid Run script reference".
+- Not started: task parent chip and children, header actions (More, Archive, Files), agents, proofs and DB audit,
+  notes, timeline rest, artifacts and details-files, E1, E3, E4, R8, F4, G3, run dialog's ADE fields and task
+  automations block (`ade-v2-automations`), branch rows' sessions, host notices, board row hover menu.
+- `ade-v2-archived` "opens on Activity, read-only" asserts `[contenteditable]`, which GPUI marks do not have.
+- Archived panel lacks the parent chip and the link card's origin-session button.
+- Seen failing, not ADE and not listed: `operations.spec` 2, `operations-db.spec` 6, `settings-ops-merged` 1,
+  `studio/data-view` 1. Git repo list `repo-order` "Alt+ArrowUp ... moves nothing" was left (not ADE).
