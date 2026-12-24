@@ -30,6 +30,7 @@ import {
   redisConnectionSummary,
 } from './support/redisFixture';
 import { expandRow, findRow, openRowMenu } from './support/tree';
+import { expectSuggestionFocused } from './support/webOnly';
 
 // MariaDB, MongoDB and Redis fixtures come from real containers;
 // 'orange' is not in `CONNECTION_COLOR_CHOICES`, so connections use 'amber'.
@@ -474,12 +475,12 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   // Monaco's suggest widget marks the highlighted `div.monaco-list-row[role="option"]` with
   // `focused` plus the listbox's `aria-activedescendant`, not `aria-selected`.
   const options = tooltip.locator(`${part('editor-list-row')}[role="option"]`);
-  await expect(options.first()).toHaveClass(/focused/);
+  await expectSuggestionFocused(page, options.first());
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   const thirdText = await options.nth(2).innerText();
-  await expect(options.nth(2)).toHaveClass(/focused/);
-  await expect(options.first()).not.toHaveClass(/focused/);
+  await expectSuggestionFocused(page, options.nth(2));
+  await expectSuggestionFocused(page, options.first(), false);
 
   await page.keyboard.press('Tab');
   await expect(tooltip).toHaveCount(0);

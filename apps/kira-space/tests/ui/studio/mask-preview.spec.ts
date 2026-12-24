@@ -12,6 +12,7 @@ import {
 } from './support/postgresFixture';
 import { tabLocator } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
+import { expectCellMasked } from './support/webOnly';
 
 // Mark a column PII from the header menu: the preview masks it and locks editing; turning it off
 // restores both.
@@ -196,7 +197,7 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
-  await expect(gridCell(page, 0, 'email')).toHaveClass(/cell-masked/);
+  await expectCellMasked(page, gridCell(page, 0, 'email'));
   await expect(gridCell(page, 1, 'email')).toHaveText('NULL');
   await expect(page.locator('[data-testid="mask-preview-strip"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
@@ -212,7 +213,7 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(gridCell(page, 0, 'email')).toHaveText('maria.gonzalez@acme.example');
-  await expect(gridCell(page, 0, 'email')).not.toHaveClass(/cell-masked/);
+  await expectCellMasked(page, gridCell(page, 0, 'email'), false);
   await expect(page.locator('[data-testid="mask-preview-strip"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-write');
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeEnabled();
@@ -238,7 +239,7 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(grid).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
-  await expect(gridCell(page, 0, 'email')).toHaveClass(/cell-masked/);
+  await expectCellMasked(page, gridCell(page, 0, 'email'));
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 });
 
@@ -274,7 +275,7 @@ test('grid mask preview — turns itself back off when the correlation key fetch
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(gridCell(page, 0, 'email')).toHaveText('maria.gonzalez@acme.example');
-  await expect(gridCell(page, 0, 'email')).not.toHaveClass(/cell-masked/);
+  await expectCellMasked(page, gridCell(page, 0, 'email'), false);
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-write');
   await expect(page.locator('[data-testid="data-action-error"]')).toBeVisible();
 });

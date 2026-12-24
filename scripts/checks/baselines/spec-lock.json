@@ -1492,7 +1492,7 @@
     "apps/kira-space/tests/ui/studio/approvals-exec.spec.ts": "759f7e19cc019faa47e1962d00b36de247145ced",
     "apps/kira-space/tests/ui/studio/approvals-exemption.spec.ts": "24f9def8b3ebf6d2cdf9845182bb3a2be57f2ff7",
     "apps/kira-space/tests/ui/studio/approvals-sections.spec.ts": "6f8a71094fcb855fe91a0ce7ea3471061936d57e",
-    "apps/kira-space/tests/ui/studio/autocomplete.spec.ts": "57cb85d1fb2b92e3d731cdf05d5964de5aefd10d",
+    "apps/kira-space/tests/ui/studio/autocomplete.spec.ts": "affa08eb53a0c42d71dbc6ab1108cd9e7934e1ce",
     "apps/kira-space/tests/ui/studio/browse-folder-nav.spec.ts": "cf8eb82044c5757dd9e8653d4aafdcbb4131cf73",
     "apps/kira-space/tests/ui/studio/browse-s3-connection-drop.spec.ts": "5d04060349c032dc7d3cf3f5d6773c9193a62103",
     "apps/kira-space/tests/ui/studio/budgets.spec.ts": "37043eba11123793822231a60bcf7c11b5bc4698",
@@ -1576,7 +1576,7 @@
     "apps/kira-space/tests/ui/studio/grid-commit-roundtrip.spec.ts": "34c230c8d7691c5f6e128af4c5126ef4efa87ee3",
     "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts": "471f3dd28da74ee28b212c52cf1307fc9839eacc",
     "apps/kira-space/tests/ui/studio/grid-copy-insert.spec.ts": "8aa81d9770e5386ff9cfc06e2a2cbc3fdda3835c",
-    "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts": "714f9b8eb569b0e9a5346a9893cac59af42af682",
+    "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts": "aafb732b6034d4a6b0ddf9abf9b4aed045b58a5b",
     "apps/kira-space/tests/ui/studio/grid-copy-truncated.spec.ts": "72eab2e9a5efcaa65b23aaa1849f24d667082eb6",
     "apps/kira-space/tests/ui/studio/grid-filter-by-value.spec.ts": "27df84ae5afdbea5f929e176fe787cee8f7a3e42",
     "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "3dc20553af208d8f473146697de81e09e5a373c6",
@@ -1601,7 +1601,7 @@
     "apps/kira-space/tests/ui/studio/leaks.spec.ts": "e53b1195ab6f02000762fac7c76174639056c236",
     "apps/kira-space/tests/ui/studio/list-keyboard-docker.spec.ts": "e49aaab237fe126035d567edd91e09360889fe1f",
     "apps/kira-space/tests/ui/studio/mask-copy.spec.ts": "37c8f93d83b14fd5e25e60dfd4dde3264ebb60ef",
-    "apps/kira-space/tests/ui/studio/mask-preview.spec.ts": "fa6b421adb4b9c3bd10204fea30918ed0955f6d0",
+    "apps/kira-space/tests/ui/studio/mask-preview.spec.ts": "9ccbb84341d9ef1795a303958718c3a936a8f20a",
     "apps/kira-space/tests/ui/studio/mcp-prepare.spec.ts": "a0490df1f71aec6926be0de327af30a929939df7",
     "apps/kira-space/tests/ui/studio/mode-switch.spec.ts": "631cd17cdaf00e029ce5b52b5344f4bad5a25a93",
     "apps/kira-space/tests/ui/studio/module-state.spec.ts": "a1a6985f45f11eac0a67d1f310898b0a67a45076",
@@ -1684,7 +1684,7 @@
     "apps/kira-space/tests/ui/studio/support/tabs.ts": "ec8f2aae78e55f8d9da05eaa66eb65ade6bec355",
     "apps/kira-space/tests/ui/studio/support/tooltip.ts": "7ff541cb2b04931abcb02e60c5a32d20d04cc995",
     "apps/kira-space/tests/ui/studio/support/tree.ts": "4c3c81564a9577fea702c77b10f9d85e559d7f91",
-    "apps/kira-space/tests/ui/studio/support/webOnly.ts": "efd9ebf683cef1d02137fcfa0980924cd1efd32c",
+    "apps/kira-space/tests/ui/studio/support/webOnly.ts": "301481633f527c6e130aa95f89555778c3559fa3",
     "apps/kira-space/tests/ui/studio/support/wideTable.ts": "63230c5e69bd0549d234eccf5870c301b583c459",
     "apps/kira-space/tests/ui/studio/support/wireOps.ts": "a209ea1d6ea6d304c1b04055af4c7bac16249b6e",
     "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts": "6f305f4c90d958ba8b59e067447e6b4cfcc9764b",
@@ -2930,6 +2930,30 @@
       "old": "5098aefd61ed332faebf2af4b20bffb69f53d774",
       "new": "efd9ebf683cef1d02137fcfa0980924cd1efd32c",
       "reason": "console specs read cell selection and result rows per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "57cb85d1fb2b92e3d731cdf05d5964de5aefd10d",
+      "new": "affa08eb53a0c42d71dbc6ab1108cd9e7934e1ce",
+      "reason": "console result, masked cell and suggestion highlight states read per driver: a GPUI mark has no classes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts",
+      "old": "714f9b8eb569b0e9a5346a9893cac59af42af682",
+      "new": "aafb732b6034d4a6b0ddf9abf9b4aed045b58a5b",
+      "reason": "console result, masked cell and suggestion highlight states read per driver: a GPUI mark has no classes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mask-preview.spec.ts",
+      "old": "fa6b421adb4b9c3bd10204fea30918ed0955f6d0",
+      "new": "9ccbb84341d9ef1795a303958718c3a936a8f20a",
+      "reason": "console result, masked cell and suggestion highlight states read per driver: a GPUI mark has no classes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "efd9ebf683cef1d02137fcfa0980924cd1efd32c",
+      "new": "301481633f527c6e130aa95f89555778c3559fa3",
+      "reason": "console result, masked cell and suggestion highlight states read per driver: a GPUI mark has no classes"
     }
   ]
 }

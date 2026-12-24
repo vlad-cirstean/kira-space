@@ -99,7 +99,7 @@ test('console grid — right-click copy acts on the selection and matches the ke
     );
   const gutterAt = (row: number) =>
     results.locator(
-      `${part('grid-row')}[data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
+      `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
     );
   const headerB = results.locator('[data-testid="console-result-header-cell"][data-column="b"]');
   const copyChord = await primaryChord(page, 'c');

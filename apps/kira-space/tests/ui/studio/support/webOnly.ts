@@ -76,11 +76,38 @@ export async function expectResultCellSelected(
   cell: UiLocator,
   selected = true,
 ): Promise<void> {
+  await expectState(page, cell, /kira-cell-selected/, 'data-selected', selected);
+}
+
+export async function expectCellMasked(
+  page: UiPage,
+  cell: UiLocator,
+  masked = true,
+): Promise<void> {
+  await expectState(page, cell, /cell-masked/, 'data-masked', masked);
+}
+
+/** Monaco classes the highlighted suggestion `focused`, a GPUI mark states it selected. */
+export async function expectSuggestionFocused(
+  page: UiPage,
+  option: UiLocator,
+  focused = true,
+): Promise<void> {
+  await expectState(page, option, /focused/, 'data-selected', focused);
+}
+
+async function expectState(
+  page: UiPage,
+  target: UiLocator,
+  webClass: RegExp,
+  attribute: string,
+  on: boolean,
+): Promise<void> {
   let web = false;
   await onWeb(page, async () => {
     web = true;
-    const classed = expect(cell);
-    await (selected ? classed : classed.not).toHaveClass(/kira-cell-selected/);
+    const classed = expect(target);
+    await (on ? classed : classed.not).toHaveClass(webClass);
   });
-  if (!web) await expect(cell).toHaveAttribute('data-selected', String(selected));
+  if (!web) await expect(target).toHaveAttribute(attribute, String(on));
 }
