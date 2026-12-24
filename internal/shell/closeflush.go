@@ -101,6 +101,16 @@ func (c *CloseFlushCoordinator) Ack(key string) {
 	}
 }
 
+// HoldClose reports whether key must stay open for its unsaved files, signalling its page to ask
+// about them when it does.
+func (c *CloseFlushCoordinator) HoldClose(key string, quitting bool) bool {
+	if quitting || !c.held(key) {
+		return false
+	}
+	c.sig.SignalTo(key, appevent.ChannelWindowCloseHeld)
+	return true
+}
+
 // CloseGate decides one window's close requests. A close that flushed is one-shot: the close it
 // makes itself passes.
 type CloseGate struct {
@@ -116,8 +126,7 @@ func (c *CloseFlushCoordinator) Gate(key string) *CloseGate { return &CloseGate{
 // close waits for it, off the event thread: it returns once the page flushed (or closeFlushTimeout)
 // and reports whether to hide the window instead of closing it (isLastWindow, read now).
 func (g *CloseGate) Request(quitting bool, isLastWindow func() bool) (held bool, flush func() (hide bool)) {
-	if !quitting && g.c.held(g.key) {
-		g.c.sig.SignalTo(g.key, appevent.ChannelWindowCloseHeld)
+	if g.c.HoldClose(g.key, quitting) {
 		return true, nil
 	}
 	if !g.flushing.CompareAndSwap(false, true) {
