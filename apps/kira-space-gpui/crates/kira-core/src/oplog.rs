@@ -9,6 +9,7 @@ use kira_wire::bridge::{OPS_SERVICE_CANCEL, OPS_SERVICE_RECENT, OpsCancelArgs, O
 use kira_wire::channels::{OP_BATCH, OP_UPDATE};
 use kira_wire::oplog::Record;
 
+use crate::behaviour::query::matches_query;
 use crate::log;
 
 pub const MAX_RECORDS: usize = 500;
@@ -35,19 +36,14 @@ pub fn matches(record: &Record, filter_text: &str, status: StatusFilter, extra: 
         StatusFilter::Error if record.status != "error" => return false,
         _ => {}
     }
-    let text = filter_text.trim().to_lowercase();
-    if text.is_empty() {
-        return true;
-    }
     let haystack = format!(
         "{} {} {} {}",
         record.command.as_deref().unwrap_or_default(),
         record.kind,
         record.error.as_deref().unwrap_or_default(),
         extra
-    )
-    .to_lowercase();
-    haystack.contains(&text)
+    );
+    matches_query(&haystack, filter_text)
 }
 
 /// The facet the ops panel filters by: a database op by connection, any other by module.

@@ -11,6 +11,7 @@ use kira_terminal as _;
 use serde as _;
 use serde_json as _;
 
+pub(crate) use kira_core::behaviour::query::matches_query;
 use kira_core::slices::Slice;
 
 pub mod automations;
@@ -22,10 +23,4 @@ impl Slice for OpsSlice {
     fn name(&self) -> &'static str {
         "ops"
     }
-}
-
-/// Case-insensitive substring match on the trimmed query; an empty one matches everything.
-fn matches_query(text: &str, query: &str) -> bool {
-    let needle = query.trim().to_lowercase();
-    needle.is_empty() || text.to_lowercase().contains(&needle)
 }
