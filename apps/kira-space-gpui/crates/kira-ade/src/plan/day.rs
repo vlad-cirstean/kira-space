@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, Styled as _, Window, div, px,
+    AnyElement, Context, Fill, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement as _, Pixels, Point, Styled as _, Window, div, px,
 };
 use kira_ade_state::board::calendar::{Calendar, DayChange, DayMenu, LATER, day_menu};
 use kira_ade_state::board::drop::shift_args;
@@ -15,7 +15,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button, tint};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::model::{AdePatch, SettingsPatch};
@@ -35,11 +35,12 @@ struct Day {
 }
 
 /// `--color-today` and `--color-day-bar` of the ADE tones.
-fn rule_colour(today: bool) -> Hsla {
+fn rule_colour(today: bool) -> Fill {
     let share = if today { 0.35 } else { 0.18 };
     colours::BORDER
         .hsla()
-        .blend(colours::FG.hsla().opacity(share))
+        .blend(tint(colours::FG, share))
+        .into()
 }
 
 /// The bar beside a day, wider on today.
@@ -89,9 +90,9 @@ impl PlanView {
         let rule = if band.today {
             rule_colour(true)
         } else if band.monday || band.key == LATER {
-            colours::BORDER.hsla()
+            colours::BORDER.hsla().into()
         } else {
-            colours::BORDER.hsla().opacity(0.5)
+            tint(colours::BORDER, 0.5).into()
         };
         let body = div()
             .flex()
