@@ -1,0 +1,137 @@
+{
+  "ResponseHistoryService.Adopt": {
+    "args": [
+      {
+        "itemId": "<id:1>",
+        "tabId": "scratch-tab"
+      }
+    ],
+    "result": {
+      "adopted": 1
+    }
+  },
+  "ResponseHistoryService.Clear": {
+    "args": [
+      {
+        "itemId": "",
+        "tabId": "tab-a"
+      }
+    ]
+  },
+  "ResponseHistoryService.Delete": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "ResponseHistoryService.Get": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "bodyStorageTruncated": false,
+      "bodyStored": true,
+      "entry": {
+        "bodyBytes": 0,
+        "elapsedMs": 0,
+        "environment": "e-token",
+        "id": "<id:1>",
+        "itemId": null,
+        "method": "GET",
+        "sentAt": "<time>",
+        "status": 204,
+        "statusText": "No Content",
+        "storedBytes": 801,
+        "tabId": "tab-1",
+        "url": "http://127.0.0.1:1/forms?as=headers"
+      },
+      "request": {
+        "body": {
+          "code": "",
+          "codeLanguage": "",
+          "file": "",
+          "formData": null,
+          "mode": "",
+          "raw": "",
+          "urlEncoded": null
+        },
+        "headers": [
+          {
+            "name": "X-Echo",
+            "value": "{{token}}"
+          }
+        ],
+        "method": "GET",
+        "url": "http://127.0.0.1:1/forms?as=headers"
+      },
+      "requestBodyStorageTruncated": false,
+      "response": {
+        "body": "",
+        "bodyBytes": 0,
+        "bodyEncoding": "utf8",
+        "bodyTruncated": false,
+        "elapsedMs": 0,
+        "finalUrl": "http://127.0.0.1:1/forms?as=headers",
+        "headers": [
+          {
+            "name": "X-Form-B64",
+            "value": "{{token}}"
+          },
+          {
+            "name": "X-Form-B64url",
+            "value": "{{token}}"
+          },
+          {
+            "name": "X-Form-Json",
+            "value": "{{token}}"
+          }
+        ],
+        "proto": "HTTP/1.1",
+        "redirects": [],
+        "status": 204,
+        "statusText": "No Content"
+      }
+    }
+  },
+  "ResponseHistoryService.List": {
+    "args": [
+      {
+        "itemId": "",
+        "tabId": "scratch-tab"
+      }
+    ],
+    "result": [
+      {
+        "bodyBytes": 274,
+        "elapsedMs": 0,
+        "environment": "",
+        "id": "<id:1>",
+        "itemId": "<id:2>",
+        "method": "GET",
+        "sentAt": "<time>",
+        "status": 200,
+        "statusText": "OK",
+        "storedBytes": 959,
+        "tabId": "scratch-tab",
+        "url": "http://127.0.0.1:1/echo?scratch=1"
+      },
+      {
+        "bodyBytes": 272,
+        "elapsedMs": 1,
+        "environment": "",
+        "id": "<id:3>",
+        "itemId": "<id:2>",
+        "method": "GET",
+        "sentAt": "<time>",
+        "status": 200,
+        "statusText": "OK",
+        "storedBytes": 953,
+        "tabId": "tab-1",
+        "url": "http://127.0.0.1:1/echo?saved=2"
+      }
+    ]
+  }
+}

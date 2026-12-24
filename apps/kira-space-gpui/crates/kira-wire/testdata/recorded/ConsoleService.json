@@ -1,0 +1,78 @@
+{
+  "ConsoleService.Explain": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "opId": "<id:2>",
+        "path": "",
+        "statements": ["SELECT * FROM order_items", "SELECT * FROM order_items WHERE sku = 'a'"],
+        "tabId": null,
+        "thresholdRows": 100000
+      }
+    ],
+    "result": {
+      "plans": [
+        {
+          "estimatedRowsRead": 999,
+          "issues": [
+            {
+              "code": "full-scan",
+              "message": "Full table scan on “explain_rows” with a filter. No index was used.",
+              "severity": "warn"
+            },
+            {
+              "code": "wide-scan",
+              "message": "Seq Scan on explain_rows is estimated to read 999 rows.",
+              "severity": "warn"
+            }
+          ],
+          "kind": "postgres",
+          "nativeCost": {
+            "unit": "postgres-planner",
+            "value": 18.5
+          },
+          "overThreshold": true,
+          "raw": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Seq Scan\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"explain_rows\",\n      \"Alias\": \"explain_rows\",\n      \"Startup Cost\": 0.00,\n      \"Total Cost\": 18.50,\n      \"Plan Rows\": 999,\n      \"Plan Width\": 11,\n      \"Filter\": \"(label <> 'x'::text)\"\n    }\n  }\n]",
+          "root": {
+            "children": [],
+            "cost": {
+              "startup": 0,
+              "total": 18.5
+            },
+            "detail": "(label <> 'x'::text)",
+            "estimatedRows": 999,
+            "issues": [
+              {
+                "code": "full-scan",
+                "message": "Full table scan on “explain_rows” with a filter. No index was used.",
+                "severity": "warn"
+              },
+              {
+                "code": "wide-scan",
+                "message": "Seq Scan on explain_rows is estimated to read 999 rows.",
+                "severity": "warn"
+              }
+            ],
+            "label": "Seq Scan on explain_rows",
+            "metrics": [
+              {
+                "label": "Alias",
+                "value": "explain_rows"
+              },
+              {
+                "label": "Async Capable",
+                "value": "false"
+              },
+              {
+                "label": "Parallel Aware",
+                "value": "false"
+              }
+            ],
+            "relation": "explain_rows"
+          }
+        }
+      ],
+      "truncated": false
+    }
+  }
+}

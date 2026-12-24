@@ -1,0 +1,460 @@
+{
+  "CollectionsService.CreateCollection": {
+    "args": [
+      {
+        "name": "Exports"
+      }
+    ],
+    "result": {
+      "createdAt": "<time>",
+      "environment": "off",
+      "file": "fresh.collection.yaml",
+      "id": "<id:1>",
+      "name": "Fresh",
+      "sortOrder": 2,
+      "updatedAt": "<time>"
+    }
+  },
+  "CollectionsService.CreateGrpcItem": {
+    "args": [
+      {
+        "collectionId": "<id:1>",
+        "name": "unary",
+        "parentId": "<id:2>",
+        "request": {
+          "caFile": "",
+          "descriptorMode": "reflection",
+          "importPaths": null,
+          "message": "{\"text\":\"hi\"}",
+          "metadata": [
+            {
+              "description": "",
+              "enabled": true,
+              "name": "x-id",
+              "value": "1"
+            }
+          ],
+          "method": "Unary",
+          "protoPath": "",
+          "serverName": "",
+          "service": "kira.flow.v1.Flow",
+          "target": "localhost:1",
+          "tlsMode": "plaintext"
+        }
+      }
+    ],
+    "result": {
+      "collectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "request",
+      "method": "/",
+      "name": "Stream orders",
+      "parentId": null,
+      "protocol": "grpc",
+      "sortOrder": 3,
+      "updatedAt": "<time>",
+      "url": "localhost:1"
+    }
+  },
+  "CollectionsService.CreateItem": {
+    "args": [
+      {
+        "collectionId": "<id:1>",
+        "kind": "request",
+        "name": "req",
+        "parentId": "<id:2>",
+        "request": {
+          "binaryFile": null,
+          "body": "",
+          "bodyMode": "none",
+          "code": "",
+          "codeLanguage": "json",
+          "formData": null,
+          "headers": null,
+          "method": "GET",
+          "paramDescriptions": null,
+          "url": "http://127.0.0.1:1/echo",
+          "urlEncoded": null
+        }
+      }
+    ],
+    "result": {
+      "collectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "request",
+      "method": "GET",
+      "name": "Fresh",
+      "parentId": null,
+      "protocol": "http",
+      "sortOrder": 2,
+      "updatedAt": "<time>",
+      "url": "https://x.test/fresh"
+    }
+  },
+  "CollectionsService.DeleteMany": {
+    "args": [
+      {
+        "collectionIds": null,
+        "itemIds": ["<id:1>", "<id:2>", "<id:3>"]
+      }
+    ]
+  },
+  "CollectionsService.Export": {
+    "args": [
+      {
+        "collectionId": "<id:1>",
+        "path": "<tmp>/Exports.postman_collection.json"
+      }
+    ],
+    "result": {
+      "secretCount": 1,
+      "skippedGrpc": 1
+    }
+  },
+  "CollectionsService.GetGrpcRequest": {
+    "args": [
+      {
+        "itemId": "<id:1>"
+      }
+    ],
+    "result": {
+      "caFile": "",
+      "descriptorMode": "reflection",
+      "importPaths": [],
+      "message": "{\"text\":\"edited\"}",
+      "metadata": [
+        {
+          "description": "",
+          "enabled": true,
+          "name": "x-id",
+          "value": "1"
+        },
+        {
+          "description": "",
+          "enabled": true,
+          "name": "x-trace",
+          "value": "t"
+        }
+      ],
+      "method": "Unary",
+      "protoPath": "",
+      "serverName": "",
+      "service": "kira.flow.v1.Flow",
+      "target": "localhost:1",
+      "tlsMode": "plaintext"
+    }
+  },
+  "CollectionsService.GetRequest": {
+    "args": [
+      {
+        "itemId": "<id:1>"
+      }
+    ],
+    "result": {
+      "binaryFile": null,
+      "body": "",
+      "bodyMode": "code",
+      "code": "{\"sku\":\"x\"}",
+      "codeLanguage": "json",
+      "formData": [],
+      "headers": [
+        {
+          "description": "",
+          "enabled": true,
+          "name": "X-Flow",
+          "value": "orders"
+        }
+      ],
+      "method": "POST",
+      "paramDescriptions": {},
+      "url": "{{baseUrl}}/echo?v={{apiVersion}}",
+      "urlEncoded": []
+    }
+  },
+  "CollectionsService.Import": {
+    "args": [
+      {
+        "paths": ["<tmp>/collection.json", "<tmp>/environment.json", "<tmp>/bad.json"]
+      }
+    ],
+    "result": {
+      "files": [
+        {
+          "collection": {
+            "collectionId": "<id:1>",
+            "folders": 0,
+            "name": "Multi",
+            "requests": 2,
+            "secretsUnset": [],
+            "warnings": [
+              {
+                "count": 4,
+                "detail": "4 collection variables were imported.",
+                "kind": "variables_imported"
+              },
+              {
+                "count": 1,
+                "detail": "1 variables were imported without a value. Postman exports only shared values; fill them in here.",
+                "kind": "empty_values"
+              },
+              {
+                "count": 1,
+                "detail": "1 disabled variables were skipped.",
+                "kind": "disabled_variables"
+              }
+            ]
+          },
+          "environment": null,
+          "error": null,
+          "fileName": "collection.json",
+          "kind": "collection",
+          "path": "<tmp>/collection.json"
+        },
+        {
+          "collection": null,
+          "environment": {
+            "environmentId": "<id:2>",
+            "name": "Staging",
+            "secretsUnset": [],
+            "variables": 6,
+            "warnings": [
+              {
+                "count": 1,
+                "detail": "1 disabled variables were skipped.",
+                "kind": "disabled_variables"
+              },
+              {
+                "count": 1,
+                "detail": "1 variables were imported without a value. Postman exports only shared values; fill them in here.",
+                "kind": "empty_values"
+              }
+            ]
+          },
+          "error": null,
+          "fileName": "environment.json",
+          "kind": "environment",
+          "path": "<tmp>/environment.json"
+        },
+        {
+          "collection": null,
+          "environment": null,
+          "error": "postman: not a Postman collection or environment",
+          "fileName": "bad.json",
+          "kind": "",
+          "path": "<tmp>/bad.json"
+        }
+      ]
+    }
+  },
+  "CollectionsService.List": {
+    "result": {
+      "collections": [
+        {
+          "createdAt": "<time>",
+          "environment": "off",
+          "file": "alpha.collection.yaml",
+          "id": "<id:1>",
+          "name": "Aaa",
+          "sortOrder": 0,
+          "updatedAt": "<time>"
+        },
+        {
+          "createdAt": "<time>",
+          "environment": "off",
+          "file": "beta.collection.yaml",
+          "id": "<id:2>",
+          "name": "Alpha",
+          "sortOrder": 1,
+          "updatedAt": "<time>"
+        },
+        {
+          "createdAt": "<time>",
+          "environment": "off",
+          "file": "last.collection.yaml",
+          "id": "<id:3>",
+          "name": "Last",
+          "sortOrder": 2,
+          "updatedAt": "<time>"
+        }
+      ],
+      "items": [
+        {
+          "collectionId": "<id:1>",
+          "createdAt": "<time>",
+          "id": "<id:4>",
+          "kind": "request",
+          "method": "GET",
+          "name": "r1",
+          "parentId": null,
+          "protocol": "http",
+          "sortOrder": 0,
+          "updatedAt": "<time>",
+          "url": "https://x/1"
+        },
+        {
+          "collectionId": "<id:1>",
+          "createdAt": "<time>",
+          "id": "<id:5>",
+          "kind": "request",
+          "method": "GET",
+          "name": "r3",
+          "parentId": "<id:6>",
+          "protocol": "http",
+          "sortOrder": 0,
+          "updatedAt": "<time>",
+          "url": "https://x/3"
+        },
+        {
+          "collectionId": "<id:1>",
+          "createdAt": "<time>",
+          "id": "<id:7>",
+          "kind": "request",
+          "method": "GET",
+          "name": "r2",
+          "parentId": null,
+          "protocol": "http",
+          "sortOrder": 1,
+          "updatedAt": "<time>",
+          "url": "https://x/2"
+        }
+      ]
+    }
+  },
+  "CollectionsService.MoveItems": {
+    "args": [
+      {
+        "beforeId": null,
+        "collectionId": "<id:1>",
+        "itemIds": ["<id:2>", "<id:3>", "<id:4>"],
+        "parentId": null
+      }
+    ],
+    "result": {
+      "<id:1>": "<id:2>",
+      "<id:3>": "<id:4>",
+      "<id:5>": "<id:6>"
+    }
+  },
+  "CollectionsService.Rename": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "name": "Aaa",
+        "target": "collection"
+      }
+    ]
+  },
+  "CollectionsService.ReorderCollections": {
+    "args": [
+      {
+        "ids": ["<id:1>", "<id:2>"]
+      }
+    ]
+  },
+  "CollectionsService.SaveGrpcRequest": {
+    "args": [
+      {
+        "expect": {
+          "caFile": "",
+          "descriptorMode": "reflection",
+          "importPaths": null,
+          "message": "{\"text\":\"read\"}",
+          "metadata": null,
+          "method": "Unary",
+          "protoPath": "",
+          "serverName": "",
+          "service": "kira.flow.v1.Flow",
+          "target": "localhost:1",
+          "tlsMode": "plaintext"
+        },
+        "expectName": "shared",
+        "itemId": "<id:1>",
+        "name": "shared",
+        "request": {
+          "caFile": "",
+          "descriptorMode": "reflection",
+          "importPaths": null,
+          "message": "{\"text\":\"a\"}",
+          "metadata": null,
+          "method": "Unary",
+          "protoPath": "",
+          "serverName": "",
+          "service": "kira.flow.v1.Flow",
+          "target": "localhost:1",
+          "tlsMode": "plaintext"
+        }
+      }
+    ],
+    "result": {
+      "collectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "request",
+      "method": "kira.flow.v1.Flow/Unary",
+      "name": "unary v2",
+      "parentId": "<id:3>",
+      "protocol": "grpc",
+      "sortOrder": 0,
+      "updatedAt": "<time>",
+      "url": "localhost:1"
+    }
+  },
+  "CollectionsService.SaveRequest": {
+    "args": [
+      {
+        "expect": {
+          "binaryFile": null,
+          "body": "",
+          "bodyMode": "none",
+          "code": "",
+          "codeLanguage": "json",
+          "formData": null,
+          "headers": null,
+          "method": "GET",
+          "paramDescriptions": null,
+          "url": "https://x.test/b",
+          "urlEncoded": null
+        },
+        "expectName": "shared",
+        "itemId": "<id:1>",
+        "name": "shared",
+        "request": {
+          "binaryFile": null,
+          "body": "",
+          "bodyMode": "none",
+          "code": "",
+          "codeLanguage": "json",
+          "formData": null,
+          "headers": null,
+          "method": "GET",
+          "paramDescriptions": null,
+          "url": "https://x.test/c",
+          "urlEncoded": null
+        }
+      }
+    ],
+    "result": {
+      "collectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "request",
+      "method": "POST",
+      "name": "Create order",
+      "parentId": "<id:3>",
+      "protocol": "http",
+      "sortOrder": 0,
+      "updatedAt": "<time>",
+      "url": "{{baseUrl}}/echo?v={{apiVersion}}?edited=locally"
+    }
+  },
+  "CollectionsService.SetEnvironment": {
+    "args": [
+      {
+        "binding": "active",
+        "collectionId": "<id:1>"
+      }
+    ]
+  }
+}

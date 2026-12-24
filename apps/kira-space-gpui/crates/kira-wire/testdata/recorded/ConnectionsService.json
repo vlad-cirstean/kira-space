@@ -1,0 +1,527 @@
+{
+  "ConnectionsService.Connect": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "caps": {
+        "canDelete": true,
+        "canInsert": true,
+        "canUpdate": true,
+        "cancel": true,
+        "defaultPageKind": "tabular",
+        "definition": true,
+        "describe": true,
+        "documents": false,
+        "exactCount": true,
+        "fileTransfer": false,
+        "foreignKeys": true,
+        "keyBrowser": false,
+        "keyTypes": false,
+        "keyValue": false,
+        "pagination": "keyset",
+        "projection": true,
+        "schemaColumns": true,
+        "serverFilter": true,
+        "sql": true,
+        "stream": false,
+        "tabular": true,
+        "transactions": true,
+        "writable": true
+      },
+      "connectionId": "<id:1>",
+      "error": null,
+      "serverVersion": "MariaDB 11.4.13-MariaDB-ubu2404",
+      "since": 1700000000000,
+      "status": "connected"
+    }
+  },
+  "ConnectionsService.Create": {
+    "args": [
+      {
+        "autoExplain": false,
+        "color": "indigo",
+        "database": "def_clone",
+        "explainThresholdRows": 0,
+        "host": "localhost",
+        "kind": "postgres",
+        "maskReviewOn": false,
+        "mcpAutoExplain": false,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "",
+        "mcpReadMode": "deny",
+        "mcpReview": {
+          "ddl": "",
+          "masked": "",
+          "read": "",
+          "write": ""
+        },
+        "mcpStatementTimeoutSec": 0,
+        "mcpTables": null,
+        "mcpWriteMode": "deny",
+        "mode": "fields",
+        "name": "flow postgres fixture",
+        "options": {
+          "sslmode": "disable"
+        },
+        "password": "<masked>",
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "throttlePerSec": 0,
+        "uri": null,
+        "username": "postgres"
+      }
+    ],
+    "result": {
+      "autoExplain": false,
+      "color": "blue",
+      "createdAt": "<time>",
+      "database": "def_clone",
+      "explainThresholdRows": 0,
+      "file": "flow-postgres-fixture-2.yaml",
+      "host": "localhost",
+      "id": "<id:1>",
+      "kind": "postgres",
+      "maskReviewOn": false,
+      "mcpAutoExplain": false,
+      "mcpDdlMode": "deny",
+      "mcpDescription": "",
+      "mcpEnabled": false,
+      "mcpMaskedMode": "inherit",
+      "mcpReadMode": "deny",
+      "mcpReview": {
+        "ddl": "inherit",
+        "masked": "inherit",
+        "read": "inherit",
+        "write": "inherit"
+      },
+      "mcpStatementTimeoutSec": 0,
+      "mcpTables": null,
+      "mcpWriteMode": "deny",
+      "mode": "fields",
+      "name": "flow postgres fixture",
+      "options": {
+        "sslmode": "disable"
+      },
+      "port": 1,
+      "preconnect": null,
+      "preconnectDelaySec": 0,
+      "preconnectSidecar": false,
+      "readOnly": false,
+      "sortOrder": 1,
+      "throttlePerSec": 0,
+      "updatedAt": "<time>",
+      "uri": null,
+      "username": "postgres"
+    }
+  },
+  "ConnectionsService.Delete": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "ConnectionsService.Disconnect": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "caps": null,
+      "connectionId": "<id:1>",
+      "error": null,
+      "serverVersion": null,
+      "since": 1700000000000,
+      "status": "disconnected"
+    }
+  },
+  "ConnectionsService.Duplicate": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "autoExplain": false,
+      "color": "blue",
+      "createdAt": "<time>",
+      "database": "kira_test",
+      "explainThresholdRows": 0,
+      "file": "flow-postgres-fixture-copy.yaml",
+      "host": "localhost",
+      "id": "<id:1>",
+      "kind": "postgres",
+      "maskReviewOn": false,
+      "mcpAutoExplain": false,
+      "mcpDdlMode": "deny",
+      "mcpDescription": "",
+      "mcpEnabled": false,
+      "mcpMaskedMode": "inherit",
+      "mcpReadMode": "deny",
+      "mcpReview": {
+        "ddl": "inherit",
+        "masked": "inherit",
+        "read": "inherit",
+        "write": "inherit"
+      },
+      "mcpStatementTimeoutSec": 0,
+      "mcpTables": null,
+      "mcpWriteMode": "deny",
+      "mode": "fields",
+      "name": "flow postgres fixture copy",
+      "options": {
+        "sslmode": "disable"
+      },
+      "port": 1,
+      "preconnect": null,
+      "preconnectDelaySec": 0,
+      "preconnectSidecar": false,
+      "readOnly": false,
+      "sortOrder": 1,
+      "throttlePerSec": 0,
+      "updatedAt": "<time>",
+      "uri": null,
+      "username": "postgres"
+    }
+  },
+  "ConnectionsService.List": {
+    "result": [
+      {
+        "autoExplain": false,
+        "color": "sky",
+        "createdAt": "<time>",
+        "database": "appdb",
+        "explainThresholdRows": 0,
+        "file": "pg-main.yaml",
+        "host": "pg.example.internal",
+        "id": "<id:1>",
+        "kind": "postgres",
+        "maskReviewOn": false,
+        "mcpAutoExplain": true,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "allow",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 10,
+        "mcpTables": null,
+        "mcpWriteMode": "prompt",
+        "mode": "fields",
+        "name": "pg-main",
+        "options": {},
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 0,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": "app"
+      },
+      {
+        "autoExplain": false,
+        "color": "teal",
+        "createdAt": "<time>",
+        "database": "legacy",
+        "explainThresholdRows": 0,
+        "file": "my-legacy.yaml",
+        "host": "my.example.internal",
+        "id": "<id:2>",
+        "kind": "mysql",
+        "maskReviewOn": false,
+        "mcpAutoExplain": true,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "allow",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 10,
+        "mcpTables": null,
+        "mcpWriteMode": "prompt",
+        "mode": "fields",
+        "name": "my-legacy",
+        "options": {},
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 1,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": "legacy_ro"
+      },
+      {
+        "autoExplain": false,
+        "color": "blue",
+        "createdAt": "<time>",
+        "database": "orders",
+        "explainThresholdRows": 0,
+        "file": "maria-orders.yaml",
+        "host": "maria.example.internal",
+        "id": "<id:3>",
+        "kind": "mariadb",
+        "maskReviewOn": false,
+        "mcpAutoExplain": true,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "allow",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 10,
+        "mcpTables": null,
+        "mcpWriteMode": "prompt",
+        "mode": "fields",
+        "name": "maria-orders",
+        "options": {},
+        "port": 1,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 2,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": "orders"
+      }
+    ]
+  },
+  "ConnectionsService.Reorder": {
+    "args": [
+      {
+        "ids": ["<id:1>", "<id:2>", "<id:3>"]
+      }
+    ],
+    "result": [
+      {
+        "autoExplain": false,
+        "color": "blue",
+        "createdAt": "<time>",
+        "database": "<tmp>/fixture.db",
+        "explainThresholdRows": 0,
+        "file": "c.yaml",
+        "host": null,
+        "id": "<id:1>",
+        "kind": "sqlite",
+        "maskReviewOn": false,
+        "mcpAutoExplain": false,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "deny",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 0,
+        "mcpTables": null,
+        "mcpWriteMode": "deny",
+        "mode": "fields",
+        "name": "c",
+        "options": {},
+        "port": null,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 0,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": null
+      },
+      {
+        "autoExplain": false,
+        "color": "blue",
+        "createdAt": "<time>",
+        "database": "<tmp>/fixture.db",
+        "explainThresholdRows": 0,
+        "file": "a.yaml",
+        "host": null,
+        "id": "<id:2>",
+        "kind": "sqlite",
+        "maskReviewOn": false,
+        "mcpAutoExplain": false,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "deny",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 0,
+        "mcpTables": null,
+        "mcpWriteMode": "deny",
+        "mode": "fields",
+        "name": "a",
+        "options": {},
+        "port": null,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 1,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": null
+      },
+      {
+        "autoExplain": false,
+        "color": "blue",
+        "createdAt": "<time>",
+        "database": "<tmp>/fixture.db",
+        "explainThresholdRows": 0,
+        "file": "b.yaml",
+        "host": null,
+        "id": "<id:3>",
+        "kind": "sqlite",
+        "maskReviewOn": false,
+        "mcpAutoExplain": false,
+        "mcpDdlMode": "deny",
+        "mcpDescription": "",
+        "mcpEnabled": false,
+        "mcpMaskedMode": "inherit",
+        "mcpReadMode": "deny",
+        "mcpReview": {
+          "ddl": "inherit",
+          "masked": "inherit",
+          "read": "inherit",
+          "write": "inherit"
+        },
+        "mcpStatementTimeoutSec": 0,
+        "mcpTables": null,
+        "mcpWriteMode": "deny",
+        "mode": "fields",
+        "name": "b",
+        "options": {},
+        "port": null,
+        "preconnect": null,
+        "preconnectDelaySec": 0,
+        "preconnectSidecar": false,
+        "readOnly": false,
+        "sortOrder": 2,
+        "throttlePerSec": 0,
+        "updatedAt": "<time>",
+        "uri": null,
+        "username": null
+      }
+    ]
+  },
+  "ConnectionsService.Reveal": {
+    "args": [
+      {
+        "confirmed": true,
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "error": null,
+      "outcome": "revealed",
+      "password": "<masked>",
+      "uri": null
+    }
+  },
+  "ConnectionsService.SecretsStatus": {
+    "result": {
+      "available": true,
+      "backend": "basic_text",
+      "insecureFallback": true,
+      "reason": null
+    }
+  },
+  "ConnectionsService.States": {
+    "result": [
+      {
+        "caps": {
+          "canDelete": true,
+          "canInsert": true,
+          "canUpdate": true,
+          "cancel": true,
+          "defaultPageKind": "tabular",
+          "definition": true,
+          "describe": true,
+          "documents": false,
+          "exactCount": true,
+          "fileTransfer": false,
+          "foreignKeys": true,
+          "keyBrowser": false,
+          "keyTypes": false,
+          "keyValue": false,
+          "pagination": "keyset",
+          "projection": true,
+          "schemaColumns": true,
+          "serverFilter": true,
+          "sql": true,
+          "stream": false,
+          "tabular": true,
+          "transactions": true,
+          "writable": true
+        },
+        "connectionId": "<id:1>",
+        "error": null,
+        "serverVersion": "SQLite 3.54.1",
+        "since": 1700000000000,
+        "status": "connected"
+      }
+    ]
+  },
+  "ConnectionsService.Test": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "ok": true,
+      "serverVersion": "SQLite 3.54.1"
+    }
+  },
+  "ConnectionsService.UpdateCredentials": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "password": "<masked>",
+        "username": "postgres"
+      }
+    ]
+  }
+}
