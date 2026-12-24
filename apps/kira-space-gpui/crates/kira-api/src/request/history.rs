@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, FocusHandle, InteractiveElement as _,
@@ -48,9 +49,12 @@ pub(crate) trait Snapshot: DeserializeOwned + 'static {
 pub(crate) struct HistoryList<E, S> {
     pub entries: Vec<(E, Entity<RelativeTime>)>,
     /// The entry shown instead of the live answer.
-    pub viewing: Option<S>,
+    pub viewing: Option<Rc<S>>,
     /// The request and recorded send count the list was read for.
     read: Option<(String, u64)>,
+    /// The newest list read and entry view asked for: older answers are dropped.
+    listed: u64,
+    viewed: u64,
     filter: Entity<InputState>,
     pub error: Option<String>,
     /// A focus handle per entry id, so the arrows can move between rows.
@@ -68,6 +72,8 @@ impl<E: Recorded, S: Snapshot> HistoryList<E, S> {
             entries: Vec::new(),
             viewing: None,
             read: None,
+            listed: 0,
+            viewed: 0,
             filter,
             error: None,
             focus: HashMap::new(),
@@ -76,8 +82,14 @@ impl<E: Recorded, S: Snapshot> HistoryList<E, S> {
         }
     }
 
+    /// Back to the live answer; an entry still on the way no longer covers it.
+    pub(crate) fn show_live(&mut self) {
+        self.viewing = None;
+        self.viewed += 1;
+    }
+
     pub(crate) fn viewing_id(&self) -> Option<&str> {
-        self.viewing.as_ref().map(Snapshot::entry_id)
+        self.viewing.as_ref().map(|s| s.entry_id())
     }
 
     fn keep_focus(&mut self, cx: &mut App) {
@@ -181,11 +193,17 @@ pub(crate) trait HistoryHost: RequestView {
     fn read_history(&mut self, cx: &mut Context<Self>) {
         let (item_id, tab_id) = self.scope_of();
         let call = self.list_call(item_id, tab_id, cx);
+        self.history_mut().listed += 1;
+        let asked = self.history().listed;
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
             this.update(cx, |view, cx| {
+                if view.history().listed != asked {
+                    return;
+                }
                 match answer {
                     Ok(entries) => {
+                        view.history_mut().error = None;
                         view.history_mut().entries = entries
                             .into_iter()
                             .map(|e| {
@@ -207,12 +225,17 @@ pub(crate) trait HistoryHost: RequestView {
 
     fn view_entry(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
         let call = Self::get_call(id, cx);
+        self.history_mut().viewed += 1;
+        let asked = self.history().viewed;
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
             this.update(cx, |view, cx| {
+                if view.history().viewed != asked {
+                    return;
+                }
                 match answer {
                     Ok(snapshot) => {
-                        view.history_mut().viewing = Some(snapshot);
+                        view.history_mut().viewing = Some(Rc::new(snapshot));
                         view.history_mut().error = None;
                     }
                     Err(error) => view.history_mut().error = Some(error_text(&error)),
@@ -227,7 +250,7 @@ pub(crate) trait HistoryHost: RequestView {
     }
 
     fn back_to_latest(&mut self, cx: &mut Context<Self>) {
-        self.history_mut().viewing = None;
+        self.history_mut().show_live();
         cx.notify();
     }
 
@@ -247,7 +270,7 @@ pub(crate) trait HistoryHost: RequestView {
                         .as_deref()
                         .is_none_or(|id| view.history().viewing_id() == Some(id))
                     {
-                        view.history_mut().viewing = None;
+                        view.history_mut().show_live();
                     }
                     view.read_history(cx);
                 }

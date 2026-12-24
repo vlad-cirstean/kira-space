@@ -94,14 +94,12 @@ pub(crate) struct Shared {
 impl Global for Shared {}
 
 impl Shared {
+    fn marked(&self, tab_id: &str, dirty: bool, colour: Option<&str>) -> bool {
+        self.dirty.contains(tab_id) == dirty
+            && self.colours.get(tab_id).map(SharedString::as_ref) == colour
+    }
+
     fn mark(&mut self, tab_id: String, dirty: bool, colour: Option<String>) {
-        let was = (
-            self.dirty.contains(&tab_id),
-            self.colours.get(&tab_id).map(ToString::to_string),
-        );
-        if was == (dirty, colour.clone()) {
-            return;
-        }
         if dirty {
             self.dirty.insert(tab_id.clone());
         } else {
@@ -111,6 +109,15 @@ impl Shared {
             Some(c) => self.colours.insert(tab_id, c.into()),
             None => self.colours.remove(&tab_id),
         };
+    }
+
+    pub(crate) fn publish(tab_id: String, dirty: bool, colour: Option<String>, cx: &mut App) {
+        let same = cx
+            .try_global::<Shared>()
+            .is_some_and(|s| s.marked(&tab_id, dirty, colour.as_deref()));
+        if !same {
+            cx.default_global::<Shared>().mark(tab_id, dirty, colour);
+        }
     }
 
     pub(crate) fn watch_view<V: RequestView>(tab_id: &str, view: WeakEntity<V>, cx: &mut App) {

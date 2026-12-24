@@ -395,7 +395,11 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         let ours = self.core().state.saved();
         match self.saved_request(cx) {
             Some(saved) => !<Self::Draft as Draft>::same(&ours, saved),
-            None => !<Self::Draft as Draft>::same(&ours, &<Self::Draft>::default().saved()),
+            // A bound row not read is unknown: ask rather than drop edits.
+            None => {
+                self.core().state.item_id().is_some()
+                    || !<Self::Draft as Draft>::same(&ours, &<Self::Draft>::default().saved())
+            }
         }
     }
 
@@ -404,8 +408,8 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         let dirty = self.dirty(cx);
         let colour = self.environment_colour(cx);
         let tab_id = self.tab_id().to_owned();
-        let shared = cx.default_global::<Shared>();
-        shared.mark(tab_id, dirty, colour);
+        // Touching the global redraws every window's strip: only a change does.
+        Shared::publish(tab_id, dirty, colour, cx);
     }
 
     /// The name to show and whether a save has a target.
@@ -415,7 +419,8 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
 
     /// Saves into the bound item, or asks where to.
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if is_private(self.tab_id()) {
+        // Unread, a bound request would look unbound and be saved as a second row.
+        if is_private(self.tab_id()) || self.loading_saved(cx) {
             return;
         }
         if self.bound(cx) {
@@ -432,7 +437,11 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
             cx.weak_entity(),
             cx,
             |view, window, cx| {
-                if view.bound(cx) {
+                if view.loading_saved(cx) {
+                    if let Some(done) = done {
+                        done.try_send(false).ok();
+                    }
+                } else if view.bound(cx) {
                     view.write_saved(done, false, window, cx);
                 } else {
                     view.open_save_as(done, window, cx);
@@ -452,7 +461,7 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         let save = SaveAs {
             draft: self.save_draft(),
             name: self.title(cx),
-            bind: Box::new(move |item_id, name, window, cx| {
+            bind: Rc::new(move |item_id, name, window, cx| {
                 weak.update(cx, |view, cx| view.bind_saved(item_id, name, window, cx))
                     .ok();
             }),

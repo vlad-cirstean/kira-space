@@ -16,6 +16,7 @@ use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::SelectState;
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
+use kira_core::log;
 use kira_core::per_window::PerWindow;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
@@ -145,7 +146,7 @@ pub(crate) enum Draft {
 }
 
 /// Binds the tab to the row a save-as made.
-type Bind = Box<dyn Fn(String, String, &mut Window, &mut App)>;
+type Bind = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
 
 pub(crate) struct SaveAs {
     pub draft: Draft,
@@ -341,27 +342,45 @@ impl SaveDialog {
                 cx,
             ),
         };
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = call.wait().await;
-            this.update_in(cx, |this, window, cx| {
-                this.saving = false;
-                match answer {
-                    Ok(item) => {
-                        this.saved = true;
+        // The row is made whether or not the dialog is still up: its tab binds and the close
+        // question hears of it either way.
+        let (bind, done) = (self.save.bind.clone(), self.save.done.take());
+        let this = cx.weak_entity();
+        window
+            .spawn(cx, async move |cx| match call.wait().await {
+                Ok(item) => {
+                    let id = item.id.clone();
+                    cx.update(|window, cx| {
                         client::invalidate(&Prefix::service("CollectionsService"), cx);
-                        let id = item.id.clone();
-                        (this.save.bind)(id, name, window, cx);
-                        this.frame.close(window, cx);
+                        bind(id, name, window, cx);
+                        this.update(cx, |this, cx| {
+                            this.saved = true;
+                            this.frame.close(window, cx);
+                        })
+                        .ok();
+                    })
+                    .ok();
+                    if let Some(done) = done {
+                        done.try_send(true).ok();
                     }
-                    Err(error) => {
-                        this.error = Some(kira_query::error::error_text(&error));
+                }
+                Err(error) => {
+                    let text = kira_query::error::error_text(&error);
+                    let shown = this.update(cx, |this, cx| {
+                        this.saving = false;
+                        this.error = Some(text.clone());
+                        this.save.done.clone_from(&done);
                         cx.notify();
+                    });
+                    if shown.is_err() {
+                        log::error("api-save", "save failed", Some(&text));
+                        if let Some(done) = done {
+                            done.try_send(false).ok();
+                        }
                     }
                 }
             })
-            .ok();
-        })
-        .detach();
+            .detach();
     }
 }
 

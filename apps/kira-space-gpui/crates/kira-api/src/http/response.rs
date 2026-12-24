@@ -19,6 +19,9 @@ use kira_ui::forms::{ToggleItem, search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
+use kira_wire::model::ResponseHistorySnapshot;
+use std::ops::Deref;
+use std::rc::Rc;
 
 use super::history::History;
 use super::pane::segmented;
@@ -104,6 +107,23 @@ impl ResponseArea {
     }
 }
 
+/// The response on screen, held without copying its body per render.
+enum Shown {
+    Live(Rc<Response>),
+    Viewed(Rc<ResponseHistorySnapshot>),
+}
+
+impl Deref for Shown {
+    type Target = Response;
+
+    fn deref(&self) -> &Response {
+        match self {
+            Self::Live(response) => response,
+            Self::Viewed(snapshot) => &snapshot.response,
+        }
+    }
+}
+
 /// JSON, else XML when it is bracketed: tagless text parses as XML too.
 pub(super) fn pretty(body: &str) -> Option<(EditorLanguage, String)> {
     if let Ok(text) = beautify::json(body, Mode::Indented) {
@@ -121,7 +141,7 @@ pub(super) fn pretty(body: &str) -> Option<(EditorLanguage, String)> {
 impl HttpView {
     pub(super) fn show_response(&mut self, cx: &mut Context<Self>) {
         self.response.sends += 1;
-        self.response.history.viewing = None;
+        self.response.history.show_live();
         cx.notify();
     }
 
@@ -337,10 +357,10 @@ impl HttpView {
     }
 
     /// The viewed history entry's response, else the live one.
-    fn shown_response(&self) -> Option<Response> {
+    fn shown_response(&self) -> Option<Shown> {
         match &self.response.history.viewing {
-            Some(snapshot) => Some(snapshot.response.clone()),
-            None => self.run.response.clone(),
+            Some(snapshot) => Some(Shown::Viewed(snapshot.clone())),
+            None => self.run.response.clone().map(Shown::Live),
         }
     }
 

@@ -15,6 +15,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
+use std::rc::Rc;
 
 use super::view::HttpView;
 use crate::raw_text;
@@ -83,9 +84,9 @@ fn copy(testid: &'static str, label: String, value: String) -> AnyElement {
 
 impl HttpView {
     pub(super) fn raw_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let viewed: Option<ResponseHistorySnapshot> = self.response.history.viewing.clone();
+        let viewed: Option<Rc<ResponseHistorySnapshot>> = self.response.history.viewing.clone();
         let live = self.run.response.clone();
-        let response = viewed.as_ref().map(|s| &s.response).or(live.as_ref());
+        let response = viewed.as_ref().map(|s| &s.response).or(live.as_deref());
         let wire = response.and_then(|r| r.wire.as_ref());
         let empty = |message: String, icon: &'static str| {
             let state = empty_state(message).icon(icon);
