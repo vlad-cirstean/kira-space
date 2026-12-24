@@ -7,6 +7,7 @@ use gpui::{
 
 use super::confirm::ask_discard;
 use super::layers::{HostLayers, LayerSlot};
+use kira_ui::overlay::Dialog;
 
 /// The model and view of a dialog a [`DialogHost`] shows.
 pub trait DialogView: Render {
@@ -82,4 +83,30 @@ pub fn discard_and_close<V: DialogView>(
                 .ok();
         });
     }
+}
+
+/// Closes through `close`; a dirty draft asks before it is discarded.
+pub fn guarded<V: 'static>(
+    view: Dialog,
+    close: impl Fn(&mut V, &mut Window, &mut Context<V>) + Copy + 'static,
+    cx: &Context<V>,
+) -> Dialog {
+    let pressed = cx.entity().downgrade();
+    let discard = pressed.clone();
+    view.on_close(move |window, cx| {
+        pressed.update(cx, |this, cx| close(this, window, cx)).ok();
+    })
+    .on_discard(move |window, cx| {
+        let discard = discard.clone();
+        let handle = window.window_handle();
+        ask_discard(window, cx, move |cx| {
+            cx.defer(move |cx| {
+                handle
+                    .update(cx, |_, window, cx| {
+                        discard.update(cx, |this, cx| close(this, window, cx)).ok();
+                    })
+                    .ok();
+            });
+        });
+    })
 }
