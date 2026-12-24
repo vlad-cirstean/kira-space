@@ -69,3 +69,14 @@ Append only: need, slice, proposed signature.
 ## Chapter tip
 
 - `lint:rules` is red on the chapter tip: `check-tokens` reads the test string at `kira-studio/src/celleditor/detect.rs:448` (`0xdeadbeefdeadbeef`) as a colour literal. Lane A. Open.
+
+## Slice C2
+
+- O: routed masking prompt ("Review masking"): `kira-shell/src/prompts/mod.rs` `supported()` lacks `Kind::MASKING`; a seam for slices. Blocks one `connection-mask-review` case. Open.
+
+## Slice D2
+
+- O: `kira-ui` `secret_input` eye: pressed state (`aria-pressed`) and a tooltip while disabled. Blocks 2 `secret-reveal` tests. Open.
+- O: `kira-ui` menu: ArrowRight does not focus the submenu item. Blocks the `api-variables-matrix` share test. Open.
+- O: a generic one-model `DialogHost` in `kira-core` (copies: `kira-api` environments, `kira-data` `schema_dialog`). Open.
+- O: `kira-ade` `auto_scroll` shared, for the collections drag (D1-10). Open.
