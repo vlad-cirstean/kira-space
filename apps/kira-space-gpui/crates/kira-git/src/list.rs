@@ -14,7 +14,6 @@ use kira_core::settings::SettingsStore;
 use kira_git_state::graph::geometry::graph_column_width;
 use kira_git_state::graph::{RowKind, row_slice};
 use kira_git_state::store::{CommitStore, DecorationRef};
-use kira_git_state::view_state::DateFormat;
 use kira_graph::{Colors, graph_cell};
 use kira_i18n::format;
 use kira_ui::icon::icon;
@@ -158,9 +157,10 @@ impl RepoGraphView {
     }
 
     fn date_text(&self, seconds: i64, cx: &Context<Self>) -> String {
-        match self.view.date_format {
-            DateFormat::Absolute => format::absolute_utc(seconds),
-            _ => format::age_compact(&self.translator, seconds, Clock::now(cx).as_millisecond()),
+        if SettingsStore::get(cx).appearance.date_format == "absolute" {
+            format::absolute_utc(seconds)
+        } else {
+            format::age_compact(&self.translator, seconds, Clock::now(cx).as_millisecond())
         }
     }
 
