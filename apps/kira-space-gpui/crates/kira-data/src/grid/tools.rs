@@ -12,7 +12,7 @@ use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, Status};
 use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
-use kira_ui::forms::{ToggleItem, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, toggle_group};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
@@ -20,12 +20,14 @@ use serde_json::json;
 
 use super::{DataView, PAGE_SIZES};
 use crate::find;
+use crate::grid::suggest::{Field, Suggest};
 use crate::view::{counted, say, say_with};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
     pub(crate) order_by: Entity<InputState>,
     pub(crate) search: Entity<InputState>,
+    pub(super) suggest: Option<Suggest>,
 }
 
 /// The ORDER BY box shows typed text, never the sort the headers picked.
@@ -53,6 +55,7 @@ impl Filters {
             filter: input(filter.unwrap_or_default().to_owned(), "WHERE"),
             order_by: input(order_text(sort), "ORDER BY"),
             search: input(String::new(), ""),
+            suggest: None,
         }
     }
 
@@ -62,9 +65,17 @@ impl Filters {
         cx: &mut Context<DataView>,
     ) -> Vec<Subscription> {
         let mut list = Vec::new();
-        for input in [&self.filter, &self.order_by] {
+        for (field, input) in [
+            (Field::Where, &self.filter),
+            (Field::OrderBy, &self.order_by),
+        ] {
             list.push(
-                cx.subscribe_in(input, window, |view, _, event, window, cx| {
+                cx.subscribe_in(input, window, move |view, _, event, window, cx| {
+                    match event {
+                        InputEvent::Change => view.suggest(field, cx),
+                        InputEvent::Blur | InputEvent::PressEnter { .. } => view.close_suggest(cx),
+                        _ => {}
+                    }
                     let applies = match event {
                         InputEvent::PressEnter { .. } => true,
                         // Switching tabs takes the box away; the draft waits there, unapplied.
@@ -624,9 +635,6 @@ impl DataView {
                     view.revert_query(window, cx);
                 });
             });
-        let boxed = |id: &'static str, input: &Entity<InputState>| {
-            div().flex_1().child(form_input(id, input))
-        };
         let open = cx.entity();
         let history = action_button("filter-history-button")
             .icon("history")
@@ -643,8 +651,8 @@ impl DataView {
             .px_2()
             .h(px(32.0))
             .child(history)
-            .child(boxed("filter-where-input", &self.filters.filter))
-            .child(boxed("filter-orderby-input", &self.filters.order_by))
+            .child(self.query_box(Field::Where, "filter-where-input", cx))
+            .child(self.query_box(Field::OrderBy, "filter-orderby-input", cx))
             .child(clear);
         let popover = self.history_popover(cx);
         let toolbar = mark("filter-toolbar", bar);

@@ -12,6 +12,7 @@ mod run_state;
 mod search;
 pub(crate) mod source;
 mod sql;
+mod suggest;
 mod tips;
 mod tools;
 

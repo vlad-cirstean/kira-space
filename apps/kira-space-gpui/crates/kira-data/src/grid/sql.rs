@@ -11,7 +11,7 @@ use super::DataView;
 /// Path kinds that are part of a table's name in a statement.
 const QUALIFIED: [&str; 4] = ["schema", "table", "view", "matview"];
 
-pub(super) struct Writer(Option<SqlDialect>);
+pub(super) struct Writer(pub(super) Option<SqlDialect>);
 
 impl SqlWriter for Writer {
     fn ident(&self, name: &str) -> String {
