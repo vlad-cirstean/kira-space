@@ -14,3 +14,11 @@ pub use edge::edge_scroll;
 pub use keys::{NavAction, NavRow, Typeahead, navigate};
 pub use sticky::STICKY_MAX_ROWS;
 pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};
+
+/// Whether a text input holds the focus, so keys and chords are its own.
+pub fn text_input_focused(window: &gpui::Window) -> bool {
+    window
+        .context_stack()
+        .iter()
+        .any(|context| context.contains("Input"))
+}
