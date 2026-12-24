@@ -10,11 +10,11 @@ use gpui::{
 };
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_ui::panel::{TabItem, TornOff, tab_strip};
+use kira_ui::panel::{TabItem, TabTint, TornOff, tab_strip};
 use kira_wire::bridge::TabDrop;
 use kira_wire::model::TabRecord;
 
-use super::hue::hue;
+use super::hue::{band, current, hue};
 use super::new_tab;
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem};
 use crate::shortcuts::ShortcutId;
@@ -52,7 +52,8 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             item = item
                 .dirty(kind.is_dirty(&tab.id, cx))
                 .pinned(kind.pinned())
-                .rail(kind.rail_colour(tab, cx).as_deref().and_then(hue));
+                .rail(kind.rail_colour(tab, cx).as_deref().and_then(hue))
+                .tint(kind.rail_colour(tab, cx).and_then(tint));
             item = match kind.icon(tab, cx) {
                 TabIcon::Named(name) => item.icon(name),
                 TabIcon::File(_) => item.icon("file"),
@@ -63,6 +64,17 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             }
         })
         .collect()
+}
+
+fn tint(colour: SharedString) -> Option<TabTint> {
+    let (rest, hover) = band(&colour)?;
+    let hue = current(&colour).to_owned().into();
+    Some(TabTint {
+        colour,
+        hue,
+        rest,
+        hover,
+    })
 }
 
 fn entry(id: &str, label: SharedString) -> Entry {

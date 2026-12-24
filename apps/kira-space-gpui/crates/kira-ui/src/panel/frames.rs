@@ -470,7 +470,10 @@ impl RenderOnce for WorkbenchFrame {
         if let Some(tabs) = self.tabs {
             centre = centre.child(tabs);
         }
-        centre = centre.child(div().flex_1().min_h_0().children(self.main));
+        centre = centre.child(mark(
+            "main-view",
+            div().flex_1().min_h_0().children(self.main),
+        ));
         let sidebar = self.sidebar.map(framed);
         let mut sidebar = optional_pane("project-panel", sidebar)
             .size(self.sidebar_width)

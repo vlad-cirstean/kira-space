@@ -37,12 +37,23 @@ pub struct TabItem {
     pub pinned: bool,
     /// The colour of the tab's rail edge.
     pub rail: Option<Colour>,
+    /// The stored colour behind the rail and the tab's fill.
+    pub tint: Option<TabTint>,
     /// A small marker beside the title: icon name and tooltip text.
     pub badge: Option<(SharedString, SharedString)>,
     /// In a set of two or more selected tabs: the status word a screen reader hears.
     pub selected: Option<SharedString>,
     /// `data-tab-kind`, when the owner has kinds.
     pub kind: Option<SharedString>,
+}
+
+/// A tab's stored colour: its name, the hue the name stands for, and the hue's band fills.
+#[derive(Clone, Debug)]
+pub struct TabTint {
+    pub colour: SharedString,
+    pub hue: SharedString,
+    pub rest: Colour,
+    pub hover: Colour,
 }
 
 impl TabItem {
@@ -56,6 +67,7 @@ impl TabItem {
             dirty: false,
             pinned: false,
             rail: None,
+            tint: None,
             badge: None,
             kind: None,
             selected: None,
@@ -95,6 +107,12 @@ impl TabItem {
     #[must_use]
     pub fn rail(mut self, rail: Option<Colour>) -> Self {
         self.rail = rail;
+        self
+    }
+
+    #[must_use]
+    pub fn tint(mut self, tint: Option<TabTint>) -> Self {
+        self.tint = tint;
         self
     }
 
@@ -481,6 +499,15 @@ impl TabStrip {
                     .size_full(),
             );
         }
+        if let Some(tint) = &tab.tint {
+            let over = tint.hover;
+            body = if tab.active {
+                body.bg(over.hsla())
+            } else {
+                body.bg(tint.rest.hsla())
+                    .hover(move |style| style.bg(over.hsla()))
+            };
+        }
         if dragging {
             body = body.text_color(colours::FG_SUBTLE.hsla());
         }
@@ -602,7 +629,12 @@ impl TabStrip {
                 }
             })
         };
-        let marked = mark("tab", body).data("tab-id", tab.id.clone());
+        let mut marked = mark("tab", body).data("tab-id", tab.id.clone());
+        if let Some(tint) = &tab.tint {
+            marked = marked
+                .data("color", tint.colour.clone())
+                .data("hue", tint.hue.clone());
+        }
         let marked = match &tab.kind {
             Some(kind) => marked.data("tab-kind", kind.clone()),
             None => marked,

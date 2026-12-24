@@ -4,7 +4,7 @@ use kira_ui::controls::Hue;
 use kira_ui::tokens::{Colour, colours};
 
 /// Old records: the web maps these three the same way (`LEGACY` in `packages/theme`).
-fn current(name: &str) -> &str {
+pub(crate) fn current(name: &str) -> &str {
     match name {
         "olive" => "lime",
         "cyan" => "sky",
