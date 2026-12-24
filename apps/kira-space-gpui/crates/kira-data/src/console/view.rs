@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use crate::celleditor::{self, CellPanel, Selected};
 use crate::doc_list::ListState;
+use crate::field_sample::FieldSample;
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
@@ -201,6 +202,7 @@ impl ConsoleView {
                 view.refresh_names(cx);
             }),
             cx.observe(&tree, |view, _, cx| view.refresh_names(cx)),
+            cx.observe_global::<FieldSample>(Self::serve_language),
             // Explain follows the statement under the caret.
             cx.observe(&editor, |_, _, cx| cx.notify()),
             cx.subscribe_in(&editor, window, |view, _, event, _, cx| {

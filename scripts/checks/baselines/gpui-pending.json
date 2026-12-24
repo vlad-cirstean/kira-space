@@ -941,7 +941,6 @@
     "studio/approvals-sections.spec.ts › value rows align: 2 row(s), mixed name lengths": 1,
     "studio/approvals-sections.spec.ts › value rows align: 3 row(s), mixed name lengths": 1,
     "studio/approvals-sections.spec.ts › value rows align: 4 row(s), mixed name lengths": 1,
-    "studio/autocomplete.spec.ts › autocomplete — Mongo console offers a loaded collection's own field names inside a filter literal (D8)": 1,
     "studio/collections.spec.ts › collections — editing marks the request dirty, and Save clears it": 1,
     "studio/collections.spec.ts › collections — the tree renders and a request opens into the existing tab kind": 1,
     "studio/connection-mask-review.spec.ts › the masking prompt shows the count; Review masking opens the Privacy tab": 1,

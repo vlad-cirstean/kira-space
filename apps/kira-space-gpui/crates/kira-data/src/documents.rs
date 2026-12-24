@@ -42,6 +42,7 @@ use serde_json::json;
 
 use crate::doc_list::{self, Doc, DocList, ListState};
 use crate::documents::edit::EDITOR_HEIGHT;
+use crate::field_sample::FieldSample;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::paged::{self, Chrome, PageHost, page_fields};
@@ -295,7 +296,11 @@ impl DocumentView {
                 if self.state.apply(op_id, &page.position) {
                     self.list.opened.clear();
                     self.list.selected = None;
-                    self.shown = Some(Rc::new(Shown::new(&page)));
+                    let shown = Shown::new(&page);
+                    let bodies = shown.docs.iter().map(|d| d.body.as_str());
+                    let fields = document::field_names(bodies);
+                    FieldSample::record(&self.connection_id, &self.path, fields, cx);
+                    self.shown = Some(Rc::new(shown));
                     find::rescan(self, cx);
                     // An edited document that left the page takes its draft with it.
                     if self.editing.is_some() && self.editing_row().is_none() {
