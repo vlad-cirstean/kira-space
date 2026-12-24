@@ -47,3 +47,5 @@ here. P963 is not complete until it lands.
 - P963-7. `primitives.md` row "repo root in Go tools": `apps/kira-space/internal/reporoot` (`Dir`).
 - P963-5. `primitives.md` row "recorded wire values": `kira-wire/testdata/recorded`, `apps/kira-space/cmd/wirerecord`.
 - P963-6. Notice: a new bound method or channel needs a recorded value.
+- P963-8. Events refused by decode are only logged (`kira-query` `hub::subscribe`). State fed only by events (gRPC
+  call in `kira-api/src/grpc/view.rs`, git change in `kira-git-state`) needs a refetch or failed state.
