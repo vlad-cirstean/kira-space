@@ -311,8 +311,24 @@ pub(crate) fn background(ctx: &Ctx, cx: &App) -> Vec<MenuItem> {
             false,
             |panel, cx| panel.import(cx),
         ),
+        ctx.item(
+            "import-curl",
+            t(cx, studio::API_COMMON_IMPORT_CURL_LABEL, &[]),
+            "terminal",
+            None,
+            false,
+            |panel, cx| panel.import_curl(cx),
+        ),
         MenuItem::Separator,
         ctx.environments(None, "environments", cx),
+        ctx.item(
+            "dynamic-values",
+            t(cx, studio::API_DYNAMIC_VALUES_TITLE, &[]),
+            "symbol-variable",
+            None,
+            false,
+            |panel, cx| panel.dynamic_values(cx),
+        ),
     ]
 }
 

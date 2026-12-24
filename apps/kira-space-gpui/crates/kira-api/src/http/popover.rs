@@ -1,0 +1,654 @@
+//! The variables this request uses, where each comes from, and an input to add a missing one.
+
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Window, div, px,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::actions::{Actions, OpenEnvironments};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::shortcuts::ShortcutId;
+use kira_core::text::t;
+use kira_core::view::overlays::open_menu;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::api::reference::is_dynamic;
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, Hue, action_button, alert, colour_chip,
+};
+use kira_ui::forms::{InlineEdit, form_input};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::environments::VariableEdit;
+use kira_wire::model::{Variable, VariableScope};
+
+use super::view::HttpView;
+use crate::environments::{report, send_edits};
+
+const MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
+
+/// The open popover and what has been typed into it.
+pub(super) struct VarPanel {
+    pub at: Point<Pixels>,
+    /// Where a typed value goes: an environment id, `""` for the collection default.
+    target: Option<String>,
+    fix: HashMap<String, (Entity<InputState>, Rc<Subscription>)>,
+    editing: Option<(String, Entity<InlineEdit>)>,
+}
+
+impl VarPanel {
+    pub(super) fn new(at: Point<Pixels>) -> Self {
+        Self {
+            at,
+            target: None,
+            fix: HashMap::new(),
+            editing: None,
+        }
+    }
+}
+
+struct Target {
+    scope: VariableScope,
+    id: String,
+    name: String,
+}
+
+struct Row {
+    name: String,
+    source: &'static str,
+    variable: Option<Variable>,
+    overrides: bool,
+}
+
+/// What every row of the popover reads.
+struct RowScope<'a> {
+    target: &'a Target,
+    environment_id: &'a str,
+    collection_id: &'a str,
+    collection_name: &'a str,
+    environment: Option<&'a kira_wire::model::Environment>,
+    readonly: bool,
+}
+
+impl HttpView {
+    pub(super) fn toggle_variables(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        self.popover = match self.popover {
+            Some(_) => None,
+            None => Some(VarPanel::new(at)),
+        };
+        cx.notify();
+    }
+
+    fn set_variable(&mut self, target: &Target, name: &str, value: String, cx: &mut Context<Self>) {
+        let edit = VariableEdit {
+            scope: target.scope.0.to_string(),
+            owner_id: target.id.clone(),
+            op: "set".to_owned(),
+            name: name.to_owned(),
+            value: Some(value),
+            ..VariableEdit::default()
+        };
+        report(send_edits(vec![edit], cx), cx);
+    }
+
+    fn variable_rows(&self, collection_id: &str, environment_id: &str, cx: &App) -> Vec<Row> {
+        let env = self.data.variables(environment_id, cx);
+        let base: &[Variable] = if collection_id.is_empty() {
+            &[]
+        } else {
+            self.data.variables(collection_id, cx)
+        };
+        let mut seen = HashSet::new();
+        let mut rows: Vec<Row> = self
+            .used_names()
+            .into_iter()
+            .filter(|name| !is_dynamic(name) && seen.insert(name.clone()))
+            .map(|name| {
+                let above = env.iter().find(|v| v.name == name);
+                let below = base.iter().find(|v| v.name == name);
+                let (source, variable) = match (above, below) {
+                    (Some(v), _) => ("environment", Some(v.clone())),
+                    (None, Some(v)) => ("collection", Some(v.clone())),
+                    (None, None) => ("missing", None),
+                };
+                Row {
+                    name,
+                    source,
+                    variable,
+                    overrides: above.is_some() && below.is_some(),
+                }
+            })
+            .collect();
+        rows.sort_by_key(|r| r.source != "missing");
+        rows
+    }
+
+    fn target_of(&self, environment_id: &str, collection_id: &str, cx: &App) -> Target {
+        let picked = self
+            .popover
+            .as_ref()
+            .and_then(|p| p.target.clone())
+            .unwrap_or_else(|| environment_id.to_owned());
+        if let Some(env) = self.environments(cx).iter().find(|e| e.id == picked) {
+            return Target {
+                scope: VariableScope::ENVIRONMENT,
+                id: env.id.clone(),
+                name: env.name.clone(),
+            };
+        }
+        Target {
+            scope: VariableScope::COLLECTION,
+            id: collection_id.to_owned(),
+            name: self
+                .collection(cx)
+                .map(|c| c.name.clone())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn target_menu(
+        &self,
+        collection_name: &str,
+        picked: &str,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
+        let view = cx.weak_entity();
+        let option = |id: String, value: String, label: String, swatch: Option<String>| {
+            let view = view.clone();
+            let chosen = value.clone();
+            MenuItem::Item {
+                entry: Entry {
+                    id: id.into(),
+                    label: label.into(),
+                    icon: (value == picked).then(|| "check".into()),
+                    swatch: swatch.map(Into::into),
+                    ..Entry::default()
+                },
+                danger: false,
+                shortcut: None,
+                run: Rc::new(move |cx: &mut App| {
+                    let chosen = chosen.clone();
+                    view.update(cx, |view, cx| {
+                        if let Some(panel) = &mut view.popover {
+                            panel.target = Some(chosen);
+                            cx.notify();
+                        }
+                    })
+                    .ok();
+                }),
+            }
+        };
+        let label = t(
+            cx,
+            studio::API_VARIABLES_REQUEST_TARGET_DEFAULT_OPTION,
+            &[("name", collection_name.into())],
+        );
+        let mut items = vec![option(
+            "target-collection".to_owned(),
+            String::new(),
+            label,
+            None,
+        )];
+        items.extend(self.environments(cx).iter().map(|e| {
+            option(
+                format!("target-{}", e.id),
+                e.id.clone(),
+                e.name.clone(),
+                Some(e.color.clone()),
+            )
+        }));
+        items
+    }
+
+    fn begin_value(
+        &mut self,
+        name: String,
+        start: String,
+        target: (VariableScope, String),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
+        let label = t(
+            cx,
+            studio::API_VARIABLES_REQUEST_FIX_ARIA,
+            &[("name", name.as_str().into())],
+        );
+        let edited = name.clone();
+        let field = cx.new(|cx| {
+            InlineEdit::new(
+                "request-var-input",
+                label,
+                &start,
+                move |value, _, cx| {
+                    let (view, value) = (commits.clone(), value.to_owned());
+                    let (name, target) = (edited.clone(), target.clone());
+                    cx.spawn(async move |cx| {
+                        cx.update(|cx| {
+                            view.update(cx, |view, cx| {
+                                if let Some(panel) = &mut view.popover {
+                                    panel.editing = None;
+                                }
+                                let target = Target {
+                                    scope: target.0,
+                                    id: target.1,
+                                    name: String::new(),
+                                };
+                                view.set_variable(&target, &name, value, cx);
+                                cx.notify();
+                            })
+                            .ok();
+                        });
+                        Ok(())
+                    })
+                },
+                move |_, cx| {
+                    cancels
+                        .update(cx, |view, cx| {
+                            if let Some(panel) = &mut view.popover {
+                                panel.editing = None;
+                            }
+                            cx.notify();
+                        })
+                        .ok();
+                },
+                window,
+                cx,
+            )
+            .allow_empty(true)
+        });
+        let focus = field.clone();
+        window.defer(cx, move |window, cx| {
+            focus.update(cx, |field, cx| field.focus(window, cx));
+        });
+        if let Some(panel) = &mut self.popover {
+            panel.editing = Some((name, field));
+        }
+        cx.notify();
+    }
+
+    fn add_missing(&mut self, name: &str, target: &Target, cx: &mut Context<Self>) {
+        let Some((input, _)) = self.popover.as_ref().and_then(|p| p.fix.get(name)) else {
+            return;
+        };
+        let value = input.read(cx).value().to_string();
+        if value.is_empty() || target.id.is_empty() {
+            return;
+        }
+        self.set_variable(target, name, value, cx);
+        if let Some(panel) = &mut self.popover {
+            panel.fix.remove(name);
+        }
+        cx.notify();
+    }
+
+    fn fix_input(
+        &mut self,
+        name: &str,
+        placeholder: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<InputState>> {
+        if let Some((input, _)) = self.popover.as_ref()?.fix.get(name) {
+            let input = input.clone();
+            input.update(cx, |i, cx| i.set_placeholder(placeholder, window, cx));
+            return Some(input);
+        }
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let added = name.to_owned();
+        let subscription =
+            cx.subscribe_in(&input, window, move |view, _, event, _, cx| match event {
+                InputEvent::Change => cx.notify(),
+                InputEvent::PressEnter { .. } => {
+                    let environment = view.display_environment(cx);
+                    let collection = view.collection_id(cx);
+                    let target = view.target_of(&environment, &collection, cx);
+                    view.add_missing(&added, &target, cx);
+                }
+                _ => {}
+            });
+        self.popover
+            .as_mut()?
+            .fix
+            .insert(name.to_owned(), (input.clone(), Rc::new(subscription)));
+        Some(input)
+    }
+
+    pub(super) fn variables_popover(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let at = self.popover.as_ref()?.at;
+        let collection_id = self.collection_id(cx);
+        let environment_id = self.display_environment(cx);
+        self.data.ensure(&collection_id, cx);
+        let collection_name = self
+            .collection(cx)
+            .map(|c| c.name.clone())
+            .unwrap_or_default();
+        let environment = self
+            .environments(cx)
+            .iter()
+            .find(|e| e.id == environment_id)
+            .cloned();
+        let target = self.target_of(&environment_id, &collection_id, cx);
+        let readonly = super::is_private(&self.tab_id);
+        let rows = self.variable_rows(&collection_id, &environment_id, cx);
+
+        let chip = match &environment {
+            Some(e) => colour_chip(Hue::from_name(&e.color), e.name.clone()).into_any_element(),
+            None => text(t(cx, common::FIELD_NO_ENVIRONMENT_OPTION, &[])).into_any_element(),
+        };
+        let head = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .px(px(lengths::S_3))
+            .py(px(lengths::S_2))
+            .border_b_1()
+            .border_color(colours::BORDER.hsla())
+            .child(div().flex_1().child(text(t(
+                cx,
+                studio::API_VARIABLES_REQUEST_TITLE_LABEL,
+                &[],
+            ))))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(lengths::S_1))
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(t(
+                        cx,
+                        studio::API_VARIABLES_REQUEST_RESOLVED_WITH_LABEL,
+                        &[],
+                    )))
+                    .child(chip),
+            );
+
+        let mut list = div()
+            .id("request-variables-rows")
+            .flex()
+            .flex_col()
+            .max_h(px(320.0))
+            .overflow_y_scroll()
+            .py(px(lengths::S_1));
+        if rows.is_empty() {
+            let note = t(cx, studio::API_VARIABLES_REQUEST_EMPTY_DESCRIPTION, &[]);
+            list = list.child(mark(
+                "request-variables-empty",
+                div()
+                    .px(px(lengths::S_3))
+                    .py(px(lengths::S_2))
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(note)),
+            ));
+        }
+        for row in rows {
+            let scope = RowScope {
+                target: &target,
+                environment_id: &environment_id,
+                collection_id: &collection_id,
+                collection_name: &collection_name,
+                environment: environment.as_ref(),
+                readonly,
+            };
+            list = list.child(self.variable_row(row, &scope, window, cx));
+        }
+
+        let all = cx.weak_entity();
+        let collection = collection_id.clone();
+        let handle = self.window;
+        let foot = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .px(px(lengths::S_2))
+            .py(px(lengths::S_1))
+            .border_t_1()
+            .border_color(colours::BORDER.hsla())
+            .child(
+                div()
+                    .flex_1()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(t(cx, studio::API_VARIABLES_REQUEST_EDIT_HINT, &[]))),
+            )
+            .child(
+                action_button("request-variables-all")
+                    .icon("variable-group")
+                    .label(t(cx, studio::API_VARIABLES_REQUEST_ALL_LABEL, &[]))
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .shortcut(kira_core::shortcuts::chord(ShortcutId::AppEnvironments, cx))
+                    .on_press(move |_, cx| {
+                        all.update(cx, |view, cx| {
+                            view.popover = None;
+                            cx.notify();
+                        })
+                        .ok();
+                        let open = OpenEnvironments {
+                            collection_id: Some(collection.clone()).filter(|c| !c.is_empty()),
+                        };
+                        Actions::run(open, handle, cx);
+                    }),
+            );
+
+        let mut popover = point_popover("request-variables", at).child(head);
+        if let Some(error) = self.error.clone() {
+            popover = popover.child(mark(
+                "request-variables-error",
+                div().child(alert(AlertVariant::Error).child(text(error))),
+            ));
+        }
+        let close = cx.weak_entity();
+        Some(
+            popover
+                .child(list)
+                .child(foot)
+                .on_close(move |_, cx| {
+                    close
+                        .update(cx, |view, cx| {
+                            view.popover = None;
+                            cx.notify();
+                        })
+                        .ok();
+                })
+                .into_any_element(),
+        )
+    }
+
+    fn variable_row(
+        &mut self,
+        row: Row,
+        scope: &RowScope,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let &RowScope {
+            target,
+            environment_id,
+            collection_id,
+            collection_name,
+            environment,
+            readonly,
+        } = scope;
+        let name = row.name.clone();
+        let mut line = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .min_h(px(36.0))
+            .px(px(lengths::S_3))
+            .child(
+                div()
+                    .w(px(144.0))
+                    .flex_none()
+                    .truncate()
+                    .text_color(if row.variable.is_none() {
+                        colours::WARN.hsla()
+                    } else {
+                        colours::FG.hsla()
+                    })
+                    .child(text(name.clone())),
+            );
+        match &row.variable {
+            None => {
+                let args = [("name", target.name.as_str().into())];
+                let placeholder = t(cx, common::FIELD_NEW_VARIABLE_VALUE_PLACEHOLDER, &args);
+                let add_label = t(cx, studio::API_VARIABLES_REQUEST_FIX_LABEL, &args);
+                let aria = t(
+                    cx,
+                    studio::API_VARIABLES_REQUEST_FIX_ARIA,
+                    &[("name", name.as_str().into())],
+                );
+                let can = !readonly && !target.id.is_empty();
+                if let Some(input) = self.fix_input(&name, placeholder, window, cx) {
+                    let empty = input.read(cx).value().is_empty();
+                    let add = cx.weak_entity();
+                    let added = name.clone();
+                    let menu = cx.weak_entity();
+                    let collection = collection_name.to_owned();
+                    let picked = match target.scope == VariableScope::COLLECTION {
+                        true => String::new(),
+                        false => target.id.clone(),
+                    };
+                    let (environment_id, collection_id) =
+                        (environment_id.to_owned(), collection_id.to_owned());
+                    line = line
+                        .child(
+                            div().flex_1().min_w_0().child(
+                                form_input("request-var-fix-input", &input)
+                                    .label(aria)
+                                    .disabled(!can),
+                            ),
+                        )
+                        .child(
+                            action_button("request-var-fix-add")
+                                .icon("add")
+                                .label(add_label)
+                                .variant(ButtonVariant::Toolbar)
+                                .size(ButtonSize::Kira)
+                                .disabled(!can || empty)
+                                .on_press(move |_, cx| {
+                                    add.update(cx, |view, cx| {
+                                        let target =
+                                            view.target_of(&environment_id, &collection_id, cx);
+                                        view.add_missing(&added, &target, cx);
+                                    })
+                                    .ok();
+                                }),
+                        )
+                        .child(
+                            action_button("request-var-fix-target")
+                                .icon("chevron-down")
+                                .label(t(cx, studio::API_VARIABLES_REQUEST_TARGET_ARIA, &[]))
+                                .variant(ButtonVariant::Toolbar)
+                                .size(ButtonSize::KiraIcon)
+                                .on_press(move |window, cx| {
+                                    let at = window.mouse_position();
+                                    let Ok(items) = menu.update(cx, |view, cx| {
+                                        view.target_menu(&collection, &picked, cx)
+                                    }) else {
+                                        return;
+                                    };
+                                    open_menu(window, at, items, cx);
+                                }),
+                        );
+                }
+            }
+            Some(variable) if variable.is_secret => {
+                line = line.child(
+                    div().flex_1().child(
+                        mark("request-var-masked", div().child(text(MASK)))
+                            .data("slot", "masked-value"),
+                    ),
+                );
+            }
+            Some(variable) => {
+                let editing = self
+                    .popover
+                    .as_ref()
+                    .and_then(|p| p.editing.as_ref())
+                    .filter(|(n, _)| *n == name)
+                    .map(|(_, field)| field.clone());
+                if let Some(field) = editing {
+                    line = line.child(div().flex_1().min_w_0().child(field));
+                } else {
+                    let scope = if row.source == "environment" {
+                        (VariableScope::ENVIRONMENT, environment_id.to_owned())
+                    } else {
+                        (VariableScope::COLLECTION, collection_id.to_owned())
+                    };
+                    let (value, begun) = (variable.value.clone(), name.clone());
+                    let view = cx.weak_entity();
+                    line = line.child(mark(
+                        format!("request-var-value-{name}"),
+                        div()
+                            .id("request-var-value")
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .cursor_text()
+                            .text_color(colours::FG_MUTED.hsla())
+                            .on_click(move |_, window, cx| {
+                                if readonly {
+                                    return;
+                                }
+                                let (begun, value) = (begun.clone(), value.clone());
+                                let scope = scope.clone();
+                                view.update(cx, |view, cx| {
+                                    view.begin_value(begun, value, scope, window, cx);
+                                })
+                                .ok();
+                            })
+                            .child(text(variable.value.clone())),
+                    ));
+                }
+            }
+        }
+        if row.variable.is_some() {
+            let from_environment = row.source == "environment";
+            let tip = if row.overrides {
+                t(
+                    cx,
+                    studio::API_VARIABLES_REQUEST_OVERRIDES_TOOLTIP,
+                    &[("collection", collection_name.into())],
+                )
+            } else if from_environment {
+                t(
+                    cx,
+                    studio::API_VARIABLES_REQUEST_FROM_ENVIRONMENT_TOOLTIP,
+                    &[("name", environment.map_or("", |e| e.name.as_str()).into())],
+                )
+            } else {
+                t(
+                    cx,
+                    studio::API_VARIABLES_REQUEST_FROM_COLLECTION_TOOLTIP,
+                    &[("name", collection_name.into())],
+                )
+            };
+            let source = match environment.filter(|_| from_environment) {
+                Some(e) => colour_chip(Hue::from_name(&e.color), e.name.clone()).into_any_element(),
+                None => text(collection_name.to_owned()).into_any_element(),
+            };
+            line = line.child(
+                div()
+                    .id(gpui::SharedString::from(format!(
+                        "request-var-source-{name}"
+                    )))
+                    .flex_none()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .tooltip(tooltip_of(tooltip_card(tip)))
+                    .child(source),
+            );
+        }
+        mark(format!("request-var-{name}"), line)
+            .data("source", row.source)
+            .into_any_element()
+    }
+}

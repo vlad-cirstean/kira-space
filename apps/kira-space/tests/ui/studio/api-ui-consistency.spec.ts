@@ -986,12 +986,12 @@ test('the request variables panel lists the variables the request uses with thei
   await expect(page.locator('[data-testid="request-variables"]')).toBeVisible();
 
   await expect(page.locator('[data-testid="request-var-region"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'environment',
   );
   await expect(page.locator('[data-testid="request-var-region"]')).toContainText('us-east');
   await expect(page.locator('[data-testid="request-var-apiKey"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'collection',
   );
   await expect(

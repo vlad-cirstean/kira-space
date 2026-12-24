@@ -58,13 +58,22 @@ impl Render for ApiStart {
             .variant(ButtonVariant::Dialog)
             .size(ButtonSize::KiraLg)
             .on_press(move |_, cx| panel.update(cx, |panel, cx| panel.import(cx)));
+        let curl = say(studio::API_COMMON_IMPORT_CURL_LABEL, cx);
+        let panel = self.panel.clone();
+        let import_curl = action_button("import-curl-start")
+            .icon("terminal")
+            .label(curl)
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::KiraLg)
+            .on_press(move |_, cx| panel.update(cx, |panel, cx| panel.import_curl(cx)));
         let state = empty_state(say(studio::API_START_EMPTY, cx))
             .description(say(studio::API_START_EMPTY_HINT, cx))
             .icon("globe")
             .fill(true)
             .child(add)
             .child(grpc)
-            .child(collection);
+            .child(collection)
+            .child(import_curl);
         mark("api-start", div().size_full().child(state)).data("slot", "module-start")
     }
 }
