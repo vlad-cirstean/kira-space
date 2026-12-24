@@ -11,6 +11,8 @@ mod engines;
 mod file_dialog;
 mod file_form;
 mod file_secrets;
+mod filter_tree;
+mod filters_dialog;
 mod menu;
 mod new_dialog;
 mod panel;

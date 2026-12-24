@@ -12,6 +12,7 @@ use kira_wire::channels::MENU_IMPORT_DATA_GRIP;
 use crate::credentials_dialog::CredentialsDialog;
 use crate::datagrip::DatagripImport;
 use crate::file_dialog::FileDialog;
+use crate::filters_dialog::FiltersDialog;
 use crate::new_dialog::NewDialog;
 use kira_core::view::overlays::OverlayRegistry;
 
@@ -33,6 +34,8 @@ pub(crate) struct Dialogs {
     file: Option<String>,
     /// The connection whose credentials are being updated.
     credentials: Option<String>,
+    /// The connection whose filters are open, and the row they were opened on.
+    filters: Option<(String, String)>,
 }
 
 impl Dialogs {
@@ -65,6 +68,16 @@ impl Dialogs {
         cx.notify();
     }
 
+    pub(crate) fn open_filters(&mut self, id: &str, path: &str, cx: &mut Context<Self>) {
+        self.filters = Some((id.to_owned(), path.to_owned()));
+        cx.notify();
+    }
+
+    pub(crate) fn close_filters(&mut self, cx: &mut Context<Self>) {
+        self.filters = None;
+        cx.notify();
+    }
+
     pub(crate) fn close_file(&mut self, cx: &mut Context<Self>) {
         self.file = None;
         cx.notify();
@@ -76,10 +89,12 @@ pub(crate) struct ConnectHost {
     new: Option<Entity<NewDialog>>,
     file: Option<(String, Entity<FileDialog>)>,
     credentials: Option<Entity<CredentialsDialog>>,
+    filters: Option<Entity<FiltersDialog>>,
     import: Entity<DatagripImport>,
     new_layer: LayerSlot,
     import_layer: LayerSlot,
     credentials_layer: LayerSlot,
+    filters_layer: LayerSlot,
     file_layer: LayerSlot,
     layers: HostLayers,
     _subscriptions: Vec<Subscription>,
@@ -113,21 +128,36 @@ impl ConnectHost {
             new: None,
             file: None,
             credentials: None,
+            filters: None,
             import,
             new_layer: LayerSlot::default(),
             import_layer: LayerSlot::default(),
             credentials_layer: LayerSlot::default(),
             file_layer: LayerSlot::default(),
+            filters_layer: LayerSlot::default(),
             layers,
             _subscriptions: subscriptions,
         }
     }
 
     fn sync(&mut self, dialogs: Entity<Dialogs>, window: &mut Window, cx: &mut Context<Self>) {
-        let (new_open, file, credentials) = {
+        let (new_open, file, credentials, filters) = {
             let d = dialogs.read(cx);
-            (d.new_open, d.file.clone(), d.credentials.clone())
+            (
+                d.new_open,
+                d.file.clone(),
+                d.credentials.clone(),
+                d.filters.clone(),
+            )
         };
+        match (filters, self.filters.is_some()) {
+            (Some((id, path)), false) => {
+                let dialogs = self.dialogs.clone();
+                self.filters = Some(cx.new(|cx| FiltersDialog::new(dialogs, id, path, window, cx)));
+            }
+            (None, true) => self.filters = None,
+            _ => {}
+        }
         match (credentials, self.credentials.is_some()) {
             (Some(id), false) => {
                 let dialogs = self.dialogs.clone();
@@ -161,6 +191,8 @@ impl ConnectHost {
         let open = self.credentials.is_some();
         self.layers
             .sync(&mut self.credentials_layer, open, window, cx);
+        let open = self.filters.is_some();
+        self.layers.sync(&mut self.filters_layer, open, window, cx);
         cx.notify();
     }
 }
@@ -179,8 +211,15 @@ impl Render for ConnectHost {
             let top = self.layers.is_top(&self.credentials_layer, cx);
             view.update(cx, |v, cx| v.set_top(top, cx));
         }
+        if let Some(view) = &self.filters {
+            let top = self.layers.is_top(&self.filters_layer, cx);
+            view.update(cx, |v, cx| v.set_top(top, cx));
+        }
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
         if let Some(view) = &self.credentials {
+            return view.clone().into_any_element();
+        }
+        if let Some(view) = &self.filters {
             return view.clone().into_any_element();
         }
         if self.import.read(cx).open() {

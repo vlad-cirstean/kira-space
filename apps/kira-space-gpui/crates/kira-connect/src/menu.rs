@@ -378,6 +378,25 @@ fn confirm_delete(at: At, name: &str, cx: &mut App) {
     ask(at, title, message, label, Tone::Danger, delete, cx);
 }
 
+/// Opens on the row's own path, so the dialog starts expanded there.
+fn filters(at: &At, cx: &App) -> MenuItem {
+    let (dialogs, id, path) = (
+        at.ctx.dialogs.clone(),
+        at.connection_id.clone(),
+        at.path.clone(),
+    );
+    item(
+        entry(
+            "filters",
+            t(cx, studio::PROJECT_MENU_FILTERS_LABEL, &[]),
+            "filter",
+        ),
+        None,
+        false,
+        move |cx| dialogs.update(cx, |d, cx| d.open_filters(&id, &path, cx)),
+    )
+}
+
 fn schema(connection_id: String, window: AnyWindowHandle, cx: &App) -> MenuItem {
     item(
         entry(
@@ -503,6 +522,7 @@ fn connection_menu(at: &At, row: &TreeRow, window: AnyWindowHandle, cx: &App) ->
             }
         },
     ));
+    items.push(filters(at, cx));
     if sql {
         items.push(schema(row.connection_id.clone(), window, cx));
     }
@@ -572,6 +592,7 @@ pub(crate) fn for_row(
             }
             items.push(listing_refresh(cx));
             items.extend(copy_name(row, false, cx));
+            items.push(filters(&at, cx));
             items.extend(console(ctx, row, cx));
             items
         }

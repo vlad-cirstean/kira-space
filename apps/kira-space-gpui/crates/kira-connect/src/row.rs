@@ -133,15 +133,30 @@ fn column_type_icon(data_type: &str) -> &'static str {
     }
 }
 
-/// The plural name of a folder's kind. `function` folders hold procedures too on MariaDB and MySQL.
+/// The plural name of a kind. `function` holds procedures too on MariaDB and MySQL.
 pub(crate) fn group_label(kind: &str, engine: &str, cx: &App) -> String {
     let message = match kind {
+        "connection" => common::MODULE_CONNECTIONS_LABEL,
+        "database" => studio::PROJECT_GROUP_DATABASE_LABEL,
+        "schema" => studio::PROJECT_GROUP_SCHEMA_LABEL,
+        "table" => studio::PROJECT_GROUP_TABLE_LABEL,
         "view" => studio::PROJECT_GROUP_VIEW_LABEL,
         "matview" => studio::PROJECT_GROUP_MATVIEW_LABEL,
         "sequence" => studio::PROJECT_GROUP_SEQUENCE_LABEL,
         "function" if matches!(engine, "mariadb" | "mysql") => studio::PROJECT_GROUP_ROUTINE_LABEL,
         "function" => studio::PROJECT_GROUP_FUNCTION_LABEL,
-        _ => studio::PROJECT_GROUP_CONSUMER_GROUP_LABEL,
+        "column" => studio::COMMON_COLUMNS_LABEL,
+        "collection" => studio::API_COLLECTIONS_TITLE,
+        "namespace" => studio::PROJECT_GROUP_NAMESPACE_LABEL,
+        "key" => studio::BROWSE_LIST_ARIA,
+        "topic" => studio::PROJECT_GROUP_TOPIC_LABEL,
+        "partition" => studio::PROJECT_GROUP_PARTITION_LABEL,
+        "consumerGroup" => studio::PROJECT_GROUP_CONSUMER_GROUP_LABEL,
+        "queue" => studio::PROJECT_GROUP_QUEUE_LABEL,
+        "bucket" => studio::PROJECT_GROUP_BUCKET_LABEL,
+        "prefix" => studio::PROJECT_GROUP_PREFIX_LABEL,
+        "object" => studio::PROJECT_FILTERS_DIALOG_OBJECTS_HEADING_LABEL,
+        _ => return kind.to_owned(),
     };
     t(cx, message, &[])
 }
