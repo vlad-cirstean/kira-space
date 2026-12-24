@@ -624,6 +624,17 @@ pub(crate) fn toggled(
 impl gpui::RenderOnce for ToggleGroup {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let count = self.items.len();
+        let focuses: Vec<FocusHandle> = self
+            .items
+            .iter()
+            .map(|item| {
+                focus_for(
+                    &format!("{}-{}", self.testid, item.value).into(),
+                    window,
+                    cx,
+                )
+            })
+            .collect();
         let buttons: Vec<AnyElement> = self
             .items
             .iter()
@@ -660,8 +671,22 @@ impl gpui::RenderOnce for ToggleGroup {
                     .into_any_element()
             })
             .collect();
-        mark(self.testid, div().flex().items_center().children(buttons))
-            .flag("multiple", self.multiple)
+        // Arrows move the focus between the toggles; only a press changes the selection.
+        let row = div().flex().items_center().children(buttons).on_key_down(
+            move |event: &KeyDownEvent, window, cx| {
+                let Some(at) = focuses.iter().position(|f| f.is_focused(window)) else {
+                    return;
+                };
+                let next = match event.keystroke.key.as_str() {
+                    "down" | "right" => (at + 1) % count,
+                    "up" | "left" => (at + count - 1) % count,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                focuses[next].focus(window, cx);
+            },
+        );
+        mark(self.testid, row).flag("multiple", self.multiple)
     }
 }
 
