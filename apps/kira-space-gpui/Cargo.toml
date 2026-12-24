@@ -36,6 +36,7 @@ anyhow = "1"
 hdrhistogram = { version = "7", default-features = false }
 gpui = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11"] }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11"] }
+gpui-base = "=1.1.0"
 gpui-component = "=1.1.0"
 gpui-kit-assets = "=1.1.0"
 gpui_renderer_wgpu = "=0.3.0"

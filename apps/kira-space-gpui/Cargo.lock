@@ -4225,6 +4225,7 @@ name = "kira-ui"
 version = "0.0.0"
 dependencies = [
  "gpui",
+ "gpui-base",
  "gpui-component",
  "kira-css",
  "serde_json",

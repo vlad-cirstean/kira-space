@@ -1,21 +1,22 @@
 //! Choice controls: checkbox, radio group, switch, toggles, tags and select.
 //!
-//! Checkbox, radio, switch and select come from gpui-component. What it lacks: the invalid border,
-//! pressed toggles and toggle groups, and the tag chips of a tags input.
+//! Checkbox, radio and select come from gpui-component, the switch from its headless base with the
+//! web's toggle colours. Also here: the invalid border, pressed toggles and toggle groups, and the
+//! tag chips of a tags input.
 
 use std::rc::Rc;
 
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FontWeight, IntoElement, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, ElementId, Entity, FontWeight, IntoElement, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
+use gpui_base::{Switch, SwitchThumb, SwitchTrack};
 use gpui_component::Disableable as _;
 use gpui_component::checkbox::Checkbox;
 use gpui_component::select::{Select, SelectState};
-use gpui_component::switch::Switch;
 
 use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
 use crate::icon::icon;
@@ -330,13 +331,57 @@ impl FormSwitch {
 }
 
 impl gpui::RenderOnce for FormSwitch {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = focus_for(&self.testid, window, cx);
+        let ring = focus.is_focused(window) && window.last_input_was_keyboard();
+        let checked = self.checked;
+        let (fill, edge, knob, travel) = if checked {
+            (
+                colours::TOGGLE_ON,
+                colours::TOGGLE_ON_EDGE,
+                colours::TOGGLE_MARK,
+                SWITCH_ON_X,
+            )
+        } else {
+            (
+                colours::BG_INPUT,
+                colours::TOGGLE_OFF_EDGE,
+                colours::TOGGLE_KNOB,
+                SWITCH_OFF_X,
+            )
+        };
+        let edge = if ring { colours::FOCUS } else { edge };
+        // Drawn here: gpui-component's switch has no edge and fills the off track with a colour
+        // close to the panel's.
+        let track = SwitchTrack::new((ElementId::from(self.testid.clone()), "track"))
+            .checked(checked)
+            .disabled(self.disabled)
+            .w(px(SWITCH_W))
+            .h(px(SWITCH_H))
+            .flex()
+            .flex_none()
+            .items_center()
+            .rounded_full()
+            .border_1()
+            .border_color(edge.hsla())
+            .bg(fill.hsla())
+            .child(
+                SwitchThumb::new(checked)
+                    .size(px(SWITCH_KNOB))
+                    .rounded_full()
+                    .ml(px(travel))
+                    .bg(knob.hsla()),
+            );
         let mut switch = Switch::new(self.testid.clone())
             .accessibility_label(self.label.clone())
-            .checked(self.checked)
-            .disabled(self.disabled);
+            .checked(checked)
+            .disabled(self.disabled)
+            .track_focus(&focus)
+            .flex_none()
+            .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
+            .child(track);
         if let Some(change) = self.on_change {
-            switch = switch.on_click(move |checked, window, cx| change(*checked, window, cx));
+            switch = switch.on_change(move |next, _, window, cx| change(next, window, cx));
         }
         mark(self.testid, switch)
             .flag("mixed", self.mixed)
@@ -344,7 +389,7 @@ impl gpui::RenderOnce for FormSwitch {
                 disabled: self.disabled,
                 checked: Some(if self.mixed {
                     Toggled::Mixed
-                } else if self.checked {
+                } else if checked {
                     Toggled::True
                 } else {
                     Toggled::False
@@ -355,6 +400,13 @@ impl gpui::RenderOnce for FormSwitch {
             })
     }
 }
+
+/// The web switch: `h-3.5 w-6.5`, a `size-2.5` knob moved by `translate-x` inside its edge.
+const SWITCH_W: f32 = 26.0;
+const SWITCH_H: f32 = 14.0;
+const SWITCH_KNOB: f32 = 10.0;
+const SWITCH_OFF_X: f32 = 2.0;
+const SWITCH_ON_X: f32 = 12.0;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ToggleVariant {

@@ -13,6 +13,7 @@ gallery = []
 
 [dependencies]
 gpui.workspace = true
+gpui-base.workspace = true
 gpui-component.workspace = true
 vte.workspace = true
 serde_json.workspace = true
