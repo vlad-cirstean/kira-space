@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div, relative,
+    Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
@@ -13,6 +13,7 @@ use kira_studio::connections::Connections;
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::tokens::lengths;
 use kira_ui::{icon, mark, text};
 
 use super::ConsoleView;
@@ -121,7 +122,13 @@ impl ConsoleView {
                     view.show_active(cx);
                 });
             });
-        let chip = div().flex().items_center().gap_1().child(name).child(close);
+        let chip = div()
+            .flex()
+            .items_center()
+            .h(px(lengths::CONTROL_H_LG))
+            .gap_1()
+            .child(name)
+            .child(close);
         let chip = mark("console-result-tab", chip).data("active", shown.to_string());
         let chip = if shown {
             chip.data("class", "is-active")
@@ -154,7 +161,7 @@ impl ConsoleView {
             .id("console-result-strip")
             .flex()
             .items_center()
-            .gap_1()
+            .gap(px(2.0))
             .px_2()
             .min_w_0()
             .overflow_x_scroll();
