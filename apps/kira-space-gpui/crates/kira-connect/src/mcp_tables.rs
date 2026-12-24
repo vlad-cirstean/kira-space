@@ -1,8 +1,12 @@
 //! The MCP table allow list: no list allows every table, later ones included.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
-use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, div, px};
+use gpui::{
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+};
 use kira_core::behaviour::query::Needle;
 use kira_core::text::t;
 use kira_core::view::tree_panel::row_height;
@@ -32,6 +36,21 @@ struct TableRow {
     name: String,
     /// Listed in the file, gone from the server.
     stale: bool,
+}
+
+/// The listing's address and length, the model revision and the search.
+pub(crate) type DerivedKey = (usize, usize, u64, SharedString);
+
+pub(crate) struct Derived {
+    rows: Vec<TableRow>,
+    keys: Vec<ListRow>,
+    /// The names of `rows`.
+    shown: Vec<String>,
+    /// How many of `rows` are chosen.
+    on: usize,
+    selected: usize,
+    total: usize,
+    chosen: BTreeSet<String>,
 }
 
 impl FileDialog {
@@ -125,8 +144,8 @@ impl FileDialog {
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_DESCRIPTION,
                 &[],
             )));
-        if let Some(chosen) = chosen {
-            view = view.children(self.table_list(chosen, enabled, cx));
+        if chosen.is_some() {
+            view = view.children(self.table_list(enabled, cx));
         }
         let enforce = [
             studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ENFORCE_PARSE_BODY,
@@ -139,12 +158,7 @@ impl FileDialog {
         mark("connection-mcp-tables", view).into_any_element()
     }
 
-    fn table_list(
-        &mut self,
-        chosen: BTreeSet<String>,
-        enabled: bool,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
+    fn table_list(&mut self, enabled: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let offline = |cx: &App, message| {
             vec![note("connection-mcp-tables-offline", t(cx, message, &[])).into_any_element()]
         };
@@ -186,24 +200,16 @@ impl FileDialog {
             ];
         };
         let truncated = listing.truncated;
-        let live: Vec<String> = listing.tables.iter().map(|t| t.r#ref.clone()).collect();
-        let total = live.len();
-        let known: BTreeSet<&String> = live.iter().collect();
-        let mut stale: Vec<String> = chosen
-            .iter()
-            .filter(|name| !known.contains(name))
-            .cloned()
-            .collect();
-        stale.sort_by(|a, b| natural_cmp(a, b));
-        let needle = Needle::new(&self.tables.search.read(cx).value());
-        let rows: Vec<TableRow> = stale
-            .into_iter()
-            .map(|name| TableRow { name, stale: true })
-            .chain(live.into_iter().map(|name| TableRow { name, stale: false }))
-            .filter(|row| needle.matches(&row.name))
-            .collect();
-        let shown: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
-        let on = shown.iter().filter(|n| chosen.contains(*n)).count();
+        let derived = self.derived_tables(cx);
+        let Derived {
+            shown,
+            on,
+            selected,
+            total,
+            ..
+        } = &*derived;
+        let (on, selected, total) = (*on, *selected, *total);
+        let every = derived.clone();
         let this = cx.entity().downgrade();
         let bar = div()
             .flex()
@@ -223,7 +229,7 @@ impl FileDialog {
                 .indeterminate(on > 0 && on < shown.len())
                 .disabled(!enabled || shown.is_empty())
                 .on_change(move |all, _, cx| {
-                    this.update(cx, |this, cx| this.toggle_tables(&shown, all, cx))
+                    this.update(cx, |this, cx| this.toggle_tables(&every.shown, all, cx))
                         .ok();
                 }),
             )
@@ -239,12 +245,12 @@ impl FileDialog {
                     cx,
                     studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_COUNT_LABEL,
                     &[
-                        ("selected", chosen.len().to_string().into()),
+                        ("selected", selected.to_string().into()),
                         ("total", total.to_string().into()),
                     ],
                 ),
             ));
-        let body = if rows.is_empty() {
+        let body = if derived.rows.is_empty() {
             hint(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_EMPTY_LABEL,
@@ -252,7 +258,7 @@ impl FileDialog {
             ))
             .into_any_element()
         } else {
-            self.table_rows(rows, chosen, enabled, cx)
+            self.table_rows(derived.clone(), enabled, cx)
         };
         let mut views = vec![bar.into_any_element(), body];
         if truncated {
@@ -268,10 +274,52 @@ impl FileDialog {
         views
     }
 
+    /// The listed and the chosen names, searched.
+    fn derived_tables(&mut self, cx: &mut Context<Self>) -> Rc<Derived> {
+        let search = self.tables.search.read(cx).value();
+        let listing = self.tables.query().and_then(|query| query.state(cx).data);
+        let stamp = listing.map_or((0, 0), |l| (std::ptr::from_ref(l).addr(), l.tables.len()));
+        let key = (stamp.0, stamp.1, self.form.revision, search.clone());
+        if let Some(held) = self.tables_memo.held(&key) {
+            return held;
+        }
+        let chosen = self.chosen_tables().unwrap_or_default();
+        let live: Vec<&String> = listing
+            .map(|l| l.tables.iter().map(|t| &t.r#ref).collect())
+            .unwrap_or_default();
+        let known: BTreeSet<&String> = live.iter().copied().collect();
+        let mut stale: Vec<&String> = chosen.iter().filter(|name| !known.contains(name)).collect();
+        stale.sort_by(|a, b| natural_cmp(a, b));
+        let needle = Needle::new(&search);
+        let rows: Vec<TableRow> = stale
+            .into_iter()
+            .map(|name| (name, true))
+            .chain(live.iter().map(|name| (*name, false)))
+            .filter(|(name, _)| needle.matches(name))
+            .map(|(name, stale)| TableRow {
+                name: name.clone(),
+                stale,
+            })
+            .collect();
+        let shown: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
+        let derived = Derived {
+            keys: shown
+                .iter()
+                .map(|name| ListRow::new(name.clone(), "connection-mcp-table-row"))
+                .collect(),
+            on: shown.iter().filter(|n| chosen.contains(*n)).count(),
+            selected: chosen.len(),
+            total: live.len(),
+            shown,
+            rows,
+            chosen,
+        };
+        self.tables_memo.keep(key, derived)
+    }
+
     fn table_rows(
         &self,
-        rows: Vec<TableRow>,
-        chosen: BTreeSet<String>,
+        derived: Rc<Derived>,
         enabled: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -281,10 +329,7 @@ impl FileDialog {
             &[],
         );
         let height = row_height(cx);
-        let keys = rows
-            .iter()
-            .map(|r| ListRow::new(r.name.clone(), "connection-mcp-table-row"))
-            .collect::<Vec<_>>();
+        let keys = derived.keys.clone();
         let count = keys.len();
         let this = cx.entity().downgrade();
         let list = virtual_list(
@@ -292,8 +337,9 @@ impl FileDialog {
             keys,
             height,
             move |at, _, _| {
-                let row = &rows[at.index];
-                let checked = chosen.contains(&row.name);
+                let row = &derived.rows[at.index];
+                let checked = derived.chosen.contains(&row.name);
+                let this_name = this.clone();
                 let (this, name) = (this.clone(), row.name.clone());
                 let line = div()
                     .flex()
@@ -315,7 +361,23 @@ impl FileDialog {
                                 .ok();
                         }),
                     )
-                    .child(div().flex_1().min_w_0().child(text(row.name.clone())))
+                    .child({
+                        let (this, name) = (this_name.clone(), row.name.clone());
+                        div()
+                            .id(("connection-mcp-table-name", at.index))
+                            .flex_1()
+                            .min_w_0()
+                            .on_click(move |_, _, cx| {
+                                if enabled {
+                                    let names = [name.clone()];
+                                    this.update(cx, |this, cx| {
+                                        this.toggle_tables(&names, !checked, cx);
+                                    })
+                                    .ok();
+                                }
+                            })
+                            .child(text(row.name.clone()))
+                    })
                     .children(row.stale.then(|| hint(stale_label.clone())));
                 mark("connection-mcp-table-row", line)
                     .data("ref", row.name.clone())

@@ -39,12 +39,15 @@ function draftFile(d: Draft) {
   return { text: `${lines.join('\n')}\n`, value };
 }
 
-export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
-  const { page } = await openConnectionTab(relaunch, draftFile(d), 'privacy', [
+export function openPrivacy(relaunch: Relaunch, d: Draft = {}) {
+  return openConnectionTab(relaunch, draftFile(d), 'privacy', [
     { channel: IPC.maskReviewColumns, response: listing() },
     { channel: IPC.maskReviewPending, response: { count: 0 } },
   ]);
-  return page;
+}
+
+export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
+  return (await openPrivacy(relaunch, d)).page;
 }
 
 export type Page = Awaited<ReturnType<typeof openPrivacyTab>>;

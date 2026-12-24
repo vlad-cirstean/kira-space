@@ -18,6 +18,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_query::client;
 use kira_query::key::Prefix;
+use kira_studio::connections::mcp;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, save_error,
 };
@@ -780,10 +781,7 @@ impl FileDialog {
                 &["read_only"],
                 cx,
             ));
-        if matches!(
-            kind.as_str(),
-            "postgres" | "mysql" | "mariadb" | "clickhouse" | "sqlite"
-        ) {
+        if mcp::explains(&kind) {
             view = view.child(self.check(
                 "connection-auto-explain",
                 studio::PROJECT_CONNECTION_DIALOG_AUTO_EXPLAIN_LABEL,
@@ -793,10 +791,7 @@ impl FileDialog {
             ));
         }
         // Only kinds whose plan has a row estimate get a threshold.
-        if matches!(
-            kind.as_str(),
-            "postgres" | "mysql" | "mariadb" | "clickhouse"
-        ) {
+        if mcp::estimates_rows(&kind) {
             view = view.child(self.threshold(&kind, cx));
         }
         let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_THROTTLE_LABEL, &[]);

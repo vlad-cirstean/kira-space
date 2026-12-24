@@ -427,11 +427,7 @@ impl FileDialog {
     }
 
     fn mcp_access(&self, summary: String, by: Enforcement, cx: &mut Context<Self>) -> AnyElement {
-        let body = match by {
-            Enforcement::Session => studio::DB_MCP_APPROVAL_ENFORCEMENT_SESSION_BODY,
-            Enforcement::App => studio::DB_MCP_APPROVAL_ENFORCEMENT_APP_BODY,
-            Enforcement::None => studio::DB_MCP_APPROVAL_ENFORCEMENT_NONE_BODY,
-        };
+        let body = by.message();
         mark(
             "connection-mcp-access",
             div()

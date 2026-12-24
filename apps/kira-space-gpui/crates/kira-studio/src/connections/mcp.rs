@@ -1,5 +1,8 @@
 //! What the database MCP server may do on a connection, per kind. Mirrors `internal/dbmcp`.
 
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::studio;
+
 pub const TIMEOUT_DEFAULT: f64 = 10.0;
 pub const TIMEOUT_MAX: f64 = 3600.0;
 
@@ -10,6 +13,17 @@ pub enum Enforcement {
     None,
 }
 
+impl Enforcement {
+    /// What the dialog and the approval card say about it.
+    pub fn message(self) -> Message {
+        match self {
+            Self::Session => studio::DB_MCP_APPROVAL_ENFORCEMENT_SESSION_BODY,
+            Self::App => studio::DB_MCP_APPROVAL_ENFORCEMENT_APP_BODY,
+            Self::None => studio::DB_MCP_APPROVAL_ENFORCEMENT_NONE_BODY,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RowCheck {
     Plan,
@@ -17,7 +31,7 @@ pub enum RowCheck {
     None,
 }
 
-fn is_sql(kind: &str) -> bool {
+pub(crate) fn is_sql(kind: &str) -> bool {
     matches!(
         kind,
         "postgres" | "mysql" | "mariadb" | "sqlite" | "clickhouse"

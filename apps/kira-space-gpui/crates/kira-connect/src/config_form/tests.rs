@@ -62,3 +62,17 @@ fn a_pointer_covers_itself_and_what_is_under_it() {
     assert!(covers("/mcp/read", "/mcp"));
     assert!(!covers("/mcpx", "/mcp"));
 }
+
+#[test]
+fn an_empty_table_list_and_column_review_are_told_apart_from_none() {
+    let none = model(&[]);
+    let no_table = model(&[(&["mcp", "tables"], Json::Array(Vec::new()))]);
+    assert!(told(&none, &no_table).contains(&("mcp.tables".into(), Some(Json::Array(Vec::new())))));
+    let reviewing = model(&[(&["mask_review", "columns"], Json::Array(vec!["t.a".into()]))]);
+    assert!(
+        told(&none, &reviewing)
+            .iter()
+            .any(|e| e.0 == "mask_review.columns")
+    );
+    assert_eq!(told(&reviewing, &none)[0], ("mask_review".into(), None));
+}

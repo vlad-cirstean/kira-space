@@ -1,6 +1,7 @@
 import { applyVisible } from '@shared/domain/mask';
 import { expect, studioTest as test } from '../fixtures';
-import { openPrivacyTab, type Page, pickKind } from './support/privacyTab';
+import { lastEdits } from './support/connectionForm';
+import { openPrivacy, openPrivacyTab, type Page, pickKind } from './support/privacyTab';
 
 // The connection Privacy tab: a rule masks its column name in every table. Backend half: dbmcpflow
 // TestDbMcpMaskRuleMatchesEveryTable.
@@ -53,13 +54,16 @@ test('with MCP off the overview says no agent reads the connection', async ({ re
 test('adding a rule shows what the agent sees; a repeated name is refused', async ({
   relaunch,
 }) => {
-  const page = await openPrivacyTab(relaunch);
+  const { page, control } = await openPrivacy(relaunch);
   await expect(page.locator('[data-testid="mask-rule-add-table"]')).toHaveCount(0);
   const column = page.locator('[data-testid="mask-rule-add-column"]');
   await pickKind(page, 'email');
   await column.fill('email');
   await page.locator('[data-testid="mask-rule-add"]').click();
   await expect(page.locator(rules)).toHaveCount(1);
+  await expect
+    .poll(() => lastEdits(control)?.find((e) => e.startsWith('masks=')))
+    .toContain('"column":"email"');
   const masked = applyVisible(
     { kind: 'email', keepHint: true, correlate: true },
     'jane.doe@example.com',

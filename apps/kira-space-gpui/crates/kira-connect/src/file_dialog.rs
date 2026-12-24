@@ -24,7 +24,7 @@ use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_studio::Connections;
-use kira_studio::connections::mcp::TIMEOUT_DEFAULT;
+use kira_studio::connections::mcp::{TIMEOUT_DEFAULT, TIMEOUT_MAX};
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge::{
@@ -41,7 +41,8 @@ use kira_wire::dbmcp::TablesListing;
 use crate::config_form::{CONNECTION_LEAVES, covers, diff};
 use crate::dialogs::{Dialogs, Layered};
 use crate::file_secrets::{SecretField, SecretKind, secret_name};
-use crate::listing::Listed;
+use crate::listing::{Listed, Memo};
+use crate::mcp_tables;
 use crate::privacy_tab::PrivacyView;
 
 /// How long a form or text change rests before the server reads it.
@@ -135,10 +136,24 @@ enum Typed {
     Timeout,
 }
 
+/// As many characters of the MCP description as the web field takes.
+const DESCRIPTION_MAX: usize = 1000;
+
+/// The number a missing leaf stands for; `None` when no number does.
+fn absent_number(path: &[&str]) -> Option<f64> {
+    match path {
+        ["mcp", "statement_timeout_sec"] => Some(TIMEOUT_DEFAULT),
+        ["explain_threshold_rows"] => None,
+        _ => Some(0.0),
+    }
+}
+
 /// What the model says, as typed.
 #[derive(Default)]
 pub(crate) struct Form {
     pub(crate) model: Json,
+    /// Moves with every change of the model.
+    pub(crate) revision: u64,
     baseline: Json,
     /// The problem of the draft text.
     pub(crate) problem: Option<Problem>,
@@ -175,6 +190,7 @@ pub(crate) struct FileDialog {
     pub(crate) uri: SecretField,
     pub(crate) editor: Entity<Editor>,
     pub(crate) tables: Listed<TablesListing>,
+    pub(crate) tables_memo: Memo<mcp_tables::DerivedKey, mcp_tables::Derived>,
     pub(crate) privacy: PrivacyView,
     /// The text the editor and the draft last agreed on.
     in_editor: String,
@@ -265,6 +281,7 @@ impl FileDialog {
             uri,
             editor,
             tables,
+            tables_memo: Memo::default(),
             privacy,
             in_editor: String::new(),
             marked: None,
@@ -311,7 +328,12 @@ impl FileDialog {
             input(Typed::Throttle),
             input(Typed::Delay),
         );
+        // The bounds stop the step buttons; typing past them shows the range error.
         let timeout = input(Typed::Timeout);
+        timeout.update(cx, |state, cx| {
+            state.set_min(Some(0.0), window, cx);
+            state.set_max(Some(TIMEOUT_MAX), window, cx);
+        });
         let command = cx.new(|cx| TextareaState::new(window, cx));
         subscriptions.push(
             cx.subscribe(&command, |this, state, event: &InputEvent, cx| {
@@ -322,14 +344,23 @@ impl FileDialog {
             }),
         );
         let description = cx.new(|cx| TextareaState::new(window, cx));
-        subscriptions.push(
-            cx.subscribe(&description, |this, state, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    let value = state.read(cx).value();
+        subscriptions.push(cx.subscribe_in(
+            &description,
+            window,
+            |this, state, event: &InputEvent, window, cx| {
+                if !matches!(event, InputEvent::Change) {
+                    return;
+                }
+                let value = state.read(cx).value();
+                if value.chars().count() > DESCRIPTION_MAX {
+                    let cut: String = value.chars().take(DESCRIPTION_MAX).collect();
+                    state.update(cx, |state, cx| state.set_value(cut.clone(), window, cx));
+                    this.set_description(&cut, cx);
+                } else {
                     this.set_description(&value, cx);
                 }
-            }),
-        );
+            },
+        ));
         Inputs {
             timeout,
             description,
@@ -527,6 +558,7 @@ impl FileDialog {
                         if !result.value.is_null() {
                             this.form.baseline = result.value.clone();
                             this.form.model = result.value;
+                            this.form.revision += 1;
                             this.form.stale = true;
                             this.loaded = true;
                         }
@@ -903,15 +935,20 @@ impl FileDialog {
         self.set_leaf(path, next, cx);
     }
     /// Writes one leaf of the model; `None` drops it. The shown value changes nothing.
-    /// Writes one leaf of the model; `None` drops it. The shown value changes nothing.
     pub(crate) fn set_leaf(&mut self, path: &[&str], next: Option<Json>, cx: &mut Context<Self>) {
+        // The form shows the last model that decoded: writing from it would overwrite the draft.
+        if self.form.undecodable {
+            return;
+        }
         let Some((last, parents)) = path.split_last() else {
             return;
         };
         let unchanged = match (self.leaf_of(path), &next) {
             (None, None) => true,
             (None, Some(Json::String(text))) => text.is_empty(),
-            (None, Some(n)) => n.as_f64() == Some(0.0),
+            (None, Some(n)) => {
+                absent_number(path).is_some_and(|default| n.as_f64() == Some(default))
+            }
             (Some(h), Some(n)) if h.is_number() && n.is_number() => h.as_f64() == n.as_f64(),
             (Some(h), Some(n)) => h == n,
             (Some(_), None) => false,
@@ -930,12 +967,12 @@ impl FileDialog {
                 }
             }
         }
+        self.form.revision += 1;
         self.apply_wait.call(cx, Self::apply);
         cx.notify();
     }
 
     fn set_description(&mut self, value: &str, cx: &mut Context<Self>) {
-        let value: String = value.chars().take(1000).collect();
         self.set_leaf(&["mcp", "description"], Some(value.into()), cx);
     }
 

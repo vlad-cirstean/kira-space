@@ -6,12 +6,11 @@ use std::collections::{HashMap, HashSet};
 
 use kira_wire::maskreview::ListedColumn;
 
+use crate::connections::mcp::is_sql;
+
 /// Kinds with fixed columns to review.
 pub fn applies(kind: &str) -> bool {
-    matches!(
-        kind,
-        "postgres" | "mysql" | "mariadb" | "clickhouse" | "sqlite"
-    )
+    is_sql(kind)
 }
 
 /// A rule of the connection file, as far as review reads it.

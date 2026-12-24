@@ -1,5 +1,7 @@
 //! A live listing of one connection behind a search field.
 
+use std::rc::Rc;
+
 use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use gpui_component::input::InputState;
 use kira_query::query::Query;
@@ -40,5 +42,29 @@ impl<R: 'static> Listed<R> {
 
     pub(crate) fn query(&self) -> Option<&Query<R>> {
         self.query.as_ref().map(|(_, query, _)| query)
+    }
+}
+
+/// What the last inputs derived, so a render only derives again after one of them moved.
+pub(crate) struct Memo<K, V>(Option<(K, Rc<V>)>);
+
+impl<K: PartialEq, V> Memo<K, V> {
+    pub(crate) fn held(&self, key: &K) -> Option<Rc<V>> {
+        self.0
+            .as_ref()
+            .filter(|(held, _)| held == key)
+            .map(|(_, value)| value.clone())
+    }
+
+    pub(crate) fn keep(&mut self, key: K, value: V) -> Rc<V> {
+        let value = Rc::new(value);
+        self.0 = Some((key, value.clone()));
+        value
+    }
+}
+
+impl<K, V> Default for Memo<K, V> {
+    fn default() -> Self {
+        Self(None)
     }
 }

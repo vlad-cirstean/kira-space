@@ -2,7 +2,7 @@ import type { DbMcpTablesListing } from '@shared/domain/dbmcp';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openConnectionTab } from './support/connectionForm';
+import { lastEdits, openConnectionTab } from './support/connectionForm';
 
 // The table allow list in the connection MCP tab. Backend half: dbmcpflow TestDbMcpTableAllowList.
 
@@ -18,13 +18,9 @@ async function open(
   const lines = ['name: Local', `kind: ${kind}`, 'mcp:', '  enabled: true'];
   if (tables) lines.push('  tables:', ...tables.map((x) => `    - ${x}`));
   const text = `${lines.join('\n')}\n`;
-  const { page } = await openConnectionTab(
-    relaunch,
-    { text, value: { name: 'Local', kind, mcp } },
-    'mcp',
-    [{ channel: IPC.dbMcpTables, response: listing() }],
-  );
-  return page;
+  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } }, 'mcp', [
+    { channel: IPC.dbMcpTables, response: listing() },
+  ]);
 }
 
 const rows = '[data-testid="connection-mcp-table-row"]';
@@ -32,7 +28,7 @@ const rows = '[data-testid="connection-mcp-table-row"]';
 test('contract: with no list every table is allowed and the enforcement is stated', async ({
   relaunch,
 }) => {
-  const page = await open(relaunch, 'sqlite');
+  const { page } = await open(relaunch, 'sqlite');
   await expect(page.locator('[data-testid="connection-mcp-tables-all"]')).toHaveAttribute(
     'aria-checked',
     'true',
@@ -46,7 +42,7 @@ test('contract: with no list every table is allowed and the enforcement is state
 });
 
 test('contract: a list shows the live tables with the listed ones ticked', async ({ relaunch }) => {
-  const page = await open(relaunch, 'sqlite', ['notes']);
+  const { page } = await open(relaunch, 'sqlite', ['notes']);
   await expect(page.locator('[data-testid="connection-mcp-tables-all"]')).toHaveAttribute(
     'aria-checked',
     'false',
@@ -63,12 +59,13 @@ test('contract: a list shows the live tables with the listed ones ticked', async
 });
 
 test('ticking a row and the select-all box change the count', async ({ relaunch }) => {
-  const page = await open(relaunch, 'sqlite', ['notes']);
+  const { page, control } = await open(relaunch, 'sqlite', ['notes']);
   const total = listing().tables.length;
   await page.locator(`${rows}[data-ref="secret"] [role="checkbox"]`).click();
   await expect(page.locator('[data-testid="connection-mcp-tables-count"]')).toContainText(
     `2 of ${total} allowed`,
   );
+  await expect.poll(() => lastEdits(control)).toContain('mcp.tables=["notes","secret"]');
   await page.locator('[data-testid="connection-mcp-tables-select-all"]').click();
   await expect(page.locator('[data-testid="connection-mcp-tables-count"]')).toContainText(
     `${total} of ${total} allowed`,
@@ -78,7 +75,7 @@ test('ticking a row and the select-all box change the count', async ({ relaunch 
 });
 
 test('a kind without tables says there is nothing to limit', async ({ relaunch }) => {
-  const page = await open(relaunch, 'redis');
+  const { page } = await open(relaunch, 'redis');
   const empty = page.locator('[data-testid="connection-mcp-tables-na"]');
   await empty.scrollIntoViewIfNeeded();
   await expect(empty).toBeVisible();

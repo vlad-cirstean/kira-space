@@ -4,7 +4,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -30,26 +31,7 @@ use crate::file_dialog::{FileDialog, danger_question};
 use crate::file_form::{failure, hint, note};
 use crate::mask_review::ReviewView;
 use crate::paint::{colours, mark, text};
-
-pub(crate) const KINDS: [MaskKind; 6] = [
-    MaskKind::Name,
-    MaskKind::Email,
-    MaskKind::Text,
-    MaskKind::Number,
-    MaskKind::Date,
-    MaskKind::Redact,
-];
-
-fn kind_label(kind: MaskKind) -> Message {
-    match kind {
-        MaskKind::Name => common::FIELD_NAME_LABEL,
-        MaskKind::Email => common::FIELD_EMAIL_LABEL,
-        MaskKind::Text => common::FIELD_TEXT_LABEL,
-        MaskKind::Number => common::FIELD_NUMBER_LABEL,
-        MaskKind::Date => common::FIELD_DATE_LABEL,
-        MaskKind::Redact => studio::PROJECT_CONNECTION_DIALOG_REDACT_LABEL,
-    }
-}
+use kira_ui::overlay::tooltip;
 
 fn explanation(kind: MaskKind) -> Message {
     match kind {
@@ -81,11 +63,6 @@ fn sample(kind: MaskKind) -> Message {
         MaskKind::Date => studio::PROJECT_CONNECTION_DIALOG_PRIVACY_SAMPLE_DATE_EXAMPLE,
         MaskKind::Redact => studio::PROJECT_CONNECTION_DIALOG_PRIVACY_SAMPLE_REDACT_EXAMPLE,
     }
-}
-
-/// A number is a bucket and a date a poor join key: neither correlates by default.
-pub(crate) fn correlates(kind: MaskKind) -> bool {
-    !matches!(kind, MaskKind::Number | MaskKind::Date)
 }
 
 /// A sample value and what the agent sees of it; no key involved.
@@ -124,6 +101,7 @@ pub(crate) fn kind_button(
     key: String,
     label: String,
     pick: KindPick,
+    disabled: bool,
     cx: &mut Context<FileDialog>,
 ) -> AnyElement {
     let this = cx.entity().downgrade();
@@ -133,15 +111,16 @@ pub(crate) fn kind_button(
         .icon("chevron-down")
         .variant(ButtonVariant::Dialog)
         .size(ButtonSize::Kira)
+        .disabled(disabled)
         .on_press(move |window, cx| {
-            let items = KINDS
+            let items = MaskKind::LISTED
                 .map(|kind| {
                     let (this, pick) = (this.clone(), pick.clone());
                     MenuItem::Item {
                         entry: Entry {
                             id: kind.name().into(),
                             test_id: Some(format!("mask-kind-menu-{}", kind.name()).into()),
-                            label: t(cx, kind_label(kind), &[]).into(),
+                            label: t(cx, kind.label(), &[]).into(),
                             ..Entry::default()
                         },
                         danger: false,
@@ -174,7 +153,12 @@ impl PrivacyView {
         window: &mut Window,
         cx: &mut Context<FileDialog>,
     ) -> Self {
-        let column = cx.new(|cx| InputState::new(window, cx));
+        let placeholder = t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_COLUMN_PLACEHOLDER,
+            &[],
+        );
+        let column = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         subscriptions.push(cx.subscribe_in(
             &column,
             window,
@@ -235,7 +219,7 @@ impl FileDialog {
         let mut rule = Json::default();
         rule["column"] = column.into();
         rule["kind"] = kind.name().into();
-        if !correlates(kind) {
+        if !kind.correlates() {
             rule["correlate"] = false.into();
         }
         let mut rules = self.rules();
@@ -420,20 +404,31 @@ impl FileDialog {
             .gap(px(lengths::S_2))
             .child(div().flex_1().min_w_0().child(text(column.clone())));
         if !table.is_empty() && table != "*" {
+            let why: SharedString = t(
+                cx,
+                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TABLE_IGNORED_TOOLTIP,
+                &[("table", table.to_owned().into())],
+            )
+            .into();
             head = head.child(
-                badge("mask-rule-table-ignored")
-                    .variant(BadgeVariant::Warn)
-                    .label(t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TABLE_IGNORED_STATUS,
-                        &[],
-                    )),
+                div()
+                    .id(("mask-rule-ignored", index))
+                    .tooltip(tooltip(why, None))
+                    .child(
+                        badge("mask-rule-table-ignored")
+                            .variant(BadgeVariant::Warn)
+                            .label(t(
+                                cx,
+                                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TABLE_IGNORED_STATUS,
+                                &[],
+                            )),
+                    ),
             );
         }
         head = head.child(kind_button(
             "mask-rule-kind",
             format!("mask-rule-kind-{index}"),
-            t(cx, kind_label(kind), &[]),
+            t(cx, kind.label(), &[]),
             Rc::new(move |this, next, cx| {
                 this.edit_rule(index, cx, |rule| {
                     rule["kind"] = next.name().into();
@@ -442,6 +437,7 @@ impl FileDialog {
                     }
                 });
             }),
+            disabled,
             cx,
         ));
         let remove = cx.listener(move |this, _: &(), _, cx| {
@@ -551,11 +547,12 @@ impl FileDialog {
             .child(kind_button(
                 "mask-rule-add-kind",
                 "mask-rule-add-kind".to_owned(),
-                t(cx, kind_label(kind), &[]),
+                t(cx, kind.label(), &[]),
                 Rc::new(|this, next, cx| {
                     this.privacy.kind = next;
                     cx.notify();
                 }),
+                self.form.undecodable,
                 cx,
             ))
             .child(
@@ -577,7 +574,7 @@ impl FileDialog {
                 ),
             ));
         }
-        let (input, output) = example(kind, true, correlates(kind), cx);
+        let (input, output) = example(kind, true, kind.correlates(), cx);
         view.child(
             div()
                 .flex()

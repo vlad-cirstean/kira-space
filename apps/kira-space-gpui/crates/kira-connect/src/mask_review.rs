@@ -4,8 +4,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Subscription, Window,
-    div, px,
+    AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Subscription, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
@@ -28,7 +28,7 @@ use kira_wire::maskreview::{ListedColumn, Listing};
 
 use crate::file_dialog::{FileDialog, danger_question};
 use crate::file_form::{hint, note};
-use crate::listing::Listed;
+use crate::listing::{Listed, Memo};
 use crate::paint::{mark, text};
 use crate::privacy_tab::kind_button;
 use crate::virtual_box::virtual_box;
@@ -40,6 +40,18 @@ pub(crate) struct ReviewView {
     list: Listed<Listing>,
     filter: Option<Filter>,
     refresh: AsyncAction,
+    derived: Memo<DerivedKey, Derived>,
+}
+
+/// The listing's address and time, the model revision, the search and the picked filter.
+type DerivedKey = (usize, i64, u64, SharedString, Option<Filter>);
+
+#[derive(Default)]
+struct Derived {
+    lines: Vec<Line>,
+    keys: Vec<ListRow>,
+    /// Columns no rule masks and nobody allowed.
+    open: usize,
 }
 
 fn columns_args(id: &str, refresh: bool) -> MaskReviewColumnsArgs {
@@ -68,6 +80,7 @@ impl ReviewView {
             list: Listed::new(subscriptions, window, cx),
             filter: None,
             refresh: AsyncAction::default(),
+            derived: Memo::default(),
         }
     }
 }
@@ -92,9 +105,6 @@ impl FileDialog {
     }
 
     fn set_reviewed(&mut self, columns: Vec<String>, cx: &mut Context<Self>) {
-        if self.form.undecodable {
-            return;
-        }
         let list = columns.into_iter().map(Json::from).collect();
         self.set_leaf(&["mask_review", "columns"], Some(Json::Array(list)), cx);
     }
@@ -206,33 +216,10 @@ impl FileDialog {
             .and_then(|s| s.data)
             .map(|l| l.incomplete.clone())
             .unwrap_or_default();
-        let live = self.live_columns(cx);
-        let rules = self.rules();
-        let covering: Vec<ColumnRule<'_>> = rules
-            .iter()
-            .filter_map(|r| {
-                Some(ColumnRule {
-                    column: r["column"].as_str()?,
-                    kind: r["kind"].as_str().unwrap_or_default(),
-                })
-            })
-            .collect();
-        let all = rows(&live, &covering, &self.reviewed());
-        let open = waiting(&all);
+        let derived = self.derived_review(cx);
+        let open = derived.open;
         let on = self.leaf_of(&["mask_review"]).is_some();
         let filter = effective_filter(self.privacy.review.filter, open);
-        let lines: Vec<Line> = shown(
-            &all,
-            filter,
-            &self.privacy.review.list.search.read(cx).value(),
-        )
-        .into_iter()
-        .map(|r| Line {
-            column: r.column.clone(),
-            state: r.state,
-            rule_kind: r.rule_kind.map(str::to_owned),
-        })
-        .collect();
         view = view.child(self.review_head(on, loaded, open, id.is_some(), cx));
         if id.is_none() || failed || (!pending && !loaded) {
             view = view.child(note(
@@ -251,7 +238,7 @@ impl FileDialog {
             )));
         } else {
             view = view.child(self.review_bar(filter, on, open, cx));
-            view = view.child(self.review_list(lines, on, cx));
+            view = view.child(self.review_list(derived, on, cx));
             if !incomplete.is_empty() {
                 view = view.child(note(
                     "connection-privacy-review-truncated",
@@ -439,8 +426,53 @@ impl FileDialog {
             .into_any_element()
     }
 
-    fn review_list(&self, lines: Vec<Line>, on: bool, cx: &mut Context<Self>) -> AnyElement {
-        if lines.is_empty() {
+    /// The rows as listed, filtered and searched.
+    fn derived_review(&mut self, cx: &mut Context<Self>) -> Rc<Derived> {
+        let search = self.privacy.review.list.search.read(cx).value();
+        let listing = self
+            .privacy
+            .review
+            .list
+            .query()
+            .filter(|_| self.connection_id(cx).is_some())
+            .and_then(|query| query.state(cx).data);
+        let stamp = listing.map_or((0, 0), |l| (std::ptr::from_ref(l).addr(), l.checked_at));
+        let picked = self.privacy.review.filter;
+        let key = (stamp.0, stamp.1, self.form.revision, search.clone(), picked);
+        if let Some(held) = self.privacy.review.derived.held(&key) {
+            return held;
+        }
+        let rules = self.rules();
+        let covering: Vec<ColumnRule<'_>> = rules
+            .iter()
+            .filter_map(|r| {
+                Some(ColumnRule {
+                    column: r["column"].as_str()?,
+                    kind: r["kind"].as_str().unwrap_or_default(),
+                })
+            })
+            .collect();
+        let live = listing.map_or(&[][..], |l| l.columns.as_slice());
+        let all = rows(live, &covering, &self.reviewed());
+        let open = waiting(&all);
+        let lines: Vec<Line> = shown(&all, effective_filter(picked, open), &search)
+            .into_iter()
+            .map(|r| Line {
+                column: r.column.clone(),
+                state: r.state,
+                rule_kind: r.rule_kind.map(str::to_owned),
+            })
+            .collect();
+        let keys = lines
+            .iter()
+            .map(|l| ListRow::new(l.column.r#ref.clone(), "connection-privacy-review-row"))
+            .collect();
+        let derived = Derived { lines, keys, open };
+        self.privacy.review.derived.keep(key, derived)
+    }
+
+    fn review_list(&self, derived: Rc<Derived>, on: bool, cx: &mut Context<Self>) -> AnyElement {
+        if derived.lines.is_empty() {
             return mark(
                 "connection-privacy-review-list",
                 div().child(hint(t(
@@ -452,10 +484,7 @@ impl FileDialog {
             .into_any_element();
         }
         let height = row_height(cx);
-        let keys = lines
-            .iter()
-            .map(|l| ListRow::new(l.column.r#ref.clone(), "connection-privacy-review-row"))
-            .collect::<Vec<_>>();
+        let keys = derived.keys.clone();
         let count = keys.len();
         let this = cx.entity().downgrade();
         let list = virtual_list(
@@ -463,7 +492,7 @@ impl FileDialog {
             keys,
             height,
             move |at, _, cx| {
-                let line = &lines[at.index];
+                let line = &derived.lines[at.index];
                 this.update(cx, |this, cx| this.review_line(line, on, cx))
                     .unwrap_or_else(|_| div().into_any_element())
             },
@@ -473,6 +502,7 @@ impl FileDialog {
 
     /// Allows or takes back one column.
     fn allow_button(
+        &self,
         testid: &'static str,
         label: String,
         column_ref: &str,
@@ -493,6 +523,7 @@ impl FileDialog {
                 ButtonVariant::Dialog
             })
             .size(ButtonSize::Kira)
+            .disabled(self.form.undecodable)
             .on_press(move |window, cx| press(&column_ref, window, cx))
             .into_any_element()
     }
@@ -540,7 +571,7 @@ impl FileDialog {
             );
         if line.state == State::Pending && on {
             let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_ALLOW_LABEL, &[]);
-            row = row.child(Self::allow_button(
+            row = row.child(self.allow_button(
                 "connection-privacy-review-allow",
                 label,
                 &key,
@@ -554,7 +585,7 @@ impl FileDialog {
                 studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_UNDO_LABEL,
                 &[],
             );
-            row = row.child(Self::allow_button(
+            row = row.child(self.allow_button(
                 "connection-privacy-review-undo",
                 label,
                 &key,
@@ -573,6 +604,7 @@ impl FileDialog {
                     &[],
                 ),
                 Rc::new(move |this, kind, cx| this.add_rule(&name, kind, cx)),
+                self.form.undecodable,
                 cx,
             ));
         }
