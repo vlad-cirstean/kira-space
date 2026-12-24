@@ -32,6 +32,8 @@ pub struct Node {
     /// `bounds` inside the content mask; `None` when nothing is left.
     pub clip: Option<Bounds<Pixels>>,
     pub hitbox: Hitbox,
+    /// The inherited text colour, which an icon paints with; `None` on a mark without one.
+    pub ink: Option<Hsla>,
     pub scroll: Option<Scroll>,
     pub children: Vec<Child>,
 }
@@ -64,6 +66,7 @@ impl Node {
             clip: (!clip.is_empty()).then_some(clip),
             hitbox,
             scroll: None,
+            ink: None,
             children: Vec::new(),
         }
     }

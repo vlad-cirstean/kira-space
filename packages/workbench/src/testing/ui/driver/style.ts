@@ -28,6 +28,7 @@ export function styleOf(mark: MarkNode, property: string): string {
   if (property === 'background-color') return rgb(mark.background);
   if (property === 'border-color') return rgb(mark.border);
   const colours = new Set(textsOf(mark).flatMap((text) => text.runs?.map((r) => r.color) ?? []));
+  if (colours.size === 0 && mark.ink) return rgb(mark.ink);
   if (colours.size !== 1) {
     throw new Error(`color: the mark "${mark.testid}" draws ${colours.size} text colours, not one`);
   }

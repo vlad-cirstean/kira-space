@@ -909,14 +909,14 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "134b37e7f973c49244757dc7a94eaec69df93e88",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "185581e9a79cc0ee730e754680ff14950f96bec1",
-    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "65318a7cf0312a78ce1f7a311102e6db06fea82a",
+    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "9a8598b5aaa614aede53919305c1195a6f0b87ff",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "ff1f98bb6faf271ef860cc559a7de5a428bee088",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "bfcf24e9849495c5d80f08ba78a4bf6e873663c6",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "acf613fe68837aa8df781f1aa8eabdb74eb17612",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "268431a3ebb3c4491dffab423d9d7fec1b202bda",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "1309c80e1d76a91197ee51e6bc3e702846a1be2e",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "91d00405647927c284cb266d25f9f8e9d19c0ab3",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
@@ -1790,12 +1790,12 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "dfcb4755af4aee9854a1959882665ea3f30a054f",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
-    "packages/workbench/src/testing/ui/driver/host.ts": "8116aed2c728825f00214a1b429b5047a2ca1952",
+    "packages/workbench/src/testing/ui/driver/host.ts": "35f2cc768b62ab58b9044f4cb32798e7c01fd685",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "0a73d3699a04aedadda2af55d2dd630508fbb8f8",
-    "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "6cdee81161b122bd75d622f137abd23b57ddfc0b",
+    "packages/workbench/src/testing/ui/driver/style.ts": "addc04710142aa161fd455dd81bf081e2d462c87",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
     "packages/workbench/src/testing/ui/driver/web.ts": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
@@ -3137,6 +3137,48 @@
       "old": "72c102590c8f121886fc0e365c5d7104c67fbb80",
       "new": "0674427d1e66819175c9ab516d1dad7c0d06c82a",
       "reason": "type the cancelled-run port entry"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "65318a7cf0312a78ce1f7a311102e6db06fea82a",
+      "new": "9a8598b5aaa614aede53919305c1195a6f0b87ff",
+      "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "ff1f98bb6faf271ef860cc559a7de5a428bee088",
+      "new": "acf613fe68837aa8df781f1aa8eabdb74eb17612",
+      "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "bfcf24e9849495c5d80f08ba78a4bf6e873663c6",
+      "new": "268431a3ebb3c4491dffab423d9d7fec1b202bda",
+      "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "1309c80e1d76a91197ee51e6bc3e702846a1be2e",
+      "new": "91d00405647927c284cb266d25f9f8e9d19c0ab3",
+      "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "8116aed2c728825f00214a1b429b5047a2ca1952",
+      "new": "35f2cc768b62ab58b9044f4cb32798e7c01fd685",
+      "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "0a73d3699a04aedadda2af55d2dd630508fbb8f8",
+      "new": "6cdee81161b122bd75d622f137abd23b57ddfc0b",
+      "reason": "marks say the active option and the colour an icon paints with"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
+      "new": "addc04710142aa161fd455dd81bf081e2d462c87",
+      "reason": "marks say the active option and the colour an icon paints with"
     }
   ]
 }

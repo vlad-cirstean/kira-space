@@ -83,6 +83,11 @@ impl Mark<()> {
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
             hitbox,
+            ink: self
+                .data
+                .iter()
+                .any(|(name, _)| name.as_ref() == "icon")
+                .then(|| window.text_style().color),
             scroll: self
                 .scroll
                 .as_ref()

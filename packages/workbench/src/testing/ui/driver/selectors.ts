@@ -25,6 +25,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   if (node.attrs?.['data-current'] === 'true') attribs['aria-current'] = 'true';
   if (node.attrs?.['data-busy'] === 'true') attribs['aria-busy'] = 'true';
+  const active = node.attrs?.['data-activedescendant'];
+  if (active) attribs['aria-activedescendant'] = active;
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
@@ -54,6 +56,7 @@ const ATTRIBUTES = new Set([
   'aria-checked',
   'aria-pressed',
   'aria-disabled',
+  'aria-activedescendant',
 ]);
 
 /** True for an attribute a mark can carry: a `data-*` value, or one read from the drawn element.

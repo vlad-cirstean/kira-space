@@ -207,6 +207,12 @@ impl<E> Mark<E> {
         )
     }
 
+    /// The test id of the option the arrows are on (`aria-activedescendant`).
+    #[must_use]
+    pub fn active_descendant(self, testid: &str) -> Self {
+        self.data("activedescendant", testid.to_owned())
+    }
+
     /// Status tone: `ok`, `err`, `warn`, `info`, `none`, or a `text-*` tone name.
     #[must_use]
     pub fn tone(self, tone: &str) -> Self {

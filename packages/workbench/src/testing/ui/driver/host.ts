@@ -40,6 +40,8 @@ export interface MarkNode {
   clip: Rect | null;
   background?: string;
   border?: string;
+  /** What an icon paints with; only a mark with one has it. */
+  ink?: string;
   scroll?: { left: number; top: number; width: number; height: number };
   children?: Array<MarkNode | TextNode>;
 }

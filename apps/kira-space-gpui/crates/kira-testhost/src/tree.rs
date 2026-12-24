@@ -205,6 +205,7 @@ impl Build {
                     .into()
             }),
         );
+        put("ink", node.ink.map(|c| hex(c).into()));
         put("level", node.level.map(Value::from));
         put(
             "scroll",
