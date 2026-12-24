@@ -212,6 +212,7 @@ pub struct EmptyState {
     description: Option<SharedString>,
     fill: bool,
     loading: bool,
+    testid: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -224,6 +225,7 @@ pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
         description: None,
         fill: false,
         loading: false,
+        testid: None,
         children: Vec::new(),
     }
 }
@@ -231,6 +233,7 @@ pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
 setters!(EmptyState {
     icon: opt_text,
     description: opt_text,
+    testid: opt_text,
     fill: val(bool),
     loading: val(bool),
 });
@@ -281,6 +284,11 @@ impl RenderOnce for EmptyState {
             faded(el, 0.0).into_any_element()
         } else {
             el.into_any_element()
+        };
+        // A spinner not yet shown answers to no name of its own.
+        let el = match self.testid.filter(|_| !self.loading || shown) {
+            Some(testid) => mark(testid, el).into_any_element(),
+            None => el,
         };
         mark("empty-state", el).flag("loading", self.loading)
     }

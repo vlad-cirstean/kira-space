@@ -388,7 +388,7 @@ impl OverviewView {
                     t(cx, common::STATE_LOADING_LOADING, &[]),
                 );
             }
-            Load::Failed(error) => return inline(InlineKind::Error, error),
+            Load::Failed(error, _) => return inline(InlineKind::Error, error),
         }
         if rows.is_empty() {
             return mark(
