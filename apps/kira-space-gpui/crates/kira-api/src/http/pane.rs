@@ -31,7 +31,6 @@ use kira_ui::{icon, style::KiraStyle as _};
 
 use super::view::HttpView;
 use super::{is_private, set_private};
-use kira_studio::api::request::HttpState;
 
 const PANE_HEIGHT: f32 = 260.0;
 const PANE_RANGE: (f32, f32) = (120.0, 800.0);
@@ -341,7 +340,7 @@ impl HttpView {
                     ),
                 ),
             ),
-            ("body", counted(t(cx, body_label(state), &[]), body)),
+            ("body", counted(t(cx, common::BODY_LABEL, &[]), body)),
             (
                 "settings",
                 counted(
@@ -474,7 +473,6 @@ impl HttpView {
         let colour = crate::row::method_colour(&method).hsla();
         let view = cx.weak_entity();
         action_button("http-method-select")
-            .label(method.clone())
             .content(div().text_color(colour).child(text(method.clone())))
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
@@ -735,17 +733,6 @@ impl Render for HttpView {
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));
         mark("http-request-view", root)
-    }
-}
-
-/// The body segment names what it sends when that is not a table.
-fn body_label(state: &HttpState) -> kira_i18n::message::Message {
-    match state.body_mode {
-        BodyMode::Raw => studio::HTTP_PANE_BODY_RAW_LABEL,
-        BodyMode::Code if state.code_language == "json" => studio::HTTP_PANE_BODY_JSON_LABEL,
-        BodyMode::Code => studio::HTTP_PANE_BODY_CODE_LABEL,
-        BodyMode::File if state.binary_file.is_some() => studio::HTTP_PANE_BODY_FILE_LABEL,
-        _ => common::BODY_LABEL,
     }
 }
 

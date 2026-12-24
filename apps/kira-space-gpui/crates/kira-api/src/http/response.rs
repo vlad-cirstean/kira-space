@@ -239,6 +239,7 @@ impl HttpView {
             None => bar = bar.child(div().flex_1()),
         }
         bar = bar.children(self.find_toggle(cx)).child(panes);
+        let bar = mark("response-status-row", bar);
         let empty = || {
             empty_state(t(cx, studio::COMMON_RESPONSE_EMPTY_EMPTY, &[]))
                 .icon("arrow-right")
