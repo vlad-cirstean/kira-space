@@ -9,7 +9,6 @@ manifest or a frozen crate.
 - Console find toolbar: `kira-data/src/grid/find.rs` search bar generic over its host (scan core `kira_studio::search::{Query, Scan}`);
   `console.spec` `console-search*`. A6, on the `find` seam of step 0b. Served: `ConsoleView` implements `kira_data::find::FindHost`; a text pane draws `kira_ui::panel::find_bar` (3343c4646).
 - Primary-key cell navigation button opens no tab (`interaction.spec`, after the tree `Mod+C` cases). A6. Open.
-- `kira-git/src/view.rs` `ops_changed` declines the checkout and post-checkout pull questions; prompts must replace the decline. B3. Open.
 - `kira_editor::Editor` has no placeholder option. A1 (`kira-editor` owner). Open.
 - `kira-studio` manifest: add `jiff.workspace = true` (the document tree of `ejson.ts` parses and prints `$date`; same range as `Date.parse` and `toISOString`). A3 early work "document paths". Served 397e99277.
 - `primitives.md`: row for `kira_studio::beautify` (JSON, XML, shell literal reindent and minify; `scan_json`, `is_xml` are the validity checks; `shell::string_end`, `shell::check`). A1. Served 397e99277, merged fa6747fce.
@@ -307,5 +306,18 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - Stay pending on Linux: `shortcut-hints` Mac rows, the `capture` hint `⌘⏎`, the `settings-capture` recorder (Ctrl
   beside Cmd). `opened-files` "a later open" and `config-sync-repos` copy need a git stream mock and the repos view.
 - No blame status item exists, so the files window's status bar is empty.
-- Open (O): O5; the config-file dialog shell and save/conflict draft extraction; `lint:dup` `family.cache` 107
-  against 106 and `rs.prod` over its baseline.
+- Open (O): `lint:dup` `family.cache` 107 against 106 and `rs.prod` 1079 against 30.
+
+## O, after O5 and the first B3 part
+
+- O5 landed: passing keys unlocked; dialogs record `dialog-content`, `dialog-overlay`, `dialog-title`, the palette `command`.
+- O5 left pending, shared causes: data text outside the catalog (the web skips `.font-data`; GPUI marks have no such
+  flag, owners of `kira-data`, `kira-shell`, `kira-ui` cells); split handles record no hover or drag colour
+  (`resize-handle-color`); the rest wait on unbuilt ADE, Automations, Docker, gRPC and git views.
+- Config-file dialog shell and conflict draft: not extracted. Both copies are in `kira-connect` (C) and `kira-api` (D),
+  which O may not edit while their session is paused. Wanted in `kira_core::view`: dialog guard, conflict bar, apply queue.
+- B3 part landed: checkout from the commit menu, the blocked-checkout and pull-after-checkout questions (`kira-git`
+  `prompts.rs`).
+- B3 left: pull, push, stash and auto-fetch toolbar buttons; force-push and pull dialogs; uncommitted-changes strip,
+  working pane, stash tab. Commit menu still lacks New branch, New tag and Create worktree (B4).
+- B4, B5: not started.
