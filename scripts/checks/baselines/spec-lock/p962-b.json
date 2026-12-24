@@ -1,0 +1,34 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/git-panel-hidden.spec.ts",
+      "old": "a32b77567598b690b49f305f6776f4d1c6435538",
+      "new": "cb716d6758b62d95b3f9a438aac7a45123028fad",
+      "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/graph-blank-rows.spec.ts",
+      "old": "b3498b2a87082cf95749f46a6eb4def4f822b697",
+      "new": "acd9c32683ffc545ae40e1c6aec6222ada7b07ae",
+      "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-commit-detail.spec.ts",
+      "old": "237f4027a6d62c58bf16111c9091ac3821a3ff69",
+      "new": "c3c861e082f9fe4a259324062b6b65bce4b2b8b1",
+      "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-commit-meta.spec.ts",
+      "old": "54b63e500aabf1b396223e96b355c79d4f917abf",
+      "new": "8de5ae46cccdf742255d925a4046bddb617ce74a",
+      "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "b0ce1d4f6c80f0f1dc6ed037434298d6c908409b",
+      "new": "d3c097c59177e7c303b246d87b7a2d1971b8d4cf",
+      "reason": "git view specs ported to marks and locators; graph boot mocked where a repo opens"
+    }
+  ]
+}

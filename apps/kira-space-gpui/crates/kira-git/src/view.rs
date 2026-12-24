@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, FocusHandle,
+    AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render,
-    ScrollStrategy, Size, Styled as _, Subscription, WeakEntity, Window, WindowId, div, px,
+    ScrollStrategy, Size, Styled as _, Subscription, WeakEntity, Window, WindowId, div, point, px,
 };
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
@@ -35,6 +35,7 @@ use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{self, GitAppInitArgs};
@@ -43,6 +44,7 @@ use kira_wire::model::TabRecord;
 use serde_json::json;
 
 use crate::columns;
+use crate::detail_pane::{CommitPane, PaneEvent};
 use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::refs_popover::{Close, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
@@ -114,9 +116,13 @@ pub(crate) struct RepoGraphView {
     find_key: Option<Registration>,
     pub(crate) refs_popover: Entity<RefsPopover>,
     pub(crate) refs_open: bool,
+    pane: Entity<CommitPane>,
     settings_dialog: Option<(Entity<RepoSettingsDialog>, Subscription)>,
     _subscriptions: Vec<Subscription>,
 }
+
+const MIN_DETAIL_WIDTH: f32 = 240.0;
+const MAX_DETAIL_WIDTH: f32 = 640.0;
 
 /// A button's handler over this view.
 pub(crate) fn press(
@@ -217,6 +223,20 @@ impl RepoGraphView {
             graph.update(cx, |g, cx| {
                 g.reorder(|order| order.set_collapse(collapse), cx)
             });
+            let pane = cx.new(|cx| {
+                CommitPane::new(
+                    session.clone(),
+                    tabs.clone(),
+                    &code_repo_id,
+                    view.file_list_mode,
+                    window,
+                    cx,
+                )
+            });
+            let subscriptions = subscriptions
+                .into_iter()
+                .chain([cx.subscribe(&pane, Self::on_pane)])
+                .collect::<Vec<_>>();
             let mut this = Self {
                 tab_id,
                 code_repo_id,
@@ -257,9 +277,11 @@ impl RepoGraphView {
                 settings_dialog: None,
                 refs_popover,
                 refs_open: false,
+                pane,
                 _subscriptions: subscriptions,
             };
             this.init(cx);
+            this.select_detail(cx);
             this.order_tips(cx);
             this.take_reveal(window, cx);
             this
@@ -448,8 +470,7 @@ impl RepoGraphView {
         }
         if let Some(row) = kept_scroll {
             self.pending_scroll = None;
-            self.scroll
-                .scroll_to_item(row as usize, ScrollStrategy::Top);
+            self.align_top(row, cx);
         }
 
         let loads = matches!(loading, Loading::LoadingMore | Loading::Refreshing);
@@ -481,14 +502,23 @@ impl RepoGraphView {
             let graph = self.session.read(cx).graph.read(cx);
             if let Some(row) = graph.store().row_of_sha(sha) {
                 let row = graph.order().plan().containing_display_row(row);
-                self.scroll
-                    .scroll_to_item(row as usize, ScrollStrategy::Top);
+                self.align_top(row, cx);
             }
         }
         if loading == Loading::Idle {
             self.anchor = None;
         }
         cx.notify();
+    }
+
+    /// Puts `row` at the top edge. The list's `ScrollStrategy::Top` leaves a row already in view
+    /// where it is.
+    fn align_top(&mut self, row: u32, cx: &mut Context<Self>) {
+        let sizes = self.row_sizes(cx);
+        let above = sizes.iter().take(row as usize);
+        let top = above.fold(px(0.), |sum, size| sum + size.height);
+        let x = self.scroll.offset().x;
+        self.scroll.set_offset(point(x, -top));
     }
 
     /// Keeps the top row's commit, saved so a restart opens where the reader was.
@@ -590,9 +620,39 @@ impl RepoGraphView {
         let requests = self.session.read(cx).change_requests.clone();
         let sha = self.view.selected_sha.clone();
         requests.update(cx, |requests, cx| requests.select(sha, cx));
+        self.select_detail(cx);
         self.view.repo_id = self.session.read(cx).repo_id().map(str::to_owned);
         self.view.loaded_rows = self.session.read(cx).graph.read(cx).store().len();
         self.save_view(cx);
+    }
+
+    /// The detail pane follows the selected commit.
+    fn select_detail(&mut self, cx: &mut Context<Self>) {
+        let sha = self.view.selected_sha.clone();
+        let detail = self.session.read(cx).detail.clone();
+        detail.update(cx, |detail, cx| {
+            if detail.sha() != sha.as_deref() {
+                detail.select(sha, cx);
+            }
+        });
+    }
+
+    fn on_pane(&mut self, _: Entity<CommitPane>, event: &PaneEvent, cx: &mut Context<Self>) {
+        match event {
+            PaneEvent::Say(message) => self.say(message.clone(), cx),
+            PaneEvent::Mode(mode) => {
+                self.view.file_list_mode = *mode;
+                self.save_view(cx);
+            }
+        }
+    }
+
+    pub(crate) fn set_detail_open(&mut self, open: bool, cx: &mut Context<Self>) {
+        if self.view.detail_open != open {
+            self.view.detail_open = open;
+            self.save_view(cx);
+            cx.notify();
+        }
     }
 
     fn save_view(&mut self, cx: &mut Context<Self>) {
@@ -603,7 +663,17 @@ impl RepoGraphView {
         });
     }
 
+    /// A click opens the detail pane on a commit; a second one on the selected commit closes it.
     pub(crate) fn row_clicked(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
+        let was = self.selected_display(cx) == Some(row);
+        self.select_row(row, window, cx);
+        if self.selected_display(cx) == Some(row) {
+            let open = !(was && self.view.detail_open);
+            self.set_detail_open(open, cx);
+        }
+    }
+
+    fn select_row(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
         let graph = self.session.read(cx).graph.clone();
         let read = graph.read(cx);
@@ -647,7 +717,7 @@ impl RepoGraphView {
             )
         });
         if commit.is_none() || self.selected_display(cx) != Some(row) {
-            self.row_clicked(row, window, cx);
+            self.select_row(row, window, cx);
         }
         let Some((sha, subject)) = commit else {
             return;
@@ -849,6 +919,11 @@ impl RepoGraphView {
                 if let Some(row) = at {
                     self.row_clicked(row, window, cx);
                 }
+                cx.stop_propagation();
+                return;
+            }
+            "escape" if self.view.detail_open => {
+                self.set_detail_open(false, cx);
                 cx.stop_propagation();
                 return;
             }
@@ -1065,6 +1140,41 @@ impl RepoGraphView {
         Some(row.into_any_element())
     }
 
+    /// The graph, with the detail pane beside it while open.
+    fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let graph = self.graph_region(cx);
+        if !self.view.detail_open {
+            return graph;
+        }
+        let view = cx.weak_entity();
+        let detail = SplitPane::new(mark(
+            "detail-region",
+            div().size_full().child(self.pane.clone()),
+        ))
+        .size(self.view.detail_width)
+        .range(MIN_DETAIL_WIDTH, MAX_DETAIL_WIDTH)
+        .divider_label(t(cx, git::DETAIL_RESIZE_HANDLE_LABEL, &[]));
+        let split = split_panes(
+            "repo-graph-split",
+            Axis::Horizontal,
+            vec![
+                SplitPane::new(div().flex().flex_col().size_full().min_h_0().child(graph)),
+                detail,
+            ],
+        )
+        .on_resize(move |sizes, _, cx| {
+            let Some(&width) = sizes.get(1) else { return };
+            view.update(cx, |this, cx| {
+                if this.view.detail_width != width {
+                    this.view.detail_width = width;
+                    this.save_view(cx);
+                }
+            })
+            .ok();
+        });
+        div().flex_1().min_h_0().child(split).into_any_element()
+    }
+
     fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let available = self.width;
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
@@ -1074,6 +1184,7 @@ impl RepoGraphView {
             widths.author,
             widths.date,
             available,
+            self.view.detail_open,
         );
         let list = self.commit_list(cx);
         let measure = cx.entity();
@@ -1101,7 +1212,7 @@ impl RepoGraphView {
                 .min_h_0()
                 .child(width)
                 .on_drag_move(cx.listener(|this, event, _, cx| this.column_dragged(event, cx)))
-                .child(columns::header())
+                .child(columns::header(self.view.detail_open))
                 .child(list)
                 .children(self.resize_handles(&self.column_focus, cx)),
         );
@@ -1202,7 +1313,7 @@ impl Render for RepoGraphView {
             }
             root = match unborn {
                 Some(branch) => root.child(self.empty_repository(&branch, cx)),
-                None => root.child(self.graph_region(cx)),
+                None => root.child(self.body(cx)),
             };
         }
         if let Some((dialog, _)) = &self.settings_dialog {

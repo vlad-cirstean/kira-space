@@ -64,8 +64,11 @@ impl Column {
 }
 
 /// The hidden header: one mark per column, as the grid has no visible one.
-pub(crate) fn header() -> AnyElement {
+pub(crate) fn header(compact: bool) -> AnyElement {
+    let drawn = if compact { 2 } else { 4 };
     let columns = ["graph", "message", "author", "date"]
+        .into_iter()
+        .take(drawn)
         .map(|id| mark("grid-header-column", div().size_0()).data("id", id));
     div()
         .absolute()
@@ -116,6 +119,7 @@ impl RepoGraphView {
     ) -> Vec<AnyElement> {
         Column::ALL
             .into_iter()
+            .filter(|&column| column == Column::Graph || !self.view.detail_open)
             .map(|column| self.resize_handle(column, &focus[column.index()], cx))
             .collect()
     }

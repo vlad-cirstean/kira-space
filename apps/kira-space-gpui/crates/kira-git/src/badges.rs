@@ -105,6 +105,17 @@ fn badge(spec: Spec, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// A change request's state as words, and the badge tone that goes with it.
+pub(crate) fn change_request_state(state: &str, cx: &App) -> (String, BadgeVariant) {
+    match state {
+        "open" => (t(cx, common::ACTION_OPEN_LABEL, &[]), BadgeVariant::Info),
+        "draft" => (t(cx, common::DRAFT_STATUS, &[]), BadgeVariant::Default),
+        "merged" => (t(cx, common::MERGED_STATUS, &[]), BadgeVariant::Ok),
+        "closed" => (t(cx, common::CLOSED_STATUS, &[]), BadgeVariant::Default),
+        other => (other.to_owned(), BadgeVariant::Default),
+    }
+}
+
 /// One badge per commit: open, then draft, merged, closed, newest first within one.
 fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<AnyElement> {
     let precedence = |state: &str| match state {
@@ -116,13 +127,7 @@ fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<An
     let best = requests
         .iter()
         .min_by_key(|r| (precedence(&r.state), -r.updated_at, r.number))?;
-    let (state, variant) = match best.state.as_str() {
-        "open" => (t(cx, common::ACTION_OPEN_LABEL, &[]), BadgeVariant::Info),
-        "draft" => (t(cx, common::DRAFT_STATUS, &[]), BadgeVariant::Default),
-        "merged" => (t(cx, common::MERGED_STATUS, &[]), BadgeVariant::Ok),
-        "closed" => (t(cx, common::CLOSED_STATUS, &[]), BadgeVariant::Default),
-        other => (other.to_owned(), BadgeVariant::Default),
-    };
+    let (state, variant) = change_request_state(&best.state, cx);
     let mut tip = format!("{}\n{state}", best.title);
     if requests.len() > 1 {
         let count = Arg::Count((requests.len() - 1) as i64);

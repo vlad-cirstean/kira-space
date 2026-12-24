@@ -6,17 +6,20 @@ use gpui::{
 };
 use kira_core::text::t;
 use kira_git_state::graph_view::Loading;
+use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::picker::picker_popover;
 use kira_ui::{
-    controls::{ButtonSize, ButtonVariant, action_button, empty_state},
+    controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state},
+    icon::icon,
     mark::{mark, text},
     tokens::{colours, lengths},
 };
 use kira_wire::gitclient::GitStatus;
 use kira_wire::gitrpc::RepoOpenResult;
 
+use crate::refs_popover::track_text;
 use crate::view::{RepoGraphView, press};
 
 /// The remote names of `refs` and the one a fetch without a name goes to: the current branch's
@@ -140,6 +143,10 @@ impl RepoGraphView {
             .rsplit('/')
             .nth(1)
             .map(|dir| format!("{dir}/"));
+        let mut name = div().flex().min_w_0();
+        if let Some(dir) = parent {
+            name = name.child(div().text_color(colours::FG_MUTED.hsla()).child(text(dir)));
+        }
         let mut bar = div()
             .flex()
             .items_center()
@@ -147,11 +154,49 @@ impl RepoGraphView {
             .px(px(lengths::S_4))
             .h(px(lengths::BAR_H))
             .flex_none()
-            .child(text(repo.name.clone()));
-        if let Some(dir) = parent {
-            bar = bar.child(div().text_color(colours::FG_MUTED.hsla()).child(text(dir)));
+            .child(icon("source-control"))
+            .child(mark(
+                "git-view-head-name",
+                name.child(text(repo.name.clone())),
+            ));
+        let session = self.session.read(cx);
+        let refs = session.refs.read(cx);
+        if let Some(head) = refs.head() {
+            let label = if head.kind == "detached" {
+                "detached".to_owned()
+            } else {
+                head.name.clone()
+            };
+            bar = bar.child(badge("git-view-head-branch").label(label));
         }
-        Some(mark("git-view-head", bar).into_any_element())
+        let sync = refs
+            .listed()
+            .branches
+            .iter()
+            .find(|branch| branch.is_head)
+            .and_then(|branch| track_text(&branch.track))
+            .filter(|track| track != "gone");
+        if let Some(sync) = sync {
+            bar = bar.child(badge("git-view-head-sync").label(sync));
+        }
+        let ops = session.ops.read(cx);
+        if let Some(op) = ops.status().and_then(|status| status.in_progress.as_ref()) {
+            let (message, param) = describe_in_progress(op);
+            let params: Vec<(&str, Arg)> = param
+                .iter()
+                .map(|(key, value)| (*key, Arg::from(value.as_str())))
+                .collect();
+            bar = bar.child(div().flex_1()).child(
+                badge("git-view-head-operation")
+                    .variant(BadgeVariant::Warn)
+                    .label(t(cx, message, &params)),
+            );
+        }
+        Some(
+            mark("git-view-head", bar)
+                .data("hue", repo.color.clone())
+                .into_any_element(),
+        )
     }
 
     pub(crate) fn toolbar(&self, cx: &mut Context<Self>) -> AnyElement {

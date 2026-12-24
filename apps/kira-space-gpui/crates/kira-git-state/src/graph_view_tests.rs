@@ -139,3 +139,25 @@ async fn a_bad_page_walks_again_once(cx: &mut TestAppContext) {
             .any(|c| c.method == "GitService.GraphReportFailure")
     );
 }
+
+#[gpui::test]
+async fn a_large_store_shows_the_old_rows_until_its_plan_is_built(cx: &mut TestAppContext) {
+    let Harness { view, .. } = start(cx);
+    let seen = |v: &GraphView| (v.store().len(), v.order().plan().len());
+    view.update(cx, |v, cx| {
+        v.off_thread_rows = 4;
+        v.apply(Walk::default(), Some(&testing::page(0, 3)), cx);
+        assert_eq!(seen(v), (3, 3), "a small store is laid out at once");
+        v.apply(Walk::default(), Some(&testing::page(3, 6)), cx);
+        v.apply(Walk::default(), Some(&testing::page(6, 8)), cx);
+        v.set_idle(cx);
+        assert_eq!(seen(v), (3, 3), "rows and plan stay a pair");
+        assert!(v.idle_wanted);
+    });
+    cx.run_until_parked();
+    view.read_with(cx, |v, _| {
+        assert_eq!(seen(v), (8, 8), "the pages that arrived meanwhile too");
+        assert_eq!(v.layout().row_count(), 8);
+        assert!(v.job.is_none() && v.shown.is_none() && !v.idle_wanted);
+    });
+}

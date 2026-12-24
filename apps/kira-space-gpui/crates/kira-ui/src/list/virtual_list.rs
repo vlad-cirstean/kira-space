@@ -170,6 +170,7 @@ pub struct VirtualList {
     tree: bool,
     render_row: Render,
     on_select: Option<OnRow>,
+    on_move: Option<OnRow>,
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
@@ -193,6 +194,7 @@ pub fn virtual_list(
         tree: false,
         render_row: Rc::new(render_row),
         on_select: None,
+        on_move: None,
         on_open: None,
         on_toggle: None,
         on_reorder: None,
@@ -239,6 +241,12 @@ impl VirtualList {
     #[must_use]
     pub fn on_select(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
         self.on_select = Some(Rc::new(f));
+        self
+    }
+
+    /// Arrow, Home and End keys moved the stop; without this `on_select` runs for them.
+    pub fn on_move(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_move = Some(Rc::new(f));
         self
     }
 
@@ -436,6 +444,7 @@ impl RenderOnce for VirtualList {
             state: state.clone(),
             tree: self.tree,
             on_select: self.on_select,
+            on_move: self.on_move,
             on_open: self.on_open,
             on_toggle: self.on_toggle,
             on_reorder: self.on_reorder,
@@ -492,6 +501,7 @@ struct KeyContext {
     state: Entity<ListState>,
     tree: bool,
     on_select: Option<OnRow>,
+    on_move: Option<OnRow>,
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
@@ -565,7 +575,7 @@ impl KeyContext {
                 match navigate(&nav, active, key, self.tree) {
                     NavAction::Move(to) => {
                         self.set_active(rows[to].key.clone(), to, window, cx);
-                        if let Some(f) = &self.on_select {
+                        if let Some(f) = self.on_move.as_ref().or(self.on_select.as_ref()) {
                             f(to, window, cx);
                         }
                     }

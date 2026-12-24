@@ -33,8 +33,15 @@ impl Detail {
         }
     }
 
-    pub fn set_repo_id(&mut self, repo_id: Option<String>) {
+    pub fn set_repo_id(&mut self, repo_id: Option<String>, cx: &mut Context<Self>) {
+        if self.repo_id == repo_id {
+            return;
+        }
         self.repo_id = repo_id;
+        self.detail = None;
+        self.error = None;
+        self.read(cx);
+        cx.notify();
     }
 
     pub fn sha(&self) -> Option<&str> {

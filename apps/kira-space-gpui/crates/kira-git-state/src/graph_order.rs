@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use crate::graph::{OTHER_GROUP_KEY, RowPlan, TipRef};
 use crate::store::CommitStore;
 
+#[derive(Clone)]
 pub struct GraphOrder {
     plan: RowPlan,
     revision: u64,
@@ -68,6 +69,17 @@ impl GraphOrder {
             self.collapse,
             self.revision,
         );
+        let tips = &self.tips;
+        self.expanded
+            .retain(|key| key == OTHER_GROUP_KEY || tips.iter().any(|tip| &tip.key == key));
+    }
+
+    /// Takes the plan built from a copy of this order. The inputs stay: they may have changed
+    /// since.
+    pub(crate) fn adopt(&mut self, built: GraphOrder) {
+        self.plan = built.plan;
+        self.applied = built.applied;
+        self.revision = built.revision;
         let tips = &self.tips;
         self.expanded
             .retain(|key| key == OTHER_GROUP_KEY || tips.iter().any(|tip| &tip.key == key));
