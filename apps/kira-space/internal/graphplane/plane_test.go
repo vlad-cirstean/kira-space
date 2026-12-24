@@ -213,3 +213,25 @@ func TestPlane_CloseCancelsStreams(t *testing.T) {
 		t.Fatal("stream not cancelled by plane close")
 	}
 }
+
+// A refused frame ends its live stream once: the stream's own goroutine stays silent.
+func TestPlane_StrictRefusalEndsLiveStreamOnce(t *testing.T) {
+	p := newPipe()
+	done := make(chan struct{})
+	go func() {
+		Serve(context.Background(), p, chunksOf(3), 0, true)
+		close(done)
+	}()
+	defer func() {
+		close(p.closed)
+		<-done
+	}()
+
+	p.send(t, map[string]any{"t": "open", "id": 1, "windowKey": "w", "credit": 1})
+	p.next(t)
+	p.send(t, map[string]any{"t": "credit", "id": 1, "n": 1, "extra": true})
+	if h, _ := p.next(t); h.T != "end" || h.ID != 1 || h.Error == nil || h.Error.Code != "E_BAD_REQUEST" {
+		t.Fatalf("frame = %+v", h)
+	}
+	p.quiet(t)
+}
