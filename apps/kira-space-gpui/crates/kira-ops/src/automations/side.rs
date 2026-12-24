@@ -1195,7 +1195,10 @@ fn script_row(
         .items_center()
         .gap(px(lengths::S_1));
     if let Some(run) = &row.live_run {
-        el = el.child(muted(text(kira_core::runs::elapsed_text(run, now))).flex_none());
+        el = el.child(mark(
+            "run-elapsed",
+            muted(text(kira_core::runs::elapsed_text(run, now))).flex_none(),
+        ));
         slot = slot.child(mark(
             "script-running",
             div().child(spinner(13.0, SpinnerIcon::Loading, None)),
