@@ -6,6 +6,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::studio;
 use sqlformat::{Dialect, FormatOptions, QueryParams};
 
+use super::lex::{Span, SpanKind, scan_span};
 use super::{
     Directive, LexOptions, Node, NodeKind, SqlDialect, Statement, TokenOptions, lexical_problems,
     split_script, tokenize,
@@ -147,6 +148,92 @@ fn stray_backslash(node: &Node, source: &str) -> bool {
             .any(|child| stray_backslash(child, source))
 }
 
+/// The comments and quoted runs of `source`, in order.
+fn spans(source: &str, options: &LexOptions) -> Vec<Span> {
+    let (mut found, mut at) = (Vec::new(), 0);
+    while at < source.len() {
+        match scan_span(source, at, options) {
+            Some(span) => {
+                at = span.end.max(at + 1);
+                found.push(span);
+            }
+            None => at += 1,
+        }
+    }
+    found
+}
+
+fn is_comment(kind: SpanKind) -> bool {
+    matches!(kind, SpanKind::LineComment | SpanKind::BlockComment)
+}
+
+/// `source` with each quoted run's content replaced by as many `x`, so the formatter, whose
+/// tokenizer reads escapes and dollar strings its own way, lays out the statement as it is without
+/// seeing inside any of them.
+fn mask(source: &str, spans: &[Span]) -> String {
+    let (mut out, mut from) = (String::new(), 0);
+    for span in spans.iter().filter(|span| !is_comment(span.kind)) {
+        let text = &source[span.start..span.end];
+        let inner = "x".repeat(text.chars().count().saturating_sub(2));
+        let (open, close) = match span.kind {
+            SpanKind::Quote(quote) => (char::from(quote), char::from(quote)),
+            SpanKind::BracketIdent => ('"', '"'),
+            _ => ('\'', '\''),
+        };
+        out.push_str(&source[from..span.start]);
+        out.push(open);
+        out.push_str(&inner);
+        out.push(close);
+        from = span.end;
+    }
+    out.push_str(&source[from..]);
+    out
+}
+
+/// What must read the same before and after: quoted runs exactly, comments but for blanks.
+fn held(source: &str, spans: &[Span]) -> Vec<(SpanKind, String)> {
+    spans
+        .iter()
+        .map(|span| {
+            let text = &source[span.start..span.end];
+            let text = if is_comment(span.kind) {
+                text.split_whitespace().collect()
+            } else {
+                text.to_owned()
+            };
+            (span.kind, text)
+        })
+        .collect()
+}
+
+/// Lays `statement` out with `layout`, and `None` unless every quoted run and comment came through.
+fn keeping_literals(
+    statement: &str,
+    lex: &LexOptions,
+    layout: impl Fn(&str) -> String,
+) -> Option<String> {
+    let originals = spans(statement, lex);
+    let masked = mask(statement, &originals);
+    let laid = layout(&masked);
+    let found = spans(&laid, lex);
+    if held(&masked, &spans(&masked, lex)) != held(&laid, &found) {
+        return None;
+    }
+    let (mut out, mut from) = (String::new(), 0);
+    let quoted = |span: &&Span| !is_comment(span.kind);
+    for (span, original) in found
+        .iter()
+        .filter(quoted)
+        .zip(originals.iter().filter(quoted))
+    {
+        out.push_str(&laid[from..span.start]);
+        out.push_str(&statement[original.start..original.end]);
+        from = span.end;
+    }
+    out.push_str(&laid[from..]);
+    Some(out)
+}
+
 /// Keyword case stays as typed: uppercasing rewrites identifiers that collide with a keyword. A
 /// statement with an unterminated run or an unbalanced parenthesis is refused.
 pub fn format_sql(source: &str, dialect: SqlDialect) -> Formatted {
@@ -172,7 +259,13 @@ pub fn format_sql(source: &str, dialect: SqlDialect) -> Formatted {
                 message: problem.message,
                 params: problem.params,
             }),
-            None => Ok(sqlformat::format(statement, &QueryParams::None, &options)),
+            None => keeping_literals(statement, &lex, |masked| {
+                sqlformat::format(masked, &QueryParams::None, &options)
+            })
+            .ok_or_else(|| Reason {
+                message: studio::CONSOLE_FORMAT_ENGINE_ERROR,
+                params: vec![("message", Arg::from("Literal would change"))],
+            }),
         }
     })
 }

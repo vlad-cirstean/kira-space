@@ -651,3 +651,36 @@ fn a_transaction_belongs_to_the_connection() {
     t.forget_connection("a");
     assert!(!t.has_open("a2"));
 }
+
+#[test]
+fn format_never_changes_a_literal() {
+    for (dialect, source, literals) in [
+        (
+            SqlDialect::Postgres,
+            r"select * from t where path = 'C:\' and name = 'a  or  b'",
+            &[r"'C:\'", "'a  or  b'"][..],
+        ),
+        (
+            SqlDialect::Sqlite,
+            r#"select 'C:\', "a  and  b", [c  from  d] from t"#,
+            &[r"'C:\'", r#""a  and  b""#, "[c  from  d]"],
+        ),
+        (
+            SqlDialect::Mysql,
+            r"select 'a\\', 'from  x' from t",
+            &[r"'a\\'", "'from  x'"],
+        ),
+        (
+            SqlDialect::Postgres,
+            "select $$a   b$$, $f$ begin  select 1; end $f$",
+            &["$$a   b$$", "$f$ begin  select 1; end $f$"],
+        ),
+    ] {
+        let formatted = format_sql(source, dialect);
+        assert!(formatted.failures.is_empty(), "{source}");
+        assert_ne!(formatted.text, source);
+        for literal in literals {
+            assert!(formatted.text.contains(literal), "{}", formatted.text);
+        }
+    }
+}
