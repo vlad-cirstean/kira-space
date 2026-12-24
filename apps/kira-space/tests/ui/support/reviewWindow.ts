@@ -32,6 +32,7 @@ function comment(id: number, over: Wire = {}): Wire {
     reply: '',
     repliedAt: null,
     sentAt: null,
+    origin: 'user',
     ...over,
   };
 }

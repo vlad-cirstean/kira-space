@@ -7,6 +7,7 @@ mod header;
 mod panes;
 mod removed;
 mod route;
+mod send_bar;
 mod submit;
 mod sync;
 mod working;
@@ -49,6 +50,7 @@ struct Body {
     actions: Entity<actions::Actions>,
     requests: Entity<ReviewRequest>,
     agent: Entity<agent::AgentPane>,
+    send: Entity<send_bar::SendBar>,
     _listed: Subscription,
     _marked: [Subscription; 3],
 }
@@ -197,6 +199,7 @@ impl ReviewWindow {
                 cx,
             )
         });
+        let send = cx.new(|cx| send_bar::SendBar::new(target.clone(), pane.clone(), cx));
         let asked_root = root.clone();
         let removed = self.removed(&target, root, cx);
         let requests = {
@@ -241,6 +244,7 @@ impl ReviewWindow {
             actions,
             requests,
             agent,
+            send,
             _listed: listed,
             _marked: marked,
         });
@@ -310,6 +314,7 @@ impl ReviewWindow {
             body.actions.clone(),
         );
         let agent = body.agent.clone();
+        let send = body.send.clone();
         let face = self.face(&target, cx);
         let hue = face.as_ref().map(|(_, hue)| *hue);
         strip.update(cx, |strip, cx| strip.rail(hue, cx));
@@ -342,6 +347,7 @@ impl ReviewWindow {
                 .flex_col()
                 .size_full()
                 .child(header)
+                .child(send)
                 .child(panes)
                 .child(dialog)
                 .into_any_element(),

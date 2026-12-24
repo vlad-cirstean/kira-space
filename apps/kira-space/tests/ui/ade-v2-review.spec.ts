@@ -702,7 +702,7 @@ reviewTest('a file already marked reviewed still opens its diff', async ({ relau
 });
 
 const openComment = (id: number, state: 'open' | 'addressed' = 'open') => ({
-  id,
+  id: String(id),
   path: 'src/billing.ts',
   range: { start: 10 * id, end: 10 * id },
   body: `Comment ${id}`,

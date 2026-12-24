@@ -113,6 +113,7 @@ reviewTest(
         { channel: IPC.terminalHold, response: HOLD },
         { channel: IPC.terminalRelease, response: null },
         { channel: IPC.adeTaskReturnReviewAgent, response: null },
+        { channel: IPC.windowFlushed, response: null },
       ],
     );
     await expect.poll(() => calls(control, IPC.terminalAdopt)).toHaveLength(1);
