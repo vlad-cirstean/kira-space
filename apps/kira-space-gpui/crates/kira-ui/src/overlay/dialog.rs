@@ -19,7 +19,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, DragMoveEvent, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, deferred, div, px,
+    Styled as _, Window, anchored, deferred, div, px,
 };
 
 use crate::controls::focus_for;
@@ -415,42 +415,46 @@ impl RenderOnce for Dialog {
         if self.inline {
             return marked.into_any_element();
         }
+        // Over the window, however small the box of the view that hosts the dialog.
+        let viewport = window.viewport_size();
         deferred(
-            div()
-                .id(SharedString::from("dialog-scrim"))
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .scrim()
-                .occlude()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    move |_: &gpui::MouseDownEvent, window, cx| {
-                        if !dirty && !keep_outside {
-                            on_scrim(window, cx);
-                        }
-                    },
-                )
-                .when_some(dragged, |el, state| {
-                    el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
-                        let edge = *event.drag(cx);
-                        let viewport = window.viewport_size();
-                        let at = event.event.position;
-                        // Centred, so an edge moves by half the size change.
-                        let size = 2.0
-                            * f32::from(match edge {
-                                Edge::Right => at.x - viewport.width / 2.0,
-                                Edge::Bottom => at.y - viewport.height / 2.0,
+            anchored().position(gpui::Point::default()).child(
+                div()
+                    .id(SharedString::from("dialog-scrim"))
+                    .w(viewport.width)
+                    .h(viewport.height)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .scrim()
+                    .occlude()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        move |_: &gpui::MouseDownEvent, window, cx| {
+                            if !dirty && !keep_outside {
+                                on_scrim(window, cx);
+                            }
+                        },
+                    )
+                    .when_some(dragged, |el, state| {
+                        el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
+                            let edge = *event.drag(cx);
+                            let viewport = window.viewport_size();
+                            let at = event.event.position;
+                            // Centred, so an edge moves by half the size change.
+                            let size = 2.0
+                                * f32::from(match edge {
+                                    Edge::Right => at.x - viewport.width / 2.0,
+                                    Edge::Bottom => at.y - viewport.height / 2.0,
+                                });
+                            state.update(cx, |state, cx| {
+                                state.set(edge, size, window);
+                                cx.notify();
                             });
-                        state.update(cx, |state, cx| {
-                            state.set(edge, size, window);
-                            cx.notify();
-                        });
+                        })
                     })
-                })
-                .child(marked),
+                    .child(marked),
+            ),
         )
         .priority(numbers::Z_DIALOG as usize)
         .into_any_element()
