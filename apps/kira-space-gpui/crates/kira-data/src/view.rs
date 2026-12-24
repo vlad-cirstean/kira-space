@@ -366,6 +366,7 @@ pub(crate) fn view_head(
 ) -> AnyElement {
     let mut head = div()
         .flex()
+        .flex_none()
         .items_center()
         .gap_2()
         .px_2()

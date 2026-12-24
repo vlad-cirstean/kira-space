@@ -82,6 +82,7 @@ pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
         ("db.response", Rc::new(DbResponse)),
         ("exec.run", Rc::new(ExecRun)),
         ("exec.response", Rc::new(super::response::ExecResponse)),
+        ("script.run", Rc::new(super::script::ScriptRun)),
     ]
 }
 

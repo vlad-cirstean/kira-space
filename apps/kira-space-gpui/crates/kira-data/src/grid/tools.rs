@@ -15,6 +15,7 @@ use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::SuggestField;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::tokens::lengths;
 use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
@@ -292,7 +293,7 @@ impl DataView {
             .items_center()
             .gap_1()
             .px_2()
-            .h(px(32.0));
+            .h(px(lengths::BAR_H));
         bar = bar
             .child(
                 refresh_button("toolbar-refresh", loading, cx)
