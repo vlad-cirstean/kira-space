@@ -48,7 +48,14 @@ impl Mark<()> {
             level: widget_level,
             ..
         } = &self.widget;
-        let clip = window.content_mask().bounds.intersect(&bounds);
+        // A scrolled node is seen through its viewport, which may be smaller than the node.
+        let view = self
+            .scroll
+            .as_ref()
+            .map(|handle| handle.bounds())
+            .filter(|view| !view.is_empty())
+            .map_or(bounds, |view| view.intersect(&bounds));
+        let clip = window.content_mask().bounds.intersect(&view);
         Node {
             testid: self.testid.clone(),
             data: self.data.clone(),

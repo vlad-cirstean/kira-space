@@ -83,20 +83,28 @@ test('a task card has a head band in its colour, branch rows stay on the plan gr
   await page.locator(t('ade-load-all')).click();
   const planBg = await style(page.locator(t('ade-plan')), 'background-color');
   const readCard = async (e: UiLocator) => {
+    // A colour reads off what is painted, so the card is on screen first.
+    await e.scrollIntoViewIfNeeded();
     const head = e.locator(t('ade-card-head'));
     const row = e.locator(t('ade-branch-row')).first();
     const hasHead = (await head.count()) > 0;
     return {
       id: await e.getAttribute('data-task-id'),
       bg: await style(e, 'background-color'),
-      headBg: hasHead ? await style(head.first(), 'background-color') : '',
+      headBg: hasHead
+        ? await head
+            .first()
+            .scrollIntoViewIfNeeded()
+            .then(() => style(head.first(), 'background-color'))
+        : '',
       rowBg: (await row.count()) > 0 ? await style(row, 'background-color') : planBg,
       marks: await head.locator(t('ade-task-line')).count(),
       swatches: await e.locator(t('ade-task-swatch')).count(),
     };
   };
   await page.mouse.move(2, 2);
-  const cards = await Promise.all((await page.locator(t('ade-card')).all()).map(readCard));
+  const cards: Awaited<ReturnType<typeof readCard>>[] = [];
+  for (const e of await page.locator(t('ade-card')).all()) cards.push(await readCard(e));
   expect(cards.length).toBeGreaterThan(0);
   for (const c of cards) {
     expect(c.bg).toBe(planBg);
@@ -106,6 +114,7 @@ test('a task card has a head band in its colour, branch rows stay on the plan gr
     const band = bandOfTask(c.id as string);
     if (c.headBg) expect([band.rest, band.hover]).toContain(c.headBg);
   }
+  await page.locator(head('T_bill')).scrollIntoViewIfNeeded();
   await expect(page.locator(head('T_bill'))).toHaveCSS(
     'background-color',
     bandOfTask('T_bill').rest,

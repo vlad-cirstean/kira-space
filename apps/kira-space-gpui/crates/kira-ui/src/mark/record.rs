@@ -142,7 +142,7 @@ pub fn wrapped_rows<'a>(shaped: &[&'a str]) -> HashSet<&'a str> {
 }
 
 /// Adds those of `shaped` that lie in a tiling of `line` from its start. A row ends in white
-/// space or before punctuation, where the wrapper breaks, or ends the line.
+/// space or punctuation or before punctuation, where the wrapper breaks, or ends the line.
 fn tile<'a>(line: &str, shaped: &[&'a str], rows: &mut HashSet<&'a str>) {
     let mut starts = BTreeSet::from([0]);
     while let Some(start) = starts.pop_first() {
@@ -152,7 +152,7 @@ fn tile<'a>(line: &str, shaped: &[&'a str], rows: &mut HashSet<&'a str>) {
                 continue;
             }
             let punctuation = |c: char| !c.is_alphanumeric() && !c.is_whitespace();
-            if row.ends_with(char::is_whitespace)
+            if row.ends_with(|c: char| c.is_whitespace() || punctuation(c))
                 || line[end..].chars().next().is_none_or(punctuation)
             {
                 rows.insert(row);
