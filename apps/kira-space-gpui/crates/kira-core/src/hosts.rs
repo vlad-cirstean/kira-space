@@ -1,6 +1,6 @@
 //! The remote hosts: one pushed list for every badge, row and indicator, and how a state reads.
 
-use gpui::{App, AppContext as _, Context, Entity, SharedString, Subscription};
+use gpui::{App, Context, Entity, SharedString, Subscription};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::space;
 use kira_query::error::error_text;
@@ -19,12 +19,7 @@ pub struct HostList {
 
 impl HostList {
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let list = cx.new(Self::new);
-        Shared::install(list.clone(), cx);
-        list
+        Shared::get_or_new(cx, Self::new)
     }
 
     fn new(cx: &mut Context<Self>) -> Self {

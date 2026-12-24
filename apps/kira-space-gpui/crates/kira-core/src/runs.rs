@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use gpui::{App, AppContext as _, Context, Entity, Subscription};
+use gpui::{App, Context, Entity, Subscription};
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::format;
 use kira_i18n::message::Message;
@@ -34,12 +34,7 @@ pub struct RunList {
 
 impl RunList {
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let list = cx.new(Self::new);
-        Shared::install(list.clone(), cx);
-        list
+        Shared::get_or_new(cx, Self::new)
     }
 
     pub fn try_shared(cx: &App) -> Option<Entity<Self>> {
