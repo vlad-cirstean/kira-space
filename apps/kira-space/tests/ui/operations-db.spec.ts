@@ -1,4 +1,4 @@
-import { defaultLayout } from '@shared/domain/layout';
+import { defaultLayout, defaultPanelSizes } from '@shared/domain/layout';
 import type { ControlSnapshot } from '../ipc/support/types';
 import { expect, part, studioTest as test } from './fixtures';
 import {
@@ -212,7 +212,7 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
     opRecord({ id, command: `select ${i}`, startedAt: `2026-01-01T00:0${i}:00.000Z` }),
   );
   // Tall enough for an expanded op: a virtualised list holds only the rows in view.
-  const sizes = { ...defaultLayout.panel, operations: { height: 500 } };
+  const sizes = { ...defaultPanelSizes, operations: { height: 500 } };
   const layout = {
     ...defaultLayout,
     modes: Object.fromEntries(

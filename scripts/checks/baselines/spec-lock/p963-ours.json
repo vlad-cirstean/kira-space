@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "22f87a069519532c2d0d011904155d26a3d1e820",
+      "new": "340a40318b4a2b6f57b721245772af397c5ce6b1",
+      "reason": "complete the operation mocks: db ops carry source, layout modes carry full panel sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "1c494b50fe7c6eff5d6c47f900d6423b24c5f867",
+      "new": "e759ab06cea5781aaae55d293421776a7a8831bd",
+      "reason": "complete the operation mocks: db ops carry source, layout modes carry full panel sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/dbOps.ts",
+      "old": "90b3f36f35a59e3d5335841f1481b060d07d2508",
+      "new": "c721ec46bb68f6fc11c3be93bb70b9d2012635c2",
+      "reason": "complete the operation mocks: db ops carry source, layout modes carry full panel sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-tabs.spec.ts",
+      "old": "8cca7d4bff0a56826408c45cd83717827ae25004",
+      "new": "3f9b3ff489d4210d339ab74995aef8a731c6e23c",
+      "reason": "mock the restore state the ADE tab scenario reads"
+    }
+  ]
+}

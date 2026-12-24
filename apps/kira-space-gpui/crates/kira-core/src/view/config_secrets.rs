@@ -24,6 +24,7 @@ use crate::behaviour::action::AsyncAction;
 use crate::dialogs::confirm::{Choice, ConfirmDialog, Question};
 use crate::text::t;
 use crate::view::dialog_host::guarded;
+use crate::view::layers::{HostLayers, LayerSlot};
 use crate::view::overlays::OverlayRegistry;
 use crate::work::git_credential::Secret;
 
@@ -66,6 +67,10 @@ pub struct ConfigSecrets {
     action: AsyncAction,
     /// Closing a typed value asks first.
     guard: bool,
+    /// The value dialog's place among the overlays: without one it and a confirm over it take
+    /// the focus from each other without end.
+    slot: LayerSlot,
+    layers: HostLayers,
     _subscription: Subscription,
 }
 
@@ -78,6 +83,10 @@ impl ConfigSecrets {
         cx: &mut Context<Self>,
     ) -> Self {
         let (value, subscription) = secret_value_input(Self::submit, window, cx);
+        cx.on_release_in(window, |this, window, cx| {
+            this.layers.sync(&mut this.slot, false, window, cx);
+        })
+        .detach();
         Self {
             prefix,
             hint: hint.into(),
@@ -88,6 +97,8 @@ impl ConfigSecrets {
             visible: false,
             action: AsyncAction::default(),
             guard: false,
+            slot: LayerSlot::default(),
+            layers: HostLayers::of(window, cx),
             _subscription: subscription,
         }
     }
@@ -113,6 +124,8 @@ impl ConfigSecrets {
             state.set_value("", window, cx);
             state.set_masked(true, window, cx);
         });
+        let shown = self.target.is_some();
+        self.layers.sync(&mut self.slot, shown, window, cx);
         cx.notify();
     }
 
@@ -249,7 +262,8 @@ impl ConfigSecrets {
             |this, window, cx| this.open(None, window, cx),
             Self::submit,
             cx,
-        );
+        )
+        .top(self.layers.is_top(&self.slot, cx));
         if !self.guard {
             return view;
         }

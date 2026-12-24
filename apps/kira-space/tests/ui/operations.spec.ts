@@ -1,4 +1,4 @@
-import { defaultLayout } from '@shared/domain/layout';
+import { defaultLayout, defaultPanelSizes } from '@shared/domain/layout';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import {
   clipboardWrites,
@@ -167,7 +167,7 @@ test('cancel shows only on a running cancellable row and sends its id', async ({
 });
 
 // Tall enough to lay out expanded ops: a virtualised list holds only the rows in view.
-const TALL_SIZES = { ...defaultLayout.panel, operations: { height: 500 } };
+const TALL_SIZES = { ...defaultPanelSizes, operations: { height: 500 } };
 const TALL = {
   channel: IPC.layoutGetAll,
   response: {

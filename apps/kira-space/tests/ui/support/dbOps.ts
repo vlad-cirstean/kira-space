@@ -11,6 +11,7 @@ export function dbOp(record: Record<string, unknown>): Record<string, unknown> {
     command: null,
     error: null,
     module: 'database',
+    source: 'user',
     trigger: record.source ?? 'user',
     subject: '',
     repoRoot: '',
