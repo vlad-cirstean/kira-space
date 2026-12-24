@@ -5,6 +5,7 @@ use kira_studio as _;
 
 // Window.
 mod approvals;
+mod config_sync;
 mod host_indicator;
 mod notify;
 mod operations;
@@ -28,6 +29,7 @@ use kira_core::approvals::ApprovalKind;
 use kira_core::slices::{SettingsPane, Slice, SliceWindow, StatusItem, StatusSide, ViewFactory};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::kinds::SpaceKind;
+use kira_core::windows::WindowRole;
 use kira_wire::model::TabRecord;
 
 pub struct ShellSlice;
@@ -97,14 +99,28 @@ impl Slice for ShellSlice {
         }))
     }
 
+    fn window_content(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
+        (win.role(cx) == WindowRole::ConfigSyncReview).then(|| {
+            cx.new(|cx| config_sync::ReviewWindow::new(window, cx))
+                .into()
+        })
+    }
+
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         kira_terminal::watch_sessions(cx);
         let settings = cx.new(|cx| settings::SettingsHost::new(&win.key, window, cx));
         let prompts = cx.new(|cx| prompts::PromptHost::new(win, window, cx));
         let notify = cx.new(|cx| notify::AgentNotifyHost::new(win, window, cx));
         let restore = cx.new(|cx| restore::RestoreHost::new(win, window, cx));
+        let shared_config = cx.new(|cx| config_sync::ToastHost::new(win, cx));
         vec![
             restore.into(),
+            shared_config.into(),
             settings.into(),
             prompts.into(),
             notify.into(),

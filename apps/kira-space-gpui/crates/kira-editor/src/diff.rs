@@ -47,7 +47,16 @@ fn drawn(original: &str, modified: &str) -> Vec<String> {
     let numbers = (1..=lines).map(|n| n.to_string());
     let both = original.lines().chain(modified.lines()).map(str::to_owned);
     let signs = ["+", "−"].map(str::to_owned);
-    signs.into_iter().chain(numbers).chain(both).collect()
+    let folds = (1..=lines).map(|n| match n {
+        1 => "1 unchanged line".to_owned(),
+        n => format!("{n} unchanged lines"),
+    });
+    signs
+        .into_iter()
+        .chain(numbers)
+        .chain(both)
+        .chain(folds)
+        .collect()
 }
 
 /// A match on one line of one side.

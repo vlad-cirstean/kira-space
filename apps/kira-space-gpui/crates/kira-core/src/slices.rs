@@ -108,6 +108,8 @@ pub struct StatusItem {
 /// with `SettingsStore::patch`.
 #[derive(Default)]
 pub struct SettingsDraft {
+    /// The window whose dialog this is, for a pane whose calls name it.
+    pub window_key: String,
     pub patch: SettingsPatch,
     /// A pane's refused fields, by field name.
     pub errors: BTreeMap<&'static str, String>,

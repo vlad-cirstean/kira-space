@@ -8,6 +8,7 @@ mod api;
 mod appearance;
 mod cache;
 mod cli_tools;
+mod config_sync;
 mod draft;
 mod file_types;
 mod hosts;
@@ -187,6 +188,14 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             view: Rc::new(|_, _, cx| cx.new(file_types::FileTypesPane::new).into()),
         },
         SettingsPane {
+            section: "Shared config",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| config_sync::ConfigSyncPane::new(&draft, window, cx))
+                    .into()
+            }),
+        },
+        SettingsPane {
             section: "Hosts",
             order: 0,
             view: Rc::new(|_, window, cx| cx.new(|cx| hosts::HostsPane::new(window, cx)).into()),
@@ -279,9 +288,17 @@ struct SettingsView {
 }
 
 impl SettingsView {
-    fn new(model: Entity<SettingsDialog>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(
+        window_key: String,
+        model: Entity<SettingsDialog>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let linked = model.update(cx, |m, _| m.take_section());
-        let draft = cx.new(|_| SettingsDraft::default());
+        let draft = cx.new(|_| SettingsDraft {
+            window_key: window_key.clone(),
+            ..SettingsDraft::default()
+        });
         let mut contributed = cx.global::<Contributions>().settings_panes.clone();
         contributed.sort_by_key(|p| p.order);
         let panes = contributed.into_iter().map(|p| (p, None)).collect();
@@ -475,6 +492,7 @@ impl Render for SettingsView {
 
 /// Holds the window's dialog while it is open, and opens it from the application menu.
 pub(crate) struct SettingsHost {
+    key: String,
     view: Option<Entity<SettingsView>>,
     layer: LayerSlot,
     layers: HostLayers,
@@ -494,6 +512,7 @@ impl SettingsHost {
             }
         }));
         Self {
+            key: window_key.to_owned(),
             view: None,
             layer: LayerSlot::default(),
             layers,
@@ -504,7 +523,8 @@ impl SettingsHost {
     fn sync(&mut self, model: Entity<SettingsDialog>, window: &mut Window, cx: &mut Context<Self>) {
         match (model.read(cx).is_open(), self.view.is_some()) {
             (true, false) => {
-                self.view = Some(cx.new(|cx| SettingsView::new(model, window, cx)));
+                let key = self.key.clone();
+                self.view = Some(cx.new(|cx| SettingsView::new(key, model, window, cx)));
             }
             (false, true) => self.view = None,
             _ => {}
