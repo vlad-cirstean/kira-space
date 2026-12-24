@@ -443,6 +443,16 @@ pub fn request_close(key: &str, cx: &mut App) -> bool {
     true
 }
 
+/// Close window where no frame serves it: still booting, boot failed, a popup, or the window that
+/// says the backend is gone.
+pub(crate) fn close_unframed(window: AnyWindowHandle, cx: &mut App) {
+    if let Some(key) = Registry::key_of(window.window_id(), cx) {
+        begin_close(&key, cx);
+    } else if cx.global::<Windows>().end.is_some() {
+        cx.defer(quit);
+    }
+}
+
 /// Reports `closing` and does what the backend answers. Unsaved edits are answered for first.
 fn begin_close(key: &str, cx: &mut App) {
     let dirty = unsaved::dirty_tabs(key, cx).len();
@@ -918,20 +928,29 @@ pub(crate) mod tests {
 
     pub(crate) fn start(cx: &mut TestAppContext) -> Arc<Fake> {
         let fake = Fake::new();
+        start_over(&fake, cx);
+        fake
+    }
+
+    /// The app over `fake`, whose answers are set up first.
+    pub(crate) fn start_over(fake: &Arc<Fake>, cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
             Clock::install_system(cx);
             cx.set_global(Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
             crate::start(fake.clone(), cx);
         });
-        fake
     }
 
     pub(crate) fn open_main(cx: &mut TestAppContext) {
+        open_key(KEY, cx);
+    }
+
+    pub(crate) fn open_key(key: &str, cx: &mut TestAppContext) {
         let args = WindowOpenArgs {
             kind: WindowKind::NORMAL,
             record: WindowRecord {
-                key: KEY.into(),
+                key: key.into(),
                 ..WindowRecord::default()
             },
         };
