@@ -17,6 +17,12 @@
       "old": "4b0cff0365380dfea5b2f933f97d1cc0501c6fd4",
       "new": "0c0e2dce75ad8292b717c37ddd7c575fd0ce4ad1",
       "reason": "the Terminal item opens a repo workspace, so its test mocks the git stream"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts",
+      "old": "2ece2bbea94ecaf513ebc3d435a20de7e8642dbd",
+      "new": "3c62ec132fed8acf6690ed2dfa636b8a9d7e69dc",
+      "reason": "the phone launch is answered, so its test mocks LaunchOpened"
     }
   ]
 }

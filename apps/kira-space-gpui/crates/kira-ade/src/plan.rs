@@ -59,12 +59,14 @@ use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::commands::{Commands, Registration};
+use kira_core::hosts::HostList;
 use kira_core::layout::LayoutStore;
 use kira_core::oplog::OpLog;
 use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
+use kira_core::terminals::mobile::MobileTerminals;
 use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
@@ -130,7 +132,7 @@ impl Queries {
 }
 
 pub(crate) use add::watched;
-pub(crate) use flow::open_agent_terminal;
+pub(crate) use flow::{launch_agent_terminal, open_agent_terminal};
 
 pub(crate) struct PlanView {
     tab: Tab,
@@ -286,6 +288,12 @@ impl PlanView {
         }
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         subscriptions.extend(layers.as_ref().map(|layers| follow(layers, cx)));
+        subscriptions.extend(
+            Shared::<MobileTerminals>::try_get(cx)
+                .map(|phones| cx.observe(&phones, |_, _, cx| cx.notify())),
+        );
+        let hosts = HostList::shared(cx);
+        subscriptions.push(cx.observe(&hosts, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe_in(&mode, window, |this, mode, window, cx| {
             let ade = mode.read(cx).active() == "ade";
             this.hold_new_chord(ade, window, cx);
