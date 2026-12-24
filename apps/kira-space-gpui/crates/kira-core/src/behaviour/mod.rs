@@ -2,6 +2,7 @@
 
 pub mod action;
 pub mod capped;
+pub mod config_draft;
 pub mod decision;
 pub mod diff;
 pub mod draft;

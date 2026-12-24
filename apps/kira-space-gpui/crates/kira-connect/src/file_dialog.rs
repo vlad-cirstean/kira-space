@@ -10,7 +10,8 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::behaviour::draft::{ApplyQueue, GuardedDraft, Source};
+use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
+use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -147,22 +148,6 @@ fn absent_number(path: &[&str]) -> Option<f64> {
     }
 }
 
-/// What the model says, as typed.
-#[derive(Default)]
-pub(crate) struct Form {
-    pub(crate) model: Json,
-    /// Moves with every change of the model.
-    pub(crate) revision: u64,
-    baseline: Json,
-    /// The problem of the draft text.
-    pub(crate) problem: Option<Problem>,
-    /// Draft text that does not decode: the form has nothing to show.
-    pub(crate) undecodable: bool,
-    /// The inputs lag the model.
-    pub(crate) stale: bool,
-    decodes: u64,
-}
-
 pub(crate) struct FileDialog {
     dialogs: Entity<Dialogs>,
     pub(crate) connections: Entity<Connections>,
@@ -175,9 +160,7 @@ pub(crate) struct FileDialog {
     seen: Option<(String, String)>,
     /// The kind and name of each secret the store holds.
     stored: Vec<(String, String)>,
-    pub(crate) form: Form,
-    /// Whether a model is there to show.
-    pub(crate) loaded: bool,
+    pub(crate) form: ConfigForm,
     pub(crate) section: Section,
     /// The engine grid stands in for the General tab.
     pub(crate) picking: bool,
@@ -193,8 +176,6 @@ pub(crate) struct FileDialog {
     in_editor: String,
     /// The draft problem the editor marks.
     marked: Option<Problem>,
-    /// Save waits for the form's edits to reach the text.
-    queue: ApplyQueue,
     pub(crate) flush: AsyncAction,
     pub(crate) lifecycle: AsyncAction,
     pub(crate) test: AsyncAction,
@@ -244,7 +225,7 @@ impl FileDialog {
                     let text = editor.read(cx).text(cx).to_string();
                     this.in_editor.clone_from(&text);
                     this.draft.edit(text);
-                    this.decode_wait.call(cx, Self::decode);
+                    this.decode_wait.call(cx, config_draft::decode::<Self>);
                     cx.notify();
                 }
             }),
@@ -264,8 +245,7 @@ impl FileDialog {
             draft: GuardedDraft::new(String::new()),
             seen: None,
             stored: Vec::new(),
-            form: Form::default(),
-            loaded: false,
+            form: ConfigForm::default(),
             section: Section::General,
             picking: false,
             search,
@@ -278,7 +258,6 @@ impl FileDialog {
             privacy,
             in_editor: String::new(),
             marked: None,
-            queue: ApplyQueue::default(),
             flush: AsyncAction::default(),
             lifecycle: AsyncAction::default(),
             test: AsyncAction::default(),
@@ -475,7 +454,7 @@ impl FileDialog {
     }
 
     pub(crate) fn saving(&self) -> bool {
-        self.draft.saving() || self.flush.pending() || self.queue.saving()
+        self.draft.saving() || self.flush.pending() || self.form.saving()
     }
 
     pub(crate) fn can_save(&self, cx: &gpui::App) -> bool {
@@ -508,113 +487,7 @@ impl FileDialog {
         };
         self.seen = Some(seen);
         self.draft.follow(Some(&source));
-        self.decode(cx);
-    }
-
-    fn form_call(
-        &self,
-        text: String,
-        edits: Vec<Edit>,
-        cx: &gpui::App,
-    ) -> client::Call<FormResult> {
-        let args = ConnectionFormArgs {
-            file: self.file.clone(),
-            text,
-            edits,
-        };
-        client::call(CONNECTION_CONFIG_SERVICE_FORM, (args,), cx)
-    }
-
-    fn form_failed(&mut self, message: String) {
-        self.form.problem = Some(Problem {
-            message,
-            ..Problem::default()
-        });
-    }
-
-    /// Re-reads the model from the draft text.
-    pub(crate) fn decode(&mut self, cx: &mut Context<Self>) {
-        self.form.decodes += 1;
-        let mine = self.form.decodes;
-        let text = self.draft.draft().clone();
-        let call = self.form_call(text.clone(), Vec::new(), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                if this.form.decodes != mine || *this.draft.draft() != text {
-                    return;
-                }
-                match result {
-                    Ok(result) => {
-                        this.form.undecodable = result.problem.is_some();
-                        this.form.problem = result.problem;
-                        if !result.value.is_null() {
-                            this.form.baseline = result.value.clone();
-                            this.form.model = result.value;
-                            this.form.revision += 1;
-                            this.form.stale = true;
-                            this.loaded = true;
-                        }
-                    }
-                    Err(error) => {
-                        this.form.undecodable = true;
-                        this.form_failed(error_text(&error));
-                    }
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    /// Sends the model's changes into the text, one call at a time.
-    fn apply(&mut self, cx: &mut Context<Self>) {
-        if self.queue.queue() {
-            return;
-        }
-        let edits = diff(CONNECTION_LEAVES, &self.form.baseline, &self.form.model);
-        if edits.is_empty() {
-            self.applied(cx);
-            return;
-        }
-        self.queue.sent();
-        let call = self.form_call(self.draft.draft().clone(), edits, cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.queue.answered();
-                match result {
-                    Ok(result) => {
-                        this.draft.edit(result.text);
-                        this.form.problem = result.problem;
-                        if !result.value.is_null() {
-                            this.form.baseline = result.value;
-                        }
-                    }
-                    Err(error) => {
-                        this.form_failed(error_text(&error));
-                        this.queue.take_again();
-                    }
-                }
-                if this.queue.take_again() {
-                    this.apply(cx);
-                } else {
-                    this.applied(cx);
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn applied(&mut self, cx: &mut Context<Self>) {
-        if self.queue.take_save() && (self.section == Section::Yaml || self.form.problem.is_none())
-        {
-            self.write(cx);
-        }
-        cx.notify();
+        config_draft::decode(self, cx);
     }
 
     pub(crate) fn save(&mut self, cx: &mut Context<Self>) {
@@ -624,8 +497,8 @@ impl FileDialog {
         if self.section == Section::Yaml {
             self.write(cx);
         } else {
-            self.queue.save_after();
-            self.apply(cx);
+            self.apply_wait.cancel();
+            config_draft::save(self, cx);
         }
         cx.notify();
     }
@@ -725,14 +598,21 @@ impl FileDialog {
         self.seen = Some((source.hash.clone(), source.value.clone()));
     }
 
+    /// Forgets the form edits not yet in the text, before the draft is dropped.
+    fn supersede_form(&mut self) {
+        self.apply_wait.cancel();
+        self.decode_wait.cancel();
+        self.form.supersede();
+    }
+
     pub(crate) fn discard(&mut self, cx: &mut Context<Self>) {
         let source = self.detail(cx).map(|d| Source::text(&d.text, &d.hash));
+        self.supersede_form();
         self.draft.reset_to(source.as_ref());
         if let Some(source) = &source {
             self.take_source(source);
         }
-        self.queue.drop_save();
-        self.decode(cx);
+        config_draft::decode(self, cx);
         cx.notify();
     }
 
@@ -758,8 +638,9 @@ impl FileDialog {
                             this.draft.overwrite(&source);
                             this.write(cx);
                         } else {
+                            this.supersede_form();
                             this.draft.reset_to(Some(&source));
-                            this.decode(cx);
+                            config_draft::decode(this, cx);
                         }
                     }
                     Err(error) => this.lifecycle.fail(error),
@@ -777,9 +658,9 @@ impl FileDialog {
             return;
         }
         if section == Section::Yaml {
-            self.apply(cx);
+            config_draft::apply(self, cx);
         } else if was == Section::Yaml {
-            self.decode(cx);
+            config_draft::decode(self, cx);
         }
         cx.notify();
     }
@@ -956,7 +837,7 @@ impl FileDialog {
             }
         }
         self.form.revision += 1;
-        self.apply_wait.call(cx, Self::apply);
+        self.apply_wait.call(cx, config_draft::apply::<Self>);
         cx.notify();
     }
 
@@ -1140,5 +1021,36 @@ impl Render for FileDialog {
         self.sync_inputs(window, cx);
         self.sync_editor(window, cx);
         self.dialog_view(window, cx)
+    }
+}
+
+impl ConfigFormHost for FileDialog {
+    fn form_parts(&mut self) -> (&mut ConfigForm, &mut GuardedDraft<String>) {
+        (&mut self.form, &mut self.draft)
+    }
+
+    fn form_call(
+        &self,
+        text: String,
+        edits: Vec<Edit>,
+        cx: &gpui::App,
+    ) -> client::Call<FormResult> {
+        let args = ConnectionFormArgs {
+            file: self.file.clone(),
+            text,
+            edits,
+        };
+        client::call(CONNECTION_CONFIG_SERVICE_FORM, (args,), cx)
+    }
+
+    fn form_edits(baseline: &Json, model: &Json) -> Vec<Edit> {
+        diff(CONNECTION_LEAVES, baseline, model)
+    }
+
+    fn form_applied(&mut self, cx: &mut Context<Self>) {
+        if self.section == Section::Yaml || self.form.problem.is_none() {
+            self.write(cx);
+        }
+        cx.notify();
     }
 }
