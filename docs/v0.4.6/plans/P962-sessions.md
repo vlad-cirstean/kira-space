@@ -100,3 +100,6 @@ Open items only. Main removes an order once it is done; git keeps the history.
 - (main) To wire, owner 2026-12-24: resume and finish P963 (required wire fields, completeness check, review,
   `check:phase`), from `../handover/P963-wire.md`. At most 3 agents. Push to `chapter/v0.4.6`, report in
   `P963-wire-status.md`, then stop and unsubscribe.
+- (main) Privacy bug, yours (`kira-api`), do it first: nothing handles `TabsEvent::Received{incognito}`, so a private
+  tab moved between windows is saved. Also yours (`kira-connect`): Copy name and docs-link failure announce nothing;
+  the delete-connection confirm leaks its entity at teardown.
