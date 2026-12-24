@@ -19,9 +19,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Global, Window, WindowId};
+use kira_core::commands::Registration;
+use kira_core::log;
 use kira_core::slices::{ModuleDef, Slice, SliceWindow};
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::workspace::RepoRelease;
+use kira_git_state::client::GitWindow;
 use kira_git_state::session::{SessionRelease, forget_window};
 use kira_i18n::messages::catalog::common;
 use kira_wire::model::TabRecord;
@@ -52,6 +55,24 @@ fn hold_window(key: &str, window: &Window, cx: &mut App) {
 impl Slice for GitSlice {
     fn name(&self) -> &'static str {
         "git"
+    }
+
+    fn register_commands(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Registration> {
+        // At window start: the backend drops what an earlier load left held, before any git view.
+        hold_window(&win.key, window, cx);
+        let ready = GitWindow::of(&win.key, cx).update(cx, |git, cx| git.when_ready(cx));
+        cx.spawn(async move |_| {
+            if let Err(error) = ready.await {
+                log::error("git", "window reset failed", Some(&error));
+            }
+        })
+        .detach();
+        Vec::new()
     }
 
     fn tab_view(
