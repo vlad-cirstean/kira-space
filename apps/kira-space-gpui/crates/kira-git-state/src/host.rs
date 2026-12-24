@@ -39,6 +39,40 @@ pub struct CommitFile {
     pub fallback_sha: Option<String>,
 }
 
+/// Opens a change request's page. The backend composes the URL; a missing one does nothing.
+pub(crate) fn open_page(
+    window: &Entity<GitWindow>,
+    repo_id: &str,
+    number: i64,
+    cx: &mut App,
+) -> Task<Result<(), String>> {
+    let params = gitrpc::ChangeRequestBrowserUrlParams {
+        repo_id: repo_id.to_owned(),
+        number,
+    };
+    let found = request!(
+        window,
+        GIT_SERVICE_CHANGE_REQUEST_BROWSER_URL,
+        GitChangeRequestBrowserUrlArgs,
+        params,
+        cx
+    );
+    cx.spawn(async move |cx| {
+        let Some(url) = found.await.map_err(|error| error.to_string())?.url else {
+            return Ok(());
+        };
+        cx.update(|cx| {
+            client::call(
+                bridge::GIT_HOST_SERVICE_OPEN_CHANGE_REQUEST_URL,
+                (OpenChangeRequestUrlArgs { url },),
+                cx,
+            )
+        })
+        .await
+        .map_err(|error| error.to_string())
+    })
+}
+
 /// Where "go to file" landed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GoneTo {
@@ -300,33 +334,8 @@ impl Host {
         })
     }
 
-    /// Opens a change request's page. The backend composes the URL; a missing one does nothing.
     pub fn open_change_request(&self, number: i64, cx: &mut App) -> Task<Result<(), String>> {
-        let params = gitrpc::ChangeRequestBrowserUrlParams {
-            repo_id: self.repo_id.clone(),
-            number,
-        };
-        let found = request!(
-            self.window,
-            GIT_SERVICE_CHANGE_REQUEST_BROWSER_URL,
-            GitChangeRequestBrowserUrlArgs,
-            params,
-            cx
-        );
-        cx.spawn(async move |cx| {
-            let Some(url) = found.await.map_err(|error| error.to_string())?.url else {
-                return Ok(());
-            };
-            cx.update(|cx| {
-                client::call(
-                    bridge::GIT_HOST_SERVICE_OPEN_CHANGE_REQUEST_URL,
-                    (OpenChangeRequestUrlArgs { url },),
-                    cx,
-                )
-            })
-            .await
-            .map_err(|error| error.to_string())
-        })
+        open_page(&self.window, &self.repo_id, number, cx)
     }
 
     /// A link out of a commit message: untrusted text, so only web links leave.
