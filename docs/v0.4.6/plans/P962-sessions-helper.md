@@ -5,16 +5,13 @@ Helper session writes here.
 ## Status
 
 - Machine set up: Linux packages, main checkout, `../wt-1` to `../wt-3`.
-- `## Orders` still reads "0b not landed", though `requests-P962.md` lists the 0b seams as landed at `3ebd87e2b`. Helper does early work only until
-  Orders changes.
+- Saw "0b landed" after F early work was already merged and pushed (`a92db5d0`, pure ports, no 0b seam). From here no lane work is merged until
+  `## Orders` says "O1 reviewed"; finished slices wait on their stream branches.
+- F early work reviewed: 0 critical, 1 important (F-1, needs a frozen-crate move, filed), 2 minor.
 
 | Stream | Worktree | State | Landed tip |
 |---|---|---|---|
-| D | wt-1 `stream/p962-d` | early work: curl parser, reference scanner, collection order | none |
-| C | wt-2 `stream/p962-c` | early work: credential paste, mask review rules | none |
-| F | wt-3 `stream/p962-f` | early work: Docker and automation rows | none |
+| D | wt-1 `stream/p962-d` | early work, then D1 | none |
+| C | wt-2 `stream/p962-c` | early work, then C1 | none |
+| F | wt-3 `stream/p962-f` | F1 started | early work `a12dc541` |
 | E | not started | after D, C, F | none |
-
-## Question for main
-
-- Has step 0b landed? If yes, mark it in `## Orders` so slices can start.
