@@ -1583,7 +1583,7 @@
     "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "3dc20553af208d8f473146697de81e09e5a373c6",
     "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts": "8e31cf424b0230b2ab7f4e4f8949383ec8efc37c",
     "apps/kira-space/tests/ui/studio/grid-record-safety.spec.ts": "e4aef1ac3c3ff93d5daa6d133c45a88de7dc87a0",
-    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "8f983f95ca35ae09654e0c40aad3a1d2b6d77729",
+    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "74a96e3a6f1c681a4008ca694e4b873971721e90",
     "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts": "fa439007785019b3d137310988eb9e7c71dd9109",
     "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts": "9532f2046909e1dfec848d621f804a9ed7169e12",
     "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts": "0b1234d15e9d689ad4a96b159d0c85ca3e49a2ff",
@@ -3089,6 +3089,12 @@
       "old": "9b491e85fe552579c1df6bb109450e928a7ede54",
       "new": "e144cd06348185ddcfa14fcd4b96be384ef9ddd1",
       "reason": "one shared setup for the two rejected-push scenarios"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts",
+      "old": "8f983f95ca35ae09654e0c40aad3a1d2b6d77729",
+      "new": "74a96e3a6f1c681a4008ca694e4b873971721e90",
+      "reason": "Adds a scenario: a stopped run that left a transaction open still asks on close"
     }
   ]
 }

@@ -182,3 +182,50 @@ test('closing a console tab mid-run still rolls back the transaction the run ope
     )
     .toBe(1);
 });
+
+// Stop ends only the wait. The late reply says the BEGIN stayed open, so closing asks.
+test('a stopped script that left a transaction open still asks, and confirm rolls it back', async ({
+  relaunch,
+}) => {
+  const script = ['BEGIN', 'UPDATE app.t SET a = 1', 'SELECT pg_sleep(60)'];
+  const { window: page, stream } = await relaunch({
+    control: CONTROL,
+    stream: [
+      ...FIXTURE.port,
+      {
+        op: DATA_OP.execute,
+        payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements: script },
+        error: {
+          code: 'E_CANCELLED',
+          message: 'cancelled',
+          details: JSON.stringify({ statementIndex: 2, inTransaction: true }),
+        },
+        untilCancel: true,
+      },
+      executeAt('ROLLBACK', 'idle'),
+    ],
+  });
+  await connectAndExpand(page, 'Close DB', 'green');
+  await openConsoleFromMenu(page, COMPOSITE_PK_PATH);
+  const view = page.locator('[data-testid="console-view"]');
+  await typeInto(view, page, script.join(';\n'), { paste: true });
+  await page.click('[data-testid="console-run-all"]');
+  await expect
+    .poll(async () => (await stream.ops()).filter((o) => o.op === DATA_OP.execute).length)
+    .toBe(1);
+  await page.click('[data-testid="console-stop"]');
+  await expect(page.locator('[data-testid="console-stop"]')).toBeDisabled();
+
+  await tabClose(page, 'console').click();
+  await expect(page.locator('[data-testid="confirm-dialog"]')).toBeVisible();
+  await page.click('[data-testid="confirm-dialog-confirm"]');
+  await expect(tabClose(page, 'console')).toHaveCount(0);
+  await expect
+    .poll(
+      async () =>
+        (await stream.ops()).filter(
+          (o) => o.op === DATA_OP.execute && JSON.stringify(o.payload).includes('"ROLLBACK"'),
+        ).length,
+    )
+    .toBe(1);
+});
