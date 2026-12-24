@@ -8,11 +8,36 @@ mod ops;
 mod plan;
 mod text;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::AppContext as _;
+use gpui::{App, AppContext as _, Global};
 use kira_core::slices::{ModuleDef, Slice};
 use kira_i18n::messages::catalog::common;
+
+/// The task each window's board has selected, and one asked of it from outside.
+#[derive(Default)]
+pub struct BoardTasks {
+    asked: HashMap<String, String>,
+    shown: HashMap<String, String>,
+}
+
+impl Global for BoardTasks {}
+
+impl BoardTasks {
+    /// The board of `window_key` opens `task_id`, now or once it is first shown.
+    pub fn ask(window_key: String, task_id: String, cx: &mut App) {
+        cx.default_global::<Self>()
+            .asked
+            .insert(window_key, task_id);
+    }
+
+    pub fn shown(cx: &App) -> HashMap<String, String> {
+        cx.try_global::<Self>()
+            .map(|tasks| tasks.shown.clone())
+            .unwrap_or_default()
+    }
+}
 
 pub struct AdeSlice;
 

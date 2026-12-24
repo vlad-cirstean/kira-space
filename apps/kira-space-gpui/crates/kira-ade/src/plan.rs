@@ -31,6 +31,7 @@ use shell::{Capture, Tab};
 
 use std::collections::{HashMap, HashSet};
 
+use crate::BoardTasks;
 use crate::confirm::Confirm;
 use crate::ops::Ops;
 use gpui::{App, AppContext as _, Entity, Pixels, Point};
@@ -167,6 +168,7 @@ impl PlanView {
         });
         let mut subscriptions = vec![
             SettingsStore::observe(cx),
+            cx.observe_global::<BoardTasks>(|this, cx| this.take_asked(cx)),
             cx.observe(&hooks, |this, _, cx| {
                 this.turns_live(cx);
                 cx.notify();
@@ -192,7 +194,7 @@ impl PlanView {
         }
         let layers = OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.layers);
         subscriptions.extend(layers.as_ref().map(|layers| follow(layers, cx)));
-        Self {
+        let mut view = Self {
             tab: Tab::Plan,
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
@@ -229,7 +231,42 @@ impl PlanView {
             window_key,
             view: cx.entity().downgrade(),
             _subscriptions: subscriptions,
+        };
+        view.take_asked(cx);
+        view
+    }
+
+    /// Opens the task asked of this window's board, if one was.
+    fn take_asked(&mut self, cx: &mut Context<Self>) {
+        let asked = cx
+            .try_global::<BoardTasks>()
+            .is_some_and(|tasks| tasks.asked.contains_key(&self.window_key));
+        if !asked {
+            return;
         }
+        let task = cx.global_mut::<BoardTasks>().asked.remove(&self.window_key);
+        if let Some(task) = task {
+            self.tab = Tab::Plan;
+            self.selected = Some(task);
+            cx.notify();
+        }
+    }
+
+    fn tell_selected(&self, cx: &mut Context<Self>) {
+        let shown = cx
+            .try_global::<BoardTasks>()
+            .and_then(|tasks| tasks.shown.get(&self.window_key));
+        if shown == self.selected.as_ref() {
+            return;
+        }
+        let (key, selected) = (self.window_key.clone(), self.selected.clone());
+        cx.defer(move |cx| {
+            let shown = &mut cx.default_global::<BoardTasks>().shown;
+            match selected {
+                Some(task) => shown.insert(key, task),
+                None => shown.remove(&key),
+            };
+        });
     }
 
     /// Puts the open dialogs on the window's layer stack, the confirm above the agent dialog.
@@ -683,6 +720,7 @@ impl PlanView {
 impl Render for PlanView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.stack_dialogs(window, cx);
+        self.tell_selected(cx);
         self.ensure_rename_field(window, cx);
         self.ensure_capture(window, cx);
         self.ensure_date_field(window, cx);

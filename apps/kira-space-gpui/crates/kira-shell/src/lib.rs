@@ -17,6 +17,7 @@ mod restore;
 mod running_ops;
 mod settings;
 
+pub use notify::AgentTasks;
 pub use settings::settings_dialog;
 
 use std::rc::Rc;

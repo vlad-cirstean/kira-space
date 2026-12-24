@@ -1,7 +1,9 @@
 //! Tells the backend what this window shows, so that no note is raised for the viewed tab, and
 //! shows what a clicked note names.
 
-use gpui::{Context, Empty, Entity, IntoElement, Render, Subscription, Window};
+use std::collections::HashMap;
+
+use gpui::{App, Context, Empty, Entity, Global, IntoElement, Render, Subscription, Window};
 use kira_core::agents::FocusReport;
 use kira_core::mode::{ModeStore, PERSIST_DELAY};
 use kira_core::slices::SliceWindow;
@@ -11,6 +13,34 @@ use kira_core::timer::Debounce;
 use kira_core::workspace::{WorkspaceStore, is_repo_workspace};
 use kira_query::hub;
 use kira_wire::channels::{AGENT_REVEAL_TASK, AGENT_REVEAL_TERMINAL};
+
+/// What this shell and the Agents module tell each other. Neither depends on the other: the app
+/// carries it across.
+#[derive(Default)]
+pub struct AgentTasks {
+    /// Tasks a clicked note asked to see, by window key.
+    asked: HashMap<String, String>,
+    /// The task each window's board has selected.
+    shown: HashMap<String, String>,
+}
+
+impl Global for AgentTasks {}
+
+impl AgentTasks {
+    /// What was asked since the last call.
+    pub fn take_asked(cx: &mut App) -> HashMap<String, String> {
+        if cx.try_global::<Self>().is_none_or(|t| t.asked.is_empty()) {
+            return HashMap::new();
+        }
+        std::mem::take(&mut cx.global_mut::<Self>().asked)
+    }
+
+    pub fn set_shown(shown: HashMap<String, String>, cx: &mut App) {
+        if cx.try_global::<Self>().is_none_or(|t| t.shown != shown) {
+            cx.default_global::<Self>().shown = shown;
+        }
+    }
+}
 
 pub(crate) struct AgentNotifyHost {
     key: String,
@@ -36,6 +66,9 @@ impl AgentNotifyHost {
                 this.changed(window, cx);
             }),
             cx.observe_window_activation(window, |this, window, cx| this.changed(window, cx)),
+            cx.observe_global_in::<AgentTasks>(window, |this, window, cx| {
+                this.changed(window, cx);
+            }),
         ];
         let handle = window.window_handle();
         let weak = cx.weak_entity();
@@ -43,6 +76,11 @@ impl AgentNotifyHost {
             let (weak, key) = (weak.clone(), win.key.clone());
             move |push, cx| {
                 if push.reaches(&key, handle, cx) {
+                    if let Ok(event) = push.payload {
+                        cx.default_global::<AgentTasks>()
+                            .asked
+                            .insert(key.clone(), event.task_id);
+                    }
                     weak.update(cx, |this, cx| {
                         this.mode.update(cx, |m, cx| m.set_mode("ade", cx));
                     })
@@ -103,7 +141,11 @@ impl AgentNotifyHost {
         FocusReport {
             focused: window.is_window_active(),
             active_terminal_id: terminal.map(|tab| tab.id.clone()).unwrap_or_default(),
-            ade_task_id: String::new(),
+            ade_task_id: cx
+                .try_global::<AgentTasks>()
+                .filter(|_| module == "ade")
+                .and_then(|tasks| tasks.shown.get(&self.key).cloned())
+                .unwrap_or_default(),
             active_script_run_id: run
                 .and_then(|tab| tab.state.get("runId")?.as_str())
                 .unwrap_or_default()
@@ -115,6 +157,8 @@ impl AgentNotifyHost {
     fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let report = self.shown(window, cx);
         if self.sent.as_ref() == Some(&report) {
+            // Back to what was sent: what waits would undo that.
+            self.report.cancel();
             return;
         }
         self.report.call(cx, move |this, cx| {
