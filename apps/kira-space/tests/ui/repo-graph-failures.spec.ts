@@ -63,6 +63,9 @@ const refsWithRemote = {
 function status(autoFetch: unknown): unknown {
   return {
     head: { kind: 'branch', name: 'main' },
+    isClean: true,
+    dirtyPaths: [],
+    dirtyTruncated: false,
     inProgress: null,
     counts: { staged: 0, unstaged: 0, untracked: 0, conflicted: 0 },
     autoFetch,

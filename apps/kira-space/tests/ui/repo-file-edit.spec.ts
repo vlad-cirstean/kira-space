@@ -9,6 +9,7 @@ import {
   type UiPage,
 } from './fixtures';
 import { contract } from './support/contract';
+import { repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';
 import { repoTab } from './support/repoRows';
@@ -258,7 +259,7 @@ test('a revision-pinned tab has no Edit button', async ({ relaunch }) => {
     gitStream: {
       repoId: REPO.repoId,
       extraResults: {
-        'repo.open': null,
+        'repo.open': repoOpenOk(REPO),
         'file.read': { kind: 'found', content: 'export const a = 1;\n' },
       },
     },
