@@ -37,7 +37,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.value !== undefined) attribs.value = node.value;
   if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
-  if (node.attrs?.['data-current'] === 'true') attribs['aria-current'] = 'true';
+  const current = node.attrs?.['data-current'];
+  if (current === 'true' || current === 'step') attribs['aria-current'] = current;
   if (node.attrs?.['data-busy'] === 'true') attribs['aria-busy'] = 'true';
   // Only an input's kind is the web's `type`; other marks use `data-type` for their own values.
   const type = node.attrs?.['data-type'];
