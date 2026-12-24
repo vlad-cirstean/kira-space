@@ -1,5 +1,5 @@
 {
-  "base": "1af2dc8c914541203482143c99f4aaedb30ffe33",
+  "base": "5803720b7731e8413e2433f32bc51e0cb5534791",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -162,7 +162,6 @@
     "copy-icon-button.spec.ts › a copy shows the check glyph, then reverts after the feedback window": 1,
     "copy-wording.spec.ts › databases module › QueryState failure shows Couldn’t load and Retry": 1,
     "dialog-surface.spec.ts › the command palette is dark and a menu stays elevated": 1,
-    "git-host-provider.spec.ts › the branch panel and the task link use the host words": 1,
     "github-links-browser.spec.ts › the branch panel PR link and branch link open their pages": 1,
     "graph-blank-rows.spec.ts › a relayout that races a scroll and a click leaves the rows painted and the click on its row": 1,
     "host-offline.spec.ts › contract: a host picked in the picker is sent with the new task": 1,
