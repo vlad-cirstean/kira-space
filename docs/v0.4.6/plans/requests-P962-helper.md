@@ -80,3 +80,7 @@ Append only: need, slice, proposed signature.
 - O: `kira-ui` menu: ArrowRight does not focus the submenu item. Blocks the `api-variables-matrix` share test. Open.
 - O: a generic one-model `DialogHost` in `kira-core` (copies: `kira-api` environments, `kira-data` `schema_dialog`). Open.
 - O: `kira-ade` `auto_scroll` shared, for the collections drag (D1-10). Open.
+
+## Slice F2
+
+- O: `base64.workspace = true` in `crates/kira-ops/Cargo.toml` (and its `Cargo.lock` line), for Docker exec (`ExecWrite` takes base64, `DOCKER_EXEC` events carry it). Blocks `ExecView`, the Terminal tab and 2 `docker-module` terminal specs. Open.
