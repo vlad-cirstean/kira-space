@@ -1,7 +1,7 @@
 //! New columns: the live columns that no rule masks and nobody allowed, which the MCP agent does
 //! not get. The reviewed list is the connection file's `mask_review.columns`, in the order written.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use kira_wire::maskreview::ListedColumn;
 
@@ -42,10 +42,14 @@ pub fn rows<'a>(
     reviewed: &[String],
 ) -> Vec<Row<'a>> {
     let reviewed: HashSet<&str> = reviewed.iter().map(String::as_str).collect();
+    // The first rule of a name wins.
+    let mut kinds: HashMap<String, &str> = HashMap::new();
+    for rule in rules {
+        kinds.entry(rule.column.to_lowercase()).or_insert(rule.kind);
+    }
     live.iter()
         .map(|column| {
-            let name = column.column.to_lowercase();
-            let rule = rules.iter().find(|r| r.column.to_lowercase() == name);
+            let rule = kinds.get(&column.column.to_lowercase()).copied();
             let state = match rule {
                 Some(_) => State::Masked,
                 None if reviewed.contains(column.r#ref.as_str()) => State::Reviewed,
@@ -54,7 +58,7 @@ pub fn rows<'a>(
             Row {
                 column,
                 state,
-                rule_kind: rule.map(|r| r.kind),
+                rule_kind: rule,
             }
         })
         .collect()
