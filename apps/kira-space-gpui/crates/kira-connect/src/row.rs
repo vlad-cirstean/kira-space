@@ -1,6 +1,5 @@
 //! One row of the project tree.
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, HighlightStyle, InteractiveElement as _, IntoElement, ParentElement as _,
     Pixels, Point, Role, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
