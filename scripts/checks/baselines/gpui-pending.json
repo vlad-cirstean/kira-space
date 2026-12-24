@@ -1,5 +1,5 @@
 {
-  "base": "2b9933923ad6f14204cf5c1148d91c9a7bf10284",
+  "base": "0681eb83bf944d312102a9371afb9fa62d16dee1",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -636,7 +636,6 @@
     "copy-wording.spec.ts › databases module › command palette placeholder and title": 1,
     "copy-wording.spec.ts › databases module › delete connection confirm: title, quoted name, Cancel focused": 1,
     "copy-wording.spec.ts › databases module › table row menu keeps its final label order": 1,
-    "copy-wording.spec.ts › removing a repository says what stays and offers Remove": 1,
     "dialog-surface.spec.ts › the command palette is dark and a menu stays elevated": 1,
     "git-bound-review.spec.ts › the change request head pill reads changeRequest.reviewState": 1,
     "git-bound-review.spec.ts › the review window lists and removes comments through GitService": 1,
@@ -658,7 +657,6 @@
     "list-keyboard.spec.ts › databases module › grpc history — arrows and Home/End move between calls": 1,
     "list-keyboard.spec.ts › databases module › http history — arrows, Home/End and Enter view the focused entry": 1,
     "list-keyboard.spec.ts › databases module › project tree — arrows, Home/End, right-click select, Shift+F10 and focus return": 1,
-    "list-keyboard.spec.ts › operations list — roving tab stop, arrows, Home/End, Enter, Shift+F10 and focus return": 1,
     "list-keyboard.spec.ts › repos page — arrows move the selected repository": 1,
     "list-keyboard.spec.ts › task file search results — arrows, Enter on a file header and Home/End": 1,
     "list-keyboard.spec.ts › task file tree — Enter on a file opens it in the viewer": 1,
@@ -743,7 +741,6 @@
     "studio/api-request-conflict.spec.ts › a Save over a request another window saved asks first and writes only after confirm": 1,
     "studio/api-secret-reveal-isolation.spec.ts › a secret revealed via Copy as curl does not skip re-auth in the later-opened Variables dialog": 1,
     "studio/api-tab-close.spec.ts › a Save that fails keeps the tab open with the error shown": 1,
-    "studio/api-tab-close.spec.ts › a modified saved tab asks on close: Cancel keeps it, Discard drops the edit, Save writes it": 1,
     "studio/api-tab-strip-new.spec.ts › API tab strip \"+\" opens an HTTP or gRPC request tab; Databases has none": 1,
     "studio/api-ui-consistency.spec.ts › ArrowDown moves focus down a column, but not while the completion popup is navigating (D6)": 1,
     "studio/api-ui-consistency.spec.ts › a header-name cell suggests Content-Type, and typing Content-T then accepting does not duplicate it": 1,

@@ -308,6 +308,7 @@ impl OpsPanel {
             .data("status", record.status.clone())
             .data("op-id", id.clone())
             .data("depth", item.row.depth.to_string())
+            .data("tabindex", if active { "0" } else { "-1" })
             .flag("expanded", self.expanded.contains(&id));
         if active {
             row.data("tabstop", "true")
