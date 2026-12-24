@@ -53,9 +53,7 @@ fn publish_file(view: &FileView, cx: &App) {
     let args = FileArgs {
         file: view.file.clone(),
     };
-    if let Ok(key) = Key::new(b::CUSTOM_SCRIPTS_SERVICE_FILE, &(args,)) {
-        client::set(&key, view.clone(), cx);
-    }
+    client::set_answer(b::CUSTOM_SCRIPTS_SERVICE_FILE, (args,), view.clone(), cx);
 }
 
 pub(crate) struct FileDialog {

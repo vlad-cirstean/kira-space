@@ -77,6 +77,19 @@ pub fn set<A: Serialize, R: Send + Sync + 'static>(key: &Key<A, R>, value: R, cx
         .set::<_, R, CallError>(key.segments(), value);
 }
 
+/// [`set`] by method and arguments, for a write that returns what `method` would read. Arguments
+/// that do not encode have no key, so nothing to write.
+pub fn set_answer<A: Serialize, R: Send + Sync + 'static>(
+    method: Method<A, R>,
+    args: A,
+    value: R,
+    cx: &App,
+) {
+    if let Ok(key) = Key::new(method, &args) {
+        set(&key, value, cx);
+    }
+}
+
 /// Marks every answer under `prefix` stale; those with a reader are fetched again.
 pub fn invalidate(prefix: &Prefix, cx: &App) {
     cx.global::<Client>().swr.invalidate(prefix.segments());

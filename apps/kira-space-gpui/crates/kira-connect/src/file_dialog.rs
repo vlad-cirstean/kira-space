@@ -544,9 +544,7 @@ impl FileDialog {
         let args = (ConnectionFileArgs {
             file: self.file.clone(),
         },);
-        if let Ok(key) = Key::new(CONNECTION_CONFIG_SERVICE_FILE, &args) {
-            client::set(&key, detail, cx);
-        }
+        client::set_answer(CONNECTION_CONFIG_SERVICE_FILE, args, detail, cx);
         client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_VIEW), cx);
     }
 

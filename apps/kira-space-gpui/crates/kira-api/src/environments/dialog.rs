@@ -76,14 +76,12 @@ impl DialogView for FileDialog {
     }
 }
 
-/// Puts an answer in the file read's cache, so that the form never follows an older text.
-fn cache_file(detail: &bridge::ApiFileDetail, cx: &App) {
+/// A write returns the file's newest read, so the form never follows an older text.
+fn seed_file_read(detail: &bridge::ApiFileDetail, cx: &App) {
     let args = ApiFileArgs {
         file: detail.file.clone(),
     };
-    if let Ok(key) = Key::new(bridge::API_CONFIG_SERVICE_FILE, &(args,)) {
-        client::set(&key, detail.clone(), cx);
-    }
+    client::set_answer(bridge::API_CONFIG_SERVICE_FILE, (args,), detail.clone(), cx);
 }
 
 pub(crate) struct FileDialog {
@@ -308,7 +306,7 @@ impl FileDialog {
                 let call = app
                     .update(|cx| client::call(bridge::API_CONFIG_SERVICE_SAVE_FILE, (args,), cx));
                 let saved = call.wait().await?;
-                app.update(|cx| cache_file(&saved, cx));
+                app.update(|cx| seed_file_read(&saved, cx));
                 Ok(saved.hash)
             },
             |_, cx| refresh(cx),
@@ -327,7 +325,7 @@ impl FileDialog {
             this.update_in(cx, |this, window, cx| {
                 match result {
                     Ok(fresh) => {
-                        cache_file(&fresh, cx);
+                        seed_file_read(&fresh, cx);
                         let source = Source {
                             value: fresh.text,
                             hash: fresh.hash,
