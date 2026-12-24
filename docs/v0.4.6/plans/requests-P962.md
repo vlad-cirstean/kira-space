@@ -359,3 +359,13 @@ removed; `kira-ade` `plan/archive.rs` ~ `rowact.rs` imports are left, within the
 - `console-large-result` document, tabular, documents and key-value cases: still pending, not tried (disk under 4 GB). Open.
 - Shared, B4: Go `gitsession.OpRequest.Force` dropped `omitempty` so GPUI sends `force: false` as the web does
   (regenerated `kira-wire` and `wireschema`); `GitSession::switch_to`.
+
+## Lane A open items, fix pass (at ed2fa6f30)
+
+- List focus: browse, key-value, stream and saved queries pass (`ListHandle::row_focus`). Console key-value result stays
+  pending: the GPUI console draws no key-value page (`console/run.rs` maps it to `Body::Page(None)`). Open.
+- `copy-coverage.spec` stream view: the `kbd` item is fixed; only `stream-headers` data text fails. Web skips
+  `.font-data`; GPUI marks have no data flag, and the scan was not changed. Open.
+- Docker's `RowFocus` (`kira-ops`) can move to `ListHandle::row_focus`. Paused session's crate. Open.
+- P961-2 and P961-3 (requests-P963-wire.md): served.
+- `lint:dup` inside `kira-data`: 31 pairs down to 17 (mostly `DataView` not on `PageHost`, and `use` blocks). Open.
