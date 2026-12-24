@@ -41,6 +41,18 @@
       "old": "35af9233a88fbddfde04548b3239e10acb5b7c4d",
       "new": "c8e0af2c9f01131cb65dc37ad21baf2293ac95ac",
       "reason": "docker edit specs run on the GPUI driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "264983096238ebe054da0bd3cb8b727521f973f3",
+      "new": "eb8203d544708e4b07c8d489148c1d80b78f6c4d",
+      "reason": "docker specs assert the selected row by aria-selected; web and GPUI agree"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/list-keyboard-docker.spec.ts",
+      "old": "29e8a63aa1031f30ed73ca67924c3229356be485",
+      "new": "b218a7641a1fd21c64613df4e5a7b117c9a30738",
+      "reason": "docker specs assert the selected row by aria-selected; web and GPUI agree"
     }
   ]
 }
