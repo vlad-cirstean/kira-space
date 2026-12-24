@@ -111,3 +111,17 @@ Append only: need, slice, proposed signature.
   db.query, db.exemption, exec.run.
 - Also: `kira-data/src/grid/privacy.rs` should use `MaskKind::{LISTED,label,correlates}`; `approvals/kinds.rs` should
   use `mcp::Enforcement::message`; `primitives.md` rows for `kira_studio::connections::mcp` and `mask::review`.
+
+## `VirtualList` drops keys when a row holds focus (regression, CI red)
+
+- Since bba93ff8, `VirtualList::key_down` returns unless the list's own handle is focused. All 4
+  `list-keyboard-docker` specs fail (no arrows, Home/End, Enter, menu key); they have no pending keys. No kira-ops
+  workaround. Want: opt-in for host-named row handles, or skip only for text inputs.
+
+## Landed F1 fixes, F2, C1, C2
+
+- On the chapter. `lint:rules` red only on `tokens` and the 7 spec-lock rows above. `lint:dup` red (`rs.prod` 313):
+  `config_form.rs` (kira-connect vs kira-studio/environments, ours to fix), docker detail/overview (ours),
+  `kira-review` diff/file view and `schema_dialog.rs` (yours/A).
+- F1-15 needs a window-visibility seam in kira-core. F1-20: `row_height` duplicates `kira-connect/src/panel.rs` and
+  belongs in kira-core.
