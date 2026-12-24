@@ -4,13 +4,16 @@ Helper session writes here.
 
 ## Status
 
-- Open for main: may D land with 3 clone pairs left (`rs.prod` +34) before the one-model `DialogHost` exists? Web bug C2-4 (see requests).
-- `lint:rules` red on the chapter: spec-lock rows missing (see requests).
+- Requests open: see `requests-P962-helper.md` (Docker exec transport, `kira-shell` run state and terminal header,
+  visibility seam, spec lock chain gap).
+- `lint:dup` red (`rs.prod`, `family.cache`). `lint:rules` green at the last D landing.
+- 2 agents at most.
 
 | Stream | Worktree | State | Landed tip |
 |---|---|---|---|
-| D | wt-1 `stream/p962-d` | D1+D2 built `c5c637a9`, held; D2 in review; D3 to D5 running | `a56e59f9` |
-| C | wt-2 `stream/p962-c` | C1+C2 built, review fixes and seam merge running, then C3 to C5 | `910fb73a` |
-| F | wt-3 `stream/p962-f` | F1 landed; F2 edit done (exec, restore held); F1 fixes running, then F3, F4 | F1 `34b4f7f9` |
+| D | wt-1 `stream/p962-d` | D1, D2 landed; D3 and D4 partly; D4 rest and D5 running | `5b28f6b38` |
+| C | wt-2 `stream/p962-c` | C1, C2 landed; C3 to C5 running | `00a178b93` |
+| F | wt-3 `stream/p962-f` | F1, F2 edit landed; exec blocked; F3, F4 not finished, Automations off the app | `cf3fb9eeb` |
 | E | not started | after D, C, F | none |
 | G | not started | after E | none |
+| Review | none | D1, D2, C1, C2, F1, O (partial) done; D3+, F2 not reviewed | |
