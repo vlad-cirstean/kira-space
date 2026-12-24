@@ -12,7 +12,7 @@ import (
 // names its window key.
 func RegisterGitGraphStream(app *application.App, windows *bridge.GitWindows) {
 	app.HandleStream(bridge.GitGraphStreamName, func(c *application.StreamConn) {
-		bridge.ServeGitGraph(context.Background(), windows, c)
+		bridge.ServeGitGraph(context.Background(), windows, c, false)
 	})
 }
 
@@ -20,6 +20,6 @@ func RegisterGitGraphStream(app *application.App, windows *bridge.GitWindows) {
 // life of the connection.
 func RegisterEngineStream(app *application.App, router *adapterhost.Router) {
 	app.HandleStream(bridge.StreamName, func(c *application.StreamConn) {
-		bridge.ServeEngineStream(router, c)
+		bridge.ServeEngineStream(router, c, false)
 	})
 }

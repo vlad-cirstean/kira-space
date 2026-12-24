@@ -48,7 +48,13 @@ type Session struct {
 
 	// inFlight is HandleDataFrameAsync's concurrency semaphore (see sessionMaxInFlightOps).
 	inFlight chan struct{}
+
+	// strict refuses unknown request fields and answers bad frames (Router.HandleDataFrame).
+	strict bool
 }
+
+// RequireKnownFields turns the strict decoding on; call it before the first frame.
+func (s *Session) RequireKnownFields() { s.strict = true }
 
 func newSession(conn StreamSession) *Session {
 	ctx, cancel := context.WithCancel(context.Background())

@@ -13,6 +13,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
 var errorType = reflect.TypeFor[error]()
@@ -65,8 +66,8 @@ func (d *Bindings) Call(ctx context.Context, name string, args []json.RawMessage
 	}
 	for i, arg := range args {
 		v := reflect.New(ft.In(offset + i))
-		if err := json.Unmarshal(arg, v.Interface()); err != nil {
-			return nil, devError(ipcerr.CodeBadRequest, "%s: could not parse argument #%d: %s", name, i, err)
+		if err := jsonx.Strict(arg, v.Interface()); err != nil {
+			return nil, devError(ipcerr.CodeBadRequest, "%s: could not parse argument #%d: %s", name, i, jsonx.Reason(err))
 		}
 		in[offset+i] = v.Elem()
 	}
