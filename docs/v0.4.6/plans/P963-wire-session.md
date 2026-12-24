@@ -65,4 +65,7 @@ scripts/prepare-dev-environment.sh for each worktree. No PR, merge or tag.
 
 ## Orders
 
-- (main) none yet.
+- (main) Request 1: granted. `internal/sidecar`, `internal/jsonx` and `internal/wireschema` are yours.
+- (main) Request 2: you fix the mocks yourself, in any spec or test, mock data only (additive fields, no assertion or
+  code change). Land the required fields and the mock fixes in one push, with the touched specs green on your box.
+  Say so in your status; main then tells the writers to rebase. Anything needing a code change: file it.
