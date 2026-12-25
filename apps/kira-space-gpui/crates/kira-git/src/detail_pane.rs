@@ -23,7 +23,7 @@ use kira_git_state::view_state::FileListMode;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, format};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -775,17 +775,18 @@ impl Render for CommitPane {
                 .child(div().flex_1().min_h_0().child(self.pane.tree.clone()))
         } else if failed {
             pane
-        } else {
-            let message = if selected {
-                common::STATE_LOADING_LOADING
-            } else {
-                git::DETAIL_NO_SELECTION_EMPTY_HINT
-            };
+        } else if selected {
             pane.child(
                 div()
                     .p(px(lengths::S_4))
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, message, &[]))),
+                    .child(text(t(cx, common::STATE_LOADING_LOADING, &[]))),
+            )
+        } else {
+            pane.child(
+                empty_state(t(cx, git::DETAIL_NO_SELECTION_EMPTY_HINT, &[]))
+                    .icon("git-commit")
+                    .fill(true),
             )
         };
         mark("detail-pane", pane)
