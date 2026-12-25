@@ -15,6 +15,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, empty_state, spinner, status_dot,
@@ -29,8 +30,8 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::{Container, Image, Network, Volume};
 
 use super::common::{
-    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, line_height, muted,
-    origin_icon, row_body, row_height,
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, muted, origin_icon,
+    row_body, row_height,
 };
 use super::restore::restore_banner;
 use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
@@ -488,7 +489,7 @@ impl DockerPanel {
                 }
             }
         };
-        let list = virtual_list(testid, list_rows, line_height(cx), render)
+        let list = virtual_list(testid, list_rows, tree_panel::row_height(cx), render)
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(move |i, _, cx| select(i, cx))

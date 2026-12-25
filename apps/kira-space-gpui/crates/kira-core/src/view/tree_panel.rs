@@ -86,13 +86,17 @@ fn at_row<V: TreePanel>(
         .ok();
 }
 
-/// The row height of the settings' density.
-pub fn row_height(cx: &App) -> Pixels {
+/// The density the Appearance setting names.
+pub fn density(cx: &App) -> Density {
     match SettingsStore::get(cx).appearance.row_density.as_str() {
         "compact" => Density::Compact,
         _ => Density::Comfortable,
     }
-    .row_height()
+}
+
+/// The row height of the settings' density.
+pub fn row_height(cx: &App) -> Pixels {
+    density(cx).row_height()
 }
 
 /// `rows` as a tree at the settings' row height, with its key context and its menu on the empty
