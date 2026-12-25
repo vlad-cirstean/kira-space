@@ -3,6 +3,7 @@
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::close_button;
 use kira_ui::controls::{inked, muted};
 use kira_ui::layout::row;
@@ -418,13 +419,7 @@ impl GrpcView {
                 div()
                     .flex()
                     .items_center()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(text(path.clone())),
-                    )
+                    .child(clipped(path.clone()).flex_1().min_w_0())
                     .child(
                         close_button(
                             format!("grpc-import-path-{i}"),

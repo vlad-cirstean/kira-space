@@ -20,6 +20,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::inked;
 use kira_ui::mark::{mark, text};
@@ -230,13 +231,7 @@ impl Render for SecretsSection {
                 .flex()
                 .items_center()
                 .gap_by(Space::S2)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(text(target.name.clone())),
-                )
+                .child(clipped(target.name.clone()).flex_1().min_w_0())
                 .child(mark(
                     format!("api-secret-unused-{}", target.name),
                     text(t(cx, common::CONFIG_SECRETS_UNUSED_STATUS, &[])),

@@ -2,6 +2,7 @@
 
 use kira_ui::IconSize;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
@@ -270,7 +271,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .child(glyph)
             .child(mark(
                 id("request-target"),
-                div().min_w_0().truncate().child(text(self.title(cx))),
+                clipped(self.title(cx)).min_w_0(),
             ))
             .children(chip);
         // An unbound draft has nothing to differ from: no dot, though a close still asks.

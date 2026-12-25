@@ -17,10 +17,10 @@ use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
+use kira_ui::controls::{clipped, hint_of};
 use kira_ui::forms::form_checkbox;
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
-use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{
@@ -248,7 +248,6 @@ impl HttpView {
         keys: &Roving,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let subtle = colours::FG_SUBTLE.hsla();
         let quiet = colours::FG_MUTED.hsla();
         let status = format!("{} {}", entry.status, entry.status_text);
         let mut meta = div()
@@ -290,12 +289,7 @@ impl HttpView {
             .gap_by(Space::S1)
             .child(meta);
         if show_url {
-            lines = lines.child(
-                div()
-                    .truncate()
-                    .text_color(subtle)
-                    .child(text(entry.url.clone())),
-            );
+            lines = lines.child(hint_of(clipped(entry.url.clone())));
         }
         line = line.child(self.row_check(entry, cx)).child(lines);
         let label = format!("{} {}", entry.method, entry.url);

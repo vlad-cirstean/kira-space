@@ -4,6 +4,7 @@ use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::controls::clipped;
 use std::rc::Rc;
 
 use gpui::{
@@ -22,7 +23,6 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::active_environment;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::mark::text;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::bridge::ENVIRONMENTS_SERVICE_LIST;
 use kira_wire::model::Environment;
@@ -139,7 +139,7 @@ impl Render for StatusView {
             .gap_by(Space::S2)
             .child(kira_ui::icon("server-environment").sized(IconSize::Xs));
         if !id.is_empty() {
-            content = content.child(div().max_wide(Width::W40).truncate().child(text(name)));
+            content = content.child(clipped(name).max_wide(Width::W40));
         }
         action_button("status-environment")
             .name(label.clone())

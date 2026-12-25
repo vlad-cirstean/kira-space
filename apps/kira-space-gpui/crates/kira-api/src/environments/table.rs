@@ -7,6 +7,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{clipped, data_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
@@ -910,7 +911,7 @@ impl EnvironmentsView {
                     Lock::All => workbench::ENVIRONMENTS_VARIABLES_ROW_UNLOCK_LABEL,
                     Lock::Mixed => workbench::ENVIRONMENTS_VARIABLES_ROW_LOCK_MIXED_LABEL,
                 };
-                inner = inner.child(div().truncate().font_data().child(text(name.clone())));
+                inner = inner.child(data_of(clipped(name.clone())));
                 if !matrix.description(&name).is_empty() {
                     let description: SharedString = matrix.description(&name).to_owned().into();
                     inner = inner.child(
