@@ -47,6 +47,8 @@ pub struct Push<T> {
     /// Set when the event is for the focused window only.
     pub focused: bool,
     pub payload: Result<T, serde_json::Error>,
+    /// The value as sent when it was refused, so an id in it can still be read.
+    pub refused: Option<kira_wire::Json>,
 }
 
 impl<T> Push<T> {
@@ -180,14 +182,16 @@ pub fn subscribe<T: DeserializeOwned + 'static>(
     cx.subscribe(&hub, move |_, event: &Event, cx| {
         if event.channel == channel.name() {
             let payload = kira_wire::decode(event.payload.clone());
-            if let Err(error) = &payload {
+            let refused = payload.as_ref().err().map(|error| {
                 // Most handlers drop a refused event. `kira_core::log` is above this crate.
                 eprintln!("warn [events] {} refused: {error}", channel.name());
-            }
+                event.payload.clone()
+            });
             let push = Push {
                 window: event.window.clone(),
                 focused: event.focused,
                 payload,
+                refused,
             };
             handler(push, cx);
         }

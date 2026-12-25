@@ -486,10 +486,20 @@ impl RenderOnce for VirtualList {
                                 (f, dragged)
                             });
                             let dropped = (state.clone(), report.clone(), testid.clone());
+                            let (pressed, pressed_key) = (state.clone(), key.clone());
                             div()
                                 .id(ElementId::from((SharedString::from("row"), index)))
                                 .h(row_height)
                                 .w_full()
+                                // Before the press focuses the row: a press is not focus from
+                                // outside, and the click selects once.
+                                .capture_any_mouse_down(move |event, _, cx| {
+                                    if !disabled && event.button == MouseButton::Left {
+                                        pressed.update(cx, |s, _| {
+                                            s.active = Some(pressed_key.clone());
+                                        });
+                                    }
+                                })
                                 .on_click(move |event, window, cx| {
                                     if disabled {
                                         return;

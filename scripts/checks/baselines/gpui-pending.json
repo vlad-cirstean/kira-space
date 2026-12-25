@@ -1,5 +1,5 @@
 {
-  "base": "16062a4bae5538eb325b1b3d4e3cf27f59cdc85d",
+  "base": "358e26c178b00a599994057177dcb800dcc0217b",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -90,9 +90,6 @@
     "studio/approvals-exec-layout.spec.ts › contract: a docker run card starts every line at one value edge": 1,
     "studio/approvals-exec.spec.ts › contract: a destructive kubectl command shows its facts and Run answers by id": 1,
     "studio/connection-mask-review.spec.ts › the masking prompt shows the count; Review masking opens the Privacy tab": 1,
-    "studio/copy-coverage-docker-automations.spec.ts › Automations panel, row menu and runs section use catalog text": 1,
-    "studio/copy-coverage-docker-automations.spec.ts › run file dialog uses catalog text": 1,
-    "studio/copy-coverage-docker-automations.spec.ts › run script dialog uses catalog text": 1,
     "studio/dbmcp-preview.spec.ts › contract: the chevron and expand controls are buttons in the Tab order": 1,
     "studio/e2e-concurrency.spec.ts › contract: Deny all sends every id and never a typed value": 1,
     "studio/e2e-concurrency.spec.ts › contract: five cards show one at a time in arrival order and the typed-value card blocks Approve": 1,
@@ -136,7 +133,6 @@
     "studio/ui-leftovers-docker-automations.spec.ts › docker logs: ANSI colour renders as styled spans": 1,
     "studio/ui-leftovers-docker-automations.spec.ts › docker logs: filter keeps matching lines and marks them": 1,
     "studio/ui-leftovers-docker-automations.spec.ts › docker rows: Enter opens the Logs tab, right-click selects the container": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › run file dialog: Escape on unsaved edits asks to discard first": 1,
     "studio/ui-leftovers-docker-automations.spec.ts › tab strip: Alt+ArrowRight moves the focused tab one place": 1,
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
     "ui-leftovers.spec.ts › a markdown heading link scrolls its target to the pane top": 1,

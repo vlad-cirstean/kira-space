@@ -11,6 +11,12 @@
       "old": "0e973f90263b3ef5a7d5792eedecfaa51b402244",
       "new": "31f51ac5decf554cfa6df088e02f63fda9179cea",
       "reason": "bind the mocked collection to the active environment, which its popover test reads"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "6d27b22c88d836080475204961b8029314a86b27",
+      "new": "4c97c1c9348325bf0ebdc5b25959dcde0f7d93eb",
+      "reason": "assert the method-menu id again: GPUI names its HTTP method menu as the web does"
     }
   ]
 }

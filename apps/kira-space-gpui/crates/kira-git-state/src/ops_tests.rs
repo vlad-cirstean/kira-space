@@ -6,11 +6,11 @@ use std::sync::{Arc, Mutex};
 use gpui::{AppContext as _, TestAppContext};
 use kira_backend::Backend;
 use kira_backend::fake::Fake;
-use kira_backend::message::WireError;
+use kira_backend::message::{Event, WireError};
 use kira_core::clock::Clock;
 use kira_query::{client, hub};
 use kira_wire::gitpreflight::{CheckoutBlocker, PullBlocker};
-use kira_wire::{Empty, bridge, gitrpc};
+use kira_wire::{Empty, bridge, channels, gitrpc};
 
 use super::*;
 
@@ -404,4 +404,27 @@ async fn auto_stash_follows_the_repository_setting(cx: &mut TestAppContext) {
             assert_eq!(run.args[0]["params"]["op"]["autoStash"], true);
         }
     }
+}
+
+#[gpui::test]
+async fn lost_events_read_the_state_again(cx: &mut TestAppContext) {
+    let h = start(cx, |_| {});
+    let status = count(&h.fake, "GitService.StatusGet");
+    let refs = count(&h.fake, "GitService.RefsList");
+
+    cx.update(hub::resync);
+    cx.run_until_parked();
+    assert!(count(&h.fake, "GitService.StatusGet") > status);
+    assert!(count(&h.fake, "GitService.RefsList") > refs);
+
+    // A refused event names no repository that can be trusted.
+    let status = count(&h.fake, "GitService.StatusGet");
+    h.fake.emit(Event {
+        channel: channels::GIT_AUTO_FETCH_CHANGED.name().into(),
+        window: None,
+        focused: false,
+        payload: serde_json::json!({ "repoId": 1 }),
+    });
+    cx.run_until_parked();
+    assert!(count(&h.fake, "GitService.StatusGet") > status);
 }
