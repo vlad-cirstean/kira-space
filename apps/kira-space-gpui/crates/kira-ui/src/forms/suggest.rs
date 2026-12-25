@@ -12,10 +12,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Bounds, ContentMask, Context, Entity, Hsla, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    anchored, canvas, deferred, div, fill, point, px,
+    AnyElement, App, Bounds, ContentMask, Context, Entity, FontFeatures, Hsla,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
+    ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, anchored, canvas, deferred, div, fill, point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{
@@ -600,11 +600,14 @@ impl<M: SuggestMode> Render for SuggestField<M> {
         let underlay = self.underlay(cx);
         let list = self.list(cx);
         let hover = self.hover_card();
-        div()
+        let mut wrapper = div()
             .id(SharedString::from(format!("{}:suggest", self.testid)))
             .relative()
             .w_full()
-            .min_w_0()
+            .min_w_0();
+        // A URL or a filter is data: `://` and `!=` stay the characters typed.
+        wrapper.text_style().font_features = Some(FontFeatures::disable_ligatures());
+        wrapper
             .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
                 this.list_key("down", window, cx);
             }))

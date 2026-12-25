@@ -98,9 +98,11 @@ pub struct Dialog {
     inline: bool,
     header: bool,
     flush: bool,
+    flush_ends: bool,
     keep_outside: bool,
     prompt: bool,
     raised: bool,
+    ring_close: bool,
     /// The labels of the two resize handles; `None` is a fixed dialog.
     resize: Option<(SharedString, SharedString)>,
     instance: u64,
@@ -135,9 +137,11 @@ pub fn dialog(
         inline: false,
         header: true,
         flush: false,
+        flush_ends: false,
         keep_outside: false,
         prompt: false,
         raised: false,
+        ring_close: false,
         resize: None,
         instance: 0,
         width: None,
@@ -166,6 +170,8 @@ setters!(Dialog {
     prompt: val(bool),
     /// Paints over other dialogs: a question one of them asked, deferred before it.
     raised: val(bool),
+    /// The app opened it by itself, not a press: the X shows its ring, as `focus-visible` does.
+    ring_close: val(bool),
     /// A new number is a new dialog: it takes the first focus again.
     instance: val(u64),
     on_close: cb,
@@ -212,6 +218,13 @@ impl Dialog {
     #[must_use]
     pub fn headerless(mut self) -> Self {
         self.header = false;
+        self
+    }
+
+    /// The body scrolls and pads its sides only: its children space themselves.
+    #[must_use]
+    pub fn flush_ends(mut self) -> Self {
+        self.flush_ends = true;
         self
     }
 
@@ -388,6 +401,7 @@ impl RenderOnce for Dialog {
                 &x,
                 close,
                 card,
+                self.ring_close,
             ));
 
         let width = size
@@ -472,15 +486,20 @@ impl RenderOnce for Dialog {
                             if self.flush {
                                 el.overflow_hidden()
                             } else {
-                                el.overflow_y_scroll()
+                                let el = el
+                                    .overflow_y_scroll()
                                     .track_scroll(&scroll)
-                                    .gap(px(lengths::S_5))
-                                    .p(px(lengths::S_5))
+                                    .px(px(lengths::S_5))
                                     // The web's scrollbar takes its own room; the thumb here lies
                                     // over the content.
                                     .when(scroll.max_offset().y > px(0.0), |el| {
                                         el.pr(px(lengths::S_5 * 2.0))
-                                    })
+                                    });
+                                if self.flush_ends {
+                                    el
+                                } else {
+                                    el.gap(px(lengths::S_5)).py(px(lengths::S_5))
+                                }
                             }
                         })
                         .children(self.body)

@@ -192,6 +192,7 @@ impl Render for QuitPrompt {
         );
         let message = join_sentences(&message.iter().map(String::as_str).collect::<Vec<_>>());
         let mut view = asks(title, message, label, &self.act, &self.top, cx)
+            .ring_close(true)
             .on_confirm(press(act, quit("stop"), cx))
             .on_cancel(press(act, cancel, cx));
         if s.keepable > 0 {

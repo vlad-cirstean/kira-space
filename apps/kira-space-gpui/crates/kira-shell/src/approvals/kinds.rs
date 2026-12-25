@@ -1,6 +1,8 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::tint;
+use kira_ui::icon::engine_icon;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -20,7 +22,6 @@ use kira_core::dialogs::confirm::{Choice, Question, Tone as ConfirmTone};
 use kira_core::text::t;
 use kira_core::timer::Debounce;
 use kira_core::view::approval::{boxed, detail_row};
-use kira_core::view::method::method_colour;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_core::windows::Windows;
 use kira_editor::{EditorLanguage, FittedCode, Tints};
@@ -57,6 +58,7 @@ use serde::de::DeserializeOwned;
 use super::exec;
 use super::exec_card::ExecCard;
 use super::panels::InputsPanel;
+use super::request_line::request_line;
 use crate::settings::settings_dialog;
 
 /// The kinds a connection's engine icon names; another one is named in words.
@@ -81,8 +83,8 @@ const KEPT_SECTION: &str = "Studio MCP variables";
 /// [`ApprovalKind::target_icon`] of a request on a database connection.
 macro_rules! database_target {
     () => {
-        fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
-            Some(database_icon())
+        fn target_icon(&self, item: &Item) -> Option<AnyElement> {
+            engine_icon(&item.target.kind).map(IntoElement::into_any_element)
         }
     };
 }
@@ -100,14 +102,6 @@ macro_rules! held_result {
     };
 }
 pub(super) use held_result;
-
-/// The connection tree's engine mark, in the muted text colour.
-fn database_icon() -> AnyElement {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(icon("database").size(16.0))
-        .into_any_element()
-}
 
 pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
     vec![
@@ -865,7 +859,7 @@ impl Render for Nothing {
     }
 }
 
-fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
+fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
     let lines = rows.iter().map(|pair| {
         div()
             .flex()
@@ -876,7 +870,7 @@ fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(pair.name.clone())),
             )
-            .child(div().min_w_0().child(text(pair.value.clone())))
+            .child(div().min_w_0().child(held_text(&pair.value, kept)))
     });
     mark(testid, div().flex().flex_col().children(lines)).into_any_element()
 }
@@ -935,12 +929,13 @@ struct Source {
     kept: Vec<KeptUse>,
 }
 
+/// The one mark colour of every saved variable; the name inside the token says which.
+pub(super) const KEPT_ALPHA: f32 = 0.2;
+
 fn kept_tint(range: std::ops::Range<usize>) -> Tint {
-    let mut colour = colours::INFO.hsla();
-    colour.a = 0.2;
     Tint {
         range,
-        colour,
+        colour: tint(colours::INFO, KEPT_ALPHA),
         part: "editor-kept",
     }
 }
@@ -958,13 +953,37 @@ fn kept_refs(text: &str) -> impl Iterator<Item = (std::ops::Range<usize>, &str)>
     })
 }
 
+/// Where `text` refers to one of the kept `names`.
+fn held_ranges(text: &str, names: &[String]) -> Vec<std::ops::Range<usize>> {
+    kept_refs(text)
+        .filter(|(_, name)| names.iter().any(|held| held == name))
+        .map(|(range, _)| range)
+        .collect()
+}
+
+/// `value`, its kept references marked.
+fn held_text(value: &str, names: &[String]) -> kira_ui::mark::Text {
+    let style = gpui::HighlightStyle {
+        background_color: Some(tint(colours::INFO, KEPT_ALPHA)),
+        ..gpui::HighlightStyle::default()
+    };
+    let ranges = held_ranges(value, names);
+    let shown = text(value.to_owned());
+    if ranges.is_empty() {
+        return shown;
+    }
+    shown
+        .highlights(ranges.iter().map(|r| (r.clone(), style)))
+        .mark_ranges("match", ranges)
+}
+
 /// Marks the kept references to `names`.
 fn name_marks(names: &[String]) -> Tints {
     let names = names.to_vec();
     Rc::new(move |text| {
-        kept_refs(text)
-            .filter(|(_, name)| names.iter().any(|held| held == name))
-            .map(|(range, _)| kept_tint(range))
+        held_ranges(text, &names)
+            .into_iter()
+            .map(kept_tint)
             .collect()
     })
 }
@@ -1264,6 +1283,10 @@ impl Render for QueryDetails {
 struct ExecRun;
 
 impl ApprovalKind for ExecRun {
+    fn target_data(&self) -> bool {
+        true
+    }
+
     fn footer_option(
         &self,
         item: &Item,
@@ -1477,6 +1500,8 @@ pub(super) struct RequestView {
     form: Option<Vec<Pair>>,
     headers: Vec<Pair>,
     variables: Vec<Pair>,
+    /// The names of the saved variables the request reads.
+    kept: Vec<String>,
 }
 
 impl RequestView {
@@ -1531,21 +1556,13 @@ impl RequestView {
             form,
             headers,
             variables: request.variables,
+            kept: names,
         }
     }
 
     pub(super) fn element(&self, cx: &App) -> gpui::Div {
-        let line = div()
-            .flex()
-            .flex_wrap()
-            .gap(px(lengths::S_2))
-            .font_family("JetBrains Mono")
-            .child(
-                div()
-                    .text_color(method_colour(&self.method).hsla())
-                    .child(text(self.method.clone())),
-            )
-            .child(div().min_w_0().child(text(self.url.clone())));
+        let kept = held_ranges(&self.url, &self.kept);
+        let line = request_line(&self.method, &self.url, &kept);
         let mut inner = div()
             .flex()
             .flex_col()
@@ -1554,11 +1571,13 @@ impl RequestView {
         match &self.body {
             _ if self.form.is_some() => {
                 let form = self.form.as_deref().unwrap_or_default();
-                inner = inner.child(pairs("api-approval-form", form));
+                inner = inner.child(pairs("api-approval-form", form, &self.kept));
             }
             Some(Ok(code)) => inner = inner.child(code.element(cx)),
             Some(Err(raw)) => {
-                let raw = div().font_family("JetBrains Mono").child(text(raw.clone()));
+                let raw = div()
+                    .font_family("JetBrains Mono")
+                    .child(held_text(raw, &self.kept));
                 inner = inner.child(mark("api-approval-body-text", raw));
             }
             None => {}
@@ -1566,13 +1585,13 @@ impl RequestView {
         if !self.headers.is_empty() {
             inner = inner.child(detail_row(
                 t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
-                pairs("api-approval-headers", &self.headers),
+                pairs("api-approval-headers", &self.headers, &self.kept),
             ));
         }
         if !self.variables.is_empty() {
             inner = inner.child(detail_row(
                 t(cx, common::MODULE_VARIABLES_LABEL, &[]),
-                pairs("api-approval-variables", &self.variables),
+                pairs("api-approval-variables", &self.variables, &[]),
             ));
         }
         inner

@@ -2,15 +2,16 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
+    SharedString, Styled as _, Subscription, Window, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use gpui_component::searchable_list::SearchableVec;
 use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::model::{Appearance, AppearancePatch};
 
@@ -276,7 +277,12 @@ impl AppearancePane {
             .child(mark(
                 "font-preview",
                 div()
-                    .font_family(primary(current).to_owned())
+                    // A missing font falls back to a monospace one, as the web's stack does.
+                    .font_family(if available(current, &self.installed) {
+                        primary(current).to_owned().into()
+                    } else {
+                        cx.theme().mono_font_family.clone()
+                    })
                     .truncate()
                     .child(text(t(cx, theme::FONT_FAMILY_PREVIEW_LABEL, &[]))),
             ))
@@ -292,40 +298,63 @@ impl AppearancePane {
     }
 }
 
+/// The preview's fixed column widths.
+const GUTTER_W: f32 = 36.0;
+const ID_W: f32 = 150.0;
+
 /// Two sample rows at the chosen density; sample data, not wording.
-fn preview(height: f32) -> impl IntoElement {
-    let row = |gutter: &'static str, id: &'static str, email: &'static str, head: bool| {
-        let cell = |width: Option<f32>, value: &'static str| {
-            let el = div()
-                .h(px(height))
-                .flex()
-                .items_center()
-                .truncate()
-                .px(px(lengths::S_3))
-                .border_r_1()
-                .edge()
-                .child(text(value));
-            match width {
-                Some(width) => el.flex_none().w(px(width)),
-                None => el.flex_1(),
-            }
-        };
+fn preview(height: f32, data_font: SharedString) -> impl IntoElement {
+    let cell = move |width: Option<f32>, value: &'static str| {
+        let el = div()
+            .h(px(height))
+            .flex()
+            .items_center()
+            .truncate()
+            .px(px(lengths::S_4))
+            .border_r_1()
+            .edge()
+            .child(text(value));
+        match width {
+            Some(width) => el.flex_none().w(px(width)),
+            None => el.flex_1(),
+        }
+    };
+    let head = div()
+        .flex()
+        .border_b_1()
+        .edge()
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_MUTED.hsla())
+        .child(cell(Some(GUTTER_W), ""))
+        .child(cell(Some(ID_W), "id"))
+        .child(cell(None, "email"));
+    let row = |number: &'static str, id: &'static str, email: &'static str| {
+        let gutter = cell(Some(GUTTER_W), number)
+            .justify_end()
+            .bg(colours::BG_ELEVATED.hsla())
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_SUBTLE.hsla());
         div()
             .flex()
-            .border_b_1()
-            .edge()
-            .when(head, |el| el.text_color(colours::FG_MUTED.hsla()))
-            .child(cell(Some(36.0), gutter))
-            .child(cell(Some(150.0), id))
+            .font_family(data_font.clone())
+            .text_scale(TextSize::Md)
+            .child(gutter)
+            .child(cell(Some(ID_W), id))
             .child(cell(None, email))
     };
     let rows = div()
         .flex()
         .flex_col()
-        .radius_sm()
-        .child(row("", "id", "email", true))
-        .child(row("1", "c1d0-88ae", "rowan.brooks@example.com", false))
-        .child(row("2", "7f2b-19cd", "amari.osei@example.com", false));
+        .rounded(px(lengths::RADIUS))
+        .overflow_hidden()
+        .child(head)
+        .child(row("1", "c1d0-88ae", "rowan.brooks@example.com"))
+        .child(
+            row("2", "7f2b-19cd", "amari.osei@example.com")
+                .border_t_1()
+                .edge(),
+        );
     mark("row-density-preview", rows).font_data()
 }
 
@@ -408,7 +437,7 @@ impl Render for AppearancePane {
                     space::SETTINGS_APPEARANCE_ROW_DENSITY_DESCRIPTION,
                     &[],
                 )))
-                .child(preview(height)),
+                .child(preview(height, cx.theme().mono_font_family.clone())),
         );
 
         let weak = cx.weak_entity();

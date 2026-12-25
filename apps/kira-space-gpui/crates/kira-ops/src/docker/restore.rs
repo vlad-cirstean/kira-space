@@ -98,6 +98,7 @@ impl DockerHost {
             dismissing: self.restore.dismissing,
             rows: &rows,
             pending: self.restore.pending,
+            unasked: false,
             call_error: &self.restore.call_error,
         };
         Some(restore_dialog(self, sheet, cx))
