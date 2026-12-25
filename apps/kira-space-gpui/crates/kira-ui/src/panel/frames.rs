@@ -1,4 +1,4 @@
-//! Panel, view bar, status bar, settings frame, workbench frame and find bar: layout pieces that
+//! Panel, status bar, settings frame, workbench frame and find bar: layout pieces that
 //! take slots and plain data.
 
 use crate::ScrollThumbs as _;
@@ -12,6 +12,7 @@ use gpui::{
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
 use super::split::{SplitPane, split_panes};
+use super::toolbar::{ToolbarKind, toolbar};
 use crate::controls::{ActionButton, ButtonVariant, action_button};
 use crate::forms::{InputSize, form_input};
 use crate::mark::{caps, mark, text};
@@ -24,6 +25,7 @@ use crate::tokens::{colours, lengths};
 pub struct Panel {
     testid: SharedString,
     title: SharedString,
+    start: Option<AnyElement>,
     title_item: Option<AnyElement>,
     actions: Vec<AnyElement>,
     body: Option<AnyElement>,
@@ -33,6 +35,7 @@ pub fn panel(testid: impl Into<SharedString>, title: impl Into<SharedString>) ->
     Panel {
         testid: testid.into(),
         title: title.into(),
+        start: None,
         title_item: None,
         actions: Vec::new(),
         body: None,
@@ -40,6 +43,13 @@ pub fn panel(testid: impl Into<SharedString>, title: impl Into<SharedString>) ->
 }
 
 impl Panel {
+    /// What sits before the title, as view tabs.
+    #[must_use]
+    pub fn start(mut self, item: impl IntoElement) -> Self {
+        self.start = Some(item.into_any_element());
+        self
+    }
+
     /// What sits beside the title, before the actions at the far end.
     #[must_use]
     pub fn title_item(mut self, item: impl IntoElement) -> Self {
@@ -62,23 +72,27 @@ impl Panel {
 
 impl RenderOnce for Panel {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let head = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_3))
+        let title = mark(format!("{}-title", self.testid), caps(self.title)).heading(2);
+        let mut head = toolbar()
+            .kind(ToolbarKind::Header)
+            .children(self.start.map(|item| {
+                div()
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(item)
+            }))
             .child(
                 div()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Sm)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(mark(format!("{}-title", self.testid), caps(self.title)).heading(2)),
+                    .child(title),
             )
-            .children(self.title_item)
-            .child(div().flex_1())
-            .children(self.actions);
+            .children(self.title_item);
+        for action in self.actions {
+            head = head.end(action);
+        }
         let mut frame = div()
             .flex()
             .flex_col()
@@ -90,71 +104,6 @@ impl RenderOnce for Panel {
             frame = frame.child(div().flex_1().min_h_0().child(body));
         }
         mark(self.testid, frame)
-    }
-}
-
-/// The bar over a view: title, optional subtitle and action slots at the end.
-#[derive(IntoElement)]
-pub struct ViewBar {
-    testid: SharedString,
-    title: SharedString,
-    subtitle: Option<SharedString>,
-    actions: Vec<AnyElement>,
-}
-
-pub fn view_bar(testid: impl Into<SharedString>, title: impl Into<SharedString>) -> ViewBar {
-    ViewBar {
-        testid: testid.into(),
-        title: title.into(),
-        subtitle: None,
-        actions: Vec::new(),
-    }
-}
-
-impl ViewBar {
-    #[must_use]
-    pub fn subtitle(mut self, subtitle: impl Into<SharedString>) -> Self {
-        self.subtitle = Some(subtitle.into());
-        self
-    }
-
-    #[must_use]
-    pub fn action(mut self, action: impl IntoElement) -> Self {
-        self.actions.push(action.into_any_element());
-        self
-    }
-}
-
-impl RenderOnce for ViewBar {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut bar = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_5))
-            .bg(colours::BG_CHROME.hsla())
-            .border_b_1()
-            .edge()
-            .child(
-                div()
-                    .truncated(Truncate::End)
-                    .text_scale(TextSize::Md)
-                    .child(mark(format!("{}-title", self.testid), text(self.title)).heading(1)),
-            );
-        if let Some(subtitle) = self.subtitle {
-            bar = bar.child(
-                div()
-                    .flex_1()
-                    .truncated(Truncate::End)
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(mark(format!("{}-subtitle", self.testid), text(subtitle))),
-            );
-        } else {
-            bar = bar.child(div().flex_1());
-        }
-        mark(self.testid, bar.children(self.actions))
     }
 }
 

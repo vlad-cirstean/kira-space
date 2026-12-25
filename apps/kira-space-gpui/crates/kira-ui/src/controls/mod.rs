@@ -6,12 +6,14 @@ mod clamped;
 mod code_block;
 mod kbd;
 mod press;
+mod quiet;
 mod save_error;
 mod script_progress;
 mod spinner;
 mod status;
 mod surface;
 mod tone;
+mod tool_button;
 
 pub use badge::{
     Badge, BadgeVariant, ChipVariant, Hue, badge, branch_chip, colour_chip, named_colour_chip,
@@ -22,6 +24,7 @@ pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{Press, focus_for, pressable};
+pub use quiet::{hint, muted, note};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
@@ -32,3 +35,6 @@ pub use surface::{
     inline_state, key_value_list, key_value_row, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};
+pub use tool_button::{
+    CopyButton, close_button, copy_button, reset_button, show_more, tool_button,
+};
