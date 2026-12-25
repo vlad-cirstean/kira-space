@@ -36,6 +36,7 @@ import {
 import { openRedisBrowse, REDIS_DB0 } from './studio/support/redisFixture';
 import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
 import {
+  adeV2Control,
   FILES_BRANCH,
   gotoAdeRepos,
   openFilesWindow,
@@ -254,7 +255,7 @@ test('git panel repo list — arrows, Home/End, Enter, Shift+F10 and inline rena
 });
 
 test('repos page — arrows move the selected repository', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: REPO_CONTROL });
+  const { window: page } = await relaunch({ control: adeV2Control(REPO_CONTROL) });
   await gotoAdeRepos(page);
   const rows = page.locator('[data-testid="ade-repos-repo"]');
   await expect(rows).toHaveCount(2);
