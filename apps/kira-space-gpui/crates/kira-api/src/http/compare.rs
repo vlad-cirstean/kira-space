@@ -3,6 +3,7 @@
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    relative,
 };
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -333,6 +334,7 @@ impl CompareDialog {
             .flex()
             .flex_col()
             .gap(px(lengths::S_3))
+            .line_height(relative(1.5))
             .child(self.summary(loaded, cx))
             .child(self.headers(loaded, cx));
         let note = |testid: &'static str, message: String| {

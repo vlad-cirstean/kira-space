@@ -21,8 +21,8 @@ use kira_ui::overlay::tooltip_card;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
-    picker_trigger, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
+    plain_bar, pressed, tool_button,
 };
 
 impl HttpView {
@@ -74,7 +74,7 @@ impl HttpView {
         );
         let view = cx.weak_entity();
         let press = |run| pressed(view.clone(), run);
-        let mut bar = bar_row()
+        let mut bar = plain_bar()
             .child(refresh)
             .child(stop)
             .child(self.method_picker(cx))
@@ -239,7 +239,7 @@ impl HttpView {
                 .ok();
             },
         );
-        let mut bar = bar_row().child(toggle);
+        let mut bar = plain_bar().child(toggle);
         if self.filterable() {
             let ids = ("http-field-filter-toggle", "http-field-descriptions-toggle");
             bar = bar.children(self.field_buttons(ids, cx));

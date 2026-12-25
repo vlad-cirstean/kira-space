@@ -18,8 +18,8 @@ use kira_ui::tokens::colours;
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
-    picker_trigger, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
+    plain_bar, pressed, tool_button,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -184,7 +184,7 @@ impl GrpcView {
             studio::GRPC_CALL_LABEL
         };
         call = call.tooltip(tooltip_card(t(cx, tip, &[])).shortcut(chord(ShortcutId::ViewRun, cx)));
-        bar_row()
+        plain_bar()
             .child(refresh)
             .child(stop)
             .child(
@@ -239,7 +239,7 @@ impl GrpcView {
                 .ok();
             },
         );
-        let mut bar = bar_row().child(toggle);
+        let mut bar = plain_bar().child(toggle);
         if state.request_pane == RequestPane::Message {
             let view = cx.weak_entity();
             bar = bar.child(

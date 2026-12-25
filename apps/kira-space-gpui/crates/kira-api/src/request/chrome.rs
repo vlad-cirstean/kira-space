@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Context, Div, FontWeight, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, px,
+    ParentElement as _, SharedString, Styled as _, WeakEntity, Window, canvas, div, px, relative,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
@@ -110,13 +110,6 @@ pub(crate) fn plain_bar() -> Div {
         .gap(px(lengths::S_3))
         .px(px(lengths::S_4))
         .h(px(lengths::BAR_H))
-}
-
-/// A toolbar row.
-pub(crate) fn bar_row() -> Div {
-    plain_bar()
-        .border_b_1()
-        .border_color(colours::BORDER.hsla())
 }
 
 /// The "x" that drops a chosen file or path.
@@ -514,6 +507,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         // A row measured at its narrowest would otherwise wrap a label letter by letter.
         let mut root = div()
             .whitespace_nowrap()
+            .line_height(relative(1.5))
             // A form too: the request saves by its chord.
             .key_context("KiraView KiraForm")
             .flex()

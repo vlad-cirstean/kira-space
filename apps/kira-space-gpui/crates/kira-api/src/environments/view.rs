@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, ScrollHandle, Styled as _, Subscription, Window,
-    canvas, div, px,
+    canvas, div, px, relative,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
@@ -804,6 +804,7 @@ impl Render for EnvironmentsView {
             .flex_col()
             .size_full()
             .min_h_0()
+            .line_height(relative(1.5))
             .child(probe)
             .child(self.head(&matrix, cx))
             .child(self.toolbar(&matrix, cx))
