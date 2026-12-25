@@ -455,6 +455,31 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { ts: /TooltipDetails/ },
   },
+  {
+    id: 'gpui-tool-button',
+    rs: {
+      body: /^(?=[\s\S]*\bButtonVariant::Toolbar\b)(?=[\s\S]*\bButtonSize::KiraIcon\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btool_button\(/ },
+  },
+  {
+    id: 'gpui-bar',
+    rs: {
+      body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btoolbar\(\)/ },
+  },
+  {
+    // A helper that only returns a quiet line of text: `muted`, `hint` or `note`.
+    id: 'gpui-quiet-text',
+    rs: {
+      body: /^(?![\s\S]*\bdiv\(\)[\s\S]*\bdiv\(\))[^{]*\{\s*(?:mark\([^;{]*,\s*)?div\(\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\b(?:muted|hint|note)\(/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;

@@ -14,7 +14,7 @@ pub use choice::{
     form_radio_group, form_select, form_switch, pick_select, tags_input, toggle_button,
     toggle_group,
 };
-pub use field::{Field, Orientation, field, field_legend, section_heading};
+pub use field::{Field, Orientation, SectionHeading, field, field_legend, section_heading};
 pub use field_table::{FieldRow, FieldTable, FieldTableSpec, FieldsChanged};
 pub use inline_edit::{EditLogic, InlineEdit, Step};
 pub use input::{
