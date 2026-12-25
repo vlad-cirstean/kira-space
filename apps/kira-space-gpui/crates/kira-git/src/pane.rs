@@ -50,14 +50,33 @@ impl PaneFiles {
         }
     }
 
+    /// Builds the pane `make` gives over a fresh tree of `session`'s files.
+    pub(crate) fn mount<P: 'static>(
+        session: &Entity<GitSession>,
+        tabs: &Entity<TabsStore>,
+        code_repo_id: &str,
+        mode: FileListMode,
+        window: &mut Window,
+        cx: &mut App,
+        make: fn(PaneFiles, &mut Window, &mut Context<P>) -> P,
+    ) -> Entity<P> {
+        cx.new(|cx| {
+            let files = PaneFiles::new(
+                session.clone(),
+                tabs.clone(),
+                code_repo_id,
+                mode,
+                window,
+                cx,
+            );
+            make(files, window, cx)
+        })
+    }
+
     pub(crate) fn host(&self, cx: &App) -> Option<Host> {
         let session = self.session.read(cx);
-        Some(Host::new(
-            session.window().clone(),
-            self.tabs.clone(),
-            &self.code_repo_id,
-            session.repo_id()?,
-        ))
+        let repo_id = session.repo_id()?;
+        Some(session.host(self.tabs.clone(), &self.code_repo_id, repo_id))
     }
 
     pub(crate) fn path(&self, file: usize, cx: &App) -> Option<String> {
@@ -94,7 +113,14 @@ pub(crate) fn pane_head() -> Div {
 }
 
 pub(crate) trait FilePane: EventEmitter<PaneEvent> + Sized + 'static {
-    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>);
+    /// Opens the diff of a listed file.
+    fn open_path(&mut self, path: String, pinned: bool, cx: &mut Context<Self>);
+
+    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
+        if let Some(path) = self.files().path(file, cx) {
+            self.open_path(path, pinned, cx);
+        }
+    }
 
     fn files(&self) -> &PaneFiles;
 

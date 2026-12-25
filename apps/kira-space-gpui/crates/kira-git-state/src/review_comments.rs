@@ -56,81 +56,48 @@ fn written<T: 'static>(
     })
 }
 
-pub fn add(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentAddParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
+/// One write of a comment: the call, then the repaint of its branch.
+macro_rules! comment_write {
+    ($name:ident, $params:ident, $method:ident, $args:ident) => {
+        pub fn $name(
+            window: &Entity<GitWindow>,
+            params: gitrpc::$params,
+            cx: &mut App,
+        ) -> Task<Result<(), CallError>> {
+            let target = Target {
+                repo_id: params.repo_id.clone(),
+                branch: params.branch.clone(),
+            };
+            let call = request!(window, $method, $args, params, cx);
+            written(call, target, cx)
+        }
     };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_ADD,
-        GitReviewCommentAddArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
 }
 
-pub fn edit(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentEditParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-    };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_EDIT,
-        GitReviewCommentEditArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
-}
-
-pub fn set_state(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentSetStateParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-    };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_SET_STATE,
-        GitReviewCommentSetStateArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
-}
-
-pub fn remove(
-    window: &Entity<GitWindow>,
-    params: gitrpc::ReviewCommentRemoveParams,
-    cx: &mut App,
-) -> Task<Result<(), CallError>> {
-    let target = Target {
-        repo_id: params.repo_id.clone(),
-        branch: params.branch.clone(),
-    };
-    let call = request!(
-        window,
-        GIT_SERVICE_REVIEW_COMMENT_REMOVE,
-        GitReviewCommentRemoveArgs,
-        params,
-        cx
-    );
-    written(call, target, cx)
-}
+comment_write!(
+    add,
+    ReviewCommentAddParams,
+    GIT_SERVICE_REVIEW_COMMENT_ADD,
+    GitReviewCommentAddArgs
+);
+comment_write!(
+    edit,
+    ReviewCommentEditParams,
+    GIT_SERVICE_REVIEW_COMMENT_EDIT,
+    GitReviewCommentEditArgs
+);
+comment_write!(
+    set_state,
+    ReviewCommentSetStateParams,
+    GIT_SERVICE_REVIEW_COMMENT_SET_STATE,
+    GitReviewCommentSetStateArgs
+);
+comment_write!(
+    remove,
+    ReviewCommentRemoveParams,
+    GIT_SERVICE_REVIEW_COMMENT_REMOVE,
+    GitReviewCommentRemoveArgs
+);
 
 /// Something was said; the view announces `ReviewComments::announcement`.
 pub struct Announced;

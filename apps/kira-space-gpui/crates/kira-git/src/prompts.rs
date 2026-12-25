@@ -9,7 +9,9 @@ use kira_git_state::ops::{CheckoutRoute, Ops, PostCheckoutPull};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{
+    ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
@@ -168,14 +170,19 @@ fn pull_dialog(ops: &Entity<Ops>, pending: &PostCheckoutPull, cx: &App) -> Dialo
     })
     .body(mark("post-checkout-pull-body", div().child(text(message))))
     .footer(
-        action_button("post-checkout-pull-now")
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::KiraLg)
+        primary("post-checkout-pull-now")
             .label(t(cx, git::DIALOG_POST_CHECKOUT_PULL_CONFIRM_CONFIRM, &[]))
             .on_press(move |_, cx| {
                 pulled.update(cx, |ops, cx| ops.resolve_post_checkout_pull(true, cx));
             }),
     )
+}
+
+/// The footer button that goes ahead.
+fn primary(id: &'static str) -> ActionButton {
+    action_button(id)
+        .variant(ButtonVariant::DialogPrimary)
+        .size(ButtonSize::KiraLg)
 }
 
 /// A pull that would rewrite history over local changes.
@@ -199,9 +206,7 @@ fn blocked_pull_dialog(ops: &Entity<Ops>, pending: &PullPreflight, cx: &App) -> 
     })
     .body(body)
     .footer(
-        action_button("pull-stash-and-carry")
-            .variant(ButtonVariant::DialogPrimary)
-            .size(ButtonSize::KiraLg)
+        primary("pull-stash-and-carry")
             .label(t(cx, git::DIALOG_PULL_STASH_AND_PULL_CONFIRM, &[]))
             .on_press(move |_, cx| {
                 carried.update(cx, |ops, cx| ops.resolve_pull(true, cx));

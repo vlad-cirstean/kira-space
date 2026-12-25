@@ -6,7 +6,7 @@ use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::client::GitWindow;
 use crate::files::FileCursor;
-use crate::scope::{follows_refs, listing, on_refs_changed, request};
+use crate::scope::{follows_refs, listing, on_refs_changed, repo_request, request};
 
 pub struct Stashes {
     window: Entity<GitWindow>,
@@ -78,16 +78,15 @@ impl Stashes {
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(repo_id) = self.repo_id.clone() else {
-            return;
-        };
-        let call = request!(
-            self.window,
+        let Some(call) = repo_request!(
+            self,
             GIT_SERVICE_STASH_LIST,
             GitStashListArgs,
-            gitrpc::StashListParams { repo_id },
+            StashListParams,
             cx
-        );
+        ) else {
+            return;
+        };
         self.loading = Some(listing(
             call,
             cx,

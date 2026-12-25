@@ -55,6 +55,7 @@ use crate::list::{Fit, fit_columns, graph_width, row_metrics};
 use crate::local_pane::LocalPane;
 use crate::name_dialog::NameDialog;
 use crate::pane::PaneEvent;
+use crate::pane::PaneFiles;
 use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::local_name;
 use crate::refs_popover::{Close, RefsPopover};
@@ -296,26 +297,25 @@ impl RepoGraphView {
             graph.update(cx, |g, cx| {
                 g.reorder(|order| order.set_collapse(collapse), cx)
             });
-            let pane = cx.new(|cx| {
-                CommitPane::new(
-                    session.clone(),
-                    tabs.clone(),
-                    &code_repo_id,
-                    view.file_list_mode,
-                    window,
-                    cx,
-                )
-            });
-            let local_pane = cx.new(|cx| {
-                LocalPane::new(
-                    session.clone(),
-                    tabs.clone(),
-                    &code_repo_id,
-                    view.file_list_mode,
-                    window,
-                    cx,
-                )
-            });
+            let mode = view.file_list_mode;
+            let pane = PaneFiles::mount(
+                &session,
+                &tabs,
+                &code_repo_id,
+                mode,
+                window,
+                cx,
+                CommitPane::new,
+            );
+            let local_pane = PaneFiles::mount(
+                &session,
+                &tabs,
+                &code_repo_id,
+                mode,
+                window,
+                cx,
+                LocalPane::new,
+            );
             let (working, stashes) = {
                 let session = session.read(cx);
                 (session.working.clone(), session.stashes.clone())
