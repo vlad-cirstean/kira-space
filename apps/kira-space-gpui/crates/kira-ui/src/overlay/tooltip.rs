@@ -17,6 +17,7 @@ use crate::controls::Chord;
 use crate::controls::{BadgeVariant, DATA_FONT, badge};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
+use crate::scale::TOOLTIP_ATTRIBUTE_MAX_W;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths, numbers};
 
@@ -52,7 +53,6 @@ impl Attribute {
 
 /// The width the hint of a detailed card wraps at.
 const HINT_MAX_W: f32 = 280.0;
-const ATTRIBUTE_MAX_W: f32 = 360.0;
 
 #[derive(IntoElement, Clone)]
 pub struct TooltipCard {
@@ -163,7 +163,7 @@ impl TooltipCard {
             .flex()
             .flex_col()
             .gap(px(lengths::S_3))
-            .max_w(px(ATTRIBUTE_MAX_W))
+            .max_w(px(TOOLTIP_ATTRIBUTE_MAX_W))
             .child(mark("tooltip-header", header))
             .children(tags)
             .children(
