@@ -1,6 +1,9 @@
 //! One run file as a form and its YAML over one draft, saved against the hash it was read at.
 //! A form edit becomes node edits the server applies to the text, so comments and key order stay.
 
+use kira_ui::layout::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -8,7 +11,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use gpui_component::input::TextareaMode;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
@@ -30,7 +33,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::configfs::{Edit, FormResult, Problem};
@@ -43,7 +46,7 @@ use super::dialogs::Dialogs;
 use super::file_schedule::Fires;
 use super::file_smart::Servers;
 use super::flow::Win;
-use super::form_parts::{Boxes, row};
+use super::form_parts::Boxes;
 use super::host::{Slot, close};
 use super::run_model::{self, LEAVES, is_smart, pointers, put};
 use super::vars::ScriptVars;
@@ -378,7 +381,7 @@ impl FileDialog {
             })
             .ok();
         });
-        let mut badges = row();
+        let mut badges = row(Space::S2);
         for &id in &sections {
             let count = self.error_count(id, cx);
             if count > 0 {
@@ -390,7 +393,7 @@ impl FileDialog {
                 ));
             }
         }
-        row().child(bar).child(badges).into_any_element()
+        row(Space::S2).child(bar).child(badges).into_any_element()
     }
 
     fn form_body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -429,7 +432,7 @@ impl FileDialog {
             .on_press(|_, cx| {
                 client::invalidate(&Prefix::method(b::CUSTOM_SCRIPTS_SERVICE_FILE), cx);
             });
-        let body = row().child(text(failed)).child(retry);
+        let body = row(Space::S2).child(text(failed)).child(retry);
         Some(mark("run-file-error", alert(AlertVariant::Error).child(body)).into_any_element())
     }
 
@@ -537,7 +540,7 @@ impl Render for FileDialog {
             surface = surface.body(mark("script-ai-badge", icon("sparkle").size(12.0)));
         }
         for child in body {
-            surface = surface.body(div().px(px(lengths::S_1)).child(child));
+            surface = surface.body(div().pad_x(Space::S1).child(child));
         }
         let footer = SaveFooter {
             discard_testid: "run-file-discard",

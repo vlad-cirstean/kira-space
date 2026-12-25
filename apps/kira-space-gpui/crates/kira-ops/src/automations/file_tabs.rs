@@ -1,10 +1,13 @@
 //! The Script, Folder and MCP tabs.
 
+use kira_ui::controls::muted;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    SharedString, Styled as _, Window, div, px,
+    SharedString, Styled as _, Window, div,
 };
 use gpui_component::input::{TextareaMode, TextareaState};
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
@@ -20,25 +23,22 @@ use kira_studio::environments::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, kbd};
 use kira_ui::forms::{SuggestField, ToggleItem, form_input, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::ResolveDirArgs;
 
 use super::file_dialog::FileDialog;
 use super::form_parts::BoxHost as _;
-use super::form_parts::{column, error_line, field, hint, row};
+use super::form_parts::{error_line, field};
 use super::preview::plain_var_chip;
 use super::run_model::{flag_at, is_smart, list_at, strings, text_at};
 use super::vars::{Param, ScriptSource, ScriptVars};
 
 /// A muted sentence with chips inside it.
 fn muted_line() -> gpui::Div {
-    div()
-        .flex()
+    row(Space::S1)
         .flex_wrap()
-        .items_center()
-        .gap(px(lengths::S_1))
         .text_color(colours::FG_MUTED.hsla())
 }
 
@@ -276,7 +276,7 @@ impl FileDialog {
 
     pub(super) fn script_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let smart = is_smart(&self.form.model);
-        let mut out = column();
+        let mut out = column(Space::S3);
         let mut name = field(
             t(cx, common::FIELD_NAME_LABEL, &[]),
             self.text_line("script-dialog-name", &["name"], window, cx),
@@ -304,7 +304,7 @@ impl FileDialog {
             cx,
         );
         out = out.child(
-            row()
+            row(Space::S2)
                 .child(div().flex_1().child(collection))
                 .child(field(t(cx, common::FIELD_COLOUR_LABEL, &[]), swatches)),
         );
@@ -323,17 +323,17 @@ impl FileDialog {
             });
         let mut environment = field(
             t(cx, common::FIELD_ENVIRONMENT_LABEL, &[]),
-            mark("script-dialog-environment", row().child(picker)),
+            mark("script-dialog-environment", row(Space::S2).child(picker)),
         );
         if binding == BINDING_ACTIVE {
             environment = environment.child(mark(
                 "script-dialog-environment-hint",
-                hint(t(cx, msg::DIALOG_SCRIPT_ENVIRONMENT_ACTIVE_HINT, &[])),
+                muted(t(cx, msg::DIALOG_SCRIPT_ENVIRONMENT_ACTIVE_HINT, &[])),
             ));
         }
         if smart && binding != BINDING_OFF {
             environment =
-                environment.child(hint(t(cx, msg::DIALOG_SCRIPT_ENVIRONMENT_SMART_HINT, &[])));
+                environment.child(muted(t(cx, msg::DIALOG_SCRIPT_ENVIRONMENT_SMART_HINT, &[])));
         }
         if let Some(error) = self.error_for("/environment") {
             environment = environment.child(error_line("script-dialog-environment-error", error));
@@ -457,7 +457,7 @@ impl FileDialog {
                         .ok();
                 });
             folder = folder.child(
-                row()
+                row(Space::S2)
                     .child(mark(
                         "script-dialog-workingdir",
                         div().flex_1().child(text(shown)),
@@ -473,7 +473,7 @@ impl FileDialog {
             };
             folder = folder.child(mark(
                 "script-dialog-dir-preview",
-                hint(format!("{base}/automations/{id}")),
+                muted(format!("{base}/automations/{id}")),
             ));
         }
         if !dir.blocker.is_empty() {
@@ -490,12 +490,12 @@ impl FileDialog {
             |this, on, cx| this.set(&["use_ade_dir"], Some(Json::Bool(on)), cx),
             cx,
         );
-        mark("run-tab-folder", column().child(folder).child(ade)).into_any_element()
+        mark("run-tab-folder", column(Space::S3).child(folder).child(ade)).into_any_element()
     }
 
     pub(super) fn mcp_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let enabled = flag_at(&self.form.model, &["mcp", "enabled"]);
-        let mut out = column()
+        let mut out = column(Space::S3)
             .child(Self::check(
                 "script-mcp-enabled",
                 t(cx, msg::FORM_MCP_ENABLE_LABEL, &[]),
@@ -504,7 +504,7 @@ impl FileDialog {
                 |this, on, cx| this.set(&["mcp", "enabled"], Some(Json::Bool(on)), cx),
                 cx,
             ))
-            .child(hint(t(cx, msg::FORM_MCP_ENABLE_HINT, &[])));
+            .child(muted(t(cx, msg::FORM_MCP_ENABLE_HINT, &[])));
         if !enabled {
             if let Some(error) = self.error_for("/mcp/enabled") {
                 out = out.child(error_line("script-mcp-enabled-error", error));
@@ -525,7 +525,7 @@ impl FileDialog {
             t(cx, common::FIELD_DESCRIPTION_LABEL, &[]),
             form_textarea("script-mcp-description", &state),
         )
-        .child(hint(t(cx, msg::FORM_MCP_DESCRIPTION_HINT, &[])));
+        .child(muted(t(cx, msg::FORM_MCP_DESCRIPTION_HINT, &[])));
         if let Some(error) = self.error_for("/mcp/description") {
             block = block.child(error_line("script-mcp-description-error", error));
         }
@@ -568,7 +568,7 @@ impl FileDialog {
             t(cx, msg::FORM_MCP_MODE_LABEL, &[]),
             mark("script-mcp-mode", div().child(toggle)),
         )
-        .child(hint(t(cx, msg::FORM_MCP_MODE_HINT, &[])));
+        .child(muted(t(cx, msg::FORM_MCP_MODE_HINT, &[])));
         if let Some(error) = self.error_for("/mcp/mode") {
             block = block.child(error_line("script-mcp-mode-error", error));
         }
@@ -578,7 +578,7 @@ impl FileDialog {
             t(cx, common::FIELD_TIMEOUT_LABEL, &[]),
             self.text_line("script-mcp-timeout", &["mcp", "timeout"], window, cx),
         )
-        .child(hint(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[])));
+        .child(muted(t(cx, msg::SCHEDULE_TIMEOUT_RANGE_HINT, &[])));
         if let Some(error) = self.error_for("/mcp/timeout") {
             block = block.child(error_line("script-mcp-timeout-error", error));
         }

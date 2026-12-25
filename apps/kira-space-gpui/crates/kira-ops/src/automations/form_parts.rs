@@ -1,16 +1,18 @@
 //! Rows the run file's tabs are built from, and the text boxes that follow the model.
 
+use kira_ui::layout::column;
+use kira_ui::scale::Space;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
-    ParentElement as _, SharedString, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_ui::forms::form_checkbox;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use super::file_dialog::FileDialog;
 
@@ -186,27 +188,8 @@ impl FileDialog {
     }
 }
 
-pub(crate) fn column() -> gpui::Div {
-    div().flex().flex_col().gap(px(lengths::S_3))
-}
-
-pub(crate) fn row() -> gpui::Div {
-    div().flex().items_center().gap(px(lengths::S_2))
-}
-
 pub(crate) fn field(label: String, control: impl IntoElement) -> gpui::Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
-        .child(text(label))
-        .child(control)
-}
-
-pub(crate) fn hint(words: String) -> gpui::Div {
-    div()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(words))
+    column(Space::S1).child(text(label)).child(control)
 }
 
 pub(crate) fn error_line(testid: impl Into<SharedString>, words: String) -> AnyElement {

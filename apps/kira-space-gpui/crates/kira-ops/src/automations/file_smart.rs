@@ -1,5 +1,8 @@
 //! The Smart tab: model and budget, built-in tools, and MCP server grants.
 
+use kira_ui::controls::muted;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
 use std::collections::HashMap;
 
 use gpui::{
@@ -19,7 +22,7 @@ use super::data::BUILTIN_TOOLS;
 use super::file_dialog::FileDialog;
 use super::file_params::remove_button;
 use super::form_parts::BoxHost as _;
-use super::form_parts::{column, error_line, field, hint, row};
+use super::form_parts::{error_line, field};
 use super::run_model::{
     DEFAULT_BUDGET, allowed_tools, at, budget_error, flag_at, list_at, strings, text_at,
 };
@@ -177,13 +180,13 @@ impl FileDialog {
             cx,
         );
         let timeout = self.text_line("smart-timeout", &["smart", "timeout"], window, cx);
-        let mut out = column()
+        let mut out = column(Space::S3)
             .child(field(
                 t(cx, msg::SMART_MODEL_LABEL, &[]),
                 mark("smart-model", div().child(group)),
             ))
             .child(
-                row()
+                row(Space::S2)
                     .child(field(
                         t(cx, msg::SMART_BUDGET_LABEL, &[]),
                         form_input("smart-budget", &budget_state).disabled(no_cap),
@@ -212,18 +215,18 @@ impl FileDialog {
                 })
                 .ok();
             });
-        let mut out = column().child(
-            row()
+        let mut out = column(Space::S3).child(
+            row(Space::S2)
                 .child(text(t(cx, msg::SMART_TOOLS_LABEL, &[])))
                 .child(reset),
         );
         if tools.is_empty() {
             out = out.child(mark(
                 "smart-tools-none",
-                hint(t(cx, msg::SMART_TOOLS_NONE_HINT, &[])),
+                muted(t(cx, msg::SMART_TOOLS_NONE_HINT, &[])),
             ));
         }
-        let mut boxes = row().flex_wrap();
+        let mut boxes = row(Space::S2).flex_wrap();
         for tool in BUILTIN_TOOLS {
             boxes = boxes.child(Self::check(
                 format!("smart-tool-{tool}"),
@@ -259,14 +262,14 @@ impl FileDialog {
         };
         out = out.child(mark(
             "smart-allowed-line",
-            hint(format!("{ALLOWED_FLAG} {granted}")),
+            muted(format!("{ALLOWED_FLAG} {granted}")),
         ));
         mark("smart-tools", out).into_any_element()
     }
 
     fn bash_patterns(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let example = t(cx, msg::SMART_BASH_EXAMPLE_EXAMPLE, &[]);
-        let mut out = column().child(hint(t(
+        let mut out = column(Space::S3).child(muted(t(
             cx,
             msg::SMART_BASH_HINT_HINT,
             &[("example", example.into())],
@@ -296,7 +299,7 @@ impl FileDialog {
             });
             out = out.child(mark(
                 "smart-bash-pattern",
-                row()
+                row(Space::S2)
                     .child(div().flex_1().child(text(pattern)))
                     .child(remove),
             ));
@@ -337,7 +340,7 @@ impl FileDialog {
                 .ok();
             });
         out = out.child(
-            row()
+            row(Space::S2)
                 .child(div().flex_1().child(form_input("smart-bash-input", &state)))
                 .child(add),
         );
@@ -353,7 +356,7 @@ impl FileDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let held = server.to_owned();
-        let mut out = column().child(Self::check(
+        let mut out = column(Space::S3).child(Self::check(
             "smart-mcp-all",
             t(cx, msg::SMART_MCP_ALL_TOOLS_LABEL, &[]),
             all,
@@ -385,7 +388,7 @@ impl FileDialog {
                     })
                     .ok();
                 });
-                out = out.child(row().child(text(name.clone())).child(remove));
+                out = out.child(row(Space::S2).child(text(name.clone())).child(remove));
             }
             let typed = self.servers.typed.get(server).cloned().unwrap_or_default();
             let held = server.to_owned();
@@ -408,7 +411,7 @@ impl FileDialog {
                     weak.update(cx, |this, cx| this.add_tool(&held, cx)).ok();
                 });
             out = out.child(
-                row()
+                row(Space::S2)
                     .child(
                         div()
                             .flex_1()
@@ -431,9 +434,9 @@ impl FileDialog {
         } else {
             msg::SMART_MCP_HINT_HINT
         };
-        let mut out = column()
+        let mut out = column(Space::S3)
             .child(text(t(cx, msg::SMART_MCP_LABEL, &[])))
-            .child(hint(t(
+            .child(muted(t(
                 cx,
                 words,
                 &[("agent", self.store.read(cx).agent_label(cx).into())],
@@ -444,7 +447,7 @@ impl FileDialog {
         if servers.is_empty() {
             out = out.child(mark(
                 "smart-mcp-none",
-                hint(t(cx, msg::SMART_MCP_NONE_EMPTY_HINT, &[])),
+                muted(t(cx, msg::SMART_MCP_NONE_EMPTY_HINT, &[])),
             ));
         }
         for server in servers {
@@ -460,9 +463,9 @@ impl FileDialog {
                 },
                 cx,
             );
-            let mut line = row()
+            let mut line = row(Space::S2)
                 .child(toggle)
-                .child(hint(format!("{} {}", server.transport, server.target)));
+                .child(muted(format!("{} {}", server.transport, server.target)));
             if !server.status.is_empty() {
                 let status = match server.status.as_str() {
                     "connected" => msg::SMART_MCP_STATUS_CONNECTED_STATUS,
@@ -471,9 +474,9 @@ impl FileDialog {
                     "pending" => msg::SMART_MCP_STATUS_PENDING_STATUS,
                     _ => msg::SMART_MCP_STATUS_UNKNOWN_STATUS,
                 };
-                line = line.child(mark("smart-mcp-status", hint(t(cx, status, &[]))));
+                line = line.child(mark("smart-mcp-status", muted(t(cx, status, &[]))));
             }
-            let mut block = column().child(line);
+            let mut block = column(Space::S3).child(line);
             if let Some((all, chosen)) = grant {
                 block = block.child(self.server_tools(&server.name, all, &chosen, window, cx));
             }
@@ -486,7 +489,7 @@ impl FileDialog {
         let settings = self.settings_row(window, cx);
         let tools = self.tools_section(window, cx);
         let mcp = self.mcp_section(window, cx);
-        column()
+        column(Space::S3)
             .child(settings)
             .child(tools)
             .child(mcp)

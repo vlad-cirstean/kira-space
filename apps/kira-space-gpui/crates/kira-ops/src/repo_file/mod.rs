@@ -4,6 +4,9 @@
 mod form;
 mod refs;
 
+use kira_ui::controls::muted;
+use kira_ui::layout::column;
+use kira_ui::scale::Space;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -29,13 +32,12 @@ use kira_ui::forms::save_bar;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::repocfg::{FileArgs, FileView, FormArgs, SaveArgs};
 
-use crate::automations::{Boxes, hint, observe_scripts};
+use crate::automations::{Boxes, observe_scripts};
 use crate::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(150);
@@ -277,7 +279,7 @@ impl RepoFile {
     }
 
     fn note(testid: &'static str, words: String) -> AnyElement {
-        mark(testid, div().child(hint(words))).into_any_element()
+        mark(testid, div().child(muted(words))).into_any_element()
     }
 
     fn form_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -422,15 +424,6 @@ impl Render for RepoFile {
             self.draft.conflict(),
             cx,
         ));
-        mark(
-            "repo-file",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_3))
-                .max_w(px(896.))
-                .children(out),
-        )
-        .into_any_element()
+        mark("repo-file", column(Space::S3).max_w(px(896.)).children(out)).into_any_element()
     }
 }
