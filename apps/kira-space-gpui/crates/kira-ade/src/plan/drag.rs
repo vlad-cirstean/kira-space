@@ -21,7 +21,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonVariant, action_button, error_alert};
 use kira_ui::list::edge_scroll;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -230,18 +230,8 @@ impl PlanView {
                     cx.notify();
                 });
             });
-        let body = div()
-            .flex()
-            .flex_row()
-            .gap_by(Space::S4)
-            .mb(Space::S4.px())
-            .pad(Space::S4)
-            .framed()
-            .border_color(colours::ERROR.hsla())
-            .text_color(colours::ERROR.hsla())
-            .child(div().flex_1().child(text(error)))
-            .child(dismiss);
-        Some(mark("ade-plan-error", body).into_any_element())
+        let line = error_alert("ade-plan-error", Some(error)).action(dismiss);
+        Some(div().mb(Space::S4.px()).children(line).into_any_element())
     }
 
     pub(super) fn bands(

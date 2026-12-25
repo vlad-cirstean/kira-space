@@ -1,6 +1,6 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{error_alert, subtle};
 use kira_ui::scale::Space;
 use kira_ui::{column, row};
 use std::rc::Rc;
@@ -487,13 +487,9 @@ impl PlanView {
                     .child(form_textarea("ade-dialog-message", &asking.area).label(label)),
             );
         }
-        let error_line = |id: &'static str, message: String| mark(id, toned(Tone::Error, message));
-        if let Some(message) = preview_error {
-            body = body.child(error_line("ade-dialog-preview-error", message));
-        }
-        if let Some(message) = asking.error.clone() {
-            body = body.child(error_line("ade-dialog-error", message));
-        }
+        body = body
+            .children(error_alert("ade-dialog-preview-error", preview_error))
+            .children(error_alert("ade-dialog-error", asking.error.clone()));
 
         let title = dialog_title(spec, &asking.act_title, &names, cx);
         let send = if asking.waiting_setup {

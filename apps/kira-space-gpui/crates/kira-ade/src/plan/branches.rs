@@ -2,7 +2,7 @@
 //! buttons that add a repo or a branch.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{Tone, error_alert, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
@@ -31,7 +31,7 @@ use kira_query::{
     key::{Key, Prefix},
     query::Query,
 };
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
 use kira_ui::tokens::colours;
@@ -158,10 +158,8 @@ impl PlanView {
                 let attach = Some((task_id.clone(), title.clone()));
                 view.update(cx, |this, cx| this.open_add(at, attach, window, cx));
             });
-        let error = self.panel.branches.adding_repo.error().map(|error| {
-            let body = div().child(alert(AlertVariant::Error).child(text(error.to_string())));
-            mark("ade-task-error", body)
-        });
+        let adding = self.panel.branches.adding_repo.error();
+        let error = error_alert("ade-task-error", adding.map(ToString::to_string));
         kira_ui::column(Space::S0)
             .child(
                 add_repo
@@ -621,17 +619,14 @@ impl PlanView {
                         });
                     }
                 });
-            let error = div().child(alert(AlertVariant::Error).child(text(words)));
             let body = column(Space::S2)
                 .pad(Space::S2)
-                .child(mark("ade-branch-form-dirty-error", error))
+                .child(div().children(error_alert("ade-branch-form-dirty-error", Some(words))))
                 .child(discard);
             mark("ade-branch-form-dirty", body)
         });
-        let error = self.panel.branches.saving_repo.error().map(|error| {
-            let body = div().child(alert(AlertVariant::Error).child(text(error.to_string())));
-            mark("ade-branch-form-error", body)
-        });
+        let saving = self.panel.branches.saving_repo.error();
+        let error = error_alert("ade-branch-form-error", saving.map(ToString::to_string));
         Some(
             point_popover(testid, form.at)
                 .flush(true)

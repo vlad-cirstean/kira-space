@@ -17,8 +17,6 @@ type Run = Rc<dyn Fn(&mut PlanView, &mut Context<PlanView>)>;
 
 /// What yes does.
 pub(crate) enum Yes {
-    /// Runs a write on [`Confirm::write`] that the dialog waits for, then closes it.
-    Write(Run),
     /// Starts something of its own; the dialog closes at once.
     Start(Run),
 }
@@ -89,10 +87,6 @@ impl PlanView {
 
     fn answer_yes(&mut self, cx: &mut Context<Self>) {
         match self.confirm.question.as_ref().map(|q| &q.run) {
-            Some(Yes::Write(write)) => {
-                let write = write.clone();
-                write(self, cx);
-            }
             Some(Yes::Start(start)) => {
                 let start = start.clone();
                 self.close_question(cx);

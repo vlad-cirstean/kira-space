@@ -2,9 +2,9 @@
 
 use gpui::{App, AppContext as _, Context, Window, WindowId};
 use kira_ade_state::dialog::at_risk;
-use kira_core::dialogs::confirm::{Choice, Question, Run, Tone};
+use kira_core::dialogs::confirm::{Question, Run};
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -121,30 +121,20 @@ impl PlanView {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        let question = Question {
-            title: t(cx, space::ADE_ARCHIVE_CONFIRM_TITLE, &[]),
-            message: t(
+        let question = Question::danger(
+            t(cx, space::ADE_ARCHIVE_CONFIRM_TITLE, &[]),
+            t(
                 cx,
                 space::ADE_ARCHIVE_CONFIRM_BODY,
                 &[("title", Arg::Text(title.to_string()))],
             ),
-            confirm_label: t(cx, space::COMMON_ARCHIVE_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+            t(cx, space::COMMON_ARCHIVE_LABEL, &[]),
+        );
         let view = cx.weak_entity();
-        let answer = move |choice: Choice, cx: &mut App| {
-            if choice == Choice::Confirm {
-                view.update(cx, |this, cx| this.archive_now(task_id, window, cx))
-                    .ok();
-            }
-        };
-        if let Some(overlays) = OverlayRegistry::of(window, cx) {
-            overlays
-                .confirm
-                .update(cx, |confirm, cx| confirm.ask(question, answer, cx));
-        }
+        ask(question, window, cx, move |cx| {
+            view.update(cx, |this, cx| this.archive_now(task_id, window, cx))
+                .ok();
+        });
     }
 
     fn archive_now(&mut self, task_id: String, window: WindowId, cx: &mut Context<Self>) {

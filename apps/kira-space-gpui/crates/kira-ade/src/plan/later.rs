@@ -2,7 +2,7 @@
 //! Alt+Down move the focused row within its shelf.
 
 use kira_ui::controls::focus_for;
-use kira_ui::controls::{Tone, muted, toned};
+use kira_ui::controls::{error_alert, muted};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
@@ -339,11 +339,8 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let geometry = self.shelf_drag.geometry.clone();
-        let error = self
-            .shelf_drag
-            .write
-            .error()
-            .map(|error| mark("ade-later-error", toned(Tone::Error, error.to_string())));
+        let error = self.shelf_drag.write.error().map(ToString::to_string);
+        let error = error_alert("ade-later-error", error);
         let shelves = [
             self.shelf(Shelf::Later, &model.later, window, cx)
                 .into_any_element(),

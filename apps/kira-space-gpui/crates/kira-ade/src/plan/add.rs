@@ -3,7 +3,7 @@
 use kira_core::hosts::host_label;
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{Tone, error_alert, subtle, toned};
 use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
@@ -805,10 +805,8 @@ impl PlanView {
         })
         .on_close(move |_, cx| close.update(cx, |this, cx| this.close_card_add(cx)));
         let error = self.card_repo.error().map(|error| {
-            mark(
-                "ade-card-add-error",
-                toned(Tone::Error, error.to_string()).pad(Space::S2),
-            )
+            let line = error_alert("ade-card-add-error", Some(error.to_string()));
+            div().p(Space::S2.px()).children(line)
         });
         let add_branch = action_button("ade-card-add-branch")
             .label(format!(
