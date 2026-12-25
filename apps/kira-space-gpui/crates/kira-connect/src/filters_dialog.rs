@@ -21,7 +21,7 @@ use kira_query::client;
 use kira_studio::Connections;
 use kira_studio::tree::Tree;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{form_checkbox, search_field};
+use kira_ui::forms::{InputSize, form_checkbox, search_field};
 use kira_ui::overlay::{DialogSize, tooltip};
 use kira_wire::bridge::{
     FILTERS_SERVICE_LIST, FILTERS_SERVICE_REPLACE, FiltersListArgs, FiltersReplaceArgs,
@@ -518,6 +518,7 @@ impl FiltersDialog {
                 ),
                 t(cx, common::ACTION_CLEAR_LABEL, &[]),
             )
+            .size(InputSize::KiraLg)
             .into_any_element(),
             mark("filter-object-list", list.thumbs_of(&self.scroll)).into_any_element(),
         ]

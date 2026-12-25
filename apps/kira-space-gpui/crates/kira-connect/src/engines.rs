@@ -13,7 +13,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
-use kira_ui::forms::search_field;
+use kira_ui::forms::{InputSize, search_field};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{Colour, colours, lengths};
@@ -123,12 +123,15 @@ pub(crate) fn engine_grid(
         .flex()
         .flex_col()
         .gap(px(lengths::S_4))
-        .child(search_field(
-            "connection-engine-search",
-            search,
-            search_label,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        ))
+        .child(
+            search_field(
+                "connection-engine-search",
+                search,
+                search_label,
+                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            )
+            .size(InputSize::KiraLg),
+        )
         .child(mark(
             "connection-kind",
             div()

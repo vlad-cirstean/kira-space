@@ -822,8 +822,13 @@ impl gpui::RenderOnce for ToggleGroup {
             })
             .collect();
         // Arrows move the focus between the toggles; only a press changes the selection.
-        let row = div().flex().items_center().children(buttons).on_key_down(
-            move |event: &KeyDownEvent, window, cx| {
+        let row = div()
+            .flex()
+            .items_center()
+            // Toggles that share no edge sit apart.
+            .when(!joins, |el| el.gap(px(lengths::S_1)))
+            .children(buttons)
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 let Some(at) = focuses.iter().position(|f| f.is_focused(window)) else {
                     return;
                 };
@@ -834,8 +839,7 @@ impl gpui::RenderOnce for ToggleGroup {
                 };
                 cx.stop_propagation();
                 focuses[next].focus(window, cx);
-            },
-        );
+            });
         mark(self.testid, row).flag("multiple", self.multiple)
     }
 }

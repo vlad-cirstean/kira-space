@@ -661,7 +661,7 @@ impl Render for OpsPanel {
         let placeholder = t(cx, common::ACTION_FILTER_LABEL, &[]);
         kira_ui::forms::sync_placeholder(&self.filter, placeholder.into(), window, cx);
         self.arrange(cx);
-        let toolbar = self.toolbar(cx);
+        let toolbar = self.toolbar(window, cx);
         let (hydrated, filtered) = self.log.as_ref().map_or((false, false), |log| {
             let log = log.read(cx);
             (

@@ -31,7 +31,9 @@ use kira_query::query::Query;
 use kira_studio::api::dynamic::{FAKE_NAMES, generate};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{Choice, SelectSize, form_input, form_select, form_textarea, search_field};
+use kira_ui::forms::{
+    Choice, InputSize, SelectSize, form_input, form_select, form_textarea, search_field,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::tokens::{colours, lengths};
@@ -946,7 +948,8 @@ impl Render for DynamicDialog {
             &self.filter,
             t(cx, common::ACTION_FILTER_LABEL, &[]),
             t(cx, common::ACTION_CLEAR_LABEL, &[]),
-        );
+        )
+        .size(InputSize::KiraLg);
         let mut view = self
             .frame
             .dialog("dynamic-values-dialog", title, cx)
