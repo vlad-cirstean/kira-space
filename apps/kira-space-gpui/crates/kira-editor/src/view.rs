@@ -16,7 +16,7 @@ use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighligh
 use gpui_component::input::{
     EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, PopoverPart,
     RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, Rope, RopeExt as _,
-    ShowCompletions, set_popover_decorator,
+    ShowCompletions, highlight_characters, set_popover_decorator,
 };
 use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::mark;
@@ -675,7 +675,10 @@ impl Editor {
 
     pub fn set_completions(&mut self, source: Rc<dyn CompletionSource>, cx: &mut Context<Self>) {
         self.state.update(cx, |state, _| {
-            state.lsp_mut().completion_provider = Some(Rc::new(Completer(source)));
+            let lsp = state.lsp_mut();
+            lsp.completion_provider = Some(Rc::new(Completer(source)));
+            // The default paints the first n letters of a row, whether they match or not.
+            lsp.set_completion_highlighter(Rc::new(highlight_characters));
         });
     }
 

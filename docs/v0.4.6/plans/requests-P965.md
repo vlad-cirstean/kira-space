@@ -333,7 +333,7 @@ Medium:
   colours the first three letters of each row (`SER`, `SMA`), web the letters that match `sel`. The library's
   default is `highlight_prefix`; set a highlighter from `kira-editor/src/view.rs`
   (`vendor/gpui-component/src/input/popovers/completion_menu.rs`). Kind icons and row size already listed
-  under M5.
+  under M5. Highlight **fixed** (`highlight_characters`); width, row height and icons stay under M5.
 - `console`, `definition-source`: syntax colours differ. Web colours brackets gold, `sum` magenta and `*`,
   `=` and `NOT NULL` grey; GPUI draws brackets and some names white. `kira-editor/src/highlight.rs`,
   `kira-ui/src/theme.rs`.
