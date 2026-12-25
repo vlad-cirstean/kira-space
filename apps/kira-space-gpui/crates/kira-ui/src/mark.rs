@@ -122,6 +122,13 @@ impl<E> Mark<E> {
         self
     }
 
+    /// [`Mark::focus`] for a row of a list with one tab stop, which `focus` carries.
+    #[must_use]
+    pub fn roving(self, focus: &FocusHandle) -> Self {
+        let stop = if focus.tab_stop { "0" } else { "-1" };
+        self.focus(focus).data("tabindex", stop)
+    }
+
     /// The handle the element scrolls with, so a spec can read its position and content size.
     #[must_use]
     pub fn scroll(mut self, handle: &ScrollHandle) -> Self {

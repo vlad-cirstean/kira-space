@@ -248,7 +248,9 @@ fn block_box(view: AnyElement, text: &str, tables: Option<&str>) -> AnyElement {
         .size_full()
         .overflow_hidden()
         .text_color(unseen())
-        .child(kira_ui::mark::text(source::plain(text)));
+        .child(kira_ui::mark::text(
+            source::plain(text).trim_end().to_owned(),
+        ));
     block
         .child(said)
         .children(tables.and_then(stated::tables))

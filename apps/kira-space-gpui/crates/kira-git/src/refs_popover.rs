@@ -27,10 +27,11 @@ use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, status_dot,
 };
-use kira_ui::forms::search_field;
+use kira_ui::forms::{search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
@@ -394,7 +395,7 @@ impl RefsPopover {
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
-            .h(px(lengths::ROW_HEIGHT))
+            .h(px(lengths::CONTROL_H))
             .px(px(lengths::S_4))
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
@@ -484,6 +485,7 @@ impl RefsPopover {
             div()
                 .px(px(lengths::S_4))
                 .py(px(lengths::S_1))
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(title.clone())),
         );
@@ -600,9 +602,14 @@ impl RefsPopover {
                             let label = t(cx, git::PICKER_CREATE_TRACKING_LABEL, &params);
                             (label, row.short_name.clone())
                         };
+                        // The hint follows the name, as on the web.
                         let content = vec![
                             icon("cloud").into_any_element(),
-                            name(row.short_name.clone()),
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .child(text(row.short_name.clone()))
+                                .into_any_element(),
                             meta(label),
                         ];
                         let menu = Target::Remote {
@@ -961,6 +968,7 @@ impl Render for RefsPopover {
             .map_or((TABS[0].3, TABS[0].4), |found| (found.3, found.4));
         let title = t(cx, label, &[]);
         let filter_label = t(cx, placeholder, &[]);
+        sync_placeholder(&self.filter, filter_label.clone().into(), window, cx);
         self.order.clear();
         self.targets.clear();
         let tabs = self.tab_bar(&lists, cx);

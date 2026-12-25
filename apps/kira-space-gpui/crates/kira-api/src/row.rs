@@ -1,9 +1,9 @@
 //! One row of the collections tree.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, DragMoveEvent, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _,
-    WeakEntity, Window, div, px,
+    AnyElement, App, AppContext as _, Context, DragMoveEvent, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::text::t;
 pub(crate) use kira_core::view::method::method_colour;
@@ -127,6 +127,7 @@ fn indicator(zone: Zone) -> AnyElement {
 pub(crate) fn render(
     row: &Row,
     view: &RowView<'_>,
+    focus: &FocusHandle,
     panel: &WeakEntity<CollectionsPanel>,
     cx: &App,
 ) -> AnyElement {
@@ -158,7 +159,7 @@ pub(crate) fn render(
     if let Some(zone @ (Zone::Before | Zone::After)) = view.drop {
         el = el.child(indicator(zone));
     }
-    el = el.child(lead(row, cx));
+    el = el.track_focus(focus).child(lead(row, cx));
     el = match view.rename {
         // A click in the field must not reach the row, which would take the focus and end the edit.
         Some(editor) => el.child(
@@ -212,6 +213,7 @@ pub(crate) fn render(
 
     let alpha = if view.dragged { 0.5 } else { 1.0 };
     let mut marked = mark("collection-row", faded(el, alpha))
+        .roving(focus)
         .depth(row.depth)
         .data(
             "kind",

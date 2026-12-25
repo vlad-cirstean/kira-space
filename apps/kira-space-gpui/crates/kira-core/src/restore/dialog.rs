@@ -11,7 +11,8 @@ use gpui::{
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, SpinnerIcon, action_button, alert, badge, spinner,
+    AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, SpinnerIcon, action_button, alert, badge,
+    spinner,
 };
 use kira_ui::forms::{form_checkbox, section_heading};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -24,6 +25,9 @@ use kira_ui::{
 
 use super::{Row, RowState};
 use crate::text::t;
+
+/// Where a row's label starts: the checkbox and its gap.
+const UNDER_LABEL: f32 = 24.0;
 
 /// What the person picked in the dialog.
 #[derive(Default)]
@@ -127,11 +131,7 @@ pub fn restore_dialog<V: RestoreDialog>(
     .close_testid("restore-close")
     .size(DialogSize::Lg)
     .on_close(move |w, cx| close(&(), w, cx))
-    .description(
-        div()
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(sheet.description)),
-    );
+    .description(text(sheet.description));
     if !ready.is_empty() {
         out = out.body(selection_bar(&ready, chosen, cx));
     }
@@ -292,23 +292,38 @@ fn draw_row<V: RestoreDialog>(
         .flex()
         .flex_col()
         .w_full()
-        .px(px(lengths::S_3))
-        .py(px(lengths::S_2))
+        .gap(px(lengths::S_1))
+        .px(px(lengths::S_5))
+        .py(px(lengths::S_4))
         .child(head)
-        .when(!row.detail.is_empty(), |d| d.child(detail(&row.detail)))
-        .when(!row.folder.is_empty(), |d| {
-            d.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_1))
-                    .child(icon("folder").size(12.0))
-                    .child(detail(&row.folder)),
-            )
+        .when(!row.detail.is_empty() || !row.folder.is_empty(), |d| {
+            let mut line = div()
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_5))
+                .min_w_0()
+                .pl(px(UNDER_LABEL))
+                .font_family(DATA_FONT);
+            if !row.detail.is_empty() {
+                line = line.child(detail(&row.detail));
+            }
+            if !row.folder.is_empty() {
+                line = line.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .min_w_0()
+                        .gap(px(lengths::S_2))
+                        .text_color(muted)
+                        .child(icon("folder").size(12.0))
+                        .child(detail(&row.folder)),
+                );
+            }
+            d.child(line)
         })
         .children(row.members.iter().map(|(id, name, error)| {
             let line = div()
-                .pl(px(lengths::S_3))
+                .pl(px(UNDER_LABEL + lengths::S_5))
                 .text_scale(TextSize::Sm)
                 .text_color(muted)
                 .child(text(name.clone()))
@@ -326,7 +341,7 @@ fn draw_row<V: RestoreDialog>(
             });
             let checked = view.picks().checked(&row.id);
             d.child(
-                div().pl(px(lengths::S_3)).child(
+                div().pl(px(UNDER_LABEL)).child(
                     form_checkbox("restore-option-toggle", choice.label)
                         .checked(checked && view.picks().choice_on(row))
                         .disabled(!checked || choice.required)
@@ -365,10 +380,13 @@ fn sections<V: RestoreDialog>(view: &V, listed: &[&Row], cx: &mut Context<V>) ->
             let mut section = div()
                 .flex()
                 .flex_col()
-                .child(section_heading(group.clone()));
+                .children((!group.is_empty()).then(|| section_heading(group.clone())));
             for row in chunk {
                 section = section.child(draw_row(view, index, row, cx));
                 index += 1;
+            }
+            if group.is_empty() {
+                return section.into_any_element();
             }
             mark("restore-group", section)
                 .data("group", group)
@@ -414,13 +432,22 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
             }))
     });
     let head = action_button("restore-unavailable-toggle")
+        .icon(if open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        })
         .label(title)
         .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::Kira)
         .on_press(move |w, cx| toggle(&(), w, cx));
     mark(
         "restore-unavailable",
-        div().flex().flex_col().child(head).children(list),
+        div()
+            .flex()
+            .flex_col()
+            .child(div().flex().child(head))
+            .children(list),
     )
     .into_any_element()
 }

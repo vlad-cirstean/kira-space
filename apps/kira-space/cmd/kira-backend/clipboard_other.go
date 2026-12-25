@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
 )
 
-// imageClipboard asks the shell, which writes one image.
-func imageClipboard(server *sidecar.Server) bridge.ProofClipboard {
+// proofPasteboard asks the shell, which writes one image.
+func proofPasteboard(server *sidecar.Server) bridge.ProofClipboard {
 	return hostadapter.Clipboard{Host: server}
 }

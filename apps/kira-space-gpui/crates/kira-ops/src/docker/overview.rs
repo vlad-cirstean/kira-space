@@ -12,6 +12,7 @@ use kira_core::text::t;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::format::{bytes, display_value, percent};
 use kira_i18n::messages::catalog::{common, docker};
+use kira_ui::controls::Tone;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, InlineKind, KeyValueColumns, KeyValueDensity, SpinnerIcon,
     action_button, badge, empty_state, inline_state, key_value_list, spinner, status_dot,
@@ -74,7 +75,7 @@ impl OverviewView {
         let bulk = self.bulk;
         let run = |testid: &'static str,
                    glyph: &'static str,
-                   tone: &'static str,
+                   tone: Tone,
                    label: String,
                    action: Action,
                    other: Action,
@@ -85,7 +86,7 @@ impl OverviewView {
                 .icon(glyph)
                 .label(label)
                 .variant(ButtonVariant::Toolbar)
-                .data("tone", tone)
+                .tone(tone)
                 .disabled(ids.is_empty() || (in_flight && bulk == Some(other)))
                 .pending(in_flight && bulk == Some(action))
                 .on_press(move |_, cx| {
@@ -100,7 +101,7 @@ impl OverviewView {
         let start = run(
             "docker-start-stopped",
             "play",
-            "ok",
+            Tone::Ok,
             t(cx, docker::ENGINE_START_STOPPED_LABEL, &[]),
             Action::Start,
             Action::Stop,
@@ -110,7 +111,7 @@ impl OverviewView {
         let stop = run(
             "docker-stop-all",
             "debug-stop",
-            "error",
+            Tone::Error,
             t(cx, common::ACTION_STOP_ALL_LABEL, &[]),
             Action::Stop,
             Action::Start,
@@ -516,14 +517,14 @@ fn table_row(
             })
         };
         let (testid, glyph, tone, action) = if running {
-            ("docker-table-stop", "debug-stop", "error", Action::Stop)
+            ("docker-table-stop", "debug-stop", Tone::Error, Action::Stop)
         } else {
-            ("docker-table-start", "play", "ok", Action::Start)
+            ("docker-table-start", "play", Tone::Ok, Action::Start)
         };
         let (store, id) = (store.clone(), id.clone());
         let run = icon_button(testid, glyph, action_label(action, cx))
             .focus_key(format!("{testid}-{id}"))
-            .data("tone", tone)
+            .tone(tone)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
                 store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));

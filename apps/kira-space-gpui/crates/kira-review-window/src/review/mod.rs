@@ -366,7 +366,7 @@ impl ReviewWindow {
 
     fn face(&self, target: &ReviewWindowTarget, cx: &App) -> Option<(String, &'static str)> {
         let board = self.board.as_ref()?.state(cx).data?;
-        queries::task_face(board, &target.task_id, &header::untitled(cx))
+        kira_core::view::hue::task_face(board, &target.task_id, &header::untitled(cx))
     }
 
     fn repo_label(&self, code_repo_id: &str, cx: &App) -> String {

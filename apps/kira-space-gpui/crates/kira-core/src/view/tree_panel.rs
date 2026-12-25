@@ -45,6 +45,9 @@ pub trait TreePanel: PanelSearch {
     fn key_at(&self, index: usize) -> Option<SharedString>;
     fn select(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>);
     fn open(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>);
+    /// A row took the focus from outside the list's keys and clicks; a tree whose selection is
+    /// only a highlight follows it.
+    fn focused(&mut self, _key: &str, _window: &mut Window, _cx: &mut Context<Self>) {}
     fn set_open(&mut self, key: &str, open: bool, window: &mut Window, cx: &mut Context<Self>);
     fn row_menu(
         &mut self,
@@ -105,10 +108,14 @@ pub fn tree_scope<V: TreePanel>(
     let height = panel.row_height(cx);
     let weak = cx.weak_entity();
     let (select, open, toggle, menu) = (weak.clone(), weak.clone(), weak.clone(), weak.clone());
+    let focused = weak.clone();
     let mut list = virtual_list(testid, Rc::new(rows), height, row)
         .handle(panel.list())
         .on_select(move |index, window, cx| {
             at_row(&select, index, cx, |v, key, cx| v.select(key, window, cx));
+        })
+        .on_row_focus(move |index, window, cx| {
+            at_row(&focused, index, cx, |v, key, cx| v.focused(key, window, cx));
         })
         .on_open(move |index, window, cx| {
             at_row(&open, index, cx, |v, key, cx| v.open(key, window, cx));

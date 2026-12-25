@@ -87,11 +87,11 @@ impl Approvals {
             t(cx, workbench::APPROVALS_DIALOG_TITLE, &[]),
             t(cx, common::ACTION_CLOSE_LABEL, &[]),
         )
+        .header_testid("approvals-header")
         .size(DialogSize::Xxl)
         .fixed_height(true)
         .prompt(true)
         .top(self.top)
-        .header_testid("approvals-header")
         .band(hue::band(&current.target.color).map(|(rest, _)| rest))
         .on_close(move |_, cx| {
             me.update(cx, |this, cx| this.minimise(cx)).ok();

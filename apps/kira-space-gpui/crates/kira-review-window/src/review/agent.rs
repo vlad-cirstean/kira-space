@@ -337,7 +337,9 @@ impl ServiceNames for AgentPane {
     fn task_title(&self, task_id: &str, cx: &Context<Self>) -> String {
         let board = self.board.as_ref().and_then(|q| q.state(cx).data);
         board
-            .and_then(|board| queries::task_face(board, task_id, &header::untitled(cx)))
+            .and_then(|board| {
+                kira_core::view::hue::task_face(board, task_id, &header::untitled(cx))
+            })
             .map(|(title, _)| title)
             .unwrap_or_default()
     }

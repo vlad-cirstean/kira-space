@@ -29,7 +29,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 		Repos:  boot.Repos, DB: boot.DB, Cipher: boot.Cipher,
 		Authorizer: localauth.New(time.Now, localauth.Evaluate, localauth.Available),
 		Emitter:    server.Events(), Browser: desktop, FileOpener: desktop, TaskRevealer: desktop,
-		Editor: editorlaunch.VSCode{}, ImageClipboard: imageClipboard(server),
+		Editor: editorlaunch.VSCode{}, ImageClipboard: proofPasteboard(server),
 		Dialogs: appshell.NewDialogs(hostadapter.Dialogs{Host: server}), Locator: appboot.PlatformLocator(),
 		KeepAwakeDriver: keepawake.NewPlatformDriver(), MobileAssets: frontend.MobileAssets(),
 		FileHandlers: filehandlers.NewRegistry(),

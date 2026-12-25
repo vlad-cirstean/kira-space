@@ -1,0 +1,40 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
+      "new": "0ce7b038e2c2f28d61e6a9fe8b8756b9b37e7609",
+      "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "0822426f5054a0ed3fee541ed410c6d68de350a5",
+      "new": "abca2c708e52bfb54d80912fce467dd0eefcb467",
+      "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/collections.spec.ts",
+      "old": "96f0dc7732eb28320493061120f935327b241fd9",
+      "new": "7aa62fb2849f89dbbcd3bd5891a6d8ccb3783024",
+      "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "378569ac109ce1a9402361a3b5d029a32c709874",
+      "new": "64b98d57bc158eb77471c34bab930d2d046d720f",
+      "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "043c71090b428852b9181ab2380830e674929bd1",
+      "new": "6b8e6c4c95d45d479c2693305f1779484aecdc7d",
+      "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/ordersTree.ts",
+      "old": null,
+      "new": "55f58718e1f34d650b14d62ca0320a4bd41f79b3",
+      "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    }
+  ]
+}

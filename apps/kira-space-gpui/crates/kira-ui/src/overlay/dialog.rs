@@ -33,7 +33,7 @@ use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, sr_only};
-use crate::tokens::{Colour, lengths, numbers};
+use crate::tokens::{Colour, colours, lengths, numbers};
 
 /// Dialog widths in px: `sm` 400 up to `2xl` 900; `full` fills the window less a margin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -170,14 +170,14 @@ setters!(Dialog {
 });
 
 impl Dialog {
-    /// The close button's test id; `{testid}-close` without one.
+    /// The header's test id; unmarked without one.
     #[must_use]
     pub fn header_testid(mut self, id: impl Into<SharedString>) -> Self {
         self.header_testid = Some(id.into());
         self
     }
 
-    /// A line under the title, inside the header.
+    /// A quiet line under the title, inside the header.
     #[must_use]
     pub fn description(mut self, el: impl IntoElement) -> Self {
         self.description = Some(el.into_any_element());
@@ -191,6 +191,7 @@ impl Dialog {
         self
     }
 
+    /// The close button's test id; `{testid}-close` without one.
     #[must_use]
     pub fn close_testid(mut self, id: impl Into<SharedString>) -> Self {
         self.close_testid = Some(id.into());
@@ -343,10 +344,10 @@ impl RenderOnce for Dialog {
             .when_some(self.band, |el, band| el.bg(band.hsla()))
             .child(
                 div()
-                    .flex_1()
-                    .min_w_0()
                     .flex()
                     .flex_col()
+                    .flex_1()
+                    .min_w_0()
                     .gap(px(lengths::S_1))
                     .child(
                         mark(
@@ -359,7 +360,12 @@ impl RenderOnce for Dialog {
                         .data("slot", "dialog-title")
                         .heading(2),
                     )
-                    .children(self.description),
+                    .children(self.description.map(|words| {
+                        div()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(words)
+                    })),
             )
             .child(close_button(
                 self.close_testid

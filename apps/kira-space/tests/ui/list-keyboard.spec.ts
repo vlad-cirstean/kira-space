@@ -7,6 +7,7 @@ import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ip
 import { expect, part, settle, studioTest, taskFilesWindowTest, test } from './fixtures';
 import {
   grpcTab,
+  httpResponse,
   modeTab,
   openHttpModeAndNewRequest,
   savedHttpRequest,
@@ -26,6 +27,7 @@ import {
   WIDGETS_PATH,
   widgetsFixture,
 } from './studio/support/mongoFixture';
+import { ordersTree } from './studio/support/ordersTree';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
@@ -367,61 +369,7 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const COLLECTION_TREE = {
-    collections: [
-      {
-        id: 'col-1',
-        name: 'Orders API',
-        sortOrder: 0,
-        createdAt: NOW,
-        updatedAt: NOW,
-        file: '/home/test/api/collection.json',
-        environment: '',
-      },
-    ],
-    items: [
-      {
-        id: 'item-folder',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'folder',
-        name: 'Orders',
-        sortOrder: 0,
-        method: '',
-        url: '',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-      {
-        id: 'item-create',
-        collectionId: 'col-1',
-        parentId: 'item-folder',
-        kind: 'request',
-        name: 'Create order',
-        sortOrder: 0,
-        method: 'POST',
-        url: 'https://api.example.com/v2/orders',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-      {
-        id: 'item-health',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 1,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-        protocol: 'http',
-      },
-    ],
-  };
+  const COLLECTION_TREE = ordersTree('/home/test/api/collection.json');
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz', { bodyMode: 'code' });
 
   studioTest(
@@ -491,6 +439,28 @@ studioTest.describe('databases module', () => {
     };
   }
 
+  const httpSnapshot = {
+    entry: httpEntry('e2', 404, '2024-06-01T10:05:00.000Z'),
+    request: {
+      method: 'GET',
+      url: 'https://api.example.com/orders',
+      headers: [],
+      body: {
+        mode: 'none',
+        raw: '',
+        code: '',
+        codeLanguage: '',
+        urlEncoded: [],
+        formData: [],
+        file: '',
+      },
+    },
+    response: httpResponse({ status: 404, statusText: 'Not Found', body: 'gone', bodyBytes: 4 }),
+    bodyStored: true,
+    bodyStorageTruncated: false,
+    requestBodyStorageTruncated: false,
+  };
+
   studioTest(
     'http history — arrows, Home/End and Enter view the focused entry',
     async ({ relaunch }) => {
@@ -504,6 +474,7 @@ studioTest.describe('databases module', () => {
               httpEntry('e1', 200, '2024-06-01T10:00:00.000Z'),
             ],
           },
+          { channel: IPC.historyGet, response: httpSnapshot },
         ],
       });
       await openHttpModeAndNewRequest(page);

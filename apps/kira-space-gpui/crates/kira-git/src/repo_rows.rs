@@ -183,15 +183,12 @@ pub(crate) fn repo_row(
         ));
     }
     body = terminals(body, &repo.root, cx);
-    tabbed(
-        mark("repo-row", body),
-        &view.focus(&repo.id, stop, cx),
-        stop,
-    )
-    .data("repo-id", repo.id.clone())
-    .data("hue", hue::resolved(&repo.color).to_owned())
-    .flag("selected", selected)
-    .into_any_element()
+    mark("repo-row", body)
+        .roving(&view.focus(&repo.id, stop, cx))
+        .data("repo-id", repo.id.clone())
+        .data("hue", hue::resolved(&repo.color).to_owned())
+        .flag("selected", selected)
+        .into_any_element()
 }
 
 pub(crate) fn worktree_row(
@@ -254,20 +251,12 @@ pub(crate) fn worktree_row(
         }
         body = body.child(glyph);
     }
-    tabbed(mark("repo-worktree-row", body), &focus, stop)
+    mark("repo-worktree-row", body)
+        .roving(&focus)
         .data("worktree-path", entry.path.clone())
         .data("hue", hue::resolved(&repo.color).to_owned())
         .flag("selected", selected)
         .into_any_element()
-}
-
-fn tabbed(
-    row: Mark<gpui::Stateful<gpui::Div>>,
-    focus: &FocusHandle,
-    stop: bool,
-) -> Mark<gpui::Stateful<gpui::Div>> {
-    row.focus(focus)
-        .data("tabindex", if stop { "0" } else { "-1" })
 }
 
 /// The mark of the shells running at `path`.

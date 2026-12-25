@@ -660,6 +660,7 @@ impl CollectionsPanel {
             .as_ref()
             .and_then(|(key, editor)| Some((key.clone(), editor.clone()?)));
         let (rows, query, panel) = (self.rows.clone(), self.query.clone(), weak.clone());
+        let list = self.list.clone();
         let row_view = move |at: RowCtx, _: &mut Window, cx: &mut App| {
             let row = &rows[at.index];
             let view = RowView {
@@ -669,7 +670,8 @@ impl CollectionsPanel {
                 query: &query,
                 rename: renaming.as_ref().filter(|r| r.0 == row.key).map(|r| &r.1),
             };
-            row::render(row, &view, &panel, cx)
+            let focus = list.row_focus(&row.key, at.active, cx);
+            row::render(row, &view, &focus, &panel, cx)
         };
         tree_scope("virtual-list", self.list_rows.clone(), row_view, self, cx)
             .on_key_down(cx.listener(Self::key_down))
@@ -777,6 +779,10 @@ impl TreePanel for CollectionsPanel {
             self.list.set_active(SharedString::from(focus.clone()));
         }
         cx.notify();
+    }
+
+    fn focused(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.select(key, window, cx);
     }
 
     fn open(&mut self, key: &str, _: &mut Window, cx: &mut Context<Self>) {

@@ -145,6 +145,7 @@ impl RepoGraphView {
             .h(px(lengths::BAR_H))
             .flex_none()
             .child(branches)
+            .child(separator())
             .child(
                 action_button("refresh-button")
                     .size(ButtonSize::IconSm)
@@ -155,7 +156,7 @@ impl RepoGraphView {
                     .on_press(press(cx, |this, _, cx| this.refresh(cx))),
             );
         if let Some(remote) = remote {
-            bar = bar.child(
+            bar = bar.child(separator()).child(
                 action_button("fetch-button")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
@@ -201,7 +202,7 @@ impl RepoGraphView {
                     .on_press(press(cx, |this, window, cx| this.open_stash(window, cx))),
             )
             .child(div().flex_1());
-        bar = bar.child(separator()).child(
+        bar = bar.child(
             action_button("graph-collapse-toggle")
                 .size(ButtonSize::KiraIcon)
                 .icon("list-tree")
