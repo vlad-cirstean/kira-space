@@ -4,12 +4,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Point,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, canvas,
-    div,
+    App, Bounds, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Point,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
-use super::{MenuAt, Press, clipped, focus_for, pressable};
+use super::{MenuAt, Press, clipped, focus_for, measured, pressable};
 use crate::icon::icon;
 use crate::mark::{mark, text};
 use crate::scale::{IconSize, Space};
@@ -50,33 +49,24 @@ pub fn error_chip(
 impl RenderOnce for ErrorChip {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus = focus_for(&self.key, window, cx);
-        let under = Rc::new(Cell::new(Point::default()));
-        let (drawn, open) = (under.clone(), self.open);
-        let press: Press = Rc::new(move |window, cx| open(under.get(), window, cx));
+        let drawn = Rc::new(Cell::new(Bounds::default()));
+        let (under, open) = (drawn.clone(), self.open);
+        let press: Press = Rc::new(move |window, cx| open(under.get().bottom_left(), window, cx));
         let chip = pressable(self.key, &focus, false, Some(press))
             .key_context(ROW_CONTROL)
             .role(Role::Button)
             .aria_label(self.label)
-            .relative()
             .flex()
             .items_center()
             .gap_by(Space::S1)
-            .ml_auto()
             .min_w_0()
             .focus_ring()
             .text_color(colours::ERROR.hsla())
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(
-                canvas(
-                    move |bounds, _, _| drawn.set(bounds.bottom_left()),
-                    |_, (), _, _| {},
-                )
-                .absolute()
-                .size_full(),
-            )
             .child(icon("error").sized(IconSize::Sm))
             .child(clipped(self.message));
-        mark(self.testid, chip).focus(&focus)
+        let marked = mark(self.testid, chip).focus(&focus);
+        measured(drawn, marked).flex().ml_auto().min_w_0()
     }
 }
 
