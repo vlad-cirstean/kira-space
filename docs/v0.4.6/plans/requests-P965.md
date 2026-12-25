@@ -177,7 +177,8 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-shell`: share 75.5 % (93.0 % without layout-only), from 63.8 %. Target 75 % met. Done.
 - `kira-ui` additive edits of the share move: `layout.rs` `ruled`, `title_band`, `data_line`; `inked_medium`, `inked_semibold`; table `compact`, `ruled`, `row_height`, `gutter`, `column_heads`; toolbar `Footer`, `WindowFooter`; banded section heading; icon `ink`; `checkbox-label` mark. Done.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Done.
-- `kira-ui` dialog header line heights differ from the web: title 21 vs 16, description 18 vs 14. Open.
+- `kira-ui` dialog header line heights: no difference. The web snapshot `runs-restore-dialog` has a 57px
+  header (lines 21 and 18), as GPUI draws it. No change.
 
 ## M5 data screens
 
@@ -265,27 +266,27 @@ Medium:
 - `docker-restore-dialog`: engine version chip and endpoint picker sit after the title; web puts them
   right, beside the actions. `kira-ops/src/docker/overview.rs` `header`.
 - `approvals-toast`: one 36 px line with a faint box; web is a 60 px raised card with the expiry on a
-  second line. `kira-shell` approvals toast.
-- `agent-usage-tip`: usage popover opens about 125 px right of the web's. `kira-shell/src/agent_usage.rs`.
+  second line. `kira-shell` approvals toast. Fixed.
+- `agent-usage-tip`: usage popover opens about 125 px right of the web's. `kira-shell/src/agent_usage.rs`. Fixed.
 - `approvals-dialog`, `approvals-exec-review-curl`: code and result blocks have 16 px more left pad and
-  indent guides; web has neither. `kira-shell/src/approvals/`.
+  indent guides; web has neither. `kira-shell/src/approvals/`. Fixed.
 - `approvals-exec-*`, `approvals-api-input`: variable name chip is grey, web blue tint; `Request`
-  heading is mixed case, web uppercase (`approvals-review-resized-row`). `kira-shell/src/approvals/`.
-- `approvals-exec-kubectl-select`: label column indented 28 px. Same folder.
+  heading is mixed case, web uppercase (`approvals-review-resized-row`). `kira-shell/src/approvals/`. Fixed.
+- `approvals-exec-kubectl-select`: label column indented 28 px. Same folder. Fixed.
 - `http-response-diff`: `After` column starts 32 px left of the web's. `kira-api/src/http/compare.rs`.
 
 Low:
 
 - `docker-restore-dialog`, `runs-restore-dialog`: "Not restored" items not indented under the heading
-  (12 px). Known, `kira-core/src/restore/dialog.rs`.
+  (12 px). Known, `kira-core/src/restore/dialog.rs`. Checked: indented as the web, no change.
 - `approvals-api-input`, `approvals-exec-curl-kept`: header and variable rows tighter (21 px, web 24),
-  6 px name to value gap, web 12. `Review result` label heavier.
+  6 px name to value gap, web 12. `Review result` label heavier. Fixed.
 - `http-response-headers`, `http-response-history`: filter box inset 4 px; web runs edge to edge.
 - JSON `true` and `false` are blue, web orange (response body, diff, approval result). `kira-editor`.
 - `new-connection-dialog`: name input 8 px lower under its label. `kira-connect/src/new_dialog.rs`.
 - `request-variables`: popover 10 px left; focused value input has no focus border.
 - `settings-advanced`: description line height 18 px, web 15; stepper text inset 16 px, web 8;
-  `Send test notification` not indented under its label. `kira-shell/src/settings/`.
+  `Send test notification` not indented under its label. `kira-shell/src/settings/`. Fixed.
 
 Seen in passing on ADE (not in this check's list, not read in full): `agent-usage*` plan list lacks
 the red and yellow CI dots on PR icons and the branch tree lines; task detail lacks the `Archive`
