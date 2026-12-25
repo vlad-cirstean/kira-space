@@ -856,18 +856,22 @@ impl EnvironmentsView {
             .collect()
     }
 
-    /// What follows the Name column, clipped at its right edge so it scrolls under it. Painted in
-    /// reading order: Tab follows paint order.
-    fn scrolled(&self, cells: Vec<AnyElement>) -> Div {
+    /// Adds what follows the Name column to `line`. Scrolled sideways, it is clipped at that
+    /// column's right edge. Painted in reading order either way: Tab follows paint order.
+    fn scrolled(&self, line: Div, cells: Vec<AnyElement>) -> Div {
         let under = -self.scroll.offset().x;
-        div()
+        if under <= px(0.0) {
+            // No wrapper: its extra measure pass shapes truncated text that is never drawn.
+            return line.children(cells);
+        }
+        let clip = div()
             .flex()
             .flex_1()
             .min_w_0()
             .h_full()
             .overflow_hidden()
-            .ml(under)
-            .child(div().flex().flex_1().min_w_0().ml(-under).children(cells))
+            .ml(under);
+        line.child(clip.child(div().flex().flex_1().min_w_0().ml(-under).children(cells)))
     }
 
     /// A cell of the Name column, which stays put while the value columns scroll under it.
@@ -1065,8 +1069,8 @@ impl EnvironmentsView {
             .flex()
             .flex_none()
             .h(px(ROW_HEIGHT))
-            .child(self.name_cell(matrix, row, names, columns.len(), cx))
-            .child(self.scrolled(cells));
+            .child(self.name_cell(matrix, row, names, columns.len(), cx));
+        let line = self.scrolled(line, cells);
         mark(format!("matrix-row-{name}"), line)
             .data("lock", lock.name())
             .into_any_element()
@@ -1126,13 +1130,8 @@ impl EnvironmentsView {
                     .font_data()
                     .disabled(target.is_none()),
             );
-        div()
-            .flex()
-            .flex_none()
-            .h(px(ROW_HEIGHT))
-            .child(name)
-            .child(self.scrolled(cells))
-            .into_any_element()
+        let line = div().flex().flex_none().h(px(ROW_HEIGHT)).child(name);
+        self.scrolled(line, cells).into_any_element()
     }
 
     pub(super) fn table(
@@ -1185,8 +1184,8 @@ impl EnvironmentsView {
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(t(cx, common::FIELD_NAME_LABEL, &[]))),
-            )
-            .child(self.scrolled(heads));
+            );
+        let head = self.scrolled(head, heads);
         let mut rows: Vec<AnyElement> = Vec::with_capacity(names.len() + 2);
         rows.push(head.into_any_element());
         for row in 0..names.len() {
