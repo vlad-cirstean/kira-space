@@ -5,6 +5,8 @@ mod rows;
 mod tools;
 mod write;
 
+use kira_core::view::confirm::ask_view;
+use kira_core::view::dialog_host::run_later;
 use kira_ui::{Space, column};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -12,7 +14,7 @@ use std::rc::Rc;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
 use gpui_component::input::InputState;
-use kira_core::dialogs::confirm::{Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::layout::LayoutStore;
 use kira_core::tabs::store::TabsStore;
 use kira_i18n::format::join_sentences;
@@ -387,7 +389,7 @@ impl StreamView {
                 count.map(Some)
             });
             cx.update(|cx| {
-                view::on_view(this, handle, cx, move |view, window, cx| {
+                run_later(this, handle, cx, move |view, window, cx| {
                     view.ask_poll(limit, window, cx);
                 });
             });
@@ -407,15 +409,12 @@ impl StreamView {
             &[("duration", duration.as_str().into())],
             cx,
         );
-        let question = Question {
-            title: say(studio::STREAM_POLL_CONFIRM_TITLE, cx).to_string(),
-            message: join_sentences(&[&body, &Self::redrive_sentence(limit, cx)]),
-            confirm_label: say(studio::STREAM_POLL_LABEL, cx).to_string(),
-            tone: Tone::Primary,
-            secondary_label: String::new(),
-            run: None,
-        };
-        view::confirm(question, window, cx, |view, _, cx| {
+        let question = Question::plain(
+            say(studio::STREAM_POLL_CONFIRM_TITLE, cx).to_string(),
+            join_sentences(&[&body, &Self::redrive_sentence(limit, cx)]),
+            say(studio::STREAM_POLL_LABEL, cx).to_string(),
+        );
+        ask_view(question, window, cx, |view, _, cx| {
             view.acknowledged = true;
             view.fetch(cx);
         });

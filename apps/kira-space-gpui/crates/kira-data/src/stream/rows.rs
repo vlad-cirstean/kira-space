@@ -1,6 +1,7 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, DragMoveEvent, Empty, Role, div, px};
 use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
@@ -279,14 +280,16 @@ impl StreamView {
     /// What stands in for the rows: nothing read yet, or nothing there.
     fn no_rows(&self, cx: &App) -> AnyElement {
         let loading = self.state.status == Status::Loading;
+        if self.shown.is_none() && loading && (!self.batch() || self.polled) {
+            let state = query_state(QueryVariant::Pane, QueryState::Loading, cx).element();
+            return mark("stream-loading", div().size_full().child(state)).into_any_element();
+        }
         let (testid, icon, title) = if self.batch() && !self.polled {
             (
                 "stream-poll-prompt",
                 "arrow-swap",
                 studio::STREAM_POLL_PROMPT_EMPTY,
             )
-        } else if self.shown.is_none() && loading {
-            ("stream-loading", "inbox", common::STATE_LOADING_LOADING)
         } else {
             ("stream-empty", "inbox", studio::STREAM_NO_MESSAGES_EMPTY)
         };

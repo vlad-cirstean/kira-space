@@ -88,6 +88,9 @@ const ELEMENT_IMPL =
   /\bimpl(?:<[^>]*>)?\s+(?:\w+::)*(?:Render|RenderOnce|IntoElement|Element)\s+for\s+(\w+)/g;
 const ELEMENT_DERIVE =
   /#\[derive\([^)]*\bIntoElement\b[^)]*\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?struct\s+(\w+)/g;
+/** A builder drawn by its own `element()`, as `QueryView`. */
+const ELEMENT_BUILDER =
+  /^impl(?:<[^>]*>)?\s+(\w+)(?:<[^>]*>)?\s*\{(?:(?!^\})[\s\S])*?\bpub fn element\(self\) -> AnyElement\b/gm;
 const FREE_FN = /^pub\s+(?:const\s+)?fn\s+(\w+)/gm;
 const INHERENT_IMPL = /^impl(?:<[^>]*>)?\s+(\w+)(?:<[^>]*>)?\s*\{/gm;
 const ASSOC_FN = /\bpub\s+(?:const\s+)?fn\s+(\w+)/g;
@@ -115,7 +118,9 @@ export function sharedExports(crates: readonly Crate[]): Shared {
   const files = owners.flatMap((c) => c.files);
   const types = new Set(
     files.flatMap((f) =>
-      [ELEMENT_IMPL, ELEMENT_DERIVE].flatMap((re) => [...f.code.matchAll(re)].map((m) => m[1])),
+      [ELEMENT_IMPL, ELEMENT_DERIVE, ELEMENT_BUILDER].flatMap((re) =>
+        [...f.code.matchAll(re)].map((m) => m[1]),
+      ),
     ),
   );
   const shared: Shared = { free: new Set(), assoc: new Set(), layout: new Set() };

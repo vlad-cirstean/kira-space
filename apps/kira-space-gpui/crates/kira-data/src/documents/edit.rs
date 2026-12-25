@@ -2,8 +2,9 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
-use kira_core::dialogs::confirm::{Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
+use kira_core::view::confirm::ask_view;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -261,16 +262,13 @@ impl DocumentView {
             return;
         }
         let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
-        let question = Question {
-            title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
-            message: format!("{} {body}", error.message),
-            confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = Question::danger(
+            say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
+            format!("{} {body}", error.message),
+            say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
+        );
         let op = MutationRowOp { expect: None, ..op };
-        view::confirm(question, window, cx, move |view, window, cx| {
+        ask_view(question, window, cx, move |view, window, cx| {
             view.send(op, closes, window, cx);
         });
     }
@@ -289,7 +287,7 @@ impl DocumentView {
             format!("{body} {irreversible}"),
             cx,
         );
-        view::confirm(question, window, cx, move |view, window, cx| {
+        ask_view(question, window, cx, move |view, window, cx| {
             let op = MutationRowOp {
                 kind: "delete".to_owned(),
                 key: Some(row_values(&[("_id", &id)])),

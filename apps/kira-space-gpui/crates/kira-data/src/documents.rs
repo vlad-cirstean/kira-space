@@ -5,6 +5,7 @@ mod menu;
 mod projection;
 mod tools;
 
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -312,17 +313,11 @@ impl DocumentView {
         let body = match docs {
             Some(1..) if rows.is_empty() => find::no_matches::<Self>(cx),
             Some(1..) => doc_list::list(self, rows, cx),
-            _ => {
-                let title = match docs {
-                    Some(_) => say(studio::DOCUMENTS_EMPTY, cx),
-                    None => say(common::STATE_LOADING_LOADING, cx),
-                };
-                empty_state(title)
-                    .icon("json")
-                    .loading(docs.is_none())
-                    .fill(true)
-                    .into_any_element()
-            }
+            Some(0) => empty_state(say(studio::DOCUMENTS_EMPTY, cx))
+                .icon("json")
+                .fill(true)
+                .into_any_element(),
+            None => query_state(QueryVariant::Pane, QueryState::Loading, cx).element(),
         };
         mark("document-list", div().size_full().child(body)).into_any_element()
     }

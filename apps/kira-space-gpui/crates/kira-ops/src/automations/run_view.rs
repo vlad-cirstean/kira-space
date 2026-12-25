@@ -12,6 +12,7 @@ use kira_core::clock::Clock;
 use kira_core::log::fire;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::ScrollThumbs as _;
@@ -162,14 +163,16 @@ impl Render for RunView {
             self.tick = None;
             let state = if listed {
                 empty_state(t(cx, msg::RUN_MISSING_EMPTY_HINT, &[]))
+                    .fill(true)
+                    .into_any_element()
             } else {
-                empty_state(t(cx, common::STATE_LOADING_LOADING, &[]))
+                query_state(QueryVariant::Pane, QueryState::Loading, cx).element()
             };
             return mark(
                 "script-run-view",
                 div()
                     .size_full()
-                    .child(mark("script-run-missing", div().child(state.fill(true)))),
+                    .child(mark("script-run-missing", div().size_full().child(state))),
             )
             .into_any_element();
         };

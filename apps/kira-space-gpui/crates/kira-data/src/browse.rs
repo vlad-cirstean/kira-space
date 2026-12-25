@@ -4,6 +4,7 @@
 mod list;
 mod menu;
 
+use kira_core::view::confirm::ask_view;
 use kira_ui::panel::ToolbarKind;
 use kira_ui::panel::toolbar;
 use kira_ui::{Space, column};
@@ -496,7 +497,7 @@ impl BrowseView {
             cx,
         );
         let (path, name) = (node.path.clone(), node.name.clone());
-        view::confirm(question, window, cx, move |view, _, cx| {
+        ask_view(question, window, cx, move |view, _, cx| {
             view.delete(&path, &name, cx);
         });
     }
