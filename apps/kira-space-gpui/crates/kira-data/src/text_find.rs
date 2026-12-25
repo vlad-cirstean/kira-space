@@ -6,10 +6,11 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_editor::{Editor, FindQuery};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, workbench};
-use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
+use kira_i18n::messages::catalog::common;
+use kira_ui::panel::{FindOption, FindOptions, find_bar};
 
-use crate::view::{say, say_with};
+use crate::find::find_labels;
+use crate::view::say_with;
 
 pub(crate) struct TextFind {
     editor: Entity<Editor>,
@@ -108,16 +109,7 @@ pub(crate) fn bar<H: TextFindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyE
             let args = [("value", Arg::from(value)), ("total", Arg::from(total))];
             say_with(common::OF_TOTAL_LABEL, &args, cx)
         });
-    let labels = FindLabels::new(
-        say(common::ACTION_PREVIOUS_MATCH_LABEL, cx),
-        say(common::ACTION_NEXT_MATCH_LABEL, cx),
-        say(common::ACTION_CLOSE_SEARCH_LABEL, cx),
-    )
-    .toggles(
-        say(workbench::SEARCH_MATCH_CASE_LABEL, cx),
-        say(workbench::SEARCH_WHOLE_WORD_LABEL, cx),
-        say(workbench::SEARCH_REGEX_LABEL, cx),
-    );
+    let labels = find_labels(common::ACTION_CLOSE_SEARCH_LABEL, cx);
     let host = cx.entity().downgrade();
     let act = |press: fn(&mut H, &mut Window, &mut Context<H>)| {
         let host = host.clone();

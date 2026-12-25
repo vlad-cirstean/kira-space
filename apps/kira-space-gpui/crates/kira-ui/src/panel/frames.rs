@@ -14,8 +14,9 @@ use gpui_component::status_bar::StatusBar as NativeStatusBar;
 use super::split::{SplitPane, split_panes};
 use super::toolbar::{ToolbarKind, toolbar};
 use crate::controls::{ActionButton, tool_button};
-use crate::forms::{InputSize, form_input};
+use crate::forms::{search_field, sync_placeholder};
 use crate::mark::{caps, mark, text};
+use crate::scale::FIND_FIELD_W;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
@@ -323,7 +324,8 @@ const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
 const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
 const CENTRE_MIN: f32 = 200.0;
 const MAIN_MIN: f32 = 80.0;
-const PANE_GAP: f32 = 6.0;
+/// The chrome showing between the panes of a window.
+pub const PANE_GAP: f32 = 6.0;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {
@@ -418,7 +420,7 @@ impl WorkbenchFrame {
 }
 
 /// A pane's box on the window's chrome.
-fn framed(content: impl IntoElement) -> gpui::Div {
+pub fn pane_frame(content: impl IntoElement) -> gpui::Div {
     div()
         .size_full()
         .min_w_0()
@@ -433,7 +435,7 @@ fn framed(content: impl IntoElement) -> gpui::Div {
 fn optional_pane(id: &str, content: Option<AnyElement>) -> SplitPane {
     match content {
         // The mark sits on the framed box, as the web's carries the radius and fill.
-        Some(content) => SplitPane::new(mark(id.to_owned(), framed(content))),
+        Some(content) => SplitPane::new(mark(id.to_owned(), pane_frame(content))),
         None => SplitPane::new(div()).visible(false),
     }
 }
@@ -461,7 +463,7 @@ impl RenderOnce for WorkbenchFrame {
             Axis::Horizontal,
             vec![
                 sidebar,
-                SplitPane::new(mark("main-panel", framed(centre))).min_size(CENTRE_MIN),
+                SplitPane::new(mark("main-panel", pane_frame(centre))).min_size(CENTRE_MIN),
             ],
         )
         .gutter(PANE_GAP);
@@ -554,8 +556,9 @@ pub enum FindOption {
     Regex,
 }
 
-/// Search bar over an editor or log: the query input, the toggles when the host takes them, a match
-/// counter, previous, next and close. Ids are the web's: `<testid>-bar`, `-input`, `-count`,
+/// Search bar over an editor or log: the query field, the toggles when the host takes them, the
+/// host's own items, a match counter, previous, next and close. Ids are the web's:
+/// `<testid>-bar`, `-input`, `-count`,
 /// `-prev`, `-next`, `-close`, `-match-case`, `-whole-word`, `-regex`.
 #[derive(IntoElement)]
 pub struct FindBar {
@@ -572,7 +575,7 @@ pub struct FindBar {
     extras: Vec<AnyElement>,
 }
 
-/// A host's own controls and notes, drawn between the steps and the close button.
+/// A host's own controls and notes, drawn between the toggles and the match counter.
 impl gpui::ParentElement for FindBar {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
         self.extras.extend(elements);
@@ -585,6 +588,9 @@ pub struct FindLabels {
     pub previous: SharedString,
     pub next: SharedString,
     pub close: SharedString,
+    /// The field's placeholder and accessible name.
+    pub find: SharedString,
+    pub clear: SharedString,
     pub match_case: SharedString,
     pub whole_word: SharedString,
     pub regex: SharedString,
@@ -595,11 +601,15 @@ impl FindLabels {
         previous: impl Into<SharedString>,
         next: impl Into<SharedString>,
         close: impl Into<SharedString>,
+        find: impl Into<SharedString>,
+        clear: impl Into<SharedString>,
     ) -> Self {
         Self {
             previous: previous.into(),
             next: next.into(),
             close: close.into(),
+            find: find.into(),
+            clear: clear.into(),
             match_case: SharedString::default(),
             whole_word: SharedString::default(),
             regex: SharedString::default(),
@@ -696,7 +706,8 @@ fn find_button(testid: String, icon: &'static str, label: SharedString) -> Actio
 }
 
 impl RenderOnce for FindBar {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        sync_placeholder(&self.input, self.labels.find.clone(), window, cx);
         let call = |f: &Option<OnText>| {
             let f = f.clone();
             move |window: &mut Window, cx: &mut App| {
@@ -776,13 +787,22 @@ impl RenderOnce for FindBar {
                 .bg(colours::BG_ELEVATED.hsla())
                 .capture_key_down(close_key)
                 .child(
-                    div().flex_1().capture_key_down(input_keys).child(
-                        form_input(format!("{id}-input"), &self.input)
-                            .size(InputSize::Kira)
+                    div()
+                        .flex_none()
+                        .w(px(FIND_FIELD_W))
+                        .capture_key_down(input_keys)
+                        .child(
+                            search_field(
+                                format!("{id}-input"),
+                                &self.input,
+                                self.labels.find,
+                                self.labels.clear,
+                            )
                             .invalid(self.invalid),
-                    ),
+                        ),
                 )
                 .children(toggles.into_iter().flatten())
+                .children(self.extras)
                 .child(
                     div()
                         .text_scale(TextSize::Sm)
@@ -799,10 +819,11 @@ impl RenderOnce for FindBar {
                         .disabled(self.no_matches)
                         .on_press(call(&self.on_next)),
                 )
-                .children(self.extras)
                 .child(
-                    find_button(format!("{id}-close"), "close", self.labels.close)
-                        .on_press(call(&self.on_close)),
+                    div().ml_auto().child(
+                        find_button(format!("{id}-close"), "close", self.labels.close)
+                            .on_press(call(&self.on_close)),
+                    ),
                 ),
         )
     }

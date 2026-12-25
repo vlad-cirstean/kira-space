@@ -741,15 +741,24 @@ Fixed:
 - data grid: `Clear` disabled while a typed, unapplied filter showed; web keeps it enabled.
 - picker trigger label at 14px; web 12px.
 
-Left:
+Fixed after, checked by `look` pictures:
 
-- text line height about 1.5px taller than web in multi-line small text (repo settings description,
-  review notes). Root default, not from the conversion.
-- commit detail pane draws a divider the web lacks; review window panes parted by grey rules, web by
-  rounded cards. Known.
-- console find bar without search icon and clear button, input wider. Known under M5.
-- refs popover keeps a fixed height; file blame text starts about 9px lower than web.
-- review thread text 14px, web 12px. Known.
+- text line height: windows open with `window_root`, the web's 1.5 in place of gpui's 1.618. Over the
+  132 states, values differing from web went from 13274 to 12810.
+- review window panes: rounded cards on the chrome, as `paneFrame`.
+- find bar: search icon, clear button, `w-52` field, host items before the count, close at the end.
+- file viewer text starts at the top, as the web's editor.
+- review thread text 12px.
+
+Left, both need a line in a file another writer held:
+
+- commit detail pane draws a divider the web lacks. Needs a `split_panes` option drawing no rule and
+  taking no room, called on `repo-graph-split` in `kira-git/src/view.rs`.
+- refs popover keeps a fixed height. Needs `.fitted()` on the `branch-trigger` picker in
+  `kira-git/src/toolbar.rs`, and `refs_popover.rs`'s root sized by its content.
+
+Seen on the way, not fixed: repo settings textarea 4px shorter than web; review window toolbar about
+3px shorter than web.
 
 Not compared (no visual spec): git search, uncommitted and conflict states outside the review pane, worktree,
 force push and rebase dialogs, Docker volumes and networks, S3 upload.

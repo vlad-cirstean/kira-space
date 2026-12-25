@@ -10,7 +10,6 @@ use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, Window, WindowBounds,
     WindowOptions, point, px, size,
 };
-use gpui_component::Root;
 use kira_backend::Backend;
 use kira_backend::fake::Fake;
 use kira_core::clock::Clock;
@@ -93,7 +92,7 @@ pub(crate) async fn open_window(
     let opened = cx.update(|cx| {
         cx.open_window(options, |window, cx| {
             let view = build(window, cx);
-            cx.new(|cx| Root::new(view, window, cx))
+            cx.new(|cx| kira_ui::theme::window_root(view, window, cx))
         })
     });
     Ok(opened.await.context("window")?.into())
