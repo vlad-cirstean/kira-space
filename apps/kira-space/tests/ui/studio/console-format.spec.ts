@@ -1,4 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { pasteText } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import {
@@ -199,6 +200,28 @@ test("Query console — Format keeps the document's last semicolon (P22b D12)", 
   await page.click('[data-testid="console-format"]');
   const text = await consoleText(view);
   expect(text.trim().endsWith(';')).toBe(true);
+});
+
+// Past the web's inline limit, so the pass runs off the UI thread.
+const LARGE_SCRIPT = `select '${'x'.repeat(1_000)}' from t;\n`.repeat(70);
+
+test('Query console — Format reformats a script past the inline limit', async ({ relaunch }) => {
+  const CONNECTION_ID = 'conn-console-format-large';
+  const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Format Large DB', 'green');
+  const CONTROL: ControlSnapshot[] = [
+    ...newConnectionControl(postgresCreateArgs('Format Large DB', 'green'), CONNECTION_SUMMARY),
+    ...orderItemsFixture(CONNECTION_ID).control,
+  ];
+
+  const { window: page } = await relaunch({ control: CONTROL });
+  await connectAndExpandPostgres(page, 'Format Large DB', 'green');
+  await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
+  const view = page.locator('[data-testid="console-view"]');
+  // A paste event: a browser types this much for over a minute.
+  await view.locator(part('editor-lines')).click();
+  await pasteText(view.locator('textarea'), LARGE_SCRIPT);
+  await page.click('[data-testid="console-format"]');
+  await expect.poll(() => consoleText(view), { timeout: 30_000 }).toMatch(/^select\n/);
 });
 
 test('Query console — Format reformats a Mongo aggregate pipeline', async ({ relaunch }) => {

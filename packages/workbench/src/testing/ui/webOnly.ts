@@ -161,8 +161,10 @@ export async function stampNode(locator: UiLocator, name: string, value: string)
   ] as const);
 }
 
-/** A synthetic paste of `text`, which a key chord cannot do without a clipboard grant. */
+/** A synthetic paste of `text`, which a key chord cannot do without a clipboard grant. Another
+ * driver types into the focused target. */
 export async function pasteText(target: UiLocator, text: string): Promise<void> {
+  if (otherDriver(target.page())) return target.page().keyboard.insertText(text);
   await webLocator(target).evaluate((el, value) => {
     const data = new DataTransfer();
     data.setData('text/plain', value);
