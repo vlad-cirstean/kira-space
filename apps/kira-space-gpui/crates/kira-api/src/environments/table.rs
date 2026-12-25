@@ -16,7 +16,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, WeakEntity, Window, div, px,
+    Styled as _, WeakEntity, Window, canvas, div, px,
 };
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
@@ -279,7 +279,7 @@ impl EnvironmentsView {
                 item(
                     "rename",
                     say(cx, common::ACTION_RENAME_LABEL),
-                    "rename",
+                    "edit",
                     &weak,
                     !editable,
                     move |this, window, cx| {
@@ -414,7 +414,7 @@ impl EnvironmentsView {
             item(
                 "rename",
                 say(cx, workbench::ENVIRONMENTS_VARIABLES_COLUMN_RENAME_LABEL),
-                "rename",
+                "edit",
                 &weak,
                 false,
                 move |this, window, cx| this.open_file(&rename, "environment", window, cx),
@@ -960,10 +960,25 @@ impl EnvironmentsView {
                 .bg(colours::BG.hsla())
                 .on_key_down(Self::cell_keys((row, 0), names.clone(), columns, cx))
                 .on_action(Self::cell_chords(chord_focus, chord_name, None, cx))
-                .child(inner),
+                .child(inner)
+                .child(self.cell_bounds(name)),
         )
         .focus(&focus)
         .into_any_element()
+    }
+
+    fn cell_bounds(&self, name: String) -> impl IntoElement + use<> {
+        let drawn = self.name_cells.clone();
+        canvas(
+            move |bounds, _, _| {
+                drawn.borrow_mut().insert(name, bounds);
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
     }
 
     fn cell_keys(

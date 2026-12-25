@@ -11,8 +11,8 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - L4 numbers: 16 states, 14612 values, 1270 differ, 51 accepted. Open largest: response diff editor, history rows,
   matrix env picker and column chips, request view root 3 px taller than web (shell).
 - L4 pictures: all 16 states read. Further open differences, by owner:
-  `kira-api` gRPC metadata pane (headings not uppercase, values not in data font, name column too wide),
-  variables view target picker (caret before label, no border); `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
+  variables view target picker (caret before label, no border). The `kira-api` gRPC metadata pane and
+  the compare-responses dialog match the web in the N3 eye check.
 
 ## L1 data
 
@@ -615,3 +615,38 @@ Done: `row_editor` is in `kira-ui`, the collection row uses it. Open: the repo r
 Done: `list_row` check rows have `disabled`, `before_check` and a square reporting its state,
 `list_box` has `track_scroll`, `Height::ListTall` is 256 px; the filter lists, MCP table rows and
 privacy review list use them.
+
+## N3 eye check: API, gRPC, variables
+
+34 states, web against GPUI, read by eye.
+
+Fixed in `kira-api` (High):
+
+- response, history and Raw empty states sat at the pane's top; web centres them in the pane.
+- import curl: command box in UI font and half the web's height, warning as plain text.
+- dynamic values: bordered short list, names and samples unmarked; web has data-font names and blue chips.
+- variable history opened at the pointer; web opens under the row's name cell, data-font values.
+
+Fixed in `kira-api` (Medium):
+
+- settings: inherited HTTP version toggle not dimmed; cookie jar line and global link missing.
+- form data Text/File toggle without the web's bordered group.
+- body: code language select filled the bar, `Content-Type` caption beside the modes, Beautify a text button.
+- environment menu: no separator under "Active".
+- environment dialog: colour behind a menu button (now `swatch_row`), form without the web's inset.
+- matrix rename items drew the text cursor, not the pencil.
+- copy as curl: command box as import curl, dialog at the web's `xl`.
+
+Open, not `kira-api`:
+
+- `kira-ui` menu: icons larger and separators tighter than the web's; a column menu opens at the press,
+  12 px above the web's; the environment menu sits 12 px lower than the web's.
+- `kira-ui` `SaveFooter`: Save has no key hint (environment dialog).
+- `kira-ui` `form_input`: a disabled number field draws a filled box and no spin control.
+- `kira-ui` `form_textarea`: a read-only box is filled; web leaves it clear (copy as curl).
+- `kira-ui` dialog: a subtitle draws as body text at body size; web puts it small under the title
+  (edit raw request).
+- `kira-editor`: the edit raw request URL has no link underline.
+- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`.
+- `kira-ui` tab strip: close cross smaller than the web's.
+- `kira-ui`: no named UI font, so the form data Text/File toggle draws in the data font of its cell.
