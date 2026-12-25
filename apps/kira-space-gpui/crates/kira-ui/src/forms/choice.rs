@@ -526,6 +526,8 @@ pub enum ToggleVariant {
     #[default]
     Default,
     Outline,
+    /// A small word tab: no box, the chosen one underlined.
+    Text,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -616,15 +618,32 @@ fn joined_toggle(
         .font_weight(FontWeight::MEDIUM)
         .cursor_default()
         .focus_ring()
+        .when(variant == ToggleVariant::Text, |el| {
+            el.h_auto()
+                .min_w_0()
+                .px_0()
+                .border_0()
+                .text_scale(TextSize::Sm)
+                .font_weight(FontWeight::NORMAL)
+        })
         // An outline group shares one edge per pair and rounds only its ends.
         .when(joined.0, |el| el.rounded_l_none().border_l_0())
         .when(joined.1, |el| el.rounded_r_none())
-        .when(pressed, |el| {
+        .when(pressed && variant != ToggleVariant::Text, |el| {
             el.bg(colours::SELECT.hsla()).text_color(colours::FG.hsla())
         })
+        .when(pressed && variant == ToggleVariant::Text, |el| {
+            el.text_color(colours::FG.hsla())
+                .underline()
+                .text_decoration_color(colours::SELECT_EDGE.hsla())
+        })
         .when(!pressed, |el| {
-            el.text_color(colours::FG_MUTED.hsla())
-                .hover(|style| style.text_color(colours::FG.hsla()))
+            el.text_color(if variant == ToggleVariant::Text {
+                colours::FG_SUBTLE.hsla()
+            } else {
+                colours::FG_MUTED.hsla()
+            })
+            .hover(|style| style.text_color(colours::FG.hsla()))
         })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
         .child(text(label.clone()));
@@ -632,6 +651,7 @@ fn joined_toggle(
         .variant(match variant {
             ToggleVariant::Default => "default",
             ToggleVariant::Outline => "outline",
+            ToggleVariant::Text => "text",
         })
         .data("size", size.name())
         .flag("pressed", pressed)

@@ -1048,7 +1048,20 @@ impl Statement {
     }
 }
 
-/// A switch between two views: each side puts its value through `set`.
+/// Content with its word tabs in their own right column, so code never runs under them.
+fn with_tabs(content: impl IntoElement, tabs: Option<AnyElement>) -> gpui::Div {
+    div()
+        .flex()
+        .items_start()
+        .gap(px(lengths::S_5))
+        .child(div().min_w_0().flex_1().child(content))
+        .children(tabs)
+}
+
+/// The first code line, which the word tabs centre on.
+const TAB_LINE: f32 = 18.0;
+
+/// The word tabs that switch between two views: each side puts its value through `set`.
 fn view_switch<V: 'static>(
     sides: [(&'static str, Message, bool); 2],
     current: bool,
@@ -1056,7 +1069,12 @@ fn view_switch<V: 'static>(
     window: &mut Window,
     cx: &mut Context<V>,
 ) -> AnyElement {
-    let mut row = div().flex().gap(px(lengths::S_1));
+    let mut row = div()
+        .flex()
+        .flex_none()
+        .h(px(TAB_LINE))
+        .items_center()
+        .gap(px(lengths::S_5));
     for (testid, message, value) in sides {
         let me = cx.weak_entity();
         row = row.child(toggle_button(
@@ -1065,7 +1083,7 @@ fn view_switch<V: 'static>(
                 label: t(cx, message, &[]).into(),
                 glyph: None,
                 pressed: current == value,
-                variant: ToggleVariant::Default,
+                variant: ToggleVariant::Text,
                 size: ToggleSize::Sm,
                 on_press: Some(Rc::new(move |_, cx| {
                     me.update(cx, |this, cx| {
@@ -1085,6 +1103,7 @@ fn view_switch<V: 'static>(
 impl Render for Statement {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let mut tabbed = None;
         let code = match &self.formatted {
             Some(formatted) => {
                 let tabs = view_switch(
@@ -1101,7 +1120,7 @@ impl Render for Statement {
                     window,
                     cx,
                 );
-                column = column.child(tabs);
+                tabbed = Some(tabs);
                 if self.show_formatted {
                     formatted
                 } else {
@@ -1110,7 +1129,7 @@ impl Render for Statement {
             }
             None => &self.as_sent,
         };
-        column = column.child(code.element(cx));
+        column = column.child(with_tabs(code.element(cx), tabbed));
         if !self.params.is_empty() {
             let rows = self
                 .params
