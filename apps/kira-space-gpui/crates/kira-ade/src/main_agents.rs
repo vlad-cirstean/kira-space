@@ -7,6 +7,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Session;
 
@@ -79,7 +80,12 @@ impl PlanView {
                     .child(
                         mark(
                             "ade-session-name",
-                            div().flex_1().min_w_0().truncate().child(text(name)),
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .font_data()
+                                .child(text(name)),
                         )
                         .font_data(),
                     )

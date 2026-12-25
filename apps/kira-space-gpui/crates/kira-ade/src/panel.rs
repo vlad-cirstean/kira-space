@@ -364,8 +364,8 @@ impl PlanView {
                 .ok();
         });
         let bar = kira_ui::row(Space::S0)
-            .pl(Space::S5.px())
-            .pr(Space::S4.px())
+            .pad_x(Space::S3)
+            .pad_y(Space::S2)
             .child(div().flex_1().min_w_0().child(row))
             .child(self.panel_actions(card, cx));
         mark(

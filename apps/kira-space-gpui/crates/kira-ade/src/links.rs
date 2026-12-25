@@ -3,7 +3,9 @@
 use kira_ui::controls::{Tone, note, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
-use kira_ui::scale::{LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width};
+use kira_ui::scale::{
+    HAIRLINE, Height, LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width,
+};
 use kira_ui::{column, row, sr_only};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -814,13 +816,19 @@ impl PlanView {
         let count = ((f32::from(measured) + gap) / (f32::from(Width::W50.px()) + gap))
             .floor()
             .max(1.0) as usize;
-        // A box's head counts as one row.
+        // Drawn heights, as the web balances: a tier's block adds its pad, so two tiers of one row
+        // stand taller than two rows of one tier.
+        let line = f32::from(Leading::L18.px()) + LINK_LINE_MIN_H + 2.0 * f32::from(Space::S1.px());
+        let block = 2.0 * f32::from(Space::S3.px()) + 2.0 * HAIRLINE;
+        let head = f32::from(Height::Control.px()) + f32::from(Space::S2.px()) + LINKS_FOOT;
         let weights: Vec<usize> = links
             .sections
             .iter()
             .map(|s| {
                 let rows = s.main.len() + s.related.len();
-                rows + rows.div_ceil(BOX_MAX)
+                let tiers = usize::from(!s.main.is_empty()) + usize::from(!s.related.is_empty());
+                let boxes = rows.div_ceil(BOX_MAX);
+                (line * rows as f32 + block * tiers as f32 + head * boxes as f32).ceil() as usize
             })
             .collect();
         // A definite width: a flex pass would cut the words at a width that is never drawn.
@@ -876,6 +884,8 @@ impl PlanView {
             .chunks(size.max(1))
             .map(|chunk| {
                 let head = row(Space::S2)
+                    .tall(Height::Control)
+                    .mb(Space::S2.px())
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
                     .line_height(Leading::L18.px())
@@ -904,7 +914,7 @@ impl PlanView {
                     } else {
                         mark(
                             "ade-links-related",
-                            block.border_color(colours::BG_CHROME.hsla()).children(rows),
+                            block.border_color(colours::BG.hsla()).children(rows),
                         )
                         .into_any_element()
                     })
