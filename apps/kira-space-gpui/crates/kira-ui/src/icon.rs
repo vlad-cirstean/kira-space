@@ -8,8 +8,9 @@ mod file;
 
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    Animation, AnimationExt as _, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
     Styled as _, div, px, radians,
 };
 use gpui_component::Icon;
@@ -44,6 +45,7 @@ pub struct KiraIcon {
     spinning: bool,
     marked: bool,
     size: f32,
+    ink: Option<Hsla>,
 }
 
 /// An icon box of the icon size, drawing the codicon `name`.
@@ -53,6 +55,7 @@ pub fn icon(name: impl Into<SharedString>) -> KiraIcon {
         spinning: false,
         marked: true,
         size: lengths::ICON_BOX,
+        ink: None,
     }
 }
 
@@ -66,6 +69,13 @@ impl KiraIcon {
     /// Draws the glyph with no icon mark, where the web twin's SVG is not a codicon.
     pub(crate) fn unmarked(mut self) -> Self {
         self.marked = false;
+        self
+    }
+
+    /// Draws the glyph in a colour of its own, not the text's around it.
+    #[must_use]
+    pub fn ink(mut self, ink: impl Into<Hsla>) -> Self {
+        self.ink = Some(ink.into());
         self
     }
 
@@ -106,7 +116,11 @@ impl RenderOnce for KiraIcon {
         } else {
             glyph.into_any_element()
         };
-        let boxed = div().size(px(self.size)).flex_none().child(drawn);
+        let boxed = div()
+            .size(px(self.size))
+            .flex_none()
+            .when_some(self.ink, gpui::Styled::text_color)
+            .child(drawn);
         if !self.marked {
             return boxed.into_any_element();
         }

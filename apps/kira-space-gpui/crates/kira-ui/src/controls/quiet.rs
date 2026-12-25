@@ -1,13 +1,13 @@
 //! Text that stands back: muted words, hints and toned notes.
 
-use gpui::{Div, ParentElement as _, SharedString, Styled as _, div};
+use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div};
 
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::mark::text;
 use crate::scale::IconSize;
 use crate::style::{KiraStyle as _, TextSize};
-use crate::tokens::colours;
+use crate::tokens::{Colour, colours};
 
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
@@ -56,4 +56,14 @@ pub fn toned_icon(tone: Tone, name: impl Into<SharedString>, size: IconSize) -> 
 /// A value that came from data, in the data font.
 pub fn data_text(body: impl Into<SharedString>) -> Div {
     div().font_data().child(text(body.into()))
+}
+
+/// Words in a colour that states no status: syntax, request method, the data's own.
+pub fn inked(colour: Colour, body: impl Into<SharedString>) -> Div {
+    div().text_color(colour.hsla()).child(text(body.into()))
+}
+
+/// Text that came from data and draws its own marks: a box in the data font around it.
+pub fn data_of(body: impl IntoElement) -> Div {
+    div().min_w_0().font_data().child(body)
 }

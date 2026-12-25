@@ -7,8 +7,8 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, data_text, hint, muted, muted_sm, note, reset_button,
-    show_more, sized, tint, toned, toned_icon, tool_button,
+    TINT, Tone, close_button, copy_button, data_of, data_text, hint, inked, muted, muted_sm, note,
+    reset_button, show_more, sized, tint, toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -83,6 +83,12 @@ fn toolbars() -> impl IntoElement {
                 .child(text("Popover"))
                 .end(close_button("gallery-close", "Close")),
         )
+        .child(
+            toolbar()
+                .testid("gallery-toolbar-footer")
+                .kind(ToolbarKind::Footer)
+                .child(text("Footer")),
+        )
 }
 
 fn buttons() -> impl IntoElement {
@@ -110,6 +116,11 @@ fn quiet_text() -> impl IntoElement {
             "gallery-toned-icon",
             toned_icon(Tone::Error, "error", IconSize::Sm),
         ))
+        .child(mark(
+            "gallery-inked",
+            inked(colours::SYNTAX_KEYWORD, "select"),
+        ))
+        .child(mark("gallery-data-of", data_of(text("A value"))))
 }
 
 fn header() -> impl IntoElement {
