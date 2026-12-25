@@ -50,6 +50,10 @@ scale!(
         TitleBar = lengths::TITLEBAR_H,
         TabBar = lengths::TABBAR_H,
         BoardRow = lengths::BOARD_ROW_H,
+        /// The limits of a `list_box`: the web's `max-h-48`, `max-h-56` and `max-h-105`.
+        ListSm = 192.0,
+        ListMd = 224.0,
+        ListLg = 420.0,
     }
 );
 
@@ -200,6 +204,8 @@ pub const ARGV_CELL_PAD: f32 = 6.0;
 pub const DENSITY_ID_W: f32 = 150.0;
 /// The nav pane of the prompt picker: its width and the range a drag keeps.
 pub const PROMPT_NAV_W: f32 = 260.0;
+/// The web select's picker icon: the codicon chevron draws wider than its box says.
+pub const PICKER_GLYPH: f32 = 10.0;
 /// Window sizes by kind, and how a window keeps on its screen.
 pub const WINDOW_W: f32 = 1280.0;
 pub const WINDOW_H: f32 = 800.0;

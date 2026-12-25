@@ -1,9 +1,6 @@
 //! The History pane: the recorded calls of a request, one of which can be viewed.
 
-use gpui::{
-    AnyElement, App, Context, Entity, InteractiveElement as _, ParentElement as _, Styled as _,
-    Window, div,
-};
+use gpui::{AnyElement, App, Context, Entity, ParentElement as _, Styled as _, Window, div};
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
@@ -12,6 +9,8 @@ use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
 use kira_ui::Space;
 use kira_ui::controls::{EmptyState, empty_state};
+use kira_ui::layout::row;
+use kira_ui::list::{Roving, row_action};
 use kira_ui::mark::text;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -129,11 +128,12 @@ impl HistoryHost for GrpcView {
     fn history_rows(
         &self,
         shown: Vec<&(GrpcCallHistoryEntry, Entity<RelativeTime>)>,
+        keys: &Roving,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         shown
             .into_iter()
-            .map(|(entry, at)| self.history_row(entry, at, cx))
+            .map(|(entry, at)| self.history_row(entry, at, keys, cx))
             .collect()
     }
 
@@ -152,16 +152,11 @@ impl GrpcView {
         &self,
         entry: &GrpcCallHistoryEntry,
         at: &Entity<RelativeTime>,
+        keys: &Roving,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let row = div()
-            .id(gpui::SharedString::from(format!(
-                "grpc-history-{}",
-                entry.id
-            )))
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
+        let line = row(Space::S2)
+            .w_full()
             .pr(Space::S3.px())
             .pad_y(Space::S2)
             .text_scale(TextSize::Sm)
@@ -185,7 +180,7 @@ impl GrpcView {
                     .child(at.clone()),
             )
             .child(div().flex_1())
-            .child(self.entry_delete(&entry.id, cx));
-        self.entry_row(&entry.id, row, cx)
+            .child(row_action(self.entry_delete(&entry.id, cx)));
+        self.entry_row(&entry.id, entry.method.clone(), line, keys, cx)
     }
 }

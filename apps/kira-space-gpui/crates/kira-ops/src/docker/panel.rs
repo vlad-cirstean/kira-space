@@ -641,13 +641,17 @@ fn list_loading(cx: &App) -> AnyElement {
     query_state(QueryVariant::Pane, QueryState::Loading, cx).element()
 }
 
-fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
+/// A failed list read; Retry reads every list again.
+pub(super) fn reread_failed(error: String, retryable: bool) -> QueryState {
     let retry: Press = Rc::new(|_, cx| Docker::reread(cx));
-    let state = QueryState::Failed {
+    QueryState::Failed {
         message: error.into(),
         retry: retryable.then_some(retry),
-    };
-    query_state(QueryVariant::Pane, state, cx).element()
+    }
+}
+
+fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
+    query_state(QueryVariant::Pane, reread_failed(error, retryable), cx).element()
 }
 
 fn list_empty(glyph: &'static str, title: String, hint: Option<String>) -> AnyElement {

@@ -108,18 +108,30 @@ pub fn ask(
     cx: &mut App,
     yes: impl FnOnce(&mut App) + 'static,
 ) {
-    let Some(overlays) = OverlayRegistry::of(window_id, cx) else {
-        log::warn("confirm", "no overlay host, question dropped", None);
-        return;
-    };
-    let answer = move |choice: Choice, cx: &mut App| {
-        if choice == Choice::Confirm {
+    ask_either(question, window_id, cx, move |agreed, cx| {
+        if agreed {
             yes(cx);
         }
+    });
+}
+
+/// [`ask`] for a caller that acts on a no too: `answer` runs once with the verdict. `false` when no
+/// question could be asked, so `answer` never runs.
+pub fn ask_either(
+    question: impl Into<Asked>,
+    window_id: WindowId,
+    cx: &mut App,
+    answer: impl FnOnce(bool, &mut App) + 'static,
+) -> bool {
+    let Some(overlays) = OverlayRegistry::of(window_id, cx) else {
+        log::warn("confirm", "no overlay host, question dropped", None);
+        return false;
     };
+    let answer = move |choice: Choice, cx: &mut App| answer(choice == Choice::Confirm, cx);
     overlays
         .confirm
         .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
+    true
 }
 
 /// [`ask`] for a view: `yes` runs on the view that asked, in its window. A closed window or view
@@ -130,11 +142,27 @@ pub fn ask_view<V: 'static>(
     cx: &mut Context<V>,
     yes: impl FnOnce(&mut V, &mut Window, &mut Context<V>) + 'static,
 ) {
+    ask_either_view(question, window, cx, |view, agreed, window, cx| {
+        if agreed {
+            yes(view, window, cx);
+        }
+    });
+}
+
+/// [`ask_either`] for a view, as [`ask_view`].
+pub fn ask_either_view<V: 'static>(
+    question: impl Into<Asked>,
+    window: &Window,
+    cx: &mut Context<V>,
+    answer: impl FnOnce(&mut V, bool, &mut Window, &mut Context<V>) + 'static,
+) -> bool {
     let handle = window.window_handle();
     let view = cx.weak_entity();
-    ask(question, handle.window_id(), cx, move |cx| {
-        run_later(view, handle, cx, yes);
-    });
+    ask_either(question, handle.window_id(), cx, move |agreed, cx| {
+        run_later(view, handle, cx, move |view, window, cx| {
+            answer(view, agreed, window, cx);
+        });
+    })
 }
 
 /// The question a dirty dialog asks before Escape or its X throws the typed text away.

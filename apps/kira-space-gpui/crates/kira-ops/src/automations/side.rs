@@ -2,6 +2,7 @@
 
 use super::strip::smart_badge;
 use gpui_component::v_flex;
+use kira_core::view::confirm::ask_view;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::note;
 use kira_ui::controls::toned_icon;
@@ -26,7 +27,7 @@ use kira_core::behaviour::reorder::move_block;
 use kira_core::behaviour::view_state::KeptState;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, run_shortcut};
 use kira_core::persisted::Persisted;
 use kira_core::scripts::CustomScripts;
@@ -36,7 +37,7 @@ use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::collection_menu::{MoveToCollection, move_to_collection};
 use kira_core::view::hue::band;
-use kira_core::view::overlays::{OverlayRegistry, open_menu};
+use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::view::tree_panel::{SearchField, header_button, rename_field, row_height};
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -441,39 +442,14 @@ impl SidePanel {
         );
     }
 
-    /// Asks in the window's confirm dialog; `yes` runs on confirm.
-    fn ask(
-        &mut self,
-        question: Question,
-        yes: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-            return;
-        };
-        let panel = cx.weak_entity();
-        overlays.confirm.update(cx, |dialog, cx| {
-            dialog.ask(
-                question,
-                move |choice, cx| {
-                    if choice == Choice::Confirm {
-                        panel.update(cx, yes).ok();
-                    }
-                },
-                cx,
-            );
-        });
-    }
-
     fn remove(&mut self, id: &str, window: &Window, cx: &mut Context<Self>) {
         let Some(script) = self.store.read(cx).script(id, cx) else {
             return;
         };
         let module = t(cx, common::MODULE_AUTOMATIONS_LABEL, &[]);
-        let question = Question {
-            title: t(cx, msg::SCRIPT_REMOVE_CONFIRM_TITLE, &[]),
-            message: t(
+        let question = Question::danger(
+            t(cx, msg::SCRIPT_REMOVE_CONFIRM_TITLE, &[]),
+            t(
                 cx,
                 msg::SCRIPT_REMOVE_CONFIRM_BODY,
                 &[
@@ -481,25 +457,17 @@ impl SidePanel {
                     ("module", module.into()),
                 ],
             ),
-            confirm_label: t(cx, common::ACTION_REMOVE_LABEL, &[]),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
-        let id = id.to_owned();
-        self.ask(
-            question,
-            move |this, cx| {
-                this.write(
-                    b::CUSTOM_SCRIPTS_SERVICE_DELETE,
-                    (DeleteArgs { id },),
-                    |_, (), _| {},
-                    cx,
-                );
-            },
-            window,
-            cx,
+            t(cx, common::ACTION_REMOVE_LABEL, &[]),
         );
+        let id = id.to_owned();
+        ask_view(question, window, cx, move |this, _, cx| {
+            this.write(
+                b::CUSTOM_SCRIPTS_SERVICE_DELETE,
+                (DeleteArgs { id },),
+                |_, (), _| {},
+                cx,
+            );
+        });
     }
 
     fn remove_collection(&mut self, name: &str, window: &Window, cx: &mut Context<Self>) {
@@ -513,19 +481,14 @@ impl SidePanel {
             cx,
         );
         let name = name.to_owned();
-        self.ask(
-            question,
-            move |this, cx| {
-                this.write(
-                    b::CUSTOM_SCRIPTS_SERVICE_DELETE_COLLECTION,
-                    (DeleteCollectionArgs { name },),
-                    |_, (), _| {},
-                    cx,
-                );
-            },
-            window,
-            cx,
-        );
+        ask_view(question, window, cx, move |this, _, cx| {
+            this.write(
+                b::CUSTOM_SCRIPTS_SERVICE_DELETE_COLLECTION,
+                (DeleteCollectionArgs { name },),
+                |_, (), _| {},
+                cx,
+            );
+        });
     }
 
     /// A menu item that acts on this panel.

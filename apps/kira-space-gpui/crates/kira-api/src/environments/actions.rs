@@ -1,8 +1,8 @@
 //! Every write of the Variables tab: the edit builders and the calls that send them.
 
 use gpui::{App, Context};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::dialogs::confirm::Question;
+use kira_core::view::confirm::ask;
 use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::Owner;
@@ -121,36 +121,16 @@ pub(crate) fn set_active_environment(id: String, cx: &App) -> Call<()> {
     )
 }
 
-/// Asks `question`; `yes` runs on confirm.
+/// Asks `question`; `yes` runs on the view that asked, for callers that hold no `Window`.
 pub(crate) fn confirm<V: 'static>(
-    question: (String, String, String, Tone),
+    question: Question,
     cx: &mut Context<V>,
     window: gpui::AnyWindowHandle,
     yes: impl FnOnce(&mut V, &mut Context<V>) + 'static,
 ) {
-    let Some(dialog) = OverlayRegistry::of(window.window_id(), cx).map(|o| o.confirm) else {
-        return;
-    };
-    let (title, message, confirm_label, tone) = question;
-    let question = Question {
-        title,
-        message,
-        confirm_label,
-        tone,
-        secondary_label: String::new(),
-        run: None,
-    };
     let weak = cx.weak_entity();
-    dialog.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    weak.update(cx, yes).ok();
-                }
-            },
-            cx,
-        );
+    ask(question, window.window_id(), cx, move |cx| {
+        weak.update(cx, yes).ok();
     });
 }
 

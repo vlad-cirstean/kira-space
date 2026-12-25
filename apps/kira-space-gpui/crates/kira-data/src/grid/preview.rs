@@ -2,6 +2,7 @@
 
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Window, div, px};
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::pending::CellDiff;
@@ -178,16 +179,20 @@ impl DataView {
             inline_state(kind).child(text(message)).into_any_element()
         };
         Some(match &preview.sql {
-            Sql::Loading => note(InlineKind::Loading, say(common::STATE_LOADING_LOADING, cx)),
+            Sql::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
             Sql::None => note(
                 InlineKind::Empty,
                 say(studio::GRID_PREVIEW_COMMAND_EMPTY, cx),
             ),
-            Sql::Failed(error) => mark(
-                "preview-command-error",
-                div().child(note(InlineKind::Error, error.clone())),
-            )
-            .into_any_element(),
+            Sql::Failed(error) => {
+                let state = QueryState::Failed {
+                    message: error.clone(),
+                    retry: None,
+                };
+                query_state(QueryVariant::Inline, state, cx)
+                    .error_testid("preview-command-error")
+                    .element()
+            }
             Sql::Ready => div()
                 .h(px(PREVIEW_BOX_H))
                 .child(preview.editor.clone())

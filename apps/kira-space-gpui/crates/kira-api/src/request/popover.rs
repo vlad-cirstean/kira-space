@@ -1,11 +1,16 @@
 //! The variables this request uses, where each comes from, and an input to add a missing one.
 
+use gpui::SharedString;
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
+use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::PointPopover;
 use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
+use kira_ui::style::FocusRing as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -23,9 +28,7 @@ use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::reference::is_dynamic;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, Hue, action_button, alert, colour_chip,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, colour_chip};
 use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
@@ -461,12 +464,10 @@ pub(crate) trait VarPopover: RequestView {
             .flush(true)
             .body_focus(first_fix.is_some())
             .child(head);
-        if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
-            popover = popover.child(mark(
-                "request-variables-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
-        }
+        let error = self.core().error.as_deref().map(str::to_owned);
+        popover = error_alert("request-variables-error", error)
+            .into_iter()
+            .fold(popover, PointPopover::child);
         let close = cx.weak_entity();
         Some(
             popover
@@ -609,29 +610,27 @@ pub(crate) trait VarPopover: RequestView {
                     };
                     let (value, begun) = (variable.value.clone(), name.clone());
                     let view = cx.weak_entity();
-                    line = line.child(mark(
-                        format!("request-var-value-{name}"),
-                        div()
-                            .id("request-var-value")
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .font_data()
-                            .cursor_text()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .on_click(move |_, window, cx| {
-                                if readonly {
-                                    return;
-                                }
-                                let (begun, value) = (begun.clone(), value.clone());
-                                let scope = scope.clone();
-                                view.update(cx, |view, cx| {
-                                    view.begin_value(begun, value, scope, window, cx);
-                                })
-                                .ok();
-                            })
-                            .child(text(variable.value.clone())),
-                    ));
+                    let mark_id = format!("request-var-value-{name}");
+                    let focus = focus_for(&mark_id.clone().into(), window, cx);
+                    let press: Press = Rc::new(move |window: &mut Window, cx: &mut App| {
+                        let (begun, value) = (begun.clone(), value.clone());
+                        let scope = scope.clone();
+                        view.update(cx, |view, cx| {
+                            view.begin_value(begun, value, scope, window, cx);
+                        })
+                        .ok();
+                    });
+                    let id = SharedString::from(mark_id.clone());
+                    let cell = pressable(id, &focus, readonly, Some(press))
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .font_data()
+                        .cursor_text()
+                        .focus_ring()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(variable.value.clone()));
+                    line = line.child(mark(mark_id, cell).focus(&focus));
                 }
             }
         }

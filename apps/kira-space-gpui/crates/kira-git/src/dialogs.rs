@@ -80,6 +80,7 @@ pub(crate) fn flag_box<V: 'static>(
 ) -> FormCheckbox {
     let view = cx.weak_entity();
     form_checkbox(id, label)
+        .field_label()
         .checked(checked)
         .on_change(move |checked, _, cx| {
             view.update(cx, |view, cx| {

@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "b01e1a95cccc83d26aa9153198930d2f9d53ab2c",
+      "new": "f630d9de9c64dc636aa8a3d67f8a27dc09e2c5d2",
+      "reason": "api lists gain keys-only steps: gRPC history Enter, method row Enter, dynamic value Enter, matrix cell menu key"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "31f51ac5decf554cfa6df088e02f63fda9179cea",
+      "new": "4320bb6a7b8349d46a45c371d6735ec6bb2da167",
+      "reason": "api lists gain keys-only steps: gRPC history Enter, method row Enter, dynamic value Enter, matrix cell menu key"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "418fe80bd53902f9c43745d165afd51d6203fc84",
+      "new": "ba2ad9ec1288bcc2269f0c040f9e936d0eaac399",
+      "reason": "api lists gain keys-only steps: gRPC history Enter, method row Enter, dynamic value Enter, matrix cell menu key"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-dynamic-values.spec.ts",
+      "old": "89e5405ca65806024548f00dd00b5cc8122bfa9c",
+      "new": "831c29ff91da9e96bf0d8995bfe4cd25708b4997",
+      "reason": "api lists gain keys-only steps: gRPC history Enter, method row Enter, dynamic value Enter, matrix cell menu key"
+    }
+  ]
+}

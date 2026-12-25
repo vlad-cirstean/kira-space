@@ -1,5 +1,6 @@
 //! One step of a proof: its description, its read-only query and its result.
 
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
 use kira_ui::scale::HAIRLINE;
@@ -25,7 +26,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_markdown::{Fit, Flavour, Markdown, MarkdownEvent};
 use kira_query::client;
-use kira_query::error::error_text;
+use kira_query::client::CallError;
 use kira_studio::page::TabularPage;
 use kira_studio::pending::{Pending, RowIndex};
 use kira_ui::controls::{badge, empty_state};
@@ -65,7 +66,8 @@ enum Body {
 
 pub(super) struct StepView {
     key: String,
-    step: Option<Result<Rc<StepDetail>, String>>,
+    args: ProofStepArgs,
+    step: Option<Result<Rc<StepDetail>, CallError>>,
     states: Entity<ViewStates>,
     saver: Saver,
     persist: Debounce<StepView>,
@@ -125,16 +127,7 @@ impl StepView {
             rev,
             ordinal,
         };
-        let call = client::call(PROOF_SERVICE_STEP, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let step = call.wait().await.map(Rc::new).map_err(|e| error_text(&e));
-            this.update(cx, |this, cx| {
-                this.step = Some(step);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        Self::read(args.clone(), cx);
         let key = format!("proof:{session}:{rev}:{ordinal}");
         let panel = cx.new(|cx| CellPanel::new(key.clone(), true, window, cx));
         let subscriptions = vec![
@@ -149,6 +142,7 @@ impl StepView {
         cx.on_release(|this, cx| this.saver.write(cx)).detach();
         Self {
             key,
+            args,
             step: None,
             saver: Saver::new(session, rev, ordinal, states.clone()),
             persist: Debounce::new(saved::PERSIST_AFTER),
@@ -161,6 +155,19 @@ impl StepView {
             ready: false,
             _subscriptions: subscriptions,
         }
+    }
+
+    fn read(args: ProofStepArgs, cx: &mut Context<Self>) {
+        let call = client::call(PROOF_SERVICE_STEP, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let step = call.wait().await.map(Rc::new);
+            this.update(cx, |this, cx| {
+                this.step = Some(step);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn build(
@@ -633,17 +640,15 @@ impl DocList for StepView {
 
 impl Render for StepView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (step, mut failed) = match &self.step {
+        let (step, failed) = match &self.step {
             Some(Ok(step)) => (Some(step.clone()), None),
             Some(Err(error)) => (None, Some(error.clone())),
             None => (None, None),
         };
         let states = self.states.read(cx);
         let saved = states.step(self.saver.ordinal());
-        if states.failed {
-            failed = Some(String::new());
-        }
-        let step = step.filter(|_| failed.is_none() && saved.is_some());
+        let saved_failed = states.failed;
+        let step = step.filter(|_| !saved_failed && failed.is_none() && saved.is_some());
         if self.body.is_none()
             && let (Some(step), Some(saved)) = (&step, &saved)
         {
@@ -654,6 +659,24 @@ impl Render for StepView {
         self.panel
             .update(cx, |panel, cx| panel.show(cell, window, cx));
         let mut column = column(Space::S0).size_full().min_h_0();
+        // The saved views' own failure has no words and no other try.
+        let failed = if saved_failed {
+            Some(QueryState::Failed {
+                message: Default::default(),
+                retry: None,
+            })
+        } else {
+            failed.map(|error| {
+                let view = cx.entity();
+                query_failed(&error, move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.step = None;
+                        Self::read(this.args.clone(), cx);
+                        cx.notify();
+                    });
+                })
+            })
+        };
         match (&step, failed) {
             (Some(step), _) => {
                 let source = badge("proof-step-source").child(text(step.source.clone()));
@@ -697,17 +720,13 @@ impl Render for StepView {
                 let result = div().flex_1().min_h_0().child(self.result(cx));
                 column = column.child(mark("proof-step-result", result));
             }
-            (None, Some(error)) => {
+            (None, Some(failed)) => {
                 self.ready = true;
-                column = column.child(
-                    empty_state(say(common::STATE_LOAD_FAILED_TITLE, cx))
-                        .icon("warning")
-                        .when(!error.is_empty(), |empty| empty.description(error))
-                        .fill(true),
-                );
+                column = column.child(query_state(QueryVariant::Pane, failed, cx).element());
             }
             (None, None) => {
-                column = column.child(empty_state("").loading(true).fill(true));
+                let loading = query_state(QueryVariant::Pane, QueryState::Loading, cx);
+                column = column.child(loading.element());
             }
         }
         let content = celleditor::dock(column.into_any_element(), &self.panel, &self.layout, cx);

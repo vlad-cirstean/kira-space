@@ -169,3 +169,34 @@ describe('gpui style guard', () => {
     expect(crateShare(own, sharedExports([ui, own])).shared).toBe(0);
   });
 });
+
+describe('gpui share counter', () => {
+  const ui = crate(
+    'kira-ui',
+    'ui',
+    'pub fn badge() -> impl IntoElement {}\npub fn row() -> Div {}\npub fn column() -> Div {}',
+  );
+  const count = (text: string) => {
+    const view = crate('kira-x', 'slice', `use kira_ui::{badge, column, row};\nfn a() { ${text} }`);
+    const notes = { neutral: 0 };
+    return { ...crateShare(view, sharedExports([ui, view]), notes), neutral: notes.neutral };
+  };
+
+  test('counts a gapless box around one child as layout', () => {
+    expect(
+      count(`row(Space::S0).child(a); column(Space::S0).p_2().child(b); h_flex().child(c);`),
+    ).toEqual({ shared: 0, layout: 3, own: 0, neutral: 0 });
+  });
+
+  test('leaves a row or column that arranges neutral', () => {
+    expect(
+      count(`row(Space::S2).child(a); row(Space::S0).child(a).child(b);
+             column(Space::S0).children(all); row(Space::S0).child(a).when(on, |d| d.child(b));`),
+    ).toEqual({ shared: 0, layout: 0, own: 0, neutral: 4 });
+  });
+
+  test('reads no own look into a call of a closure the file binds', () => {
+    const view = crate('kira-x', 'slice', 'fn a() { let badge = |w| w; badge(1).px(px(4.0)); }');
+    expect(crateShare(view, sharedExports([ui, view])).own).toBe(0);
+  });
+});

@@ -6,6 +6,7 @@ mod tools;
 
 pub(crate) use rows::{cell, option_row, shown_text, value_column};
 
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};
 use std::rc::Rc;
 
@@ -14,7 +15,7 @@ use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
 use kira_core::layout::LayoutStore;
 use kira_core::settings::SettingsStore;
 use kira_core::tabs::store::TabsStore;
-use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::messages::catalog::studio;
 use kira_studio::data::{Cursor, Read};
 use kira_studio::objects::Uploads;
 use kira_studio::page::{KeyValuePage, Page, RedisType, Strategy};
@@ -405,14 +406,11 @@ impl KeyValuePane {
     fn loading_panel(&self, cx: &App) -> AnyElement {
         // A read that failed leaves no page, and is not loading either.
         let loading = self.shown.is_none() && self.state.status != Status::Error;
-        let title = if loading {
-            say(common::STATE_LOADING_LOADING, cx)
-        } else {
-            say(studio::KEY_VALUE_NO_DATA_EMPTY, cx)
-        };
-        empty_state(title)
+        if loading {
+            return query_state(QueryVariant::Pane, QueryState::Loading, cx).element();
+        }
+        empty_state(say(studio::KEY_VALUE_NO_DATA_EMPTY, cx))
             .icon("database")
-            .loading(loading)
             .fill(true)
             .into_any_element()
     }

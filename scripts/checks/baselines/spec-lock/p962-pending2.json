@@ -71,18 +71,6 @@
       "old": null,
       "new": "2f570bc30884d2c4c94a7f96264e55432e4bc81d",
       "reason": "Driver reads line-height, line clamp, a mark's id, heading level, contenteditable and visibilitychange; specs paste by keyboard, read boxes and data attributes instead of the DOM, mock AddNote, and open a clamped note before its link"
-    },
-    {
-      "path": "apps/kira-space/tests/ui/ui-leftovers-git.spec.ts",
-      "old": "8fb1dde827755f7742213540a02fb91317c12e24",
-      "new": "8ee30ab0329b66a137a9d964edd16d36c63bf80a",
-      "reason": "The two off-group probes share one helper; the git search spec gained a match mark assertion that landed without its row"
-    },
-    {
-      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/probe.rs",
-      "old": "dedaa7e5d555f1643c4169eb6225ac11b271f671",
-      "new": "97b3122f665eca5fe6644eead24d94d0ac59ea0d",
-      "reason": "The two off-group probes share one helper; the git search spec gained a match mark assertion that landed without its row"
     }
   ]
 }

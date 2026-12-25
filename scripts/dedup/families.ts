@@ -318,7 +318,7 @@ export const FAMILIES: readonly Family[] = [
       body: /\bQuestion\s*\{\s*(?:\w+::)*title\b|\.confirm\s*\.update\(/,
       notIn: /(?:^|\/)crates\/kira-core\//,
     },
-    lib: { rs: /\bask(?:_view)?\(\s*Question::/ },
+    lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
   },
   {
     id: 'gpui-submit-chord',
@@ -538,6 +538,30 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-ui\//,
     },
     lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
+  },
+  {
+    id: 'gpui-error-alert',
+    rs: {
+      body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)\s*\.child\(\s*(?:\w+::)*text\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+  },
+  {
+    id: 'gpui-hand-press',
+    rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
+    id: 'gpui-list-keys',
+    // `NavRow` only, not `navigate(`: git review has an unrelated one.
+    rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
+    id: 'gpui-row-menu',
+    rs: {
+      body: /"f10"|on_mouse_down\(\s*(?:\w+::)*MouseButton::Right\b/,
+      // The terminal, grid and graph canvases hit-test their own menus.
+      notIn: /(?:^|\/)crates\/kira-(?:ui|terminal|grid|graph)\//,
+    },
   },
 ];
 

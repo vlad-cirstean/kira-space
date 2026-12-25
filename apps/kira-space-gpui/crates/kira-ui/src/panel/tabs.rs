@@ -11,7 +11,7 @@ use gpui::{
     Styled as _, Toggled, Window, div, px,
 };
 
-use crate::controls::{BadgeVariant, badge};
+use crate::controls::{BadgeVariant, Tone, badge};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -29,6 +29,8 @@ pub struct TabSpec {
     pub icon: Option<&'static str>,
     /// A grey count after the label.
     pub count: Option<usize>,
+    /// Colours the count: errors in the tab's section.
+    pub count_tone: Option<Tone>,
 }
 
 impl TabSpec {
@@ -40,12 +42,19 @@ impl TabSpec {
             testid: None,
             icon: None,
             count: None,
+            count_tone: None,
         }
     }
 
     #[must_use]
     pub fn count(mut self, count: usize) -> Self {
         self.count = Some(count);
+        self
+    }
+
+    #[must_use]
+    pub fn count_tone(mut self, tone: Tone) -> Self {
+        self.count_tone = Some(tone);
         self
     }
 
@@ -177,10 +186,14 @@ impl RenderOnce for Tabs {
                 .children(tab.icon.map(|name| crate::icon(name).size(TAB_GLYPH)))
                 .child(div().min_w_0().truncate().child(text(tab.label.clone())))
                 .children(tab.count.map(|count| {
-                    badge(format!("{}-count", tab.id))
+                    let pill = badge(format!("{}-count", tab.id))
                         .variant(BadgeVariant::Count)
                         .attr("slot", "badge")
-                        .label(count.to_string())
+                        .label(count.to_string());
+                    match tab.count_tone {
+                        Some(tone) => pill.ink(tone.colour().hsla()),
+                        None => pill,
+                    }
                 }));
             item = if chips {
                 item.h(px(lengths::CONTROL_H_LG))

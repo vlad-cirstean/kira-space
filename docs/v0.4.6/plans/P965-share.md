@@ -117,6 +117,17 @@ Not proposed: a coloured row, a padded box, a fill box as component. Each only r
   ones; extend its colours to error and warn.
 - `own` in `gpui-style.json` stays the ratchet that binds. Do not ratchet the share itself.
 
+Held in S1, to add in the packet that removes the last copy. Each finds copies only a screen packet may edit, and a
+new hit would raise `scripts/dedup/baseline.json`:
+
+- `gpui-quiet-text` colours `ERROR` and `WARN`: `kira-ade/src/port.rs` `error_line`, `kira-connect/src/file_form.rs`
+  `failure`, `kira-core/src/restore/dialog.rs` `failure`. Change `colours::FG_(?:MUTED|SUBTLE)` in the family's body
+  pattern to `colours::(?:FG_MUTED|FG_SUBTLE|ERROR|WARN)`.
+- New family `gpui-clipped-text`: `kira-ade/src/plan/drag.rs` `Dragged::render`, `kira-ade/src/plan/row.rs` `name_line`,
+  `kira-git/src/review.rs` `branch_name`. Body pattern: the `gpui-quiet-text` one, with its colour lookahead replaced by
+  `(?=[^;]*\.truncate(?:d\(Truncate::End\)|\(\)))`; `lib` `(?<!fn )\bclipped\(`. Add it to the Quiet text row of
+  `primitives.md`.
+
 ## 6. Change to a standing rule
 
 `P965-part2.md` 4.3 says extra layout goes on a wrapper. The counter counts each such wrapper, the web twin has none (`<Input class="flex-1">`). New rule: width and growth of a

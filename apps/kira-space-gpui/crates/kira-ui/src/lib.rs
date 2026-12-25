@@ -30,10 +30,12 @@ mod wrap;
 
 pub use icon::{KiraIcon, icon};
 pub use layout::{
-    Separator, Side, column, data_line, grow, row, ruled, separator, spacer, title_band,
+    Ground, Separator, Side, column, data_line, grow, pane_root, row, ruled, ruled_row, separator,
+    spacer, title_band,
 };
 pub use mark::{Mark, Pending, Text, mark, text};
 pub use scale::{Height, IconSize, Radius, Space, Width};
 pub use scroll::{ScrollThumbs, ThumbsOf};
+pub use setters::Fit;
 pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded, search_match};
 pub use style::{one_line, sr_only};

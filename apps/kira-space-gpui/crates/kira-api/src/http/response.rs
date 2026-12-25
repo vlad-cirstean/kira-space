@@ -17,6 +17,7 @@ use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
 };
@@ -398,14 +399,7 @@ impl HttpView {
             .into_any_element(),
         };
         let mut column = div().flex().flex_col().size_full().min_h_0();
-        if let Some(error) = self.run.error.clone() {
-            column = column.child(
-                alert(AlertVariant::Error)
-                    .strip(true)
-                    .testid("http-send-error")
-                    .child(text(error)),
-            );
-        }
+        column = column.children(error_alert("http-send-error", self.run.error.clone()).strip());
         column = column.child(bar);
         column = column.children(self.find_bar(Side::Response, cx));
         column = column.children(self.history_notes(cx));

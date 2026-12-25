@@ -3,6 +3,8 @@
 use kira_ui::Space;
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
+use kira_ui::layout::row;
+use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::LIST_OVERDRAW;
@@ -279,14 +281,8 @@ impl GrpcView {
             painted(run);
         }
         let view = cx.weak_entity();
-        let mut head = div()
-            .id(gpui::SharedString::from(format!("grpc-message-{seq}")))
-            .flex()
-            .items_center()
-            .h(kira_core::view::tree_panel::row_height(cx))
-            .gap_by(Space::S3)
-            .pad_x(Space::S3)
-            .cursor_pointer()
+        let mut head = row(Space::S3)
+            .w_full()
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
             .child(mark(
@@ -295,11 +291,7 @@ impl GrpcView {
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(offset)),
             ))
-            .child(div().child(text(size)))
-            .on_click(move |_, _, cx| {
-                view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
-                    .ok();
-            });
+            .child(div().child(text(size)));
         if message.truncated {
             let size = [("size", Arg::from(format::bytes(STORED_MESSAGE_CAP)))];
             let tip = t(cx, studio::GRPC_RESPONSE_MESSAGE_CUT_TOOLTIP, &size);
@@ -312,7 +304,17 @@ impl GrpcView {
                 ));
             head = head.child(mark("grpc-message-truncated", warning));
         }
-        head = head.child(spacer()).child(div().child(text(number)));
+        head = head
+            .child(spacer())
+            .child(div().child(text(number.clone())));
+        let head = list_row("grpc-message-head", number)
+            .focus_key(format!("grpc-message-{seq}"))
+            .inset(Space::S3)
+            .body(head)
+            .on_press(move |_, cx| {
+                view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
+                    .ok();
+            });
         let mut entry = div().flex().flex_col().w_full().child(head);
         if self.expanded(seq) {
             let editor = self.message_editor(seq, message.json, window, cx);

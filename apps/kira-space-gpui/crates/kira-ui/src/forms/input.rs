@@ -21,6 +21,7 @@ use crate::controls::{
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::tooltip::tooltip_card;
+use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{EDITOR_LINE, KiraStyle as _, TextSize, faded};
 use crate::tokens::{colours, lengths};
 
@@ -395,6 +396,7 @@ pub struct FormInput {
     look: BoxLook,
     label: Option<SharedString>,
     prefix: Option<(SharedString, bool)>,
+    fit: Option<Fit>,
 }
 
 /// A single-line text input.
@@ -405,6 +407,7 @@ pub fn form_input(testid: impl Into<SharedString>, state: &Entity<InputState>) -
         look: BoxLook::default(),
         label: None,
         prefix: None,
+        fit: None,
     }
 }
 
@@ -470,6 +473,7 @@ macro_rules! prefix_method {
 }
 
 impl FormInput {
+    fit_method!();
     look_methods!();
     suggests_method!();
 
@@ -495,7 +499,7 @@ impl RenderOnce for FormInput {
                     .into_any_element()
             )
         );
-        field_box(prefixed_field, field)
+        fitted(self.fit, field_box(prefixed_field, field))
     }
 }
 
@@ -721,6 +725,7 @@ pub struct SearchField {
     label: SharedString,
     clear_label: SharedString,
     shortcut: Option<SharedString>,
+    fit: Option<Fit>,
 }
 
 /// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
@@ -751,10 +756,13 @@ pub fn search_field(
         label: label.into(),
         clear_label: clear_label.into(),
         shortcut: None,
+        fit: None,
     }
 }
 
 impl SearchField {
+    fit_method!();
+
     #[must_use]
     pub fn size(mut self, size: InputSize) -> Self {
         self.size = size;
@@ -784,6 +792,7 @@ impl RenderOnce for SearchField {
             },
             label: Some(self.label),
             prefix: None,
+            fit: None,
         };
         let clear = {
             let state = self.state.clone();
@@ -810,7 +819,7 @@ impl RenderOnce for SearchField {
             group = group.addon(Align::InlineEnd, kbd(chord));
         }
         let state = self.state.clone();
-        div()
+        let field = div()
             .id(format!("{}-escape", self.testid))
             .w_full()
             .on_key_down(move |event, window, cx| {
@@ -819,7 +828,8 @@ impl RenderOnce for SearchField {
                     emptied(&state, window, cx);
                 }
             })
-            .child(group)
+            .child(group);
+        fitted(self.fit, field.into_any_element())
     }
 }
 
@@ -898,6 +908,7 @@ impl RenderOnce for SecretInput {
             },
             label: self.label,
             prefix: None,
+            fit: None,
         };
         let mut eye = addon_button(
             format!("{}-reveal", self.testid),
@@ -933,6 +944,7 @@ pub struct NumberStepper {
     state: Entity<InputState>,
     look: BoxLook,
     label: Option<SharedString>,
+    fit: Option<Fit>,
 }
 
 /// A number input with step buttons, from gpui-base's `NumberInput`.
@@ -945,10 +957,12 @@ pub fn number_stepper(
         state: state.clone(),
         look: BoxLook::default(),
         label: None,
+        fit: None,
     }
 }
 
 impl NumberStepper {
+    fit_method!();
     look_methods!();
 }
 
@@ -1001,7 +1015,8 @@ impl RenderOnce for NumberStepper {
             }
         );
         // The web's number field is an input group.
-        mark("number-field-group", div().child(boxed)).data("slot", "input-group")
+        let field = mark("number-field-group", div().child(boxed)).data("slot", "input-group");
+        fitted(self.fit, field.into_any_element())
     }
 }
 
