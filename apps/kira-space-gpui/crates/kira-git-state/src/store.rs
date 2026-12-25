@@ -196,6 +196,21 @@ impl CommitStore {
         if self.width == 0 { 20 } else { self.width }
     }
 
+    /// Makes room for `rows` more rows. A copy holds exactly its rows, so the first append into
+    /// one would move them all.
+    pub fn reserve(&mut self, rows: u32) {
+        let rows = rows as usize;
+        let subject = self.subjects.len() / self.identities.len().max(1);
+        self.shas.reserve(rows * self.sha_width());
+        self.rows.reserve(rows);
+        self.identities.reserve(rows);
+        self.times.reserve(rows);
+        self.subjects.reserve(rows * subject);
+        self.subject_offsets.reserve(rows);
+        self.parent_offsets.reserve(rows);
+        self.parent_rows.reserve(rows);
+    }
+
     pub fn clear(&mut self) {
         *self = Self::default();
     }

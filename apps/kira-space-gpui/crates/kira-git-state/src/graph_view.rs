@@ -303,8 +303,9 @@ impl GraphView {
                             source: page.chunk.source,
                         };
                         // A page appended to a shared store copies it: here, off the UI thread.
+                        let incoming = page.rows.as_ref().map_or(0, rows_in);
                         let Ok(shared) = this.update(cx, |this, _| {
-                            this.hold(page.rows.as_ref().map_or(0, rows_in));
+                            this.hold(incoming);
                             this.packed.shared_store()
                         }) else {
                             return;
@@ -312,8 +313,11 @@ impl GraphView {
                         let copy = match &shared {
                             Some(shared) => {
                                 let shared = shared.clone();
-                                let copy =
-                                    cx.background_spawn(async move { Arc::new((*shared).clone()) });
+                                let copy = cx.background_spawn(async move {
+                                    let mut copy = (*shared).clone();
+                                    copy.reserve(incoming);
+                                    Arc::new(copy)
+                                });
                                 Some(copy.await)
                             }
                             None => None,
