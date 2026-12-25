@@ -369,6 +369,9 @@ impl DockerPanel {
             let (rows, store) = (rows.clone(), store.clone());
             move |index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
                 if let Some(Row::Container { container, .. }) = rows.get(index) {
+                    store.update(cx, |s, cx| {
+                        s.open_container(&container.id, DetailTab::Overview, cx)
+                    });
                     let items = container_menu(container, &store, cx);
                     open_menu(window, at, items, cx);
                 }

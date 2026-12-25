@@ -4,11 +4,12 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, AvailableSpace, Bounds, Entity, IntoElement as _, ParentElement as _, Role,
-    SharedString, Styled as _, canvas, div, px, size,
+    AnyElement, Bounds, Entity, IntoElement as _, ParentElement as _, Role, SharedString,
+    Styled as _, div, px,
 };
 use gpui_component::text::{CaretAffinity, TextViewState};
 use kira_ui::mark::{mark, text, unseen};
+use kira_ui::roots::roots_at;
 use markdown::mdast::Node;
 use markdown::{ParseOptions, to_mdast};
 
@@ -103,45 +104,26 @@ pub(crate) fn anchors(source: &str) -> Vec<Anchor> {
 
 /// Unseen boxes where the text view painted `anchors`, so a click on one lands on the real text.
 pub(crate) fn placed(state: Entity<TextViewState>, anchors: Vec<Anchor>) -> AnyElement {
-    canvas(
-        move |_, window, cx| {
-            let state = state.read(cx);
-            let spots = anchors
-                .into_iter()
-                .filter_map(|(role, name, range)| {
-                    let from =
-                        state.bounds_for_source_offset(range.start, CaretAffinity::Downstream)?;
-                    let to = state.bounds_for_source_offset(range.end, CaretAffinity::Upstream)?;
-                    let right = to.right().max(from.right() + px(1.0));
-                    let bounds =
-                        Bounds::from_corners(from.origin, gpui::point(right, from.bottom()));
-                    Some((role, name, bounds))
-                })
-                .collect::<Vec<_>>();
-            spots
-                .into_iter()
-                .map(|(role, name, bounds)| {
-                    let id = match role {
-                        Role::Link => "markdown-link",
-                        _ => "markdown-heading",
-                    };
-                    let spot = div().w(bounds.size.width).h(bounds.size.height);
-                    let mut element = mark(id, spot).role(role, name).into_any_element();
-                    let space = size(
-                        AvailableSpace::Definite(bounds.size.width),
-                        AvailableSpace::Definite(bounds.size.height),
-                    );
-                    element.prepaint_as_root(bounds.origin, space, window, cx);
-                    element
-                })
-                .collect::<Vec<_>>()
-        },
-        |_, elements, window, cx| {
-            for mut element in elements {
-                element.paint(window, cx);
-            }
-        },
-    )
+    roots_at(move |_, _, cx| {
+        let state = state.read(cx);
+        anchors
+            .into_iter()
+            .filter_map(|(role, name, range)| {
+                let from =
+                    state.bounds_for_source_offset(range.start, CaretAffinity::Downstream)?;
+                let to = state.bounds_for_source_offset(range.end, CaretAffinity::Upstream)?;
+                let right = to.right().max(from.right() + px(1.0));
+                let bounds = Bounds::from_corners(from.origin, gpui::point(right, from.bottom()));
+                let id = match role {
+                    Role::Link => "markdown-link",
+                    _ => "markdown-heading",
+                };
+                let spot = div().w(bounds.size.width).h(bounds.size.height);
+                let element = mark(id, spot).role(role, name).into_any_element();
+                Some((element, bounds))
+            })
+            .collect()
+    })
     .absolute()
     .size_full()
     .into_any_element()

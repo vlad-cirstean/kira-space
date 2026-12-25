@@ -3,6 +3,7 @@
 use gpui::prelude::*;
 use gpui::{Context, Empty, Entity, Subscription, Task, Window, div};
 use gpui_component::input::InputState;
+use kira_core::behaviour::content_type::content_type_for;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::confirm::ask_discard;
 use kira_core::view::layers::{HostLayers, LayerSlot};
@@ -26,39 +27,6 @@ use kira_wire::model::MutationRowOp;
 
 use crate::committed;
 use crate::view::{self, row_values, say};
-
-/// The Content-Type a file name suggests; a miss is visible in the field.
-fn content_type(name: &str) -> &'static str {
-    const OTHER: &str = "application/octet-stream";
-    let Some((_, extension)) = name.rsplit_once('.') else {
-        return OTHER;
-    };
-    match extension.to_ascii_lowercase().as_str() {
-        "txt" | "log" | "md" => "text/plain",
-        "ts" => "text/plain",
-        "csv" => "text/csv",
-        "tsv" => "text/tab-separated-values",
-        "htm" | "html" => "text/html",
-        "css" => "text/css",
-        "js" => "text/javascript",
-        "json" => "application/json",
-        "xml" => "application/xml",
-        "yaml" | "yml" => "application/yaml",
-        "pdf" => "application/pdf",
-        "zip" => "application/zip",
-        "gz" => "application/gzip",
-        "tar" => "application/x-tar",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "svg" => "image/svg+xml",
-        "webp" => "image/webp",
-        "mp4" => "video/mp4",
-        "mp3" => "audio/mpeg",
-        "wav" => "audio/wav",
-        _ => OTHER,
-    }
-}
 
 /// Asks where to save the object at `path`, then streams it there. `failed` gets the outcome.
 pub(crate) fn download<V: 'static>(
@@ -224,7 +192,7 @@ impl UploadDialog {
         self.key
             .update(cx, |input, cx| input.set_value(key, window, cx));
         self.content_type.update(cx, |input, cx| {
-            input.set_value(content_type(&file.name), window, cx);
+            input.set_value(content_type_for(&file.name), window, cx);
         });
         self.chosen = Some(file);
         self.error = None;

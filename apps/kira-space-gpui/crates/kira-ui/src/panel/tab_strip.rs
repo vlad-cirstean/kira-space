@@ -347,11 +347,33 @@ impl RenderOnce for TabStrip {
                 .iter()
                 .any(|t| &t.id == id && t.selected.is_some())
         });
-        let make = |tab: &TabItem| {
+        // One handle a tab, so a key press knows which tab holds focus.
+        let held_by: Vec<(SharedString, FocusHandle)> = self
+            .tabs
+            .iter()
+            .map(|tab| {
+                let key = ElementId::Name(format!("{}-focus-{}", self.testid, tab.id).into());
+                let handle = window
+                    .use_keyed_state(key, cx, |_, cx| cx.focus_handle())
+                    .read(cx)
+                    .clone();
+                (tab.id.clone(), handle)
+            })
+            .collect();
+        let mut make = |tab: &TabItem| {
             let dragging = held.as_ref() == Some(&tab.id) || (set_held && tab.selected.is_some());
-            self.tab(tab, &focus, &active_at, &tearing, dragging)
+            let own = held_by
+                .iter()
+                .find(|(id, _)| id == &tab.id)
+                .map_or_else(|| focus.clone(), |(_, handle)| handle.clone());
+            self.tab(tab, &focus, &own, &active_at, &tearing, dragging)
         };
-        let pinned: Vec<_> = self.tabs.iter().filter(|t| t.pinned).map(make).collect();
+        let pinned: Vec<_> = self
+            .tabs
+            .iter()
+            .filter(|t| t.pinned)
+            .map(&mut make)
+            .collect();
         let loose: Vec<_> = self.tabs.iter().filter(|t| !t.pinned).map(make).collect();
         let row = div()
             .id(ElementId::Name(format!("{}-row", self.testid).into()))
@@ -366,6 +388,7 @@ impl RenderOnce for TabStrip {
             let (tabs, activate) = (self.tabs.clone(), self.on_activate.clone());
             let (menu, at) = (self.on_menu.clone(), active_at.clone());
             let escape = self.on_escape.clone();
+            let (held_by, moved) = (held_by.clone(), self.on_move.clone());
             move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
                 let stroke = &event.keystroke;
                 if stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift) {
@@ -381,11 +404,31 @@ impl RenderOnce for TabStrip {
                     }
                     return;
                 }
-                let delta = match event.keystroke.key.as_str() {
+                let delta: isize = match event.keystroke.key.as_str() {
                     "left" => -1,
                     "right" => 1,
                     _ => return,
                 };
+                // Alt moves the focused tab one place; the strip itself holding focus, the active one.
+                if stroke.modifiers.alt {
+                    let loose: Vec<&TabItem> = tabs.iter().filter(|t| !t.pinned).collect();
+                    let focused = held_by
+                        .iter()
+                        .find(|(_, handle)| handle.is_focused(window))
+                        .map(|(id, _)| id);
+                    let from = loose.iter().position(|t| match focused {
+                        Some(id) => &t.id == id,
+                        None => t.active,
+                    });
+                    if let (Some(from), Some(f)) = (from, &moved)
+                        && let Some(to) = from.checked_add_signed(delta)
+                        && let Some(to) = loose.get(to)
+                    {
+                        f(&loose[from].id, &to.id, window, cx);
+                    }
+                    cx.stop_propagation();
+                    return;
+                }
                 if let (Some(to), Some(f)) = (step_tab(&tabs, delta), &activate) {
                     f(&tabs[to].id, window, cx);
                 }
@@ -470,6 +513,7 @@ impl TabStrip {
         &self,
         tab: &TabItem,
         focus: &FocusHandle,
+        own: &FocusHandle,
         active_at: &Rc<Cell<Point<Pixels>>>,
         tearing: &Entity<Tearing>,
         dragging: bool,
@@ -553,9 +597,17 @@ impl TabStrip {
                 .child(mark("tab-title", text(tab.title.clone())));
             if tab.preview { title.italic() } else { title }
         };
+        // The strip takes focus back on a click, so closing a tab does not lose it.
+        let strip_focus = focus.clone();
+        let activate_body = div()
+            .id(ElementId::Name(format!("title-{id}").into()))
+            .track_focus(own)
+            .min_w_0()
+            .on_click(move |_, window, cx| window.focus(&strip_focus, cx))
+            .child(activate_body);
         body = body.child(
             mark("tab-activate", activate_body)
-                .focus(focus)
+                .focus(own)
                 .role(Role::Button, tab.title.clone()),
         );
         if let Some(status) = &tab.selected {

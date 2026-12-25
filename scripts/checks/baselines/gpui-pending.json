@@ -1,5 +1,5 @@
 {
-  "base": "358e26c178b00a599994057177dcb800dcc0217b",
+  "base": "8a73979e0eeb912e3e7d14d30d7ff3de83f50da2",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -91,12 +91,8 @@
     "studio/approvals-exec.spec.ts › contract: a destructive kubectl command shows its facts and Run answers by id": 1,
     "studio/connection-mask-review.spec.ts › the masking prompt shows the count; Review masking opens the Privacy tab": 1,
     "studio/dbmcp-preview.spec.ts › contract: the chevron and expand controls are buttons in the Tab order": 1,
-    "studio/e2e-concurrency.spec.ts › contract: Deny all sends every id and never a typed value": 1,
-    "studio/e2e-concurrency.spec.ts › contract: five cards show one at a time in arrival order and the typed-value card blocks Approve": 1,
     "studio/e2e-cross-mcp.spec.ts › contract: an exec request that fills its body from SQL rows shows the statement that kept them": 1,
     "studio/e2e-exec-kept.spec.ts › contract: the card names the kept list and marks the reference; Send answers by id": 1,
-    "studio/e2e-user-value.spec.ts › contract: Don’t send never carries the value": 1,
-    "studio/e2e-user-value.spec.ts › contract: the card asks for the value, Send needs it, the answer carries it and nothing keeps it": 1,
     "studio/grid-commit-in-flight.spec.ts › a dock edit made while a commit is in flight is refused, not staged then dropped": 1,
     "studio/http-request-body.spec.ts › Http request body — binary and code both persist and restore": 1,
     "studio/http-request-body.spec.ts › Http request body — code · XML round-trips through the builder and the wire": 1,
@@ -129,13 +125,7 @@
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
     "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,
     "studio/tree.spec.ts › project tree — expansion, caching, disconnect/reconnect, search, filters, menus": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › contract: the run log keeps ANSI colour": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › docker logs: ANSI colour renders as styled spans": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › docker logs: filter keeps matching lines and marks them": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › docker rows: Enter opens the Logs tab, right-click selects the container": 1,
-    "studio/ui-leftovers-docker-automations.spec.ts › tab strip: Alt+ArrowRight moves the focused tab one place": 1,
     "toast-placement.spec.ts › clicks pass through the column outside the chips": 1,
-    "ui-leftovers.spec.ts › a markdown heading link scrolls its target to the pane top": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
   }
