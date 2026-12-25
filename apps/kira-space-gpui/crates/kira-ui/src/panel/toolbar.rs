@@ -76,7 +76,7 @@ impl Toolbar {
                 .gap_by(Space::S3)
                 .pad_x(Space::S4)
                 .tall(Height::Bar)
-                .border_b_1()
+                .rule_bottom()
                 .edge(),
             ToolbarKind::Header => line().gap_by(Space::S2).pad_x(Space::S3).tall(Height::Bar),
             ToolbarKind::Panel => div()
