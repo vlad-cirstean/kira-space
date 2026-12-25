@@ -1,5 +1,8 @@
 //! The Edit tab of one container: the notices, what is pending, and the two halves of the form.
 
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
@@ -46,7 +49,7 @@ pub(super) fn pending_summary(changes: &[Change], cx: &App) -> AnyElement {
         (Mode::Now, "now", docker::EDIT_APPLIES_NOW_TITLE),
         (Mode::Recreate, "recreate", docker::EDIT_RECREATES_TITLE),
     ];
-    let mut body = div().flex().flex_col().gap(px(lengths::S_3));
+    let mut body = column(Space::S3);
     for (mode, name, title) in groups {
         let rows: Vec<&Change> = changes.iter().filter(|c| c.mode == mode).collect();
         if rows.is_empty() {
@@ -178,10 +181,7 @@ impl EditView {
                 .on_press(move |_, cx| {
                     store.update(cx, |s, cx| s.reload_edit(&id, cx));
                 });
-            let body = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
+            let body = row(Space::S2)
                 .child(text(t(cx, docker::EDIT_STALE_BODY, &[])))
                 .child(reload);
             out.push(notice("docker-edit-stale", AlertVariant::Warn, body));
@@ -219,11 +219,7 @@ impl EditView {
         ];
         let buttons = tabs.map(|(section, testid, label)| {
             let label = t(cx, label, &[]);
-            let mut content = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
-                .child(text(label.clone()));
+            let mut content = row(Space::S2).child(text(label.clone()));
             if dirty.contains(&(section == Section::InPlace)) {
                 content = content.child(mark(
                     "docker-edit-tab-dirty",
@@ -247,7 +243,7 @@ impl EditView {
         let name = t(cx, docker::EDIT_MODE_ARIA, &[]);
         mark(
             "docker-edit-tabs",
-            div().flex().gap(px(lengths::S_1)).children(buttons),
+            div().flex().gap_by(Space::S1).children(buttons),
         )
         .data("label", name)
         .into_any_element()
@@ -280,12 +276,7 @@ impl EditView {
                 cx.notify();
             });
         });
-        let mut row = div()
-            .flex()
-            .items_center()
-            .justify_end()
-            .gap(px(lengths::S_1))
-            .child(reset);
+        let mut row = row(Space::S1).justify_end().child(reset);
         if !read_only {
             let (store, id) = (self.store.clone(), self.id.clone());
             let applying = self.store.read(cx).edits.applying.get(&self.id) == Some(&section);
@@ -342,10 +333,7 @@ impl Render for EditView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let store = self.store.read(cx);
         let Some(draft) = store.edits.drafts.get(&self.id) else {
-            let waiting = div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_3))
+            let waiting = column(Space::S3)
                 .child(skeleton(px(220.0), px(lengths::H_MD)))
                 .child(skeleton(px(420.0), px(16.0)));
             return tracked_scroller("docker-edit", &self.scroll, waiting);
@@ -387,13 +375,13 @@ impl Render for EditView {
             mark("docker-edit-section-inplace", div().child(body))
         } else {
             let body = self.recreate_form(ctx, window, cx);
-            let mut wrap = div().flex().flex_col().gap(px(lengths::S_3)).child(body);
+            let mut wrap = column(Space::S3).child(body);
             if !preserved.is_empty() {
                 // The label and the engine's own words are separate runs: only one is catalog text.
                 let line = div()
                     .flex()
                     .flex_wrap()
-                    .gap(px(lengths::S_2))
+                    .gap_by(Space::S2)
                     .child(muted(format!(
                         "{}:",
                         t(cx, docker::EDIT_PRESERVED_LABEL, &[])
@@ -407,10 +395,7 @@ impl Render for EditView {
             mark("docker-edit-section-recreate", div().child(wrap))
         };
         let actions = self.actions(dirty.contains(&in_place), ready, read_only, cx);
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        let body = column(Space::S3)
             .children(notices)
             .children(summary)
             .child(tabs)

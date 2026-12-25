@@ -5,7 +5,9 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
+use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
+use kira_ui::scale::Space;
 use kira_wire::docker::EditNetwork;
 
 use super::common::icon_button;
@@ -40,7 +42,7 @@ impl EditView {
             .and_then(|s| s.engine.as_ref())
             .map(|e| e.cpus)
             .unwrap_or_default();
-        let mut body = div().flex().flex_col().gap(px(lengths::S_4));
+        let mut body = column(Space::S4);
 
         let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
         let control = Control::new("docker-edit-name", FieldId::Name, name_label.clone(), ctx)
@@ -192,23 +194,19 @@ impl EditView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut control = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .child(choice(
-                "docker-edit-restart",
-                &RESTARTS,
-                &now.name,
-                ctx.disabled,
-                |draft, value| {
-                    value.clone_into(&mut draft.in_place.restart.name);
-                    if value != "on-failure" {
-                        draft.in_place.restart.max_retries = 0;
-                    }
-                },
-                cx,
-            ));
+        let mut control = row(Space::S3).child(choice(
+            "docker-edit-restart",
+            &RESTARTS,
+            &now.name,
+            ctx.disabled,
+            |draft, value| {
+                value.clone_into(&mut draft.in_place.restart.name);
+                if value != "on-failure" {
+                    draft.in_place.restart.max_retries = 0;
+                }
+            },
+            cx,
+        ));
         if now.name == "on-failure" {
             let label = t(cx, docker::EDIT_RETRIES_PLACEHOLDER, &[]);
             let retries = Control::new(
@@ -283,10 +281,7 @@ impl EditView {
                 .ok();
             });
         }
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
+        let mut row = row(Space::S3)
             .child(div().w(px(96.0)).child(amount))
             .child(unit);
         if res == Res::MemorySwap {
@@ -333,7 +328,7 @@ impl EditView {
             .filter(|n| !now.iter().any(|x| &x.name == n))
             .collect();
         let fixed = ctx.disabled || locked;
-        let mut list = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut list = column(Space::S2);
         for (i, network) in now.iter().enumerate() {
             let name = network.name.clone();
             let placeholder = t(cx, docker::EDIT_ALIASES_PLACEHOLDER, &[]);
@@ -367,10 +362,7 @@ impl EditView {
                 })
                 .ok();
             });
-            let mut line = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
+            let mut line = row(Space::S3)
                 .child(
                     div()
                         .w(px(160.0))
@@ -443,14 +435,7 @@ impl EditView {
                 })
                 .ok();
             });
-        list = list.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
-                .child(select)
-                .child(add),
-        );
+        list = list.child(row(Space::S3).child(select).child(add));
         let changed = base.len() != now.len()
             || now.iter().any(|n| {
                 base.iter()
