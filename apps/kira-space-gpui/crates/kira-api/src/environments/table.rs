@@ -6,6 +6,7 @@ use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::controls::inked;
+use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::controls::{clipped, data_of};
@@ -811,9 +812,12 @@ impl EnvironmentsView {
                 } else {
                     cell = cell
                         .text_scale(TextSize::Md)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(kira_ui::icon("library").sized(IconSize::Sm))
-                        .child(mark("matrix-col-name", text(owner.name.clone())));
+                        .child(
+                            kira_ui::icon("library")
+                                .sized(IconSize::Sm)
+                                .ink(colours::FG_MUTED),
+                        )
+                        .child(mark("matrix-col-name", muted(owner.name.clone())));
                 }
                 if owner.broken {
                     cell = cell.child(
