@@ -29,7 +29,7 @@ use kira_studio::mask::review::{
     status, waiting,
 };
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, detail_section,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, detail_section, field_help,
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleVariant, form_checkbox, search_field, toggle_group,
@@ -309,7 +309,7 @@ impl FileDialog {
                 div()
                     .flex()
                     .flex_col()
-                    .gap_by(Space::S1)
+                    // No gap: the box makes this row as tall as web's label and its gap.
                     .child(
                         form_checkbox(
                             "connection-privacy-review-on",
@@ -326,11 +326,15 @@ impl FileDialog {
                                 .ok();
                         }),
                     )
-                    .child(div().pl(Height::Inline.px() + Space::S3.px()).child(hint(t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_DESCRIPTION,
-                        &[],
-                    )))),
+                    .child(
+                        div()
+                            .pl(Height::Inline.px() + Space::S3.px())
+                            .child(field_help(t(
+                                cx,
+                                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_DESCRIPTION,
+                                &[],
+                            ))),
+                    ),
             )
             .child(
                 div()
