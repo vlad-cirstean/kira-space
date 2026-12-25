@@ -303,7 +303,8 @@ jobs:
         timeout-minutes: 10
         with:
           bindings: "false"
-          # The backend links Wails, whose cgo packages need the GTK headers even with `-tags server`.
+          # The backend links Wails, whose cgo packages need the GTK headers even with
+          # `-tags server`.
           gtk: "true"
           # cache-warm.yml `warm rust Go cache` builds this backend into the same entry.
           go-cache: rust
