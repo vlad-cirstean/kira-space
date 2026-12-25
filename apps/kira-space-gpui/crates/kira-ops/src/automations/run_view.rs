@@ -1,11 +1,13 @@
 //! The tab of one script run: status, result, command or prompt, live log.
 
+use super::strip::smart_badge;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    div, px,
+    div,
 };
 use gpui::{App, Div};
+use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::log::fire;
 use kira_core::slices::SliceWindow;
@@ -13,12 +15,15 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::data_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, disclosure, empty_state};
-use kira_ui::icon::icon;
+use kira_ui::layout::column;
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::detail_header;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::model::TabRecord;
 use kira_wire::prompts::ClaimArgs;
@@ -85,63 +90,51 @@ impl RunView {
 
     fn header(&self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
         let smart = run.kind == "smart";
-        let mut title = div().flex().items_center().gap(px(lengths::S_3));
+        let mut header = detail_header("script-run-header", run.script_name.clone());
         if smart {
-            title = title.child(mark("script-ai-badge", icon("sparkle").size(14.0)));
+            header = header.leading(smart_badge());
         }
-        title = title.child(
-            div()
-                .text_scale(TextSize::Lg)
-                .child(text(run.script_name.clone())),
-        );
-        let mut meta = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(status_mark(run, cx))
-            .child(elapsed_mark(div(), run, cx));
+        header = header
+            .meta(status_mark(run, cx))
+            .meta(elapsed_mark(div(), run, cx));
         if smart {
-            meta = meta.child(text(run.model.clone()));
+            header = header.meta(data_text(run.model.clone()));
         }
         if !run.resumed_from.is_empty() {
-            meta = meta.child(mark(
+            header = header.meta(mark(
                 "script-run-resumed-from",
                 div().child(text(t(cx, msg::RUN_RESUMED_FROM_LABEL, &[]))),
             ));
         }
-        let mut actions = div().flex().items_center().gap(px(lengths::S_2));
+        let mut actions = Vec::new();
         if run.state == "waiting" {
             let (review, decline) = (cx.weak_entity(), cx.weak_entity());
-            actions = actions
-                .child(
-                    action_button("run-review")
-                        .label(t(cx, msg::RUN_REVIEW_LABEL, &[]))
-                        .variant(ButtonVariant::DialogPrimary)
-                        .size(ButtonSize::Kira)
-                        .on_press(move |_, cx| {
-                            review.update(cx, |this, cx| this.review(cx)).ok();
-                        }),
-                )
-                .child(
-                    action_button("run-decline")
-                        .label(t(cx, msg::RUN_DECLINE_LABEL, &[]))
-                        .variant(ButtonVariant::Dialog)
-                        .size(ButtonSize::Kira)
-                        .on_press(move |_, cx| {
-                            decline
-                                .update(cx, |this, cx| {
-                                    this.call(b::SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, cx);
-                                })
-                                .ok();
-                        }),
-                );
+            actions.push(
+                action_button("run-review")
+                    .label(t(cx, msg::RUN_REVIEW_LABEL, &[]))
+                    .variant(ButtonVariant::DialogPrimary)
+                    .size(ButtonSize::Kira)
+                    .on_press(move |_, cx| {
+                        review.update(cx, |this, cx| this.review(cx)).ok();
+                    }),
+            );
+            actions.push(
+                action_button("run-decline")
+                    .label(t(cx, msg::RUN_DECLINE_LABEL, &[]))
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::Kira)
+                    .on_press(move |_, cx| {
+                        decline
+                            .update(cx, |this, cx| {
+                                this.call(b::SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, cx);
+                            })
+                            .ok();
+                    }),
+            );
         }
         if run.state == "running" {
             let stop = cx.weak_entity();
-            actions = actions.child(
+            actions.push(
                 action_button("run-stop")
                     .icon("debug-stop")
                     .label(t(cx, common::ACTION_STOP_LABEL, &[]))
@@ -153,26 +146,10 @@ impl RunView {
                     }),
             );
         }
-        mark(
-            "script-run-header",
-            div()
-                .flex()
-                .flex_none()
-                .flex_col()
-                .gap(px(lengths::S_2))
-                .p(px(lengths::S_4))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(lengths::S_3))
-                        .child(title)
-                        .child(div().flex_1())
-                        .child(actions),
-                )
-                .child(meta),
-        )
-        .into_any_element()
+        for action in actions {
+            header = header.action(action);
+        }
+        header.into_any_element()
     }
 }
 
@@ -180,9 +157,9 @@ impl RunView {
 fn code(body: String) -> gpui::Div {
     div()
         .flex_none()
-        .p(px(lengths::S_3))
+        .pad(Space::S3)
         .bg(colours::SELECT.hsla())
-        .font_family("monospace")
+        .font_data()
         .text_scale(TextSize::Sm)
         .child(text(body))
 }
@@ -213,15 +190,12 @@ impl Render for RunView {
                 .then(|| Interval::new(std::time::Duration::from_secs(1), cx, |_, cx| cx.notify()));
         }
         let smart = run.kind == "smart";
-        let mut body = div()
+        let mut body = column(Space::S3)
             .id("script-run-body")
-            .flex()
-            .flex_col()
             .flex_1()
             .min_h_0()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_4))
-            .pb(px(lengths::S_4))
+            .pad_x(Space::S4)
+            .pb(Space::S4.px())
             .overflow_y_scroll();
         if !live {
             self.result.update(cx, |result, cx| result.show(&run, cx));
@@ -257,10 +231,8 @@ impl Render for RunView {
         }
         mark(
             "script-run-view",
-            div()
+            v_flex()
                 .size_full()
-                .flex()
-                .flex_col()
                 .min_h_0()
                 .child(self.header(&run, cx))
                 .child(body.thumbs()),

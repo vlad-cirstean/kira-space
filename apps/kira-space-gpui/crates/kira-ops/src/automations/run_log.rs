@@ -1,10 +1,15 @@
 //! A run's log: the first page read, then the pushed chunks.
 
+use gpui::px;
+use gpui_component::h_flex;
+use gpui_component::v_flex;
+use kira_ui::layout::spacer;
+use kira_ui::scale::LOG_MIN_H;
 use std::time::Duration;
 
 use gpui::{
     App, ClipboardItem, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    Subscription, Window,
 };
 use kira_core::announce::announce;
 use kira_core::behaviour::log_filter::plain_text;
@@ -126,13 +131,17 @@ impl Render for RunLog {
             });
         mark(
             "script-run-log",
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .flex_1()
-                .min_h_48()
-                .child(div().flex().flex_none().justify_end().child(copy))
-                .child(div().flex_1().min_h_0().child(log)),
+                .min_h(px(LOG_MIN_H))
+                .child(
+                    h_flex()
+                        .items_stretch()
+                        .flex_none()
+                        .justify_end()
+                        .child(copy),
+                )
+                .child(spacer().min_h_0().child(log)),
         )
     }
 }

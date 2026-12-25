@@ -1,6 +1,10 @@
 //! What a recording build states of content that draws no marks of its own: a table's rows and
 //! cells, and a diagram's shapes and labels.
 
+use kira_ui::scale::BODY_LINE;
+use kira_ui::scale::DIAGRAM_LABEL_ROOM;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::style::TextSize;
 use std::ops::Range;
 
 use gpui::{
@@ -10,7 +14,6 @@ use gpui::{
 use gpui_component::text::{CaretAffinity, TextViewState};
 use kira_ui::mark::{mark, text, unseen};
 use kira_ui::roots::roots_at;
-use kira_ui::tokens::lengths;
 use markdown::mdast::Node;
 use markdown::{ParseOptions, to_mdast};
 
@@ -42,7 +45,7 @@ fn inner(node: &Node) -> Option<Range<usize>> {
 fn painted(state: &TextViewState, range: &Range<usize>) -> Option<Bounds<Pixels>> {
     let from = state.bounds_for_source_offset(range.start, CaretAffinity::Downstream)?;
     let to = state.bounds_for_source_offset(range.end, CaretAffinity::Upstream)?;
-    let right = to.right().max(from.right() + px(1.0));
+    let right = to.right().max(from.right() + px(HAIRLINE));
     Some(Bounds::from_corners(
         from.origin,
         point(right, from.bottom()),
@@ -74,14 +77,14 @@ pub(crate) fn table(state: Entity<TextViewState>, source: &str) -> AnyElement {
                 };
                 let spot = range
                     .and_then(|range| painted(state, &range))
-                    .unwrap_or_else(|| Bounds::new(area.origin, size(px(1.0), px(1.0))));
+                    .unwrap_or_else(|| Bounds::new(area.origin, size(px(HAIRLINE), px(HAIRLINE))));
                 let place = spot.origin - area.origin;
                 let cell = div()
                     .absolute()
                     .left(place.x)
                     .top(place.y)
                     .whitespace_nowrap()
-                    .text_size(px(lengths::T_MD))
+                    .text_size(TextSize::Md.size())
                     .font_weight(match at {
                         0 => FontWeight::BOLD,
                         _ => FontWeight::NORMAL,
@@ -254,8 +257,6 @@ impl Label {
     /// Inter's middle over its baseline, and half its x-height, per point of size.
     const MIDDLE: f32 = 0.364;
     const HALF_X: f32 = 0.273;
-    /// More than any label is wide.
-    const ROOM: f32 = 600.0;
 
     fn read(node: roxmltree::Node) -> Option<Self> {
         let said: String = node
@@ -288,18 +289,20 @@ impl Label {
     }
 
     fn element(&self) -> AnyElement {
-        let height = self.size * 1.5;
+        let height = self.size * BODY_LINE;
         let line = div()
             .absolute()
             .top(self.at.y - px(height / 2.0))
-            .w(px(Self::ROOM))
+            .w(px(DIAGRAM_LABEL_ROOM))
             .flex()
             .text_size(px(self.size))
             .line_height(px(height));
         let line = match self.anchor {
             Anchored::Start => line.left(self.at.x),
-            Anchored::Middle => line.left(self.at.x - px(Self::ROOM / 2.0)).justify_center(),
-            Anchored::End => line.left(self.at.x - px(Self::ROOM)).justify_end(),
+            Anchored::Middle => line
+                .left(self.at.x - px(DIAGRAM_LABEL_ROOM / 2.0))
+                .justify_center(),
+            Anchored::End => line.left(self.at.x - px(DIAGRAM_LABEL_ROOM)).justify_end(),
         };
         let said = div().flex_none().child(text(self.said.clone()));
         line.child(mark("diagram-label", said)).into_any_element()
@@ -341,7 +344,7 @@ impl Shapes {
             let spot = div().absolute().left(at.x).top(at.y);
             mark(id, spot.w(of.width).h(of.height)).into_any_element()
         };
-        let dot = size(px(1.0), px(1.0));
+        let dot = size(px(HAIRLINE), px(HAIRLINE));
         let bars = self.bars.iter();
         let slices = self.slices.iter();
         over()

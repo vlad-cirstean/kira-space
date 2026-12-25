@@ -1,7 +1,7 @@
 //! The named scales: every length a screen may pick, and the only place in the GPUI app that may
 //! write one as a number. Token steps come from `tokens.css` through the generated `lengths`.
 
-use gpui::{Pixels, px};
+use gpui::{FontWeight, Pixels, px};
 
 use crate::tokens::lengths;
 
@@ -83,6 +83,7 @@ scale!(
         W30 = 120.0,
         W36 = 144.0,
         W40 = 160.0,
+        W48 = 192.0,
         W50 = 200.0,
         W56 = 224.0,
         W60 = 240.0,
@@ -188,6 +189,54 @@ pub const WINDOW_CASCADE: f32 = 24.0;
 pub const WINDOW_TITLE_BAR: f32 = 32.0;
 pub const WINDOW_GRIP: f32 = 100.0;
 
+/// Operations screens: `h-72`, `h-32`, `min-h-48`, `max-h-1/2`, `leading-3.5`.
+pub const EDITOR_PANE_H: f32 = 288.0;
+pub const SCRIPT_EDITOR_H: f32 = 128.0;
+pub const LOG_MIN_H: f32 = 192.0;
+pub const RUNS_MAX_SHARE: f32 = 0.5;
+pub const PARAM_LABEL_LINE: f32 = 14.0;
+/// What a script row adds to a two-line row, and to hold its third line (`h-4`).
+pub const SCRIPT_ROW_EXTRA: f32 = 14.5;
+pub const SCRIPT_ROW_LINE: f32 = 16.0;
+/// `max-w-224`: the repository configuration form.
+pub const FORM_MAX_W: f32 = 896.0;
+/// Docker: `max-w-120` titles, `max-w-105` notes, `max-w-52` exec chips.
+pub const TITLE_MAX_W: f32 = 480.0;
+pub const NOTE_MAX_W: f32 = 420.0;
+pub const EXEC_CHIP_MAX_W: f32 = 208.0;
+/// The loading bars of a container detail: `w-1/3`, `w-2/3`, `h-4`.
+pub const SKELETON_TITLE_W: f32 = 220.0;
+pub const SKELETON_TITLE_H: f32 = lengths::H_MD;
+pub const SKELETON_LINE_W: f32 = 420.0;
+pub const SKELETON_LINE_H: f32 = 16.0;
+/// `h-0.75` usage bar, `w-10` beside a figure, `h-1.5` status bar, `h-8` and `h-24` sparklines.
+pub const USAGE_BAR_H: f32 = 3.0;
+pub const USAGE_BAR_W: f32 = 40.0;
+pub const SHARE_BAR_H: f32 = 6.0;
+pub const SPARK_H: f32 = 32.0;
+pub const SPARK_TALL_H: f32 = 96.0;
+/// The least width of a column of the overview cards and of the container detail.
+pub const SECTION_MIN_W: f32 = 220.0;
+/// Half of the web overview's two column breakpoint of 768 px, less the gap.
+pub const DETAIL_COLUMN_MIN: f32 = 378.0;
+/// Columns of the container table: `w-2` dot, `w-65` name and image, `w-28` memory, `w-16` actions.
+pub const DOT_W: f32 = 8.0;
+pub const CONTAINER_NAME_W: f32 = 260.0;
+pub const CONTAINER_MEM_W: f32 = 112.0;
+pub const CONTAINER_ACTIONS_W: f32 = 64.0;
+/// Docker panel rows: the indent of a compose group, its twisty slot and `w-14` tail.
+pub const GROUP_INDENT: f32 = 14.0;
+pub const RESOURCE_TAIL_W: f32 = 56.0;
+/// The filter box of the container log.
+pub const LOG_SEARCH_W: f32 = 235.0;
+/// A Markdown diagram's source before it is drawn (`h-48`); more than any label of it is wide.
+pub const DIAGRAM_SOURCE_H: f32 = 192.0;
+pub const DIAGRAM_LABEL_ROOM: f32 = 600.0;
+/// The gap between two Markdown paragraphs, in rem (`space-y-2`).
+pub const PARAGRAPH_REMS: f32 = 0.5;
+/// The head row of a Markdown table.
+pub const TABLE_HEAD_WEIGHT: FontWeight = FontWeight::BOLD;
+
 /// The widest a tooltip's attribute layout grows.
 pub(crate) const TOOLTIP_ATTRIBUTE_MAX_W: f32 = 360.0;
 
@@ -206,6 +255,7 @@ mod tests {
         let widths = [
             (Width::W24, 24.),
             (Width::W40, 40.),
+            (Width::W48, 48.),
             (Width::W50, 50.),
             (Width::W56, 56.),
             (Width::W60, 60.),

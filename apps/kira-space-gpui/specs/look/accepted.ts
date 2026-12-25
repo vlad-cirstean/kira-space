@@ -118,6 +118,13 @@ export const ACCEPTED: Accepted[] = [
   },
   // Operations and special windows.
   {
+    testid: /^docker-detail-header$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: "the shared head marks itself; the web's DetailHeader carries no test id there",
+  },
+  {
     state: /^(automations|docker-restore)/,
     testid:
       /^(run-dialog-title|run-param-label|run-start-shortcut|var-chip|card|dialog-body|restore-badge|restore-dialog-title|automations-panel-title|script-row-name|disclosure-trigger|inline-state)$/,

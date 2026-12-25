@@ -1,14 +1,26 @@
 //! Parts several Docker views draw: origin glyph, meters, the engine chip, on-demand
 //! measurements and the focus of list rows.
 
+use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
+use kira_ui::layout::{column, row};
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SKELETON_LINE_H;
+use kira_ui::scale::SKELETON_LINE_W;
+use kira_ui::scale::SKELETON_TITLE_H;
+use kira_ui::scale::SKELETON_TITLE_W;
+use kira_ui::scale::USAGE_BAR_H;
+use kira_ui::scale::{Radius, Space};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, PathBuilder, Pixels, Point, SharedString, Styled as _, Window, canvas, div,
     point, px,
 };
@@ -20,14 +32,14 @@ use kira_core::view::relative::RelativeTime;
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, InlineKind, Tone, action_button, alert,
-    detail_section, inline_state, status_dot,
+    AlertVariant, ButtonVariant, InlineKind, Tone, action_button, alert, detail_section,
+    inline_state, skeleton, status_dot,
 };
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::{faded, icon};
 use kira_wire::docker::{Container, Status};
 
@@ -61,26 +73,7 @@ pub(super) fn row_body(
     id: impl Into<SharedString>,
     focus: &FocusHandle,
 ) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id.into())
-        .track_focus(focus)
-        .size_full()
-        .flex()
-        .items_center()
-}
-
-/// An icon button with a tooltip naming it.
-pub(super) fn icon_button(
-    testid: impl Into<SharedString>,
-    name: &'static str,
-    label: String,
-) -> kira_ui::controls::ActionButton {
-    action_button(testid)
-        .icon(name)
-        .name(label.clone())
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card(label))
+    h_flex().id(id.into()).track_focus(focus).size_full()
 }
 
 /// Milliseconds of an RFC 3339 instant.
@@ -137,7 +130,7 @@ pub(super) fn origin_icon(testid: &'static str, container: &Container, cx: &App)
         .flex_none()
         .text_color(colour.hsla())
         .delayed_tooltip(tip(origin_tooltip(container, cx)))
-        .child(icon(glyph).size(13.0));
+        .child(icon(glyph).sized(IconSize::Sm));
     mark(testid, el)
         .data("origin", container.origin.clone())
         .into_any_element()
@@ -158,8 +151,8 @@ pub(super) fn usage_bar(percent: f64) -> AnyElement {
     let shown = percent.clamp(0.0, 100.0);
     let track = div()
         .w_full()
-        .h(px(3.0))
-        .rounded(px(lengths::RADIUS_SM))
+        .h(px(USAGE_BAR_H))
+        .round(Radius::Sm)
         .bg(colours::BORDER.hsla())
         .child(
             div()
@@ -224,7 +217,7 @@ fn trace(values: Vec<f64>, top: f64, colour: Hsla, kind: Trace) -> impl IntoElem
                     area
                 }
                 Trace::Line => {
-                    let mut line = PathBuilder::stroke(px(1.0));
+                    let mut line = PathBuilder::stroke(px(HAIRLINE));
                     line.move_to(at(0));
                     line
                 }
@@ -276,11 +269,8 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         .variant(ButtonVariant::Field)
         .name(chip_label)
         .content(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
-                .font_weight(FontWeight::MEDIUM)
+            row(Space::S3)
+                .medium()
                 .child(
                     mark(
                         "docker-status-dot",
@@ -292,7 +282,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 .child(
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("chevron-down").size(12.0)),
+                        .child(icon("chevron-down").sized(IconSize::Xs)),
                 ),
         )
         .on_press(move |window, cx| {
@@ -351,10 +341,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
             };
             open_menu(window, at, vec![menu], cx);
         });
-    div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
+    row(Space::S2)
         .child(
             div().relative().child(chip).child(
                 canvas(
@@ -372,7 +359,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                     .id("docker-insecure")
                     .text_color(colours::WARN.hsla())
                     .delayed_tooltip(tip(t(cx, docker::ENDPOINT_INSECURE_TOOLTIP, &[])))
-                    .child(icon("warning").size(13.0)),
+                    .child(icon("warning").sized(IconSize::Sm)),
             ))
         })
         .into_any_element()
@@ -409,7 +396,7 @@ pub(super) fn measured_section(
         })
     });
     let has_data = section.body.is_some();
-    let mut actions = div().flex().items_center().gap(px(lengths::S_2));
+    let mut actions = row(Space::S2);
     if let Some(age) = age {
         actions = actions.child(mark(
             format!("{id}-taken"),
@@ -422,12 +409,12 @@ pub(super) fn measured_section(
     if has_data {
         let measure = measure.clone();
         actions = actions.child(
-            icon_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
+            tool_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
                 .pending(section.measuring)
                 .on_press(move |window, cx| measure(window, cx)),
         );
     }
-    let mut out = div().flex().flex_col().gap(px(lengths::S_4));
+    let mut out = column(Space::S4);
     if let Some(error) = section.error {
         let slot = if has_data { "alert" } else { "inline-state" };
         let shown = if has_data {
@@ -450,10 +437,7 @@ pub(super) fn measured_section(
         ));
     } else {
         out = out.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_3))
+            row(Space::S3)
                 .child(
                     div()
                         .text_scale(TextSize::Sm)
@@ -515,10 +499,8 @@ impl RowFocus {
     /// Holds the list, noting what reaches it.
     pub(super) fn watch(&self, list: AnyElement) -> AnyElement {
         let (key, pointer) = (self.entered.clone(), self.entered.clone());
-        div()
+        v_flex()
             .size_full()
-            .flex()
-            .flex_col()
             .capture_key_down(move |event, _, _| key.set(event.keystroke.key == "enter"))
             .capture_any_mouse_down(move |_, _, _| pointer.set(false))
             .child(list)
@@ -551,9 +533,24 @@ fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) ->
     detail_section(Some("card"), title, actions, body)
 }
 
-pub(super) fn muted(value: String) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value))
+/// The loading bars of a container's pane.
+pub(super) fn detail_skeleton() -> gpui::Div {
+    column(Space::S3)
+        .child(skeleton(px(SKELETON_TITLE_W), px(SKELETON_TITLE_H)))
+        .child(skeleton(px(SKELETON_LINE_W), px(SKELETON_LINE_H)))
+}
+
+/// A figure and what it counts, on one baseline of `line`.
+pub(super) fn figure(
+    line: gpui::Div,
+    testid: &'static str,
+    value: String,
+    note: String,
+) -> gpui::Div {
+    line.items_baseline()
+        .child(mark(
+            testid,
+            div().text_scale(TextSize::Lg).child(text(value)),
+        ))
+        .child(muted(note).text_scale(TextSize::Sm))
 }

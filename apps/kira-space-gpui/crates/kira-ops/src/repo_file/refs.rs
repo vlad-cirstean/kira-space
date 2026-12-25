@@ -1,12 +1,16 @@
 //! The Run script a repo file leaf names: the picker, what would refuse it at run time, and its
 //! parameters.
 
+use gpui_component::h_flex;
+use kira_ui::controls::muted;
+use kira_ui::layout::column;
+use kira_ui::scale::Space;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -17,12 +21,11 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Pick, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 use kira_wire::scripts::{CustomScript, Param};
 
 use super::RepoFile;
-use crate::automations::{Changed, ParamsForm, error_line, hint, one_or_many};
+use crate::automations::{Changed, ParamsForm, error_line, one_or_many};
 
 /// Where a picked script runs.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -312,7 +315,7 @@ impl RepoFile {
         if choices.items.len() == 1 && reference.is_none() {
             return mark(
                 format!("{testid}-run-empty"),
-                div().child(hint(t(cx, space::REPO_CONFIG_SCRIPT_REF_EMPTY, &[]))),
+                div().child(muted(t(cx, space::REPO_CONFIG_SCRIPT_REF_EMPTY, &[]))),
             )
             .into_any_element();
         }
@@ -328,10 +331,7 @@ impl RepoFile {
         let at = items.iter().position(|(value, ..)| *value == picked);
         let state = self.picker(testid, target, &items, picked, window, cx);
         let label = t(cx, space::REPO_CONFIG_SCRIPT_REF_SCRIPT_LABEL, &[]);
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        let mut group = column(Space::S2)
             .child(text(label.clone()))
             .child(form_select(
                 format!("{testid}-run-script"),
@@ -348,27 +348,27 @@ impl RepoFile {
                 },
             ));
         let Some(reference) = reference else {
-            return column.into_any_element();
+            return group.into_any_element();
         };
         let given: Vec<String> = param_values(Some(reference)).into_keys().collect();
         let error = |words: String| error_line(format!("{testid}-run-error"), words);
         match status(&choices.scripts, &named, &given) {
             Status::Smart => {
-                column = column.child(error(t(
+                group = group.child(error(t(
                     cx,
                     space::REPO_CONFIG_SCRIPT_REF_SMART_ERROR,
                     &[("script", named.clone().into())],
                 )));
             }
             Status::Missing => {
-                column = column.child(error(t(
+                group = group.child(error(t(
                     cx,
                     space::REPO_CONFIG_SCRIPT_REF_MISSING_ERROR,
                     &[("script", named.clone().into())],
                 )));
             }
             Status::Duplicate(count) => {
-                column = column.child(error(t(
+                group = group.child(error(t(
                     cx,
                     space::REPO_CONFIG_SCRIPT_REF_DUPLICATE_ERROR,
                     &[
@@ -383,7 +383,7 @@ impl RepoFile {
                 secret_given,
             } => {
                 if !unknown.is_empty() {
-                    column = column.child(error(t(
+                    group = group.child(error(t(
                         cx,
                         space::REPO_CONFIG_SCRIPT_REF_UNKNOWN_PARAMS_ERROR,
                         &[
@@ -393,7 +393,7 @@ impl RepoFile {
                     )));
                 }
                 if !secret_given.is_empty() {
-                    column = column.child(error(t(
+                    group = group.child(error(t(
                         cx,
                         space::REPO_CONFIG_SCRIPT_REF_SECRET_GIVEN_ERROR,
                         &[("names", secret_given.join(", ").into())],
@@ -402,8 +402,8 @@ impl RepoFile {
                 if !unknown.is_empty() || !secret_given.is_empty() {
                     let weak = cx.weak_entity();
                     let next = reference_of(&named, &script.params, &param_values(Some(reference)));
-                    column = column.child(
-                        div().flex().child(
+                    group = group.child(
+                        h_flex().items_stretch().child(
                             action_button(format!("{testid}-run-unknown-remove"))
                                 .label(t(cx, common::ACTION_REMOVE_LABEL, &[]))
                                 .variant(ButtonVariant::Link)
@@ -423,27 +423,22 @@ impl RepoFile {
                     let form = self.params(testid, target, script, reference, window, cx);
                     let disabled = self.disabled();
                     form.update(cx, |form, cx| form.set_disabled(disabled, cx));
-                    column = column.child(mark(
+                    group = group.child(mark(
                         format!("{testid}-run-params"),
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(lengths::S_1))
-                            .child(form)
-                            .child(hint(t(
-                                cx,
-                                space::REPO_CONFIG_SCRIPT_REF_DEFAULTS_HINT,
-                                &[],
-                            ))),
+                        column(Space::S1).child(form).child(muted(t(
+                            cx,
+                            space::REPO_CONFIG_SCRIPT_REF_DEFAULTS_HINT,
+                            &[],
+                        ))),
                     ));
                 }
-                column = column.children(secret_hint(testid, script, cx)).child(mark(
+                group = group.children(secret_hint(testid, script, cx)).child(mark(
                     format!("{testid}-run-dir"),
-                    div().child(hint(dir_hint(place, script, cx))),
+                    div().child(muted(dir_hint(place, script, cx))),
                 ));
             }
         }
-        column.into_any_element()
+        group.into_any_element()
     }
 }
 
@@ -487,7 +482,7 @@ fn secret_hint(
             &[("names", names(&unsaved).into())],
         ));
     }
-    Some(mark(format!("{testid}-run-secret"), div().child(hint(words))).into_any_element())
+    Some(mark(format!("{testid}-run-secret"), div().child(muted(words))).into_any_element())
 }
 
 fn dir_hint(place: Place, script: &CustomScript, cx: &mut Context<RepoFile>) -> String {

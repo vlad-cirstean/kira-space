@@ -1,20 +1,27 @@
 //! The Edit tab of one container: the notices, what is pending, and the two halves of the form.
 
+use super::common::detail_skeleton;
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
+use kira_ui::layout::{column, row};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, ScrollHandle,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, skeleton, status_dot,
+    AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, status_dot,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
 
-use super::common::{icon_button, muted, section};
+use super::common::section;
 use super::detail::tracked_scroller;
 use super::edit_diff::{Change, Errors, Mode, Section, field_errors};
 use super::edit_form::{FieldId, Inputs};
@@ -46,7 +53,7 @@ pub(super) fn pending_summary(changes: &[Change], cx: &App) -> AnyElement {
         (Mode::Now, "now", docker::EDIT_APPLIES_NOW_TITLE),
         (Mode::Recreate, "recreate", docker::EDIT_RECREATES_TITLE),
     ];
-    let mut body = div().flex().flex_col().gap(px(lengths::S_3));
+    let mut body = column(Space::S3);
     for (mode, name, title) in groups {
         let rows: Vec<&Change> = changes.iter().filter(|c| c.mode == mode).collect();
         if rows.is_empty() {
@@ -66,10 +73,7 @@ pub(super) fn pending_summary(changes: &[Change], cx: &App) -> AnyElement {
                 .data("mode", name)
                 .data("field", c.field.clone())
         });
-        body = body.child(section(
-            t(cx, title, &[]),
-            div().flex().flex_col().children(lines),
-        ));
+        body = body.child(section(t(cx, title, &[]), v_flex().children(lines)));
     }
     mark("docker-edit-summary", body).into_any_element()
 }
@@ -178,10 +182,7 @@ impl EditView {
                 .on_press(move |_, cx| {
                     store.update(cx, |s, cx| s.reload_edit(&id, cx));
                 });
-            let body = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
+            let body = row(Space::S2)
                 .child(text(t(cx, docker::EDIT_STALE_BODY, &[])))
                 .child(reload);
             out.push(notice("docker-edit-stale", AlertVariant::Warn, body));
@@ -198,13 +199,13 @@ impl EditView {
             out.push(notice(
                 "docker-edit-warnings",
                 AlertVariant::Warn,
-                div().flex().flex_col().children(lines),
+                v_flex().children(lines),
             ));
         }
         out
     }
 
-    fn tabs(&self, dirty: &HashSet<bool>, cx: &mut Context<Self>) -> AnyElement {
+    fn tab_band(&self, dirty: &HashSet<bool>, cx: &mut Context<Self>) -> AnyElement {
         let tabs = [
             (
                 Section::InPlace,
@@ -219,11 +220,7 @@ impl EditView {
         ];
         let buttons = tabs.map(|(section, testid, label)| {
             let label = t(cx, label, &[]);
-            let mut content = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
-                .child(text(label.clone()));
+            let mut content = row(Space::S2).child(text(label.clone()));
             if dirty.contains(&(section == Section::InPlace)) {
                 content = content.child(mark(
                     "docker-edit-tab-dirty",
@@ -247,7 +244,7 @@ impl EditView {
         let name = t(cx, docker::EDIT_MODE_ARIA, &[]);
         mark(
             "docker-edit-tabs",
-            div().flex().gap(px(lengths::S_1)).children(buttons),
+            row(Space::S1).items_stretch().children(buttons),
         )
         .data("label", name)
         .into_any_element()
@@ -264,7 +261,7 @@ impl EditView {
         let in_place = self.shown == Section::InPlace;
         let section = self.shown;
         let (store, id) = (self.store.clone(), self.id.clone());
-        let reset = icon_button(
+        let reset = tool_button(
             if in_place {
                 "docker-edit-reset-inplace"
             } else {
@@ -280,12 +277,7 @@ impl EditView {
                 cx.notify();
             });
         });
-        let mut row = div()
-            .flex()
-            .items_center()
-            .justify_end()
-            .gap(px(lengths::S_1))
-            .child(reset);
+        let mut row = row(Space::S1).justify_end().child(reset);
         if !read_only {
             let (store, id) = (self.store.clone(), self.id.clone());
             let applying = self.store.read(cx).edits.applying.get(&self.id) == Some(&section);
@@ -342,12 +334,7 @@ impl Render for EditView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let store = self.store.read(cx);
         let Some(draft) = store.edits.drafts.get(&self.id) else {
-            let waiting = div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_3))
-                .child(skeleton(px(220.0), px(lengths::H_MD)))
-                .child(skeleton(px(420.0), px(16.0)));
+            let waiting = detail_skeleton();
             return tracked_scroller("docker-edit", &self.scroll, waiting);
         };
         let errors = field_errors(&draft.in_place, &draft.recreate, cx);
@@ -381,36 +368,29 @@ impl Render for EditView {
             disabled: read_only || applying,
         };
         let notices = self.notices(cx);
-        let tabs = self.tabs(&dirty, cx);
+        let tabs = self.tab_band(&dirty, cx);
         let form = if in_place {
             let body = self.in_place_form(ctx, window, cx);
             mark("docker-edit-section-inplace", div().child(body))
         } else {
             let body = self.recreate_form(ctx, window, cx);
-            let mut wrap = div().flex().flex_col().gap(px(lengths::S_3)).child(body);
+            let mut wrap = column(Space::S3).child(body);
             if !preserved.is_empty() {
                 // The label and the engine's own words are separate runs: only one is catalog text.
-                let line = div()
-                    .flex()
+                let line = row(Space::S2)
+                    .items_stretch()
                     .flex_wrap()
-                    .gap(px(lengths::S_2))
-                    .child(muted(format!(
-                        "{}:",
-                        t(cx, docker::EDIT_PRESERVED_LABEL, &[])
-                    )))
-                    .child(muted(preserved.join(", ")));
-                wrap = wrap.child(mark(
-                    "docker-edit-preserved",
-                    div().text_color(colours::FG_MUTED.hsla()).child(line),
-                ));
+                    .child(
+                        muted(format!("{}:", t(cx, docker::EDIT_PRESERVED_LABEL, &[])))
+                            .text_scale(TextSize::Sm),
+                    )
+                    .child(muted(preserved.join(", ")).text_scale(TextSize::Sm));
+                wrap = wrap.child(mark("docker-edit-preserved", div().child(line)));
             }
             mark("docker-edit-section-recreate", div().child(wrap))
         };
         let actions = self.actions(dirty.contains(&in_place), ready, read_only, cx);
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_3))
+        let body = column(Space::S3)
             .children(notices)
             .children(summary)
             .child(tabs)

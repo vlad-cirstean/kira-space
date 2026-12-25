@@ -1,6 +1,16 @@
 //! The side panel: the run files as rows, and the live runs under them.
 
+use super::strip::smart_badge;
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::controls::note;
+use kira_ui::layout;
+use kira_ui::layout::spacer;
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SCRIPT_ROW_EXTRA;
+use kira_ui::scale::SCRIPT_ROW_LINE;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -43,7 +53,7 @@ use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::timer::Interval;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell, row_surface};
 use kira_wire::Method;
 use kira_wire::bridge as b;
@@ -67,8 +77,6 @@ use super::{
 
 const COLLAPSED_KEY: &str = "kira.automations.collapsedCollections";
 const SEARCH_KEY: &str = "automations:panel:search";
-/// A row with a schedule has a third line.
-const THIRD_LINE: f32 = 16.0;
 
 /// What a row is, kept for the list's callbacks.
 #[derive(Clone)]
@@ -863,7 +871,7 @@ impl SidePanel {
         self.keys.get(index).cloned()
     }
 
-    fn toggle_group(&mut self, key: &str, cx: &mut Context<Self>) {
+    fn toggle_section_group(&mut self, key: &str, cx: &mut Context<Self>) {
         if let Some(Item::Group { name, open }) = self.item(key).cloned() {
             self.set_group(&name, !open, cx);
         }
@@ -880,7 +888,7 @@ impl SidePanel {
         match self.item(key).cloned() {
             Some(Item::Script { id, .. }) => self.edit_file(format!("{id}.yaml"), cx),
             Some(Item::Broken { file }) => self.edit_file(file, cx),
-            Some(Item::Group { .. }) => self.toggle_group(key, cx),
+            Some(Item::Group { .. }) => self.toggle_section_group(key, cx),
             None => {}
         }
     }
@@ -1023,7 +1031,8 @@ impl SidePanel {
         let tall = draws
             .iter()
             .any(|d| matches!(d, Draw::Script(row) if row.scheduled.is_some()));
-        let height = row_height(cx) + px(14.5 + if tall { THIRD_LINE } else { 0.0 });
+        let height =
+            row_height(cx) + px(SCRIPT_ROW_EXTRA + if tall { SCRIPT_ROW_LINE } else { 0.0 });
         let draws = Rc::new(draws);
         let selected = self.selected.clone();
         let renaming = self.renaming.clone();
@@ -1200,7 +1209,9 @@ fn row_shelled(
     let row = if shell.has_children {
         row_shell(&shell, label, move |_, cx| {
             if let Some((panel, key)) = &toggle {
-                panel.update(cx, |this, cx| this.toggle_group(key, cx)).ok();
+                panel
+                    .update(cx, |this, cx| this.toggle_section_group(key, cx))
+                    .ok();
             }
         })
     } else {
@@ -1209,12 +1220,10 @@ fn row_shelled(
     (testid, row.track_focus(focus))
 }
 
-fn muted(body: impl IntoElement) -> gpui::Div {
-    div()
+fn row_line(words: impl Into<SharedString>) -> gpui::Div {
+    muted(words)
         .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
         .truncated(Truncate::End)
-        .child(body)
 }
 
 fn script_row(
@@ -1244,9 +1253,9 @@ fn script_row(
         None,
         cx,
     );
-    let mut title = div().flex().items_center().gap(px(lengths::S_1));
+    let mut title = layout::row(Space::S1);
     if script.kind == "smart" {
-        title = title.child(mark("script-ai-badge", icon("sparkle").size(12.0)));
+        title = title.child(smart_badge());
     }
     title = title.child(mark(
         "script-row-name",
@@ -1255,46 +1264,41 @@ fn script_row(
             .child(text(script.name.clone())),
     ));
     if script.mcp.as_ref().is_some_and(|m| m.enabled) {
-        title = title.child(mark("script-mcp-badge", icon("plug").size(12.0)));
+        title = title.child(mark("script-mcp-badge", icon("plug").sized(IconSize::Xs)));
     }
     if row.problem {
         title = title.child(mark(
             "script-row-problem",
             div()
                 .text_color(colours::ERROR.hsla())
-                .child(icon("error").size(12.0)),
+                .child(icon("error").sized(IconSize::Xs)),
         ));
     }
-    let mut lines = div()
-        .flex()
-        .flex_col()
+    let mut lines = v_flex()
         .flex_1()
         .min_w_0()
         .child(title)
-        .child(muted(text(command_summary(&script.command))));
+        .child(row_line(command_summary(&script.command)));
     if let Some(scheduled) = &row.scheduled {
         lines = lines.child(mark(
             "script-schedule-line",
-            muted(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_1))
-                    .child(icon("watch").size(12.0))
-                    .child(mark("script-next", div().child(text(scheduled.clone())))),
-            ),
+            div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+                .truncated(Truncate::End)
+                .child(
+                    layout::row(Space::S1)
+                        .child(icon("watch").sized(IconSize::Xs))
+                        .child(mark("script-next", div().child(text(scheduled.clone())))),
+                ),
         ));
     }
     el = el.child(lines);
-    let mut slot = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(lengths::S_1));
+    let mut slot = layout::row(Space::S1).flex_none();
     if let Some(run) = &row.live_run {
         el = el.child(mark(
             "run-elapsed",
-            muted(text(kira_core::runs::elapsed_text(run, now))).flex_none(),
+            row_line(kira_core::runs::elapsed_text(run, now)).flex_none(),
         ));
         slot = slot.child(mark(
             "script-running",
@@ -1358,18 +1362,19 @@ fn broken_row(
         .child(
             div()
                 .text_color(colours::ERROR.hsla())
-                .child(icon("error").size(13.0)),
+                .child(icon("error").sized(IconSize::Sm)),
         )
         .child(
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .flex_1()
                 .min_w_0()
                 .child(div().truncated(Truncate::End).child(text(name)))
                 .child(
-                    muted(text(t(cx, msg::FILE_BROKEN_STATUS, &[])))
-                        .text_color(colours::ERROR.hsla()),
+                    note(
+                        kira_ui::controls::Tone::Error,
+                        t(cx, msg::FILE_BROKEN_STATUS, &[]),
+                    )
+                    .truncated(Truncate::End),
                 ),
         )
         .delayed_tooltip(tooltip_of(tooltip_card(t(
@@ -1408,7 +1413,7 @@ fn group_row(
         Some((panel.clone(), key.to_string())),
         cx,
     );
-    el = el.child(icon("folder-library").size(13.0));
+    el = el.child(icon("folder-library").sized(IconSize::Sm));
     el = match editor {
         // A click in the field must not reach the row, which would take the focus and end the edit.
         Some(editor) => el.child(
@@ -1423,14 +1428,13 @@ fn group_row(
             let (panel, key) = (panel.clone(), key.to_string());
             el.on_click(move |_, _, cx| {
                 panel
-                    .update(cx, |this, cx| this.toggle_group(&key, cx))
+                    .update(cx, |this, cx| this.toggle_section_group(&key, cx))
                     .ok();
             })
             .child(
                 mark(
                     "script-group-toggle",
-                    div()
-                        .flex_1()
+                    spacer()
                         .truncated(Truncate::End)
                         .child(text(name.to_owned())),
                 )
@@ -1438,7 +1442,7 @@ fn group_row(
             )
         }
     };
-    el = el.child(muted(text(count.to_string())).flex_none());
+    el = el.child(row_line(count.to_string()).flex_none());
     mark(testid, el)
         .focus(focus)
         .data("nav-key", key.clone())
@@ -1528,12 +1532,12 @@ impl Render for SidePanel {
             }
             state.into_any_element()
         } else {
-            let mut column = div().flex().flex_col().size_full();
+            let mut column = v_flex().size_full();
             if let Some(error) = error {
                 column = column.child(error);
             }
             column
-                .child(div().flex_1().min_h_0().child(self.tree(rows, draws, cx)))
+                .child(spacer().min_h_0().child(self.tree(rows, draws, cx)))
                 .into_any_element()
         };
         let body = mark(
@@ -1550,13 +1554,11 @@ impl Render for SidePanel {
                 .child(body),
         );
         let field = self.search.field("tree-search", cx).filter(|_| !empty);
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = v_flex()
             .size_full()
             .child(self.restore.clone())
             .children(field)
-            .child(div().flex_1().min_h_0().child(body))
+            .child(spacer().min_h_0().child(body))
             .child(self.running.clone());
         panel_search(
             div().size_full().child(

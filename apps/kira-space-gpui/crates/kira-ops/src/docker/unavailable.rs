@@ -3,10 +3,13 @@
 use gpui::{AnyElement, App, Entity, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
-use kira_ui::mark::{mark, text};
+use kira_ui::layout::row;
+use kira_ui::mark::mark;
+use kira_ui::scale::NOTE_MAX_W;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::Status;
 
 use super::common::endpoint_chip;
@@ -82,33 +85,24 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
             t(cx, docker::UNAVAILABLE_ERROR_HINT, &[]),
         ),
     };
-    let muted = |value: String| {
-        div()
-            .max_w(px(420.0))
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(value))
-    };
+    let line = |value: String| muted(value).text_scale(TextSize::Sm).max_w(px(NOTE_MAX_W));
     let mut state = empty_state(t(cx, title, &[]))
         .icon("debug-disconnect")
         .description(hint)
         .fill(true)
         .child(mark(
             "docker-unavailable-endpoint",
-            muted(status.endpoint.host.clone()),
+            line(status.endpoint.host.clone()),
         ));
     if !status.message.is_empty() {
-        state = state.child(muted(status.message.clone()));
+        state = state.child(line(status.message.clone()));
     }
-    let actions = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_3))
+    let actions = row(Space::S3)
         .child(retry("docker-retry", store, cx))
         .child(endpoint_chip(store, cx));
     let state = state
         .child(actions)
-        .child(muted(t(cx, docker::UNAVAILABLE_RECHECK_HINT, &[])));
+        .child(line(t(cx, docker::UNAVAILABLE_RECHECK_HINT, &[])));
     mark("docker-unavailable", div().size_full().child(state))
         .data("slot", "empty-state")
         .into_any_element()
