@@ -1,4 +1,4 @@
-//! The footer line of a prompt that has others queued behind it.
+//! The count of items queued behind a prompt.
 
 use gpui::{App, IntoElement, ParentElement as _, Styled as _, div};
 use kira_i18n::Arg;
@@ -7,7 +7,8 @@ use kira_ui::mark::{mark, text};
 
 use crate::text::t;
 
-pub fn more_waiting(testid: &'static str, count: impl Into<Arg>, cx: &App) -> impl IntoElement {
+/// A dialog footer's "N more waiting", taking the space left of the buttons.
+pub fn waiting_footer(testid: &'static str, count: impl Into<Arg>, cx: &App) -> impl IntoElement {
     let words = t(cx, common::MORE_WAITING_STATUS, &[("count", count.into())]);
     mark(
         testid,

@@ -12,7 +12,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
-use kira_core::view::waiting::more_waiting;
+use kira_core::view::waiting::waiting_footer;
 use kira_core::work::git_credential::{GitCredentials, Secret, answer};
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -153,7 +153,7 @@ impl Render for CredentialPrompt {
         .body(field);
         let more = self.more.get();
         if more > 0 {
-            view = view.footer(more_waiting("git-credential-more", more, cx));
+            view = view.footer(waiting_footer("git-credential-more", more, cx));
         }
         view = view
             .footer(
