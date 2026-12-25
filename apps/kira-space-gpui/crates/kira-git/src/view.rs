@@ -2,6 +2,7 @@
 
 use kira_core::text::short_sha;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Axis, ClipboardItem, Context, Entity, FocusHandle,
@@ -21,6 +22,7 @@ use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_core::view::dialog_host::DialogView;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
@@ -152,6 +154,9 @@ pub(crate) struct RepoGraphView {
     slot: LayerSlot,
     /// Lives while the force-push question is open: it holds the typed branch name.
     pub(crate) force_dialog: Option<Entity<ForcePushDialog>>,
+    /// Whether the window is active with this graph shown.
+    app_focused: bool,
+    focus_sync: Debounce<Self>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -199,7 +204,28 @@ pub(crate) fn load_more_label(busy: bool, remaining: i64, page: i64, cx: &App) -
     }
 }
 
+/// A blur and a focus this close together send one sync request.
+const FOCUS_SYNC: Duration = Duration::from_millis(1000);
+
 impl RepoGraphView {
+    fn shown(&self, cx: &App) -> bool {
+        self.tabs.read(cx).active_id(&self.code_repo_id) == Some(&self.tab_id)
+    }
+
+    /// A regained focus reads change requests at once; a lost one slows the backend's polling.
+    fn focus_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let focused = window.is_window_active() && self.shown(cx);
+        if focused == self.app_focused {
+            return;
+        }
+        self.app_focused = focused;
+        self.focus_sync.call(cx, |this: &mut Self, cx| {
+            let focused = this.app_focused;
+            let requests = this.session.read(cx).change_requests.clone();
+            requests.update(cx, |requests, cx| requests.sync_focus(focused, cx));
+        });
+    }
+
     /// `None` until the workspace's repository is listed.
     pub(crate) fn new(
         tab: &TabRecord,
@@ -245,11 +271,13 @@ impl RepoGraphView {
                 cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
                 // Behind another tab the graph holds its refreshes until it shows again.
-                cx.observe(&tabs, |this: &mut Self, tabs, cx| {
-                    let shown = tabs.read(cx).active_id(&this.code_repo_id) == Some(&this.tab_id);
+                cx.observe_in(&tabs, window, |this: &mut Self, _, window, cx| {
+                    let shown = this.shown(cx);
                     let graph = this.session.read(cx).graph.clone();
                     graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
+                    this.focus_changed(window, cx);
                 }),
+                cx.observe_window_activation(window, Self::focus_changed),
             ];
             let search = session.read(cx).search.clone();
             let query = SearchQuery {
@@ -392,6 +420,8 @@ impl RepoGraphView {
                 local_pane,
                 routed: None,
                 opened_stash: None,
+                app_focused: true,
+                focus_sync: Debounce::new(FOCUS_SYNC),
                 _subscriptions: subscriptions,
             };
             this.init(cx);
