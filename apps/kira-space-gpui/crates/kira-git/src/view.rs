@@ -59,7 +59,7 @@ use crate::pane::PaneEvent;
 use crate::pane::PaneFiles;
 use crate::ref_menu::{Ask, Asks, RefMenu, Target, WorktreeSeed};
 use crate::refs_popover::local_name;
-use crate::refs_popover::{Close, RefsPopover};
+use crate::refs_popover::{Close, PickerAsk, RefsPopover};
 use crate::repo_settings::{Closed, RepoSettingsDialog};
 use crate::search_box::{SearchBox, SearchEvent};
 use crate::stash_dialog::StashDialog;
@@ -268,6 +268,7 @@ impl RepoGraphView {
                 session: session.clone(),
                 asks: asks.clone(),
                 code_repo_id: code_repo_id.clone(),
+                rename: None,
             };
             let menu = ref_menu.clone();
             let refs_popover = cx.new(|cx| RefsPopover::new(menu, window, cx));
@@ -280,6 +281,7 @@ impl RepoGraphView {
                         this.set_refs_open(false, window, cx)
                     },
                 )])
+                .chain([cx.subscribe_in(&refs_popover, window, Self::on_picker)])
                 .chain([cx.subscribe_in(&asks, window, Self::on_ask)])
                 .chain([cx.subscribe_in(&asks, window, Self::on_worktree)])
                 .collect::<Vec<_>>();
@@ -1188,6 +1190,54 @@ impl RepoGraphView {
         });
         self.settings_dialog = Some((dialog, closed));
         cx.notify();
+    }
+
+    fn on_picker(
+        &mut self,
+        _: &Entity<RefsPopover>,
+        ask: &PickerAsk,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match ask {
+            PickerAsk::Rename(name) => {
+                self.set_refs_open(true, window, cx);
+                let name = name.clone();
+                self.refs_popover
+                    .update(cx, |popover, cx| popover.start_rename(name, window, cx));
+            }
+            PickerAsk::OpenChangeRequest(number) => self.open_change_request(*number, cx),
+        }
+    }
+
+    fn open_change_request(&mut self, number: i64, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let Some(repo_id) = session.repo_id() else {
+            return;
+        };
+        let host = session.host(self.tabs.clone(), &self.code_repo_id, repo_id);
+        let noun = session
+            .change_requests
+            .read(cx)
+            .host()
+            .map(|host| host.change_request_noun.clone())
+            .unwrap_or_else(|| t(cx, common::GIT_HOST_CHANGE_REQUEST_LABEL, &[]).to_lowercase());
+        let open = host.open_change_request(number, cx);
+        cx.spawn(async move |this, cx| {
+            let Err(error) = open.await else {
+                return;
+            };
+            this.update(cx, |this, cx| {
+                let params = [
+                    ("changeRequestNoun", Arg::from(noun.as_str())),
+                    ("error", Arg::from(error.as_str())),
+                ];
+                let message = t(cx, git::ASYNC_OPEN_CHANGE_REQUEST_ERROR, &params);
+                this.say(message, cx);
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn on_ask(&mut self, _: &Entity<Asks>, ask: &Ask, window: &mut Window, cx: &mut Context<Self>) {

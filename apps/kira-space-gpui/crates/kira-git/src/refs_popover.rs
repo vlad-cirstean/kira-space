@@ -8,27 +8,30 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
+    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
+    ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::Needle;
-use kira_core::text::t;
+use kira_core::clock::Clock;
+use kira_core::text::{short_sha, t};
 use kira_core::view::overlays;
-use kira_git_state::notice::stash_label;
+use kira_git_state::notice::{is_auto_stash, origin_label, stash_label, stash_ref};
 use kira_git_state::ops::CheckoutMode;
 use kira_git_state::session::GitSession;
 use kira_git_state::worktree::{order_worktrees, worktree_label};
-use kira_i18n::Arg;
 use kira_i18n::collate::natural_cmp;
+use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git, workbench};
+use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, status_dot,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, alert,
+    badge, status_dot,
 };
-use kira_ui::forms::{search_field, sync_placeholder};
+use kira_ui::forms::{InlineEdit, search_field, sync_placeholder};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
@@ -39,12 +42,20 @@ use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::porcelain::{RefRow, StashEntry};
 
 use crate::ICON;
+use crate::badges::change_request_state;
 use crate::ref_menu::{RefMenu, Target, WorktreeSeed};
 
 /// Rows a section draws before it offers the next ones.
 const SECTION_CAP: usize = 50;
 
 pub(crate) struct Close;
+
+/// What a row asks of the view that holds the picker.
+pub(crate) enum PickerAsk {
+    /// Rename in place; the view reopens the picker when the menu closed it.
+    Rename(String),
+    OpenChangeRequest(i64),
+}
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum Tab {
@@ -152,10 +163,14 @@ pub(crate) struct RefsPopover {
     listed: Option<Rc<Lists>>,
     /// Why the last asked worktree removal did not run.
     refused: Option<(String, WorktreeRemovePreflight)>,
+    /// The branch being renamed in place, and its field.
+    renaming: Option<(String, Entity<InlineEdit>)>,
+    translator: Translator,
     _subscriptions: Vec<Subscription>,
 }
 
 impl EventEmitter<Close> for RefsPopover {}
+impl EventEmitter<PickerAsk> for RefsPopover {}
 
 /// One list of the open tab.
 struct Section {
@@ -165,18 +180,25 @@ struct Section {
 }
 
 impl RefsPopover {
-    pub(crate) fn new(menu: RefMenu, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(mut menu: RefMenu, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let me = cx.weak_entity();
+        menu.rename = Some(Rc::new(move |name: &str, cx: &mut App| {
+            let name = name.to_owned();
+            me.update(cx, |_, cx| cx.emit(PickerAsk::Rename(name))).ok();
+        }));
         let filter = cx.new(|cx| InputState::new(window, cx));
         let session = menu.session.clone();
-        let (refs, stashes, worktrees) = {
+        let (refs, stashes, worktrees, requests) = {
             let session = session.read(cx);
             (
                 session.refs.clone(),
                 session.stashes.clone(),
                 session.worktrees.clone(),
+                session.change_requests.clone(),
             )
         };
         let subscriptions = vec![
+            cx.observe(&requests, |_, _, cx| cx.notify()),
             cx.subscribe(&filter, |this: &mut Self, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.more.clear();
@@ -217,6 +239,8 @@ impl RefsPopover {
             targets: HashMap::new(),
             listed: None,
             refused: None,
+            renaming: None,
+            translator: Translator::new(Clock::locale(cx).clone()),
             _subscriptions: subscriptions,
         }
     }
@@ -231,6 +255,39 @@ impl RefsPopover {
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.more.clear();
         self.listed = None;
+        self.renaming = None;
+    }
+
+    /// Turns the branch's row into a field over its name.
+    pub(crate) fn start_rename(
+        &mut self,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let label = t(cx, git::DIALOG_RENAME_TITLE, &[]);
+        let (commits, cancels) = (cx.weak_entity(), cx.weak_entity());
+        let ops = self.session.read(cx).ops.clone();
+        let from = name.clone();
+        let field = cx.new(|cx| {
+            InlineEdit::new(
+                "branch-rename-input",
+                label,
+                &name,
+                move |to, _, cx| {
+                    let (from, to) = (from.clone(), to.to_owned());
+                    drop(ops.update(cx, |ops, cx| ops.branch_rename(from, to, cx)));
+                    end_rename(&commits, cx);
+                    gpui::Task::ready(Ok(()))
+                },
+                move |_, cx| end_rename(&cancels, cx),
+                window,
+                cx,
+            )
+        });
+        field.update(cx, |field, cx| field.focus(window, cx));
+        self.renaming = Some((name, field));
+        cx.notify();
     }
 
     /// Head first, then checked out branches, then newest; tags by name; stashes by index.
@@ -375,6 +432,7 @@ impl RefsPopover {
         open: Open,
         content: Vec<AnyElement>,
         target: Option<Target>,
+        parts: RowParts,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let handle = self
@@ -427,7 +485,12 @@ impl RefsPopover {
                     cx.stop_propagation();
                 }
             }))
-            .child(mark("branch-row-main", main));
+            .child(mark("branch-row-main", main))
+            .children(parts.control);
+        let row = match &parts.tip {
+            Some(tip) => row.tooltip(tooltip_of(tooltip_card(tip.clone()))),
+            None => row,
+        };
         let row = match target {
             None => row,
             Some(target) => {
@@ -467,11 +530,14 @@ impl RefsPopover {
         } else {
             "-1"
         };
-        mark("branch-row", row)
+        let row = mark("branch-row", row)
             .data("row-id", id)
             .data("tabindex", tab)
-            .focus(&handle)
-            .into_any_element()
+            .focus(&handle);
+        match parts.tip {
+            Some(tip) => row.data("kira-tip", tip).into_any_element(),
+            None => row.into_any_element(),
+        }
     }
 
     /// The capped rows of one section, its empty line and the button for the rest.
@@ -556,6 +622,9 @@ impl RefsPopover {
                     &lists.local,
                     cx,
                     |this, row: &RefRow, cx| {
+                        if let Some(field) = this.renaming_row(row) {
+                            return field;
+                        }
                         let mut dot = div().w(px(10.0)).flex_none();
                         if row.is_head {
                             let label = Some(current.clone().into());
@@ -563,8 +632,16 @@ impl RefsPopover {
                         }
                         let mut content =
                             vec![dot.into_any_element(), name(row.short_name.clone())];
-                        if row.checked_out_in.is_some() {
-                            content.push(meta(worktree.clone()));
+                        if let Some(path) = &row.checked_out_in {
+                            let params = [("path", Arg::from(path.as_str()))];
+                            let tip = t(cx, git::PICKER_CHECKED_OUT_IN_TOOLTIP, &params);
+                            content.push(tipped(
+                                format!("checked-out-{}", row.refname),
+                                "branch-checked-out",
+                                tip,
+                                div().flex_none(),
+                                badge("branch-worktree").label(worktree.clone()),
+                            ));
                         }
                         content.extend(track_text(&row.track).map(meta));
                         let target = Target::Branch {
@@ -576,6 +653,10 @@ impl RefsPopover {
                             Open::Checkout(row.short_name.clone()),
                             content,
                             Some(target),
+                            RowParts {
+                                control: this.change_request_button(&row.short_name, cx),
+                                tip: None,
+                            },
                             cx,
                         )
                     },
@@ -622,6 +703,7 @@ impl RefsPopover {
                             Open::Checkout(target),
                             content,
                             Some(menu),
+                            RowParts::default(),
                             cx,
                         )
                     },
@@ -637,10 +719,39 @@ impl RefsPopover {
                 &lists.tags,
                 cx,
                 |this, row: &RefRow, cx| {
-                    let content = vec![
+                    let annotation = row.annotation.as_ref();
+                    let status = match annotation {
+                        Some(_) => git::TAG_ANNOTATED_STATUS,
+                        None => git::TAG_LIGHTWEIGHT_STATUS,
+                    };
+                    let mut content = vec![
                         icon("tag").size(ICON).into_any_element(),
-                        name(row.short_name.clone()),
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .child(text(row.short_name.clone()))
+                            .into_any_element(),
+                        meta(t(cx, status, &[])),
                     ];
+                    content.push(match annotation {
+                        Some(annotation) => tipped(
+                            format!("subject-{}", row.refname),
+                            "tag-subject",
+                            annotation.subject.clone(),
+                            muted_small().flex_1().min_w_0().truncate(),
+                            text(annotation.subject.clone()),
+                        ),
+                        None => div().flex_1().into_any_element(),
+                    });
+                    // The peeled commit: an annotated tag's own id is the tag object's.
+                    let commit = row.peeled_object_id.as_ref().unwrap_or(&row.object_id);
+                    content.push(tipped(
+                        format!("commit-{}", row.refname),
+                        "tag-commit",
+                        commit.clone(),
+                        muted_small().flex_none().font_family(DATA_FONT),
+                        text(short_sha(commit).to_owned()),
+                    ));
                     let target = Target::Tag {
                         name: row.short_name.clone(),
                     };
@@ -649,6 +760,7 @@ impl RefsPopover {
                         Open::Checkout(row.short_name.clone()),
                         content,
                         Some(target),
+                        RowParts::default(),
                         cx,
                     )
                 },
@@ -662,15 +774,21 @@ impl RefsPopover {
                 &lists.stashes,
                 cx,
                 |this, entry: &StashEntry, cx| {
-                    let message = mark("stash-message", name(stash_label(entry).to_owned()))
-                        .into_any_element();
-                    let mut content = vec![icon("archive").size(ICON).into_any_element(), message];
-                    content.extend(entry.branch.clone().map(meta));
+                    let content = this.stash_content(entry, cx);
+                    let params = [
+                        ("sha", Arg::from(short_sha(&entry.base_sha))),
+                        ("subject", Arg::from(entry.base_subject.as_str())),
+                    ];
+                    let base = t(cx, git::STASH_BASE_TOOLTIP, &params);
                     this.row(
                         format!("stash:{}", entry.sha),
                         Open::Stash(entry.sha.clone()),
                         content,
                         Some(Target::Stash(entry.clone())),
+                        RowParts {
+                            control: None,
+                            tip: Some(base),
+                        },
                         cx,
                     )
                 },
@@ -695,6 +813,7 @@ impl RefsPopover {
                             Open::Nothing,
                             content,
                             None,
+                            RowParts::default(),
                             cx,
                         );
                         match this.refusal(&entry.path, cx) {
@@ -710,6 +829,108 @@ impl RefsPopover {
                 ),
             ],
         }
+    }
+
+    /// The field that stands in for the row of the branch being renamed.
+    fn renaming_row(&mut self, row: &RefRow) -> Option<AnyElement> {
+        let (_, field) = self
+            .renaming
+            .as_ref()
+            .filter(|(name, _)| *name == row.short_name)?;
+        let id = format!("branch:{}", row.refname);
+        let body = div().flex().px(px(lengths::S_2)).child(field.clone());
+        Some(
+            mark("branch-row", body)
+                .data("row-id", id)
+                .into_any_element(),
+        )
+    }
+
+    /// `#N` beside a branch with a pull request, opening it.
+    fn change_request_button(&self, branch: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let requests = self.session.read(cx).change_requests.read(cx);
+        let (number, title, state) = requests
+            .by_branch()
+            .iter()
+            .find(|(name, _)| name == branch)
+            .map(|(_, r)| (r.number, r.title.clone(), r.state.clone()))?;
+        let (state, _) = change_request_state(&state, cx);
+        let this = cx.entity().downgrade();
+        Some(
+            action_button("branch-change-request")
+                .variant(ButtonVariant::Link)
+                .size(ButtonSize::Inline)
+                .label(format!("#{number}"))
+                .tooltip(tooltip_card(format!("{title}\n{state}")))
+                .on_press(move |_, cx| {
+                    this.update(cx, |_, cx| cx.emit(PickerAsk::OpenChangeRequest(number)))
+                        .ok();
+                })
+                .into_any_element(),
+        )
+    }
+
+    /// Ref, origin and auto badges, message, untracked flag, file count and age.
+    fn stash_content(&self, entry: &StashEntry, cx: &App) -> Vec<AnyElement> {
+        let current = self.session.read(cx).refs.read(cx).current_branch_name();
+        let key = &entry.sha;
+        let mut content = vec![
+            icon("archive").size(ICON).into_any_element(),
+            div()
+                .flex_none()
+                .font_family(DATA_FONT)
+                .child(text(stash_ref(entry.index)))
+                .into_any_element(),
+        ];
+        if let Some(origin) = origin_label(entry, current) {
+            let params = [("origin", Arg::from(origin))];
+            content.push(tipped(
+                format!("origin-{key}"),
+                "stash-origin",
+                t(cx, git::STASH_STASHED_FROM_TOOLTIP, &params),
+                div().flex_none(),
+                badge("stash-origin-badge")
+                    .variant(BadgeVariant::Info)
+                    .label(origin.to_owned()),
+            ));
+        }
+        if is_auto_stash(entry) {
+            content.push(tipped(
+                format!("auto-{key}"),
+                "stash-auto",
+                t(cx, git::STASH_AUTO_HINT, &[]),
+                div().flex_none(),
+                badge("stash-auto-badge").label(t(cx, git::STASH_AUTO_LABEL, &[])),
+            ));
+        }
+        content.push(tipped(
+            format!("message-{key}"),
+            "stash-message",
+            entry.message.clone(),
+            div().flex_1().min_w_0().truncate(),
+            text(stash_label(entry).to_owned()),
+        ));
+        if entry.included_untracked {
+            content.push(tipped(
+                format!("untracked-{key}"),
+                "stash-untracked",
+                t(cx, git::STASH_UNTRACKED_HINT, &[]),
+                muted_small().flex_none().font_family(DATA_FONT),
+                text("-u"),
+            ));
+        }
+        let count = [("count", Arg::Count(entry.file_count))];
+        let now = Clock::now(cx).as_millisecond();
+        let age = format::age_compact(&self.translator, entry.timestamp, now);
+        for said in [t(cx, common::FILE_COUNT_LABEL, &count), age] {
+            content.push(
+                muted_small()
+                    .flex_none()
+                    .child(text(said))
+                    .into_any_element(),
+            );
+        }
+        content
     }
 
     fn new_worktree(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -950,6 +1171,44 @@ impl RefsPopover {
             .role(Role::Group, label)
             .into_any_element()
     }
+}
+
+fn end_rename(popover: &gpui::WeakEntity<RefsPopover>, cx: &mut App) {
+    popover
+        .update(cx, |this, cx| {
+            this.renaming = None;
+            cx.notify();
+        })
+        .ok();
+}
+
+/// What a row holds beside its main button.
+#[derive(Default)]
+struct RowParts {
+    control: Option<AnyElement>,
+    /// The row's own hover card.
+    tip: Option<String>,
+}
+
+fn muted_small() -> Div {
+    div()
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_MUTED.hsla())
+}
+
+/// `child` in `body` with a hover card, its text also kept as `data-kira-tip`.
+fn tipped(
+    id: String,
+    testid: &'static str,
+    tip: String,
+    body: Div,
+    child: impl IntoElement,
+) -> AnyElement {
+    let body: Stateful<Div> = body
+        .id(SharedString::from(id))
+        .tooltip(tooltip_of(tooltip_card(tip.clone())))
+        .child(child);
+    mark(testid, body).data("kira-tip", tip).into_any_element()
 }
 
 impl Render for RefsPopover {
