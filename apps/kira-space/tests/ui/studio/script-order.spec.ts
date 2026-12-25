@@ -1,4 +1,5 @@
 import { sortableHover } from '@workbench/testing/ui/drag';
+import { onWeb } from '@workbench/testing/ui/driver/web';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
 import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
 import { customScript, scriptCollection } from '@workbench/testing/ui/scenarios/scriptFixtures';
@@ -92,8 +93,8 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 
   await drag(page, row(page, 's3'), row(page, 's1'));
   await expect
-    .poll(() => scriptIds(page, '[data-testid="script-list"] > div:first-child'))
-    .toEqual(['script:s3', 'script:s1', 'script:s2']);
+    .poll(() => scriptIds(page, '[data-testid="script-list"]'))
+    .toEqual(['script:s3', 'script:s1', 'script:s2', 'script:t1', 'script:t2']);
   expect(calls(control, IPC.customScriptsReorder)).toEqual([
     {
       ...contract<object>('script-order', 'args:CustomScriptsService.Reorder#ungrouped'),
@@ -111,8 +112,11 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
       ids: ['t2', 't1'],
     });
 
+  // Only the web moves a placeholder ahead of the drop.
   await drag(page, header(page, 'Y'), header(page, 'X'), () =>
-    expect(page.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
+    onWeb(page, (web) =>
+      expect(web.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
+    ),
   );
   await expect.poll(() => groupIds(page)).toEqual(['Y', 'X']);
   expect(calls(control, IPC.customScriptsReorderCollections)).toEqual([

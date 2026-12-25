@@ -40,7 +40,11 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
     page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
   ).toHaveText(['Namespace']);
   await expect(field(page, 'action')).toContainText('delete');
-  await expect(field(page, 'action').locator(`${codicon('trash')}`)).toHaveClass(/text-error/);
+  // --kira-error
+  await expect(field(page, 'action').locator(`${codicon('trash')}`)).toHaveCSS(
+    'color',
+    'rgb(230, 110, 104)',
+  );
   await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveCount(0);
   await expect(headline).toContainText('pod');
   await expect(headline).toContainText('web-1');

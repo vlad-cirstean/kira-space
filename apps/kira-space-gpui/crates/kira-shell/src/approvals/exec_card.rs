@@ -291,7 +291,7 @@ impl ExecCard {
                 .items_center()
                 .gap(px(lengths::S_2))
                 .child(picture)
-                .child(said);
+                .child(mark("exec-action-words", said).font_data());
             line = line.child(
                 mark(format!("{}-field-action", self.prefix), said)
                     .data("field", action.field.clone())
