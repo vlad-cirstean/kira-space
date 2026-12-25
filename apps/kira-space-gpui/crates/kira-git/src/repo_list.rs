@@ -993,12 +993,12 @@ impl RepoList {
         }
         // Every repository hidden: empty by choice, not for lack of imports.
         if shown.is_empty() && !self.searching && self.has_hidden(cx) {
-            return panel.child(mark(
-                "repos-all-hidden",
+            return panel.child(
                 empty_state(t(cx, space::REPO_PANEL_ALL_HIDDEN_TITLE, &[]))
                     .icon("eye-closed")
-                    .description(t(cx, space::REPO_PANEL_ALL_HIDDEN_DESCRIPTION, &[])),
-            ));
+                    .description(t(cx, space::REPO_PANEL_ALL_HIDDEN_DESCRIPTION, &[]))
+                    .testid("repos-all-hidden"),
+            );
         }
         let label = t(cx, common::MODULE_REPOSITORIES_LABEL, &[]);
         panel.child(

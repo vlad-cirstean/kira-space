@@ -135,12 +135,14 @@ impl SwitchRow {
             .flex_col()
             .flex_1()
             .min_w_0()
-            .child(text(self.label.clone()));
+            .child(mark("field-label", text(self.label.clone())).data("slot", "field-label"));
         if let Some(description) = self.description {
             body = body.child(muted(description));
         }
-        div()
+        let pair = div()
             .flex()
+            .flex_1()
+            .min_w_0()
             .items_start()
             .gap(px(lengths::S_3))
             .child(
@@ -149,7 +151,16 @@ impl SwitchRow {
                     .disabled(self.disabled)
                     .on_change(change),
             )
-            .child(body)
+            .child(body);
+        div()
+            .flex()
+            .items_start()
+            .gap(px(lengths::S_3))
+            .child(
+                mark("field", pair)
+                    .data("slot", "field")
+                    .data("orientation", "horizontal"),
+            )
             .child(reset_button(self.reset_testid, self.at_default, cx, reset))
             .into_any_element()
     }

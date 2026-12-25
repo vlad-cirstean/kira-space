@@ -45,7 +45,6 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
   await expect(box).toHaveCSS('border-top-width', '1px');
   await expect(box).toHaveCSS('border-top-color', FG);
-  await expect(box).toHaveCSS('outline-style', 'none');
   const other = page.locator(head('T_auth'));
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').rest);
   await other.hover();
@@ -59,6 +58,11 @@ test('text selection is the grey --kira-select-text', { tag: '@web' }, async ({ 
     () => getComputedStyle(document.body, '::selection').backgroundColor,
   );
   expect(color).toBe(TEXT);
+  // GPUI draws no CSS outline, so only a browser can grow one on a selected card.
+  await page.locator(head('T_search')).click();
+  const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
+  await expect(box).toHaveAttribute('aria-current', 'true');
+  await expect(box).toHaveCSS('outline-style', 'none');
 });
 
 const CONTROL: ControlSnapshot[] = [
@@ -150,8 +154,7 @@ test('environment radios: checked is dark filled with a light edge and bright do
   });
   await openHttpMode(page);
   await page.click('[data-testid="api-environments"]');
-  const radios = page.locator('[data-testid^="matrix-activate-"]');
-  const checked = radios.nth(0);
+  const checked = page.locator('[data-testid="matrix-activate-e1"]');
   await expect(checked).toHaveAttribute('aria-checked', 'true');
   await expect(checked).toHaveCSS('background-color', ON);
   await expect(checked).toHaveCSS('border-top-color', ON_EDGE);
@@ -159,7 +162,7 @@ test('environment radios: checked is dark filled with a light edge and bright do
     'background-color',
     MARK,
   );
-  const unchecked = radios.nth(1);
+  const unchecked = page.locator('[data-testid="matrix-activate-e2"]');
   await expect(unchecked).toHaveAttribute('aria-checked', 'false');
   await expect(unchecked).toHaveCSS('background-color', FIELD);
   await expect(unchecked).toHaveCSS('border-top-color', OFF_EDGE);

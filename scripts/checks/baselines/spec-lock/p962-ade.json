@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-port.spec.ts",
+      "old": "df1420db9249efcf2e1101318e59bff65609a39a",
+      "new": "a10e06c4835294aca81feb600348aed0a6c5fffd",
+      "reason": "agent port: item state read from data-item-state; context and cancel mocks; a secret asserted on the revealed row"
+    }
+  ]
+}

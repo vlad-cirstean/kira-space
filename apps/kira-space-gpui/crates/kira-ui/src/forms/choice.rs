@@ -9,7 +9,7 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ElementId, Entity, FontWeight, IntoElement, ParentElement as _, Role,
+    AnyElement, App, Div, ElementId, Entity, FontWeight, IntoElement, ParentElement as _, Role,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
@@ -238,11 +238,6 @@ impl gpui::RenderOnce for FormRadioGroup {
                     focuses[next].focus(w, c);
                 }
             });
-            let ring = if checked {
-                colours::PROGRESS_FILL
-            } else {
-                colours::CONTROL_EDGE
-            };
             let el = pressable(ids[index].clone(), &focuses[index], self.disabled, press)
                 .role(Role::RadioButton)
                 .aria_label(label.clone())
@@ -258,26 +253,7 @@ impl gpui::RenderOnce for FormRadioGroup {
                 .focus_ring()
                 .text_scale(TextSize::Md)
                 .when_some(step, |el, step| el.on_key_down(step))
-                .child(
-                    div()
-                        .flex_none()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .size(px(16.0))
-                        .rounded_full()
-                        .border_1()
-                        .border_color(ring.hsla())
-                        .bg(colours::BG_INPUT.hsla())
-                        .when(checked, |el| {
-                            el.child(
-                                div()
-                                    .size(px(lengths::S_4))
-                                    .rounded_full()
-                                    .bg(colours::PROGRESS_FILL.hsla()),
-                            )
-                        }),
-                )
+                .child(radio_circle(checked))
                 .child(text(label.clone()));
             let el = if self.disabled {
                 faded(el, DISABLED_ALPHA).into_any_element()
@@ -307,6 +283,92 @@ impl gpui::RenderOnce for FormRadioGroup {
         mark(self.testid, group).widget(Widget {
             disabled: self.disabled,
             role: Some(Role::RadioGroup),
+            ..Widget::default()
+        })
+    }
+}
+
+/// The web radio item: field fill and a dim edge, or the toggle fill, its edge and a bright dot.
+fn radio_circle(checked: bool) -> Div {
+    let (fill, edge) = if checked {
+        (colours::TOGGLE_ON, colours::TOGGLE_ON_EDGE)
+    } else {
+        (colours::BG_INPUT, colours::TOGGLE_OFF_EDGE)
+    };
+    let dot = div()
+        .size(px(RADIO_DOT))
+        .rounded_full()
+        .bg(colours::TOGGLE_MARK.hsla());
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .size(px(RADIO_SIZE))
+        .rounded_full()
+        .border_1()
+        .border_color(edge.hsla())
+        .bg(fill.hsla())
+        .when(checked, |el| {
+            let indicator = mark("radio-group-indicator", div().child(mark("radio-dot", dot)));
+            el.child(indicator.data("slot", "radio-group-indicator"))
+        })
+}
+
+const RADIO_SIZE: f32 = 16.0;
+const RADIO_DOT: f32 = 6.0;
+
+/// One radio standing alone, its name read out and not drawn: a table's "active" column.
+#[derive(IntoElement)]
+pub struct FormRadio {
+    testid: SharedString,
+    label: SharedString,
+    checked: bool,
+    on_press: Option<Press>,
+}
+
+pub fn form_radio(
+    testid: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    checked: bool,
+) -> FormRadio {
+    FormRadio {
+        testid: testid.into(),
+        label: label.into(),
+        checked,
+        on_press: None,
+    }
+}
+
+impl FormRadio {
+    #[must_use]
+    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_press = Some(Rc::new(press));
+        self
+    }
+}
+
+impl gpui::RenderOnce for FormRadio {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = focus_for(&self.testid, window, cx);
+        let toggled = if self.checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        };
+        let el = pressable(self.testid.clone(), &focus, false, self.on_press)
+            .role(Role::RadioButton)
+            .aria_label(self.label.clone())
+            .aria_toggled(toggled)
+            .flex_none()
+            .rounded_full()
+            .cursor_default()
+            .focus_ring()
+            .child(radio_circle(self.checked));
+        mark(self.testid, el).focus(&focus).widget(Widget {
+            role: Some(Role::RadioButton),
+            label: Some(self.label),
+            checked: Some(toggled),
             ..Widget::default()
         })
     }
@@ -380,11 +442,15 @@ impl gpui::RenderOnce for FormSwitch {
             .border_color(edge.hsla())
             .bg(fill.hsla())
             .child(
-                SwitchThumb::new(checked)
-                    .size(px(SWITCH_KNOB))
-                    .rounded_full()
-                    .ml(px(travel))
-                    .bg(knob.hsla()),
+                mark(
+                    "switch-thumb",
+                    SwitchThumb::new(checked)
+                        .size(px(SWITCH_KNOB))
+                        .rounded_full()
+                        .ml(px(travel))
+                        .bg(knob.hsla()),
+                )
+                .data("slot", "switch-thumb"),
             );
         let mut switch = Switch::new(self.testid.clone())
             .accessibility_label(self.label.clone())
@@ -398,6 +464,7 @@ impl gpui::RenderOnce for FormSwitch {
             switch = switch.on_change(move |next, _, window, cx| change(next, window, cx));
         }
         mark(self.testid, switch)
+            .data("slot", "switch")
             .flag("mixed", self.mixed)
             .widget(Widget {
                 disabled: self.disabled,
@@ -833,19 +900,54 @@ impl gpui_component::searchable_list::SearchableListItem for Choice {
     }
 }
 
+/// A choice whose value is not its label, and which may be refused.
+#[derive(Clone)]
+pub struct Pick {
+    pub value: SharedString,
+    pub label: SharedString,
+    pub disabled: bool,
+}
+
+impl gpui_component::searchable_list::SearchableListItem for Pick {
+    type Value = SharedString;
+
+    fn title(&self) -> SharedString {
+        self.label.clone()
+    }
+
+    fn display_title(&self) -> Option<AnyElement> {
+        Some(text(self.label.clone()).into_any_element())
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        text(self.label.clone())
+    }
+
+    fn value(&self) -> &Self::Value {
+        &self.value
+    }
+
+    fn disabled(&self) -> bool {
+        self.disabled
+    }
+}
+
 /// What a closed select states for specs: its option names and, for one built over
 /// `SelectGroup`s, the group labels.
 #[derive(Clone, Copy, Default)]
 pub struct Listed<'a> {
     pub options: &'a [SharedString],
     pub groups: &'a [SharedString],
+    /// The picked values and refusals, for a select built over [`Pick`]s.
+    pub picks: &'a [Pick],
+    pub picked: Option<usize>,
 }
 
 impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
     fn from(options: &'a T) -> Self {
         Self {
             options: options.as_ref(),
-            groups: &[],
+            ..Self::default()
         }
     }
 }
@@ -891,13 +993,29 @@ where
         .child(select)
         // A closed web `<select>` has its options in the tree; a spec reads them the same way.
         .when(crate::mark::RECORDING, |el| {
-            el.children(listed.options.iter().enumerate().map(|(at, name)| {
-                mark(
-                    format!("{testid}-option-{at}"),
-                    div().absolute().child(text(name.clone())),
-                )
-                .role(Role::ListBoxOption, name.clone())
-            }))
+            let names = listed.options.iter().map(|name| (name, None, false));
+            let picks = listed
+                .picks
+                .iter()
+                .map(|p| (&p.label, Some(p.value.clone()), p.disabled));
+            el.children(
+                names
+                    .chain(picks)
+                    .enumerate()
+                    .map(|(at, (name, value, off))| {
+                        mark(
+                            format!("{testid}-option-{at}"),
+                            div().absolute().child(text(name.clone())),
+                        )
+                        .widget(Widget {
+                            role: Some(Role::ListBoxOption),
+                            label: Some(name.clone()),
+                            value,
+                            disabled: off,
+                            ..Widget::default()
+                        })
+                    }),
+            )
             .children(listed.groups.iter().enumerate().map(|(at, name)| {
                 mark(format!("{testid}-group-{at}"), div().absolute())
                     .role(Role::Group, name.clone())
@@ -912,6 +1030,10 @@ where
         disabled,
         role: Some(Role::ComboBox),
         label: Some(label),
+        value: listed
+            .picked
+            .and_then(|at| listed.picks.get(at))
+            .map(|p| p.value.clone()),
         ..Widget::default()
     })
 }

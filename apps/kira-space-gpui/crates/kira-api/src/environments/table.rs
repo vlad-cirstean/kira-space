@@ -18,7 +18,7 @@ use kira_studio::environments::matrix::{Lock, Matrix, Owner};
 use kira_ui::controls::{
     ActionButton, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, badge,
 };
-use kira_ui::forms::{InlineEdit, InputSize, form_input};
+use kira_ui::forms::{InlineEdit, InputSize, form_input, form_radio};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::tokens::{colours, lengths};
@@ -795,24 +795,19 @@ impl EnvironmentsView {
                     let (id, activate) = (owner.id.clone(), view.clone());
                     let active = owner.is_active;
                     cell = cell.child(
-                        action_button(format!("matrix-activate-{}", owner.id))
-                            .icon(if active {
-                                "circle-filled"
-                            } else {
-                                "circle-large"
-                            })
-                            .label(t(
+                        form_radio(
+                            format!("matrix-activate-{}", owner.id),
+                            t(
                                 cx,
                                 workbench::ENVIRONMENTS_ACTIVE_ARIA,
                                 &[("name", owner.name.clone().into())],
-                            ))
-                            .pressed(active)
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::KiraIcon)
-                            .on_press(move |_, cx| {
-                                let id = id.clone();
-                                activate.update(cx, |this, cx| this.set_active(id, cx));
-                            }),
+                            ),
+                            active,
+                        )
+                        .on_press(move |_, cx| {
+                            let id = id.clone();
+                            activate.update(cx, |this, cx| this.set_active(id, cx));
+                        }),
                     );
                     cell = cell.child(owner_chip(owner));
                     if active {

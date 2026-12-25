@@ -50,7 +50,7 @@ function open(): void {
         type="button"
         class="inline-flex min-w-0 shrink items-center gap-1 border-0 bg-transparent p-0 text-inherit"
         data-testid="ade-automation-chip"
-        :data-state="run.state"
+        :data-run-state="run.state"
         @click.stop="open"
       >
         <SmartBadge v-if="run.kind === 'smart'" />

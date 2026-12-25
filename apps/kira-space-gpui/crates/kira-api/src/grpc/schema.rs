@@ -21,7 +21,7 @@ use kira_studio::api::grpc::{DescriptorMode, GrpcState, RequestPane, TlsMode};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
-use kira_ui::forms::{form_input, search_field};
+use kira_ui::forms::{form_input, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
@@ -325,6 +325,8 @@ impl GrpcView {
     }
 
     fn source_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let example = t(cx, studio::GRPC_TARGET_EXAMPLE, &[]).into();
+        sync_placeholder(&self.schema_inputs.target, example, window, cx);
         let proto = self.core.state.descriptor_mode == DescriptorMode::Proto;
         let view = cx.weak_entity();
         let toggle = segmented(
@@ -378,12 +380,13 @@ impl GrpcView {
                         }),
                 );
         } else {
-            bar = bar.child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(form_input("grpc-schema-target", &self.schema_inputs.target)),
-            );
+            bar = bar.child(div().flex_1().min_w_0().child(
+                form_input("grpc-schema-target", &self.schema_inputs.target).label(t(
+                    cx,
+                    studio::GRPC_TARGET_LABEL,
+                    &[],
+                )),
+            ));
         }
         let view = cx.weak_entity();
         bar.child(

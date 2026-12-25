@@ -814,7 +814,7 @@ impl PlanView {
                     if rows.is_empty() {
                         return None;
                     }
-                    let block = div().flex().flex_col().p_1p5().border_1().rounded_sm();
+                    let block = div().flex().flex_col().p(px(6.)).border_1().rounded_sm();
                     Some(if tier == Tier::Main {
                         mark(
                             "ade-links-main",
