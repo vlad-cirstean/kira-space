@@ -15,7 +15,8 @@ use gpui::{
     AnyElement, App, Bounds, ContentMask, Context, Entity, FontFeatures, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
     ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, anchored, canvas, deferred, div, fill, point, px,
+    Styled as _, Subscription, UnderlineStyle, Window, anchored, canvas, deferred, div, fill,
+    point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{
@@ -95,10 +96,15 @@ impl Tint {
         Self {
             range,
             colour: colours::WARN.hsla().opacity(0.18),
-            part: "editor-var-unknown",
+            part: UNKNOWN_PART,
         }
     }
 }
+
+/// The part whose range also carries a wavy rule.
+const UNKNOWN_PART: &str = "editor-var-unknown";
+/// How far above the line box's bottom the rule sits.
+const WAVE_DEPTH: f32 = 4.0;
 
 /// Lights `tints` over the text of `input`, each range under its own mark; fills its parent.
 pub fn tint_layer<M: InputModeKind>(
@@ -130,8 +136,17 @@ pub fn tint_layer<M: InputModeKind>(
         // A range scrolled out of the box paints nothing over its neighbours.
         |_, (clip, found, mut overlay), window, cx| {
             window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
-                for (bounds, colour, _) in found {
+                for (bounds, colour, part) in found {
                     window.paint_quad(fill(bounds, colour));
+                    if part == UNKNOWN_PART {
+                        let under = point(bounds.left(), bounds.bottom() - px(WAVE_DEPTH));
+                        let rule = UnderlineStyle {
+                            thickness: px(1.0),
+                            color: Some(colours::WARN.hsla()),
+                            wavy: true,
+                        };
+                        window.paint_underline(under, bounds.size.width, &rule);
+                    }
                 }
             });
             overlay.paint(window, cx);
