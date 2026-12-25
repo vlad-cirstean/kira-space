@@ -444,8 +444,7 @@ impl ViewContext {
             Command::Storage {} => Ok(Some(json!(written(&*self.storage)))),
             Command::Focus { node } => self.focus(node),
             Command::Selection {} => {
-                let text =
-                    self.with_window(|window, cx| TextSelection::selected_text(window, cx))?;
+                let text = self.with_window(TextSelection::selected_text)?;
                 Ok(Some(json!({ "text": text })))
             }
             Command::Blur {} => {

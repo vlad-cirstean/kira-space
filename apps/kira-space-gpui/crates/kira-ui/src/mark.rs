@@ -14,8 +14,6 @@ mod probe;
 #[cfg(feature = "record")]
 pub mod record;
 #[cfg(feature = "record")]
-mod selectable;
-#[cfg(feature = "record")]
 mod text;
 
 use std::ops::Range;
@@ -319,19 +317,17 @@ pub fn text(content: impl Into<SharedString>) -> Text {
         highlights: Vec::new(),
         marked_ranges: Vec::new(),
         caps: false,
+        #[cfg(feature = "record")]
+        selectable: None,
     }
 }
 
 /// [`text`] the pointer can select and copy, as a browser lets every text be.
 #[cfg(feature = "record")]
-pub fn selectable(
-    id: impl Into<gpui::ElementId>,
-    content: impl Into<SharedString>,
-) -> selectable::MarkedSelectable {
-    let content = content.into();
-    selectable::MarkedSelectable {
-        inner: gpui_base::SelectableText::new(id, content.clone()),
-        content,
+pub fn selectable(id: impl Into<gpui::ElementId>, content: impl Into<SharedString>) -> Text {
+    Text {
+        selectable: Some(id.into()),
+        ..text(content)
     }
 }
 
@@ -359,6 +355,8 @@ pub struct Text {
     /// The test id of a mark stated over each of these byte ranges.
     marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
     caps: bool,
+    #[cfg(feature = "record")]
+    selectable: Option<gpui::ElementId>,
 }
 
 impl Text {
