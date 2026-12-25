@@ -78,6 +78,29 @@ const REVEAL_GRACE: Duration = Duration::from_secs(60);
 /// The temporary variables pane of the settings dialog.
 const KEPT_SECTION: &str = "Studio MCP variables";
 
+/// [`ApprovalKind::target_icon`] of a request on a database connection.
+macro_rules! database_target {
+    () => {
+        fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
+            Some(database_icon())
+        }
+    };
+}
+
+/// The operation and footer labels of a held result that waits to be sent.
+macro_rules! held_result {
+    () => {
+        fn operation(&self, _item: &Item, cx: &App) -> SharedString {
+            t(cx, common::FIELD_RESULT_LABEL, &[]).into()
+        }
+
+        fn labels(&self, _item: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
+            Some(send_labels(cx))
+        }
+    };
+}
+pub(super) use held_result;
+
 /// The connection tree's engine mark, in the muted text colour.
 fn database_icon() -> AnyElement {
     div()
@@ -516,9 +539,7 @@ fn review_option(
 }
 
 impl ApprovalKind for DbQuery {
-    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
-        Some(database_icon())
-    }
+    database_target!();
 
     fn footer_option(
         &self,
@@ -675,9 +696,7 @@ impl DbExemption {
 }
 
 impl ApprovalKind for DbExemption {
-    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
-        Some(database_icon())
-    }
+    database_target!();
 
     fn footer_option(
         &self,
@@ -2269,13 +2288,9 @@ pub(super) fn staged_rows(
 struct DbResponse;
 
 impl ApprovalKind for DbResponse {
-    fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
-        Some(database_icon())
-    }
+    database_target!();
 
-    fn operation(&self, _item: &Item, cx: &App) -> SharedString {
-        t(cx, common::FIELD_RESULT_LABEL, &[]).into()
-    }
+    held_result!();
 
     fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
         let p = response(item)?;
@@ -2286,10 +2301,6 @@ impl ApprovalKind for DbResponse {
 
     fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
         response(item).map_or_else(Vec::new, |p| connection_where(item, p.host, p.path))
-    }
-
-    fn labels(&self, _item: &Item, cx: &App) -> Option<(SharedString, SharedString)> {
-        Some(send_labels(cx))
     }
 
     fn content(

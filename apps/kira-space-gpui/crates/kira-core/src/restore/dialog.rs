@@ -69,6 +69,20 @@ pub struct Sheet<'a> {
     pub call_error: &'a str,
 }
 
+/// [`RestoreDialog::picks`] and [`RestoreDialog::picks_mut`] over the field at `$($picks)+`.
+#[macro_export]
+macro_rules! picks_field {
+    ($($picks:ident).+) => {
+        fn picks(&self) -> &$crate::restore::Picks {
+            &self.$($picks).+
+        }
+
+        fn picks_mut(&mut self) -> &mut $crate::restore::Picks {
+            &mut self.$($picks).+
+        }
+    };
+}
+
 pub trait RestoreDialog: Sized + 'static {
     fn picks(&self) -> &Picks;
     fn picks_mut(&mut self) -> &mut Picks;

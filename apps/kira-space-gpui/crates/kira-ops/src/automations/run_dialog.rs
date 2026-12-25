@@ -32,7 +32,7 @@ use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{keep_preview, run_preview, script_gone, var_chip};
+use super::preview::{failure_alert, keep_preview, run_preview, script_gone, var_chip};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -436,15 +436,7 @@ impl RunDialog {
                 out.push(line("run-blocker", preview.blocker.clone()));
             }
         }
-        if let Some(error) = &self.error {
-            out.push(
-                mark(
-                    "run-error",
-                    alert(AlertVariant::Error).child(text(error.clone())),
-                )
-                .into_any_element(),
-            );
-        }
+        out.extend(failure_alert("run-error", self.error.as_ref()));
         out
     }
 }

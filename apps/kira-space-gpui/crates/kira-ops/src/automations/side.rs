@@ -54,7 +54,7 @@ use kira_wire::scripts::{
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::data::Automations;
+use super::data::{Automations, observe_scripts};
 use super::dialogs::{Dialogs, RunRequest};
 use super::flow::{self, TabKey, Win};
 use super::live::LiveRuns;
@@ -153,9 +153,7 @@ impl SidePanel {
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.observe(&win.stores.tabs, |_, _, cx| cx.notify()),
         ];
-        if let Some(scripts) = Shared::<CustomScripts>::try_get(cx) {
-            subscriptions.push(cx.observe(&scripts, |_, _, cx| cx.notify()));
-        }
+        subscriptions.extend(observe_scripts(cx));
         subscriptions.push(cx.observe_in(&mode, window, |this, _, window, cx| {
             this.hold_chords(window, cx);
         }));

@@ -17,6 +17,12 @@ use kira_wire::scriptruns::Preview;
 const MASKED: &str = "••••••••";
 
 /// What a dialog shows of a script that was deleted while it was open.
+/// The failed call of a dialog, under its preview.
+pub(crate) fn failure_alert(testid: &'static str, error: Option<&String>) -> Option<AnyElement> {
+    let error = error?.clone();
+    Some(mark(testid, alert(AlertVariant::Error).child(text(error))).into_any_element())
+}
+
 pub(crate) fn script_gone(cx: &App) -> Vec<AnyElement> {
     vec![
         alert(AlertVariant::Error)
