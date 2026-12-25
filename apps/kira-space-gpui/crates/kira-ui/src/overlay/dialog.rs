@@ -538,11 +538,7 @@ impl RenderOnce for Dialog {
                 )
                 .absolute()
                 .size_0();
-                let footer = footer
-                    .relative()
-                    .border_t_1()
-                    .border_color(edge)
-                    .child(watch);
+                let footer = footer.relative().rule_top().border_color(edge).child(watch);
                 el.child(
                     mark(testid, footer)
                         .data("slot", "dialog-footer")

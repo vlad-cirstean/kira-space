@@ -270,6 +270,7 @@ pub(crate) fn relative(at_ms: i64, cx: &App) -> String {
 /// A message to the user about a branch opens its review.
 fn open_review_button(
     r: &TimelineEvent,
+    pending: bool,
     view: WeakEntity<PlanView>,
     cx: &App,
 ) -> Option<AnyElement> {
@@ -282,6 +283,7 @@ fn open_review_button(
         .label(keyed("space.ade.timeline.openReview.label", cx))
         .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::Kira)
+        .pending(pending)
         .on_press(move |window, cx| {
             view.update(cx, |this, cx| this.open_review(&branch, window, cx))
                 .ok();
@@ -1126,13 +1128,9 @@ impl PlanView {
                 let label = keyed("space.ade.timeline.offRoute.label", cx);
                 let chip = badge(SharedString::from(format!("ade-off-route-{}", r.id)))
                     .variant(kira_ui::controls::BadgeVariant::Warn)
+                    .tip(keyed("space.ade.timeline.offRoute.tooltip", cx))
                     .child(text(label));
-                let tip = keyed("space.ade.timeline.offRoute.tooltip", cx);
-                let chip = div()
-                    .id(SharedString::from(format!("ade-off-route-tip-{}", r.id)))
-                    .flex_none()
-                    .tooltip(kira_ui::overlay::tooltip(tip, None))
-                    .child(chip);
+                let chip = div().flex_none().child(chip);
                 content = content.child(mark("ade-timeline-off-route", chip));
             }
             if r.kind == "message" {
@@ -1159,7 +1157,10 @@ impl PlanView {
                     .child(caption(relative(e.at, cx)).truncate()),
             )
             .child(content)
-            .children(record.and_then(|r| open_review_button(r, cx.weak_entity(), cx)))
+            .children(record.and_then(|r| {
+                let pending = self.reviewing.contains(&r.branch_id);
+                open_review_button(r, pending, cx.weak_entity(), cx)
+            }))
             .children(record.and_then(|r| self.undo_child(r, cx)))
             .children(self.origin_session(&e.key, task_id, &e.session_id, cx));
         let mut entry = mark("ade-details-timeline-entry", row)

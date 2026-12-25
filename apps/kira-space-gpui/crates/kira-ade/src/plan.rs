@@ -195,6 +195,8 @@ pub(crate) struct PlanView {
     sandbox_ack: AsyncAction,
     /// The session a question chip is opening.
     opening: AsyncAction,
+    /// Branches whose review window is being asked for.
+    pub(crate) reviewing: HashSet<String>,
     /// Asked by the card menu; the next draw opens it.
     pending_estimate: Option<String>,
     /// Where the card menu last opened.
@@ -396,6 +398,7 @@ impl PlanView {
             sandbox_popover_at: None,
             sandbox_ack: AsyncAction::default(),
             opening: AsyncAction::default(),
+            reviewing: HashSet::new(),
             pending_estimate: None,
             menu_at: Point::default(),
             refresh: AsyncAction::default(),

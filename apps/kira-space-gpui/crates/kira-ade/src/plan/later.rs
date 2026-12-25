@@ -1,6 +1,7 @@
 //! The Later page: the Later and Backlog shelves, reordered and swapped by dragging; Alt+Up and
 //! Alt+Down move the focused row within its shelf.
 
+use kira_ui::controls::focus_for;
 use kira_ui::controls::{Tone, muted, toned};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::KiraStyle as _;
@@ -198,14 +199,7 @@ impl PlanView {
                 });
             });
         let (select_task, menu_task) = (task_id.clone(), task_id.clone());
-        let focus = window
-            .use_keyed_state(
-                SharedString::from(format!("ade-shelf-focus-{task_id}")),
-                cx,
-                |_, cx| cx.focus_handle().tab_stop(true),
-            )
-            .read(cx)
-            .clone();
+        let focus = focus_for(&format!("ade-shelf-focus-{task_id}").into(), window, cx);
         let moved_task = task_id.clone();
         let dragged = Dragged {
             task_id: task_id.clone(),
