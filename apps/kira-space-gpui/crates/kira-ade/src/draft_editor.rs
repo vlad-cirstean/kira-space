@@ -11,11 +11,14 @@ use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{SaveError, save_error};
+use kira_ui::forms::{SaveBar, save_bar};
 
 /// The view that owns a [`DraftEditor`].
 pub(crate) trait DraftPane: Sized + 'static {
     fn doc(&mut self) -> &mut DraftEditor;
     fn save(&mut self, cx: &mut Context<Self>);
+    /// Puts the draft back to the read file.
+    fn discard(&mut self, cx: &mut Context<Self>);
     /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
     /// it.
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>);
@@ -114,6 +117,21 @@ impl DraftEditor {
             },
             cx,
         ));
+    }
+
+    /// The draft's save bar; the caller adds what it shows at the left.
+    pub(crate) fn bar<V: DraftPane>(&self, prefix: &'static str, cx: &mut Context<V>) -> SaveBar {
+        let this = cx.entity();
+        let other = this.clone();
+        save_bar(
+            prefix,
+            t(cx, common::ACTION_DISCARD_LABEL, &[]),
+            t(cx, common::ACTION_SAVE_LABEL, &[]),
+        )
+        .dirty(self.draft.dirty())
+        .saving(self.draft.saving())
+        .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
+        .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
     }
 
     /// The refused save, offering Refresh and Overwrite when the file moved on.

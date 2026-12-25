@@ -17,9 +17,12 @@ use kira_core::view::agent_start::when_prepared;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text};
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, clipped, data_of,
+};
 use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
+use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
 use kira_wire::adewire::{Session, TakeOverArgs};
@@ -510,14 +513,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     let warn = session.state == "running" && row.kind == ActivityKind::Input;
     let head = kira_ui::row(Space::S2)
         .child(activity_icon(row.kind))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_data()
-                .child(text(row.name.clone())),
-        )
+        .child(data_of(clipped(row.name.clone())).flex_1())
         .child(kira_ui::controls::muted(row.ago.clone()).flex_none());
     let more_view = view.clone();
     let id = session.id.clone();
@@ -532,6 +528,11 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             let at = window.mouse_position();
             session_menu(&more_view, &id, at, window, cx);
         });
+    let kept = div()
+        .id(ElementId::Name(format!("more-{}", session.id).into()))
+        .flex_none()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(more);
     let meta = kira_ui::row(Space::S2)
         .text_color(muted)
         .child(mark(
@@ -567,18 +568,11 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
                 div().flex_none().child(text(row.hint.clone())),
             )
         }))
-        .child(
-            div()
-                .id(ElementId::Name(format!("more-{}", session.id).into()))
-                .flex_none()
-                // Shown for the highlighted or hovered row.
-                .when(!active, |d| {
-                    d.opacity(0.0)
-                        .group_hover("ade-sessions-row", |style| style.opacity(1.0))
-                })
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(more),
-        );
+        .child(if active {
+            kept
+        } else {
+            revealed(kept, "ade-sessions-row")
+        });
     let said =
         crate::plan::said::said_box("ade-session-last-said", &session.last_message, false, cx);
     kira_ui::column(Space::S0)

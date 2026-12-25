@@ -5,7 +5,7 @@ use kira_core::clock::Clock;
 use kira_core::shortcuts::{ShortcutId, hint};
 use kira_i18n::format::count;
 use kira_ui::controls::{Tone, code_block, error_alert, subtle, toned};
-use kira_ui::forms::{save_bar, section_heading};
+use kira_ui::forms::section_heading;
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -272,15 +272,6 @@ impl FilePane {
         );
     }
 
-    fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.view(cx).map(|v| Source {
-            value: v.text,
-            hash: v.hash,
-        });
-        self.doc.draft.reset_to(source.as_ref());
-        cx.notify();
-    }
-
     fn save_bar(&self, view: &FileView, cx: &mut Context<Self>) -> AnyElement {
         let over = self.over(view);
         let grouped = |n: usize, cx: &App| count(Clock::locale(cx), i64::try_from(n).unwrap_or(0));
@@ -301,20 +292,12 @@ impl FilePane {
             div().child(text(words))
         };
         let prefix = self.prefix();
-        let (this, other) = (cx.entity(), cx.entity());
-        save_bar(
-            prefix,
-            t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            t(cx, common::ACTION_SAVE_LABEL, &[]),
-        )
-        .dirty(self.doc.draft.dirty())
-        .saving(self.doc.draft.saving())
-        .can_save(self.can_save(cx))
-        .shortcut(hint(ShortcutId::FormSave, cx))
-        .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
-        .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
-        .child(mark(format!("{prefix}-size"), size))
-        .into_any_element()
+        self.doc
+            .bar(prefix, cx)
+            .can_save(self.can_save(cx))
+            .shortcut(hint(ShortcutId::FormSave, cx))
+            .child(mark(format!("{prefix}-size"), size))
+            .into_any_element()
     }
 
     fn prefix(&self) -> &'static str {
@@ -564,6 +547,15 @@ impl DraftPane for FilePane {
                 );
             }
         }
+        cx.notify();
+    }
+
+    fn discard(&mut self, cx: &mut Context<Self>) {
+        let source = self.view(cx).map(|v| Source {
+            value: v.text,
+            hash: v.hash,
+        });
+        self.doc.draft.reset_to(source.as_ref());
         cx.notify();
     }
 

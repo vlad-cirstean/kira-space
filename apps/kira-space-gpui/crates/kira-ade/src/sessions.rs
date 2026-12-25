@@ -1,7 +1,7 @@
 //! The Sessions tab: the strip of running sessions and the picked one's terminal.
 
 use kira_ui::column;
-use kira_ui::controls::muted;
+use kira_ui::controls::{clipped, data_of, muted};
 use kira_ui::scale::{Dot, Radius, Space, Width};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -336,9 +336,8 @@ impl PlanView {
                 .tooltip(tooltip_card(tip).testid("ade-session-tip"))
                 .content(
                     kira_ui::row(Space::S2)
-                        .font_data()
                         .child(activity_icon(kind))
-                        .child(div().truncate().child(text(name)))
+                        .child(data_of(clipped(name)))
                         .children(phones.contains(&session.terminal_id).then(|| {
                             mark(
                                 "ade-session-phone",

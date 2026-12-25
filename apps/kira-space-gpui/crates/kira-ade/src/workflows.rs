@@ -24,7 +24,7 @@ use kira_query::client;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{form_input, save_bar};
+use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::panel;
 use kira_ui::scroll::ScrollThumbs as _;
@@ -138,12 +138,6 @@ impl PlaybookPane {
             .update(cx, |editor, cx| editor.set_diagnostics(source, cx));
     }
 
-    fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.source(cx);
-        self.doc.draft.reset_to(source.as_ref());
-        cx.notify();
-    }
-
     fn copy_button(&self, source: Option<Source<String>>, cx: &App) -> AnyElement {
         let label = t(cx, common::ACTION_COPY_LABEL, &[]);
         action_button("ade-wf-copy")
@@ -192,6 +186,12 @@ impl DraftPane for PlaybookPane {
         cx.notify();
     }
 
+    fn discard(&mut self, cx: &mut Context<Self>) {
+        let source = self.source(cx);
+        self.doc.draft.reset_to(source.as_ref());
+        cx.notify();
+    }
+
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
         let args = FileNameArgs {
             file_name: self.file_name.clone(),
@@ -234,18 +234,11 @@ impl Render for PlaybookPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let source = self.source(cx);
         self.doc.follow(source.as_ref(), window, cx);
-        let this = cx.entity();
-        let other = this.clone();
-        let bar = save_bar(
-            "ade-wf",
-            t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            t(cx, common::ACTION_SAVE_LABEL, &[]),
-        )
-        .dirty(self.doc.draft.dirty())
-        .saving(self.doc.draft.saving())
-        .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
-        .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
-        .child(text(t(cx, space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT, &[])));
+        let bar = self.doc.bar("ade-wf", cx).child(text(t(
+            cx,
+            space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT,
+            &[],
+        )));
         let editor = mark(
             "ade-wf-md",
             div().h(Extent::H72.px()).child(self.doc.editor.clone()),

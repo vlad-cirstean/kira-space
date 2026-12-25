@@ -24,7 +24,7 @@ use kira_wire::bridge;
 
 use crate::panel::PanelTab;
 use crate::plan::family::parent_chip;
-use crate::plan::model::ParentLine;
+use crate::plan::model::{ParentLine, task_hue};
 use crate::plan::{PlanView, Tab, watched};
 
 #[derive(Default)]
@@ -133,8 +133,12 @@ impl PlanView {
         };
         kira_ui::column(Space::S0)
             .size_full()
-            .child(self.archived_header(&archived, cx))
-            .child(self.archived_tab_row(task_id, tab, cx))
+            .child(
+                div()
+                    .bg(task_hue(archived.task.color).bands().0.hsla())
+                    .child(self.archived_header(&archived, cx))
+                    .child(self.archived_tab_row(task_id, tab, cx)),
+            )
             .child(body)
             .into_any_element()
     }

@@ -1,6 +1,6 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, subtle, toned};
+use kira_ui::controls::{Tone, note, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
 use kira_ui::scale::{LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width};
@@ -949,7 +949,7 @@ impl PlanView {
             .child(text(item.face.primary.clone()));
         let primary = mark("ade-links-row-primary", primary).into_any_element();
         let state = state.map(|(words, tone)| {
-            let words = toned(tone, words).flex_none().text_scale(TextSize::Sm);
+            let words = note(tone, words).flex_none();
             mark("ade-links-row-state", words).into_any_element()
         });
         let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
