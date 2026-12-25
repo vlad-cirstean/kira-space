@@ -407,7 +407,7 @@ impl Render for HostsPane {
             ]
             .map(|label| table_column(t(cx, label, &[])));
             let status = table_column(t(cx, common::FIELD_STATUS_LABEL, &[])).wrap();
-            let menu = table_column("").width(ColumnWidth::Fixed(px(scale::SLOT_W)));
+            let menu = table_column("").width(ColumnWidth::Fixed(scale::Width::W6.px()));
             let rows: Vec<TableRow> = hosts.iter().map(|host| self.row(host, cx)).collect();
             view = view
                 .child(table("hosts-table", titles.into_iter().chain([status, menu])).rows(rows));

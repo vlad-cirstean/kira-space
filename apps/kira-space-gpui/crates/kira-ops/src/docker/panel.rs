@@ -3,15 +3,13 @@
 use gpui_component::{h_flex, v_flex};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::Press;
-use kira_ui::controls::muted_icon;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::tool_button;
 use kira_ui::layout;
 use kira_ui::layout::{grow, spacer};
 use kira_ui::scale::GROUP_INDENT;
 use kira_ui::scale::IconSize;
-use kira_ui::scale::RESOURCE_TAIL_W;
-use kira_ui::scale::SLOT_W;
+use kira_ui::scale::Width;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 
@@ -33,6 +31,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, Tone, action_button, empty_state, spinner, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
+use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
@@ -441,11 +440,11 @@ impl DockerPanel {
                 let on = selected.as_deref() == Some(row.id.as_str());
                 let used = muted_sm(row.used.clone().unwrap_or_default())
                     .flex_none()
-                    .w(px(SLOT_W))
+                    .w(Width::W6.px())
                     .text_center();
                 let tail = muted_sm(row.tail.clone())
                     .flex_none()
-                    .w(px(RESOURCE_TAIL_W))
+                    .w(Width::W14.px())
                     .truncated(Truncate::End)
                     .text_right()
                     .when(row.tail_data, |el| el.font_data());
@@ -456,7 +455,11 @@ impl DockerPanel {
                     .inset(Space::S3)
                     .selected(on)
                     .data("id", row.id.clone())
-                    .leading(muted_icon(glyph, IconSize::Sm).flex_none())
+                    .leading(
+                        icon(glyph)
+                            .sized(IconSize::Sm)
+                            .ink(colours::FG_MUTED.hsla()),
+                    )
                     .when_some(row.note.clone(), |el, note| el.note(note))
                     .meta(used)
                     .meta(tail)

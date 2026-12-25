@@ -1499,6 +1499,7 @@ impl RepoGraphView {
         );
         alert(AlertVariant::Error)
             .testid("failure-banner")
+            .region(t(cx, git::FAILURE_BANNER_ARIA, &[]))
             .strip(true)
             .no_icon()
             .action(actions)

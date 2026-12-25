@@ -317,6 +317,7 @@ pub struct Alert {
     strip: bool,
     action: Option<AnyElement>,
     testid: Option<SharedString>,
+    region: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -327,11 +328,19 @@ pub fn alert(variant: AlertVariant) -> Alert {
         strip: false,
         action: None,
         testid: None,
+        region: None,
         children: Vec::new(),
     }
 }
 
 impl Alert {
+    /// A named region in place of an alert, for a box that must not interrupt.
+    #[must_use]
+    pub fn region(mut self, label: impl Into<SharedString>) -> Self {
+        self.region = Some(label.into());
+        self
+    }
+
     /// The alert's test id; `alert` without one.
     #[must_use]
     pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
@@ -409,7 +418,12 @@ impl RenderOnce for Alert {
             .variant(self.variant.name())
             .flag("strip", self.strip)
             .widget(Widget {
-                role: Some(Role::Alert),
+                role: Some(if self.region.is_some() {
+                    Role::Region
+                } else {
+                    Role::Alert
+                }),
+                label: self.region,
                 ..Widget::default()
             })
     }
