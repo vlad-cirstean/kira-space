@@ -205,8 +205,8 @@ impl RenderOnce for PickerPopover {
             .open(open)
             .on_open_change(move |open, window, cx| set(*open, window, cx))
             .content(move |_, window, cx| {
-                // Never past the window: the popover keeps `POPOVER_EDGE` off each side and pads its
-                // surface by `POPOVER_PAD`.
+                // Never past the window: the popover keeps `POPOVER_EDGE` off each side and
+                // pads its surface by `POPOVER_PAD`.
                 let viewport = window.viewport_size();
                 let room = viewport.width - px((POPOVER_EDGE + POPOVER_PAD) * 2.0);
                 let popup = div()
