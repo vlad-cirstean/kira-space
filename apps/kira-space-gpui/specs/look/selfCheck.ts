@@ -1,11 +1,13 @@
 // The compare against itself: each way a screen can differ, seeded, must be found and nothing
-// else; each thing that only looks different must not be. A small page proves the DOM walk. The
-// host's record has its own tests in `kira-testhost`.
+// else; each thing that only looks different must not be. The same seeds go through the text of a
+// baseline, which must lose nothing the compare reads. A small page proves the DOM walk. The host's
+// record has its own tests in `kira-testhost`.
 
 import { webkit } from '@playwright/test';
 import type { MarkNode, TextNode } from '@workbench/testing/ui/driver/host.ts';
 import { webTree } from '@workbench/testing/ui/lookTree.ts';
 import type { Accepted } from './accepted';
+import { against, changed, hold, printDump } from './baseline';
 import { compareTrees, type Finding } from './pairs';
 import { judge } from './report';
 import { type Dump, reduce } from './tree';
@@ -275,6 +277,50 @@ function accepted(failures: string[]): void {
     failures.push('a partial run called a row dead');
 }
 
+/** Two dumps, one committed as text: each seed must still be found, and an equal one must not. */
+function baselines(failures: string[]): void {
+  const committed = printDump(sample());
+  const propsOf = (seed?: (tree: MarkNode) => void): string[] => {
+    const now = sample();
+    seed?.(now.tree);
+    return against(committed, now)
+      .findings.map((finding) => finding.prop)
+      .sort();
+  };
+  if (propsOf().length > 0) failures.push(`baseline: an equal dump differs: [${propsOf()}]`);
+  for (const [name, { props, seed }] of Object.entries(SEEDS)) {
+    const got = propsOf(seed);
+    if (got.join() !== [...props].sort().join()) failures.push(`baseline, ${name}: found [${got}]`);
+  }
+}
+
+/** Two runs, as `--before` holds them: an equal state passes, a seeded one and a state only one
+ * run drew fail, naming what changed. */
+async function beforeAfter(failures: string[]): Promise<void> {
+  const run = async (states: string[], seed?: (tree: MarkNode) => void) => {
+    const said: string[] = [];
+    const now = sample();
+    seed?.(now.tree);
+    const failed = await hold({
+      states,
+      left: async (state) => (state === 'self' ? changed(sample()) : null),
+      right: async () => now,
+      labels: ['before', 'after'],
+      shown: Number.POSITIVE_INFINITY,
+      out: (line) => said.push(line),
+      title: 'self',
+    });
+    return { failed, said: said.join('\n') };
+  };
+  if ((await run(['self'])).failed) failures.push('before and after: an equal run fails');
+  const seeded = await run(['self'], SEEDS['a wrong colour']?.seed);
+  if (!seeded.failed || !seeded.said.includes('row background: before #303030, after #203020'))
+    failures.push(`before and after, a wrong colour: ${seeded.said}`);
+  const added = await run(['added']);
+  if (!added.failed || !added.said.includes('no before dump: added'))
+    failures.push(`before and after, a new state: ${added.said}`);
+}
+
 const PAGE = `<body style="margin:0;background:#101010"><div data-testid="root" style="background:#202020;width:300px">
 <div style="text-transform:uppercase">Connections</div>
 <div style="background:rgb(255,0,0)"><span data-testid="inner">veiled</span></div>
@@ -312,7 +358,9 @@ async function walk(failures: string[]): Promise<void> {
 export async function selfCheck(): Promise<string[]> {
   const failures: string[] = [];
   seeds(failures);
+  baselines(failures);
   accepted(failures);
+  await beforeAfter(failures);
   await walk(failures);
   return failures;
 }

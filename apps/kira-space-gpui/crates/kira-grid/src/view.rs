@@ -774,7 +774,7 @@ mod tests {
             key: name.into(),
             title: name.into(),
             type_name: "int4".into(),
-            details: None,
+            tip: Default::default(),
         });
         let (grid, cx) = cx.add_window_view(|window, cx| {
             let mut grid = GridView::new(Rc::new(Million(columns.to_vec())));

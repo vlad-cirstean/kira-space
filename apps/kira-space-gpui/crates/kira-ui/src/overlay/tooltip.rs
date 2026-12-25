@@ -14,10 +14,42 @@ use gpui::{
 };
 
 use crate::controls::Chord;
+use crate::controls::{BadgeVariant, DATA_FONT, badge};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
+use crate::scale::TOOLTIP_ATTRIBUTE_MAX_W;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths, numbers};
+
+/// The web `AttributeTooltip`'s structured half: what a column or field is, under its name.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Attribute {
+    /// The type name beside the title.
+    pub meta: Option<SharedString>,
+    pub tags: Vec<SharedString>,
+    pub body: Option<SharedString>,
+    /// A labelled block below a rule.
+    pub note: Option<(SharedString, SharedString)>,
+}
+
+impl Attribute {
+    /// The card as plain lines under `title`: the trigger's `data-kira-tip` and its name.
+    pub fn plain(&self, title: &str) -> String {
+        let note = self.note.iter().flat_map(|(label, note)| [label, note]);
+        [title]
+            .into_iter()
+            .chain(
+                self.meta
+                    .iter()
+                    .chain(&self.tags)
+                    .chain(&self.body)
+                    .chain(note)
+                    .map(SharedString::as_ref),
+            )
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
 
 /// The width the hint of a detailed card wraps at.
 const HINT_MAX_W: f32 = 280.0;
@@ -29,6 +61,7 @@ pub struct TooltipCard {
     hint: Option<SharedString>,
     body: Option<Rc<dyn Fn() -> AnyElement>>,
     details: Option<SharedString>,
+    attribute: Option<Attribute>,
     shortcut: Option<Chord>,
     testid: &'static str,
 }
@@ -47,6 +80,7 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
         hint: None,
         body: None,
         details: None,
+        attribute: None,
         shortcut: None,
         testid: "tooltip",
     }
@@ -57,6 +91,89 @@ impl TooltipCard {
     pub fn details(mut self, details: impl Into<SharedString>) -> Self {
         self.details = Some(details.into());
         self
+    }
+
+    /// Draws the web `AttributeTooltip` layout; the text is its title.
+    #[must_use]
+    pub fn attribute(mut self, attribute: Attribute) -> Self {
+        self.attribute = Some(attribute);
+        self
+    }
+
+    fn attribute_column(&self, attribute: &Attribute) -> AnyElement {
+        let muted = colours::FG_MUTED.hsla();
+        let header = div()
+            .flex()
+            .flex_wrap()
+            .items_baseline()
+            .gap_x(px(lengths::S_3))
+            .child(mark(
+                "tooltip-title",
+                div()
+                    .font_family(DATA_FONT)
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(text(self.text.clone())),
+            ))
+            .children(attribute.meta.clone().map(|meta| {
+                mark(
+                    "tooltip-meta",
+                    div()
+                        .font_family(DATA_FONT)
+                        .text_scale(TextSize::Sm)
+                        .child(text(meta)),
+                )
+            }));
+        let tags = (!attribute.tags.is_empty()).then(|| {
+            let chips = attribute.tags.iter().map(|tag| {
+                badge("tooltip-tag")
+                    .variant(BadgeVariant::Chip)
+                    .edge(colours::BORDER.hsla())
+                    .data_font(true)
+                    .label(tag.clone())
+            });
+            mark(
+                "tooltip-tags",
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(lengths::S_2))
+                    .children(chips),
+            )
+        });
+        let note = attribute.note.clone().map(|(label, note)| {
+            let column = div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_1))
+                .border_t_1()
+                .border_color(colours::BORDER.hsla())
+                .pt(px(lengths::S_3))
+                .text_scale(TextSize::Sm)
+                .child(mark(
+                    "tooltip-note-label",
+                    div()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(muted)
+                        .child(text(label)),
+                ))
+                .child(mark("tooltip-note-text", div().child(text(note))));
+            mark("tooltip-note", column)
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_3))
+            .max_w(px(TOOLTIP_ATTRIBUTE_MAX_W))
+            .child(mark("tooltip-header", header))
+            .children(tags)
+            .children(
+                attribute
+                    .body
+                    .clone()
+                    .map(|body| mark("tooltip-body", div().text_color(muted).child(text(body)))),
+            )
+            .children(note)
+            .into_any_element()
     }
 
     /// The mark of a card a spec tells apart from plain tooltips.
@@ -153,7 +270,11 @@ impl TooltipCard {
 
 impl RenderOnce for TooltipCard {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let body = if self.detailed() {
+        let body = if let Some(attribute) = &self.attribute {
+            div()
+                .text_scale(TextSize::Md)
+                .child(self.attribute_column(attribute))
+        } else if self.detailed() {
             div().text_scale(TextSize::Md).child(self.column())
         } else {
             div()

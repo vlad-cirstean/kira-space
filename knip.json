@@ -41,8 +41,10 @@
         // Bundled by path by `perf/studio/parse-callers.spec.ts`.
         "apps/kira-space/tests/perf/**/*.entry.ts",
         "apps/kira-space-gpui/specs/**/*.{spec,config}.ts",
-        // Run by hand (the workspace README and `specs/look/compare.ts`).
+        // Run by hand (the workspace README and `specs/look/compare.ts`), and the look run's teardown,
+        // which `playwright.gpui.config.ts` names by path.
         "apps/kira-space-gpui/specs/look/compare.ts",
+        "apps/kira-space-gpui/specs/look/teardown.ts",
         // Its imports are read only as an entry; without them a re-export below looks unused.
         "apps/kira-space/tests/ui/support/mockRuntime.ts"
       ],

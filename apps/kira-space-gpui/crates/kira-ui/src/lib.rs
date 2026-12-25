@@ -16,6 +16,7 @@ pub mod overlay;
 pub mod panel;
 pub mod picker;
 pub mod roots;
+mod scale;
 pub mod scroll;
 mod setters;
 pub mod style;

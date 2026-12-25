@@ -20,6 +20,7 @@ pub use selection::{Pos, Selection};
 pub use view::{GridMarks, GridView, drawn};
 
 use gpui::{Pixels, Point, SharedString};
+use kira_ui::overlay::tooltip::Attribute;
 
 /// One column of a source.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,8 +29,8 @@ pub struct GridColumn {
     pub title: SharedString,
     /// The engine's type name, shown under the title.
     pub type_name: SharedString,
-    /// What else the header tip says.
-    pub details: Option<SharedString>,
+    /// What the header tip says under the title and type name.
+    pub tip: Attribute,
 }
 
 /// What one cell shows.
