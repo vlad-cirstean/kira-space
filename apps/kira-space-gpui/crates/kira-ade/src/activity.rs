@@ -1051,7 +1051,9 @@ impl PlanView {
             "note" => "ade-note-row",
             _ => "ade-handover-row",
         };
-        mark(testid, card(CardVariant::Inset).child(body))
+        card(CardVariant::Inset)
+            .testid(testid)
+            .child(body)
             .data("kind", "handover")
             .data("author", who)
             .data("source", h.source.clone())

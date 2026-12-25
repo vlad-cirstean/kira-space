@@ -1079,7 +1079,7 @@ impl Render for PlanView {
             );
             mark("ade-view", div().size_full().child(shell))
         };
-        let content = kira_ui::column(Space::S0).flex_1().min_h_0();
+        let content = pane_root(Ground::Chrome).flex_1().min_h_0();
         if !matches!(self.tab, Tab::Repos | Tab::Agents | Tab::Workflows) && self.no_repos(cx) {
             return self.front_door(cx).into_any_element();
         }

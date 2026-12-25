@@ -287,7 +287,9 @@ impl PlanView {
             });
             body = body.child(column(Space::S2).children(steps));
         }
-        mark("ade-proof-entry", card(CardVariant::Inset).child(body))
+        card(CardVariant::Inset)
+            .testid("ade-proof-entry")
+            .child(body)
             .data("kind", "proof")
             .data("slug", proof.slug.clone())
             .into_any_element()

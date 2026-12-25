@@ -147,13 +147,12 @@ impl PlanView {
         for a in &e.approvals {
             body = body.child(self.approval(a, cx));
         }
-        mark(
-            "ade-details-dbaudit-entry",
-            card(CardVariant::Inset).child(body),
-        )
-        .data("kind", "audit")
-        .data("status", e.status.clone())
-        .into_any_element()
+        card(CardVariant::Inset)
+            .testid("ade-details-dbaudit-entry")
+            .child(body)
+            .data("kind", "audit")
+            .data("status", e.status.clone())
+            .into_any_element()
     }
 
     fn approval(&self, a: &DbAuditApproval, cx: &mut Context<Self>) -> AnyElement {
