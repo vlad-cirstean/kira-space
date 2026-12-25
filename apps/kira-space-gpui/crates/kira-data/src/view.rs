@@ -1,17 +1,17 @@
 //! What the data views share.
 
+use kira_core::view::dialog_host::run_later;
 use kira_ui::{Space, row};
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity,
     HighlightStyle, InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString,
-    Styled as _, Task, WeakEntity, Window, div, px,
+    Styled as _, Task, Window, div, px,
 };
 use gpui_component::input::InputState;
 use kira_core::announce::announce;
 use kira_core::commands::{Commands, Registration};
-use kira_core::dialogs::confirm::{Choice, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
@@ -19,7 +19,6 @@ use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
-use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -104,28 +103,6 @@ pub(crate) fn row_values(pairs: &[(&str, &str)]) -> RowValues {
             .map(|(k, v)| ((*k).to_owned(), Some((*v).to_owned())))
             .collect(),
     )
-}
-
-/// Runs `confirmed` on the view once `question` is answered yes.
-pub(crate) fn confirm<V: 'static>(
-    question: Question,
-    window: &mut Window,
-    cx: &mut Context<V>,
-    confirmed: impl FnOnce(&mut V, &mut Window, &mut Context<V>) + 'static,
-) {
-    let handle = window.window_handle();
-    let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
-        return;
-    };
-    let view = cx.entity().downgrade();
-    let reply = move |choice: Choice, cx: &mut App| {
-        if choice == Choice::Confirm {
-            on_view(view, handle, cx, confirmed);
-        }
-    };
-    overlays
-        .confirm
-        .update(cx, |dialog, cx| dialog.ask(question, reply, cx));
 }
 
 /// Writes `patch` into the saved state of the tab a view shows.
@@ -275,23 +252,6 @@ pub(crate) fn filled_input<V: 'static>(
     })
 }
 
-/// Runs `work` on the view once the window's current update ended: a menu item and a dialog answer
-/// both arrive inside it. A closed window or view has nothing left to act on.
-pub(crate) fn on_view<V: 'static>(
-    view: WeakEntity<V>,
-    handle: AnyWindowHandle,
-    cx: &mut App,
-    work: impl FnOnce(&mut V, &mut Window, &mut Context<V>) + 'static,
-) {
-    cx.defer(move |cx| {
-        handle
-            .update(cx, |_, window, cx| {
-                view.update(cx, |view, cx| work(view, window, cx)).ok();
-            })
-            .ok();
-    });
-}
-
 /// A plain menu entry.
 pub(crate) fn menu_item(
     id: &'static str,
@@ -334,7 +294,7 @@ pub(crate) fn view_action<V: 'static>(
     let run = Rc::new(run);
     MenuItem::action(entry, None, danger, move |cx| {
         let run = run.clone();
-        on_view(view.clone(), handle, cx, move |view, window, cx| {
+        run_later(view.clone(), handle, cx, move |view, window, cx| {
             run(view, window, cx);
         });
     })

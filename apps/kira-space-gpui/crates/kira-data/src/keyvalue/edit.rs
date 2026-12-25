@@ -3,8 +3,9 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::dialogs::confirm::{Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::tabs::OpenTab;
+use kira_core::view::confirm::ask_view;
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
@@ -25,7 +26,7 @@ use kira_wire::model::MutationRowOp;
 
 use super::KeyValuePane;
 use crate::paged::save_button;
-use crate::view::{self, confirm, row_values, say, say_with};
+use crate::view::{self, row_values, say, say_with};
 use crate::{committed, objects};
 
 /// A larger object body is read-only in the editor.
@@ -396,7 +397,7 @@ impl KeyValuePane {
             format!("{body} {irreversible}"),
             cx,
         );
-        confirm(question, window, cx, move |view, window, cx| {
+        ask_view(question, window, cx, move |view, window, cx| {
             if view.stale(cx) {
                 let lost = say(studio::COMMON_CONNECTION_LOST_ERROR, cx);
                 view.action_error = Some(lost.to_string());
@@ -448,15 +449,12 @@ impl KeyValuePane {
     }
 
     fn ask_acl_reset(&mut self, message: String, window: &mut Window, cx: &mut Context<Self>) {
-        let question = Question {
-            title: say(studio::KEY_VALUE_ACL_RESET_TITLE, cx).to_string(),
+        let question = Question::danger(
+            say(studio::KEY_VALUE_ACL_RESET_TITLE, cx).to_string(),
             message,
-            confirm_label: say(studio::KEY_VALUE_ACL_RESET_CONFIRM, cx).to_string(),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
-        confirm(question, window, cx, |view, window, cx| {
+            say(studio::KEY_VALUE_ACL_RESET_CONFIRM, cx).to_string(),
+        );
+        ask_view(question, window, cx, |view, window, cx| {
             view.save_object(true, window, cx);
         });
     }

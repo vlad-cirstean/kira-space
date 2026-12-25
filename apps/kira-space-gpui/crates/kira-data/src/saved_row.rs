@@ -6,7 +6,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::behaviour::action::is_conflict;
-use kira_core::dialogs::confirm::{Choice, Question, Tone as AskTone};
+use kira_core::dialogs::confirm::{Choice, Question};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -152,14 +152,11 @@ pub(crate) fn update_saved<V: 'static>(
                     return report(view, Guarded::Failed(message), cx);
                 };
                 let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
-                let question = Question {
-                    title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
-                    message: format!("{message} {body}"),
-                    confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
-                    tone: AskTone::Danger,
-                    secondary_label: String::new(),
-                    run: None,
-                };
+                let question = Question::danger(
+                    say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
+                    format!("{message} {body}"),
+                    say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
+                );
                 report(view, Guarded::Asking, cx);
                 let view = cx.entity().downgrade();
                 let answer = move |choice: Choice, cx: &mut App| {

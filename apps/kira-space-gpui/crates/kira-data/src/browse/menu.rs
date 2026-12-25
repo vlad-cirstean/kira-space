@@ -5,12 +5,13 @@ use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::OpenTab;
+use kira_core::view::dialog_host::run_later;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::{Connections, objects};
 use kira_wire::model::TreeNode;
 
 use super::BrowseView;
-use crate::view::{menu_item, on_view, say};
+use crate::view::{menu_item, say};
 
 impl BrowseView {
     pub(super) fn menu(&mut self, path: &str, cx: &mut Context<Self>) -> Vec<MenuItem> {
@@ -118,7 +119,7 @@ impl BrowseView {
                 move |cx| {
                     let (node, view) = (node.clone(), view.clone());
                     let handle = view.read(cx).window;
-                    on_view(view.downgrade(), handle, cx, move |view, window, cx| {
+                    run_later(view.downgrade(), handle, cx, move |view, window, cx| {
                         view.ask_delete(&node, window, cx);
                     });
                 },

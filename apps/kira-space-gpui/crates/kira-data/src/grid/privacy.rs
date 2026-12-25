@@ -1,5 +1,6 @@
 //! Mask preview: the connection's rules, the shown text and the header's "sensitive" submenu.
 
+use kira_core::view::dialog_host::run_later;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -17,7 +18,6 @@ use kira_wire::model::{self, MaskRule, MaskRuleFields};
 
 use super::DataView;
 use crate::find;
-use crate::view::on_view;
 use crate::view::say;
 
 /// Rules fold by column name over every table, the strictest winning.
@@ -283,7 +283,7 @@ impl DataView {
                     rerun: false,
                     run: Rc::new(move |cx| {
                         let (column, picked) = (column.clone(), picked.clone());
-                        on_view(view.clone(), handle, cx, move |view, _, cx| match picked {
+                        run_later(view.clone(), handle, cx, move |view, _, cx| match picked {
                             Some(kind) => view.mark_column(&column, kind, cx),
                             None => view.clear_column(&column, cx),
                         });

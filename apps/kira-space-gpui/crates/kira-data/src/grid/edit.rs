@@ -1,5 +1,6 @@
 //! Staging, the in-cell editor, paste and the commit with its conflict and lost-reply paths.
 
+use kira_core::view::dialog_host::run_later;
 use std::rc::Rc;
 
 use gpui::{
@@ -8,7 +9,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, Textarea, TextareaState};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::{Choice, Question};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
@@ -26,7 +27,7 @@ use super::DataView;
 use super::preview::Preview;
 use super::source::column_order;
 use crate::committed;
-use crate::view::{detail, on_view, say, say_with};
+use crate::view::{detail, say, say_with};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Done {
@@ -569,7 +570,7 @@ impl DataView {
         let view = cx.entity().downgrade();
         let reply = move |choice: Choice, cx: &mut gpui::App| {
             let yes = choice == Choice::Confirm;
-            on_view(view, handle, cx, move |view, window, cx| {
+            run_later(view, handle, cx, move |view, window, cx| {
                 answer(view, yes, window, cx);
             });
         };
@@ -581,14 +582,11 @@ impl DataView {
     /// The server saw a changed row: confirming resends without the guards.
     fn overwrite(&mut self, detail: &str, window: &mut Window, cx: &mut Context<Self>) {
         let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
-        let question = Question {
-            title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
-            message: format!("{detail} {body}"),
-            confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = Question::danger(
+            say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
+            format!("{detail} {body}"),
+            say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
+        );
         self.ask(question, window, cx, |view, yes, window, cx| {
             let ops = view.pending.plan(false);
             if yes && !ops.is_empty() {
@@ -714,14 +712,11 @@ impl DataView {
         cx: &mut Context<Self>,
     ) {
         let count = [("count", Arg::from(verdict.unresolved.len() as i64))];
-        let question = Question {
-            title: say(studio::GRID_COMMIT_UNKNOWN_TITLE, cx).to_string(),
-            message: say_with(studio::GRID_COMMIT_UNKNOWN_BODY, &count, cx),
-            confirm_label: say(studio::GRID_COMMIT_UNKNOWN_CONFIRM, cx).to_string(),
-            tone: Tone::Danger,
-            secondary_label: String::new(),
-            run: None,
-        };
+        let question = Question::danger(
+            say(studio::GRID_COMMIT_UNKNOWN_TITLE, cx).to_string(),
+            say_with(studio::GRID_COMMIT_UNKNOWN_BODY, &count, cx),
+            say(studio::GRID_COMMIT_UNKNOWN_CONFIRM, cx).to_string(),
+        );
         // Confirming discards.
         self.ask(question, window, cx, move |view, yes, _, cx| {
             view.settled(&verdict, !yes, cause, cx);

@@ -16,8 +16,8 @@ use kira_core::dialogs::confirm::{Question, Run};
 use kira_core::layout::LayoutStore;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_core::view::hue::task_face;
-use kira_core::view::overlays::OverlayRegistry;
 use kira_core::view::task_bar::task_bar;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -220,9 +220,6 @@ impl ProofWindow {
         ) else {
             return;
         };
-        let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-            return;
-        };
         let run: Run = Box::new(move |cx| {
             let args = ProofSessionArgs { session_id: id };
             let call = client::call(PROOF_SERVICE_DELETE, (args,), cx);
@@ -236,9 +233,7 @@ impl ProofWindow {
                 cx,
             )
         };
-        overlays
-            .confirm
-            .update(cx, |dialog, cx| dialog.ask(question, |_, _| {}, cx));
+        ask(question, window.window_handle().window_id(), cx, |_| {});
     }
 
     fn header(&self, detail: Option<&Detail>, cx: &mut Context<Self>) -> AnyElement {
