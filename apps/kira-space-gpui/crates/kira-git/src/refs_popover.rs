@@ -2,6 +2,7 @@
 
 use gpui_component::input::MoveDown;
 use kira_ui::ThumbsOf as _;
+use kira_ui::forms::section_heading;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -484,14 +485,10 @@ impl RefsPopover {
         let title = t(cx, label, &[]);
         let shown = SECTION_CAP * (1 + self.more.get(id).copied().unwrap_or(0));
         let hidden = rows.len().saturating_sub(shown);
-        let mut body = div().flex().flex_col().child(
-            div()
-                .px(px(lengths::S_4))
-                .py(px(lengths::S_1))
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(title.clone())),
-        );
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .child(section_heading(title.clone()));
         for row in rows.iter().take(shown) {
             body = body.child(draw(self, row, cx));
         }
