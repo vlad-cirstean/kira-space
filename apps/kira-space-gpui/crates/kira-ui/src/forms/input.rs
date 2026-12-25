@@ -647,7 +647,7 @@ pub fn search_field(
     SearchField {
         testid: testid.into(),
         state: state.clone(),
-        size: InputSize::KiraLg,
+        size: InputSize::Kira,
         label: label.into(),
         clear_label: clear_label.into(),
         shortcut: None,

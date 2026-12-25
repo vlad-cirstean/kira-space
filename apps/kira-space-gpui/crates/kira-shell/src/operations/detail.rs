@@ -219,7 +219,7 @@ impl OpsPanel {
             .when(record.status == "error", |d| {
                 d.bg(tint(colours::ERROR, TINT))
             })
-            .when(active, |d| d.bg(colours::BG_ELEVATED.hsla()));
+            .when(active && self.picked, |d| d.bg(colours::SELECT.hsla()));
         for column in columns {
             let body = match column {
                 Column::Status => {
@@ -512,7 +512,7 @@ impl OpsPanel {
             let line = div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap(px(lengths::S_3))
                 .child(div().text_color(tone).child(icon(name).size(12.0)))
                 .font_family(DATA_FONT)
                 .child(div().flex_1().truncate().child(text(step.argv.clone())))
@@ -522,6 +522,7 @@ impl OpsPanel {
                 .id(("op-step", index))
                 .flex()
                 .flex_col()
+                .gap(px(lengths::S_1))
                 .child(mark("op-detail-line", line));
             if step.status == "error"
                 && let Some(stderr) = step.stderr.clone().filter(|s| !s.is_empty())
@@ -580,7 +581,7 @@ impl OpsPanel {
             div()
                 .flex()
                 .flex_wrap()
-                .gap(px(lengths::S_1))
+                .gap(px(lengths::S_2))
                 .children(buttons),
         );
         let body = div()
@@ -668,7 +669,7 @@ impl Render for OpsPanel {
         let placeholder = t(cx, common::ACTION_FILTER_LABEL, &[]);
         kira_ui::forms::sync_placeholder(&self.filter, placeholder.into(), window, cx);
         self.arrange(cx);
-        let toolbar = self.toolbar(cx);
+        let toolbar = self.toolbar(window, cx);
         let (hydrated, filtered) = self.log.as_ref().map_or((false, false), |log| {
             let log = log.read(cx);
             (

@@ -13,46 +13,34 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
 pub(crate) use kira_studio::connections::{is_aws_kind as is_aws, is_file_kind as is_file};
-use kira_ui::forms::search_field;
-use kira_ui::icon::icon;
+use kira_ui::forms::{InputSize, search_field};
+use kira_ui::icon::engine_icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{Colour, colours, lengths};
+use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
 
 pub(crate) struct Engine {
     pub(crate) kind: &'static str,
     pub(crate) label: &'static str,
     pub(crate) port: Option<i64>,
-    /// Each engine gets a hue distinct from engines it often sits beside.
-    pub(crate) accent: Colour,
 }
 
-const fn engine(
-    kind: &'static str,
-    label: &'static str,
-    port: Option<i64>,
-    accent: Colour,
-) -> Engine {
-    Engine {
-        kind,
-        label,
-        port,
-        accent,
-    }
+const fn engine(kind: &'static str, label: &'static str, port: Option<i64>) -> Engine {
+    Engine { kind, label, port }
 }
 
 pub(crate) const ENGINES: [Engine; 10] = [
-    engine("postgres", "PostgreSQL", Some(5432), colours::CAT_CYAN),
-    engine("mariadb", "MariaDB", Some(3306), colours::CAT_BLUE),
-    engine("mysql", "MySQL", Some(3306), colours::CAT_TEAL),
-    engine("sqlite", "SQLite", None, colours::CAT_VIOLET),
+    engine("postgres", "PostgreSQL", Some(5432)),
+    engine("mariadb", "MariaDB", Some(3306)),
+    engine("mysql", "MySQL", Some(3306)),
+    engine("sqlite", "SQLite", None),
     // The HTTP interface, the only port the client speaks.
-    engine("clickhouse", "ClickHouse", Some(8123), colours::CAT_ORANGE),
-    engine("mongodb", "MongoDB", Some(27017), colours::CAT_GREEN),
-    engine("redis", "Redis", Some(6379), colours::CAT_RED),
-    engine("kafka", "Kafka", Some(9092), colours::CAT_AMBER),
-    engine("sqs", "SQS", None, colours::CAT_MAGENTA),
-    engine("s3", "S3", None, colours::CAT_OLIVE),
+    engine("clickhouse", "ClickHouse", Some(8123)),
+    engine("mongodb", "MongoDB", Some(27017)),
+    engine("redis", "Redis", Some(6379)),
+    engine("kafka", "Kafka", Some(9092)),
+    engine("sqs", "SQS", None),
+    engine("s3", "S3", None),
 ];
 
 pub(crate) fn by_kind(kind: &str) -> Option<&'static Engine> {
@@ -110,10 +98,7 @@ pub(crate) fn engine_grid(
                     .on_click(move |_, window, cx| pick(kind, window, cx))
                     .child(mark(
                         "kind-icon",
-                        div()
-                            .size(px(16.0))
-                            .text_color(engine.accent.hsla())
-                            .child(icon("database").size(16.0)),
+                        div().size(px(16.0)).children(engine_icon(kind)),
                     ))
                     .child(text(engine.label)),
             )
@@ -123,12 +108,15 @@ pub(crate) fn engine_grid(
         .flex()
         .flex_col()
         .gap(px(lengths::S_4))
-        .child(search_field(
-            "connection-engine-search",
-            search,
-            search_label,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        ))
+        .child(
+            search_field(
+                "connection-engine-search",
+                search,
+                search_label,
+                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            )
+            .size(InputSize::KiraLg),
+        )
         .child(mark(
             "connection-kind",
             div()

@@ -24,6 +24,7 @@ use crate::tokens::{colours, lengths};
 pub struct Panel {
     testid: SharedString,
     title: SharedString,
+    title_item: Option<AnyElement>,
     actions: Vec<AnyElement>,
     body: Option<AnyElement>,
 }
@@ -32,12 +33,20 @@ pub fn panel(testid: impl Into<SharedString>, title: impl Into<SharedString>) ->
     Panel {
         testid: testid.into(),
         title: title.into(),
+        title_item: None,
         actions: Vec::new(),
         body: None,
     }
 }
 
 impl Panel {
+    /// What sits beside the title, before the actions at the far end.
+    #[must_use]
+    pub fn title_item(mut self, item: impl IntoElement) -> Self {
+        self.title_item = Some(item.into_any_element());
+        self
+    }
+
     #[must_use]
     pub fn action(mut self, action: impl IntoElement) -> Self {
         self.actions.push(action.into_any_element());
@@ -61,18 +70,20 @@ impl RenderOnce for Panel {
             .px(px(lengths::S_3))
             .child(
                 div()
-                    .flex_1()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Sm)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(mark(format!("{}-title", self.testid), caps(self.title)).heading(2)),
             )
+            .children(self.title_item)
+            .child(div().flex_1())
             .children(self.actions);
         let mut frame = div()
             .flex()
             .flex_col()
             .size_full()
+            .line_height(gpui::relative(1.5))
             .bg(colours::BG.hsla())
             .child(head);
         if let Some(body) = self.body {

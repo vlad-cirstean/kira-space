@@ -508,6 +508,7 @@ impl ContainerView {
                 .gap(px(lengths::S_2))
                 .mx(px(-lengths::S_2))
                 .pl(px(lengths::S_2))
+                .pr(px(lengths::S_3))
                 .min_h(row_height(cx))
                 .font_family(DATA_FONT)
                 .child(muted(format!("{key}=")).text_scale(TextSize::Md))

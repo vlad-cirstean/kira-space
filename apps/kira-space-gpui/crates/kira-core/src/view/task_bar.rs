@@ -86,7 +86,12 @@ impl RenderOnce for TaskBar {
             .min_w_0()
             .items_center()
             .gap(px(lengths::S_3))
-            .child(icon(self.glyph).size(16.0))
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(icon(self.glyph).size(16.0)),
+            )
             .child(
                 mark(
                     "window-kind",

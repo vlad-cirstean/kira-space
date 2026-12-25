@@ -1,8 +1,10 @@
 //! The panel's one toolbar row and its facet menu.
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, MouseButton,
-    ParentElement as _, SharedString, Styled as _, div, px,
+    ParentElement as _, SharedString, Styled as _, Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::oplog::{self, StatusFilter};
@@ -11,7 +13,9 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
+use kira_ui::forms::{
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, toggle_button, toggle_group,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::tokens::lengths;
@@ -143,7 +147,7 @@ impl OpsPanel {
             .into_any_element()
     }
 
-    pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn toolbar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(log) = &self.log else {
             return div().into_any_element();
         };
@@ -172,6 +176,15 @@ impl OpsPanel {
                 kira_core::log::warn("oplog", "cannot save the background toggle", Some(&error));
             }
         });
+        let background = ToggleSpec {
+            testid: "ops-background".into(),
+            label: background.into(),
+            glyph: None,
+            pressed: shown,
+            variant: ToggleVariant::Default,
+            size: ToggleSize::Kira,
+            on_press: Some(Rc::new(move |w, cx| show(&(), w, cx))),
+        };
         let facet = div().on_mouse_down(
             MouseButton::Left,
             cx.listener(|this: &mut Self, event: &gpui::MouseDownEvent, _, cx| {
@@ -212,20 +225,13 @@ impl OpsPanel {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
-            .py(px(lengths::S_1))
+            .gap(px(lengths::S_4))
+            .px(px(lengths::S_4))
+            .py(px(lengths::S_2))
             .child(div().w(px(160.0)).flex_none().child(filter))
             .child(self.tabs_bar(status, running, cx))
             .child(facet)
-            .child(
-                action_button("ops-background")
-                    .label(background)
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .pressed(shown)
-                    .on_press(move |w, cx| show(&(), w, cx)),
-            )
+            .child(toggle_button(background, window, cx))
             .child(
                 div().ml_auto().child(
                     action_button("ops-clear")

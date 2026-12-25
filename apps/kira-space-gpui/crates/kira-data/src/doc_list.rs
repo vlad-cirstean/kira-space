@@ -26,13 +26,13 @@ use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
 use kira_ui::{mark, text};
 
 use crate::view::{copy_item, counted, say};
 
-const HEAD: f32 = 26.0;
+const HEAD: f32 = 28.0;
 const LINE: f32 = 18.0;
 const BODY_PADDING: f32 = 8.0;
 /// A body that does not parse shows as text in a box of this height.
@@ -295,6 +295,19 @@ fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
 
 /// The list over `rows`, which are page rows in drawn order.
 pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) -> AnyElement {
+    listing(view, rows, false, cx)
+}
+
+/// The list as a result shows it: padded all round, with no scrollbar gutter.
+pub(crate) fn inset_list<V: DocList>(
+    view: &V,
+    rows: Vec<usize>,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    listing(view, rows, true, cx)
+}
+
+fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context<V>) -> AnyElement {
     let (Some(docs), Some(state)) = (view.docs(), view.list_state()) else {
         return div().into_any_element();
     };
@@ -334,7 +347,13 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
         }))
         .size_full()
         // The web's list keeps its scrollbar's gutter.
-        .pr(px(12.0))
+        .map(|el| {
+            if inset {
+                el.p(px(lengths::S_2))
+            } else {
+                el.pr(px(12.0))
+            }
+        })
         .child(list.thumbs_of(&*scroll));
     mark("virtual-list", viewport)
         .scroll(scroll.base_handle())
@@ -429,10 +448,10 @@ fn draw_row<V: DocList>(
         .flex()
         .flex_none()
         .items_center()
-        .gap_2()
+        .gap(px(lengths::S_3))
         .w_full()
         .h(px(HEAD))
-        .px(px(6.0))
+        .px(px(lengths::S_4))
         .when(matched.is_some(), |el| el.bg(kira_ui::search_match()))
         .when(matched == Some(true), |el| {
             el.bg(colours::SEARCH_MATCH_CURRENT.hsla())
