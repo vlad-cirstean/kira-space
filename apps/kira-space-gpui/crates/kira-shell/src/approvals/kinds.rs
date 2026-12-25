@@ -1,6 +1,7 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::tint;
 use kira_ui::icon::engine_icon;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
@@ -929,16 +930,12 @@ struct Source {
 }
 
 /// The one mark colour of every saved variable; the name inside the token says which.
-pub(super) fn kept_colour() -> gpui::Hsla {
-    let mut colour = colours::INFO.hsla();
-    colour.a = 0.2;
-    colour
-}
+pub(super) const KEPT_ALPHA: f32 = 0.2;
 
 fn kept_tint(range: std::ops::Range<usize>) -> Tint {
     Tint {
         range,
-        colour: kept_colour(),
+        colour: tint(colours::INFO, KEPT_ALPHA),
         part: "editor-kept",
     }
 }
@@ -967,7 +964,7 @@ fn held_ranges(text: &str, names: &[String]) -> Vec<std::ops::Range<usize>> {
 /// `value`, its kept references marked.
 fn held_text(value: &str, names: &[String]) -> kira_ui::mark::Text {
     let style = gpui::HighlightStyle {
-        background_color: Some(kept_colour()),
+        background_color: Some(tint(colours::INFO, KEPT_ALPHA)),
         ..gpui::HighlightStyle::default()
     };
     let ranges = held_ranges(value, names);

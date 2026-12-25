@@ -1,6 +1,8 @@
 //! A request line in reader-distinct parts: origin and path coloured on one line, then one query
 //! pair per line. The text is the raw URL (no parsing, no decoding), so kept references land.
 
+use super::kinds::KEPT_ALPHA;
+use kira_ui::controls::tint;
 use std::ops::Range;
 
 use gpui::prelude::FluentBuilder as _;
@@ -187,7 +189,7 @@ fn token(url: &str, token: &Token, kept: &[Range<usize>], in_origin: bool) -> An
     let Range { start, end } = token.range;
     let words = url[start..end].to_owned();
     let style = HighlightStyle {
-        background_color: Some(super::kinds::kept_colour()),
+        background_color: Some(tint(colours::INFO, KEPT_ALPHA)),
         ..HighlightStyle::default()
     };
     let marks: Vec<_> = kept
