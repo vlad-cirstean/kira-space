@@ -10,7 +10,7 @@ use kira_i18n::format::relative;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::celleditor::{self as cells, CellFormat, Shape, ShapeKind, Zone};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
-use kira_ui::forms::{ToggleItem, form_input, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::{mark, text};
 
@@ -172,23 +172,26 @@ impl CellPanel {
             Zone::Local => "local".into(),
             Zone::Utc => "utc".into(),
         };
-        let zone = toggle_group("cell-editor-timestamp-zone", zones, vec![selected]).on_change({
-            let panel = panel.clone();
-            move |values, window, cx| {
-                let zone = if values.iter().any(|v| v == "utc") {
-                    Zone::Utc
-                } else {
-                    Zone::Local
-                };
-                panel
-                    .update(cx, |panel, cx| {
-                        panel.time.zone = zone;
-                        panel.sync(window, cx);
-                        cx.notify();
-                    })
-                    .ok();
-            }
-        });
+        let zone = toggle_group("cell-editor-timestamp-zone", zones, vec![selected])
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .on_change({
+                let panel = panel.clone();
+                move |values, window, cx| {
+                    let zone = if values.iter().any(|v| v == "utc") {
+                        Zone::Utc
+                    } else {
+                        Zone::Local
+                    };
+                    panel
+                        .update(cx, |panel, cx| {
+                            panel.time.zone = zone;
+                            panel.sync(window, cx);
+                            cx.notify();
+                        })
+                        .ok();
+                }
+            });
         let editable = self.editable();
         let field = form_input("cell-editor-timestamp-field", &self.time.field)
             .label(say(studio::CELL_EDITOR_TIMESTAMP_FIELD_LABEL, cx))

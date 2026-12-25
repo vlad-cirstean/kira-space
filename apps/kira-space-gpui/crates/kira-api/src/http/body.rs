@@ -18,7 +18,9 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::{BodyMode, HttpState, default_content_type};
 use kira_studio::beautify;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Choice, SelectSize, ToggleItem, form_select, toggle_group};
+use kira_ui::forms::{
+    Choice, SelectSize, ToggleItem, ToggleSize, ToggleVariant, form_select, toggle_group,
+};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
@@ -246,8 +248,10 @@ impl HttpView {
         ];
         let view = cx.weak_entity();
         let shown = mode_value(state);
-        let group = toggle_group("http-body-mode", items, vec![shown.into()]).on_change(
-            move |values, window, cx| {
+        let group = toggle_group("http-body-mode", items, vec![shown.into()])
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .on_change(move |values, window, cx| {
                 let Some(picked) = values.iter().find(|v| v.as_ref() != shown) else {
                     return;
                 };
@@ -256,8 +260,7 @@ impl HttpView {
                     view.change(window, cx, |state| pick_mode(state, &picked));
                 })
                 .ok();
-            },
-        );
+            });
         let mut bar = div()
             .flex()
             .flex_none()

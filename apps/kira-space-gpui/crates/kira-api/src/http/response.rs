@@ -18,7 +18,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
 };
-use kira_ui::forms::{ToggleItem, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
@@ -199,6 +199,8 @@ impl HttpView {
             ],
             vec![shown.into()],
         )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
         .on_change(move |values, window, cx| {
             let Some(picked) = values.iter().find(|v| v.as_ref() != shown) else {
                 return;
@@ -259,6 +261,7 @@ impl HttpView {
                 ("raw", t(cx, common::RAW_LABEL, &[])),
             ],
             pane,
+            ToggleVariant::Default,
             move |value, window, cx| {
                 let next = match value {
                     "headers" => ResponsePane::Headers,
@@ -271,8 +274,6 @@ impl HttpView {
                 })
                 .ok();
             },
-            window,
-            cx,
         );
         let mut bar = plain_bar();
         match &response {
