@@ -4,6 +4,7 @@
 
 use kira_ui::Height;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -29,9 +30,7 @@ use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{config_form, file_form};
-use kira_ui::controls::{
-    ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert, save_error,
-};
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -855,16 +854,13 @@ impl FileDialog {
     }
 
     fn unreadable(&self, show_yaml: bool, cx: &mut Context<Self>) -> AnyElement {
-        let mut bar = alert(AlertVariant::Error).child(text(t(
-            cx,
-            common::CONFIG_FORM_UNREADABLE_STATUS,
-            &[],
-        )));
+        let status = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+        let mut bar = error_alert("config-file-problem", Some(status));
         if show_yaml {
             let view = cx.entity();
-            bar = bar.child(show_yaml_button("config-file-problem-show-yaml", view, cx));
+            bar = bar.action(show_yaml_button("config-file-problem-show-yaml", view, cx));
         }
-        mark("config-file-problem", bar).into_any_element()
+        div().children(bar).into_any_element()
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -876,12 +872,10 @@ impl FileDialog {
                 .and_then(|q| q.state(cx).error)
                 .map(error_text);
             if let Some(failed) = failed {
-                out.push(
-                    mark(
-                        "api-variables-error",
-                        alert(AlertVariant::Error).child(text(failed)),
-                    )
-                    .into_any_element(),
+                out.extend(
+                    error_alert("api-variables-error", Some(failed))
+                        .into_iter()
+                        .map(IntoElement::into_any_element),
                 );
             }
             return out;
@@ -932,18 +926,12 @@ impl FileDialog {
                         ("message", u.message.clone().into()),
                     ],
                 );
-                out.push(
-                    mark(
-                        "api-variables-problem",
-                        alert(AlertVariant::Error)
-                            .child(text(message))
-                            .child(show_yaml_button(
-                                "api-variables-problem-show-yaml",
-                                view,
-                                cx,
-                            )),
-                    )
-                    .into_any_element(),
+                let show = show_yaml_button("api-variables-problem-show-yaml", view, cx);
+                out.extend(
+                    error_alert("api-variables-problem", Some(message))
+                        .action(show)
+                        .into_iter()
+                        .map(IntoElement::into_any_element),
                 );
             }
             // A text that does not decode gives the form nothing to edit.

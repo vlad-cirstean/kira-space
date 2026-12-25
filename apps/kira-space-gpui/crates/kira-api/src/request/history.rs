@@ -3,6 +3,7 @@
 
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::toolbar;
 use kira_ui::spacer;
@@ -24,9 +25,7 @@ use kira_i18n::{Arg, format};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_studio::environments::matrix::history_at;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::search_field;
 use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
@@ -34,7 +33,10 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use serde::de::DeserializeOwned;
 
-use super::{Draft as _, RequestView, ask, filter_input, pressed};
+use super::{Draft as _, RequestView, filter_input, pressed};
+use kira_core::dialogs::confirm::Question;
+use kira_core::view::confirm::ask;
+use kira_i18n::format::join_sentences;
 
 /// The backend trims a scope to this many entries.
 const PER_SCOPE_LIMIT: usize = 30;
@@ -356,12 +358,7 @@ pub(crate) trait HistoryHost: RequestView {
             .size_full()
             .min_h_0()
             .child(self.history_bar(cx));
-        if let Some(error) = history.error.clone() {
-            column = column.child(mark(
-                ids.error,
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
-        }
+        column = column.children(error_alert(ids.error, history.error.clone()));
         if history.entries.is_empty() {
             column = column.child(mark(ids.empty, div().child(self.history_empty(cx))));
             return mark(ids.list, column).into_any_element();
@@ -507,12 +504,12 @@ fn ask_clear(
 ) {
     let body = t(cx, body, &[]);
     let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
-    let question = ask::danger(
+    let question = Question::danger(
         t(cx, title, &[]),
-        &[&body, &irreversible],
+        join_sentences(&[&body, &irreversible]),
         t(cx, common::ACTION_CLEAR_LABEL, &[]),
     );
-    ask::confirm(question, run, || {}, window, cx);
+    ask(question, window.window_handle().window_id(), cx, run);
 }
 
 /// The note under a list the backend has started to trim.

@@ -1,7 +1,6 @@
 //! What the HTTP and gRPC request tabs share: the tab kind, the environment a tab reads, the head
 //! row, and the save flow.
 
-mod ask;
 mod chrome;
 mod draft;
 mod find;
@@ -20,12 +19,14 @@ use gpui::{
     Subscription, Task, WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::{Choice, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::store::{Discard, held_anywhere, save_holding};
 use kira_core::tabs::{Redraw, TabBadge, TabIcon, TabKind};
 use kira_core::text::t;
+use kira_core::view::confirm::ask;
 use kira_core::view::overlays::OverlayRegistry;
+use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, CallError};
@@ -197,31 +198,21 @@ pub(crate) fn confirm_overwrite<V: RequestView>(
     cx: &mut App,
 ) {
     let body = t(cx, studio::COMMON_OVERWRITE_CONFIRM_BODY, &[]);
-    let question = ask::danger(
+    let question = Question::danger(
         t(cx, studio::COMMON_OVERWRITE_CONFIRM_TITLE, &[]),
-        &[&message, &body],
+        join_sentences(&[&message, &body]),
         t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
     );
     let handle = window.window_handle();
-    let refused = done.clone();
-    ask::confirm(
-        question,
-        move |cx| {
-            handle
-                .update(cx, |_, window, cx| {
-                    view.update(cx, |view, cx| view.write_saved(done, true, window, cx))
-                        .ok();
-                })
-                .ok();
-        },
-        move || {
-            if let Some(done) = refused {
-                done.try_send(false).ok();
-            }
-        },
-        window,
-        cx,
-    );
+    // Any other answer drops `done`, which its receiver reads as not saved.
+    ask(question, handle.window_id(), cx, move |cx| {
+        handle
+            .update(cx, |_, window, cx| {
+                view.update(cx, |view, cx| view.write_saved(done, true, window, cx))
+                    .ok();
+            })
+            .ok();
+    });
 }
 
 /// Waits for a save: `stored` runs on success, a conflict asks, any other failure shows.
@@ -426,14 +417,12 @@ impl<D: Draft> TabKind for RequestKind<D> {
         } else {
             studio::API_TAB_CLOSE_UNSAVED_BODY
         };
-        let question = Question {
-            title: t(cx, studio::API_TAB_CLOSE_TITLE, &[("name", name.into())]),
-            message: t(cx, body, &[]),
-            confirm_label: t(cx, common::ACTION_SAVE_LABEL, &[]),
-            tone: Tone::Primary,
-            secondary_label: t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            run: None,
-        };
+        let question = Question::plain(
+            t(cx, studio::API_TAB_CLOSE_TITLE, &[("name", name.into())]),
+            t(cx, body, &[]),
+            t(cx, common::ACTION_SAVE_LABEL, &[]),
+        )
+        .secondary(t(cx, common::ACTION_DISCARD_LABEL, &[]));
         let (answer, closed) = async_channel::bounded::<bool>(1);
         dialog.update(cx, |dialog, cx| {
             dialog.ask(

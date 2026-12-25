@@ -18,12 +18,11 @@ use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::{common, shared, studio};
-use kira_query::client;
-use kira_query::error::error_text;
+use kira_query::client::{self, CallError};
 use kira_studio::api::dynamic::generate;
 use kira_studio::api::grpc::{DescriptorMode, GrpcState, RequestPane, TlsMode};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state,
 };
 use kira_ui::forms::{ToggleVariant, form_input, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
@@ -37,7 +36,8 @@ use kira_wire::grpcclient::{MetaPair, Method, Schema as Described, Service};
 use super::call::{fill, tls_of};
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{RequestView as _, VarScope};
+use crate::request::{RequestView as _, VarScope, pressed};
+use kira_core::view::query_state::{QueryVariant, query_failed, query_state};
 
 const SETTLE: Duration = Duration::from_millis(150);
 
@@ -57,7 +57,7 @@ struct SourceKey {
 pub(super) struct Schema {
     pub(super) held: Option<Described>,
     pub(super) loading: bool,
-    error: Option<String>,
+    error: Option<CallError>,
     key: Option<SourceKey>,
     debounce: Option<Debounce<GrpcView>>,
     /// The fetch under way, cancelled when another replaces it.
@@ -243,7 +243,7 @@ impl GrpcView {
                         Err(error) => {
                             view.schema.loading = false;
                             view.schema.op = None;
-                            view.schema.error = Some(error_text(&error));
+                            view.schema.error = Some(error);
                             cx.notify();
                             return None;
                         }
@@ -271,7 +271,7 @@ impl GrpcView {
                         view.schema.held = Some(described);
                         view.schema.error = None;
                     }
-                    Err(error) => view.schema.error = Some(error_text(&error)),
+                    Err(error) => view.schema.error = Some(error),
                 }
                 cx.notify();
             })
@@ -609,11 +609,15 @@ impl GrpcView {
         if self.core.state.descriptor_mode == DescriptorMode::Proto {
             column = column.child(self.import_paths(cx));
         }
-        if let Some(error) = self.schema.error.clone() {
-            column = column.child(mark(
-                "grpc-schema-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
+        if let Some(error) = &self.schema.error {
+            let reload = pressed(cx.weak_entity(), |view: &mut Self, _, cx| {
+                view.reload_schema(cx);
+            });
+            column = column.child(
+                query_state(QueryVariant::Inline, query_failed(error, reload), cx)
+                    .error_testid("grpc-schema-error")
+                    .element(),
+            );
         }
         if self
             .schema

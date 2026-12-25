@@ -4,7 +4,9 @@ use crate::request::filter_input;
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
+use kira_ui::overlay::Dialog;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -498,12 +500,9 @@ impl Render for SaveDialog {
                 &listed,
             ));
         }
-        if let Some(error) = self.error.clone() {
-            view = view.body(mark(
-                "save-request-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
-        }
+        view = error_alert("save-request-error", self.error.clone())
+            .into_iter()
+            .fold(view, Dialog::body);
         let this = cx.weak_entity();
         let save = t(cx, common::ACTION_SAVE_LABEL, &[]);
         view.footer(
@@ -655,10 +654,9 @@ impl Render for ImportDialog {
             .body(form_textarea("import-curl-textarea", &self.command).label(label));
         match parsed {
             Some(Err(error)) => {
-                view = view.body(mark(
-                    "import-curl-error",
-                    div().child(alert(AlertVariant::Error).child(text(error.to_owned()))),
-                ));
+                view = error_alert("import-curl-error", Some(error.to_owned()))
+                    .into_iter()
+                    .fold(view, Dialog::body);
             }
             _ if !blank => {
                 // The line stands empty until the preview catches up.
@@ -929,12 +927,9 @@ impl Render for CopyDialog {
             let note = t(cx, studio::API_CURL_DYNAMIC_VALUES_HINT, &[]);
             view = view.body(mark("copy-as-curl-dynamic-note", muted(note)));
         }
-        if let Some(error) = self.error.clone() {
-            view = view.body(mark(
-                "copy-as-curl-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
-        }
+        view = error_alert("copy-as-curl-error", self.error.clone())
+            .into_iter()
+            .fold(view, Dialog::body);
         let copy = t(cx, common::ACTION_COPY_LABEL, &[]);
         view.footer(
             action_button("copy-as-curl-copy")
