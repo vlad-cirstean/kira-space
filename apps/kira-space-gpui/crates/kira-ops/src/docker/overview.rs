@@ -8,6 +8,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
 use kira_ui::forms::section_heading;
 use kira_ui::layout::spacer;
@@ -156,11 +157,7 @@ impl OverviewView {
             .flex_none()
             .flex_wrap()
             .pad(Space::S4)
-            .child(div().text_scale(TextSize::Lg).child(text(t(
-                cx,
-                docker::ENGINE_TITLE_TITLE,
-                &[],
-            ))))
+            .child(sized(TextSize::Lg, t(cx, docker::ENGINE_TITLE_TITLE, &[])))
             .child(
                 badge("docker-engine-version")
                     .variant(BadgeVariant::Info)
@@ -611,8 +608,10 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
         })
         .collect();
     lines.push(cells_row([
-        Cell::text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])),
-        Cell::data(bytes(usage.total as f64)).testid("docker-disk-total"),
+        Cell::text(t(cx, docker::DISK_USED_BY_DOCKER_LABEL, &[])).medium(),
+        Cell::data(bytes(usage.total as f64))
+            .testid("docker-disk-total")
+            .medium(),
         Cell::text(""),
         Cell::text(""),
     ]));

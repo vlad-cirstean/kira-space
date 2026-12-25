@@ -86,6 +86,7 @@ pub struct Cell {
     content: CellContent,
     testid: Option<SharedString>,
     tone: Option<Tone>,
+    medium: bool,
 }
 
 impl Cell {
@@ -94,6 +95,7 @@ impl Cell {
             content,
             testid: None,
             tone: None,
+            medium: false,
         }
     }
 
@@ -114,6 +116,13 @@ impl Cell {
     #[must_use]
     pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
         self.testid = Some(testid.into());
+        self
+    }
+
+    /// Medium weight, as a total's row.
+    #[must_use]
+    pub fn medium(mut self) -> Self {
+        self.medium = true;
         self
     }
 
@@ -429,6 +438,7 @@ fn cell_element(cell: Cell, column: Slot) -> AnyElement {
         CellContent::Element(element) => element,
     };
     let el = slot(column)
+        .when(cell.medium, |el| el.medium())
         .when_some(cell.tone, |el, tone| el.text_color(tone.colour().hsla()))
         .child(content);
     let testid = cell.testid.unwrap_or_else(|| "table-cell".into());

@@ -5,6 +5,7 @@ use gpui_component::v_flex;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -537,9 +538,6 @@ pub(super) fn figure(
     note: String,
 ) -> gpui::Div {
     line.items_baseline()
-        .child(mark(
-            testid,
-            div().text_scale(TextSize::Lg).child(text(value)),
-        ))
+        .child(mark(testid, sized(TextSize::Lg, value)))
         .child(muted_sm(note))
 }
