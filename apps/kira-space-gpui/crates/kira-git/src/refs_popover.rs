@@ -4,6 +4,8 @@ use gpui_component::input::MoveDown;
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::toned;
 use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
@@ -555,12 +557,7 @@ impl RefsPopover {
             body = body.child(draw(self, row, cx));
         }
         if rows.is_empty() {
-            body = body.child(
-                div()
-                    .pad_x(Space::S4)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(cx, empty, &[]))),
-            );
+            body = body.child(toned(Tone::Muted, t(cx, empty, &[])).pad_x(Space::S4));
         }
         if hidden > 0 {
             let this = cx.entity().downgrade();
@@ -867,10 +864,8 @@ impl RefsPopover {
         let key = &entry.sha;
         let mut content = vec![
             icon("archive").sized(IconSize::Sm).into_any_element(),
-            div()
-                .flex_none()
-                .font_family(DATA_FONT)
-                .child(text(stash_ref(entry.index)))
+            mark("stash-ref", data_text(stash_ref(entry.index)).flex_none())
+                .font_data()
                 .into_any_element(),
         ];
         if let Some(origin) = origin_label(entry, current) {

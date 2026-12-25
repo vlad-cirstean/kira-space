@@ -1,7 +1,9 @@
 //! The changed files of the reviewed branch, each with its reviewed box.
 
 use gpui_component::v_flex;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -222,11 +224,7 @@ impl ReviewView {
             let params = [("count", Arg::Count(changed as i64))];
             bar = bar.child(mark(
                 "review-committed-changed-count",
-                div().text_color(colours::WARN.hsla()).child(text(t(
-                    cx,
-                    git::REVIEW_CHANGED_COUNT_LABEL,
-                    &params,
-                ))),
+                toned(Tone::Warn, t(cx, git::REVIEW_CHANGED_COUNT_LABEL, &params)),
             ));
         }
         if let Some(message) = compared {

@@ -1,7 +1,9 @@
 //! The repository settings dialog: only the leaves the user changed are saved.
 
 use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
+use kira_ui::controls::toned;
 use kira_ui::scale::Space;
 
 use gpui::{
@@ -23,9 +25,9 @@ use kira_ui::forms::{
     Choice, SelectSize, ToggleSize, field, form_checkbox, form_select, form_textarea,
     number_stepper, toggle_group,
 };
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::dialog::{DialogSize, dialog};
-use kira_ui::tokens::colours;
+
 use kira_wire::gitrpc::{RepoSettingsPatchWire, RepoSettingsSnapshot};
 
 const PAGE_SIZE: std::ops::RangeInclusive<i64> = 100..=50_000;
@@ -359,10 +361,7 @@ impl RepoSettingsDialog {
                 git::DIALOG_REPO_SETTINGS_SAVE_ERROR_ERROR,
                 &[("error", Arg::from(error.as_str()))],
             );
-            body = body.child(mark(
-                "repo-settings-error",
-                div().text_color(colours::ERROR.hsla()).child(text(message)),
-            ));
+            body = body.child(mark("repo-settings-error", toned(Tone::Error, message)));
         }
         body.into_any_element()
     }

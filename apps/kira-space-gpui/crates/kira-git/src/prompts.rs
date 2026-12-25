@@ -11,13 +11,15 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
 use kira_ui::scale::Space;
-use kira_ui::tokens::colours;
+
 use kira_wire::gitpreflight::{CheckoutBlocker, CheckoutPreflight, PullPreflight};
 
 use crate::force_push::ForcePushDialog;
@@ -81,12 +83,7 @@ fn body(preflight: &CheckoutPreflight, cx: &App) -> Vec<AnyElement> {
                     hint.push(' ');
                     hint.push_str(&t(cx, git::DIALOG_CHECKOUT_STASH_INSTEAD_HINT, &[]));
                 }
-                out.push(
-                    div()
-                        .text_color(colours::WARN.hsla())
-                        .child(text(hint))
-                        .into_any_element(),
-                );
+                out.push(toned(Tone::Warn, hint).into_any_element());
             }
             out
         }

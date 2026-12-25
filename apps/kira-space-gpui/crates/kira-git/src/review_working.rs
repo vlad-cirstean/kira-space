@@ -2,7 +2,9 @@
 //! the next file still to be read.
 
 use gpui_component::v_flex;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -209,11 +211,14 @@ impl ReviewView {
         if changed > 0 {
             counts = counts.child(mark(
                 "review-working-changed-count",
-                div().text_color(colours::WARN.hsla()).child(text(t(
-                    cx,
-                    git::REVIEW_CHANGED_COUNT_LABEL,
-                    &[("count", Arg::Count(changed))],
-                ))),
+                toned(
+                    Tone::Warn,
+                    t(
+                        cx,
+                        git::REVIEW_CHANGED_COUNT_LABEL,
+                        &[("count", Arg::Count(changed))],
+                    ),
+                ),
             ));
         }
         counts = counts.child(div().flex_1()).child(text(t(

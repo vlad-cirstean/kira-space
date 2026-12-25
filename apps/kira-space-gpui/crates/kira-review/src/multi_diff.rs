@@ -3,7 +3,7 @@
 use gpui::px;
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::muted;
+use kira_ui::controls::{Tone, toned};
 use kira_ui::row;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
@@ -11,8 +11,8 @@ use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
-    App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, relative,
+    App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
@@ -75,7 +75,13 @@ impl MultiDiff {
         cx.notify();
     }
 
-    fn section(&self, at: usize, section: &Section, cx: &mut Context<Self>) -> impl IntoElement {
+    fn section(
+        &self,
+        at: usize,
+        section: &Section,
+        editor: Pixels,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let view = cx.entity();
         let label = if section.open {
             common::ACTION_COLLAPSE_LABEL
@@ -106,30 +112,34 @@ impl MultiDiff {
             ))))
             .child(mark(
                 "multi-diff-path-dir",
-                muted(section.path.clone()).flex_1().min_w_0().truncate(),
+                toned(Tone::Muted, section.path.clone())
+                    .flex_1()
+                    .min_w_0()
+                    .truncate(),
             ));
         v_flex()
             .id(("section", at))
             .flex_none()
             .child(header)
-            .children(section.pane.clone().map(|pane| {
-                div()
-                    .flex_none()
-                    .h(relative(0.6))
-                    .min_h(gpui::px(240.0))
-                    .child(pane)
-            }))
+            .children(
+                section
+                    .pane
+                    .clone()
+                    .map(|pane| div().flex_none().h(editor).child(pane)),
+            )
     }
 }
 
 impl Render for MultiDiff {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Each open editor takes the web's share of the window, whatever the list scrolls.
+        let editor = window.viewport_size().height * 0.6;
         let mut body = v_flex()
             .id("repo-multi-diff")
             .size_full()
             .overflow_y_scroll();
         for (at, section) in self.sections.iter().enumerate() {
-            body = body.child(self.section(at, section, cx));
+            body = body.child(self.section(at, section, editor, cx));
         }
         if self.sections.is_empty() {
             let title = t(cx, space::REPO_VIEW_NO_CHANGES_EMPTY, &[]);

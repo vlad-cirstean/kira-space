@@ -16,6 +16,8 @@ use kira_git_state::store::DecorationRef;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, alert, badge, focus_for, pressable};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
@@ -120,7 +122,7 @@ impl LocalPane {
                 &[],
             )));
         }
-        let bar = bar.child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(age)));
+        let bar = bar.child(toned(Tone::Muted, age));
         mark("detail-head", bar).into_any_element()
     }
 

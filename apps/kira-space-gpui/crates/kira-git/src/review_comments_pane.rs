@@ -12,7 +12,9 @@ use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
 };
@@ -236,11 +238,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         .when(comment.origin == "working", |el| {
             el.child(mark(
                 "review-comment-uncommitted",
-                div().text_color(colours::WARN.hsla()).child(text(t(
-                    cx,
-                    common::CHANGES_UNCOMMITTED_LABEL,
-                    &[],
-                ))),
+                toned(Tone::Warn, t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[])),
             ))
         })
         .children(anchor_hint(comment, cx).map(|hint| {

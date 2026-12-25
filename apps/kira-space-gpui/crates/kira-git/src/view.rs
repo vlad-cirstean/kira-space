@@ -2,7 +2,9 @@
 
 use gpui_component::v_flex;
 use kira_core::text::short_sha;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
@@ -1427,11 +1429,10 @@ impl RepoGraphView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let hint = notice::say(cx, notice.hint);
-        let mut body = v_flex().flex_1().min_w_0().child(
-            div()
-                .text_color(colours::ERROR.hsla())
-                .child(text(notice.title.clone())),
-        );
+        let mut body = v_flex()
+            .flex_1()
+            .min_w_0()
+            .child(toned(Tone::Error, notice.title.clone()));
         if let Some(detail) = &notice.detail {
             body = body.child(text(detail.clone()));
         }

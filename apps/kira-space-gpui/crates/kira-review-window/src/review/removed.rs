@@ -13,7 +13,9 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
     disclosure,
@@ -206,12 +208,7 @@ fn lines(entry: &ReviewRemovedEntry, removed: &str) -> gpui::Div {
                     .flex()
                     .gap_by(Space::S4)
                     .child(muted(number.to_string()).w(px(32.0)).flex_none())
-                    .child(
-                        div()
-                            .min_w_0()
-                            .text_color(colours::ERROR.hsla())
-                            .child(text(line.to_owned())),
-                    )
+                    .child(toned(Tone::Error, line.to_owned()).min_w_0())
             })
     });
     div()
