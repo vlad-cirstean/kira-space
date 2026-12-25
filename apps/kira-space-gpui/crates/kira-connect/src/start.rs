@@ -14,11 +14,13 @@ use kira_studio::Connections;
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, clipped, module_start};
+use kira_ui::forms::section_heading;
 use kira_ui::icon::icon;
 use kira_ui::list::list_row;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use crate::datagrip::DatagripImport;
@@ -90,7 +92,8 @@ impl StudioStart {
                 .flex()
                 .child(text(format!("{name} \u{b7} ")))
                 .child(ago);
-            let row = list_row("recent-table", path)
+            let row = list_row("recent-table", path.clone())
+                .body(clipped(path).font_data().min_w_0())
                 .focus_key(format!("recent-row-{at}-{opened}"))
                 .button()
                 .inset(Space::S3)
@@ -147,21 +150,20 @@ impl Render for StudioStart {
                 .description(say(studio::START_OPEN_HINT, cx));
             let rows = self.recent(window, cx);
             if !rows.is_empty() {
-                state = state.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(Width::W105.px())
-                        .child(text(say(studio::START_RECENT_LABEL, cx)))
-                        .children(rows),
-                );
+                state =
+                    state.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .w(Width::W105.px())
+                            .child(div().pb(Space::S3.px()).child(
+                                section_heading(say(studio::START_RECENT_LABEL, cx)).flush(),
+                            ))
+                            .children(rows),
+                    );
             }
             ("no-tab-open", state)
         };
-        mark(
-            id,
-            div().size_full().child(state.icon("database").fill(true)),
-        )
-        .data("slot", "module-start")
+        mark(id, div().size_full().child(state.icon("database"))).data("slot", "module-start")
     }
 }

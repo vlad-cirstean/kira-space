@@ -4,7 +4,7 @@ use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::clipped;
+use kira_ui::controls::clipped_medium;
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
@@ -273,7 +273,6 @@ impl FiltersDialog {
         };
         let (on, off) = (button(true, cx), button(false, cx));
         section_heading(label)
-            .flush()
             .action(on)
             .action(off)
             .into_any_element()
@@ -310,9 +309,10 @@ impl FiltersDialog {
             let this = cx.entity().downgrade();
             let held = kind.clone();
             let state = if on { Toggled::True } else { Toggled::False };
-            let row = list_row(format!("filter-kind-row-{kind}"), label)
+            let row = list_row(format!("filter-kind-row-{kind}"), label.clone())
                 .height(Height::ControlLg)
-                .inset(Space::S2)
+                .inset(Space::S0)
+                .body(clipped_medium(label.clone()))
                 .check(state, move |_, _, cx| {
                     this.update(cx, |this, cx| this.edit(|v| toggle_kind(v, &held), cx))
                         .ok();
@@ -382,7 +382,7 @@ impl FiltersDialog {
                 el.delayed_tooltip(tooltip(reason, None))
             })
             .child(
-                clipped(row.name.clone())
+                clipped_medium(row.name.clone())
                     .id(SharedString::from(format!("filter-name:{}", row.path)))
                     .flex_1()
                     .min_w_0(),
@@ -391,7 +391,7 @@ impl FiltersDialog {
         let line = list_row("filter-object-row", row.name.clone())
             .focus_key(format!("filter-object-row:{}", row.path))
             .height(Height::ControlLg)
-            .inset(Space::S2)
+            .inset(Space::S0)
             .disabled(disabled)
             .check(checked, move |_, _, cx| {
                 this.update(cx, |this, cx| {

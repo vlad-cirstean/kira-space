@@ -40,7 +40,7 @@ pub use escape::{WindowEscape, window_escape};
 pub use layers::{FocusReturn, LayerId, Layers};
 pub use menu::{ContextMenu, Menu, MenuEntry, MenuState, context_menu, menu};
 pub use palette::{Palette, PaletteItem, PaletteQuery, palette};
-pub use popover::{PointPopover, point_popover};
+pub use popover::{PointPopover, point_popover, popover_footer};
 pub use prompt::{TextPrompt, text_prompt};
 pub use toast::{Toast, ToastData, ToastKind, ToastQueue, toast};
 pub use tooltip::{DelayedTooltip, DismissChords, TooltipCard, tooltip, tooltip_card, tooltip_of};

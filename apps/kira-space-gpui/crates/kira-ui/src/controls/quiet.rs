@@ -1,20 +1,45 @@
 //! Text that stands back: muted words, hints and toned notes.
 
-use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div, relative};
+use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div, px, relative};
 
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::layout::row;
 use crate::mark::text;
-use crate::scale::{IconSize, SNUG_LINE, Space};
+use crate::scale::{BODY_LINE, IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
-use crate::tokens::{Colour, colours};
+use crate::tokens::{Colour, colours, lengths};
 
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
     div()
         .text_color(colours::FG_MUTED.hsla())
         .child(text(body.into()))
+}
+
+/// The muted name over a value or a choice that is no field.
+pub fn muted_label(body: impl Into<SharedString>) -> Div {
+    muted(body).medium().line_height(px(lengths::T_MD))
+}
+
+/// [`muted_label`] with a subtle aside after it.
+pub fn muted_label_noted(label: impl Into<SharedString>, note: impl Into<SharedString>) -> Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .gap(Space::S4.px())
+        .line_height(px(lengths::T_MD))
+        .child(muted_label(label))
+        .child(subtle(note))
+}
+
+/// A file's path in a footer: one small subtle line of data text, cut at the end.
+pub fn path_line(body: impl Into<SharedString>) -> impl IntoElement {
+    clipped(body.into())
+        .min_w_0()
+        .font_data()
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
 }
 
 /// Subtle words at the size around them.
@@ -52,6 +77,7 @@ pub fn hint(body: impl Into<SharedString>) -> Div {
 pub fn hint_of(body: impl IntoElement) -> Div {
     div()
         .text_scale(TextSize::Sm)
+        .line_height(relative(BODY_LINE))
         .text_color(colours::FG_SUBTLE.hsla())
         .child(body)
 }
@@ -65,6 +91,7 @@ pub fn field_help(body: impl Into<SharedString>) -> Div {
 pub fn note(tone: Tone, body: impl Into<SharedString>) -> Div {
     div()
         .text_scale(TextSize::Sm)
+        .line_height(relative(BODY_LINE))
         .text_color(tone.colour().hsla())
         .child(text(body.into()))
 }

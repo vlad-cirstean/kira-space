@@ -398,6 +398,7 @@ impl RenderOnce for Dialog {
                     .children(self.description.map(|words| {
                         div()
                             .text_scale(TextSize::Sm)
+                            .line_height(gpui::relative(crate::scale::BODY_LINE))
                             .text_color(colours::FG_MUTED.hsla())
                             .child(words)
                     })),

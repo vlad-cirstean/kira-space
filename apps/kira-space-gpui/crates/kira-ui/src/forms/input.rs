@@ -86,6 +86,8 @@ pub struct BoxLook {
     pub grouped: bool,
     /// The control of an input group: the group draws the border.
     pub bare: bool,
+    /// The control of a box that draws the edge and the padding itself.
+    pub unboxed: bool,
     /// An input group keeps its fill while disabled or read-only; a plain box does not.
     pub keeps_fill: bool,
 }
@@ -159,6 +161,9 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     } else {
         el
     };
+    if look.unboxed {
+        return el.px_0().h(px(EDITOR_LINE));
+    }
     // A fluid box starts one row tall and grows with its text.
     if multiline && look.size == InputSize::Fluid {
         let line = look.text_size().size() * GROW_LINE;
@@ -509,6 +514,15 @@ impl FormInput {
     suggests_method!();
 
     prefix_method!();
+
+    /// Drawn as a part of the box around it, such as the control a tags input holds.
+    #[must_use]
+    pub fn unboxed(mut self) -> Self {
+        self.look.appearance = InputAppearance::Inline;
+        self.look.bare = true;
+        self.look.unboxed = true;
+        self
+    }
 }
 
 impl RenderOnce for FormInput {

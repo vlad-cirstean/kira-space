@@ -16,7 +16,7 @@ use kira_studio::connections::mcp::{
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::{hint, muted};
+use kira_ui::controls::{hint, muted_label_noted};
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_textarea,
     number_stepper, pair_wrapping, toggle_group,
@@ -288,20 +288,18 @@ impl FileDialog {
             &["mcp", "masked"],
             cx,
         );
-        let label = format!(
-            "{} — {}",
-            t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_MASKED_LABEL, &[]),
-            t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_MCP_MASKED_NOTE_LABEL,
-                &[]
-            )
+        let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_MASKED_LABEL, &[]);
+        let limit = t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_MASKED_NOTE_LABEL,
+            &[],
         );
+        let heading = muted_label_noted(label, format!("— {limit}"));
         let mut view = div()
             .flex()
             .flex_col()
-            .gap_by(Space::S1)
-            .child(muted(label))
+            .gap_by(Space::S2)
+            .child(heading)
             .child(mark("connection-mcp-masked-value", group));
         if !supported {
             view = view.child(note(
