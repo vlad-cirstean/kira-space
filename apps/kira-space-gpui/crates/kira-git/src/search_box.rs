@@ -29,6 +29,7 @@ use kira_ui::overlay::surface::Surface as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, numbers};
 
@@ -279,7 +280,7 @@ impl SearchBox {
         let label = t(cx, common::ACTION_SEARCH_LABEL, &[]);
         let field = mark(
             "search-field",
-            div().flex_1().min_w_0().child(search_field(
+            div().w_full().max_w(Width::W50.px()).child(search_field(
                 "search-box",
                 &self.input,
                 label.clone(),
