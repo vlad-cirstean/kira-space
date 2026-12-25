@@ -633,7 +633,6 @@ fn extra_badges() -> Vec<AnyElement> {
             .tip("The request succeeded")
             .into_any_element(),
         badge("badge-removable")
-            .variant(BadgeVariant::Chip)
             .label("status:open")
             .removable("Remove filter", |_, _| {})
             .into_any_element(),
