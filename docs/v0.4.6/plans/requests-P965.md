@@ -40,3 +40,50 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-core` restore dialog: row text size and family, toggle radius, icons. Looks `docker-restore*`, `automations-module--runs-restore-dialog`. Open.
 - `kira-data` proof window: header, step tabs, shot buttons, console grid and editor font; no `ade-task-band` (fails `colour-band` "proof: window title band"). Looks `proof-window*`. Open.
 - shell approvals and `kira-git`: `colour-band` "approvals: header band and target chip" (`dialog-header` not visible) and "git: repo and worktree rows, repo tabs" (`repo-row` not found) fail on GPUI. Open.
+
+## L2 git
+
+Read by eye: git graph, graph with detail, refs popover, repo settings dialog, row menu, stash
+dialog, repo rows, repo tabs, repo row menu, uncommitted review, split diff, inline diff, file with
+blame, compare. Look at last run: 14 states, 374 paired nodes, 8574 values, 958 differ, 60 accepted.
+
+### kira-ui (L6 / writer 1)
+
+- `picker/popover.rs`: trigger lacks border, branch icon, caret, 12px text; popover keeps a fixed
+  height instead of fitting its rows.
+- `forms/choice.rs`: `toggle_button` always prints its label. Web review list-mode and diff-mode
+  toggles are icon only with a hidden label; need an icon-only option.
+- `forms/choice.rs`: recording builds draw the `-option-N` marks over the select, so the value looks
+  doubled. Hide them.
+- `forms/input.rs`, `number_stepper`: textarea padding cuts the second line; the stepper shows no
+  value and draws `- +` where web has spin arrows.
+- `form_checkbox` label draws 14px, web 12px (stash and settings dialogs).
+- Section headings (settings legends, picker sections): web is uppercase by CSS. Need a text
+  transform that keeps the mark's text.
+- `tree/row.rs`: a leaf always keeps the twisty column. Worktree rows need none (text 18px right).
+- Module start (all modules): web title is `text-kira-xl`, icon 24px; `empty_state` draws smaller.
+
+### kira-shell (L6)
+
+- Git graph tab: web is pinned and icon only; GPUI prints the title, and on file tabs keeps wider
+  chrome. Tab underline, status bar height and head bottom borders differ.
+
+### kira-editor (L1)
+
+- Diff: no hatched filler for lines missing on one side; added and removed colours and markers
+  differ.
+- File view: inline blame after the cursor line draws nothing, though the `editor-blame` mark is
+  there.
+
+### kira-review, kira-git follow-ups (parity, not look)
+
+- Review diff has no comment gutter or thread layer: `review diff gutter and open thread` cannot
+  finish on GPUI (its `ade-v2-review` gutter specs are already pending).
+- Detail pane starts closed and has no narrow-width collapse; web starts open when wide
+  (`repo tabs` state). Its empty state is a plain line, web centres icon and text.
+- Compare view: an open section's editor is about half the web's height.
+
+### Not mine, seen in L2 specs
+
+- `approvals: header band and target chip` passes after the merge; `proof: window title band` too.
+  Only the gutter spec above still fails.
