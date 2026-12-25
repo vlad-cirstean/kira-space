@@ -357,7 +357,7 @@ Drop the copy and the patch entry when a release fixes it.
 
 `apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
 
-CI's `gpui-window` job names the window specs it runs: `grid-copy`, `parity`, `windows`, `shell` and `terminal`.
+CI's `gpui-window` job runs every spec in `specs/`.
 `terminal` runs a pinned `claude` offline, up to its start screen only.
 
 On Linux the window specs run under Xvfb on lavapipe (default). On macOS run them with
