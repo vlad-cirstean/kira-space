@@ -53,6 +53,12 @@
       "old": "364f45cf138e9259bb9bea005e6fc4330f4dce32",
       "new": "cf8d3f1b2e41518f8dd6517540f7be9c8af52058",
       "reason": "selection-colour: matrix radios by id; the outline assertion moves into the web-only selection test, GPUI draws no outline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-usage.spec.ts",
+      "old": "57ea3ee0c5616bc2106c0c78d375358ba7842f94",
+      "new": "30d1b126e4a3b63f923a0ee185ad885c3ba7895c",
+      "reason": "agent-usage: the neighbouring status item draws no text, so its colour is read from its icon"
     }
   ]
 }
