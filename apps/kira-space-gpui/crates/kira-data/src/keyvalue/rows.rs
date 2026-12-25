@@ -15,7 +15,7 @@ use super::KeyValuePane;
 use crate::find;
 use crate::find::FindHost as _;
 use crate::paged::{RowActs, RowStop, found, row_list};
-use crate::view::{copy_item, say};
+use crate::view::{copy_item, say, truncated_badge};
 
 const GUTTER: f32 = 40.0;
 const FIELD: f32 = 224.0;
@@ -114,8 +114,8 @@ impl KeyValuePane {
             .text_color(colours::FG_SUBTLE.hsla());
         let mut value = value.child(text(line(&page.values)));
         if page.values.is_truncated(at) {
-            let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
-            value = value.child(badge("keyvalue-truncated").label(status));
+            let id = "keyvalue-truncated";
+            value = value.child(truncated_badge(id, at, badge(id), cx));
         }
         // The web centres the two cells as one line of text each, not the row's height.
         let (field, value) = (

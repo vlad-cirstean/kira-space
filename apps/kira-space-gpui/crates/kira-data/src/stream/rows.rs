@@ -15,7 +15,7 @@ use crate::find;
 use crate::find::FindHost as _;
 use crate::keyvalue::{cell, option_row, shown_text};
 use crate::paged::{RowActs, RowStop, found, row_list};
-use crate::view::{copy_item, say, say_with};
+use crate::view::{copy_item, say, say_with, truncated_badge};
 
 pub(super) const COLUMNS: usize = 5;
 const NAMES: [&str; COLUMNS] = ["key", "timestamp", "headers", "attrs", "body"];
@@ -159,8 +159,8 @@ impl StreamView {
             let shown = div().min_w_0().truncate();
             content = content.child(shown.child(text(shown_text(&chunk.text(row)))));
             if chunk.is_truncated(row) {
-                let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
-                content = content.child(badge("stream-truncated").label(status));
+                let id = "stream-truncated";
+                content = content.child(truncated_badge(id, row, badge(id), cx));
             }
         }
         let element = cell((at < COLUMNS - 1).then(|| self.width(at)));

@@ -5,6 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
+import { assertTooltipShows, CUT_TIP } from './support/tooltip';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
 
@@ -106,6 +107,14 @@ test('saving a key that expired shows the engine failure and keeps the draft', a
   await page.click('[data-testid="keyvalue-edit-save"]');
   await expect(page.locator('[data-testid="keyvalue-edit-error"]')).toContainText(EXPIRED.Message);
   await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toHaveValue(UI_VALUE);
+});
+
+test('a cut value says why it is cut', async ({ relaunch }) => {
+  const read = readOf('hash', ['1']);
+  (read.response as { page: { cutRows?: number[] } }).page.cutRows = [0];
+  const { window: page } = await relaunch({ control: redisControl, stream: [read, read] });
+  await openKey(page);
+  await assertTooltipShows(page, page.locator('[data-testid="keyvalue-truncated"]'), CUT_TIP);
 });
 
 test('a key of another type has its edit disabled and sends nothing', async ({ relaunch }) => {

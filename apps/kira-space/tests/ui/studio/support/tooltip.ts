@@ -1,5 +1,6 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { nativeTitle } from '@workbench/testing/ui/webOnly';
 
 export const tooltipContent = (page: UiPage): UiLocator =>
   page.locator('[data-slot="tooltip-content"]');
@@ -33,4 +34,17 @@ export async function assertTooltipShows(
     }
   }
   await expect(content).toContainText(text, { timeout: timeoutMs });
+}
+
+/** Why a cut value is cut: the badge's or the cell's own tip. */
+export const CUT_TIP = /Value truncated at 64(\.0)? KB/;
+
+/** A grid cell's tip: the browser's own `title` on the web, a hover card elsewhere. */
+export async function assertCellTipShows(
+  page: UiPage,
+  cell: UiLocator,
+  text: RegExp,
+): Promise<void> {
+  if ((await nativeTitle(cell)) === null) await assertTooltipShows(page, cell, text);
+  else await expect(cell).toHaveAttribute('title', text);
 }

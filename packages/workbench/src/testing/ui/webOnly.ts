@@ -144,6 +144,10 @@ export const selectedText = (page: UiPage): Promise<string> =>
 export const tagName = (locator: UiLocator): Promise<string> =>
   webLocator(locator).evaluate((el) => el.tagName);
 
+/** The `title` a browser shows on hover; null on another driver, which has no such thing. */
+export const nativeTitle = (locator: UiLocator): Promise<string | null> =>
+  otherDriver(locator.page()) ? Promise.resolve(null) : locator.getAttribute('title');
+
 /** A DOM click: no scroll, no focus change. */
 export async function domClick(locator: UiLocator): Promise<void> {
   await webLocator(locator).evaluate((el) => (el as HTMLElement).click());
