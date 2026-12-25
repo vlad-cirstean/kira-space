@@ -27,10 +27,11 @@ use kira_ui::forms::search_field;
 use kira_ui::list::{NavAction, NavRow, navigate};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use serde::de::DeserializeOwned;
 
-use super::{Draft as _, RequestView, ask, filter_input, pressed};
+use super::{Draft as _, RequestView, ask, filter_input, plain_bar, pressed};
 
 /// The backend trims a scope to this many entries.
 const PER_SCOPE_LIMIT: usize = 30;
@@ -330,17 +331,14 @@ pub(crate) trait HistoryHost: RequestView {
                     cx,
                 );
             });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .px(px(lengths::S_3))
+        plain_bar()
             .child(
                 div()
-                    .flex_1()
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(count)),
             )
+            .child(div().flex_1())
             .children(self.history_bar_extra(cx))
             .child(clear)
             .into_any_element()
