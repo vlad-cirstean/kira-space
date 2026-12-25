@@ -26,7 +26,7 @@ use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
 use crate::list::{lane_colors, row_metrics};
-use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head, pane_loading};
 use crate::view::RepoGraphView;
 
 /// The head row is nearly always on the first page; unloaded, the strip draws no node.
@@ -196,12 +196,7 @@ impl Render for LocalPane {
                     .icon("warning")
                     .description(self.failed(git::DETAIL_WORKING_ERROR, &error, cx)),
             ),
-            None if loading => pane.child(
-                div()
-                    .p(px(lengths::S_4))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, common::STATE_LOADING_LOADING, &[]))),
-            ),
+            None if loading => pane.child(pane_loading(cx)),
             None => pane.child(div().flex_1().min_h_0().child(self.pane.tree.clone())),
         };
         mark("detail-pane", pane)

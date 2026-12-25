@@ -1,5 +1,6 @@
 //! The response area: status line, messages, metadata and history of a call.
 
+use kira_ui::forms::ToggleVariant;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
@@ -536,11 +537,7 @@ impl GrpcView {
         notes
     }
 
-    pub(super) fn response_pane(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    pub(super) fn response_pane(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let pane = match self.core.state.response_pane {
             ResponsePane::Messages => "messages",
             ResponsePane::Metadata => "metadata",
@@ -559,6 +556,7 @@ impl GrpcView {
                 ("history", t(cx, common::MODULE_HISTORY_LABEL, &[])),
             ],
             pane,
+            ToggleVariant::Default,
             move |value, window, cx| {
                 let next = match value {
                     "metadata" => ResponsePane::Metadata,
@@ -570,8 +568,6 @@ impl GrpcView {
                 })
                 .ok();
             },
-            window,
-            cx,
         );
         let bar = plain_bar()
             .children(self.status_items(cx))

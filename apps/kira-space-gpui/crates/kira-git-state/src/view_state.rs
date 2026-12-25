@@ -68,7 +68,7 @@ impl Default for ViewState {
             version: VIEW_STATE_VERSION,
             repo_id: None,
             loaded_rows: 0,
-            detail_open: false,
+            detail_open: true,
             scroll_row: 0,
             selected_sha: None,
             column_widths: ColumnWidths::default(),

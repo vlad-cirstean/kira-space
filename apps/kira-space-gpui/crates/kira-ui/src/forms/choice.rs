@@ -348,7 +348,7 @@ fn radio_circle(checked: bool) -> Div {
         })
 }
 
-const RADIO_SIZE: f32 = 16.0;
+const RADIO_SIZE: f32 = 14.0;
 const RADIO_DOT: f32 = 6.0;
 
 /// One radio standing alone, its name read out and not drawn: a table's "active" column.
@@ -575,6 +575,16 @@ pub struct ToggleSpec {
 
 /// A toggle: pressed fills with the selection colour.
 pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    joined_toggle(spec, (false, false), window, cx)
+}
+
+/// A toggle inside a row: `joined` says which of its two sides touch a neighbour.
+fn joined_toggle(
+    spec: ToggleSpec,
+    joined: (bool, bool),
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
     let ToggleSpec {
         testid,
         label,
@@ -607,6 +617,9 @@ pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> imp
         .font_weight(FontWeight::MEDIUM)
         .cursor_default()
         .focus_ring()
+        // An outline group shares one edge per pair and rounds only its ends.
+        .when(joined.0, |el| el.rounded_l_none().border_l_0())
+        .when(joined.1, |el| el.rounded_r_none())
         .when(pressed, |el| {
             el.bg(colours::SELECT.hsla()).text_color(colours::FG.hsla())
         })
@@ -654,6 +667,7 @@ pub struct ToggleGroup {
     size: ToggleSize,
     on_change: Option<Selection>,
     disabled: Vec<SharedString>,
+    item_prefix: Option<SharedString>,
 }
 
 /// A row of toggles that share one selection: one value, or several with `multiple`.
@@ -671,10 +685,18 @@ pub fn toggle_group(
         size: ToggleSize::Default,
         on_change: None,
         disabled: Vec::new(),
+        item_prefix: None,
     }
 }
 
 impl ToggleGroup {
+    /// Names the items `<prefix>-<value>`, not `<testid>-<value>`.
+    #[must_use]
+    pub fn item_prefix(mut self, prefix: impl Into<SharedString>) -> Self {
+        self.item_prefix = Some(prefix.into());
+        self
+    }
+
     /// Values shown dimmed, which a press leaves alone.
     #[must_use]
     pub fn disabled_values(mut self, values: impl IntoIterator<Item = SharedString>) -> Self {
@@ -728,16 +750,12 @@ pub(crate) fn toggled(
 impl gpui::RenderOnce for ToggleGroup {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let count = self.items.len();
+        let prefix = self.item_prefix.unwrap_or_else(|| self.testid.clone());
+        let joins = self.variant == ToggleVariant::Outline;
         let focuses: Vec<FocusHandle> = self
             .items
             .iter()
-            .map(|item| {
-                focus_for(
-                    &format!("{}-{}", self.testid, item.value).into(),
-                    window,
-                    cx,
-                )
-            })
+            .map(|item| focus_for(&format!("{prefix}-{}", item.value).into(), window, cx))
             .collect();
         let buttons: Vec<AnyElement> = self
             .items
@@ -753,9 +771,9 @@ impl gpui::RenderOnce for ToggleGroup {
                         change(toggled(&selected, &value, multiple), w, c);
                     }) as Press
                 });
-                let button = toggle_button(
+                let button = joined_toggle(
                     ToggleSpec {
-                        testid: format!("{}-{}", self.testid, item.value).into(),
+                        testid: format!("{prefix}-{}", item.value).into(),
                         label: item.label.clone(),
                         glyph: item.icon.clone(),
                         pressed: self.selected.contains(&item.value),
@@ -763,14 +781,12 @@ impl gpui::RenderOnce for ToggleGroup {
                         size: self.size,
                         on_press: press,
                     },
+                    (joins && index > 0, joins && index + 1 < count),
                     window,
                     cx,
                 );
-                // Joined buttons keep only the outer corners round.
                 div()
                     .when(off, |el| el.opacity(0.5))
-                    .when(index > 0, |el| el.rounded_l_none())
-                    .when(index + 1 < count, |el| el.rounded_r_none())
                     .child(button)
                     .into_any_element()
             })

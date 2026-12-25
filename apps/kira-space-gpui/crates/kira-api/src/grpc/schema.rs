@@ -22,7 +22,7 @@ use kira_studio::api::grpc::{DescriptorMode, GrpcState, RequestPane, TlsMode};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
 };
-use kira_ui::forms::{form_input, search_field, sync_placeholder};
+use kira_ui::forms::{ToggleVariant, form_input, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
@@ -341,6 +341,7 @@ impl GrpcView {
                 ("proto", t(cx, studio::GRPC_SCHEMA_SOURCE_PROTO_OPTION, &[])),
             ],
             if proto { "proto" } else { "reflection" },
+            ToggleVariant::Outline,
             move |value, window, cx| {
                 let mode = if value == "proto" {
                     DescriptorMode::Proto
@@ -352,8 +353,6 @@ impl GrpcView {
                 })
                 .ok();
             },
-            window,
-            cx,
         );
         let mut bar = div()
             .flex()
