@@ -1,5 +1,10 @@
 //! The level's list: back and crumbs above the rows.
 
+use kira_ui::controls::{Tone, muted, toned};
+use kira_ui::panel::toolbar;
+use kira_ui::row;
+use kira_ui::scale::ICON_BOX;
+use kira_ui::{IconSize, Space};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -16,12 +21,12 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_s
 use kira_ui::list::{ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 
 use super::BrowseView;
 use crate::paged::RowStop;
-use crate::view::{self, say, say_with};
+use crate::view::{say, say_with};
 
 /// The glyph of a redis key's type; `None` while it is unknown.
 fn type_icon(kind: &str) -> Option<&'static str> {
@@ -45,7 +50,7 @@ impl BrowseView {
             let target = segments[..=at].join("/");
             let name = path::tail(&target).map_or_else(|| target.clone(), |(_, name)| name);
             if at > 0 {
-                let slash = div().text_color(colours::FG_SUBTLE.hsla()).child(text("/"));
+                let slash = toned(Tone::Muted, "/");
                 crumbs.push(slash.into_any_element());
             }
             let view = cx.entity();
@@ -53,7 +58,7 @@ impl BrowseView {
                 .name(name.clone())
                 .content(
                     div()
-                        .px(px(lengths::S_1))
+                        .pad_x(Space::S1)
                         .when(at + 1 == count, |el| el.text_color(colours::FG.hsla()))
                         .child(text(name)),
                 )
@@ -95,24 +100,18 @@ impl BrowseView {
             ];
             say_with(studio::BROWSE_FILTERED_STATUS, &args, cx)
         };
-        let head = view::toolbar_row()
+        let head = toolbar()
             .child(up)
             .child(
-                div()
-                    .flex()
-                    .items_center()
+                row(Space::S1)
                     .min_w_0()
                     .overflow_hidden()
-                    .gap(px(lengths::S_1))
                     .children(self.crumbs(cx)),
             )
-            .child(
-                div()
-                    .ml_auto()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(mark("browse-count", div().child(text(count)))),
-            );
+            .child(mark(
+                "browse-count",
+                muted(count).ml_auto().text_scale(TextSize::Sm),
+            ));
         mark("browse-list-head", head).into_any_element()
     }
 
@@ -128,7 +127,6 @@ impl BrowseView {
             .and_then(|k| type_icon(k))
             .unwrap_or_else(|| node_icon(&node.kind));
         let selected = self.selected.as_ref() == Some(&node.path);
-        let subtle = colours::FG_SUBTLE;
         let mut row = div()
             .id(("browse-row", at))
             .role(Role::ListBoxOption)
@@ -137,20 +135,20 @@ impl BrowseView {
             .track_focus(&stop.focus)
             .flex()
             .items_center()
-            .gap_1()
+            .gap_by(Space::S2)
             .size_full()
-            .px_2()
+            .pad_x(Space::S4)
             .when(selected, |el| el.bg(colours::SELECT.hsla()))
             .hover(|el| el.bg(colours::BG_INPUT.hsla()))
             .child(
                 div()
                     .flex()
                     .flex_none()
-                    .size(px(16.0))
+                    .size(px(ICON_BOX))
                     .items_center()
                     .justify_center()
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(icon(glyph).size(13.0)),
+                    .child(icon(glyph).sized(IconSize::Sm)),
             )
             .child(
                 div()
@@ -163,12 +161,7 @@ impl BrowseView {
             row = row.child(badge("browse-key-type").label(kind.clone()).data_font(true));
         }
         if let Some(detail) = &node.detail {
-            row = row.child(
-                div()
-                    .flex_none()
-                    .text_color(subtle)
-                    .child(text(detail.clone())),
-            );
+            row = row.child(toned(Tone::Muted, detail.clone()).flex_none());
         }
         stop.mark(mark("browse-row", row))
             .selected(selected)

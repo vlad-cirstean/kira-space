@@ -27,13 +27,16 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_query::{client, hub};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::Space;
+use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, empty_state,
 };
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
+use kira_ui::scale::{BODY_LINE, PREVIEW_BOX_H};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Board;
 use kira_wire::bridge::{
@@ -256,21 +259,8 @@ impl ProofWindow {
         let Some(detail) = detail else {
             return bar.into_any_element();
         };
-        let fact = |words: String| {
-            div()
-                .flex_none()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(words))
-        };
-        let clipped = |words: String| {
-            div()
-                .min_w_0()
-                .truncate()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(words))
-        };
+        let fact = |words: String| muted(words).flex_none().text_scale(TextSize::Sm);
+        let clipped = |words: String| muted(words).min_w_0().truncate().text_scale(TextSize::Sm);
         let date =
             kira_i18n::format::date_time(Clock::locale(cx), detail.closed_at, &Clock::zone(cx));
         let steps = t(
@@ -394,11 +384,11 @@ impl ProofWindow {
         if !detail.summary.is_empty() {
             let summary = div()
                 .id("proof-summary-scroll")
-                .max_h(px(240.0))
+                .max_h(px(PREVIEW_BOX_H))
                 .flex_none()
                 .overflow_y_scroll()
-                .px_3()
-                .py_2()
+                .pad_x(Space::S5)
+                .pad_y(Space::S4)
                 .child(text(detail.summary.clone()))
                 .thumbs();
             column = column.child(mark("proof-summary", summary));
@@ -467,8 +457,8 @@ fn framed(pane: impl IntoElement) -> AnyElement {
         .min_h_0()
         .flex()
         .flex_col()
-        .px(px(lengths::S_3))
-        .pb(px(2.0))
+        .pad_x(Space::S3)
+        .pb(Space::S1.px())
         .bg(colours::BG_CHROME.hsla())
         .child(pane)
         .into_any_element()
@@ -483,7 +473,7 @@ impl Render for ProofWindow {
             .size_full()
             .flex()
             .flex_col()
-            .line_height(gpui::relative(1.5))
+            .line_height(gpui::relative(BODY_LINE))
             .bg(colours::BG_CHROME.hsla())
             .child(header)
             .child(centre);

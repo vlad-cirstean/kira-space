@@ -1,8 +1,12 @@
 //! The list of documents: a head line each, and the tree of the open ones. The documents view and
 //! the console's document results host it.
 
+use gpui::relative;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::muted;
+use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H, HAIRLINE};
+use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -14,7 +18,7 @@ use gpui::{
     MouseDownEvent, Overflow, Pixels, Point, Role, ScrollStrategy, SharedString, Size, Window, div,
     px, size,
 };
-use gpui_component::{ActiveTheme as _, VirtualListScrollHandle, v_virtual_list};
+use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, studio};
@@ -33,13 +37,13 @@ use kira_ui::{mark, text};
 
 use crate::view::{copy_item, counted, say, truncated_badge};
 
-const HEAD: f32 = 26.0;
-const LINE: f32 = 18.0;
+const HEAD: f32 = lengths::CONTROL_H_LG;
+const LINE: f32 = lengths::CONTROL_H_SM;
 const BODY_PADDING: f32 = 8.0;
 /// A body that does not parse shows as text in a box of this height.
-const RAW: f32 = 220.0;
-const INDENT: f32 = 14.0;
-const TWISTY: f32 = 14.0;
+const RAW: f32 = DOCUMENT_BODY_H;
+const INDENT: f32 = lengths::CONTROL_INLINE_H;
+const TWISTY: f32 = lengths::CONTROL_INLINE_H;
 
 /// One document of a shown page. Parsed once, when its row is first drawn.
 pub(crate) struct Doc {
@@ -272,7 +276,7 @@ fn twisty(
     } else {
         ("chevron-right", say(common::ACTION_EXPAND_LABEL, cx))
     };
-    let glyph = icon(name).size(13.0).into_any_element();
+    let glyph = icon(name).sized(IconSize::Sm).into_any_element();
     twisty_button(testid, key, label, glyph, toggle)
 }
 
@@ -350,7 +354,7 @@ fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context
         // The web's list keeps its scrollbar's gutter.
         .map(|el| {
             if inset {
-                el.p(px(lengths::S_2))
+                el.pad(Space::S2)
             } else {
                 el.pr(px(GUTTER))
             }
@@ -449,14 +453,14 @@ fn draw_row<V: DocList>(
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(lengths::S_3))
+        .gap_by(Space::S3)
         .w_full()
         .h(px(HEAD))
-        .px(px(lengths::S_4))
+        .pad_x(Space::S4)
         // The ring of the chosen head, its padding taken from the sides so words stay put.
         .when(selected, |el| {
-            el.px(px(lengths::S_4 - 1.0))
-                .border_1()
+            el.px(Space::S4.px() - px(HAIRLINE))
+                .border(px(HAIRLINE))
                 .border_color(colours::SELECT_EDGE.hsla())
         })
         .when(open, |el| el.bg(colours::SELECT.hsla()))
@@ -486,9 +490,9 @@ fn draw_row<V: DocList>(
             "document-id",
             div()
                 .flex_none()
-                .max_w(px(224.0))
+                .max_wide(Width::W56)
                 .truncate()
-                .font_family(cx.theme().mono_font_family.clone())
+                .font_data()
                 .child(text(doc.id_label.clone())),
         ))
         .child(badge("document-field-count").label(fields))
@@ -538,7 +542,6 @@ fn draw_row<V: DocList>(
 }
 
 fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) -> AnyElement {
-    let mono = cx.theme().mono_font_family.clone();
     let content = match (view.row_editor(row, cx), doc.root()) {
         (Some(editor), _) => editor,
         (None, Some(root)) => {
@@ -555,7 +558,7 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
                 .id(("document-tree", row))
                 .flex()
                 .flex_col()
-                .py_1()
+                .pad_y(Space::S2)
                 .overflow_x_scroll()
                 .children(lines);
             mark("document-tree", tree).into_any_element()
@@ -563,7 +566,7 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
         (None, None) => div()
             .id(("document-raw", row))
             .h(px(RAW))
-            .px_2()
+            .pad_x(Space::S4)
             .overflow_scroll()
             .child(text(doc.body.clone()))
             .thumbs()
@@ -574,7 +577,7 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
         .min_h_0()
         .overflow_hidden()
         .bg(colours::BG_ELEVATED.hsla())
-        .font_family(mono)
+        .font_data()
         .text_scale(TextSize::Sm)
         .child(content);
     mark("document-body", body).into_any_element()
@@ -600,7 +603,7 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
             "document-tree-value",
             div()
                 .flex_none()
-                .line_height(px(16.5))
+                .line_height(relative(BODY_LINE))
                 .text_color(token_colour(node.token).hsla())
                 .child(text(node.text.clone())),
         )
@@ -608,10 +611,7 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
     } else {
         mark(
             "document-tree-summary",
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(summary(node, cx))),
+            muted(summary(node, cx)).flex_none(),
         )
         .into_any_element()
     };
@@ -619,10 +619,10 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(2.0))
+        .gap_by(Space::S1)
         .h(px(LINE))
-        .pl(px(6.0 + INDENT * line.depth as f32))
-        .pr_2()
+        .pl(Space::S3.px() + px(INDENT * line.depth as f32))
+        .pr(Space::S4.px())
         .whitespace_nowrap()
         .child(chevron)
         .children((!node.key.is_empty()).then(|| {
@@ -649,7 +649,7 @@ fn preview(doc: &Doc, scan: &Scan) -> AnyElement {
     let found: Vec<_> = scan.ranges(&line).map(|range| (range, style)).collect();
     let element = div()
         .h(px(LINE))
-        .px_2()
+        .pad_x(Space::S4)
         .truncate()
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())

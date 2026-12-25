@@ -1,5 +1,9 @@
 //! The head, toolbar and find row of a document tab.
 
+use kira_ui::controls::tool_button;
+use kira_ui::scale::{FILTER_BAR_H, HAIRLINE};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Separator, Space, Width, separator};
 use std::rc::Rc;
 
 use gpui::prelude::*;
@@ -21,7 +25,7 @@ use kira_wire::model::SortSpec;
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
 use crate::filter_history::{self, HistoryHost as _};
-use crate::paged::{PageHost as _, halt_button, press, refresh_button, toggle_find, tool_button};
+use crate::paged::{PageHost as _, halt_button, press, refresh_button, toggle_find};
 use crate::pager::{self, Paged as _};
 use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
@@ -242,9 +246,9 @@ impl DocumentView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_1p5()
-            .px_2()
-            .h(px(32.0))
+            .gap_by(Space::S3)
+            .pad_x(Space::S4)
+            .h(px(FILTER_BAR_H))
             .child(
                 refresh_button("document-refresh", loading, cx)
                     .on_press(press(cx, |view: &mut DocumentView, _, cx| view.refresh(cx))),
@@ -253,7 +257,7 @@ impl DocumentView {
                 halt_button("document-stop", loading, cx)
                     .on_press(press(cx, |view: &mut DocumentView, _, cx| view.stop(cx))),
             )
-            .child(pager::separator())
+            .child(separator(Separator::Gap))
             .child(pager::pager("document-", self, has_page, strategy, cx))
             .child(pager::page_sizes(
                 "document-",
@@ -261,7 +265,7 @@ impl DocumentView {
                 Self::set_page_size,
                 cx,
             ))
-            .child(pager::separator())
+            .child(separator(Separator::Gap))
             .child(add)
             .child(
                 tool_button("document-count", "symbol-number", count_tip)
@@ -369,16 +373,16 @@ impl DocumentView {
         let bar = div()
             .flex()
             .items_center()
-            .gap_2()
-            .px_2()
-            .h(px(32.0))
-            .border_b_1()
+            .gap_by(Space::S4)
+            .pad_x(Space::S4)
+            .h(px(FILTER_BAR_H))
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .child(history)
             .child(div().flex_1().child(self.filters.search_box.clone()))
             .child(
                 div()
-                    .w(px(288.0))
+                    .wide(Width::W72)
                     .flex_none()
                     .child(self.filters.sort_box.clone()),
             )

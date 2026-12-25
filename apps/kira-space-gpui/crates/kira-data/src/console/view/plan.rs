@@ -3,6 +3,9 @@
 use kira_ui::ScrollThumbs as _;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::scale::RAW_PLAN_H;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::{Space, column};
 use std::collections::HashSet;
 
 use gpui::{
@@ -89,7 +92,7 @@ fn line(warn: bool, glyph: &'static str, words: String) -> gpui::Div {
     div()
         .flex()
         .items_start()
-        .gap_1()
+        .gap_by(Space::S2)
         .child(icon(if warn { "warning" } else { glyph }))
         .child(text(words))
 }
@@ -147,8 +150,8 @@ impl ConsoleView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_2()
-            .pl(px(16.0 * depth as f32))
+            .gap_by(Space::S4)
+            .pl(Space::S6.px() * depth as f32)
             .children(twisty)
             .child(text(node.label.clone()));
         if let Some(rows) = node.estimated_rows {
@@ -186,10 +189,15 @@ impl ConsoleView {
     ) -> AnyElement {
         let plan = &result.plan;
         let verdict = line(plan.over_threshold, "check", verdict(result, cx));
-        let mut head = div().flex().flex_wrap().items_center().gap_2().child(
-            mark("explain-verdict", verdict)
-                .data("over-threshold", plan.over_threshold.to_string()),
-        );
+        let mut head = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_by(Space::S4)
+            .child(
+                mark("explain-verdict", verdict)
+                    .data("over-threshold", plan.over_threshold.to_string()),
+            );
         if let Some(cost) = native_cost(plan, cx) {
             let tip = say(studio::CONSOLE_PLAN_NATIVE_COST_TOOLTIP, cx);
             let cost = div()
@@ -206,7 +214,7 @@ impl ConsoleView {
                 .issues
                 .iter()
                 .map(|i| line(i.severity == "warn", "info", i.message.clone()));
-            let list = div().flex().flex_col().gap_1().children(rows);
+            let list = column(Space::S2).children(rows);
             mark("explain-issues", list).into_any_element()
         };
         let closed = |id: &str| self.plan.collapsed.contains(&(seq, id.to_owned()));
@@ -232,34 +240,36 @@ impl ConsoleView {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_raw(seq, &raw, window, cx));
             });
-        let body =
-            div()
-                .id(("explain-result", seq))
-                .size_full()
-                .overflow_y_scroll()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .p_2()
-                .child(head)
-                .child(mark(
-                    "explain-statement",
-                    div().child(text(result.statement.clone())),
-                ))
-                .child(issues)
-                .child(mark("explain-tree", tree))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_1()
-                        .child(toggle)
-                        .child(text(say(common::RAW_LABEL, cx))),
+        let body = div()
+            .id(("explain-result", seq))
+            .size_full()
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S4)
+            .pad(Space::S4)
+            .child(head)
+            .child(mark(
+                "explain-statement",
+                div().child(text(result.statement.clone())),
+            ))
+            .child(issues)
+            .child(mark("explain-tree", tree))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_by(Space::S2)
+                    .child(toggle)
+                    .child(text(say(common::RAW_LABEL, cx))),
+            )
+            .children(shown.map(|editor| {
+                mark(
+                    "explain-raw",
+                    div().h(px(RAW_PLAN_H)).flex_none().child(editor),
                 )
-                .children(shown.map(|editor| {
-                    mark("explain-raw", div().h(px(256.0)).flex_none().child(editor))
-                }))
-                .thumbs();
+            }))
+            .thumbs();
         mark("explain-result-view", div().size_full().child(body)).into_any_element()
     }
 }

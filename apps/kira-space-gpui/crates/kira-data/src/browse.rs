@@ -4,6 +4,8 @@
 mod list;
 mod menu;
 
+use kira_ui::panel::ToolbarKind;
+use kira_ui::panel::toolbar;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
@@ -441,7 +443,7 @@ impl BrowseView {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_filter(window, cx));
             });
-        view::toolbar_row()
+        toolbar()
             .child(refresh)
             .child(filter)
             .children(upload)
@@ -600,7 +602,7 @@ impl Render for BrowseView {
                 say(studio::BROWSE_FILTER_PLACEHOLDER, cx),
                 say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
-            root = root.child(div().flex_none().px_1p5().py_1().child(field));
+            root = root.child(toolbar().kind(ToolbarKind::Panel).child(field));
         }
         root = root.children(self.strips(cx));
         let body = if !view::connected(&self.connection_id, cx) && self.nodes.is_empty() {

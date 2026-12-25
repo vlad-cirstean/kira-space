@@ -1,7 +1,7 @@
 //! The panel's toolbar, panes and popovers.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, WeakEntity, Window, div, px, relative};
+use gpui::{AnyElement, App, Context, Entity, SharedString, WeakEntity, Window, div, relative};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -17,7 +17,9 @@ use kira_ui::controls::{
 };
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
+use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{icon, mark, text};
 use std::rc::Rc;
 
@@ -218,9 +220,9 @@ impl CellPanel {
             .flex()
             .flex_none()
             .items_center()
-            .gap_1()
-            .px_2()
-            .min_h(px(28.0))
+            .gap_by(Space::S2)
+            .pad_x(Space::S4)
+            .min_h(Height::Row.px())
             .child(icon("symbol-string"))
             .child(mark(
                 "cell-editor-target",
@@ -257,7 +259,12 @@ impl CellPanel {
         for (_, testid, label, tone) in flags.into_iter().filter(|(on, ..)| *on) {
             bar = bar.child(badge(testid).variant(tone).label(say(label, cx)));
         }
-        let capped = |pill: Badge| div().max_w(px(224.0)).min_w_0().child(pill.truncate(true));
+        let capped = |pill: Badge| {
+            div()
+                .max_wide(Width::W56)
+                .min_w_0()
+                .child(pill.truncate(true))
+        };
         bar = bar.child(capped(badge("cell-editor-status").label(self.status(cx))));
         if let Some(problem) = &self.derived.problem {
             let pill = badge("cell-editor-invalid")
@@ -269,9 +276,9 @@ impl CellPanel {
         let face = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(text(label.clone()))
-            .child(icon("chevron-down").size(12.0));
+            .child(icon("chevron-down").sized(IconSize::Xs));
         let picker = action_button("cell-editor-format")
             .name(label)
             .content(face)
@@ -288,7 +295,12 @@ impl CellPanel {
             });
         bar = bar.child(picker);
         let available = self.diff_available();
-        let mut right = div().flex().flex_1().justify_end().items_center().gap_1();
+        let mut right = div()
+            .flex()
+            .flex_1()
+            .justify_end()
+            .items_center()
+            .gap_by(Space::S2);
         if let Some(reason) = self.read_only() {
             let (label, title) = read_only_texts(reason, cx);
             let chip = badge("cell-editor-read-only")
@@ -350,7 +362,7 @@ impl CellPanel {
                 say(studio::EDIT_BUFFER_FORMAT_UNSUPPORTED_TOOLTIP, cx)
             }
         };
-        let mut row = div().flex().items_center().gap_1().child(
+        let mut row = div().flex().items_center().gap_by(Space::S2).child(
             button(
                 "cell-editor-generate",
                 "sparkle",
@@ -505,7 +517,7 @@ impl CellPanel {
             .min_h_0()
             .overflow_hidden()
             .child(main);
-        let heading = |label: SharedString| div().flex_none().px_2().child(text(label));
+        let heading = |label: SharedString| div().flex_none().pad_x(Space::S4).child(text(label));
         if decoded {
             body = body.child(heading(say(studio::CELL_EDITOR_DECODED_LABEL, cx)));
             let pane = if self.derived.decodes {

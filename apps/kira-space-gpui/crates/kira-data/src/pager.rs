@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Subscription, Window, div, px,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::settings::SettingsStore;
@@ -11,11 +11,13 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, PagedState};
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::{Space, Width};
 use kira_wire::Json;
 
 use crate::view::{say, say_with};
@@ -101,14 +103,6 @@ pub(crate) fn applies<V: Paged>(view: &V, event: &InputEvent, cx: &App) -> bool 
         InputEvent::Blur => view.on_screen(cx),
         _ => false,
     }
-}
-
-/// The gap between toolbar groups: the web draws no rule there.
-pub(crate) fn separator() -> impl IntoElement {
-    mark(
-        "toolbar-separator",
-        div().flex_none().mx_0p5().w(px(1.0)).h(px(14.0)),
-    )
 }
 
 pub(crate) fn strategy_name(strategy: Strategy) -> &'static str {
@@ -230,18 +224,16 @@ pub(crate) fn pager<V: Paged>(
             mark(
                 id("pager-page-input"),
                 div()
-                    .mx_0p5()
-                    .w(px(56.0))
+                    .mx(Space::S1.px())
+                    .wide(Width::W14)
                     .child(form_input(id("pager-page-field"), input).size(InputSize::Kira)),
             )
             .text_input(value),
         )
         .child(
-            div()
-                .mr_0p5()
-                .text_size(px(11.0))
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(of_total(view, cx))),
+            muted(of_total(view, cx))
+                .mr(Space::S1.px())
+                .text_scale(TextSize::Sm),
         )
         .child(
             button(

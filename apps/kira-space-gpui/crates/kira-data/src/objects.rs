@@ -18,6 +18,7 @@ use kira_studio::path;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::dialog;
+use kira_ui::{Space, column};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     ChosenFile, FILES_SERVICE_CHOOSE_OPEN, FILES_SERVICE_CHOOSE_SAVE, FilesChooseOpenArgs,
@@ -282,7 +283,7 @@ impl Render for UploadDialog {
             .on_press(move |window, cx| {
                 choose.update(cx, |view, cx| view.choose(window, cx));
             });
-        let mut body = div().flex().flex_col().items_start().gap_2().child(choose);
+        let mut body = column(Space::S4).items_start().child(choose);
         if let Some(file) = &self.chosen {
             let line = format!("{} ({})", file.name, bytes(file.size as f64));
             body = body

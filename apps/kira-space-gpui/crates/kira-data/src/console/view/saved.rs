@@ -13,6 +13,7 @@ use kira_query::key::{Key, Prefix};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::point_popover;
+use kira_ui::scale::{SAVED_MENU_X, SAVED_MENU_Y};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     QUERIES_SERVICE_DELETE, QUERIES_SERVICE_LIST_CONSOLE, QUERIES_SERVICE_SAVE_CONSOLE,
@@ -262,16 +263,18 @@ impl ConsoleView {
         }
         let view = cx.entity();
         let close = view.clone();
-        let mut popover = point_popover("console-saved-menu", point(px(160.0), px(80.0))).on_close(
-            move |_, cx| {
-                close.update(cx, |view, cx| {
-                    // A click in the name prompt or the question is outside the popover.
-                    if view.saved.naming.is_none() && !view.saved.asking {
-                        view.close_saved(cx);
-                    }
-                });
-            },
-        );
+        let mut popover = point_popover(
+            "console-saved-menu",
+            point(px(SAVED_MENU_X), px(SAVED_MENU_Y)),
+        )
+        .on_close(move |_, cx| {
+            close.update(cx, |view, cx| {
+                // A click in the name prompt or the question is outside the popover.
+                if view.saved.naming.is_none() && !view.saved.asking {
+                    view.close_saved(cx);
+                }
+            });
+        });
         let (entries, failed) = match &self.saved.list {
             Some((query, _)) => {
                 let state = query.state(cx);

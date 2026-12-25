@@ -1,5 +1,7 @@
 //! The columns popover: a draft of shown columns and their order, applied when it closes.
 
+use kira_ui::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
@@ -264,7 +266,7 @@ impl DataView {
         popover = popover.child(form_input("columns-menu-search", &self.filters.search));
         let bar = div()
             .flex()
-            .gap_1()
+            .gap_by(Space::S2)
             .child(
                 action_button("columns-select-all")
                     .icon("check-all")

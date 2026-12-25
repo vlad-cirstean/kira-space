@@ -1,8 +1,9 @@
 //! The result strip over one grid, and what the grid copies.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
+    Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div, relative,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
@@ -14,7 +15,10 @@ use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::lengths;
+use kira_ui::scale::CONSOLE_RESULTS_SHARE;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
+use kira_ui::{Height, Space, Width, row};
 use kira_ui::{icon, mark, text};
 
 use super::ConsoleView;
@@ -112,7 +116,8 @@ impl ConsoleView {
             .id(("console-result", seq))
             .flex()
             .items_center()
-            .gap_1()
+            .min_w_0()
+            .gap_by(Space::S2)
             .children(planned.then(|| icon("list-tree")))
             .children(listed.then(|| icon("json")))
             .children(keyed.then(|| icon("symbol-key")))
@@ -123,11 +128,19 @@ impl ConsoleView {
                     view.show_active(cx);
                 });
             });
-        let chip = div()
-            .flex()
-            .items_center()
-            .h(px(lengths::CONTROL_H_LG))
-            .gap_1()
+        let chip = row(Space::S2)
+            .tall(Height::ControlLg)
+            .max_wide(Width::W36)
+            .pad_x(Space::S3)
+            .radius_sm()
+            .map(|el| {
+                if shown {
+                    el.bg(colours::BG_ELEVATED.hsla())
+                } else {
+                    el.text_color(colours::FG_MUTED.hsla())
+                        .hover(|el| el.bg(colours::BG_INPUT.hsla()))
+                }
+            })
             .child(name)
             .child(close);
         let chip = mark("console-result-tab", chip).data("active", shown.to_string());
@@ -162,8 +175,8 @@ impl ConsoleView {
             .id("console-result-strip")
             .flex()
             .items_center()
-            .gap(px(2.0))
-            .px_2()
+            .gap_by(Space::S1)
+            .pad_x(Space::S4)
             .min_w_0()
             .overflow_x_scroll();
         for (at, &seq) in items.iter().enumerate() {
@@ -229,12 +242,13 @@ impl ConsoleView {
             None if documents => self.document_result(cx),
             None if keyed => self.keyvalue_result(cx),
             None => {
-                let grid = result_grid::framed(&self.grid, cx);
+                let grid = result_grid::framed(&self.grid);
                 mark("console-result-grid", grid).into_any_element()
             }
         };
         let panel = div()
-            .h(relative(0.6))
+            .flex_1()
+            .flex_basis(relative(CONSOLE_RESULTS_SHARE))
             .flex()
             .flex_col()
             .min_h_0()

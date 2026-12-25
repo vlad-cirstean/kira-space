@@ -5,7 +5,7 @@ mod sections;
 use gpui::prelude::*;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Entity, ScrollHandle, SharedString, Subscription,
-    Window, div, px,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -23,7 +23,9 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
+use kira_ui::{Height, Space};
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
@@ -403,9 +405,9 @@ impl DefinitionView {
             .flex()
             .flex_none()
             .items_center()
-            .gap_1p5()
-            .px_2()
-            .min_h(px(28.0))
+            .gap_by(Space::S3)
+            .pad_x(Space::S4)
+            .min_h(Height::Row.px())
             .child(refresh)
             .child(pane)
             .child(search)
@@ -530,7 +532,13 @@ impl Render for DefinitionView {
                 say(studio::DEFINITION_STRUCTURE_FILTER_PLACEHOLDER, cx),
                 say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
-            root = root.child(div().flex_none().px_2().pb_1().child(field));
+            root = root.child(
+                div()
+                    .flex_none()
+                    .pad_x(Space::S4)
+                    .pb(Space::S2.px())
+                    .child(field),
+            );
         }
         if !connected && self.loaded.is_some() {
             root = root.child(view::stale_strip(

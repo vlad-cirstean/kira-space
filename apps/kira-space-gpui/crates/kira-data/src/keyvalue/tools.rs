@@ -10,14 +10,17 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::panel::toolbar;
+use kira_ui::{Separator, separator};
 use kira_ui::{mark, text};
 
 use super::KeyValuePane;
-use crate::paged::{next_button, press, search_toggle, stop_button, tool_button};
+use crate::paged::{next_button, press, search_toggle, stop_button};
 use crate::pager;
-use crate::view::{self, say, say_with};
+use crate::view::{say, say_with};
 use kira_core::view::run_state::run_state;
 
 pub(super) fn type_name(kind: RedisType) -> &'static str {
@@ -30,10 +33,6 @@ pub(super) fn type_name(kind: RedisType) -> &'static str {
         RedisType::Stream => "stream",
         RedisType::Object => "object",
     }
-}
-
-fn row() -> gpui::Div {
-    view::toolbar_row()
 }
 
 impl KeyValuePane {
@@ -50,7 +49,7 @@ impl KeyValuePane {
         )
         .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("keyvalue-stop", loading, cx);
-        row()
+        toolbar()
             .child(refresh)
             .child(stop)
             .child(run_state(
@@ -65,7 +64,7 @@ impl KeyValuePane {
     pub(super) fn badges(&self, cx: &App) -> Option<AnyElement> {
         let page = self.shown.as_ref()?;
         let plain = |id: &'static str, label: String| badge(id).label(label).data_font(true);
-        let mut line = row().child(plain(
+        let mut line = toolbar().child(plain(
             "keyvalue-type",
             type_name(page.redis_type).to_owned(),
         ));
@@ -200,7 +199,7 @@ impl KeyValuePane {
             .is_some_and(|p| p.position.strategy == Strategy::Offset);
         let status = self.status_line(cx);
         let status = mark("keyvalue-status", div().child(text(status)));
-        let mut bar = row();
+        let mut bar = toolbar();
         if paged {
             bar = bar.child(
                 tool_button(
@@ -222,14 +221,14 @@ impl KeyValuePane {
             );
             bar = bar
                 .child(next)
-                .child(pager::separator())
+                .child(separator(Separator::Gap))
                 .child(pager::page_sizes(
                     "keyvalue-",
                     self.page_size,
                     Self::set_page_size,
                     cx,
                 ))
-                .child(pager::separator());
+                .child(separator(Separator::Gap));
         }
         let count = tool_button(
             "keyvalue-count",
@@ -238,11 +237,11 @@ impl KeyValuePane {
         )
         .on_press(press(cx, |view, _, cx| view.count(cx)));
         let search = search_toggle("keyvalue-search", self.find.open, cx);
-        bar = bar.child(count).child(pager::separator());
+        bar = bar.child(count).child(separator(Separator::Gap));
         for write in self.writes(cx) {
             bar = bar.child(write);
         }
-        bar = bar.child(pager::separator()).child(search);
+        bar = bar.child(separator(Separator::Gap)).child(search);
         mark("keyvalue-toolbar", bar).into_any_element()
     }
 }

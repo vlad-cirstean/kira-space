@@ -1,16 +1,19 @@
 //! One step of a proof: its description, its read-only query and its result.
 
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::muted;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::{Height, IconSize, Space, Width};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use base64::Engine as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, FontWeight, Image, ImageFormat,
-    InteractiveElement as _, IntoElement, MouseButton, ObjectFit, ParentElement as _, Pixels,
-    Point, Render, RenderImage, ScrollHandle, StatefulInteractiveElement as _, Styled as _,
-    StyledImage as _, Subscription, Window, div, img, point, px,
+    AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
+    IntoElement, MouseButton, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage,
+    ScrollHandle, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
+    Window, div, img, point, px,
 };
 use kira_core::layout::LayoutStore;
 use kira_core::timer::Debounce;
@@ -466,18 +469,20 @@ impl StepView {
         cx: &Context<Self>,
     ) -> AnyElement {
         let rows = entries.iter().enumerate().map(|(at, (field, value))| {
-            let field = div()
-                .w(px(200.0))
+            let field = muted(field.clone())
+                .wide(Width::W50)
                 .flex_none()
-                .px_2()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(field.clone()));
-            let value = div().flex_1().min_w_0().px_2().child(text(value.clone()));
+                .pad_x(Space::S4);
+            let value = div()
+                .flex_1()
+                .min_w_0()
+                .pad_x(Space::S4)
+                .child(text(value.clone()));
             let row = div()
                 .id(("proof-entry", at))
                 .flex()
-                .py_1()
-                .border_b_1()
+                .pad_y(Space::S2)
+                .border_b(px(HAIRLINE))
                 .border_color(colours::BORDER.hsla())
                 .aria_selected(selected == Some(at))
                 .when(selected == Some(at), |el| el.bg(colours::SELECT.hsla()))
@@ -505,7 +510,7 @@ impl StepView {
     fn result(&mut self, cx: &mut Context<Self>) -> AnyElement {
         match &self.body {
             None => div().into_any_element(),
-            Some(Body::Grid(grid, _)) => result_grid::framed(grid, cx).into_any_element(),
+            Some(Body::Grid(grid, _)) => result_grid::framed(grid).into_any_element(),
             Some(Body::Markdown(markdown)) => {
                 div().size_full().child(markdown.clone()).into_any_element()
             }
@@ -658,9 +663,9 @@ impl Render for StepView {
                     .items_center()
                     .flex_1()
                     .min_w_0()
-                    .min_h(px(lengths::CONTROL_H_LG))
+                    .min_h(Height::ControlLg.px())
                     .text_scale(TextSize::Lg)
-                    .font_weight(FontWeight::MEDIUM)
+                    .medium()
                     .child(mark(
                         "proof-step-description",
                         div().child(text(step.description.clone())),
@@ -670,18 +675,18 @@ impl Render for StepView {
                         .flex()
                         .flex_none()
                         .items_center()
-                        .h(px(lengths::CONTROL_H_LG))
+                        .tall(Height::ControlLg)
                 };
                 let header = div()
                     .flex()
                     .items_start()
-                    .gap_2()
-                    .px_3()
-                    .py_2()
+                    .gap_by(Space::S4)
+                    .pad_x(Space::S5)
+                    .pad_y(Space::S4)
                     .child(
                         line()
                             .text_color(colours::FG_MUTED.hsla())
-                            .child(kira_ui::icon(step_icon(&step.view)).size(16.0)),
+                            .child(kira_ui::icon(step_icon(&step.view)).sized(IconSize::Md)),
                     )
                     .child(title)
                     .child(line().child(source));

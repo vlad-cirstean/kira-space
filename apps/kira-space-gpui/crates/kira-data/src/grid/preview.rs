@@ -7,10 +7,14 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::pending::CellDiff;
 use kira_studio::{beautify, data};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::scale::{PENDING_LIST_H, PREVIEW_BOX_H};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
+use kira_ui::{Space, Width};
 use kira_ui::{icon, mark, text};
 
 use super::DataView;
@@ -128,12 +132,12 @@ impl DataView {
             .flex()
             .items_center()
             .justify_between()
-            .px_2()
+            .pad_x(Space::S4)
             .child(title)
             .child(close);
         let tab = self.edit.preview.as_ref().map_or(SQL, |p| p.tab);
         let tab = if cells.is_empty() { SQL } else { tab };
-        let mut panel = div().flex().flex_col().w(px(480.0)).child(head);
+        let mut panel = div().flex().flex_col().wide(Width::W120).child(head);
         if !cells.is_empty() {
             let item = |value: &str, label: SharedString| ToggleItem {
                 value: value.to_owned().into(),
@@ -159,7 +163,7 @@ impl DataView {
                     });
                 },
             );
-            panel = panel.child(div().px_2().child(group));
+            panel = panel.child(div().pad_x(Space::S4).child(group));
         }
         let body = if tab == CHANGES {
             self.changes(&cells, cx)
@@ -186,7 +190,7 @@ impl DataView {
             )
             .into_any_element(),
             Sql::Ready => div()
-                .h(px(240.0))
+                .h(px(PREVIEW_BOX_H))
                 .child(preview.editor.clone())
                 .into_any_element(),
         })
@@ -203,7 +207,7 @@ impl DataView {
             .id("pending-diff-list")
             .flex()
             .flex_col()
-            .max_h(px(96.0))
+            .max_h(px(PENDING_LIST_H))
             .overflow_y_scroll();
         for cell in cells {
             list = list.child(self.changed_cell(cell, shown.as_ref(), cx));
@@ -233,7 +237,7 @@ impl DataView {
                 view
             });
             let (before, after, _) = sides(&cell);
-            mark("pending-diff", div().h(px(240.0)).child(view))
+            mark("pending-diff", div().h(px(PREVIEW_BOX_H)).child(view))
                 .data("kira-diff-original-text", before)
                 .data("kira-diff-modified-text", after)
         });
@@ -253,14 +257,10 @@ impl DataView {
             .id(SharedString::from(cell.id.clone()))
             .flex()
             .items_center()
-            .gap_1()
-            .px_2()
+            .gap_by(Space::S2)
+            .pad_x(Space::S4)
             .cursor_pointer()
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(cell.key_label.clone())),
-            )
+            .child(muted(cell.key_label.clone()))
             .child(text(cell.column.clone()))
             .on_click(cx.listener(move |view, _, _, cx| {
                 if let Some(preview) = &mut view.edit.preview {
