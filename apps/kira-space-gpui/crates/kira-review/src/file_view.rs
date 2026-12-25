@@ -434,16 +434,14 @@ impl FileView {
     fn on_editor(&mut self, editor: Entity<Editor>, event: &EditorEvent, cx: &mut Context<Self>) {
         match event {
             EditorEvent::Changed => {
-                let dirty = editor.read(cx).text(cx) != self.saved;
+                let dirty = *editor.read(cx).document() != self.saved;
                 if dirty && !self.dirty(cx) {
                     cx.emit(FileViewEvent::Promote);
                 }
                 self.set_dirty(dirty, cx);
             }
             EditorEvent::Cursor(offset) => {
-                let text = editor.read(cx).text(cx);
-                let before = &text.as_bytes()[..(*offset).min(text.len())];
-                let line = before.iter().filter(|b| **b == b'\n').count() + 1;
+                let line = editor.read(cx).line_of(*offset, cx) + 1;
                 self.line = u32::try_from(line).unwrap_or(u32::MAX);
                 if let Some((blame, _)) = &self.blame {
                     let line = self.line;
