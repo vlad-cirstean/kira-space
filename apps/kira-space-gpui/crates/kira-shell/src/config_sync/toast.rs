@@ -7,6 +7,7 @@ use gpui::{
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
+use kira_core::view::corner::{Corner, CornerSlot};
 use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -23,19 +24,24 @@ pub(crate) struct ToastHost {
     /// `None` outside the main window, which alone shows the toast.
     shared: Option<Entity<ConfigSync>>,
     dismissing: AsyncAction,
+    corner: Entity<Corner>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl ToastHost {
-    pub(crate) fn new(win: &SliceWindow, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(win: &SliceWindow, window: &Window, cx: &mut Context<Self>) -> Self {
         let shared = (win.role(cx) == WindowRole::Main).then(|| ConfigSync::shared(cx));
-        let _subscriptions = shared
-            .iter()
-            .map(|shared| cx.observe(shared, |_, _, cx| cx.notify()))
-            .collect();
+        let corner = Corner::of(window, cx);
+        let mut _subscriptions = vec![cx.observe(&corner, |_, _, cx| cx.notify())];
+        _subscriptions.extend(
+            shared
+                .iter()
+                .map(|shared| cx.observe(shared, |_, _, cx| cx.notify())),
+        );
         Self {
             shared,
             dismissing: AsyncAction::default(),
+            corner,
             _subscriptions,
         }
     }
@@ -67,7 +73,8 @@ impl Render for ToastHost {
             .and_then(|shared| shared.read(cx).status(cx))
             .filter(|status| status.show_toast);
         let Some(status) = status else {
-            return gpui::Empty.into_any_element();
+            let empty = Corner::block(&self.corner, CornerSlot::Shared, None, cx);
+            return empty.into_any_element();
         };
         let sha = status.fetched.clone();
         let count = t(
@@ -114,14 +121,11 @@ impl Render for ToastHost {
             .child(words)
             .child(review)
             .child(dismiss);
-        deferred(
-            div()
-                .absolute()
-                .right(px(lengths::S_4))
-                .bottom(px(lengths::S_4) + px(32.0))
-                .child(mark("config-sync-toast", card).role(gpui::Role::Status, "")),
-        )
-        .priority(numbers::Z_POPOVER as usize)
-        .into_any_element()
+        let chip = mark("config-sync-toast", card)
+            .role(gpui::Role::Status, "")
+            .into_any_element();
+        deferred(Corner::block(&self.corner, CornerSlot::Shared, [chip], cx))
+            .priority(numbers::Z_POPOVER as usize)
+            .into_any_element()
     }
 }
