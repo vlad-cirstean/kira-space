@@ -164,3 +164,24 @@ we apply ours.
   public helper for the find-bar labels (clone between `kira-api/src/http/find.rs` and `find_panel.rs`).
 - `kira-ui`/`kira-testhost`: HTTP request table cells paint text no mark records; they look about one character wide
   (inferred, not measured). `http-raw.spec.ts` "the editor" fails on it and is not in the pending list.
+
+## Closure at 5c26ad6c0c
+
+Supersedes every "Open" line above. Read from source and the phase check log (green on `ff56fc2fad`); no spec was run for this
+section. "Served" means the seam is in the tree.
+
+Served: restore rows and dialog (`kira-core/src/restore.rs`); run rules and `run_trigger_words` (`kira-core/src/runs.rs`);
+`matches_query`; `base64` in `kira-studio` and `kira-ops`; `Secret::expose`; `primitives.md` rows for `api::reference`,
+`api::order`, `kira_api::curl`, shell words and paste; `is_space` and `is_leaf` public; range mark text and `log_lines`
+`text-mark`; new-request menu items (`kira-api`); submenu opens with its first row highlighted on ArrowRight; `DialogHost`;
+`edge_scroll`; `TreePanel::sticky_row`; `row_shell`, `matched_text`, `tree_scope`, `SearchField`, `header_button`;
+`Tree::set_visibility`; checkbox `data-slot`; `expectHighlighted` GPUI path; secret eye pressed state and tooltip; config form
+leaves in `kira_studio::environments::config_form`; `mcp.tables` and `mask_review` in the web `CONNECTION_FIELDS`;
+`virtual_list` `on_select`, `on_move` and `on_open`; Docker exec transport; `lint:dup`, `lint:rules`, `specLock` and `@web`
+count (phase check).
+
+Stays open:
+
+- Masking prompt: see `requests-P962.md`.
+- Explicit before or after edge in `behaviour::reorder`: optional, not built. `form_select` option groups are served
+  (`forms/choice.rs` `Listed::groups`).
