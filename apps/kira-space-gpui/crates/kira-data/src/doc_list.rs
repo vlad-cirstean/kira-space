@@ -25,6 +25,7 @@ use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
+use kira_ui::scroll::GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
@@ -32,7 +33,7 @@ use kira_ui::{mark, text};
 
 use crate::view::{copy_item, counted, say};
 
-const HEAD: f32 = 28.0;
+const HEAD: f32 = 26.0;
 const LINE: f32 = 18.0;
 const BODY_PADDING: f32 = 8.0;
 /// A body that does not parse shows as text in a box of this height.
@@ -351,7 +352,7 @@ fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context
             if inset {
                 el.p(px(lengths::S_2))
             } else {
-                el.pr(px(12.0))
+                el.pr(px(GUTTER))
             }
         })
         .child(list.thumbs_of(&*scroll));
@@ -452,13 +453,19 @@ fn draw_row<V: DocList>(
         .w_full()
         .h(px(HEAD))
         .px(px(lengths::S_4))
+        // The ring of the chosen head, its padding taken from the sides so words stay put.
+        .when(selected, |el| {
+            el.px(px(lengths::S_4 - 1.0))
+                .border_1()
+                .border_color(colours::SELECT_EDGE.hsla())
+        })
+        .when(open, |el| el.bg(colours::SELECT.hsla()))
         .when(matched.is_some(), |el| el.bg(kira_ui::search_match()))
         .when(matched == Some(true), |el| {
             el.bg(colours::SEARCH_MATCH_CURRENT.hsla())
                 .text_color(colours::BG.hsla())
         })
-        .when(selected, |el| el.bg(colours::SELECT.hsla()))
-        .hover(|el| el.bg(colours::BG_INPUT.hsla()))
+        .when(!open, |el| el.hover(|el| el.bg(colours::BG_INPUT.hsla())))
         .on_click(
             cx.listener(move |view: &mut V, _: &ClickEvent, window, cx| {
                 if let Some(state) = view.list_state_mut() {

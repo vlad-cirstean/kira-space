@@ -57,12 +57,19 @@ Open:
 
 - Restore dialog (`restore-*`): row heights, y places, "Not restored" row width. Shell closure.
 - Shell chrome in page dumps (window, title bar, status bar, panes, module start view). Shell closure.
-- `kira-data` proof window: no "Save screenshots" button; the feature is not ported.
-- `gpui-base` (vendored) text table: tables fill the width, the web's take the content width.
-- Connection tree: generic database icon, web shows the engine brand icon.
-- Small metric gaps: `toggle_group` items and docker tabs 2 to 3 px wider, operations filter field 4 px
-  taller, a few icon sizes and places.
-- Shell approvals: header lacks the web's teal band and position badge (`colour-band--approvals-header`).
+- `kira-data` proof window: no "Save screenshots" button. Blocked, owner decision: the web draws the
+  DOM to a canvas. GPUI 0.3.0 captures a window only through `Window::render_to_image()`, gated on
+  `test`/`test-support`, which `lint:crates` forbids outside test crates. The screen-capture feature
+  records screens, not the window. Options: allow gpui `test-support` in the shipped app with a
+  narrow guard exception, or vendor gpui and expose the call. Then: crop to the proof centre,
+  encode PNG/JPEG, split button and menu, status strip, ready wait, location. The `ProofService`
+  shot methods exist in `kira-wire`. Specs `proof-copy-all`, `proof-window`, `proof-stale`,
+  `proof-task-band` stay pending for this part.
+- Compose group rows: `uniform_list` has one row height, so they are 44 px where the web's are 28 px.
+- Engine brand mark: the tree, engine picker and DataGrip import draw it. View headers (data,
+  document, console, stream, browse, definition, key-value) do not yet; the approvals list is the
+  shell's.
+- Title band, start view, status bar and pane radius differences in these page dumps: shell.
 
 ## L2 git
 

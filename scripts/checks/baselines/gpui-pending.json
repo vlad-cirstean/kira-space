@@ -1,5 +1,5 @@
 {
-  "base": "8028a89717da9a7384001d53372c55abcf286753",
+  "base": "77d3aae4e9071b73b563ca43ea71a844cf052256",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -70,9 +70,6 @@
     "studio/api-agent-access.spec.ts › contract: the matrix marks the variables agents may use": 1,
     "studio/api-ui-consistency.spec.ts › the environment select opens an app-drawn menu carrying each environment’s colour, and its closed height matches the controls beside it (P18 D19)": 1,
     "studio/grid-commit-in-flight.spec.ts › a dock edit made while a commit is in flight is refused, not staged then dropped": 1,
-    "studio/http-request-body.spec.ts › Http request body — binary and code both persist and restore": 1,
-    "studio/http-request-body.spec.ts › Http request body — code · XML round-trips through the builder and the wire": 1,
-    "studio/http-request-body.spec.ts › Http request body — form-data with a real file field sends a path, never bytes": 1,
     "studio/mcp-prepare.spec.ts › prepared curl opens in a new request tab, parsed and unsent": 1,
     "studio/mcp-prepare.spec.ts › prepared script opens in a new terminal tab, shown above it and never run": 1,
     "studio/mcp-prepare.spec.ts › prepared sql opens unrun in a new console tab of its connection": 1,
@@ -89,8 +86,6 @@
     "studio/studio-mcp-copy.spec.ts › a host tag in the rule dialog can be selected": 1,
     "studio/studio-mcp-copy.spec.ts › the MCP command in Settings can be selected": 1,
     "studio/studio-mcp-copy.spec.ts › the target of an exec approval can be selected": 1,
-    "studio/tab-multi-select.spec.ts › a dirty API tab in the set asks its own question; Cancel closes nothing": 1,
-    "studio/tab-window-move.spec.ts › a tab with unsaved work asks before leaving; Cancel keeps it": 1,
     "studio/tab-window-move.spec.ts › an opened-files tab offers no move and does not tear off": 1,
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
     "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,

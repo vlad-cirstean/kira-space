@@ -1,5 +1,6 @@
+import { style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, apiTest as test, type UiLocator, type UiPage, webEval } from '../fixtures';
+import { expect, part, apiTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { typeInto as typeIntoView } from './support/editor';
@@ -13,21 +14,13 @@ async function typeInto(view: UiLocator, page: UiPage, text: string): Promise<vo
   await typeIntoView(view, page, text, { paste: true });
 }
 
-/**
- * True when a descendant of `view` has a token painted in the given colour; `mtk*` class names are
- * opaque.
- */
+/** True when a token of `view` is painted in the given colour; `mtk*` class names are opaque. */
 async function hasTokenColor(view: UiLocator, rgb: string): Promise<boolean> {
-  return webEval(
-    view.locator(part('editor-lines')),
-    (el, wantRgb) => {
-      for (const node of el.querySelectorAll('*')) {
-        if (getComputedStyle(node).color === wantRgb) return true;
-      }
-      return false;
-    },
-    rgb,
-  );
+  const tokens = view.locator(`${part('editor-lines')} ${part('editor-token-any')}`);
+  for (const token of await tokens.all()) {
+    if ((await style(token, 'color')) === rgb) return true;
+  }
+  return false;
 }
 
 const HTTP_SEND_OK = httpResponse({ elapsedMs: 3, finalUrl: 'https://api.example.com/echo' });

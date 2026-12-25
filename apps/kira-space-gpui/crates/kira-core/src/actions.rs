@@ -2,6 +2,7 @@
 //! request per window from `Slice::register_commands`; any view of that window asks.
 
 use std::any::{Any, TypeId};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::{AnyWindowHandle, App, Global, Window, WindowId};
@@ -67,13 +68,15 @@ pub struct OpenRun {
     pub label: String,
 }
 
-/// Starts a script for an ADE task, or one branch of it, or shows its live tab. Served by the
-/// operations slice.
+/// Starts a script for an ADE task, or one branch of it. Served by the operations slice.
 pub struct RunAutomation {
     pub script_id: String,
     pub task_id: String,
     /// Empty for the whole task.
     pub branch_id: String,
+    /// `Some` opens the run dialog holding these parameter values; `None` shows the script's live
+    /// tab when it has one.
+    pub prefill: Option<BTreeMap<String, Vec<String>>>,
 }
 
 /// Acts on a script run. Served by the operations slice.

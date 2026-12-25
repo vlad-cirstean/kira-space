@@ -71,6 +71,8 @@ pub(crate) struct OpsPanel {
     picked: bool,
     focus: FocusHandle,
     width: f32,
+    /// The rows overflow, so they leave the scrollbar its room.
+    gutter: bool,
     menu: Option<Menu>,
     tr: Translator,
     tick: Option<Interval>,
@@ -119,6 +121,7 @@ impl OpsPanel {
             picked: false,
             focus: cx.focus_handle(),
             width: 0.0,
+            gutter: false,
             menu: None,
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,

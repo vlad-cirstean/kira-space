@@ -22,6 +22,8 @@ use crate::wrap::{Around, Wrapped};
 
 /// The width of a thumb.
 pub const WIDTH: f64 = 8.0;
+/// The room the web's scrollbar takes from a scroller that overflows.
+pub const GUTTER: f32 = 12.0;
 const MIN_THUMB: f64 = 24.0;
 
 /// Thumb length and offset on a track of `track` pixels, `None` when everything shows.

@@ -3,6 +3,14 @@ import { pasteText } from '@workbench/testing/ui/webOnly';
 import { expect, part, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
 import { tokenColour } from '../../support/adeV2';
 
+/** The web moves the dragged group's placeholder ahead of the drop; GPUI moves nothing until
+ * it. */
+export async function expectPlaceholderFirst(page: UiPage): Promise<void> {
+  await onWeb(page, (web) =>
+    expect(web.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
+  );
+}
+
 /** The inline colour of a cell; GPUI marks have none, and the computed colour covers them. */
 export async function inlineColorOf(page: UiPage, cell: UiLocator): Promise<string> {
   let inline = '';

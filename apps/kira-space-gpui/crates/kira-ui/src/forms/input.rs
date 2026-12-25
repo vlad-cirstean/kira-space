@@ -74,6 +74,8 @@ pub struct BoxLook {
     pub fill: bool,
     /// The web draws the whole control in `.font-data`.
     pub data: bool,
+    /// The field offers suggestions: a combobox, as the web's is.
+    pub suggests: bool,
 }
 
 impl BoxLook {
@@ -220,7 +222,11 @@ fn marked_box(
     };
     marked.widget(Widget {
         disabled: look.disabled,
-        role: Some(Role::TextInput),
+        role: Some(if look.suggests {
+            Role::ComboBox
+        } else {
+            Role::TextInput
+        }),
         label,
         value: Some(value),
         placeholder,
@@ -295,6 +301,12 @@ macro_rules! look_methods {
         #[must_use]
         pub fn appearance(mut self, appearance: InputAppearance) -> Self {
             self.look.appearance = appearance;
+            self
+        }
+
+        #[must_use]
+        pub(crate) fn suggests(mut self) -> Self {
+            self.look.suggests = true;
             self
         }
 

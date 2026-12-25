@@ -237,8 +237,8 @@ impl DockerPanel {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_3))
             .h(px(lengths::CONTROL_H))
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
@@ -377,7 +377,17 @@ impl DockerPanel {
                 }
             }
         };
-        let list = virtual_list("docker-container-list", list_rows, row_height(cx), render)
+        // A compose group is one line, a container two.
+        let (single, double) = (tree_panel::row_height(cx), row_height(cx));
+        let heights = rows
+            .iter()
+            .map(|row| match row {
+                Row::Group { .. } => single,
+                Row::Container { .. } => double,
+            })
+            .collect();
+        let list = virtual_list("docker-container-list", list_rows, double, render)
+            .row_heights(heights)
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(select)
