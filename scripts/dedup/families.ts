@@ -318,7 +318,7 @@ export const FAMILIES: readonly Family[] = [
       body: /\bQuestion\s*\{\s*(?:\w+::)*title\b|\.confirm\s*\.update\(/,
       notIn: /(?:^|\/)crates\/kira-core\//,
     },
-    lib: { rs: /\bask(?:_view)?\(\s*Question::/ },
+    lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
   },
   {
     id: 'gpui-submit-chord',
