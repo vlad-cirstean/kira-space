@@ -6,7 +6,9 @@ use gpui_component::{h_flex, v_flex};
 
 use crate::controls::tint;
 use crate::mark::mark;
-use crate::scale::{ELBOW_H, ELBOW_OUT, HAIRLINE, Height, Radius, Space, TITLEBAR_INSET_LEFT};
+use crate::scale::{
+    ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, Height, Radius, Space, TITLEBAR_INSET_LEFT,
+};
 use crate::style::KiraStyle as _;
 use crate::tokens::colours;
 
@@ -38,8 +40,8 @@ pub fn elbow(width: f32) -> Div {
         .top(px(-ELBOW_OUT))
         .w(px(width))
         .h(px(ELBOW_H))
-        .border_l_2()
-        .border_b_2()
+        .border_l(px(ELBOW_LINE))
+        .border_b(px(ELBOW_LINE))
         .rounded_bl(Radius::Sm.px())
         .border_color(colours::BORDER.hsla())
 }

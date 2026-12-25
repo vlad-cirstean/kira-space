@@ -174,6 +174,7 @@ pub const ELBOW_W: f32 = 8.0;
 pub const ELBOW_PANEL_W: f32 = 6.0;
 pub const ELBOW_OUT: f32 = 4.0;
 pub const ELBOW_INSET: f32 = 2.0;
+pub const ELBOW_LINE: f32 = 2.0;
 pub const LEAD_INDENT: f32 = 86.0;
 
 /// The column of a card's head: `w-6`.
