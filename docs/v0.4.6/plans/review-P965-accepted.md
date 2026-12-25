@@ -53,8 +53,9 @@ dead rows. Fixes took about as many real differences away as the narrower rows b
 Fixed in GPUI, pictures read:
 
 - `kira-grid`: result grids rule all four sides of every cell and gutter cell in the grid line
-  colour; header 1px taller with its rules; rows end at their last column; NULL not italic, masked
-  text muted, staged text in the warn colour, deleted rows at half strength and struck through.
+  colour; header 1px taller with its rules; rows end at their last column; NULL
+  italic. Staged, masked, deleted and inserted rows follow the web's CSS; no look state shows them,
+  so no picture was read.
 - `kira-markdown`: proof prose at the web's 12px padding and line height; tables as wide as their
   words, without fill, at 12px; diagram labels, bars and slices stated where the picture has them.
 
