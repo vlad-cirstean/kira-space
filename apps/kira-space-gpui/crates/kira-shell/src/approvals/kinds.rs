@@ -1283,6 +1283,10 @@ impl Render for QueryDetails {
 struct ExecRun;
 
 impl ApprovalKind for ExecRun {
+    fn target_data(&self) -> bool {
+        true
+    }
+
     fn footer_option(
         &self,
         item: &Item,
