@@ -12,8 +12,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyWindowHandle, AppContext as _, ClipboardItem, Context, Entity, FocusHandle, Focusable as _,
-    KeyDownEvent, ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
+    AnyWindowHandle, AppContext as _, ClipboardItem, Context, Entity, Focusable as _,
+    ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::actions::{Actions, OpenRun, RerunStatements, RunAction, RunVerb};
@@ -31,6 +31,7 @@ use kira_core::timer::Debounce;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{automations, common, studio, workbench};
 use kira_studio::Connections;
+use kira_ui::list::{ListHandle, ListRow, Roving, roving};
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::timer::Interval;
 use kira_wire::oplog::Record;
@@ -66,11 +67,13 @@ pub(crate) struct OpsPanel {
     /// The log, the names it is searched by or the open rows changed since `arrange`.
     stale: bool,
     list: ListState,
+    /// The expandable rows, as the list's keys walk them.
+    nav: Rc<Vec<ListRow>>,
+    stops: ListHandle,
     /// The row holding the tab stop.
     active: Option<String>,
     /// Whether the user chose the active row: until then it only holds the tab stop, unfilled.
     picked: bool,
-    focus: FocusHandle,
     width: f32,
     /// The rows overflow, so they leave the scrollbar its room.
     gutter: bool,
@@ -120,7 +123,8 @@ impl OpsPanel {
             list: ListState::new(0, ListAlignment::Top, px(scale::LIST_OVERDRAW)),
             active: None,
             picked: false,
-            focus: cx.focus_handle(),
+            nav: Rc::default(),
+            stops: ListHandle::new(),
             width: 0.0,
             gutter: false,
             menu: None,
@@ -260,6 +264,13 @@ impl OpsPanel {
             self.list
                 .splice(head..old.len() - tail, items.len() - head - tail);
         }
+        let nav = items.iter().filter(|i| !i.detail).map(|i| ListRow {
+            depth: i.row.depth,
+            has_children: true,
+            expanded: self.expanded.contains(&i.id),
+            ..ListRow::new(i.id.clone(), "op-row")
+        });
+        self.nav = Rc::new(nav.collect());
         self.items = Rc::new(items);
         self.records = Rc::new(records);
         if !self
@@ -287,66 +298,43 @@ impl OpsPanel {
     }
 
     fn select(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(at) = self.nav.iter().position(|r| r.key == id) {
+            self.roving(cx).focus(at, window, cx);
+        }
+        self.activate(id, cx);
+    }
+
+    /// Fills and scrolls to the row the keys or the pointer chose.
+    fn activate(&mut self, id: &str, cx: &mut Context<Self>) {
         self.active = Some(id.to_owned());
         self.picked = true;
-        window.focus(&self.focus, cx);
         if let Some(at) = self.items.iter().position(|i| i.id == id) {
             self.list.scroll_to_reveal_item(at);
         }
         cx.notify();
     }
 
-    fn keys(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let rows: Vec<&Item> = self.items.iter().filter(|i| !i.detail).collect();
-        let at = self
-            .active
-            .as_ref()
-            .and_then(|a| rows.iter().position(|i| &i.id == a));
-        let Some(at) = at else { return };
-        let id = rows[at].id.clone();
-        let key = event.keystroke.key.as_str();
-        if key == "f10" && event.keystroke.modifiers.shift {
-            // The list counts the open rows' bodies too.
-            let below = self
-                .items
-                .iter()
-                .position(|i| i.id == id && !i.detail)
-                .and_then(|item| self.list.bounds_for_item(item))
-                .map(|b| b.bottom_left())
-                .unwrap_or_default();
-            self.open_menu(Some(id), below, cx);
-            cx.stop_propagation();
-            return;
-        }
-        // A button inside an open row takes these keys itself.
-        if matches!(key, "enter" | "space") && self.focus.is_focused(window) {
-            self.toggle(&id, cx);
-            cx.stop_propagation();
-            return;
-        }
-        if key == "up" && at == 0 {
-            let focus = self.filter.focus_handle(cx);
-            window.focus(&focus, cx);
-            cx.stop_propagation();
-            return;
-        }
-        let nav: Vec<kira_ui::list::NavRow> = rows
-            .iter()
-            .map(|i| kira_ui::list::NavRow {
-                disabled: false,
-                depth: i.row.depth,
-                has_children: true,
-                expanded: self.expanded.contains(&i.id),
+    fn roving(&self, cx: &mut Context<Self>) -> Roving {
+        let (toggled, moved, top) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
+        let (open_rows, moved_rows) = (self.nav.clone(), self.nav.clone());
+        roving(self.nav.clone(), &self.stops)
+            .on_toggle(move |at, open, _, cx| {
+                let id = open_rows[at].key.clone();
+                toggled
+                    .update(cx, |this, cx| this.set_expanded(&id, open, cx))
+                    .ok();
             })
-            .collect();
-        let ids: Vec<String> = rows.iter().map(|i| i.id.clone()).collect();
-        match kira_ui::list::navigate(&nav, Some(at), key, true) {
-            kira_ui::list::NavAction::Move(to) => self.select(&ids[to], window, cx),
-            kira_ui::list::NavAction::Expand(to) => self.set_expanded(&ids[to], true, cx),
-            kira_ui::list::NavAction::Collapse(to) => self.set_expanded(&ids[to], false, cx),
-            kira_ui::list::NavAction::None => return,
-        }
-        cx.stop_propagation();
+            .on_move(move |at, _, cx| {
+                let id = moved_rows[at].key.clone();
+                moved.update(cx, |this, cx| this.activate(&id, cx)).ok();
+            })
+            .on_leave_top(move |window, cx| {
+                top.update(cx, |this, cx| {
+                    let focus = this.filter.focus_handle(cx);
+                    window.focus(&focus, cx);
+                })
+                .ok();
+            })
     }
 
     /// Copies a row's command and shows the check on its button for a moment.
@@ -579,7 +567,10 @@ impl OpsPanel {
 
     fn close_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.menu.take().is_some() {
-            window.focus(&self.focus, cx);
+            if let Some(active) = &self.active {
+                let focus = self.stops.row_focus(active, true, cx);
+                window.focus(&focus, cx);
+            }
             cx.notify();
         }
     }

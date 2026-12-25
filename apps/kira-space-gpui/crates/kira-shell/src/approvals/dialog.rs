@@ -7,12 +7,13 @@ use gpui::{
 };
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_core::view::hue;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::mark::mark;
+use kira_ui::overlay::DialogSize;
 use kira_ui::overlay::tooltip::tooltip_card;
-use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::row;
 use kira_ui::scale::Space;
@@ -84,10 +85,10 @@ impl Approvals {
         let current = focused.unwrap_or(items[0]);
 
         let me = cx.weak_entity();
-        let mut view = dialog(
+        let mut view = framed(
             "approvals-dialog",
             t(cx, workbench::APPROVALS_DIALOG_TITLE, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .header_testid("approvals-header")
         .header_hue(

@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use gpui::{AppContext as _, AsyncWindowContext, Context, Entity, Task, WeakEntity, Window};
 use gpui_component::input::InputState;
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
+use kira_core::view::confirm::ask_view;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -207,9 +208,6 @@ impl FileDialog {
     }
 
     fn confirm_reveal(&mut self, kind: SecretKind, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(dialog) = self.confirm.clone() else {
-            return;
-        };
         let name = self.name(cx);
         let (title, message) = match kind {
             SecretKind::Password => (
@@ -221,30 +219,13 @@ impl FileDialog {
                 studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
             ),
         };
-        let question = Question {
-            title: t(cx, title, &[]),
-            message: t(cx, message, &[("name", name.into())]),
-            confirm_label: t(cx, common::ACTION_REVEAL_LABEL, &[]),
-            tone: Tone::Primary,
-            secondary_label: String::new(),
-            run: None,
-        };
-        let this = cx.entity().downgrade();
-        let handle = window.window_handle();
-        let answer = move |choice: Choice, cx: &mut gpui::App| {
-            if choice != Choice::Confirm {
-                return;
-            }
-            // The confirm dialog is mid-update here.
-            cx.defer(move |cx| {
-                handle
-                    .update(cx, |_, window, cx| {
-                        this.update(cx, |this, cx| this.reveal(kind, true, window, cx))
-                            .ok();
-                    })
-                    .ok();
-            });
-        };
-        dialog.update(cx, |d, cx| d.ask(question, answer, cx));
+        let question = Question::plain(
+            t(cx, title, &[]),
+            t(cx, message, &[("name", name.into())]),
+            t(cx, common::ACTION_REVEAL_LABEL, &[]),
+        );
+        ask_view(question, window, cx, move |this, window, cx| {
+            this.reveal(kind, true, window, cx);
+        });
     }
 }

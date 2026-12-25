@@ -2,11 +2,13 @@
 
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
 use kira_ui::grow;
+use kira_ui::list::list_row;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
@@ -27,17 +29,18 @@ use gpui::{
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::prompts::llm_drafts::LlmPromptDrafts;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_editor::{
     Diagnostic, Diagnostics, DiffView, Editor, EditorEvent, EditorLanguage, EditorOptions, Severity,
 };
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{self, common, llm_prompts as prompts};
-use kira_query::{client, hub};
-use kira_ui::controls::{AlertVariant, InlineKind};
+use kira_query::client::{self, CallError};
+use kira_query::hub;
+use kira_ui::controls::{AlertVariant, InlineKind, error_alert};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
-    tint,
 };
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
@@ -141,7 +144,7 @@ struct Argument {
 pub(super) struct LlmPane {
     /// Names the agent in the texts.
     info: super::Followed<Info>,
-    list: Option<Result<Rc<PromptList>, String>>,
+    list: Option<Result<Rc<PromptList>, CallError>>,
     pub(super) drafts: LlmPromptDrafts,
     selected: Option<String>,
     /// The detail column's scroll, marked so a field below the fold can be reached.
@@ -184,7 +187,7 @@ impl LlmPane {
         cx.spawn(async move |this, cx| {
             let answer = call.wait().await;
             this.update(cx, |this, cx| {
-                this.list = Some(answer.map(Rc::new).map_err(|error| error.to_string()));
+                this.list = Some(answer.map(Rc::new));
                 // A saved prompt renders anew.
                 this.previews.clear();
                 cx.notify();
@@ -473,27 +476,21 @@ impl LlmPane {
             add(BadgeVariant::Error, prompts::BADGE_INVALID_LABEL);
         }
         let id = view.id.clone();
-        let row = row(Space::S2)
-            .id(SharedString::from(format!("llm-prompt-{}", view.id)))
-            .justify_between()
-            .pad_x(Space::S3)
-            .pad_y(Space::S1)
-            .rounded(Space::S1.px())
-            .bg(if selected {
-                colours::SELECT.hsla()
-            } else {
-                tint(colours::SELECT, 0.0)
-            })
-            .child(div().min_w_0().truncate().child(text(title(view, cx))))
-            .child(badges)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.selected = Some(id.clone());
-                this.tab = Tab::Edit;
-                cx.notify();
-            }));
-        mark("llm-prompt-row", row)
-            .data("id", view.id.clone())
+        let this = cx.weak_entity();
+        list_row("llm-prompt-row", title(view, cx))
+            .focus_key(format!("llm-prompt-{}", view.id))
+            .inset(Space::S3)
+            .meta(badges)
             .selected(selected)
+            .data("id", view.id.clone())
+            .on_press(move |_, cx| {
+                this.update(cx, |this, cx| {
+                    this.selected = Some(id.clone());
+                    this.tab = Tab::Edit;
+                    cx.notify();
+                })
+                .ok();
+            })
             .into_any_element()
     }
 
@@ -744,7 +741,7 @@ impl LlmPane {
         };
         let head = row(Space::S2)
             .justify_between()
-            .child(div().min_w_0().truncate().child(text(title(view, cx))))
+            .child(clipped(title(view, cx)).min_w_0())
             .child(self.reset(view, cx));
         let mut column = column(Space::S3)
             .child(head)
@@ -837,9 +834,22 @@ fn arguments_of<'a>(all: &'a [PromptView], parent: &str) -> Vec<&'a PromptView> 
 impl Render for LlmPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let list = match &self.list {
-            None => return inline_state(InlineKind::Loading).into_any_element(),
+            None => {
+                let loading = query_state(QueryVariant::Inline, QueryState::Loading, cx);
+                return loading.element();
+            }
             Some(Err(error)) => {
-                return error_line("llm-prompts-error", error.clone());
+                let view = cx.weak_entity();
+                let failed = query_failed(error, move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.list = None;
+                        this.load(cx);
+                        cx.notify();
+                    })
+                    .ok();
+                });
+                let failed = query_state(QueryVariant::Inline, failed, cx);
+                return failed.error_testid("llm-prompts-error").element();
             }
             Some(Ok(list)) => list.clone(),
         };
@@ -871,9 +881,9 @@ impl Render for LlmPane {
         ];
         let mut column = column(Space::S0).size_full().pad(Space::S3);
         if !list.store_error.is_empty() {
-            column = column.child(mark(
+            column = column.children(error_alert(
                 "llm-prompts-store-error",
-                alert(AlertVariant::Error).child(text(list.store_error.clone())),
+                Some(list.store_error.clone()),
             ));
         }
         let split = grow().min_h_0().child(split_panes(

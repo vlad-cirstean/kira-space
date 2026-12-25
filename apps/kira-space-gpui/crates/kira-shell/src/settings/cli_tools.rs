@@ -15,7 +15,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, action_button, alert,
-    badge, detail_section,
+    badge, detail_section, error_alert,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
@@ -151,12 +151,13 @@ impl Render for CliToolsPane {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut view =
             column(Space::S4).child(hint(t(cx, space::SETTINGS_CLI_TOOLS_DESCRIPTION, &[])));
-        if let Some(error) = self.probe.error().or_else(|| self.opening.error()) {
-            view = view.child(mark(
-                "cli-tools-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        view = view.children(error_alert(
+            "cli-tools-error",
+            self.probe
+                .error()
+                .or_else(|| self.opening.error())
+                .map(str::to_owned),
+        ));
         for tool in &self.tools.clone() {
             view = view.child(self.card(tool, cx));
         }

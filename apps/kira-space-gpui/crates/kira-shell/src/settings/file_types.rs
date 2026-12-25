@@ -19,7 +19,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
-use kira_ui::controls::{AlertVariant, alert, disclosure};
+use kira_ui::controls::{AlertVariant, alert, disclosure, error_alert};
 use kira_ui::forms::form_switch;
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{FILE_HANDLERS_SERVICE_SET, FILE_HANDLERS_SERVICE_STATUS};
@@ -247,18 +247,11 @@ impl Render for FileTypesPane {
                 ))),
             ));
         }
-        if let Some(failed) = failed {
-            view = view.child(mark(
-                "file-types-load-error",
-                alert(AlertVariant::Error).child(text(failed)),
-            ));
-        }
-        if let Some(error) = self.set.error() {
-            view = view.child(mark(
-                "file-types-set-error",
-                alert(AlertVariant::Error).child(text(error.to_owned())),
-            ));
-        }
+        view = view.children(error_alert("file-types-load-error", failed));
+        view = view.children(error_alert(
+            "file-types-set-error",
+            self.set.error().map(str::to_owned),
+        ));
         for group in &groups {
             view = view.child(self.group(group, cx));
         }

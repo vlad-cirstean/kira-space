@@ -14,11 +14,16 @@ use kira_studio::Connections;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
+use kira_ui::controls::clipped;
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, Press, action_button, focus_for, module_start, pressable,
+};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::style::FocusRing as _;
 use kira_ui::tokens::colours;
+use std::rc::Rc;
 
 use crate::datagrip::DatagripImport;
 use crate::dialogs::Dialogs;
@@ -84,8 +89,13 @@ impl StudioStart {
             };
             let (band, ink) = (hue::band(&colour), hue::hue(&colour));
             let path = SharedString::from(entry.path.clone());
-            let row = div()
-                .id(("recent-table", at))
+            let focus = focus_for(&format!("recent-row-{at}-{opened}").into(), window, cx);
+            let this = cx.weak_entity();
+            let press: Press = Rc::new(move |_, cx| {
+                this.update(cx, |this, cx| this.open(&entry, cx)).ok();
+            });
+            let row = pressable(("recent-table", at), &focus, false, Some(press))
+                .focus_ring()
                 .flex()
                 .items_center()
                 .gap_by(Space::S3)
@@ -98,19 +108,18 @@ impl StudioStart {
                     el.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
                 })
                 .child(
-                    div()
-                        .text_color(ink.unwrap_or(colours::FG_MUTED).hsla())
-                        .child(icon(glyph).sized(IconSize::Sm)),
+                    icon(glyph)
+                        .sized(IconSize::Sm)
+                        .ink(ink.unwrap_or(colours::FG_MUTED).hsla()),
                 )
-                .child(div().flex_1().min_w_0().truncate().child(text(path)))
+                .child(clipped(path).flex_1().min_w_0())
                 .child(
                     div()
                         .flex()
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(format!("{name} \u{b7} ")))
                         .child(ago),
-                )
-                .on_click(cx.listener(move |this, _, _, cx| this.open(&entry, cx)));
+                );
             rows.push(
                 mark("recent-table", row)
                     .data("hue", hue::resolved(&colour).to_owned())
