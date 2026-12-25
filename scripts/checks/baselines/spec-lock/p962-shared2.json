@@ -41,6 +41,24 @@
       "old": "546f192bed34d32fc73b6f519e4b405a4bfdbc1a",
       "new": "6c7935bb4c72984882cff3b58761bf2941e5dd46",
       "reason": "list-keyboard: answer the history read the http history test asks for"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "fd0662ff0bbd7dfacfd7d8d77aaedc9fc2480bb4",
+      "new": "df8c0cfe0e0aca780dcd5518db0da967b9d7f924",
+      "reason": "shortcut-hints: mock the git open and docker calls the module tour makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-state.spec.ts",
+      "old": "2811faefbec83ea701e1949b07e56b777e4792bb",
+      "new": "7336df027cffacf851f71fd17bec1c523648e77d",
+      "reason": "Terminal specs: event offset, git stream mocks, cursor read from the editor root"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "5e40cd5515d678464fe95ac594db30e0432af226",
+      "new": "9e519fb158f52729c9ed5fe540078db96af1b62f",
+      "reason": "Terminal specs: event offset, git stream mocks, cursor read from the editor root"
     }
   ]
 }

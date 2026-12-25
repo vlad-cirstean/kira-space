@@ -515,6 +515,9 @@ impl RenderOnce for ActionButton {
             .data("size", size.name())
             .focus(&focus)
             .widget(widget);
+        if disabled {
+            marked = marked.alpha(DISABLED_ALPHA);
+        }
         if let Some(outline) = self.outline {
             marked = marked.data("outline", outline.name());
         }

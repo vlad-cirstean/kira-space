@@ -63,6 +63,9 @@ pub(crate) enum Command {
     },
     Text {
         text: String,
+        /// One commit of the whole string, as an input method inserts it, not a key per character.
+        #[serde(default)]
+        whole: bool,
     },
     Resize {
         width: f32,

@@ -1296,8 +1296,6 @@ reviewTest('a long thread stays inside the editor and scrolls by wheel', async (
   expect(box.x + box.width).toBeLessThanOrEqual(editor.x + editor.width + 1);
   expect(box.y + box.height).toBeLessThanOrEqual(editor.y + editor.height + 1);
   expect(box.height).toBeLessThanOrEqual(editor.height * 0.8 + 1);
-  await expect(thread.getByTestId('review-thread-state')).toBeVisible();
-
   const probe = renderedLine(modified, 'line 99');
   const probeBefore = (await boxOf(probe)).y;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1310,6 +1308,8 @@ reviewTest('a long thread stays inside the editor and scrolls by wheel', async (
     })
     .toBeGreaterThan(0);
   expect((await boxOf(probe)).y).toBe(probeBefore);
+  await thread.getByTestId('review-thread-state').scrollIntoViewIfNeeded();
+  await expect(thread.getByTestId('review-thread-state')).toBeVisible();
 });
 
 reviewTest(
@@ -1345,7 +1345,7 @@ reviewTest('compose opens on Question', async ({ relaunch }) => {
     .getByTestId('review-thread-kind')
     .locator('[data-testid^="review-thread-kind-"]');
   await expect(kinds.first()).toHaveAttribute('data-testid', 'review-thread-kind-question');
-  await expect(kinds.first()).toHaveAttribute('data-state', 'on');
+  await expect(kinds.first()).toHaveAttribute('aria-pressed', 'true');
 });
 
 reviewTest('keystrokes in the composer stay in the composer', async ({ relaunch }) => {

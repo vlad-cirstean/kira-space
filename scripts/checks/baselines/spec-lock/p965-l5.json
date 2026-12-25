@@ -17,6 +17,30 @@
       "old": "2a3f234231be5aec5cd7484661bda8c31a23b5df",
       "new": "a495e2ba01e6974ec8ed66d5e3888a21c2a34db3",
       "reason": "the proof window reads the task board for its title bar; proof specs answer it with no tasks"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "new": "f74ad557a6cee858ecce676328e3f553f09a5a9b",
+      "reason": "a mark records the alpha of the faded element it wraps; rows close the fade and wrap move"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "new": "edf29fbd5fa03d2f27d809f1ccd027832ed030cf",
+      "reason": "a mark records the alpha of the faded element it wraps; rows close the fade and wrap move"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "new": "90c513fa653376f8492a5d9ff80b5756002d9f31",
+      "reason": "a mark records the alpha of the faded element it wraps; rows close the fade and wrap move"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "new": null,
+      "reason": "a mark records the alpha of the faded element it wraps; rows close the fade and wrap move"
     }
   ]
 }

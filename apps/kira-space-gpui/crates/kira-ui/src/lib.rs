@@ -22,6 +22,7 @@ pub mod theme;
 pub mod timer;
 pub mod tokens;
 pub mod tree;
+mod wrap;
 
 pub use icon::{KiraIcon, icon};
 pub use mark::{Mark, Pending, Text, mark, text};

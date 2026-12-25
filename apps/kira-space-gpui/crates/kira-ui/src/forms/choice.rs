@@ -165,7 +165,9 @@ impl gpui::RenderOnce for FormCheckbox {
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square);
         if !self.bare {
-            let label = div().font_weight(FontWeight::MEDIUM);
+            let label = div()
+                .text_scale(TextSize::Md)
+                .font_weight(FontWeight::MEDIUM);
             checkbox = checkbox.child(label.child(text(self.label.clone())));
         }
         let frame = invalid_frame(checkbox, self.invalid);
@@ -979,6 +981,8 @@ pub struct Listed<'a> {
     /// The picked values and refusals, for a select built over [`Pick`]s.
     pub picks: &'a [Pick],
     pub picked: Option<usize>,
+    /// Test ids of options, by row; a row without one is `{testid}-option-{row}`.
+    pub testids: &'a [SharedString],
 }
 
 impl<'a, T: AsRef<[SharedString]> + ?Sized> From<&'a T> for Listed<'a> {
@@ -1043,8 +1047,12 @@ where
                     .chain(picks)
                     .enumerate()
                     .map(|(at, (name, value, off))| {
+                        let id = listed.testids.get(at).filter(|id| !id.is_empty());
                         mark(
-                            format!("{testid}-option-{at}"),
+                            id.map_or_else(
+                                || SharedString::from(format!("{testid}-option-{at}")),
+                                Clone::clone,
+                            ),
                             div().absolute().child(text(name.clone())),
                         )
                         .widget(Widget {

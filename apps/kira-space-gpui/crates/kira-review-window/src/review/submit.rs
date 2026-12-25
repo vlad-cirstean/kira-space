@@ -10,7 +10,7 @@ use kira_core::shortcuts::{self, ShortcutId};
 use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, guarded};
-use kira_git_state::review_request::{Post, ReviewRequest};
+use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
@@ -64,11 +64,10 @@ pub(crate) fn blocked(
     if mode == Mode::Conversation {
         return None;
     }
-    let message = match state.state.as_str() {
-        "merged" => space::ADE_REVIEW_ACTIONS_MERGED_HINT,
-        "closed" => space::ADE_REVIEW_ACTIONS_CLOSED_HINT,
-        _ if state.own && mode != Mode::Comment => space::ADE_REVIEW_ACTIONS_OWN_HINT,
-        _ => return None,
+    let message = match closed_hint(&state.state) {
+        Some(message) => message,
+        None if state.own && mode != Mode::Comment => space::ADE_REVIEW_ACTIONS_OWN_HINT,
+        None => return None,
     };
     Some(t(
         cx,

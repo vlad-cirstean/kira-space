@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{App, Entity, SharedString};
@@ -309,10 +310,7 @@ impl SuggestSource for FieldSource {
     }
 
     fn hover(&self, text: &str, offset: usize, cx: &App) -> Option<Vec<SharedString>> {
-        let span = spans(text)
-            .into_iter()
-            .find(|s| s.reference.is_some() && s.range.contains(&offset))?;
-        let inner = text[span.range.start + 2..span.range.end - 2].trim();
+        let (_, inner) = reference_at(text, offset)?;
         Some(
             self.scope
                 .borrow()
@@ -322,6 +320,15 @@ impl SuggestSource for FieldSource {
                 .collect(),
         )
     }
+}
+
+/// The `{{…}}` under `offset`: its bytes and the trimmed name inside.
+fn reference_at(text: &str, offset: usize) -> Option<(Range<usize>, &str)> {
+    let span = spans(text)
+        .into_iter()
+        .find(|s| s.reference.is_some() && s.range.contains(&offset))?;
+    let inner = text[span.range.start + 2..span.range.end - 2].trim();
+    Some((span.range, inner))
 }
 
 /// The same names, tints and hover in a body editor.
@@ -349,13 +356,10 @@ impl BodySource {
 
 impl HoverSource for BodySource {
     fn hover(&self, text: &str, offset: usize, cx: &App) -> Option<Hover> {
-        let span = spans(text)
-            .into_iter()
-            .find(|s| s.reference.is_some() && s.range.contains(&offset))?;
-        let inner = text[span.range.start + 2..span.range.end - 2].trim();
+        let (range, inner) = reference_at(text, offset)?;
         Some(Hover {
             lines: self.scope.borrow().lines(inner, cx),
-            range: span.range,
+            range,
             value: None,
         })
     }

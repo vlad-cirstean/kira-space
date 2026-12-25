@@ -1,0 +1,34 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "new": "02b41cd0f82de45197dfb63c4bbbbc12bfa0f17a",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "new": "2c6798b29d2a030e1527857866d889cf099d5d20",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "7b53a880f39c7a450c549f56b0a20efe41161a52",
+      "new": "5eb88484b85a24af82679287bbf8fba510d58e11",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "new": "90c513fa653376f8492a5d9ff80b5756002d9f31",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "new": null,
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    }
+  ]
+}

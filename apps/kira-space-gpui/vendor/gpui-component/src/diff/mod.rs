@@ -160,6 +160,8 @@ pub enum DiffBoxKind {
     },
     /// One line's number in the gutter.
     Number { position: DiffLinePosition },
+    /// One row of [`Diff::rows_above`].
+    RowAbove { position: DiffLinePosition },
     /// A row of folded lines.
     Fold,
     /// The control of a fold that shows every folded line.
@@ -200,6 +202,7 @@ pub struct DiffAnnotation {
     id: ElementId,
     path: SharedString,
     position: Option<DiffLinePosition>,
+    bare: bool,
 }
 
 impl DiffAnnotation {
@@ -209,6 +212,7 @@ impl DiffAnnotation {
             id: id.into(),
             path: position.path().clone(),
             position: Some(position),
+            bare: false,
         }
     }
     /// Attaches content beneath the header of the file at `path`.
@@ -217,7 +221,13 @@ impl DiffAnnotation {
             id: id.into(),
             path: path.into(),
             position: None,
+            bare: false,
         }
+    }
+    /// Draws the content with no padding, border or fill of the card's own.
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
+        self
     }
     pub fn id(&self) -> &ElementId {
         &self.id
@@ -232,6 +242,32 @@ impl DiffAnnotation {
     }
 }
 
+type NumberRenderer = Rc<dyn Fn(&DiffLinePosition, &mut Window, &mut App) -> Option<AnyElement>>;
+type RowRenderer = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+
+/// App content in a row of its own before a source line's row.
+#[derive(Clone)]
+pub struct DiffRowAbove {
+    id: ElementId,
+    position: DiffLinePosition,
+    render: RowRenderer,
+}
+
+impl DiffRowAbove {
+    pub fn new<F, E>(id: impl Into<ElementId>, position: DiffLinePosition, render: F) -> Self
+    where
+        F: Fn(&mut Window, &mut App) -> E + 'static,
+        E: IntoElement,
+    {
+        Self {
+            id: id.into(),
+            position,
+            render: Rc::new(move |window, cx| render(window, cx).into_any_element()),
+        }
+    }
+}
+
+type HoverChangeHandler = Rc<dyn Fn(&DiffLinePosition, bool, &mut Window, &mut App)>;
 type FileRenderer = Rc<dyn Fn(&DiffFile, &mut Window, &mut App) -> AnyElement>;
 type AnnotationRenderer = Rc<dyn Fn(&DiffAnnotation, &mut Window, &mut App) -> AnyElement>;
 type MarkerRenderer = Rc<dyn Fn(&DiffGutterMarker, &mut Window, &mut App) -> AnyElement>;
@@ -293,10 +329,13 @@ pub struct Diff {
     gutter_markers: Rc<GutterMarkers>,
     gutter_marker_content: Option<MarkerRenderer>,
     line_suffix: Option<LineSuffix>,
+    line_number_content: Option<NumberRenderer>,
+    rows_above: Rc<Vec<DiffRowAbove>>,
     on_box_layout: Option<BoxHandler>,
     on_add_annotation: Option<RangeHandler>,
     on_line_click: Option<ClickHandler>,
     on_line_hover: Option<HoverHandler>,
+    on_line_hover_change: Option<HoverChangeHandler>,
     on_text_hover: Option<TextHoverHandler>,
     on_text_click: Option<TextClickHandler>,
     text_cursor: Option<gpui::CursorStyle>,
@@ -335,10 +374,13 @@ impl Diff {
             gutter_markers: Rc::default(),
             gutter_marker_content: None,
             line_suffix: None,
+            line_number_content: None,
+            rows_above: Rc::default(),
             on_box_layout: None,
             on_add_annotation: None,
             on_line_click: None,
             on_line_hover: None,
+            on_line_hover_change: None,
             on_text_hover: None,
             on_text_click: None,
             text_cursor: None,
@@ -595,6 +637,20 @@ impl Diff {
         self.on_add_annotation = Some(Rc::new(handler));
         self
     }
+    /// Draws app content in place of a gutter line number; `None` keeps the number. A replaced
+    /// number starts no line selection, so the content owns its click.
+    pub fn line_number_content<F>(mut self, render: F) -> Self
+    where
+        F: Fn(&DiffLinePosition, &mut Window, &mut App) -> Option<AnyElement> + 'static,
+    {
+        self.line_number_content = Some(Rc::new(render));
+        self
+    }
+    /// Adds rows before source lines, such as per-change controls.
+    pub fn rows_above(mut self, rows: impl IntoIterator<Item = DiffRowAbove>) -> Self {
+        self.rows_above = Rc::new(rows.into_iter().collect());
+        self
+    }
     /// Draws content after the text of one line.
     pub fn line_suffix<F, E>(mut self, position: DiffLinePosition, render: F) -> Self
     where
@@ -623,6 +679,15 @@ impl Diff {
         F: Fn(Option<&DiffLinePosition>, &mut Window, &mut App) + 'static,
     {
         self.on_line_hover = Some(Rc::new(handler));
+        self
+    }
+    /// Reports each line the pointer enters (`true`) and leaves (`false`). A leave names its
+    /// line, since it can arrive after the next line's enter.
+    pub fn on_line_hover_change<F>(mut self, handler: F) -> Self
+    where
+        F: Fn(&DiffLinePosition, bool, &mut Window, &mut App) + 'static,
+    {
+        self.on_line_hover_change = Some(Rc::new(handler));
         self
     }
     /// Reports the character under the pointer and the held modifiers, or
@@ -737,7 +802,15 @@ fn render_diff(
         };
         state.set_content_width(width);
     }
-    state.sync_annotations(&props.annotations.items);
+    // A row above is measured with the row it precedes.
+    let mut measured = props.annotations.items.clone();
+    measured.extend(
+        props
+            .rows_above
+            .iter()
+            .map(|row| DiffAnnotation::line(row.id.clone(), row.position.clone())),
+    );
+    state.sync_annotations(&measured);
     let viewport_width = state.viewport().width;
     let (content_width, column_width, modified_width, split_offset) = if mode == DiffMode::Split {
         let original = viewport_width * props.split_ratio;
@@ -784,11 +857,14 @@ fn render_diff(
         gutter_markers: props.gutter_markers,
         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
         line_suffix: props.line_suffix,
+        line_number_content: props.line_number_content,
+        rows_above: props.rows_above,
         on_box_layout: props.on_box_layout,
         lane_width,
         on_add_annotation: props.on_add_annotation,
         on_line_click: props.on_line_click,
         on_line_hover: props.on_line_hover,
+        on_line_hover_change: props.on_line_hover_change,
         on_text_click: props.on_text_click,
         text_cursor: props.text_cursor,
         selection: state.selection().clone(),
@@ -1112,10 +1188,13 @@ struct CodePresentation {
     gutter_marker_content: Option<MarkerRenderer>,
     on_box_layout: Option<BoxHandler>,
     line_suffix: Option<LineSuffix>,
+    line_number_content: Option<NumberRenderer>,
+    rows_above: Rc<Vec<DiffRowAbove>>,
     lane_width: Pixels,
     on_add_annotation: Option<RangeHandler>,
     on_line_click: Option<ClickHandler>,
     on_line_hover: Option<HoverHandler>,
+    on_line_hover_change: Option<HoverChangeHandler>,
     on_text_click: Option<TextClickHandler>,
     text_cursor: Option<gpui::CursorStyle>,
     selection: gpui_base::TextSelectionHandle,
@@ -1247,7 +1326,8 @@ fn render_row(
             modified,
             changed,
         } => {
-            if code.mode == DiffMode::Split && !code.files[*file].is_single_column() {
+            let above = rows_above(*file, *original, *modified, &code, window, cx);
+            let row = if code.mode == DiffMode::Split && !code.files[*file].is_single_column() {
                 h_flex()
                     .items_stretch()
                     .w_full()
@@ -1291,9 +1371,54 @@ fn render_row(
                     window,
                     cx,
                 )
+            };
+            if above.is_empty() {
+                return row;
             }
+            v_flex()
+                .w_full()
+                .children(above)
+                .child(row)
+                .into_any_element()
         }
     }
+}
+
+fn rows_above(
+    file: usize,
+    original: Option<usize>,
+    modified: Option<usize>,
+    code: &CodePresentation,
+    window: &mut Window,
+    cx: &mut App,
+) -> Vec<AnyElement> {
+    if code.rows_above.is_empty() {
+        return Vec::new();
+    }
+    let positions = [(DiffSide::Original, original), (DiffSide::Modified, modified)]
+        .into_iter()
+        .filter_map(|(side, ix)| ix.map(|ix| code.position(file, side, ix)))
+        .collect::<Vec<_>>();
+    let placement = CardPlacement::resolve(code, cx);
+    code.rows_above
+        .iter()
+        .filter(|row| positions.contains(&row.position))
+        .map(|row| {
+            let kind = DiffBoxKind::RowAbove {
+                position: row.position.clone(),
+            };
+            div()
+                .id(row.id.clone())
+                .map(|this| match placement {
+                    Some(placement) => this.w(placement.viewport).ml(placement.pin),
+                    None => this.w_full(),
+                })
+                .relative()
+                .children(box_probe(code, kind))
+                .child((row.render)(window, cx))
+                .into_any_element()
+        })
+        .collect()
 }
 
 fn render_hunk_separator(
@@ -1784,7 +1909,8 @@ fn render_gutter(
     side: DiffSide,
     ix: Option<usize>,
     code: &CodePresentation,
-    cx: &App,
+    window: &mut Window,
+    cx: &mut App,
 ) -> AnyElement {
     let hover = matches!(
         code.hover_highlight,
@@ -1807,6 +1933,33 @@ fn render_gutter(
             let down = code.state.clone();
             let moved = code.state.clone();
             let dragged = position.clone();
+            let replaced = code
+                .line_number_content
+                .as_ref()
+                .and_then(|render| render(&position, window, cx));
+            if let Some(content) = replaced {
+                return this.child(
+                    div()
+                        .id(("line", ix))
+                        .test_support()
+                        .w_full()
+                        .h(code.row_height)
+                        .px_1()
+                        .flex()
+                        .items_center()
+                        .justify_end()
+                        .text_size(code.font_size)
+                        .text_color(cx.theme().muted_foreground)
+                        .when(code.on_box_layout.is_some(), |this| {
+                            let kind = DiffBoxKind::Number {
+                                position: position.clone(),
+                            };
+                            this.relative().children(box_probe(code, kind))
+                        })
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .child(content),
+                );
+            }
             // A plain hit target: line numbers need no button chrome or state.
             this.child(
                 div()
@@ -2382,18 +2535,28 @@ fn code_line(
         .when(hover_line && !selected, |this| {
             this.hover(|this| this.bg(cx.theme().list_hover))
         })
-        .when_some(code.on_line_hover.clone(), |this, handler| {
-            let position = position.clone();
-            this.on_hover(move |hovered, window, cx| {
-                handler(hovered.then_some(&position), window, cx)
-            })
-        })
+        .when(
+            code.on_line_hover.is_some() || code.on_line_hover_change.is_some(),
+            |this| {
+                let position = position.clone();
+                let handler = code.on_line_hover.clone();
+                let change = code.on_line_hover_change.clone();
+                this.on_hover(move |hovered, window, cx| {
+                    if let Some(handler) = &handler {
+                        handler(hovered.then_some(&position), window, cx);
+                    }
+                    if let Some(change) = &change {
+                        change(&position, *hovered, window, cx);
+                    }
+                })
+            },
+        )
         .when(code.line_number, |this| {
             this.children(
                 gutters
                     .into_iter()
                     .flatten()
-                    .map(|(side, ix)| render_gutter(file, side, ix, &code, cx)),
+                    .map(|(side, ix)| render_gutter(file, side, ix, &code, window, cx)),
             )
         })
         .children(marker_lane)
@@ -2515,12 +2678,14 @@ fn annotation_elements(
                     Some(placement) => this.w(placement.viewport).ml(placement.pin),
                     None => this.w_full(),
                 })
-                .px_3()
-                .py_3()
-                .border_t_1()
-                .border_b_1()
-                .border_color(cx.theme().border)
-                .bg(cx.theme().muted.opacity(0.18))
+                .when(!annotation.bare, |this| {
+                    this.px_3()
+                        .py_3()
+                        .border_t_1()
+                        .border_b_1()
+                        .border_color(cx.theme().border)
+                        .bg(cx.theme().muted.opacity(0.18))
+                })
                 .child(render(annotation, window, cx))
                 .into_any_element()
         })

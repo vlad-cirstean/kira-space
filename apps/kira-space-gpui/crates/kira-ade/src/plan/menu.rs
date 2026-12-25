@@ -40,16 +40,7 @@ pub(super) fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>)
 
 type Run = Box<dyn Fn(&mut PlanView, WindowId, &mut Context<PlanView>)>;
 
-/// A menu item with its own action.
-pub(super) fn plain(
-    id: impl Into<SharedString>,
-    label: &str,
-    run: impl Fn(&mut gpui::App) + 'static,
-) -> MenuItem {
-    MenuItem::item(entry(id, label.to_string()), run)
-}
-
-/// [`plain`], greyed out unless `enabled`.
+/// A menu item with its own action, greyed out unless `enabled`.
 pub(super) fn choice(
     id: impl Into<SharedString>,
     label: &str,

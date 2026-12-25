@@ -18,6 +18,7 @@ use kira_ade_state::board::tags::{
 use kira_core::clock::Clock;
 use kira_core::external;
 use kira_core::text::t;
+use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
@@ -40,7 +41,6 @@ use crate::text::count;
 pub(super) struct Base {
     /// The base without its first path segment, empty inside the same task.
     name: String,
-    others: bool,
     pending: bool,
 }
 
@@ -98,7 +98,6 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
             } else {
                 String::new()
             },
-            others: parent.kind == "review",
             pending,
         });
     }
@@ -109,13 +108,11 @@ fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base
             } else {
                 branch.base.clone()
             },
-            others: false,
             pending,
         });
     }
     Some(Base {
         name: short_branch_name(&branch.base).to_string(),
-        others: !branch.base_owner.is_empty(),
         pending,
     })
 }
@@ -677,35 +674,45 @@ fn review_button(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Option<
     Some(button.into_any_element())
 }
 
-/// The actions of the row's state, shown while the row is hovered.
-fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElement + use<> {
-    // Queue after is a warning, so it stays without a hover.
+struct Actions {
+    pinned: gpui::Div,
+    hovered: gpui::Div,
+}
+
+/// The actions of the row's state. Queue after is a warning, so it stays without a hover; the
+/// rest lie over the name while the row is hovered.
+fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Actions {
     let (shown, _) = split(&row.actions);
     let (pinned, hovered): (Vec<&RowAction>, Vec<&RowAction>) = shown
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = {
-        let cluster = revealed(div().flex(), ROW_GROUP)
-            .child(branch_menu_button(row, view, cx))
-            .children(
-                hovered
-                    .iter()
-                    .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
-            )
-            .children(review);
-        mark("ade-branch-actions", cluster)
-    };
-    div()
-        .flex()
-        .flex_none()
+    let cluster = revealed(div().flex(), ROW_GROUP)
         .items_center()
+        .pl(px(16.0))
+        .bg(colours::BG_CHROME.hsla())
+        .child(branch_menu_button(row, view, cx))
         .children(
-            pinned
+            hovered
                 .iter()
                 .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
         )
-        .child(cluster)
+        .children(review);
+    let pinned = div().flex().flex_none().items_center().gap_1().children(
+        pinned
+            .iter()
+            .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
+    );
+    Actions {
+        pinned,
+        hovered: div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right_0()
+            .flex()
+            .child(mark("ade-branch-actions", cluster)),
+    }
 }
 
 fn tag_redundant(row: &BranchLine) -> bool {
@@ -731,24 +738,32 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
         .base
         .as_ref()
         .filter(|b| unnamed || !b.name.is_empty() || b.pending)?;
-    let body = div()
-        .flex()
-        .flex_row()
-        .gap_1()
-        .text_color(if base.pending {
-            colours::WARN.hsla()
-        } else if base.others {
-            colours::ACCENT.hsla()
-        } else {
-            colours::FG_SUBTLE.hsla()
-        })
-        .child(icon("git-branch"))
-        .child(text(base.name.clone()));
-    let mut marker = mark("ade-base-marker", body);
-    if base.pending {
-        marker = marker.data("pending", "true");
+    let variant = if base.pending {
+        BadgeVariant::Warn
+    } else {
+        BadgeVariant::Default
+    };
+    let mut chip = badge("ade-base-marker")
+        .variant(variant)
+        .icon("git-branch")
+        .attr("chip", "branch")
+        .data_font(true)
+        .truncate(true);
+    if !base.name.is_empty() {
+        chip = chip.label(base.name.clone());
     }
-    Some(marker.into_any_element())
+    if base.pending {
+        chip = chip.attr("pending", "true");
+    }
+    // Web `max-w-28`.
+    Some(
+        div()
+            .flex()
+            .min_w_0()
+            .max_w(px(112.0))
+            .child(chip)
+            .into_any_element(),
+    )
 }
 
 fn repo_chip(row: &BranchLine) -> impl IntoElement + use<> {
@@ -859,27 +874,53 @@ pub(super) fn draw(
     let tag = tag_mark(row, cx);
     // A merged request's glyph already says so.
     let redundant = tag_redundant(row);
-    let facts = div()
+    let cluster = actions(row, view, cx);
+    // Fixed columns, so heads, branches and spans line up: repo, name, danger, request, tag.
+    let repo = div()
+        .flex()
+        .flex_none()
+        .w(px(80.0))
+        .overflow_hidden()
+        .child(repo_chip(row));
+    // The row's card opens from the name and its marks only, clear of the actions at the end.
+    let tipped = div()
         .id(tip::part_id("facts", &row.id))
         .tooltip(tip::builder(&row.tip))
+        .flex()
+        .flex_row()
+        .min_w_0()
+        .items_center()
+        .gap(px(6.0))
+        .children(marks(row, cx))
+        .child(name_line(row, muted))
+        .children(base);
+    let facts = div()
         .flex_1()
         .min_w_0()
+        .h_full()
         .flex()
         .flex_row()
         .items_center()
-        .gap_2()
-        .child(repo_chip(row))
-        .children(marks(row, cx))
-        .child(name_line(row, muted))
-        .children(base)
+        .gap(px(6.0))
+        .child(tipped)
         .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()));
+    // The actions lie beside the facts, not in them: hovering one opens its own card only.
+    let named = div()
+        .relative()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .h(px(lengths::CONTROL_H))
+        .child(facts)
+        .child(cluster.hovered);
     let main = div()
         .flex()
         .flex_row()
         .items_center()
-        .gap_2()
-        .child(facts)
-        .child(actions(row, view, cx))
+        .gap(px(6.0))
+        .child(mark("ade-branch-repo-cell", repo))
+        .child(mark("ade-branch-cell", named))
+        .child(mark("ade-branch-danger", cluster.pinned))
         .child(slot(
             "ade-branch-pr-slot",
             row.pr
@@ -897,7 +938,8 @@ pub(super) fn draw(
                 .flex()
                 .flex_row()
                 .justify_end()
-                .gap_2()
+                .pl(px(86.0))
+                .gap(px(6.0))
                 .children(landed_chips(row)),
         )
     });
@@ -915,12 +957,24 @@ pub(super) fn draw(
         "ade-branch-row",
         with_row_menu(body, &row.id, view)
             .flex()
-            .flex_col()
-            .pr_2()
-            .pl(px(8. + 12. * row.depth as f32))
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .px_2()
+            .h(if chips { px(44.0) } else { row_height(cx) })
+            .child(mark(
+                "ade-branch-indent",
+                div().flex_none().w(px(16.0 * row.depth as f32)),
+            ))
             .child(mark(
                 "ade-branch-grid",
-                div().flex().flex_col().child(main).children(second),
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .child(main)
+                    .children(second),
             )),
     )
     .data("branch-id", row.id.clone())

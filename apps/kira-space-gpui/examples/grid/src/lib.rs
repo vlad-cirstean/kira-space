@@ -2,8 +2,6 @@
 //!
 //! A library, so an in-process host builds the same view as the `grid` binary.
 
-#[cfg(feature = "bench")]
-mod bench;
 mod check;
 mod grid;
 mod sidecar;
@@ -37,7 +35,6 @@ pub struct Args {
     scroll: Scroll,
     state: State,
     check: bool,
-    bench: bool,
     sidecar: Option<String>,
     fixture: Option<String>,
     status_bar: bool,
@@ -54,7 +51,6 @@ pub fn parse_args(argv: impl IntoIterator<Item = String>) -> Args {
         scroll: Scroll::Top,
         state: State::Plain,
         check: false,
-        bench: false,
         sidecar: None,
         fixture: None,
         status_bar: true,
@@ -81,7 +77,6 @@ pub fn parse_args(argv: impl IntoIterator<Item = String>) -> Args {
                 }
             }
             "--check" => args.check = true,
-            "--bench" => args.bench = true,
             "--sidecar" => args.sidecar = Some(it.next().unwrap_or_else(usage)),
             "--fixture" => args.fixture = Some(it.next().unwrap_or_else(usage)),
             "--no-status" => args.status_bar = false,
@@ -109,7 +104,7 @@ fn cells(text: &str) -> Option<Cells> {
 
 fn usage<T>() -> T {
     eprintln!(
-        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--bench] [--sidecar URL | --fixture FILE] [--no-status] [--select R,C:R,C] [--edit R,C]"
+        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--sidecar URL | --fixture FILE] [--no-status] [--select R,C:R,C] [--edit R,C]"
     );
     std::process::exit(2)
 }
@@ -170,15 +165,6 @@ pub fn build(args: Args, window: &mut Window, cx: &mut App) -> Entity<GridView> 
     let view = cx.new(|cx| GridView::new(table, args.status_bar, cx));
     if args.check {
         check::run(view.clone(), window, cx);
-    }
-    if args.bench {
-        #[cfg(feature = "bench")]
-        bench::run(view.clone(), window, cx);
-        #[cfg(not(feature = "bench"))]
-        {
-            eprintln!("grid: --bench needs --features bench");
-            std::process::exit(2);
-        }
     }
     view
 }

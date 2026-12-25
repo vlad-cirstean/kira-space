@@ -10,6 +10,7 @@ use kira_ui::{mark, text};
 use kira_wire::adewire::Session;
 
 use crate::activity::relative;
+use crate::panel::section;
 use crate::plan::PlanView;
 use crate::plan::said::said_box;
 use crate::sessions::{activity_icon, by_recent};
@@ -48,16 +49,7 @@ impl PlanView {
             div().flex().child(button)
         });
         let heading = t(cx, space::COMMON_SESSIONS_LABEL, &[]);
-        let section = div()
-            .pt_3()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(heading)),
-            )
+        let section = section(heading)
             .child(mark(
                 "ade-main-sessions",
                 div().flex().flex_col().gap_0p5().children(rows),
@@ -92,7 +84,13 @@ impl PlanView {
                     .items_center()
                     .gap_1p5()
                     .child(activity_icon(activity_kind(session)))
-                    .child(div().flex_1().min_w_0().truncate().child(text(name)))
+                    .child(
+                        mark(
+                            "ade-session-name",
+                            div().flex_1().min_w_0().truncate().child(text(name)),
+                        )
+                        .font_data(),
+                    )
                     .child(
                         div()
                             .flex_none()

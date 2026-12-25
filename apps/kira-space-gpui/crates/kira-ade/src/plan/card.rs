@@ -11,7 +11,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::tooltip;
 use kira_ui::style::revealed;
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
 use super::PlanView;
@@ -88,16 +88,33 @@ impl PlanView {
     /// Two lines: the title and key, then the status cell, schedule and estimate.
     fn card_head(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let task_id = card.task_id.clone();
+        // The add button lies over the title's end, so it covers neither the key nor reflows.
+        let named = div()
+            .relative()
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap(px(6.0))
+            .child(self.card_title(card, cx))
+            .child(mark(
+                "ade-card-actions",
+                revealed(div().absolute().top_0().bottom_0().right_0(), HEAD_GROUP)
+                    .flex()
+                    .items_center()
+                    .child(self.card_add_button(card, cx)),
+            ));
         let title = div()
             .flex()
             .flex_row()
             .items_center()
-            .gap_2()
-            .child(self.card_title(card, cx))
+            .gap(px(6.0))
+            .child(named)
             .when(!card.key.is_empty(), |line| {
                 line.child(mark(
                     "ade-task-key",
                     div()
+                        .flex_none()
                         .text_color(colours::FG_MUTED.hsla())
                         .child(text(card.key.clone())),
                 ))
@@ -116,21 +133,43 @@ impl PlanView {
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(card.meta.clone())),
             ))
-            .children(card.tag.map(|tag| tag.draw(card, cx)))
-            .children((!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)))
-            .children(
-                (!card.host_id.is_empty())
-                    .then(|| host_badge(&format!("card-{}", card.task_id), &card.host_id, cx)),
-            )
-            .children(self.sandbox_chip(&card.task_id, cx))
-            .children(self.op_chip(&card.task_id, cx))
-            .children(self.automation_chip(&card.task_id, cx))
-            .children(
-                card.parent
-                    .as_ref()
-                    .map(|parent| parent_chip(&task_id, parent, false, cx)),
-            )
-            .child(self.estimate_chip(card, cx));
+            .child(mark(
+                "ade-head-chips",
+                div()
+                    .flex()
+                    .flex_row()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .items_center()
+                    .gap_1()
+                    .children(card.tag.map(|tag| tag.draw(card, cx)))
+                    .children(
+                        (!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)),
+                    )
+                    .children(
+                        (!card.host_id.is_empty()).then(|| {
+                            host_badge(&format!("card-{}", card.task_id), &card.host_id, cx)
+                        }),
+                    )
+                    .children(self.sandbox_chip(&card.task_id, cx))
+                    .children(self.op_chip(&card.task_id, cx))
+                    .children(self.automation_chip(&card.task_id, cx))
+                    .children(
+                        card.parent
+                            .as_ref()
+                            .map(|parent| parent_chip(&task_id, parent, false, cx)),
+                    ),
+            ))
+            .child(mark(
+                "ade-time-cell",
+                div()
+                    .flex()
+                    .flex_none()
+                    .justify_end()
+                    .overflow_hidden()
+                    .w(px(2.0 * lengths::CONTROL_H + 6.0))
+                    .child(self.estimate_chip(card, cx)),
+            ));
         let head_focus = self.focus_mark(format!("card:{task_id}"), cx);
         let key_task = task_id.clone();
         let (band, lifted) = card.hue.bands();
@@ -144,7 +183,7 @@ impl PlanView {
             .flex()
             .flex_row()
             .items_center()
-            .gap_2()
+            .gap(px(6.0))
             .px_2()
             .h(px(44.))
             .cursor_pointer()
@@ -171,20 +210,15 @@ impl PlanView {
                     .w(px(24.))
                     .child(self.sessions_indicator(card, cx)),
             ))
-            .child(
+            .child(mark(
+                "ade-head-lines",
                 div()
                     .flex()
                     .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .child(title)
-                    .child(second),
-            )
-            .relative()
-            .child(mark(
-                "ade-card-actions",
-                revealed(div().absolute().top_1().right(px(8.)), HEAD_GROUP)
-                    .child(self.card_add_button(card, cx)),
+                    .child(mark("ade-head-title", title))
+                    .child(mark("ade-head-meta", second)),
             ));
         mark("ade-card-head", head).focus(&head_focus)
     }

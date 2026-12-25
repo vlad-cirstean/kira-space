@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use super::error_line;
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
@@ -355,13 +356,7 @@ impl Render for SyncStrip {
         if !self.error.is_empty() {
             strip = strip.child(mark(
                 "ade-review-sync-error",
-                div()
-                    .min_w_0()
-                    .max_w(px(256.0))
-                    .truncate()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(self.error.clone())),
+                error_line(&self.error).min_w_0(),
             ));
         }
         mark("ade-review-sync", strip).into_any_element()

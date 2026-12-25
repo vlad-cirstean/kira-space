@@ -109,20 +109,19 @@ impl HttpView {
         bar = bar.child(
             action_button("http-send")
                 .icon("play")
-                .label(send)
+                .label(send.clone())
+                .tooltip(tooltip_card(send).shortcut(chord(ShortcutId::ViewRun, cx)))
                 .variant(ButtonVariant::DialogPrimary)
                 .size(ButtonSize::Kira)
                 .pending(running)
                 .on_press(press(|view, _, cx| view.send(cx))),
         );
+        let curl = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);
         bar.child(div().flex_1().max_w(px(lengths::S_3)))
             .child(
-                tool_button(
-                    "http-copy-as-curl",
-                    "terminal",
-                    t(cx, studio::API_COPY_AS_CURL_TITLE, &[]),
-                )
-                .on_press(press(Self::copy_as_curl)),
+                tool_button("http-copy-as-curl", "terminal", curl.clone())
+                    .tooltip(tooltip_card(curl).shortcut(chord(ShortcutId::ApiCopyAsCurl, cx)))
+                    .on_press(press(Self::copy_as_curl)),
             )
             .child(self.edit_raw_button(press(Self::edit_raw), cx))
             .child(self.incognito_button("http-incognito-toggle", cx))

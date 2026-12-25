@@ -271,6 +271,28 @@ fn muted(label: impl Into<SharedString>) -> gpui::Div {
         .child(text(label.into()))
 }
 
+/// The box of one entry under a task, headed by `head`.
+pub(super) fn entry_card(head: impl IntoElement) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .gap_1()
+        .px(gpui::px(10.))
+        .py(gpui::px(lengths::S_4))
+        .radius()
+        .bg(colours::BG_INPUT.hsla())
+        .child(head)
+}
+
+/// The two labels of a clamped text's toggle.
+pub(super) fn more_less(cx: &App) -> (SharedString, SharedString) {
+    (
+        t(cx, common::ACTION_SHOW_MORE_LABEL, &[]).into(),
+        t(cx, common::ACTION_SHOW_LESS_LABEL, &[]).into(),
+    )
+}
+
 fn reload_handovers(cx: &mut App) {
     client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_HANDOVERS), cx);
 }
@@ -996,10 +1018,7 @@ impl PlanView {
             let id = h.id.clone();
             let expanded = activity.expanded.contains(&h.id);
             let view = cx.weak_entity();
-            let labels = (
-                t(cx, common::ACTION_SHOW_MORE_LABEL, &[]).into(),
-                t(cx, common::ACTION_SHOW_LESS_LABEL, &[]).into(),
-            );
+            let labels = more_less(cx);
             let shown = clamped(
                 "ade-handover-more",
                 SharedString::from(format!("ade-handover-clamp-{}", h.id)),

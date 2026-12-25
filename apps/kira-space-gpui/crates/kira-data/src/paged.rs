@@ -16,7 +16,7 @@ use kira_core::tabs::{TabIcon, TabKind};
 use kira_core::view::overlays::open_menu;
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::Translator;
-use kira_i18n::messages::catalog::common;
+use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::page::Page;
@@ -34,7 +34,7 @@ use kira_wire::Json;
 use kira_wire::model::TabRecord;
 
 use crate::find::{self, FindHost};
-use crate::view;
+use crate::view::{self, say};
 
 /// What every page view holds besides its page.
 pub(crate) struct Chrome {
@@ -297,6 +297,19 @@ pub(crate) fn tool_button(
 }
 
 /// Runs `run` on the view of `cx` when a control is pressed.
+/// The button that opens and closes the search over the loaded page.
+pub(crate) fn search_toggle<H: FindHost>(
+    id: &'static str,
+    open: bool,
+    cx: &mut Context<H>,
+) -> ActionButton {
+    let label = say(studio::COMMON_SEARCH_PAGE_LABEL, cx);
+    tool_button(id, "search", label.clone())
+        .pressed(open)
+        .tooltip(tooltip_card(label).shortcut(chord(ShortcutId::ViewFind, cx)))
+        .on_press(press(cx, toggle_find))
+}
+
 pub(crate) fn press<V: 'static>(
     cx: &mut Context<V>,
     run: fn(&mut V, &mut Window, &mut Context<V>),

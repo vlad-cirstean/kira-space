@@ -25,7 +25,6 @@ bun test apps/kira-space-gpui/specs                                             
 | `--no-status` | hides the status bar, as the web grid region has none |
 | `--select R,C:R,C`, `--edit R,C` | start with a range selected, or the cell editor open (0-based, data columns) |
 | `--check` | five scripted steps through the real actions, see below |
-| `--bench` | needs `--features bench`: frame build timings |
 
 
 Sidecar, from the repo root (`apps/kira-space/cmd/gridsidecar`, serves pages through the app's own
@@ -100,7 +99,7 @@ Sidecar page times seen from the grid (1000 rows x 5 columns, request, JSON, bas
 page 999 and 998 by offset 1.5 and 1.2 ms, pages 500 and 499 by offset 1.7 and 1.5 ms, neighbour by token 2.2 and
 5.7 ms. Seed 2.8 s for 1M rows. Count 31 to 34 ms (measured while planning, not repeated).
 
-Build: `--features bench` compiles `gpui` and `gpui-component` again: 2 min 14 s, target dir 2.4 to 3.2 GB.
+The timings above came from this example. `scripts/bench-gpui.sh` now measures the shipped `GridView`.
 
 Not measurable here: frames per second, GPU time, dropped frames, real RAM (software rendering keeps textures in
 process memory, so 218 MiB is not a number to compare with the app), idle CPU. Run on real hardware from
@@ -108,7 +107,6 @@ process memory, so 218 MiB is not a number to compare with the app), idle CPU. R
 
 ```sh
 scripts/cargo.sh run --release --locked -p grid -- --rows 1000000
-scripts/cargo.sh run --release --locked -p grid --features bench -- --rows 1000000 --bench
 MTL_HUD_ENABLED=1 scripts/cargo.sh run --release --locked -p grid          # macOS: live frame rate and GPU time
 ps -o rss=,%cpu= -p "$(pgrep -x grid)"                          # RAM in KiB and CPU, idle and while scrolling
 footprint "$(pgrep -x grid)"                                    # macOS: memory as Activity Monitor counts it
@@ -179,7 +177,6 @@ Added to `Cargo.lock`, all from crates.io, none `lint:licenses` covers (Go and J
 | `ureq` | 3.6.0, no default features | MIT OR Apache-2.0 | blocking HTTP to the sidecar, plain HTTP, no TLS |
 | `ureq-proto` | 0.7.2 | MIT OR Apache-2.0 | `ureq` |
 | `utf8-zero` | 0.8.1 | MIT OR Apache-2.0 | `ureq` |
-| `hdrhistogram` | 7.6.0, feature `bench` only | MIT/Apache-2.0 | reads GPUI's frame histograms |
 | `serde`, `serde_json`, `base64` | 1.0.230, 1.0.157, 0.23.1 | MIT OR Apache-2.0 | already in the lock |
 
 `cargo tree -p grid -e normal --prefix none | sort -u | wc -l` gives 648 lines.

@@ -963,6 +963,60 @@ impl DiffState {
         }
     }
 
+    /// Unfolds the context that hides a source line, from the nearer edge of its fold as far as
+    /// the line, without scrolling.
+    pub fn unfold_line(&mut self, position: &DiffLinePosition, cx: &mut Context<Self>) {
+        let (Some(row), Some(line)) = (self.source_row(position), self.line_index(position)) else {
+            return;
+        };
+        let Some(DisplayRow::Fold { file, pairs }) = self.rows.get(row) else {
+            return;
+        };
+        let (file, pairs) = (*file, pairs.clone());
+        let side = position.side();
+        let Some(at) = pairs.clone().find(|ix| {
+            let pair = &self.files[file].pairs()[*ix];
+            match side {
+                DiffSide::Original => pair.original() == Some(line),
+                DiffSide::Modified => pair.modified() == Some(line),
+            }
+        }) else {
+            return;
+        };
+        let shown = if at - pairs.start < pairs.end - at {
+            pairs.start..at + 1
+        } else {
+            at..pairs.end
+        };
+        self.expanded[file].push(shown);
+        self.rebuild_at_anchor();
+        cx.notify();
+    }
+
+    /// The first and last line numbers of the lines selected, on the side of the first.
+    pub fn selected_source_lines(&self, cx: &App) -> Option<(DiffSide, usize, usize)> {
+        if !self.selection.has_local_selection(cx) {
+            return None;
+        }
+        let number = |file: usize, side, ix| self.files[file].line_number(side, ix);
+        match self.selected_span()? {
+            SelectedLines::Side { file, side, lines } => Some((
+                side,
+                number(file, side, lines.start),
+                number(file, side, lines.end.checked_sub(1)?),
+            )),
+            SelectedLines::Patch { file, patch } => {
+                let mut modified = self.files[file].patch_lines()[patch]
+                    .iter()
+                    .filter_map(|line| line.line(DiffSide::Modified))
+                    .map(|ix| number(file, DiffSide::Modified, ix));
+                let first = modified.next()?;
+                let last = modified.last().unwrap_or(first);
+                Some((DiffSide::Modified, first, last))
+            }
+        }
+    }
+
     /// Keeps a source line on screen, scrolling only as far as that takes.
     /// `false`, and no scroll, for a line that no row shows (folded or absent).
     pub fn step_to_line(&mut self, position: &DiffLinePosition, cx: &mut Context<Self>) -> bool {

@@ -1,0 +1,84 @@
+{
+  "max": [
+    { "subject": "grid", "metric": "draw_p50_ms", "max": 16 },
+    { "subject": "grid", "metric": "rss_mib", "max": 260 },
+    { "subject": "editor-small", "metric": "settled_ms", "max": 560 },
+    { "subject": "editor-small", "metric": "rss_mib", "max": 265 },
+    { "subject": "editor-large", "metric": "settled_ms", "max": 2990 },
+    { "subject": "editor-large", "metric": "rss_mib", "max": 565 },
+    { "subject": "editor-large", "case": "type one character", "metric": "dispatch_ms", "max": 4 },
+    { "subject": "editor-large", "case": "find key", "metric": "dispatch_ms", "max": 50 },
+    { "subject": "diff-split", "metric": "settled_ms", "max": 7700 },
+    { "subject": "diff-unified", "metric": "settled_ms", "max": 9100 },
+    { "subject": "terminal", "metric": "largest_gap_ms", "max": 100 },
+    { "subject": "terminal", "metric": "drain_after_end_ms", "max": 100 },
+    { "subject": "terminal", "metric": "rss_mib", "max": 265 },
+    { "subject": "graph-repo", "metric": "draw_p50_ms", "max": 16 },
+    { "subject": "graph-repo", "metric": "append_page_block_ms", "max": 16 },
+    { "subject": "graph-busy", "metric": "draw_p50_ms", "max": 16 },
+    { "subject": "graph-busy", "metric": "append_page_block_ms", "max": 16 },
+    { "subject": "graph-repo", "case": "1000 rows", "metric": "load_ms", "max": 270 },
+    { "subject": "graph-repo", "case": "1000 rows", "metric": "collapse_branch_ms", "max": 30 },
+    { "subject": "graph-repo", "case": "1000 rows", "metric": "rss_mib", "max": 260 },
+    { "subject": "graph-busy", "case": "1000 rows", "metric": "load_ms", "max": 270 },
+    { "subject": "graph-busy", "case": "1000 rows", "metric": "collapse_branch_ms", "max": 28 },
+    { "subject": "graph-busy", "case": "1000 rows", "metric": "rss_mib", "max": 260 },
+    { "subject": "graph-repo", "case": "49000 rows", "metric": "load_ms", "max": 1270 },
+    { "subject": "graph-repo", "case": "49000 rows", "metric": "collapse_branch_ms", "max": 35 },
+    { "subject": "graph-repo", "case": "49000 rows", "metric": "rss_mib", "max": 290 },
+    { "subject": "graph-busy", "case": "49000 rows", "metric": "load_ms", "max": 940 },
+    { "subject": "graph-busy", "case": "49000 rows", "metric": "collapse_branch_ms", "max": 33 },
+    { "subject": "graph-busy", "case": "49000 rows", "metric": "rss_mib", "max": 285 },
+    { "subject": "graph-repo", "case": "50000 rows", "metric": "load_ms", "max": 1240 },
+    { "subject": "graph-repo", "case": "50000 rows", "metric": "collapse_branch_ms", "max": 47 },
+    { "subject": "graph-repo", "case": "50000 rows", "metric": "rss_mib", "max": 310 },
+    { "subject": "graph-busy", "case": "50000 rows", "metric": "load_ms", "max": 940 },
+    { "subject": "graph-busy", "case": "50000 rows", "metric": "collapse_branch_ms", "max": 33 },
+    { "subject": "graph-busy", "case": "50000 rows", "metric": "rss_mib", "max": 300 },
+    { "subject": "graph-repo", "case": "200000 rows", "metric": "load_ms", "max": 2530 },
+    { "subject": "graph-repo", "case": "200000 rows", "metric": "collapse_branch_ms", "max": 105 },
+    { "subject": "graph-repo", "case": "200000 rows", "metric": "rss_mib", "max": 520 },
+    { "subject": "graph-busy", "case": "200000 rows", "metric": "load_ms", "max": 1920 },
+    { "subject": "graph-busy", "case": "200000 rows", "metric": "collapse_branch_ms", "max": 95 },
+    { "subject": "graph-busy", "case": "200000 rows", "metric": "rss_mib", "max": 490 },
+    { "subject": "log", "metric": "draw_p50_ms", "max": 16 },
+    { "subject": "log", "metric": "rss_mib", "max": 255 },
+    { "subject": "start", "metric": "first_frame_ms", "max": 450 },
+    { "subject": "start", "metric": "first_call_ms", "max": 450 }
+  ],
+  "same": [
+    {
+      "subject": "grid",
+      "metric": "draw_p50_ms",
+      "cases": [
+        "100000 rows, 8 columns, 28 px per frame",
+        "1000000 rows, 8 columns, 28 px per frame"
+      ],
+      "within": 1
+    },
+    {
+      "subject": "grid",
+      "metric": "draw_p50_ms",
+      "cases": [
+        "100000 rows, 8 columns, 456 px per frame",
+        "1000000 rows, 8 columns, 456 px per frame"
+      ],
+      "within": 1
+    },
+    {
+      "subject": "grid",
+      "metric": "draw_p50_ms",
+      "cases": [
+        "100000 rows, 8 columns, jump 1/600 of the list per frame",
+        "1000000 rows, 8 columns, jump 1/600 of the list per frame"
+      ],
+      "within": 1
+    },
+    {
+      "subject": "grid",
+      "metric": "draw_p50_ms",
+      "cases": ["100000 rows, 8 columns, idle repaint", "1000000 rows, 8 columns, idle repaint"],
+      "within": 1
+    }
+  ]
+}

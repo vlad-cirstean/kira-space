@@ -25,6 +25,7 @@ import {
 import { findRow, openRowMenu } from './studio/support/tree';
 import { adeV2Control, FIXED_NOW } from './support/adeV2';
 import { contract } from './support/contract';
+import { openedRepo } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById } from './support/repoRows';
@@ -101,6 +102,19 @@ const REPO = {
   hidden: false,
 };
 const GIT_CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
+
+const DOCKER_CONTROL: ControlSnapshot[] = [
+  { channel: IPC.dockerWatch, response: null },
+  {
+    channel: IPC.dockerStatus,
+    response: { state: 'unavailable', reason: 'daemon-down', message: 'refused' },
+  },
+  { channel: IPC.dockerContexts, response: [] },
+  {
+    channel: IPC.dockerRestoreState,
+    response: { state: 'idle', engineId: '', context: '', detectedAt: 0, bootAt: 0, items: [] },
+  },
+];
 
 const CONNECTION_ID = 'conn-hints';
 const BIG = bigRowsFixture(CONNECTION_ID);
@@ -237,7 +251,11 @@ for (const platform of PLATFORMS) {
     test('automations, ADE and git: the module chord shows on each New control', async ({
       relaunch,
     }) => {
-      const { window: page } = await relaunch({ control: GIT_CONTROL, ...launch });
+      const { window: page } = await relaunch({
+        control: [...GIT_CONTROL, ...DOCKER_CONTROL],
+        gitStream: openedRepo(REPO),
+        ...launch,
+      });
       await modeTab(page, 'automations').click();
       await page.locator('[data-testid="automations-add"]').click();
       await menuHint(page, 'new-script', 'app.new');

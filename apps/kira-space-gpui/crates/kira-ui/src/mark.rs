@@ -15,8 +15,6 @@ mod probe;
 pub mod record;
 #[cfg(feature = "record")]
 mod text;
-#[cfg(feature = "record")]
-mod wrap;
 
 use std::ops::Range;
 
@@ -87,6 +85,7 @@ pub struct Mark<E> {
     scroll: Option<ScrollHandle>,
     scrolled: Option<[f64; 4]>,
     widget: Widget,
+    alpha: f32,
     element: E,
 }
 
@@ -99,6 +98,7 @@ pub fn mark<E: IntoElement>(testid: impl Into<SharedString>, element: E) -> Mark
         scroll: None,
         scrolled: None,
         widget: Widget::default(),
+        alpha: 1.0,
         element,
     }
 }
@@ -127,6 +127,14 @@ impl<E> Mark<E> {
     pub fn roving(self, focus: &FocusHandle) -> Self {
         let stop = if focus.tab_stop { "0" } else { "-1" };
         self.focus(focus).data("tabindex", stop)
+    }
+
+    /// The alpha `element` draws itself at, for a mark around a faded element: a mark reads
+    /// the fades of its ancestors only.
+    #[must_use]
+    pub fn alpha(mut self, alpha: f32) -> Self {
+        self.alpha = alpha;
+        self
     }
 
     /// The handle the element scrolls with, so a spec can read its position and content size.
@@ -373,9 +381,10 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                     checked,
                     level,
                 },
+            alpha,
             element,
         } = self;
-        let _ = (testid, data, focus, scroll, scrolled);
+        let _ = (testid, data, focus, scroll, scrolled, alpha);
         let _ = (disabled, role, label, value, placeholder, checked, level);
         element.into_element()
     }

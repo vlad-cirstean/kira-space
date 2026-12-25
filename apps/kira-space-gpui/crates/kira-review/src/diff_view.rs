@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Subscription, Window, div,
+    SharedString, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
@@ -22,12 +22,14 @@ use kira_ui::controls::{
 };
 use kira_ui::mark::mark;
 
+use kira_git_state::review_request::ReviewRequest;
 use kira_wire::codeworkspace::DiffContent;
 
 use crate::blame::{BlameSource, LineBlame, annotation};
 use crate::diff_io::DiffIo;
 use crate::language::language;
 use crate::parts::{toolbar, when_read};
+use crate::review::{ReviewLayer, ReviewSource};
 
 pub type GoToFile = Rc<dyn Fn(&mut App)>;
 
@@ -46,6 +48,13 @@ pub struct ReviewSite {
     pub repo_id: String,
 }
 
+/// The review layer of a diff.
+pub struct LayerSpec {
+    pub source: Rc<dyn ReviewSource>,
+    /// The change request a line comment may post to.
+    pub requests: Option<WeakEntity<ReviewRequest>>,
+}
+
 pub struct DiffSpec {
     pub path: String,
     /// The testid prefix: `<prefix>-editor`, `<prefix>-go-to-file`.
@@ -56,6 +65,8 @@ pub struct DiffSpec {
     pub blame: Option<Rc<dyn BlameSource>>,
     /// Set for a diff of a review, whose steps cross into the next file.
     pub review: Option<ReviewSite>,
+    /// Comments and marks over the right side.
+    pub layer: Option<LayerSpec>,
 }
 
 enum State {
@@ -78,6 +89,7 @@ pub struct DiffPane {
     shown: Option<DiffContent>,
     translator: Translator,
     blame: Option<(Entity<LineBlame>, Subscription)>,
+    layer: Option<(Entity<ReviewLayer>, Subscription)>,
     _caret: Option<Subscription>,
     _view: Option<Subscription>,
     /// The app's Find, held while this pane is the drawn one.
@@ -109,6 +121,7 @@ impl DiffPane {
             shown: None,
             translator: Translator::new(Clock::locale(cx).clone()),
             blame: None,
+            layer: None,
             _caret: None,
             _view: None,
             find_key: None,
@@ -160,6 +173,13 @@ impl DiffPane {
                 self.blame = None;
                 self._caret = Some(cx.subscribe(&view, Self::caret_moved));
                 self._view = Some(cx.observe(&view, |_, _, cx| cx.notify()));
+                self.layer = self.spec.layer.as_ref().map(|spec| {
+                    let (source, requests) = (spec.source.clone(), spec.requests.clone());
+                    let view = view.clone();
+                    let layer = cx.new(|cx| ReviewLayer::new(source, view, requests, window, cx));
+                    let changed = cx.observe(&layer, |_, _, cx| cx.notify());
+                    (layer, changed)
+                });
                 State::Found(view)
             }
         };
@@ -391,11 +411,20 @@ impl Render for DiffPane {
         };
         let body = match &self.state {
             State::Loading => div().into_any_element(),
-            State::Found(view) => mark(
-                format!("{prefix}-editor"),
-                div().size_full().child(view.clone()),
-            )
-            .into_any_element(),
+            State::Found(view) => {
+                let ready = self
+                    .layer
+                    .as_ref()
+                    .is_some_and(|(layer, _)| layer.read(cx).ready());
+                let editor = mark(
+                    format!("{prefix}-editor"),
+                    div().size_full().child(view.clone()),
+                );
+                match ready {
+                    true => editor.data("review-ready", "true").into_any_element(),
+                    false => editor.into_any_element(),
+                }
+            }
             State::Deleted(editor) => mark(
                 format!("{prefix}-editor"),
                 div().size_full().child(editor.clone()),
