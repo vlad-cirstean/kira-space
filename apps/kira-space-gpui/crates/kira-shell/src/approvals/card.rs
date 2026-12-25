@@ -19,7 +19,7 @@ use kira_ui::controls::{
     Badge, BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
 };
 use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::{mark, selectable, text};
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
@@ -279,7 +279,10 @@ impl Approvals {
                     .min_w_0()
                     .text_scale(TextSize::Lg)
                     .font_weight(FontWeight::MEDIUM)
-                    .child(text(item.target.name.clone())),
+                    .child(selectable(
+                        "approval-target-name-text",
+                        item.target.name.clone(),
+                    )),
             ));
         if !parts.is_empty() {
             let kinds = div()

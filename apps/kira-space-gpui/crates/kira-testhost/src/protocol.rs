@@ -54,6 +54,8 @@ pub(crate) enum Command {
     },
     /// Takes the keyboard focus away from whatever holds it.
     Blur {},
+    /// The text selected in the window, as copy would take it.
+    Selection {},
     /// Switches the app to the pseudo-locale.
     PseudoLocale {},
     Key {

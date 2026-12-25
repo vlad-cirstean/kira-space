@@ -293,17 +293,6 @@ macro_rules! look_core {
     };
 }
 
-/// Only the two form fields that `suggest_field` wraps offer suggestions.
-macro_rules! suggests_method {
-    () => {
-        #[must_use]
-        pub(crate) fn suggests(mut self) -> Self {
-            self.look.suggests = true;
-            self
-        }
-    };
-}
-
 macro_rules! look_methods {
     () => {
         look_core!();

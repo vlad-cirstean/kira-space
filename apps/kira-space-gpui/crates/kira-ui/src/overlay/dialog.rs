@@ -22,6 +22,7 @@ use gpui::{
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, anchored, canvas, deferred, div, px,
 };
+use gpui_base::TextSelectionLayer;
 
 use crate::controls::focus_for;
 use crate::mark::{Widget, mark, text};
@@ -422,6 +423,8 @@ impl RenderOnce for Dialog {
             .max_h(gpui::relative(MAX_HEIGHT_RATIO))
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            // The press above never reaches the root's layer: the panel selects its own text.
+            .child(TextSelectionLayer)
             .on_key_down(move |event, window, cx| {
                 // A prompt hides by Shift+Escape alone.
                 let hides = !prompt || event.keystroke.modifiers.shift;
