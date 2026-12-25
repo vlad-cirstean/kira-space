@@ -29,6 +29,48 @@
       "old": "30763c024de02c37d2240598bd1f803f6d90803f",
       "new": null,
       "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "02b41cd0f82de45197dfb63c4bbbbc12bfa0f17a",
+      "new": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "2c6798b29d2a030e1527857866d889cf099d5d20",
+      "new": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "90c513fa653376f8492a5d9ff80b5756002d9f31",
+      "new": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": null,
+      "new": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "1cf2fdf6186f5b7df65c143b9624e4ee4d116678",
+      "new": "6861e6fb15cf3421d33df4d4120df0f3c77d540d",
+      "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "3e462d6c19c86ef9cbbf58a22d213abefb23c74a",
+      "new": "987af3f8efd32310a18b04069de8c320be62c736",
+      "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "5eb88484b85a24af82679287bbf8fba510d58e11",
+      "new": "d75d8593e531f74c1e348d2cd97efd843a80d4cf",
+      "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
     }
   ]
 }
