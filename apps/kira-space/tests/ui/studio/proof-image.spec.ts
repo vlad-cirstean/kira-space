@@ -1,6 +1,6 @@
 import { expect, scroll, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { imageControl, jpegHeight, openProofWindow, shotFolder } from './support/proof';
+import { imageControl, openProofWindow, pngHeight, shotFolder } from './support/proof';
 
 // UI half of the proof-image scenario; Go half proofflow TestProofImage supplies every answer.
 
@@ -96,7 +96,7 @@ test('contract: an image step fits the window', { tag: '@web' }, async ({ relaun
     .toEqual([8, 8]);
 });
 
-test('contract: saving writes a JPEG of the image step', { tag: '@web' }, async ({
+test('contract: saving writes a PNG of the image step', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
@@ -117,12 +117,12 @@ test('contract: saving writes a JPEG of the image step', { tag: '@web' }, async 
 
   await page.locator('[data-testid="proof-shot"]').click();
   await expect
-    .poll(() => control.log().filter((c) => c.channel === IPC.proofSaveJpegTo).length, {
+    .poll(() => control.log().filter((c) => c.channel === IPC.proofSavePngTo).length, {
       timeout: 60_000,
     })
     .toBeGreaterThanOrEqual(1);
-  const args = control.log().find((c) => c.channel === IPC.proofSaveJpegTo)?.args as Json;
+  const args = control.log().find((c) => c.channel === IPC.proofSavePngTo)?.args as Json;
   expect(args.filename).toMatch(/^01-Login-form/);
-  expect(args.jpegBase64.startsWith('/9j/')).toBe(true);
-  expect(jpegHeight(args.jpegBase64)).toBeGreaterThan(0);
+  expect(args.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
+  expect(pngHeight(args.pngBase64)).toBeGreaterThan(0);
 });

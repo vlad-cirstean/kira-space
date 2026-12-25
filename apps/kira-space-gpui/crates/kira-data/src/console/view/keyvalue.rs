@@ -1,5 +1,6 @@
 //! A key-value result of the console: the key-value view's cells over one set of field rows.
 
+use kira_ui::scale::CONSOLE_FIELD_W;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
@@ -17,8 +18,6 @@ use crate::console::run::Body;
 use crate::keyvalue::{cell, option_row, shown_text, value_column};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::result_grid;
-
-const FIELD: f32 = 208.0;
 
 #[derive(Default)]
 pub(super) struct KvState {
@@ -76,7 +75,7 @@ impl ConsoleView {
             return div().into_any_element();
         };
         let selected = self.kv_state().is_some_and(|s| s.selected == Some(at));
-        let field = cell(Some(FIELD)).font_data();
+        let field = cell(Some(CONSOLE_FIELD_W)).font_data();
         let field = found(field, self.find.matched_cell(at, 0))
             .child(text(shown_text(&page.fields.text(at))));
         let value = cell(None).font_data();

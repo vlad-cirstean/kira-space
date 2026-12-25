@@ -24,6 +24,7 @@ use kira_ui::mark::{Mark, mark};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::IconSize;
+use kira_ui::scale::REPO_HINT_SHARE;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
@@ -169,7 +170,7 @@ pub(crate) fn repo_row(
     if !head.is_empty() {
         body = body.child(mark(
             "repo-head",
-            hint(head).max_w(gpui::relative(5.0 / 12.0)).truncate(),
+            hint(head).max_w(gpui::relative(REPO_HINT_SHARE)).truncate(),
         ));
     }
     body = terminals(body, &repo.root, cx);

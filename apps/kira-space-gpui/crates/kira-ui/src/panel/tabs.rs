@@ -14,6 +14,7 @@ use gpui::{
 use crate::controls::{BadgeVariant, Tone, badge};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
+use crate::scale::{CHIP_MAX_W, TAB_GLYPH};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 use gpui::prelude::FluentBuilder as _;
@@ -76,10 +77,6 @@ impl TabSpec {
         self
     }
 }
-
-/// As the tab strip's chips.
-const CHIP_MAX_W: f32 = 208.0;
-const TAB_GLYPH: f32 = 13.0;
 
 type OnTab = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
@@ -222,21 +219,24 @@ impl RenderOnce for Tabs {
                     }
                 });
             }
-            row = row.child(
-                mark(
-                    tab.testid
-                        .clone()
-                        .unwrap_or_else(|| format!("{}-tab", self.testid).into()),
-                    item,
-                )
-                .data("tab-id", tab.id.clone())
-                .selected(on)
-                .flag("disabled", tab.disabled)
-                .widget(Widget {
-                    disabled: tab.disabled,
-                    ..Widget::default()
-                }),
-            );
+            let mut marked = mark(
+                tab.testid
+                    .clone()
+                    .unwrap_or_else(|| format!("{}-tab", self.testid).into()),
+                item,
+            )
+            .data("tab-id", tab.id.clone())
+            .selected(on)
+            .flag("disabled", tab.disabled)
+            .widget(Widget {
+                disabled: tab.disabled,
+                ..Widget::default()
+            });
+            // The web window strip names its shown chip.
+            if chips {
+                marked = marked.flag("active", on);
+            }
+            row = row.child(marked);
         }
         let row_id = ElementId::Name(format!("{}-row", self.testid).into());
         mark(

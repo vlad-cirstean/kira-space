@@ -1,6 +1,8 @@
 //! The files of one branch row: the tree beside the viewer, the name filter and the launchers.
 
 use kira_ui::panel::{ToolbarKind, toolbar};
+use kira_ui::scale::REVIEW_TREE_MIN_W;
+use kira_ui::scale::REVIEW_TREE_W;
 use kira_ui::scale::Width;
 use kira_ui::spacer;
 use std::collections::{HashMap, HashSet};
@@ -56,8 +58,6 @@ use crate::review::sync::hinted;
 /// Wait after typing in the filter before walking the worktree.
 const SEARCH: Duration = Duration::from_millis(150);
 const WIDTH_KEY: &str = "kira.ade.files.paneWidth";
-const WIDTH: f32 = 220.0;
-const MIN_TREE: f32 = 140.0;
 
 fn query<A, R>(method: Method<(A,), R>, args: A, cx: &mut App) -> Option<Query<R>>
 where
@@ -669,18 +669,18 @@ impl Render for TaskFiles {
             mark("ade-files-tree", div().size_full().min_h_0().child(rows)).into_any_element()
         };
         let right = div().size_full().min_h_0().child(self.viewer.clone());
-        let width = Persisted::read::<f64>(WIDTH_KEY, cx).map_or(WIDTH, |w| w as f32);
+        let width = Persisted::read::<f64>(WIDTH_KEY, cx).map_or(REVIEW_TREE_W, |w| w as f32);
         let room = f32::from(window.viewport_size().width);
         let min_viewer = f32::from(Width::W40.px());
-        let max = (room - min_viewer).max(MIN_TREE);
-        let shown = width.clamp(MIN_TREE, max);
+        let max = (room - min_viewer).max(REVIEW_TREE_MIN_W);
+        let shown = width.clamp(REVIEW_TREE_MIN_W, max);
         let panes = split_panes(
             "ade-files-split",
             Axis::Horizontal,
             vec![
                 SplitPane::new(left)
                     .size(shown)
-                    .range(MIN_TREE, max)
+                    .range(REVIEW_TREE_MIN_W, max)
                     .fixed()
                     .divider_label(t(cx, space::ADE_FILES_RESIZE_LABEL, &[]))
                     .divider_testid("ade-files-resize-handle"),

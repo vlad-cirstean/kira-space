@@ -17,9 +17,9 @@ import {
   bigTable,
   diffClipboardImage,
   explainedControl,
-  jpegHeight,
   LONG_QUERY,
   openProofWindow,
+  pngHeight,
   proofControl,
   RESULT_VIEWPORT,
   SESSION_ID,
@@ -410,7 +410,7 @@ test('the copied screenshot matches the screen, scroll and highlight included', 
 });
 
 const savedFiles = (log: { channel: string; args: unknown }[]) =>
-  log.filter((c) => c.channel === IPC.proofSaveJpegTo).map((c) => c.args as Json);
+  log.filter((c) => c.channel === IPC.proofSavePngTo).map((c) => c.args as Json);
 
 test('the copied screenshot includes an open cell editor', { tag: '@web' }, async ({
   relaunch,
@@ -457,15 +457,15 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
 
   const files = savedFiles(control.log());
   expect(files.map((f) => f.filename)).toEqual([
-    '01-Orders-before.jpg',
-    '02-Doc-hit.jpg',
-    '03-Stats.jpg',
+    '01-Orders-before.png',
+    '02-Doc-hit.png',
+    '03-Stats.png',
   ]);
   const dpr = await webEval(page, () => window.devicePixelRatio);
   for (const f of files) {
     expect(f.folderId).toBe('shot_test');
-    expect(f.jpegBase64.startsWith('/9j/')).toBe(true);
-    expect(Math.abs(jpegHeight(f.jpegBase64) - (centre?.height ?? 0) * dpr)).toBeLessThanOrEqual(3);
+    expect(f.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
+    expect(Math.abs(pngHeight(f.pngBase64) - (centre?.height ?? 0) * dpr)).toBeLessThanOrEqual(3);
   }
   await expect
     .poll(() => control.log().filter((c) => c.channel === IPC.proofCloseShotFolder).length)

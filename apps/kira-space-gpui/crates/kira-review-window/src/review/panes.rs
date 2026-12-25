@@ -13,18 +13,17 @@ use kira_i18n::messages::catalog::space;
 use kira_ui::controls::empty_state;
 use kira_ui::mark::mark;
 use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::scale::FILES_SHARE;
+use kira_ui::scale::REVIEW_LEFT_MIN_W;
+use kira_ui::scale::REVIEW_LEFT_W;
+use kira_ui::scale::REVIEW_PANE_CHROME;
+use kira_ui::scale::REVIEW_RIGHT_MIN_W;
+use kira_ui::scale::REVIEW_RIGHT_W;
 use kira_ui::scale::{HAIRLINE, Width};
 use kira_ui::tokens::colours;
 
-const LEFT_MIN: f32 = 180.0;
-const RIGHT_MIN: f32 = 280.0;
-/// What the two dividers take of the row.
-const CHROME: f32 = 2.0;
-
 const LEFT_KEY: &str = "kira.ade.review.leftWidth";
 const RIGHT_KEY: &str = "kira.ade.review.rightWidth";
-const LEFT_DEFAULT: f32 = 260.0;
-const RIGHT_DEFAULT: f32 = 380.0;
 
 fn stored(key: &str, default: f32, cx: &App) -> f32 {
     Persisted::read::<f64>(key, cx).map_or(default, |width| width as f32)
@@ -56,10 +55,11 @@ pub(super) fn panes(
 ) -> AnyElement {
     let row = f32::from(window.viewport_size().width);
     let centre_min = f32::from(Width::W80.px());
-    let right_max = (row - LEFT_MIN - centre_min - CHROME).max(RIGHT_MIN);
-    let right = stored(RIGHT_KEY, RIGHT_DEFAULT, cx).clamp(RIGHT_MIN, right_max);
-    let left_max = (row - centre_min - CHROME - right).max(LEFT_MIN);
-    let left = stored(LEFT_KEY, LEFT_DEFAULT, cx).clamp(LEFT_MIN, left_max);
+    let right_max =
+        (row - REVIEW_LEFT_MIN_W - centre_min - REVIEW_PANE_CHROME).max(REVIEW_RIGHT_MIN_W);
+    let right = stored(RIGHT_KEY, REVIEW_RIGHT_W, cx).clamp(REVIEW_RIGHT_MIN_W, right_max);
+    let left_max = (row - centre_min - REVIEW_PANE_CHROME - right).max(REVIEW_LEFT_MIN_W);
+    let left = stored(LEFT_KEY, REVIEW_LEFT_W, cx).clamp(REVIEW_LEFT_MIN_W, left_max);
     let resize = t(cx, space::ADE_PANEL_RESIZE_LABEL, &[]);
 
     let frame = || {
@@ -82,7 +82,7 @@ pub(super) fn panes(
             .child(
                 v_flex()
                     .flex_none()
-                    .max_h(gpui::relative(0.4))
+                    .max_h(gpui::relative(FILES_SHARE))
                     .child(left_parts.below),
             ),
     );
@@ -104,14 +104,14 @@ pub(super) fn panes(
     let panes = vec![
         SplitPane::new(left_pane)
             .size(left)
-            .range(LEFT_MIN, left_max)
+            .range(REVIEW_LEFT_MIN_W, left_max)
             .fixed()
             .divider_label(resize.clone())
             .divider_testid("ade-panel-resize-handle"),
         SplitPane::new(centre_pane).min_size(centre_min),
         SplitPane::new(right_pane)
             .size(right)
-            .range(RIGHT_MIN, right_max)
+            .range(REVIEW_RIGHT_MIN_W, right_max)
             .fixed()
             .divider_label(resize)
             .divider_testid("ade-panel-resize-handle"),

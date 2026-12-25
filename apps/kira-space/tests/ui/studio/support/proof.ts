@@ -40,26 +40,27 @@ export const shotLocation = (custom = false): Json => {
   return { ...base, custom: true, path: '/Users/test/Shots' };
 };
 
+/** A clipboard that takes several pictures, which `commit` ends. */
+export function shotClipboard(
+  commit: Json = { response: fixture('proof', 'ProofService.CommitShotClip') },
+): ControlSnapshot[] {
+  return [
+    {
+      channel: IPC.proofShotClipboard,
+      response: fixture('proof', 'ProofService.ShotClipboard'),
+    },
+    {
+      channel: IPC.proofOpenShotClip,
+      response: { ...fixture('proof', 'ProofService.OpenShotClip'), id: 'clip_test' },
+    },
+    { channel: IPC.proofCommitShotClip, ...commit },
+  ];
+}
+
 /** Height in pixels from a PNG's IHDR chunk (bytes 20-24), given its base64. */
 export function pngHeight(b64: string): number {
   const bytes = Buffer.from(b64.slice(0, 44), 'base64');
   return bytes.readUInt32BE(20);
-}
-
-/**
- * JPEG height from the SOF0/SOF2 marker of a base64 image; walks segments so an APP thumbnail is
- * never mistaken for the frame.
- */
-export function jpegHeight(jpegBase64: string): number {
-  const bytes = Buffer.from(jpegBase64, 'base64');
-  let at = 2;
-  while (at + 9 < bytes.length) {
-    if (bytes[at] !== 0xff) throw new Error(`jpegHeight: no marker at ${at}`);
-    const marker = bytes[at + 1];
-    if (marker === 0xc0 || marker === 0xc2) return bytes.readUInt16BE(at + 5);
-    at += 2 + bytes.readUInt16BE(at + 2);
-  }
-  throw new Error('jpegHeight: no SOF marker');
 }
 
 const CLOSED_AT = Date.UTC(2026, 0, 2, 3, 4, 5);

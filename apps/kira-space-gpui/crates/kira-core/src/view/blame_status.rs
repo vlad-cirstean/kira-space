@@ -7,6 +7,7 @@ use kira_i18n::{Translator, format};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::text;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scale::BLAME_STATUS_MAX_W;
 
 use crate::clock::Clock;
 use crate::text::t;
@@ -80,7 +81,12 @@ impl Render for BlameStatusItem {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Status)
             .icon("git-commit")
-            .content(div().max_w(px(240.0)).truncate().child(text(shown)))
+            .content(
+                div()
+                    .max_w(px(BLAME_STATUS_MAX_W))
+                    .truncate()
+                    .child(text(shown)),
+            )
             .name(aria)
             .tooltip(card)
             .disabled(!can_reveal)

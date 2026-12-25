@@ -3,6 +3,7 @@
 use kira_ui::column;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
+use kira_ui::scale::CHIP_EDGE_ALPHA;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
@@ -32,9 +33,6 @@ use kira_wire::approvals::Item;
 
 use super::exec::glyph;
 use super::{Approvals, seconds_left};
-
-/// The border of a hue chip, against its 15% fill.
-const EDGE: f32 = 0.5;
 
 pub(super) fn kind_of(item: &Item, cx: &App) -> Option<Rc<dyn ApprovalKind>> {
     cx.global::<Contributions>()
@@ -81,7 +79,7 @@ fn pill(
             .variant(BadgeVariant::Chip)
             .fill(tint(colour, TINT))
             .ink(colour.hsla())
-            .edge(tint(colour, EDGE)),
+            .edge(tint(colour, CHIP_EDGE_ALPHA)),
         None => pill,
     };
     let mut wrap = div().id(testid).flex().child(pill.large());
