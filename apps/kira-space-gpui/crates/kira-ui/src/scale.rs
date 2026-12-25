@@ -319,8 +319,6 @@ pub const BODY_MAX_H: f32 = 288.0;
 pub const LIST_MAX_H: f32 = 320.0;
 /// `h-64`: the schema of a prompt.
 pub const SCHEMA_H: f32 = 256.0;
-/// `h-8`: the filter bar over a grid or a document list.
-pub const FILTER_BAR_H: f32 = 32.0;
 /// `w-10`: the row number column of a list of rows.
 pub const NUMBER_GUTTER_W: f32 = 40.0;
 /// `w-55`: the timestamp field of the cell editor.

@@ -1,16 +1,14 @@
 //! The head, toolbar and find row of a document tab.
 
 use kira_ui::controls::tool_button;
-use kira_ui::layout::{Side, ruled_row};
 use kira_ui::row;
-use kira_ui::scale::FILTER_BAR_H;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{Separator, Space, Width, separator};
+use kira_ui::{Height, Separator, Space, Width, separator};
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Context, Entity, KeyDownEvent, SharedString, Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, KeyDownEvent, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_i18n::Arg;
@@ -248,7 +246,7 @@ impl DocumentView {
         let mut bar = row(Space::S3)
             .flex_wrap()
             .pad_x(Space::S4)
-            .h(px(FILTER_BAR_H))
+            .tall(Height::Bar)
             .child(
                 refresh_button("document-refresh", loading, cx)
                     .on_press(press(cx, |view: &mut DocumentView, _, cx| view.refresh(cx))),
@@ -371,9 +369,9 @@ impl DocumentView {
                     view.record_history(cx);
                 });
             });
-        let bar = ruled_row(Side::Bottom, Space::S4, None)
+        let bar = row(Space::S4)
             .pad_x(Space::S4)
-            .h(px(FILTER_BAR_H))
+            .tall(Height::Bar)
             .child(history)
             .child(div().flex_1().child(self.filters.search_box.clone()))
             .child(
