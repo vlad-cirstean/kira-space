@@ -680,3 +680,30 @@ Not done:
   `repo_label` pair (needs `kira-ade` `plan/model.rs`). `mask-image` check not restored: GPUI marks carry no style.
 - Open in `kira-ade`: `ade-v2-review-uncommitted` "nothing to review stays disabled" fails on the chapter tip;
   `lint:rules` N23 at `draft_editor.rs:17`.
+
+## Handover, ADE writer (p962e15)
+
+75 ADE cases remain pending (from about 97 at start, plus the unlisted ones taken first). Supersedes the list above.
+
+Landed: partial archive and Repositories-ask loop fixed; panel band gap, task menu key, timeline chips; `current`,
+`href`, `field` slots; link card padding; editor accessible name; terminal root mark. Web runs green for the changed
+specs, the mobile timeline spec included.
+
+Found:
+- Web `runningOrchestrator` never matched: it filtered on `stepId`, which the wire does not send. Now `branchId`.
+  Still differs from Go (TUI mode and empty `name`, `mailbox.go`): `name` is not on the wire. `sessionView.ts`
+  `stepName` reads the same missing `stepId`.
+- GPUI rem is 12 px (the theme font size), the web's is 16 px: every rem padding and gap is 0.75 of the web's. Only
+  the link card is fixed here. For the look owner.
+
+Open, by cause:
+- Review diff marks, threads and gutter not drawn (about 28): slices D2 to D4, not started.
+- `ade-agent-port` (8): port dialogs not ported (slice G3); one case also needs `selectOption`.
+- Rich editor or `contenteditable` (notes, handover, details-files, panel composer, archived): notes are plain
+  Markdown by owner decision.
+- `webPage`, no browser behind GPUI (paste, later, review-since, note copy, file-edit focus, dialog resize).
+- Wait for the user: `padding-left` (task title bars), repo settings form (`ade-repos` 2, `repo-script`).
+- Driver cannot read it: line clamp, `line-height`, `aria-roledescription`, `id`/`aria-describedby`, `class`,
+  revealed opacity as hidden (card icons).
+- Not diagnosed: `task-row` column geometry reads NaN; markdown editor Undo gives "r" (the testhost types
+  `insertText` key by key); `task-files-window` title band colour.
