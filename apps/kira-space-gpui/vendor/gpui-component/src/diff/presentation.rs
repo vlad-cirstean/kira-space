@@ -43,13 +43,14 @@ pub(crate) type SyntaxHighlighters = HashMap<SharedString, SyntaxHighlighter>;
 pub(crate) type DiffSyntaxHighlighter =
     Arc<dyn Fn(&str, &str) -> Vec<(Range<usize>, HighlightStyle)> + Send + Sync>;
 
-/// What a syntax span is painted with.
-#[derive(Clone, Copy)]
+/// What a syntax span is painted with. A large file holds millions, so the rare application style
+/// is boxed: inline, every span would be the size of a `HighlightStyle`.
+#[derive(Clone)]
 enum SyntaxPaint {
     /// A highlight name, resolved against the theme when the line paints.
     Name(u16),
     /// A style the application's highlighter returned.
-    Style(HighlightStyle),
+    Style(Box<HighlightStyle>),
 }
 
 /// Prepared presentation for one file.
@@ -81,6 +82,8 @@ impl<T> LineSpans<T> {
         let mut spans = Self::default();
         spans.starts.reserve(per_line.len() + 1);
         spans.starts.push(0);
+        // Sized once: grown by doubling, half of a large file's spans would be spare room.
+        spans.spans.reserve_exact(per_line.iter().map(Vec::len).sum());
         for line in per_line {
             spans.spans.extend(line);
             spans.starts.push(spans.spans.len() as u32);
@@ -120,7 +123,7 @@ impl FilePresentation {
                         .filter(|(range, _)| {
                             text.is_char_boundary(range.start) && text.is_char_boundary(range.end)
                         })
-                        .map(|(range, style)| (range, SyntaxPaint::Style(style)))
+                        .map(|(range, style)| (range, SyntaxPaint::Style(Box::new(style))))
                         .collect(),
                     None => highlighters
                         .entry(language.clone())
@@ -160,7 +163,7 @@ impl FilePresentation {
             .filter_map(|(range, paint)| {
                 let style = match paint {
                     SyntaxPaint::Name(name) => theme.style(&self.names[*name as usize])?,
-                    SyntaxPaint::Style(style) => *style,
+                    SyntaxPaint::Style(style) => **style,
                 };
                 Some((
                     line.display_range(range.start as usize..range.end as usize),
@@ -229,7 +232,7 @@ fn syntax_spans(
                 if start < end {
                     per_line[range.start + first + offset].push((
                         (start - line_start) as u32..(end - line_start) as u32,
-                        paint,
+                        paint.clone(),
                     ));
                 }
             }

@@ -14,6 +14,7 @@ pub(crate) fn run(subject: &str, args: Args) -> bool {
         "grid" => grid::run(args),
         "editor-small" => editor::small(args),
         "editor-large" => editor::large(),
+        "response-large" => editor::response(),
         "diff-split" => editor::diff(false, args),
         "diff-unified" => editor::diff(true, args),
         "terminal" => terminal::run(args),
