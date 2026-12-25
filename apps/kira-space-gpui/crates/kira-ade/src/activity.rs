@@ -17,8 +17,8 @@ use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    ParentElement as _, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::Enter;
 use kira_core::behaviour::action::AsyncAction;
@@ -100,6 +100,8 @@ fn draft(label: String, value: &str, window: &mut Window, cx: &mut Context<PlanV
         ..EditorOptions::default()
     };
     let editor = Editor::new(options, value.to_string(), window, cx);
+    // The web's note editor is a prose box: no gutter.
+    editor.update(cx, |editor, cx| editor.hide_line_numbers(window, cx));
     let changes = cx.subscribe(&editor, |_, _, event: &EditorEvent, cx| {
         if matches!(event, EditorEvent::Changed) {
             cx.notify();
@@ -743,7 +745,10 @@ impl PlanView {
                     submit(&enter_view, enter_id.clone(), editing, cx);
                 }
             })
-            .child(draft.editor.clone());
+            .child(
+                mark("rich-editor", div().size_full().child(draft.editor.clone()))
+                    .role(Role::MultilineTextInput, SharedString::default()),
+            );
         let preview = draft
             .preview
             .clone()

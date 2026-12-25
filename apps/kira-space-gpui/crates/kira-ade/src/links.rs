@@ -952,7 +952,8 @@ impl PlanView {
             .kind(&item.kind)
             .flag("mono", item.face.mono)
             .data("url", item.url.clone())
-            .data("key", item.key.clone());
+            .data("key", item.key.clone())
+            .data("describedby", "ade-links-hint");
         if let Some(handle) = handle {
             row = row.focus(handle);
         }

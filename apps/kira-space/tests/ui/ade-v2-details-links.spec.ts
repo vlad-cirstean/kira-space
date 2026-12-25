@@ -1,4 +1,4 @@
-import { codicon, expect, test, webEval } from './fixtures';
+import { clipboard, codicon, expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -83,25 +83,11 @@ const openAdd = async (page: import('@workbench/testing/ui/driver/api').UiPage) 
   await page.locator(t('ade-links-add')).click();
   await expect(paste(page)).toBeVisible();
 };
-const pasteEvent = (
-  page: import('@workbench/testing/ui/driver/api').UiPage,
-  testid: string,
-  text: string,
-  has = '',
-) =>
-  webEval(
-    page,
-    ([id, value, within]) => {
-      const els = [...document.querySelectorAll(`[data-testid="${id}"]`)];
-      const el = els.find((e) => e.textContent?.includes(within ?? '')) ?? els[0];
-      const data = new DataTransfer();
-      data.setData('text', value ?? '');
-      el?.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-      );
-    },
-    [testid, text, has],
-  );
+/** Pastes `text` with the keyboard into whatever holds the focus. */
+const pasteKeys = async (page: import('@workbench/testing/ui/driver/api').UiPage, text: string) => {
+  await clipboard.write(page, text);
+  await page.keyboard.press('ControlOrMeta+V');
+};
 
 test('contract: stored rows carry their kind', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
@@ -195,7 +181,7 @@ test('pasting into the add popover files at once', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).focus();
-  await pasteEvent(page, 'ade-links-paste', 'https://wiki.example/pasted');
+  await pasteKeys(page, 'https://wiki.example/pasted');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({
     taskId: 'T_alerts',
@@ -207,7 +193,7 @@ test('pasting on a focused row files at once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
   await row(page, 'feat/x').focus();
-  await pasteEvent(page, 'ade-links-row', 'https://wiki.example/strip', 'feat/x');
+  await pasteKeys(page, 'https://wiki.example/strip');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({
     taskId: 'T_alerts',

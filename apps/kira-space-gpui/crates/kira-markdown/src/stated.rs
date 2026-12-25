@@ -1,6 +1,7 @@
 //! What a recording build states of content that draws no marks of its own: a table's rows and
 //! cells, and a diagram's shapes and labels.
 
+use kira_core::external;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::DIAGRAM_LABEL_ROOM;
 use kira_ui::scale::HAIRLINE;
@@ -141,6 +142,119 @@ pub(crate) fn prose(state: Entity<TextViewState>, source: &str) -> AnyElement {
                 let bounds = Bounds::from_corners(from.origin, area.bottom_right());
                 let said = div().text_color(unseen()).child(text(words));
                 Some((said.into_any_element(), bounds))
+            })
+            .collect()
+    });
+    over().child(spots.size_full()).into_any_element()
+}
+
+/// What a note's text view draws without marks of its own.
+enum Piece {
+    Heading(usize),
+    Item(Option<bool>),
+    Strong,
+    /// The address, when it is one a click opens.
+    Link(Option<SharedString>),
+}
+
+/// The bullets the text view draws, by list depth.
+const BULLETS: [&str; 5] = ["•", "◦", "▪", "‣", "⁃"];
+
+struct Found {
+    piece: Piece,
+    said: SharedString,
+    range: Range<usize>,
+    /// The list marker drawn beside the item.
+    marker: Option<SharedString>,
+}
+
+fn find_pieces(node: &Node, depth: usize, out: &mut Vec<Found>) {
+    let piece = match node {
+        Node::Heading(heading) => Some(Piece::Heading(heading.depth.into())),
+        Node::Strong(_) => Some(Piece::Strong),
+        Node::Link(link) => Some(Piece::Link(
+            external::is_web_url(&link.url).then(|| link.url.clone().into()),
+        )),
+        _ => None,
+    };
+    if let (Some(piece), Some(range)) = (piece, inner(node)) {
+        out.push(Found {
+            piece,
+            said: node.to_string().into(),
+            range,
+            marker: None,
+        });
+    }
+    if let Node::List(list) = node {
+        for (at, child) in list.children.iter().enumerate() {
+            let Node::ListItem(item) = child else {
+                continue;
+            };
+            let marker = item.checked.is_none().then(|| match list.ordered {
+                true => format!("{}.", list.start.unwrap_or(1) as usize + at).into(),
+                false => BULLETS[depth.min(BULLETS.len() - 1)].into(),
+            });
+            if let Some(position) = child.position() {
+                out.push(Found {
+                    piece: Piece::Item(item.checked),
+                    said: SharedString::default(),
+                    range: inner(child).unwrap_or(position.start.offset..position.end.offset),
+                    marker,
+                });
+            }
+            find_pieces(child, depth + 1, out);
+        }
+        return;
+    }
+    for child in node.children().into_iter().flatten() {
+        find_pieces(child, depth, out);
+    }
+}
+
+/// The headings, list items, bold runs and links of a note drawn by `state`, each as a mark where
+/// its text was painted.
+pub(crate) fn note(state: Entity<TextViewState>, source: &str) -> AnyElement {
+    let mut found = Vec::new();
+    if let Some(tree) = parsed(source) {
+        find_pieces(&tree, 0, &mut found);
+    }
+    let spots = roots_at(move |_, _, cx| {
+        let state = state.read(cx);
+        found
+            .into_iter()
+            .filter_map(|found| {
+                if let Some(marker) = &found.marker {
+                    kira_ui::mark::painted(marker);
+                }
+                let bounds = painted(state, &found.range)?;
+                let spot = div().w(bounds.size.width).h(bounds.size.height);
+                let said = div().text_color(unseen()).child(text(found.said));
+                let element = match found.piece {
+                    Piece::Heading(level) => mark("markdown-heading", spot.child(said))
+                        .heading(level)
+                        .into_any_element(),
+                    Piece::Strong => mark("markdown-strong", spot.child(said))
+                        .role(Role::Strong, SharedString::default())
+                        .into_any_element(),
+                    Piece::Link(url) => {
+                        let link = mark("markdown-link", spot.child(said))
+                            .role(Role::Link, SharedString::default());
+                        match url {
+                            Some(url) => link.data("href", url).into_any_element(),
+                            None => link.into_any_element(),
+                        }
+                    }
+                    Piece::Item(checked) => {
+                        let check = checked.map(|checked| {
+                            let dot = div().w(px(HAIRLINE)).h(px(HAIRLINE));
+                            mark("markdown-check", dot).readonly_checkbox(checked)
+                        });
+                        mark("markdown-item", spot.children(check))
+                            .role(Role::ListItem, SharedString::default())
+                            .into_any_element()
+                    }
+                };
+                Some((element, bounds))
             })
             .collect()
     });
