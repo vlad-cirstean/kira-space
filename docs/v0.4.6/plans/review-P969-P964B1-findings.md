@@ -1,7 +1,9 @@
 # P969 and P964 B1 review: CI checks, Go side of OS events and restart
 
 Commits: P969 `6dcc5506c2 9bc7201cc9 b272cba9e5 13b295e906`; B1 `2e16dd00ed dc8447124f 035ac72318 431d7246b8 c6c69661ee`.
-Read at tip `57e4109c70`. All findings state: open.
+Read at tip `57e4109c70`. All findings state: fixed. CI-1 `6518ef41c8`, CI-2 `370557a118`, CI-3 `7ce341b42f`,
+CI-4 `fd22a25b72` and `59d7e120ab`, CI-5 `e77b9872f7`, CI-6 in the commit that wrote this line, B1-1 `51641e62c6`,
+B1-2 `f5a95ee483`, B1-3 `7020473f62`.
 
 Counts: critical 0, important 5, minor 4.
 
