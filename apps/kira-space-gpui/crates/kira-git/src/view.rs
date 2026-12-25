@@ -40,6 +40,7 @@ use kira_i18n::{Arg, Translator};
 use kira_ui::controls::empty_state;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::window_escape;
 use kira_ui::panel::{SplitPane, split_panes};
 use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
@@ -93,6 +94,8 @@ pub(crate) struct RepoGraphView {
     pub(crate) graph_auto: bool,
     pub(crate) fit: Fit,
     pub(crate) width: f32,
+    /// The whole view is at least `WIDE_WIDTH` across.
+    wide: bool,
     column_focus: [FocusHandle; 3],
     pub(crate) translator: Translator,
     pub(crate) sizes: Sizes,
@@ -151,6 +154,8 @@ pub(crate) struct RepoGraphView {
 
 const MIN_DETAIL_WIDTH: f32 = 240.0;
 const MAX_DETAIL_WIDTH: f32 = 640.0;
+/// Below this the detail pane does not stay open with nothing to show.
+const WIDE_WIDTH: f32 = 900.0;
 
 /// A button's handler over this view.
 pub(crate) fn press(
@@ -340,6 +345,7 @@ impl RepoGraphView {
                 view,
                 graph_auto,
                 fit: Fit::default(),
+                wide: true,
                 width: 0.0,
                 column_focus: std::array::from_fn(|_| cx.focus_handle()),
                 translator: Translator::new(Clock::locale(cx).clone()),
@@ -805,6 +811,18 @@ impl RepoGraphView {
         }
     }
 
+    /// Leaving the wide layout with nothing selected closes the pane; widening leaves it.
+    fn resized(&mut self, width: f32, cx: &mut Context<Self>) {
+        let wide = width >= WIDE_WIDTH;
+        if std::mem::replace(&mut self.wide, wide)
+            && !wide
+            && self.selection.sha().is_none()
+            && self.pending_sha.is_none()
+        {
+            self.set_detail_open(false, cx);
+        }
+    }
+
     pub(crate) fn set_detail_open(&mut self, open: bool, cx: &mut Context<Self>) {
         if self.view.detail_open != open {
             self.view.detail_open = open;
@@ -850,6 +868,9 @@ impl RepoGraphView {
             self.selection.select(read.store(), entry.store_row);
             let working = self.session.read(cx).working.clone();
             working.update(cx, |working, cx| working.select(false, cx));
+            if !self.wide {
+                self.set_detail_open(true, cx);
+            }
             self.persist(cx);
         }
         cx.notify();
@@ -1076,6 +1097,9 @@ impl RepoGraphView {
             self.cursor = Some((row, Cursor::Commit(graph.store().sha(entry.store_row))));
             self.pending_sha = None;
             self.selection.select(graph.store(), entry.store_row);
+            if !self.wide {
+                self.set_detail_open(true, cx);
+            }
         } else {
             self.cursor = Some((row, Cursor::Group(plan.group_key(row).to_owned())));
         }
@@ -1238,11 +1262,6 @@ impl RepoGraphView {
                 if let Some(row) = at {
                     self.row_clicked(row, window, cx);
                 }
-                cx.stop_propagation();
-                return;
-            }
-            "escape" if self.view.detail_open => {
-                self.set_detail_open(false, cx);
                 cx.stop_propagation();
                 return;
             }
@@ -1442,6 +1461,12 @@ impl RepoGraphView {
             return graph;
         }
         let view = cx.weak_entity();
+        let escaped = cx.weak_entity();
+        let escape = window_escape("repo-graph-escape", move |_, cx| {
+            escaped
+                .update(cx, |this, cx| this.set_detail_open(false, cx))
+                .ok();
+        });
         let detail = SplitPane::new(mark(
             "detail-region",
             div()
@@ -1480,7 +1505,12 @@ impl RepoGraphView {
             })
             .ok();
         });
-        div().flex_1().min_h_0().child(split).into_any_element()
+        div()
+            .flex_1()
+            .min_h_0()
+            .child(split)
+            .child(escape)
+            .into_any_element()
     }
 
     fn graph_region(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -1495,21 +1525,12 @@ impl RepoGraphView {
             self.view.detail_open,
         );
         let list = self.commit_list(cx);
-        let measure = cx.entity();
-        let width = gpui::canvas(
-            move |bounds, _, cx| {
-                let width = f32::from(bounds.size.width);
-                measure.update(cx, |this, cx| {
-                    if this.width != width {
-                        this.width = width;
-                        cx.notify();
-                    }
-                });
-            },
-            |_, (), _, _| {},
-        )
-        .absolute()
-        .size_full();
+        let width = width_probe(cx, |this, width, cx| {
+            if this.width != width {
+                this.width = width;
+                cx.notify();
+            }
+        });
         let grid = mark(
             "commit-grid",
             div()
@@ -1539,6 +1560,23 @@ impl RepoGraphView {
         }
         mark("graph-region", region).into_any_element()
     }
+}
+
+/// Reports the width its parent was laid out with.
+fn width_probe(
+    cx: &mut Context<RepoGraphView>,
+    said: fn(&mut RepoGraphView, f32, &mut Context<RepoGraphView>),
+) -> impl IntoElement + use<> {
+    let measure = cx.entity();
+    gpui::canvas(
+        move |bounds, _, cx| {
+            let width = f32::from(bounds.size.width);
+            measure.update(cx, |this, cx| said(this, width, cx));
+        },
+        |_, (), _, _| {},
+    )
+    .absolute()
+    .size_full()
 }
 
 impl Render for RepoGraphView {
@@ -1575,6 +1613,8 @@ impl Render for RepoGraphView {
         let mut root = div()
             .id("repo-graph-view")
             .key_context(KeyScope::View.key_context().unwrap_or_default())
+            .relative()
+            .child(width_probe(cx, Self::resized))
             .flex()
             .flex_col()
             .size_full()
