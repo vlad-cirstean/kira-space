@@ -99,7 +99,7 @@ test('SQL console with completions open', async ({ relaunch }) => {
   const view = await openTableConsole(page);
 
   await typeInto(view, page, 'sel');
-  await expect(page.locator(part('completion-list'))).toBeVisible();
+  await expect(page.locator(part('suggest-widget')).filter({ visible: true })).toBeVisible();
   await settleFonts(page);
   await look(page, 'console-completion.png', { picture: false });
 });
