@@ -2,8 +2,7 @@
 //! threshold and prompt notifications.
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
 };
 use kira_core::log;
 use kira_core::settings::{SettingsStore, default_settings};
@@ -12,7 +11,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_query::client;
 use kira_ui::column;
-use kira_ui::controls::hint;
+use kira_ui::controls::field_help;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
 use kira_wire::agentsvc::Info;
@@ -132,7 +131,7 @@ impl AdvancedPane {
             current.git_log_level == default_settings().advanced.git_log_level,
             cx,
             reset,
-            column(Space::S1).child(levels).child(hint(t(
+            column(Space::S1).child(levels).child(field_help(t(
                 cx,
                 space::SETTINGS_ADVANCED_GIT_LOG_LEVEL_DESCRIPTION,
                 &[],
@@ -193,7 +192,15 @@ impl AdvancedPane {
         let reset = resetter(cx, defaults, |this: &mut Self, d, cx| {
             this.write(cx, |p| p.notify_prompts = Some(d.notify_prompts));
         });
-        let row = SwitchRow {
+        let send = action_button("settings-notify-prompts-test")
+            .label(t(cx, common::SEND_TEST_LABEL, &[]))
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::KiraLg)
+            .on_press(|_, cx| {
+                let call = client::call(PROMPTS_SERVICE_SEND_TEST, [], cx);
+                log::fire(call, "settings", "cannot send the test notification", cx);
+            });
+        SwitchRow {
             testid: "settings-notify-prompts",
             reset_testid: "settings-reset-advanced-notifyPrompts".to_owned(),
             label: t(cx, workbench::SETTINGS_NOTIFY_PROMPTS_LABEL, &[]),
@@ -202,22 +209,7 @@ impl AdvancedPane {
             disabled: false,
             at_default: on == default_settings().advanced.notify_prompts,
         }
-        .render(cx, change, reset);
-        column(Space::S2)
-            .child(row)
-            .child(
-                div().flex().child(
-                    action_button("settings-notify-prompts-test")
-                        .label(t(cx, common::SEND_TEST_LABEL, &[]))
-                        .variant(ButtonVariant::Dialog)
-                        .size(ButtonSize::KiraLg)
-                        .on_press(|_, cx| {
-                            let call = client::call(PROMPTS_SERVICE_SEND_TEST, [], cx);
-                            log::fire(call, "settings", "cannot send the test notification", cx);
-                        }),
-                ),
-            )
-            .into_any_element()
+        .render_over(Some(send.into_any_element()), cx, change, reset)
     }
 }
 
@@ -252,7 +244,7 @@ impl Render for AdvancedPane {
                 p.expensive_query_rows = Some(d.expensive_query_rows)
             });
         });
-        let help = t(
+        let rows_help = t(
             cx,
             studio::SETTINGS_ADVANCED_EXPENSIVE_ROWS_DESCRIPTION,
             &[],
@@ -263,10 +255,10 @@ impl Render for AdvancedPane {
             current.expensive_query_rows == defaults.expensive_query_rows,
             cx,
             reset,
-            self.expensive.render(Some(help), cx),
+            self.expensive.render(Some(rows_help), cx),
         );
         let prompts = self.notify_prompts(current.notify_prompts, cx);
-        column(Space::S4)
+        column(Space::S5)
             .child(level)
             .child(headless)
             .child(retention)

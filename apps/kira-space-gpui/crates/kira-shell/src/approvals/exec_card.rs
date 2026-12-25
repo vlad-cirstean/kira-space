@@ -3,19 +3,19 @@
 use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::inked;
+use kira_ui::grow;
 use kira_ui::scale;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Bounds, ClipboardItem, Context, IntoElement, ParentElement as _, Pixels,
-    Render, SharedString, Styled as _, Window, canvas, div, point, px,
+    Render, SharedString, Styled as _, TextRun, Window, canvas, div, point, px,
 };
 use kira_core::approvals::Tone;
 use kira_core::text::t;
@@ -49,6 +49,8 @@ pub(super) struct ExecCard {
     expanded: HashSet<String>,
     raw_open: bool,
     narrow: bool,
+    /// The widest caption, measured as the card draws.
+    caption_w: f32,
     note_open: Option<String>,
     triggers: Bounded,
 }
@@ -84,13 +86,37 @@ fn pill_label(group: &str) -> Message {
     }
 }
 
-/// The caption and icon columns of one row, then its value column.
-fn row(caption: Option<AnyElement>, glyph: Option<AnyElement>, cell: AnyElement) -> gpui::Div {
+/// The width of `words` as a caption draws them.
+fn caption_width(words: String, window: &mut Window) -> f32 {
+    let run = TextRun {
+        len: words.len(),
+        font: window.text_style().font(),
+        color: colours::FG_MUTED.hsla(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let size = TextSize::Sm.size();
+    let shaped = window
+        .text_system()
+        .shape_line(words.into(), size, &[run], None);
+    f32::from(shaped.width).ceil()
+}
+
+/// The caption and icon columns of one row, then its value column. `width` is the widest
+/// caption's, so the columns line up and take no more.
+fn row(
+    width: f32,
+    caption: Option<AnyElement>,
+    glyph: Option<AnyElement>,
+    cell: AnyElement,
+) -> gpui::Div {
     let caption = div()
         .flex()
         .justify_end()
         .flex_none()
-        .w(px(scale::EXEC_CAPTION_W))
+        .w(px(width))
+        .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .children(caption);
     let glyph = kira_ui::row(Space::S0)
@@ -103,7 +129,7 @@ fn row(caption: Option<AnyElement>, glyph: Option<AnyElement>, cell: AnyElement)
         .items_start()
         .child(caption)
         .child(glyph)
-        .child(spacer().min_w_0().child(cell))
+        .child(grow().child(cell))
 }
 
 /// The raw view's lines: a new one starts at each token the backend marked `wrap`.
@@ -140,6 +166,7 @@ impl ExecCard {
             expanded: HashSet::new(),
             raw_open: false,
             narrow: false,
+            caption_w: 0.0,
             note_open: None,
             triggers: Bounded::default(),
         }
@@ -156,7 +183,7 @@ impl ExecCard {
                     .sized(IconSize::Xs)
                     .ink(tone_colour(found).hsla()),
             )
-            .child(spacer().min_w_0().child(text(words.to_owned())));
+            .child(grow().child(text(words.to_owned())));
         // Kept in the tree when narrow, so a reader of the card still finds the words.
         let body = if self.narrow {
             body.w(px(0.0)).h(px(0.0)).overflow_hidden()
@@ -305,12 +332,12 @@ impl ExecCard {
         }
         let cell = mark(format!("{}-headline", self.prefix), line).into_any_element();
         // The action's icon sits in the icon column, so the headline starts there.
-        let caption = div().flex_none().w(px(scale::EXEC_CAPTION_W));
+        let caption = div().flex_none().w(px(self.caption_w));
         let line = div()
             .flex()
             .gap_by(Space::S2)
             .child(caption)
-            .child(spacer().min_w_0().child(cell));
+            .child(grow().child(cell));
         Some(line.into_any_element())
     }
 
@@ -358,6 +385,7 @@ impl ExecCard {
             .ink(tone_colour(worst(field).0).hsla());
         let glyph = mark("field-term-icon", div().child(glyph));
         row(
+            self.caption_w,
             Some(self.caption(field.label.clone())),
             Some(glyph.into_any_element()),
             cell.into_any_element(),
@@ -450,7 +478,8 @@ impl ExecCard {
             format!("{}-pills-{group}", self.prefix)
         };
         let caption = self.caption(t(cx, pill_label(group), &[]));
-        row(Some(caption), None, mark(testid, column).into_any_element()).into_any_element()
+        let cell = mark(testid, column).into_any_element();
+        row(self.caption_w, Some(caption), None, cell).into_any_element()
     }
 
     fn fields(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -518,11 +547,10 @@ impl ExecCard {
                 let slash = inked(colours::SYNTAX_META, " \\");
                 command = command.child(slash);
             }
-            let mut row = div().flex().items_start().child(
-                spacer()
-                    .min_w_0()
-                    .child(mark(format!("{}-raw-line", self.prefix), command)),
-            );
+            let mut row = div()
+                .flex()
+                .items_start()
+                .child(grow().child(mark(format!("{}-raw-line", self.prefix), command)));
             if let Some(note) = on.get(&at) {
                 row = row.child(self.note(&format!("raw/{at}"), &note.text, &note.tone, cx));
             } else {
@@ -590,7 +618,7 @@ impl ExecCard {
             column = column.child(if self.view.fields.is_empty() {
                 div().child(raw)
             } else {
-                row(None, None, raw.into_any_element())
+                row(self.caption_w, None, None, raw.into_any_element())
             });
         }
         column.into_any_element()
@@ -598,7 +626,7 @@ impl ExecCard {
 }
 
 impl Render for ExecCard {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let card = cx.entity();
         let measure = canvas(
             move |bounds, window, cx| {
@@ -618,6 +646,20 @@ impl Render for ExecCard {
         )
         .w_full()
         .h(px(0.0));
+        self.caption_w = self
+            .view
+            .fields
+            .iter()
+            .filter(|f| f.group != "action" && f.group != "subject")
+            .map(|f| {
+                let valued = f.values.iter().any(|v| !v.parts.is_empty());
+                let words = match valued {
+                    true => f.label.clone(),
+                    false => t(cx, pill_label(&f.group), &[]),
+                };
+                caption_width(words, window)
+            })
+            .fold(0.0, f32::max);
         column(Space::S0)
             .child(measure)
             .child(self.command(cx))

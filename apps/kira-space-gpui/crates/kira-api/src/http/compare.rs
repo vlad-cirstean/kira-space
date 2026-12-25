@@ -259,10 +259,11 @@ impl CompareDialog {
     fn header_table<'a>(
         testid: &'static str,
         row_testid: &'static str,
+        width: ColumnWidth,
         rows: impl IntoIterator<Item = &'a HeaderRow>,
         cx: &App,
     ) -> Table {
-        let value = |message| table_column(t(cx, message, &[])).wrap();
+        let value = |message| table_column(t(cx, message, &[])).width(width).wrap();
         table(
             testid,
             [
@@ -292,6 +293,7 @@ impl CompareDialog {
             .child(Self::header_table(
                 "http-diff-header-table",
                 "http-diff-header-row",
+                ColumnWidth::Spread,
                 &changed,
                 cx,
             ));
@@ -314,6 +316,7 @@ impl CompareDialog {
                     Self::header_table(
                         "http-diff-unchanged-table",
                         "http-diff-header-row-unchanged",
+                        ColumnWidth::Grow,
                         &unchanged,
                         cx,
                     )

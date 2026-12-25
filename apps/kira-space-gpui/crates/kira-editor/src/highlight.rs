@@ -53,6 +53,17 @@ pub(crate) fn register_sql() {
     }
 }
 
+/// Registers the bundled JSON grammar again with `true`, `false` and `null` under `label`, the name
+/// the theme colours as the web colours a JSON literal: unlike the other languages' keywords.
+pub(crate) fn register_json() {
+    let registry = LanguageRegistry::singleton();
+    if let Some(mut config) = registry.language("json") {
+        let query = config.highlights.replace("@boolean", "@label");
+        config.highlights = query.replace("@constant.builtin", "@label").into();
+        registry.register("json", &config);
+    }
+}
+
 /// The theme names of Redis tokens: the first word of each `;` statement is its command.
 fn redis_tokens(text: &str) -> Vec<(Range<usize>, &'static str)> {
     let bytes = text.as_bytes();

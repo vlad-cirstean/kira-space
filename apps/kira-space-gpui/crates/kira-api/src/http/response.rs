@@ -30,7 +30,6 @@ use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::layout::data_line;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
-use kira_ui::row;
 use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::httpclient::Response;
@@ -389,10 +388,12 @@ impl HttpView {
         };
         let mut column = column(Space::S0).size_full().min_h_0();
         if let Some(error) = self.run.error.clone() {
-            column = column.child(mark(
-                "http-send-error",
-                div().child(alert(AlertVariant::Error).child(text(error))),
-            ));
+            column = column.child(
+                alert(AlertVariant::Error)
+                    .strip(true)
+                    .testid("http-send-error")
+                    .child(text(error)),
+            );
         }
         column = column.child(bar);
         column = column.children(self.find_bar(Side::Response, cx));
@@ -405,10 +406,12 @@ impl HttpView {
                     studio::HTTP_RESPONSE_TRUNCATED_DESCRIPTION,
                     &[("size", size.into())],
                 );
-                column = column.child(mark(
-                    "http-body-truncated",
-                    div().child(alert(AlertVariant::Warn).child(text(note))),
-                ));
+                column = column.child(
+                    alert(AlertVariant::Warn)
+                        .strip(true)
+                        .testid("http-body-truncated")
+                        .child(text(note)),
+                );
             }
             if !response.redirects.is_empty() {
                 let args = [
@@ -436,9 +439,13 @@ impl HttpView {
         let Some(snapshot) = &self.response.history.viewing else {
             return Vec::new();
         };
-        let note = |testid: &'static str, variant: AlertVariant, message: String| {
-            mark(testid, div().child(alert(variant).child(text(message)))).into_any_element()
+        let strip = |testid: &'static str, variant: AlertVariant, message: String| {
+            alert(variant)
+                .strip(true)
+                .testid(testid)
+                .child(text(message))
         };
+        let note = |testid, variant, message| strip(testid, variant, message).into_any_element();
         let time = format::clock_time(history_at(&snapshot.entry.sent_at), &Clock::zone(cx))
             .unwrap_or_default();
         let args = [
@@ -460,13 +467,8 @@ impl HttpView {
                 view.update(cx, |view, cx| view.back_to_latest(cx)).ok();
             });
         let mut notes = vec![
-            row(Space::S0)
-                .child(div().flex_1().min_w_0().child(note(
-                    "http-history-band",
-                    AlertVariant::Info,
-                    viewing,
-                )))
-                .child(button)
+            strip("http-history-band", AlertVariant::Info, viewing)
+                .action(button)
                 .into_any_element(),
         ];
         let size = format::bytes(snapshot.response.body_bytes as f64);
@@ -502,16 +504,15 @@ impl HttpView {
             .iter()
             .filter(|h| matches_query(&h.name, &query) || matches_query(&h.value, &query))
             .collect();
-        let mut column =
-            column(Space::S0)
-                .size_full()
-                .min_h_0()
-                .child(div().flex_none().pad(Space::S2).child(search_field(
-                    "http-response-headers-filter",
-                    &self.response.filter,
-                    t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
-                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-                )));
+        let mut column = column(Space::S0)
+            .size_full()
+            .min_h_0()
+            .child(div().flex_none().child(search_field(
+                "http-response-headers-filter",
+                &self.response.filter,
+                t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+            )));
         if !query.is_empty() {
             let args = [
                 ("shown", Arg::from(shown.len() as i64)),

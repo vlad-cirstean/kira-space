@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, AnyView, App, Div, ElementId, FocusHandle, FontWeight, Global,
-    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, RenderOnce, Role,
-    SharedString, Stateful, StatefulInteractiveElement, Styled as _, Window, anchored, deferred,
-    div, px,
+    Anchor, AnyElement, AnyView, App, AppContext as _, Context, Div, ElementId, FocusHandle,
+    FontWeight, Global, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Pixels, Point, Render, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement,
+    Styled as _, Window, anchored, deferred, div, point, px,
 };
 
 use crate::controls::Chord;
@@ -95,6 +95,7 @@ const HINT_MAX_W: f32 = 280.0;
 #[derive(IntoElement, Clone)]
 pub struct TooltipCard {
     text: SharedString,
+    above: bool,
     rows: Vec<(SharedString, SharedString)>,
     blocks: Vec<(SharedString, Rc<dyn Fn() -> AnyElement>)>,
     hint: Option<SharedString>,
@@ -116,6 +117,7 @@ impl std::fmt::Debug for TooltipCard {
 pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
     TooltipCard {
         text: text.into(),
+        above: false,
         rows: Vec::new(),
         blocks: Vec::new(),
         hint: None,
@@ -129,6 +131,13 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
 }
 
 impl TooltipCard {
+    /// Centres the card over a trigger at the window's bottom edge, as a status bar item's sits.
+    #[must_use]
+    pub fn above(mut self) -> Self {
+        self.above = true;
+        self
+    }
+
     /// The test id of the control the card describes: the card's `data-for`.
     #[must_use]
     pub(crate) fn owner(mut self, owner: impl Into<SharedString>) -> Self {
@@ -505,8 +514,9 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
     let drawn = COVERS.get();
     move |window, cx| {
         let card = card.clone();
+        let above = card.above;
         // The card draws its own frame, so that covered it leaves none behind.
-        gpui_component::tooltip::Tooltip::element(move |_, _| {
+        let frame = gpui_component::tooltip::Tooltip::element(move |_, _| {
             (COVERS.get() == drawn)
                 .then(|| card.clone())
                 .map_or_else(|| div().into_any_element(), IntoElement::into_any_element)
@@ -516,7 +526,29 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
         .p_0()
         // The wrapper follows the pointer; this keeps the card clear of its trigger.
         .py(px(lengths::S_2))
-        .shadow_none()
-        .build(window, cx)
+        .shadow_none();
+        if !above {
+            return frame.build(window, cx);
+        }
+        let at = window.mouse_position();
+        let view = frame.m_0().build(window, cx);
+        cx.new(|_| AboveTip { view, at }).into()
+    }
+}
+
+/// A tooltip centred over the pointer and held inside the window. The anchor sits outside the
+/// component's frame, which clips content moved out of its own box.
+struct AboveTip {
+    view: AnyView,
+    at: Point<Pixels>,
+}
+
+impl Render for AboveTip {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        anchored()
+            .anchor(Anchor::BottomCenter)
+            .position(point(self.at.x, self.at.y - px(lengths::S_5)))
+            .snap_to_window_with_margin(px(lengths::S_4))
+            .child(self.view.clone())
     }
 }

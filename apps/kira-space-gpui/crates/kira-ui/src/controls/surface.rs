@@ -988,6 +988,8 @@ impl RenderOnce for KeyValueRow {
             KeyValueDensity::Compact => TextSize::Sm,
             KeyValueDensity::Default | KeyValueDensity::Approval => TextSize::Md,
         };
+        // Approval keys are a step smaller than their values, as the web's.
+        let approval = self.density == KeyValueDensity::Approval;
         let row = div()
             .flex()
             .items_baseline()
@@ -998,6 +1000,7 @@ impl RenderOnce for KeyValueRow {
                     .flex_none()
                     .when_some(self.columns.width(), |el, width| el.w(px(width)))
                     .text_color(colours::FG_MUTED.hsla())
+                    .when(approval, |el| el.text_scale(TextSize::Sm))
                     .child(text(self.key)),
             )
             .child(div().min_w_0().flex_1().child(self.value));

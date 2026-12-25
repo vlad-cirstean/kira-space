@@ -37,8 +37,14 @@ pub enum ColumnWidth {
     Fixed(Pixels),
     /// As wide as its widest text cell or title; an element cell counts only when measured.
     Content,
-    /// The web's automatic layout: at least its content, and a share of the room left by it.
+    /// The web's automatic layout: at least its content, and a share of the room left by it. For
+    /// short cells that must not be cut; [`Self::Spread`] has no floor, for wrapping cells.
     Auto,
+    /// Shares what the other columns leave in proportion to its widest text cell or title, as an
+    /// HTML table's own layout does. Over rows drawn elsewhere it is [`Self::Grow`].
+    Spread,
+    /// A resolved [`Self::Spread`].
+    Weighted(f32),
 }
 
 pub struct TableColumn {
@@ -389,7 +395,7 @@ fn text_width(content: &SharedString, data: bool, size: TextSize, window: &mut W
 
 impl ColumnWidth {
     fn measured(self) -> bool {
-        matches!(self, Self::Content | Self::Auto)
+        matches!(self, Self::Content | Self::Auto | Self::Spread)
     }
 }
 
@@ -429,7 +435,12 @@ fn resolve(
                 widest = widest.max(width);
             }
             // The cell padding and the divider.
-            ColumnWidth::Fixed(widest.ceil() + px(pad) * 2.0 + px(lengths::BORDER_WIDTH))
+            let outer = widest.ceil() + px(pad) * 2.0 + px(lengths::BORDER_WIDTH);
+            if column.width == ColumnWidth::Spread {
+                ColumnWidth::Weighted(f32::from(outer))
+            } else {
+                ColumnWidth::Fixed(outer)
+            }
         })
         .collect()
 }
@@ -588,8 +599,13 @@ fn slot(slot: Slot) -> gpui::Div {
             el
         }
         ColumnWidth::Fixed(width) => el.flex_none().w(width),
-        ColumnWidth::Grow | ColumnWidth::Content | ColumnWidth::Auto => {
+        ColumnWidth::Grow | ColumnWidth::Content | ColumnWidth::Auto | ColumnWidth::Spread => {
             el.flex_1().flex_basis(px(0.0))
+        }
+        ColumnWidth::Weighted(weight) => {
+            let mut el = el.flex_1().flex_basis(px(0.0));
+            el.style().flex_grow = Some(weight);
+            el
         }
     }
 }

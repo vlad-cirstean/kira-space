@@ -979,6 +979,7 @@ impl RenderOnce for NumberStepper {
                             .appearance(false)
                             .h_full()
                             .flex_1()
+                            .px(px(lengths::S_4))
                             .font_family(crate::controls::DATA_FONT)
                             .disabled(self.look.disabled),
                     )

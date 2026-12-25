@@ -22,7 +22,7 @@ use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
+use kira_ui::forms::{ToggleGroup, ToggleItem, ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 
@@ -148,13 +148,6 @@ impl HttpView {
 
     fn pane_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.core.state;
-        let counted = |label: String, count: String| {
-            if count.is_empty() {
-                label
-            } else {
-                format!("{label} {count}")
-            }
-        };
         let named = |names: &mut dyn Iterator<Item = bool>| match names.filter(|n| *n).count() {
             0 => String::new(),
             n => n.to_string(),
@@ -186,45 +179,42 @@ impl HttpView {
                     .map(|r| r.enabled && !r.name.trim().is_empty()),
             ),
         };
+        let body_label = t(cx, common::BODY_LABEL, &[]);
+        // A form body shows how many fields it sends; the other modes name themselves.
+        let (body_label, body_count) = match state.body_mode {
+            BodyMode::Urlencoded | BodyMode::Formdata => (body_label, body),
+            _ if body.is_empty() => (body_label, body),
+            _ => (format!("{body_label} {body}"), String::new()),
+        };
         let items = vec![
-            (
-                "params",
-                counted(
-                    t(cx, studio::HTTP_PANE_PARAMS_LABEL, &[]),
-                    named(&mut params.iter().map(|p| !p.name.is_empty())),
-                ),
-            ),
-            (
-                "headers",
-                counted(
-                    t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
-                    named(
-                        &mut state
-                            .headers
-                            .iter()
-                            .map(|r| r.enabled && !r.name.trim().is_empty()),
-                    ),
-                ),
-            ),
-            ("body", counted(t(cx, common::BODY_LABEL, &[]), body)),
-            (
-                "settings",
-                counted(
-                    t(cx, common::MODULE_SETTINGS_LABEL, &[]),
-                    if overrides == 0 {
-                        String::new()
-                    } else {
-                        overrides.to_string()
-                    },
-                ),
-            ),
+            ("params", t(cx, studio::HTTP_PANE_PARAMS_LABEL, &[])),
+            ("headers", t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[])),
+            ("body", body_label),
+            ("settings", t(cx, common::MODULE_SETTINGS_LABEL, &[])),
         ];
+        let settings_count = match overrides {
+            0 => String::new(),
+            n => n.to_string(),
+        };
+        let counts = [
+            named(&mut params.iter().map(|p| !p.name.is_empty())),
+            named(
+                &mut state
+                    .headers
+                    .iter()
+                    .map(|r| r.enabled && !r.name.trim().is_empty()),
+            ),
+            body_count,
+            settings_count,
+        ]
+        .map(|n| (!n.is_empty()).then(|| n.into()));
         let shown = pane_value(state.request_pane);
         let view = cx.weak_entity();
-        let toggle = segmented(
+        let toggle = counted_segmented(
             "http-request-pane-toggle",
             "http-request-pane",
             items,
+            counts.to_vec(),
             shown,
             ToggleVariant::Default,
             move |value, window, cx| {
@@ -393,6 +383,34 @@ pub(crate) fn tipped_segmented(
     variant: ToggleVariant,
     pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    let toggle = toggles(group, prefix, items, selected, variant, pick);
+    toggle.tooltips(tips).into_any_element()
+}
+
+/// `segmented` with a count chip per item, in item order.
+fn counted_segmented(
+    group: &'static str,
+    prefix: &'static str,
+    items: Vec<(&'static str, String)>,
+    counts: Vec<Option<SharedString>>,
+    selected: &'static str,
+    variant: ToggleVariant,
+    pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let toggle = toggles(group, prefix, items, selected, variant, pick);
+    toggle
+        .counts("http-request-pane-count", counts)
+        .into_any_element()
+}
+
+fn toggles(
+    group: &'static str,
+    prefix: &'static str,
+    items: Vec<(&'static str, String)>,
+    selected: &'static str,
+    variant: ToggleVariant,
+    pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
+) -> ToggleGroup {
     let values: Vec<&'static str> = items.iter().map(|(value, _)| *value).collect();
     let items = items
         .into_iter()
@@ -404,7 +422,6 @@ pub(crate) fn tipped_segmented(
         .collect();
     toggle_group(group, items, vec![selected.into()])
         .item_prefix(prefix)
-        .tooltips(tips)
         .variant(variant)
         .size(ToggleSize::Kira)
         .on_change(move |next, window, cx| {
@@ -416,5 +433,4 @@ pub(crate) fn tipped_segmented(
                 .unwrap_or(selected);
             pick(value, window, cx);
         })
-        .into_any_element()
 }

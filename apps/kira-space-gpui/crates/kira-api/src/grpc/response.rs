@@ -15,7 +15,6 @@ use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
-use kira_ui::row;
 use kira_ui::scale::LIST_OVERDRAW;
 use kira_ui::spacer;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
@@ -34,7 +33,7 @@ use kira_i18n::messages::catalog::{common, shared, studio};
 use kira_i18n::{Arg, Translator, format};
 use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::{Alert, AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, painted, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -120,7 +119,14 @@ pub(super) fn status_chip(testid: &'static str, code: i64, name: &str, cx: &App)
 }
 
 fn note(testid: &'static str, variant: AlertVariant, message: String) -> AnyElement {
-    mark(testid, div().child(alert(variant).child(text(message)))).into_any_element()
+    strip(testid, variant, message).into_any_element()
+}
+
+fn strip(testid: &'static str, variant: AlertVariant, message: String) -> Alert {
+    alert(variant)
+        .strip(true)
+        .testid(testid)
+        .child(text(message))
 }
 
 impl FindHost for GrpcView {
@@ -470,13 +476,8 @@ impl GrpcView {
                     .ok();
                 });
             notes.push(
-                row(Space::S0)
-                    .child(div().flex_1().min_w_0().child(note(
-                        "grpc-history-band",
-                        AlertVariant::Info,
-                        viewing,
-                    )))
-                    .child(button)
+                strip("grpc-history-band", AlertVariant::Info, viewing)
+                    .action(button)
                     .into_any_element(),
             );
             if snapshot.messages_elided {

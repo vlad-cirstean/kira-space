@@ -1,11 +1,11 @@
 //! Text that stands back: muted words, hints and toned notes.
 
-use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div};
+use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div, relative};
 
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::mark::text;
-use crate::scale::IconSize;
+use crate::scale::{IconSize, SNUG_LINE};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{Colour, colours};
 
@@ -42,6 +42,11 @@ pub fn hint_of(body: impl IntoElement) -> Div {
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_SUBTLE.hsla())
         .child(body)
+}
+
+/// A field's help text: a hint on the web's tighter leading.
+pub fn field_help(body: impl Into<SharedString>) -> Div {
+    hint(body).line_height(relative(SNUG_LINE))
 }
 
 /// A small line in a status tone.

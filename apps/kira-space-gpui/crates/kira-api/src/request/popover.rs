@@ -54,6 +54,8 @@ pub(crate) struct VarPanel {
     target: Option<String>,
     fix: HashMap<String, (Entity<InputState>, Rc<Subscription>)>,
     editing: Option<(String, Entity<InlineEdit>)>,
+    /// The first input has had the keyboard: a later frame leaves it where the user put it.
+    focused: bool,
 }
 
 impl VarPanel {
@@ -63,6 +65,7 @@ impl VarPanel {
             target: None,
             fix: HashMap::new(),
             editing: None,
+            focused: false,
         }
     }
 }
@@ -381,6 +384,15 @@ pub(crate) trait VarPopover: RequestView {
                 toned(Tone::Muted, note).pad_x(Space::S3).pad_y(Space::S2),
             ));
         }
+        // A missing value leads the list: its input takes the keyboard on open, as the web's.
+        // Every name reads as missing until the values have landed.
+        let known = [&environment_id, &collection_id]
+            .iter()
+            .all(|id| id.is_empty() || self.env().loaded(id, cx));
+        let first_fix = rows
+            .first()
+            .filter(|r| r.source == "missing" && !readonly && !target.id.is_empty())
+            .map(|r| r.name.clone());
         for row in rows {
             let scope = RowScope {
                 target: &target,
@@ -391,6 +403,17 @@ pub(crate) trait VarPopover: RequestView {
                 readonly,
             };
             list = list.child(self.variable_row(row, &scope, window, cx));
+        }
+
+        if known
+            && let Some(name) = &first_fix
+            && let Some(panel) = self.panel_mut()
+            && !panel.focused
+            && let Some((input, _)) = panel.fix.get(name)
+        {
+            let focus = input.read(cx).presentation().focus_handle().clone();
+            panel.focused = true;
+            window.defer(cx, move |window, cx| focus.focus(window, cx));
         }
 
         let all = cx.weak_entity();
@@ -429,6 +452,7 @@ pub(crate) trait VarPopover: RequestView {
             .width(480.0)
             .align_end(true)
             .flush(true)
+            .body_focus(first_fix.is_some())
             .child(head);
         if let Some(error) = self.core().error.as_deref().map(str::to_owned) {
             popover = popover.child(mark(
