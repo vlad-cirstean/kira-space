@@ -226,6 +226,7 @@ impl ReviewView {
         let this = cx.weak_entity();
         let section = disclosure("review-working-header")
             .label(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[]))
+            .glyph("edit", colours::WARN.hsla())
             .open(self.working.open)
             .fill(fill)
             .shrink(!fill)
