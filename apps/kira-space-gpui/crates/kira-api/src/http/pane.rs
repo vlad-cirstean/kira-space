@@ -4,7 +4,7 @@ use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 
 use gpui::{
     AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -389,6 +389,19 @@ pub(crate) fn segmented(
     variant: ToggleVariant,
     pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    tipped_segmented(group, prefix, items, Vec::new(), selected, variant, pick)
+}
+
+/// `segmented` with a hover line per item, in item order.
+pub(crate) fn tipped_segmented(
+    group: &'static str,
+    prefix: &'static str,
+    items: Vec<(&'static str, String)>,
+    tips: Vec<SharedString>,
+    selected: &'static str,
+    variant: ToggleVariant,
+    pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
+) -> AnyElement {
     let values: Vec<&'static str> = items.iter().map(|(value, _)| *value).collect();
     let items = items
         .into_iter()
@@ -400,6 +413,7 @@ pub(crate) fn segmented(
         .collect();
     toggle_group(group, items, vec![selected.into()])
         .item_prefix(prefix)
+        .tooltips(tips)
         .variant(variant)
         .size(ToggleSize::Kira)
         .on_change(move |next, window, cx| {
