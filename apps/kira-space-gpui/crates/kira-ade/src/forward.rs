@@ -11,6 +11,7 @@ use kira_i18n::messages::catalog::space;
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{PanelForward, TaskArgs};
@@ -203,7 +204,8 @@ impl PlanView {
                 .overflow_y_scroll()
                 .p_2()
                 .bg(colours::BG_CHROME.hsla())
-                .child(text(offer.preview.clone()));
+                .child(text(offer.preview.clone()))
+                .thumbs();
             mark("ade-panel-forward-preview", body).font_data()
         });
         let body = div()

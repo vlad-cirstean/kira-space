@@ -12,6 +12,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::overlay::tooltip::tooltip_of;
 use kira_ui::overlay::tooltip_card;
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -146,7 +147,8 @@ impl PlanView {
             .max_h(px(192.))
             .overflow_y_scroll()
             .child(heading)
-            .children(rows);
+            .children(rows)
+            .thumbs();
         Some(mark("ade-automations", list).into_any_element())
     }
 
