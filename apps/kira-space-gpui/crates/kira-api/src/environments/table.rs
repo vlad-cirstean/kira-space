@@ -789,6 +789,8 @@ impl EnvironmentsView {
                     .gap(px(lengths::S_2))
                     .min_w(px(COLUMN_MIN))
                     .px(px(lengths::S_4))
+                    .border_r_1()
+                    .border_color(colours::BORDER.hsla())
                     .text_scale(TextSize::Sm);
                 if owner.is_environment() {
                     let (id, activate) = (owner.id.clone(), view.clone());
@@ -852,6 +854,20 @@ impl EnvironmentsView {
                 cell.into_any_element()
             })
             .collect()
+    }
+
+    /// What follows the Name column, clipped at its right edge so it scrolls under it. Painted in
+    /// reading order: Tab follows paint order.
+    fn scrolled(&self, cells: Vec<AnyElement>) -> Div {
+        let under = -self.scroll.offset().x;
+        div()
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .overflow_hidden()
+            .ml(under)
+            .child(div().flex().flex_1().min_w_0().ml(-under).children(cells))
     }
 
     /// A cell of the Name column, which stays put while the value columns scroll under it.
@@ -1014,6 +1030,8 @@ impl EnvironmentsView {
                     .flex_1()
                     .h_full()
                     .min_w(px(COLUMN_MIN))
+                    .border_r_1()
+                    .border_color(colours::BORDER.hsla())
                     .on_key_down(Self::cell_keys((row, index + 1), names_for_key, total, cx))
                     .on_action(Self::cell_chords(
                         chord_focus,
@@ -1033,24 +1051,22 @@ impl EnvironmentsView {
                     .into_any_element(),
             );
         }
-        cells.reverse();
-        // Drawn right to left, so the pinned name cell is painted over the scrolled cells.
+        cells.push(
+            div()
+                .flex()
+                .flex_none()
+                .justify_center()
+                .items_center()
+                .w(px(MENU_WIDTH))
+                .child(menu)
+                .into_any_element(),
+        );
         let line = div()
             .flex()
-            .flex_row_reverse()
             .flex_none()
             .h(px(ROW_HEIGHT))
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .justify_center()
-                    .items_center()
-                    .w(px(MENU_WIDTH))
-                    .child(menu),
-            )
-            .children(cells)
-            .child(self.name_cell(matrix, row, names, columns.len(), cx));
+            .child(self.name_cell(matrix, row, names, columns.len(), cx))
+            .child(self.scrolled(cells));
         mark(format!("matrix-row-{name}"), line)
             .data("lock", lock.name())
             .into_any_element()
@@ -1072,7 +1088,9 @@ impl EnvironmentsView {
                     .flex_1()
                     .items_center()
                     .min_w(px(COLUMN_MIN))
-                    .px(px(lengths::S_4));
+                    .px(px(lengths::S_4))
+                    .border_r_1()
+                    .border_color(colours::BORDER.hsla());
                 if named && target.as_deref() == Some(owner.id.as_str()) {
                     let label = t(
                         cx,
@@ -1089,7 +1107,7 @@ impl EnvironmentsView {
                 cell.into_any_element()
             })
             .collect();
-        cells.reverse();
+        cells.push(div().flex_none().w(px(MENU_WIDTH)).into_any_element());
         let escape = cx.listener(|this, event: &KeyDownEvent, window, cx| {
             if event.keystroke.key == "escape" {
                 cx.stop_propagation();
@@ -1110,12 +1128,10 @@ impl EnvironmentsView {
             );
         div()
             .flex()
-            .flex_row_reverse()
             .flex_none()
             .h(px(ROW_HEIGHT))
-            .child(div().flex_none().w(px(MENU_WIDTH)))
-            .children(cells)
             .child(name)
+            .child(self.scrolled(cells))
             .into_any_element()
     }
 
@@ -1146,32 +1162,31 @@ impl EnvironmentsView {
                 })
         });
         let mut heads = self.header(&columns, cx);
-        heads.reverse();
+        heads.push(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .w(px(MENU_WIDTH))
+                .children(add)
+                .into_any_element(),
+        );
         let head = div()
             .flex()
-            .flex_row_reverse()
             .flex_none()
             .h(px(ROW_HEIGHT))
             .border_b_1()
             .edge()
             .bg(colours::BG_ELEVATED.hsla())
             .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_center()
-                    .w(px(MENU_WIDTH))
-                    .children(add),
-            )
-            .children(heads)
-            .child(
                 self.pinned()
                     .bg(colours::BG_ELEVATED.hsla())
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(t(cx, common::FIELD_NAME_LABEL, &[]))),
-            );
+            )
+            .child(self.scrolled(heads));
         let mut rows: Vec<AnyElement> = Vec::with_capacity(names.len() + 2);
         rows.push(head.into_any_element());
         for row in 0..names.len() {

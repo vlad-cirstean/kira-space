@@ -306,7 +306,7 @@ pub(crate) fn background(ctx: &Ctx, cx: &App) -> Vec<MenuItem> {
         ctx.item(
             "dynamic-values",
             t(cx, studio::API_DYNAMIC_VALUES_TITLE, &[]),
-            "symbol-variable",
+            "variable-group",
             None,
             false,
             |panel, cx| panel.dynamic_values(cx),

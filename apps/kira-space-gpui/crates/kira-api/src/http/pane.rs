@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -13,16 +13,16 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, badge};
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::lengths;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
+    picker_trigger, pressed, tool_button,
 };
 
 impl HttpView {
@@ -45,9 +45,7 @@ impl HttpView {
     fn head(&self, cx: &mut Context<Self>) -> AnyElement {
         let chip = mark(
             "http-method-chip",
-            div()
-                .flex_none()
-                .text_scale(kira_ui::style::TextSize::Sm)
+            chip_box()
                 .text_color(crate::row::method_colour(&self.core.state.method).hsla())
                 .child(text(self.core.state.method.clone())),
         )
@@ -260,10 +258,12 @@ impl HttpView {
     fn method_picker(&self, cx: &mut Context<Self>) -> AnyElement {
         let method = self.core.state.method.clone();
         let colour = crate::row::method_colour(&method).hsla();
-        action_button("http-method-select")
-            .content(div().text_color(colour).child(text(method.clone())))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+        let value = div()
+            .font_family(DATA_FONT)
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(colour)
+            .child(text(method.clone()));
+        picker_trigger("http-method-select", value)
             .data("value", method)
             .data("class", "font-data")
             .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))

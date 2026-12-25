@@ -694,7 +694,7 @@ impl EnvironmentsView {
             "matrix-empty",
             div().flex().flex_col().flex_1().child(
                 empty_state(t(cx, workbench::ENVIRONMENTS_VARIABLES_EMPTY_TITLE, &[]))
-                    .icon("symbol-variable")
+                    .icon("variable-group")
                     .description(t(
                         cx,
                         workbench::ENVIRONMENTS_VARIABLES_EMPTY_DESCRIPTION,
