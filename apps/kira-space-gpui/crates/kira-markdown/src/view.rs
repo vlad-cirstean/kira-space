@@ -1,6 +1,9 @@
 //! A document: prose through the library's text view, diagrams between, one scroll pane.
 
 use kira_ui::ThumbsOf as _;
+use kira_ui::scale::{Radius, Space};
+use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -19,7 +22,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::mark::{RECORDING, mark, unseen};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use crate::diagram::{Diagram, DiagramReady};
 use crate::source::{self, Block};
@@ -178,7 +181,7 @@ impl Markdown {
     /// Scrolls the pane until a line the view asked for, out of sight, is at its top.
     fn scroll_to(&mut self, line: Bounds<Pixels>, cx: &mut Context<Self>) {
         let mut offset = self.scroll.offset();
-        offset.y -= line.top() - self.scroll.bounds().top() - px(lengths::S_5);
+        offset.y -= line.top() - self.scroll.bounds().top() - Space::S5.px();
         let lowest = -self.scroll.max_offset().y;
         offset.y = offset.y.max(lowest).min(px(0.0));
         self.scroll.set_offset(offset);
@@ -222,7 +225,7 @@ impl Markdown {
 /// with bold heads, code on the field colour.
 fn prose() -> TextViewStyle {
     let mut table = StyleRefinement::default()
-        .text_size(px(lengths::T_MD))
+        .text_size(TextSize::Md.size())
         .bg(transparent_black());
     table.overflow.x = Some(Overflow::Scroll);
     table.corner_radii.top_left = Some(px(0.0).into());
@@ -234,13 +237,13 @@ fn prose() -> TextViewStyle {
         .text_color(colours::FG.hsla())
         .font_weight(FontWeight::BOLD);
     let cell = StyleRefinement::default()
-        .px(px(lengths::S_4))
-        .py(px(lengths::S_2))
+        .pad_x(Space::S4)
+        .pad_y(Space::S2)
         .whitespace_nowrap();
     let code = StyleRefinement::default()
         .bg(colours::BG_INPUT.hsla())
-        .p(px(lengths::S_4))
-        .rounded(px(lengths::RADIUS_SM));
+        .pad(Space::S4)
+        .round(Radius::Sm);
     TextViewStyle::default()
         .paragraph_gap(rems(0.5))
         .heading_font_size(|level, body| {
@@ -299,7 +302,7 @@ impl Render for Markdown {
                     div()
                         .w_full()
                         .flex_none()
-                        .pb(px(lengths::S_4))
+                        .pb(Space::S4.px())
                         .map(|el| if *table { el.flex() } else { el })
                         .child(part)
                         .into_any_element()
@@ -328,7 +331,7 @@ impl Render for Markdown {
             .flex()
             .flex_col()
             .w_full()
-            .when(!self.flush, |el| el.p(px(lengths::S_5)))
+            .when(!self.flush, |el| el.pad(Space::S5))
             .line_height(relative(1.5))
             .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())

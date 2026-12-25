@@ -1,6 +1,8 @@
 //! One Mermaid diagram: drawn off the UI thread, or the parser's message above the source.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::sync::Arc;
 
 use gpui::{
@@ -15,7 +17,6 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::empty_state;
 use kira_ui::mark::{RECORDING, mark};
-use kira_ui::tokens::lengths;
 
 use crate::Fit;
 use crate::render::{self, Failure};
@@ -157,7 +158,7 @@ impl Render for Diagram {
                     .id(SharedString::from(format!("{prefix}-diagram-scroll")))
                     .flex()
                     .w_full()
-                    .py(px(lengths::S_4))
+                    .pad_y(Space::S4)
                     .overflow_x_scroll()
                     .child(mark(
                         "diagram-svg",

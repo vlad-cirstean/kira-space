@@ -1,6 +1,7 @@
 //! What a recording build states of content that draws no marks of its own: a table's rows and
 //! cells, and a diagram's shapes and labels.
 
+use kira_ui::style::TextSize;
 use std::ops::Range;
 
 use gpui::{
@@ -10,7 +11,6 @@ use gpui::{
 use gpui_component::text::{CaretAffinity, TextViewState};
 use kira_ui::mark::{mark, text, unseen};
 use kira_ui::roots::roots_at;
-use kira_ui::tokens::lengths;
 use markdown::mdast::Node;
 use markdown::{ParseOptions, to_mdast};
 
@@ -81,7 +81,7 @@ pub(crate) fn table(state: Entity<TextViewState>, source: &str) -> AnyElement {
                     .left(place.x)
                     .top(place.y)
                     .whitespace_nowrap()
-                    .text_size(px(lengths::T_MD))
+                    .text_size(TextSize::Md.size())
                     .font_weight(match at {
                         0 => FontWeight::BOLD,
                         _ => FontWeight::NORMAL,
