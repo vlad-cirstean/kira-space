@@ -326,7 +326,7 @@ Medium:
   (`kira-data/src/grid/tools.rs`). Documents: add sits first, web before search
   (`kira-data/src/documents/tools.rs`). Stream: add sits before the page sizes, web after
   (`kira-data/src/stream/tools.rs`). Console: search sits before Saved queries, web after
-  (`kira-data/src/console/view.rs`).
+  (`kira-data/src/console/view.rs`). **Fixed**.
 - `stream-view`: `Offset` and `Since` are labels outside their fields, in the UI font; web draws them as a
   prefix inside the field, in the data font. `Since` field 200 px, web 105. `kira-data/src/stream/filter.rs`.
 - `console-completion`: popup about 120 px wide, web 430; rows 28 px, web 18; no kind icons. The highlight

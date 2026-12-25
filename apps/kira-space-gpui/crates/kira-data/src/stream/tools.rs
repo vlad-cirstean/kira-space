@@ -161,7 +161,6 @@ impl StreamView {
             );
             bar = bar.child(next);
         }
-        bar = bar.children(self.write_buttons(cx));
         let search = search_toggle("stream-search-toggle", self.find.open, cx);
         let max = self.caps["maxPageSize"].as_i64();
         bar = bar
@@ -174,6 +173,7 @@ impl StreamView {
                 cx,
             ))
             .child(separator(Separator::Gap))
+            .children(self.write_buttons(cx))
             .child(search)
             .child(run_state(
                 &self.tab_id,
