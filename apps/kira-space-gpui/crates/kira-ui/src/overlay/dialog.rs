@@ -473,6 +473,11 @@ impl RenderOnce for Dialog {
                                     .track_scroll(&scroll)
                                     .gap(px(lengths::S_5))
                                     .p(px(lengths::S_5))
+                                    // The web's scrollbar takes its own room; the thumb here lies
+                                    // over the content.
+                                    .when(scroll.max_offset().y > px(0.0), |el| {
+                                        el.pr(px(lengths::S_5 * 2.0))
+                                    })
                             }
                         })
                         .children(self.body)
