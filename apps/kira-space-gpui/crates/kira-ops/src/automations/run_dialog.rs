@@ -1,12 +1,18 @@
 //! Parameters, the preview of what would run, and Start.
 
+use super::form_parts::error_line;
+use gpui_component::h_flex;
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::layout::column;
+use kira_ui::scale::BODY_LINE;
+use kira_ui::scale::Space;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div,
-    px,
 };
 use gpui_component::input::{Enter, InputEvent, TextareaState};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -21,7 +27,6 @@ use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::{Preview, RunArgs, StartArgs, Started};
 use kira_wire::scripts::CustomScript;
@@ -319,14 +324,10 @@ impl RunDialog {
     }
 
     fn prompt(&mut self, preview: &Preview, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut block = div().flex().flex_col().gap(px(lengths::S_1)).child(text(t(
-            cx,
-            common::PROMPT_LABEL,
-            &[],
-        )));
+        let mut block = column(Space::S1).child(text(t(cx, common::PROMPT_LABEL, &[])));
         block = match &self.one_off {
             None => {
-                let mut words = div().flex().flex_wrap();
+                let mut words = h_flex().items_stretch().flex_wrap();
                 for part in &preview.prompt {
                     words = words.child(if part.var.is_empty() {
                         text(part.text.clone()).into_any_element()
@@ -364,16 +365,10 @@ impl RunDialog {
                                     .ok();
                             }),
                     )
-                    .child(div().text_color(colours::FG_MUTED.hsla()).child(text(t(
-                        cx,
-                        msg::DIALOG_RUN_NOT_SAVED_HINT,
-                        &[],
-                    ))))
+                    .child(muted(t(cx, msg::DIALOG_RUN_NOT_SAVED_HINT, &[])))
             }
         };
-        let suffix = div()
-            .flex()
-            .flex_col()
+        let suffix = v_flex()
             .child(text(t(cx, common::RUN_ADDED_BY_KIRA_LABEL, &[])))
             .child(mark(
                 "run-suffix",
@@ -420,22 +415,15 @@ impl RunDialog {
             out.push(run_preview(preview, agent, cx));
         }
         if let Some(preview) = &preview {
-            let line = |id: &'static str, words: String| {
-                mark(
-                    id,
-                    div().text_color(colours::ERROR.hsla()).child(text(words)),
-                )
-                .into_any_element()
-            };
             if !preview.missing.is_empty() {
                 let names = preview.missing.join(", ");
-                out.push(line(
+                out.push(error_line(
                     "run-missing",
                     t(cx, msg::RUN_FILL_IN_ERROR, &[("names", names.into())]),
                 ));
             }
             if !preview.blocker.is_empty() {
-                out.push(line("run-blocker", preview.blocker.clone()));
+                out.push(error_line("run-blocker", preview.blocker.clone()));
             }
         }
         out.extend(failure_alert("run-error", self.error.as_ref()));
@@ -469,10 +457,8 @@ impl Render for RunDialog {
         for child in body {
             let enter = cx.weak_entity();
             surface = surface.body(
-                div()
-                    .flex()
-                    .flex_col()
-                    .line_height(gpui::relative(1.5))
+                v_flex()
+                    .line_height(gpui::relative(BODY_LINE))
                     .capture_action(move |action: &Enter, _, cx| {
                         if action.secondary {
                             cx.stop_propagation();

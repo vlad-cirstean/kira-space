@@ -1,5 +1,10 @@
 //! A container's live log: the stream it opens, the lines it keeps and the toolbar over them.
 
+use gpui_component::v_flex;
+use kira_ui::layout::row;
+use kira_ui::layout::spacer;
+use kira_ui::scale::LOG_SEARCH_W;
+use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -24,7 +29,7 @@ use kira_ui::log::{LogLine, log_lines};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
 use kira_wire::docker::{LogsEvent, LogsOpenArgs, StreamArgs};
@@ -57,9 +62,6 @@ pub(super) struct LogsView {
     error: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
-
-/// A 192 px input, as the web's, after the field's search glyph.
-const SEARCH_W: f32 = 235.0;
 
 impl LogsView {
     pub(super) fn new(
@@ -346,20 +348,17 @@ impl LogsView {
                 })
                 .ok();
             });
-        div()
-            .flex()
+        row(Space::S3)
             .flex_none()
             .flex_wrap()
-            .items_center()
-            .min_h(px(lengths::BAR_H))
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_4))
-            .py(px(lengths::S_2))
+            .min_h(Height::Bar.px())
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
             .child(follow)
             .child(timestamps)
             .child(wrap)
             .child(tail)
-            .child(div().w(px(SEARCH_W)).child(search_field(
+            .child(div().w(px(LOG_SEARCH_W)).child(search_field(
                 "docker-logs-filter",
                 &self.input,
                 t(cx, common::LOGS_FILTER_PLACEHOLDER, &[]),
@@ -386,9 +385,9 @@ impl LogsView {
             div()
                 .flex()
                 .flex_none()
-                .gap(px(lengths::S_3))
-                .px(px(lengths::S_3))
-                .py(px(lengths::S_1))
+                .gap_by(Space::S3)
+                .pad_x(Space::S3)
+                .pad_y(Space::S1)
                 .bg(colours::BG_ELEVATED.hsla())
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
@@ -427,12 +426,10 @@ impl Render for LogsView {
         let footer = self.footer(cx);
         mark(
             "docker-logs",
-            div()
+            v_flex()
                 .size_full()
-                .flex()
-                .flex_col()
                 .child(toolbar)
-                .child(div().flex_1().min_h_0().child(log))
+                .child(spacer().min_h_0().child(log))
                 .when_some(footer, gpui::ParentElement::child),
         )
     }

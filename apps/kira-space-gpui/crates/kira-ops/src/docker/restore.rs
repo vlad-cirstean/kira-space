@@ -1,8 +1,12 @@
 //! The containers a restart stopped: the panel's banner and the dialog that starts them again.
 
+use gpui_component::v_flex;
+use kira_ui::layout::row;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::collections::HashMap;
 
-use gpui::{AnyElement, Context, Entity, IntoElement, ParentElement as _, Styled as _, div, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, ParentElement as _, Styled as _, div};
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, docker_rows, restore_dialog};
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -13,7 +17,6 @@ use kira_query::key::Prefix;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::lengths;
 use kira_wire::bridge as b;
 use kira_wire::docker::{RestoreArgs, RestoreDismissArgs, RestoreState};
 
@@ -44,7 +47,7 @@ pub(super) fn restore_banner(
         &[("count", count(offer.items.len()))],
     );
     let starting = offer.items.iter().filter(|i| i.status == "waiting").count();
-    let mut lines = div().flex().flex_col().child(text(words));
+    let mut lines = v_flex().child(text(words));
     if starting > 0 {
         let words = t(
             cx,
@@ -64,15 +67,16 @@ pub(super) fn restore_banner(
         .on_press(move |_, cx| {
             store.update(cx, |s, cx| s.review_restore(true, cx));
         });
-    let row = div()
-        .flex()
+    let row = row(Space::S3)
         .flex_wrap()
-        .items_center()
-        .gap(px(lengths::S_3))
         .child(
             mark(
                 "docker-restore-text",
-                div().flex_1().min_w_0().flex_basis(px(192.0)).child(lines),
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex_basis(Width::W48.px())
+                    .child(lines),
             )
             .data("slot", "alert-description"),
         )

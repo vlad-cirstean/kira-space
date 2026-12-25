@@ -1,6 +1,10 @@
 //! One Mermaid diagram: drawn off the UI thread, or the parser's message above the source.
 
+use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
+use kira_ui::scale::DIAGRAM_SOURCE_H;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::sync::Arc;
 
 use gpui::{
@@ -15,15 +19,12 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::empty_state;
 use kira_ui::mark::{RECORDING, mark};
-use kira_ui::tokens::lengths;
 
 use crate::Fit;
 use crate::render::{self, Failure};
 use crate::stated::Shapes;
 
 const MAX_ERROR_CHARS: usize = 500;
-/// The source of a failed diagram takes this height inside a `Fit::Content` document.
-const SOURCE_HEIGHT: f32 = 192.0;
 
 /// Drawn or failed: what the diagram shows is final.
 pub struct DiagramReady;
@@ -157,7 +158,7 @@ impl Render for Diagram {
                     .id(SharedString::from(format!("{prefix}-diagram-scroll")))
                     .flex()
                     .w_full()
-                    .py(px(lengths::S_4))
+                    .pad_y(Space::S4)
                     .overflow_x_scroll()
                     .child(mark(
                         "diagram-svg",
@@ -176,13 +177,11 @@ impl Render for Diagram {
             State::Failed { message, source } => {
                 let holder = div().w_full().child(source.clone());
                 let holder = match self.fit {
-                    Fit::Content => holder.h(px(SOURCE_HEIGHT)),
+                    Fit::Content => holder.h(px(DIAGRAM_SOURCE_H)),
                     Fit::Pane => holder.flex_1().min_h_0(),
                 };
                 let label = t(cx, studio::PROOF_DIAGRAM_SOURCE_LABEL, &[]);
-                let column = div()
-                    .flex()
-                    .flex_col()
+                let column = v_flex()
                     .w_full()
                     .child(
                         empty_state(t(cx, studio::PROOF_DIAGRAM_INVALID_TITLE, &[]))
@@ -195,7 +194,7 @@ impl Render for Diagram {
                 mark(format!("{prefix}-diagram-error"), column).into_any_element()
             }
         };
-        let el = div().flex().flex_col().w_full().child(body);
+        let el = v_flex().w_full().child(body);
         match self.fit {
             Fit::Pane => el.h_full().min_h_0(),
             Fit::Content => el,

@@ -153,6 +153,22 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
   start view), `min-w-16`/`min-w-5`, `min-h-9` and `w-36` of the variable popover, `pl-8` (environment dialog). Open.
 - `kira-ui` `table`: no head-less form, so the folded rows of the compare dialog stay hand-built. Open.
 
+## M4 operations and Markdown
+
+`kira-ops` share 42.7 to 76.9 % (90.1 % without layout-only), own look 72 to 39. Raw values 0 in both crates.
+Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both the accepted new
+`docker-detail-header` mark.
+
+- `kira-ui` edited by M4, additive: named lengths in `scale.rs`, `Width::W48`.
+- Smart badge now draws as the web's `SmartBadge` (13 px, info colour). Script dialog fields use
+  `kira-ui` `field` (muted medium label). No look state draws either: not checked visually. Open.
+- Docker log toolbar: left within 4 px of the web, the sum of whole-pixel text widths. Operations
+  filter: no differing box left in its states. Markdown table: text within 2 px.
+- `automations-script-body.spec.ts` "the command field suggests" fails on GPUI at the chapter tip too:
+  the run file dialog is gone after the pointer leaves the variable hover (line 53). Open.
+- `copy-coverage-git.spec.ts` branch picker (`stash@{0}`) and `copy-coverage.spec.ts` documents
+  toolbar (`FILTER`, `SORT`) fail on GPUI, outside these crates. Open.
+
 ## M2 shell and app
 
 - `kira-ui` additive edits made by M2: `scale.rs` named shell and window lengths and `Space::S0`; `KiraStyle::semibold`; `toned`, `data_text` with gallery entries. Done.
