@@ -35,6 +35,12 @@
       "old": null,
       "new": "55f58718e1f34d650b14d62ca0320a4bd41f79b3",
       "reason": "share fixtures repeated across specs; test bodies and assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "9ae6e2c05d20d7afe93595e9dfe28e95ca6215b0",
+      "new": "418fe80bd53902f9c43745d165afd51d6203fc84",
+      "reason": "three gRPC streaming tests share their setup; same steps and assertions"
     }
   ]
 }

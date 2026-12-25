@@ -24,7 +24,6 @@ use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_FORGET_NETWORK, MOBILE_ACCESS_SERVICE_REVOKE,
@@ -36,6 +35,7 @@ use kira_wire::bridge::{
 use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
 
+use super::rows::muted_div;
 use super::{ask, muted};
 
 const PORTS: (i64, i64) = (1024, 65535);
@@ -583,13 +583,6 @@ impl MobilePane {
         }
         list.into_any_element()
     }
-}
-
-fn muted_div(value: String) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(value))
 }
 
 impl Render for MobilePane {

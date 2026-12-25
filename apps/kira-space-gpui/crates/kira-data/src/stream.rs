@@ -13,7 +13,6 @@ use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::layout::LayoutStore;
-use kira_core::settings::SettingsStore;
 use kira_core::tabs::store::TabsStore;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{format, studio};
@@ -35,10 +34,9 @@ use serde_json::json;
 use crate::celleditor::{self, CellPanel, PanelEvent, Selected};
 use crate::find::{self, Find, FindHost, find_fields};
 use crate::keyvalue::value_column;
-use crate::paged::{self, Chrome, NodeKind, PageHost, list_find, page_fields};
-use crate::pager::{page_size_of, sizes_up_to};
+use crate::paged::{self, Chrome, NodeKind, PageHost, list_find, page_fields, whole_read};
+use crate::pager::{page_size_of, sizes_up_to, tab_page_size};
 use crate::view::{self, counted, patch_tab, say, say_with};
-use kira_core::view::run_state::observe_ops;
 
 pub(crate) const KIND: &str = "stream";
 
@@ -119,7 +117,6 @@ impl StreamView {
         cx: &mut Context<Self>,
     ) -> Self {
         let cell_panel = cx.new(|cx| CellPanel::new(tab.id.clone(), true, window, cx));
-        let connections = Connections::shared(cx);
         let find = Find::new(window, cx);
         let visibility = visibility_of(&tab.state);
         let visibility_input = cx.new(|cx| {
@@ -127,9 +124,8 @@ impl StreamView {
             input.set_value(visibility.to_string(), window, cx);
             input
         });
-        let mut subscriptions = vec![
-            cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
-            find.subscribe(window, cx),
+        let mut subscriptions = paged::follow(&find, window, cx);
+        subscriptions.extend([
             cx.subscribe_in(&cell_panel, window, |view, _, event, _, cx| {
                 if matches!(event, PanelEvent::Close) {
                     view.column = None;
@@ -137,16 +133,14 @@ impl StreamView {
                 }
             }),
             cx.observe(&visibility_input, |view, _, cx| view.visibility_typed(cx)),
-            SettingsStore::observe(cx),
-        ];
-        subscriptions.extend(observe_ops(cx));
+        ]);
         let saved = tab.state.get("columnWidths").and_then(Json::as_object);
         let widths = saved
             .into_iter()
             .flatten()
             .filter_map(|(column, width)| Some((column.clone(), width.as_f64()? as f32)))
             .collect();
-        let default = SettingsStore::get(cx).data.default_page_size;
+        let page_size = tab_page_size(&tab.state, cx);
         let filter_row = filter::FilterRow::new(&tab.state, window, cx);
         let kafka = Connections::shared(cx)
             .read(cx)
@@ -157,7 +151,7 @@ impl StreamView {
             connection_id: tab.connection_id.clone().unwrap_or_default(),
             path: tab.path.clone(),
             tabs,
-            page_size: page_size_of(&tab.state, default),
+            page_size,
             state: PagedState::default(),
             shown: None,
             read_in: None,
@@ -232,18 +226,12 @@ impl StreamView {
         // The backend keeps reading a superseded request.
         self.stop(cx);
         self.polled = true;
-        let op_id = self.state.begin();
+        let filter = self.read_filter(cx);
         let read = Read {
-            op_id: op_id.clone(),
-            tab_id: self.tab_id.clone(),
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
-            projection: None,
-            filter: self.read_filter(cx),
-            sort: None,
-            page_size: self.page_size,
-            cursor: to.cursor,
+            filter,
+            ..whole_read!(self, to.cursor)
         };
+        let op_id = read.op_id.clone();
         self.send_read(&read, cx, move |view, reply, cx| {
             view.landed(&op_id, reply, cx)
         });

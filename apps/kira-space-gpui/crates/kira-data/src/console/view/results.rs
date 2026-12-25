@@ -10,6 +10,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
+use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
@@ -260,6 +261,14 @@ impl ConsoleView {
         ))
     }
 
+    fn shown_table(&self) -> Option<&TabularPage> {
+        self.run
+            .results
+            .active()
+            .and_then(|r| r.page.table())
+            .map(|table| &**table)
+    }
+
     /// The web's menus by what is selected: one cell, a range, or whole rows.
     pub(super) fn cell_menu(
         &mut self,
@@ -269,7 +278,7 @@ impl ConsoleView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(table) = self.run.results.active().and_then(|r| r.page.table()) else {
+        let Some(table) = self.shown_table() else {
             return;
         };
         let items = result_grid::cell_items(&self.grid, table, row, column, cx);
@@ -284,7 +293,7 @@ impl ConsoleView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(table) = self.run.results.active().and_then(|r| r.page.table()) else {
+        let Some(table) = self.shown_table() else {
             return;
         };
         let Some(items) = result_grid::column_items(&self.grid, table, column, cx) else {

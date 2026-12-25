@@ -96,8 +96,15 @@ impl Column {
     }
 }
 
+/// `value` as a web textarea holds it: a lone CR or a CRLF is one line break.
+fn breaks(value: &str) -> String {
+    value.replace("\r\n", "\n").replace('\r', "\n")
+}
+
 struct TextCell {
     input: Entity<TextareaState>,
+    /// The host's value, which stays the row's until the user edits the cell.
+    given: String,
     suggest: Option<Entity<SuggestField<TextareaMode>>>,
 }
 
@@ -121,8 +128,23 @@ impl Row {
         }
     }
 
+    fn cell_mut(&mut self, column: Column) -> &mut TextCell {
+        match column {
+            Column::Name => &mut self.name,
+            Column::Value => &mut self.value,
+            Column::Description => &mut self.description,
+        }
+    }
+
     fn read(&self, cx: &App) -> FieldRow {
-        let text = |cell: &TextCell| cell.input.read(cx).value().to_string();
+        let text = |cell: &TextCell| {
+            let shown = cell.input.read(cx).value();
+            if shown.as_ref() == breaks(&cell.given) {
+                cell.given.clone()
+            } else {
+                shown.to_string()
+            }
+        };
         FieldRow {
             id: self.id,
             name: text(&self.name),
@@ -157,13 +179,13 @@ impl FieldTable {
         table
     }
 
-    /// The rows without the trailing blank one.
     /// Takes a spec with new words; the rows and their inputs stay.
     pub fn respec(&mut self, spec: FieldTableSpec, cx: &mut Context<Self>) {
         self.spec = spec;
         cx.notify();
     }
 
+    /// The rows without the trailing blank one.
     pub fn rows(&self, cx: &App) -> Vec<FieldRow> {
         let real = self.rows.len().saturating_sub(1);
         self.rows[..real].iter().map(|row| row.read(cx)).collect()
@@ -222,9 +244,11 @@ impl FieldTable {
             (Column::Value, &row.value),
             (Column::Description, &row.description),
         ] {
-            let input = kept.cell(column).input.clone();
+            let cell = kept.cell_mut(column);
+            cell.given.clone_from(value);
+            let (input, value) = (cell.input.clone(), breaks(value));
             if input.read(cx).value() != value.as_str() {
-                input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
+                input.update(cx, |input, cx| input.set_value(value, window, cx));
             }
         }
     }
@@ -248,7 +272,7 @@ impl FieldTable {
         self.next_id = self.next_id.max(id + 1);
         // A cell with suggestions only wraps: Enter submits and never breaks the line.
         let mut input = |value: &str, placeholder: &SharedString, submits: bool| {
-            let (value, placeholder) = (value.to_owned(), placeholder.clone());
+            let (value, placeholder) = (breaks(value), placeholder.clone());
             cx.new(|cx| {
                 TextareaState::new(window, cx)
                     .auto_grow(1, MAX_CELL_ROWS)
@@ -275,7 +299,10 @@ impl FieldTable {
                 }
             })
         });
-        let mut cell = |column: Column, input: Entity<TextareaState>, source: &Option<SourceOf>| {
+        let mut cell = |column: Column,
+                        given: &str,
+                        input: Entity<TextareaState>,
+                        source: &Option<SourceOf>| {
             let suggest = source.as_ref().map(|source| {
                 let testid = format!("{}-{}", self.spec.prefix, column.id());
                 let label = self.label(column);
@@ -286,14 +313,23 @@ impl FieldTable {
                         .size(InputSize::Fluid)
                 })
             });
-            TextCell { input, suggest }
+            TextCell {
+                input,
+                given: given.to_owned(),
+                suggest,
+            }
         };
         Row {
             id,
             custom_value: false,
-            value: cell(Column::Value, value, &self.spec.value_source),
-            description: cell(Column::Description, description, &None),
-            name: cell(Column::Name, name.clone(), &self.spec.name_source),
+            value: cell(Column::Value, &row.value, value, &self.spec.value_source),
+            description: cell(Column::Description, &row.description, description, &None),
+            name: cell(
+                Column::Name,
+                &row.name,
+                name.clone(),
+                &self.spec.name_source,
+            ),
             enabled: row.enabled,
             _changes: changes,
         }

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "f92cb18d6c0293ddf0d6066085a5ad4b1ba919fc",
+      "new": "c70d975904a830f4324fe76431d2e59a39a0044a",
+      "reason": "a typed review comment kept across a diff reread gets its assertion"
+    }
+  ]
+}

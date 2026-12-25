@@ -22,8 +22,8 @@ use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
-    empty_state,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
+    disclosure, empty_state,
 };
 use kira_ui::forms::{Listed, Pick, SelectSize, form_checkbox, form_select};
 use kira_ui::log::op_log_code_block;
@@ -985,10 +985,7 @@ fn heading(body: String) -> Div {
 }
 
 fn data_line(body: String) -> Div {
-    div()
-        .min_w_0()
-        .font_family("JetBrains Mono")
-        .child(text(body))
+    div().min_w_0().font_family(DATA_FONT).child(text(body))
 }
 
 fn error_line(body: String) -> Div {

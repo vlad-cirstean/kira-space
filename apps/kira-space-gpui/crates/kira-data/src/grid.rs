@@ -48,15 +48,15 @@ use serde_json::json;
 
 use crate::celleditor::{self, CellPanel};
 use crate::filter_history::History;
-use crate::filter_history::HistoryHost as _;
 use crate::find::{self, Find};
-use crate::pager::{self, Paged, page_size_of, sync_jump};
+use crate::paged::{self, whole_read};
+use crate::pager::{self, Paged, page_size_of, sync_jump, tab_page_size};
 use crate::view::say;
 use crate::view::{self, patch_tab};
 use crate::{committed, dirty};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::view::run_state::observe_ops;
-use kira_studio::tab_requests::{self, TabRequest, TabRequests};
+use kira_studio::tab_requests::{TabRequest, TabRequests};
 use kira_studio::tree::reveal_menu;
 use source::{Empty, Meta, PageSource, column_order};
 
@@ -255,13 +255,13 @@ impl DataView {
         subscriptions.extend(observe_ops(cx));
         let find = Find::new(window, cx);
         subscriptions.push(find.subscribe(window, cx));
-        let default = SettingsStore::get(cx).data.default_page_size;
+        let page_size = tab_page_size(&tab.state, cx);
         let mut view = Self {
             tab_id: tab.id.clone(),
             connection_id: tab.connection_id.clone().unwrap_or_default(),
             path: tab.path.clone(),
             tabs,
-            page_size: page_size_of(&tab.state, default),
+            page_size,
             page_index: page_index_of(&tab.state),
             filter,
             sort,
@@ -325,18 +325,13 @@ impl DataView {
     fn load_then(&mut self, to: Move, then: Option<Then>, cx: &mut Context<Self>) {
         let before = self.page_index;
         self.page_index = to.page_index;
-        let op_id = self.state.begin();
         let read = Read {
-            op_id: op_id.clone(),
-            tab_id: self.tab_id.clone(),
-            connection_id: self.connection_id.clone(),
-            path: self.path.clone(),
             projection: self.projection.clone(),
             filter: self.filter.clone(),
             sort: self.sort.clone(),
-            page_size: self.page_size,
-            cursor: to.cursor,
+            ..whole_read!(self, to.cursor)
         };
+        let op_id = read.op_id.clone();
         let reply = data::read(&read, cx);
         self.after_load.extend(then);
         self.loading = Some(cx.spawn(async move |this, cx| {
@@ -516,30 +511,32 @@ impl DataView {
     }
 
     fn take_requests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for asked in tab_requests::take(&self.tab_id, cx) {
-            match asked {
-                TabRequest::Count => self.count(cx),
-                TabRequest::Apply { filter, sort } => self.apply(filter, sort, window, cx),
-                TabRequest::Project(column) => {
-                    let mut names = self.projection.clone().unwrap_or_default();
-                    if self.projection.is_some() && !names.contains(&column) {
-                        names.push(column);
-                        self.set_projection(Some(names), window, cx);
-                    }
-                }
-                TabRequest::Sort(column) => {
-                    let sort = SortSpec {
-                        kind: "structured".to_owned(),
-                        terms: vec![SortTerm {
-                            column,
-                            direction: "asc".to_owned(),
-                        }],
-                        ..SortSpec::default()
-                    };
-                    self.set_query(self.filter.clone(), Some(sort), window, cx);
-                    self.revert_query(window, cx);
+        let tab = self.tab_id.clone();
+        paged::take_requests(self, &tab, Self::count, Self::shape_request, window, cx);
+    }
+
+    fn shape_request(&mut self, asked: TabRequest, window: &mut Window, cx: &mut Context<Self>) {
+        match asked {
+            TabRequest::Project(column) => {
+                let mut names = self.projection.clone().unwrap_or_default();
+                if self.projection.is_some() && !names.contains(&column) {
+                    names.push(column);
+                    self.set_projection(Some(names), window, cx);
                 }
             }
+            TabRequest::Sort(column) => {
+                let sort = SortSpec {
+                    kind: "structured".to_owned(),
+                    terms: vec![SortTerm {
+                        column,
+                        direction: "asc".to_owned(),
+                    }],
+                    ..SortSpec::default()
+                };
+                self.set_query(self.filter.clone(), Some(sort), window, cx);
+                self.revert_query(window, cx);
+            }
+            TabRequest::Count | TabRequest::Apply { .. } => {}
         }
     }
 
@@ -581,12 +578,6 @@ impl DataView {
             .map(|(column, width)| (column.to_string(), json!(width)))
             .collect();
         self.save(json!({ "columnWidths": widths }), cx);
-    }
-
-    /// A state-changing control goes back to page one: the tokens of the old query are stale.
-    fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.reset_tokens();
-        self.go(Some(Move::to(0, self.page_size)), window, cx);
     }
 
     fn set_query(

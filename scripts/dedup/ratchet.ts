@@ -3,7 +3,8 @@
  * Duplication ratchet, lower-only. Usage: bun run lint:dup [--update]
  * Metrics, prod and test apart (generated and exemption paths excluded): `ts.*` and `rs.*` jscpd
  * lines in clones, `go.*` dupl lines in clones, `family.<id>` implementation counts (prod only).
- * Fails when a metric is above scripts/dedup/baseline.json; `--update` writes only lowered values.
+ * Fails when a metric is above scripts/dedup/baseline.json (no entry counts as 0); `--update`
+ * writes only lowered values and drops an entry no longer measured.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -222,7 +223,7 @@ function changedFiles(): Set<string> | null {
 function report(baseline: Metrics, m: Measured, raised: string[]): void {
   const changed = changedFiles();
   for (const k of raised) {
-    console.error(`lint:dup: ${k} is ${m.metrics[k]}, baseline ${baseline[k]}`);
+    console.error(`lint:dup: ${k} is ${m.metrics[k]}, baseline ${baseline[k] ?? 0}`);
     const inst = m.instances.get(k)?.map((i) => ({ ...i, label: `${i.file}:${i.start}-${i.end}` }));
     const fam = m.families
       .get(k.replace(/^family\./, ''))
@@ -244,7 +245,10 @@ async function main(): Promise<number> {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
 
   if (o.update) {
-    const { next, refused, changed } = lowerBaseline(baseline, measured.metrics);
+    // First write has nothing to lower from: adopt the measure as is.
+    const { next, refused, changed } = lowerBaseline(baseline, measured.metrics, {
+      strictNew: stored !== null,
+    });
     if (refused.length > 0) {
       report(baseline, measured, refused);
       console.error('lint:dup: refuse to raise a baseline value');
@@ -261,16 +265,14 @@ async function main(): Promise<number> {
     console.error('lint:dup: no baseline, run `bun run lint:dup --update`');
     return 1;
   }
-  const raised = raisedMetrics(baseline, measured.metrics);
+  const raised = raisedMetrics(baseline, measured.metrics, { strictNew: true });
   if (raised.length > 0) {
     report(baseline, measured, raised);
     return 1;
   }
-  const lower = Object.keys(baseline).some((k) => measured.metrics[k] < baseline[k]);
-  const unbaselined = Object.keys(measured.metrics).filter((k) => !(k in baseline));
+  const lower = Object.keys(baseline).some((k) => (measured.metrics[k] ?? 0) < baseline[k]);
   console.log(`lint:dup: within baseline (${seconds}s)`);
-  if (unbaselined.length > 0) console.log(`lint:dup: unbaselined ${unbaselined.join(', ')}`);
-  if (lower || unbaselined.length > 0) console.log('lower baseline: bun run lint:dup --update');
+  if (lower) console.log('lower baseline: bun run lint:dup --update');
   return 0;
 }
 

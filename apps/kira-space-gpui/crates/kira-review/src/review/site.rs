@@ -28,6 +28,15 @@ pub fn set_window_review(window_key: &str, review: WindowReview, cx: &mut App) {
     });
 }
 
+/// Forgets what a closed window reviewed.
+pub fn clear_window_review(window_key: &str, cx: &mut App) {
+    if cx.has_global::<Reviews>() {
+        cx.update_global::<Reviews, _>(|reviews, _| {
+            reviews.0.remove(window_key);
+        });
+    }
+}
+
 pub fn window_review(window_key: &str, cx: &App) -> Option<WindowReview> {
     cx.try_global::<Reviews>()?.0.get(window_key).cloned()
 }

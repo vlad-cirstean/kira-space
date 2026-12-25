@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Subscription, Task, Window, div,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::commands::{Commands, Registration};
@@ -18,7 +18,9 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
-use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_scope};
+use kira_core::view::tree_panel::{
+    SearchField, TreePanel, header_button, rename_field, tree_scope,
+};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::Keep;
 use kira_query::error::error_text;
@@ -604,44 +606,26 @@ impl CollectionsPanel {
         let Some(row) = self.row(&key).cloned() else {
             return;
         };
-        let panel = cx.weak_entity();
-        let cancelled = panel.clone();
         let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let editor = cx.new(|cx| {
-            InlineEdit::new(
-                "collection-rename-input",
-                label,
-                &row.name.clone(),
-                move |name, _, cx: &mut App| {
-                    let name = name.to_owned();
-                    panel
-                        .update(cx, |this, cx| {
-                            this.renaming = None;
-                            this.list.focus(SharedString::from(row.key.clone()));
-                            this.rename(&row, name, cx);
-                            cx.notify();
-                        })
-                        .ok();
-                    Task::ready(Ok(()))
-                },
-                move |_, cx: &mut App| {
-                    cancelled
-                        .update(cx, |this, cx| {
-                            if let Some((key, _)) = this.renaming.take() {
-                                this.list.focus(SharedString::from(key));
-                            }
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-        });
-        let focused = editor.clone();
-        window.defer(cx, move |window, cx| {
-            focused.update(cx, |editor, cx| editor.focus(window, cx));
-        });
+        let editor = rename_field(
+            "collection-rename-input",
+            label,
+            &row.name.clone(),
+            move |this: &mut Self, name, cx| {
+                this.renaming = None;
+                this.list.focus(SharedString::from(row.key.clone()));
+                this.rename(&row, name.to_owned(), cx);
+                cx.notify();
+            },
+            |this: &mut Self, cx| {
+                if let Some((key, _)) = this.renaming.take() {
+                    this.list.focus(SharedString::from(key));
+                }
+                cx.notify();
+            },
+            window,
+            cx,
+        );
         self.renaming = Some((key, Some(editor)));
     }
 
@@ -752,13 +736,7 @@ impl PanelSearch for CollectionsPanel {
 
 impl TreePanel for CollectionsPanel {
     const PART: Option<&'static str> = Some("tree-list");
-    fn list(&self) -> &ListHandle {
-        &self.list
-    }
-
-    fn key_at(&self, index: usize) -> Option<SharedString> {
-        self.rows.get(index).map(|r| r.key.clone().into())
-    }
+    kira_core::tree_row_keys!();
 
     fn select(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let mods = window.modifiers();

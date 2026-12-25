@@ -28,9 +28,10 @@ enum Naming {
 }
 
 /// A view whose applied query the popover keeps and sets.
-/// [`HistoryHost`]'s accessors over a view's own fields.
+/// [`HistoryHost`] over a view's own fields; `$query` turns the picked filter into what the view's
+/// `set_query` takes.
 macro_rules! history_fields {
-    () => {
+    ($query:expr) => {
         fn history(&self) -> &History {
             &self.history
         }
@@ -41,6 +42,17 @@ macro_rules! history_fields {
 
         fn scope(&self) -> (String, String) {
             (self.connection_id.clone(), self.path.clone())
+        }
+
+        fn apply(
+            &mut self,
+            filter: Option<String>,
+            sort: Option<SortSpec>,
+            window: &mut Window,
+            cx: &mut Context<Self>,
+        ) {
+            self.set_query($query(filter), sort, window, cx);
+            self.revert_query(window, cx);
         }
     };
 }

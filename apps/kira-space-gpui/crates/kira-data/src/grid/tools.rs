@@ -595,21 +595,10 @@ impl DataView {
 }
 
 impl HistoryHost for DataView {
-    filter_history::history_fields!();
+    filter_history::history_fields!(std::convert::identity);
 
     fn applied(&self) -> (Option<String>, Option<SortSpec>) {
         (self.filter.clone(), self.sort.clone())
-    }
-
-    fn apply(
-        &mut self,
-        filter: Option<String>,
-        sort: Option<SortSpec>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.set_query(filter, sort, window, cx);
-        self.revert_query(window, cx);
     }
 
     fn history_failed(&mut self, error: String) {

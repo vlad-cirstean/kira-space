@@ -13,10 +13,10 @@ use gpui::{
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
-use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_core::view::relative::RelativeTime;
+use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, CardVariant, InlineKind, Tone, action_button, alert,
@@ -25,7 +25,7 @@ use kira_ui::controls::{
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
-use kira_ui::style::{Density, KiraStyle as _, TextSize};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::{faded, icon};
 use kira_wire::docker::{Container, Status};
@@ -41,20 +41,7 @@ pub(super) fn tip(
 
 /// The height of a two-line row, by the Appearance setting.
 pub(super) fn row_height(cx: &App) -> Pixels {
-    match SettingsStore::get(cx).appearance.row_density.as_str() {
-        "compact" => Density::Compact,
-        _ => Density::Comfortable,
-    }
-    .double_row_height()
-}
-
-/// The height of a one-line row.
-pub(super) fn line_height(cx: &App) -> Pixels {
-    match SettingsStore::get(cx).appearance.row_density.as_str() {
-        "compact" => Density::Compact,
-        _ => Density::Comfortable,
-    }
-    .row_height()
+    tree_panel::density(cx).double_row_height()
 }
 
 pub(super) fn group_key(project: &str) -> String {

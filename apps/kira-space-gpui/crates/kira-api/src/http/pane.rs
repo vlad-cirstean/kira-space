@@ -1,7 +1,6 @@
 //! The request view's frame: head, toolbars, request pane and the splitter above the response.
 
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
-use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -16,7 +15,7 @@ use kira_studio::api::HTTP_METHODS;
 use kira_studio::api::request::{BodyMode, RequestPane};
 use kira_studio::api::url;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, badge};
-use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, toggle_button};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 
@@ -152,7 +151,7 @@ impl HttpView {
             .on_press(press)
     }
 
-    fn pane_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn pane_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.core.state;
         let counted = |label: String, count: String| {
             if count.is_empty() {
@@ -232,14 +231,13 @@ impl HttpView {
             "http-request-pane",
             items,
             shown,
+            ToggleVariant::Default,
             move |value, window, cx| {
                 view.update(cx, |view, cx| {
                     view.change(window, cx, |state| state.request_pane = pane_of(value));
                 })
                 .ok();
             },
-            window,
-            cx,
         );
         let mut bar = bar_row().child(toggle);
         if self.filterable() {
@@ -370,44 +368,43 @@ impl Render for HttpView {
             response: self.response_pane(window, cx).into_any_element(),
             head: self.head(cx),
             toolbar: self.send_bar(cx),
-            pane_bar: self.pane_bar(window, cx),
+            pane_bar: self.pane_bar(cx),
         };
         self.request_frame(parts, window, cx)
     }
 }
 
-/// A segmented switch whose items are `<prefix>-<value>`, under the group mark `group`.
+/// A switch whose items are `<prefix>-<value>`, under the group mark `group`: tabs, or the web's
+/// bordered group with `ToggleVariant::Outline`.
 pub(crate) fn segmented(
     group: &'static str,
     prefix: &'static str,
     items: Vec<(&'static str, String)>,
     selected: &'static str,
+    variant: ToggleVariant,
     pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
-    window: &mut Window,
-    cx: &mut App,
 ) -> AnyElement {
-    let pick = Rc::new(pick);
-    let buttons: Vec<AnyElement> = items
+    let values: Vec<&'static str> = items.iter().map(|(value, _)| *value).collect();
+    let items = items
         .into_iter()
-        .map(|(value, label)| {
-            let pick = pick.clone();
-            toggle_button(
-                ToggleSpec {
-                    testid: format!("{prefix}-{value}").into(),
-                    label: label.into(),
-                    glyph: None,
-                    pressed: value == selected,
-                    variant: ToggleVariant::default(),
-                    size: ToggleSize::Kira,
-                    on_press: Some(Rc::new(move |window: &mut Window, cx: &mut App| {
-                        pick(value, window, cx);
-                    })),
-                },
-                window,
-                cx,
-            )
-            .into_any_element()
+        .map(|(value, label)| ToggleItem {
+            value: value.into(),
+            label: label.into(),
+            icon: None,
         })
         .collect();
-    mark(group, div().flex().items_center().children(buttons)).into_any_element()
+    toggle_group(group, items, vec![selected.into()])
+        .item_prefix(prefix)
+        .variant(variant)
+        .size(ToggleSize::Kira)
+        .on_change(move |next, window, cx| {
+            // A press on the selected item empties the selection, and still picks it.
+            let value = next
+                .first()
+                .and_then(|next| values.iter().find(|v| **v == next.as_ref()))
+                .copied()
+                .unwrap_or(selected);
+            pick(value, window, cx);
+        })
+        .into_any_element()
 }

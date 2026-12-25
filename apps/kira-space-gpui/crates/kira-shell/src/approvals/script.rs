@@ -9,6 +9,7 @@ use kira_core::approvals::{ApprovalKind, ApprovalsView, WherePart};
 use kira_core::text::t;
 use kira_core::view::approval::detail_row;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::approvals::Item;
@@ -81,7 +82,7 @@ impl Render for Command {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let code = div()
             .min_w_0()
-            .font_family("JetBrains Mono")
+            .font_family(DATA_FONT)
             .child(text(self.0.clone()));
         mark("db-mcp-approval-script-command", code)
     }
@@ -105,7 +106,7 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
         let line = div()
             .flex()
             .gap(px(lengths::S_2))
-            .font_family("JetBrains Mono")
+            .font_family(DATA_FONT)
             .child(
                 div()
                     .text_color(colours::FG_MUTED.hsla())

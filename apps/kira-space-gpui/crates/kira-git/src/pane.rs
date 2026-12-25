@@ -1,8 +1,8 @@
 //! What the two panes beside the graph share: whose files they list, the tree and its events.
 
 use gpui::{
-    App, AppContext as _, ClipboardItem, Context, Div, Entity, EventEmitter, Pixels, Point,
-    Styled as _, Window, div, px,
+    App, AppContext as _, ClipboardItem, Context, Div, Entity, EventEmitter, ParentElement as _,
+    Pixels, Point, Styled as _, Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -15,7 +15,8 @@ use kira_git_state::view_state::FileListMode;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::{ChangedFiles, FilesEvent};
-use kira_ui::tokens::lengths;
+use kira_ui::mark::text;
+use kira_ui::tokens::{colours, lengths};
 
 pub(crate) enum PaneEvent {
     Say(String),
@@ -50,14 +51,33 @@ impl PaneFiles {
         }
     }
 
+    /// Builds the pane `make` gives over a fresh tree of `session`'s files.
+    pub(crate) fn mount<P: 'static>(
+        session: &Entity<GitSession>,
+        tabs: &Entity<TabsStore>,
+        code_repo_id: &str,
+        mode: FileListMode,
+        window: &mut Window,
+        cx: &mut App,
+        make: fn(PaneFiles, &mut Window, &mut Context<P>) -> P,
+    ) -> Entity<P> {
+        cx.new(|cx| {
+            let files = PaneFiles::new(
+                session.clone(),
+                tabs.clone(),
+                code_repo_id,
+                mode,
+                window,
+                cx,
+            );
+            make(files, window, cx)
+        })
+    }
+
     pub(crate) fn host(&self, cx: &App) -> Option<Host> {
         let session = self.session.read(cx);
-        Some(Host::new(
-            session.window().clone(),
-            self.tabs.clone(),
-            &self.code_repo_id,
-            session.repo_id()?,
-        ))
+        let repo_id = session.repo_id()?;
+        Some(session.host(self.tabs.clone(), &self.code_repo_id, repo_id))
     }
 
     pub(crate) fn path(&self, file: usize, cx: &App) -> Option<String> {
@@ -82,6 +102,14 @@ pub(crate) fn copy_path_item(
     })
 }
 
+/// The line a pane shows until its files are read.
+pub(crate) fn pane_loading(cx: &App) -> Div {
+    div()
+        .p(px(lengths::S_4))
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(t(cx, common::STATE_LOADING_LOADING, &[])))
+}
+
 /// The bar over a pane's files.
 pub(crate) fn pane_head() -> Div {
     div()
@@ -94,7 +122,14 @@ pub(crate) fn pane_head() -> Div {
 }
 
 pub(crate) trait FilePane: EventEmitter<PaneEvent> + Sized + 'static {
-    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>);
+    /// Opens the diff of a listed file.
+    fn open_path(&mut self, path: String, pinned: bool, cx: &mut Context<Self>);
+
+    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
+        if let Some(path) = self.files().path(file, cx) {
+            self.open_path(path, pinned, cx);
+        }
+    }
 
     fn files(&self) -> &PaneFiles;
 

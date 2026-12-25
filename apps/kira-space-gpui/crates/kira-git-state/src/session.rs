@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use gpui::{App, AppContext as _, BorrowAppContext as _, Context, Entity, Global, Task};
 use kira_backend::CallError;
+use kira_core::tabs::store::TabsStore;
 use kira_core::workspace::RepoRelease;
 use kira_wire::gitrpc::RepoOpenResult;
 
@@ -13,6 +14,7 @@ use crate::change_requests::ChangeRequests;
 use crate::client::{self, GitWindow, RepoHold};
 use crate::commit_detail::Detail;
 use crate::graph_view::GraphView;
+use crate::host::Host;
 use crate::ops::Ops;
 use crate::refs::Refs;
 use crate::repo_settings::RepoSettings;
@@ -111,6 +113,11 @@ impl GitSession {
     }
 
     /// The backend's id, once open.
+    /// What the editor and diff tabs of this session's repo are opened through.
+    pub fn host(&self, tabs: Entity<TabsStore>, code_repo_id: &str, repo_id: &str) -> Host {
+        Host::new(self.window.clone(), tabs, code_repo_id, repo_id)
+    }
+
     pub fn repo_id(&self) -> Option<&str> {
         match &self.opening {
             Opening::Answered(opened) => client::repo_id(opened),

@@ -11,9 +11,8 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::Size;
 use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
-use gpui_component::{Disableable as _, Sizable as _};
+use gpui_component::{ActiveTheme as _, Disableable as _, Sizable as _};
 
 use crate::controls::{
     ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, action_button, kbd,
@@ -86,11 +85,13 @@ impl BoxLook {
     }
 }
 
-/// What the textarea component pads its editor by at [`Size::XSmall`].
-const TEXTAREA_PAD: f32 = 4.0;
+/// The side inset `Textarea` keeps inside its box at `Size::XSmall`, its smallest.
+const TEXTAREA_INSET: f32 = 4.0;
+/// The web's `--grow-lh`, the line of a field that starts one row tall.
+const GROW_LINE: f32 = 1.45;
 
 /// The box a borderless gpui-component editor sits in.
-fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
+fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     let border = if look.invalid {
         colours::ERROR.hsla()
     } else if focused {
@@ -108,20 +109,28 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool) -> gpui::Div {
         .radius_sm()
         .border_1()
         .border_color(border)
-        .px(px(if multiline {
-            lengths::S_4 - TEXTAREA_PAD
-        } else {
-            lengths::S_4
-        }))
+        .px(px(lengths::S_4))
         .text_scale(look.text_size());
+    let el = if look.data {
+        el.font_family(cx.theme().mono_font_family.clone())
+    } else {
+        el
+    };
     let el = if look.appearance == InputAppearance::Inline {
         el
     } else {
         el.bg(colours::BG_INPUT.hsla())
     };
-    // A fluid box is as tall as its text, as the web's: no floor.
+    let el = if multiline {
+        el.px(px(lengths::S_4 - TEXTAREA_INSET))
+    } else {
+        el
+    };
+    // A fluid box starts one row tall and grows with its text.
     if multiline && look.size == InputSize::Fluid {
-        return el.py(px(lengths::S_1));
+        let line = look.text_size().size() * GROW_LINE;
+        let pad = (px(lengths::CONTROL_H - 2.0) - line).max(px(0.0)) / 2.0;
+        return el.min_h(px(lengths::CONTROL_H)).py(pad);
     }
     if multiline {
         let el = el.min_h(px(64.0)).py(px(lengths::S_3));
@@ -166,6 +175,7 @@ fn marked_box(
     look: BoxLook,
     editor: impl IntoElement,
     drawn: AnyElement,
+    cx: &App,
 ) -> impl IntoElement {
     let BoxParts {
         testid,
@@ -177,7 +187,9 @@ fn marked_box(
         multiline,
         masked,
     } = parts;
-    let el = boxed(look, focused, multiline).child(editor).child(drawn);
+    let el = boxed(look, focused, multiline, cx)
+        .child(editor)
+        .child(drawn);
     let el = if look.disabled {
         faded(el, DISABLED_ALPHA).into_any_element()
     } else {
@@ -236,6 +248,7 @@ macro_rules! render_box {
             $this.look,
             editor,
             drawn,
+            $cx,
         )
     }};
 }
@@ -427,6 +440,11 @@ impl RenderOnce for FormTextarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let prefixed_field = self.prefix.is_some();
         let fill = self.look.fill;
+        let line = if self.look.size == InputSize::Fluid {
+            self.look.text_size().size() * GROW_LINE
+        } else {
+            px(EDITOR_LINE)
+        };
         let field = render_box!(
             self,
             window,
@@ -434,16 +452,13 @@ impl RenderOnce for FormTextarea {
             true,
             prefixed(
                 self.prefix,
-                // The component pads a multi-line editor by its size: the smallest adds 4px
-                // at the sides, which the box leaves out.
-                framed(
-                    Textarea::new(&self.state).with_size(Size::XSmall),
-                    self.look.text_size()
-                )
-                .appearance(false)
-                .disabled(self.look.disabled)
-                .readonly(self.look.readonly)
-                .when(fill, |el| el.h_full())
+                framed(Textarea::new(&self.state), self.look.text_size())
+                    .with_size(gpui_component::Size::XSmall)
+                    .line_height(line)
+                    .appearance(false)
+                    .disabled(self.look.disabled)
+                    .readonly(self.look.readonly)
+                    .when(fill, |el| el.h_full())
             )
         );
         field_box(prefixed_field, field)
@@ -529,6 +544,7 @@ impl RenderOnce for InputGroup {
             let to_control = to_control.clone();
             let row = div()
                 .id(id)
+                .when(id == "start", |el| el.pl(px(lengths::S_4)))
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_3))
@@ -542,14 +558,14 @@ impl RenderOnce for InputGroup {
         };
         let mut look = self.look;
         look.appearance = InputAppearance::Default;
-        let mut el = boxed(look, focused, false);
+        let mut el = boxed(look, focused, false, cx);
         if block {
             el = el.flex_col().items_stretch().h_auto().py(px(lengths::S_3));
         }
         let row = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_3))
+            .gap(px(lengths::S_2))
             .w_full()
             .min_w_0()
             .children((!start.is_empty()).then(|| addon_row("start", start)))

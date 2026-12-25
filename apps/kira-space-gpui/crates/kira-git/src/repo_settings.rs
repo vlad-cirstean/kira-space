@@ -14,6 +14,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::field_legend;
 use kira_ui::forms::{
     Choice, SelectSize, ToggleSize, field, form_checkbox, form_select, form_textarea,
     number_stepper, toggle_group,
@@ -80,13 +81,6 @@ fn lines(value: &str) -> Vec<String> {
         .filter(|line| !line.is_empty())
         .map(str::to_owned)
         .collect()
-}
-
-fn legend(content: String) -> impl IntoElement {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_SUBTLE.hsla())
-        .child(text(content))
 }
 
 /// The help line under a setting.
@@ -332,20 +326,26 @@ impl RepoSettingsDialog {
             .flex()
             .flex_col()
             .gap(px(lengths::S_4))
-            .child(legend(say(cx, common::GRAPH_LABEL)))
+            .child(field_legend(say(cx, common::GRAPH_LABEL)))
             .child(page)
             .child(field(say(cx, common::FIELD_SCOPE_LABEL)).child(scope))
-            .child(legend(say(cx, git::DIALOG_REPO_SETTINGS_CHECKOUT_LABEL)))
+            .child(field_legend(say(
+                cx,
+                git::DIALOG_REPO_SETTINGS_CHECKOUT_LABEL,
+            )))
             .child(auto_stash)
             .child(hint(say(cx, git::DIALOG_REPO_SETTINGS_AUTO_STASH_HINT)))
-            .child(legend(say(cx, git::TOOLBAR_STASH_LABEL)))
+            .child(field_legend(say(cx, git::TOOLBAR_STASH_LABEL)))
             .child(show_stash)
             .child(untracked)
-            .child(legend(say(cx, git::DIALOG_REPO_SETTINGS_REVIEW_LABEL)))
+            .child(field_legend(say(
+                cx,
+                git::DIALOG_REPO_SETTINGS_REVIEW_LABEL,
+            )))
             .child(field(candidates_label.clone()).child(
                 form_textarea("repo-settings-candidates", &self.candidates).label(candidates_label),
             ))
-            .child(legend(say(cx, common::GIT_HOST_LABEL)))
+            .child(field_legend(say(cx, common::GIT_HOST_LABEL)))
             .child(field(host_label.clone()).child(form_select(
                 "repo-settings-host",
                 &self.hosts,
@@ -355,7 +355,7 @@ impl RepoSettingsDialog {
                 false,
                 &self.host_names,
             )))
-            .child(legend(say(cx, common::ACTION_PULL_LABEL)))
+            .child(field_legend(say(cx, common::ACTION_PULL_LABEL)))
             .child(field(say(cx, git::DIALOG_REPO_SETTINGS_STRATEGY_LABEL)).child(strategy));
         if let Some(error) = &self.error {
             let message = t(

@@ -2,18 +2,15 @@
 //! working tree or of a stash.
 
 use gpui::{
-    AnyElement, App, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
+    AnyElement, App, Context, EventEmitter, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _, Subscription,
     Window, div, px,
 };
 use kira_core::clock::Clock;
-use kira_core::tabs::store::TabsStore;
 use kira_core::text::short_sha;
 use kira_core::text::t;
 use kira_git_state::host::CommitFile;
-use kira_git_state::session::GitSession;
 use kira_git_state::store::DecorationRef;
-use kira_git_state::view_state::FileListMode;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, format};
@@ -26,7 +23,7 @@ use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
 use crate::list::{lane_colors, row_metrics};
-use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_head, pane_loading};
 use crate::view::RepoGraphView;
 
 /// The head row is nearly always on the first page; unloaded, the strip draws no node.
@@ -41,15 +38,7 @@ pub(crate) struct LocalPane {
 impl EventEmitter<PaneEvent> for LocalPane {}
 
 impl LocalPane {
-    pub(crate) fn new(
-        session: Entity<GitSession>,
-        tabs: Entity<TabsStore>,
-        code_repo_id: &str,
-        mode: FileListMode,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let pane = PaneFiles::new(session, tabs, code_repo_id, mode, window, cx);
+    pub(crate) fn new(pane: PaneFiles, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (working, stashes) = {
             let session = pane.session.read(cx);
             (session.working.clone(), session.stashes.clone())
@@ -140,10 +129,7 @@ impl FilePane for LocalPane {
         &self.pane
     }
 
-    fn open_file(&mut self, file: usize, pinned: bool, cx: &mut Context<Self>) {
-        let Some(path) = self.pane.path(file, cx) else {
-            return;
-        };
+    fn open_path(&mut self, path: String, pinned: bool, cx: &mut Context<Self>) {
         let stash = self.stash(cx);
         let Some(host) = self.pane.host(cx) else {
             return;
@@ -196,12 +182,7 @@ impl Render for LocalPane {
                     .icon("warning")
                     .description(self.failed(git::DETAIL_WORKING_ERROR, &error, cx)),
             ),
-            None if loading => pane.child(
-                div()
-                    .p(px(lengths::S_4))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, common::STATE_LOADING_LOADING, &[]))),
-            ),
+            None if loading => pane.child(pane_loading(cx)),
             None => pane.child(div().flex_1().min_h_0().child(self.pane.tree.clone())),
         };
         mark("detail-pane", pane)

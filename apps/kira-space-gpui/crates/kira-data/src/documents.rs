@@ -27,7 +27,7 @@ use kira_studio::data::Read;
 use kira_studio::document;
 use kira_studio::page::{DocumentPage, Page, Strategy};
 use kira_studio::search::Scan;
-use kira_studio::tab_requests::{self, TabRequest, TabRequests};
+use kira_studio::tab_requests::TabRequests;
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::{
@@ -44,7 +44,7 @@ use crate::documents::edit::EDITOR_HEIGHT;
 use crate::field_sample::FieldSample;
 use crate::filter_history::{History, HistoryHost};
 use crate::find::{self, Find, FindHost, find_fields};
-use crate::paged::{Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
+use crate::paged::{self, Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::view::{self, patch_tab, say};
 use crate::{committed, dirty};
@@ -256,12 +256,6 @@ impl DocumentView {
         patch_tab(&self.tabs, &self.tab_id, KIND, patch, cx);
     }
 
-    /// A state-changing control goes back to page one: the tokens of the old query are stale.
-    fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.reset_tokens();
-        self.go(Some(Move::to(0, self.page_size)), window, cx);
-    }
-
     fn set_query(
         &mut self,
         search: String,
@@ -282,13 +276,9 @@ impl DocumentView {
     }
 
     fn take_requests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for asked in tab_requests::take(&self.tab_id, cx) {
-            match asked {
-                TabRequest::Count => self.count(cx),
-                TabRequest::Apply { filter, sort } => self.apply(filter, sort, window, cx),
-                TabRequest::Project(_) | TabRequest::Sort(_) => {}
-            }
-        }
+        let tab = self.tab_id.clone();
+        // Documents have no columns to project or sort by.
+        paged::take_requests(self, &tab, Self::count, |_, _, _, _| {}, window, cx);
     }
 
     fn count(&mut self, cx: &mut Context<Self>) {
@@ -421,21 +411,10 @@ impl FindHost for DocumentView {
 }
 
 impl HistoryHost for DocumentView {
-    crate::filter_history::history_fields!();
+    crate::filter_history::history_fields!(Option::unwrap_or_default);
 
     fn applied(&self) -> (Option<String>, Option<SortSpec>) {
         (self.filter(), self.sort.clone())
-    }
-
-    fn apply(
-        &mut self,
-        filter: Option<String>,
-        sort: Option<SortSpec>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.set_query(filter.unwrap_or_default(), sort, window, cx);
-        self.revert_query(window, cx);
     }
 
     fn history_failed(&mut self, error: String) {

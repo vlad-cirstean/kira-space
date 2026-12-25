@@ -174,3 +174,19 @@ macro_rules! request {
     }};
 }
 pub(crate) use request;
+
+/// [`request!`] whose params name only the repo `$self` follows; `None` while it has none.
+macro_rules! repo_request {
+    ($self:ident, $method:ident, $args:ident, $params:ident, $cx:expr) => {
+        $self.repo_id.clone().map(|repo_id| {
+            $crate::scope::request!(
+                $self.window,
+                $method,
+                $args,
+                kira_wire::gitrpc::$params { repo_id },
+                $cx
+            )
+        })
+    };
+}
+pub(crate) use repo_request;

@@ -4,23 +4,22 @@
 use std::collections::HashMap;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _,
-    Subscription, Window, div, prelude::FluentBuilder as _, px,
+    AnyElement, Context, Entity, IntoElement, ParentElement as _, Styled as _, Subscription,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 use kira_core::announce::announce;
 use kira_core::text::t;
 use kira_core::work::review_pane::{FileOrigin, WorkingSection};
-use kira_git_state::view_state::FileListMode;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
+use kira_review::changed::ChangedFiles;
 use kira_review::model::Attention;
 use kira_ui::controls::disclosure;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
 use crate::review::ReviewView;
-use crate::review_files_pane::attention;
+use crate::review_files_pane::{attention, review_tree};
 
 pub(crate) struct Working {
     pub(crate) section: Option<WorkingSection>,
@@ -32,23 +31,21 @@ pub(crate) struct Working {
 
 impl Working {
     pub(crate) fn new(window: &mut Window, cx: &mut Context<ReviewView>) -> Self {
-        let tree = cx.new(|cx| ChangedFiles::new(FileListMode::Tree, window, cx));
-        let subscriptions = [
-            cx.subscribe(&tree, |this, tree, event: &FilesEvent, cx| {
-                let Some((path, pinned)) = tree.read(cx).opened(event) else {
-                    return;
-                };
+        let (tree, subscriptions) = review_tree(
+            |this, path, pinned, cx| {
                 this.set_cursor(FileOrigin::Working, path.clone(), cx);
                 this.open_working(&path, pinned, cx);
-            }),
-            cx.subscribe(&tree, |this, _, toggled: &ReviewToggled, cx| {
+            },
+            |this, toggled, cx| {
                 let Some(section) = &this.working.section else {
                     return;
                 };
                 let on_toggle = section.on_toggle.clone();
                 on_toggle(toggled.paths.clone(), toggled.reviewed, cx);
-            }),
-        ];
+            },
+            window,
+            cx,
+        );
         Self {
             section: None,
             tree,
@@ -226,6 +223,7 @@ impl ReviewView {
         let this = cx.weak_entity();
         let section = disclosure("review-working-header")
             .label(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[]))
+            .glyph("edit", colours::WARN.hsla())
             .open(self.working.open)
             .fill(fill)
             .shrink(!fill)
