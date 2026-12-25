@@ -57,7 +57,6 @@
     "host-offline.spec.ts › contract: an offline host shows a banner over the agent and turns its terminal read-only": 1,
     "module-state.spec.ts › Automations: search bar, text and list scroll survive a module round trip": 1,
     "modules.spec.ts › round trip: a repo's tabs hide behind Terminal, a Terminal-module tab opens and closes out of view in Git, and Agents shows no \"+\"": 1,
-    "panel-find.spec.ts › Git Review: Cmd+F reveals and focuses the file filter": 1,
     "repo-config-file.spec.ts › a broken file's problem shows on the Form tab on every tab": 1,
     "repo-config-file.spec.ts › a repoConfig push re-reads the open file": 1,
     "repo-config-file.spec.ts › a save refused for a changed file offers Reload and Overwrite": 1,
