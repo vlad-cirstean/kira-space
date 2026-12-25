@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Task, Window, div, px,
+    Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::log;
@@ -13,9 +13,11 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::studio;
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, CacheStats, Frame, Payload};
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::Space;
+use kira_ui::tokens::colours;
 use kira_wire::model::CacheSettings;
 use serde_json::Value;
 
@@ -158,10 +160,7 @@ fn readout(
     if input.read(cx).value() != value.as_str() {
         input.update(cx, |input, cx| input.set_value(value, window, cx));
     }
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
+    column(Space::S1)
         .child(
             div()
                 .text_color(colours::FG_MUTED.hsla())
@@ -202,10 +201,7 @@ impl Render for CachePane {
             cx,
         );
         let clear = cx.listener(|this, _: &(), _, cx| this.clear(cx));
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
+        column(Space::S4)
             .child(budget)
             .child(usage)
             .child(hits)
