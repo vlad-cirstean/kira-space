@@ -51,11 +51,7 @@ test('a dropped connection keeps the page read-only and staged edits survive the
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
 
   await gridCell(page, 2, 'name').click();
-  await expect(page.locator('[data-testid="cell-editor-panel"]')).toContainText(
-    'Connection lost',
-    1_000,
-    true,
-  );
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toContainText('Connection lost');
   await gridCell(page, 2, 'name').dblclick();
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
