@@ -65,6 +65,11 @@ const MEMBERS: Member[] = [
     reads: reads(`${FRONTEND}|packages|apps/kira-space-gpui`),
   },
   {
+    name: 'gpui-style',
+    cmd: 'bun run lint:gpui-style',
+    reads: reads('apps/kira-space-gpui|packages/theme'),
+  },
+  {
     name: 'catalog',
     cmd: 'bun scripts/copy/check-catalog.ts --unused',
     reads: reads('apps|packages|internal'),
