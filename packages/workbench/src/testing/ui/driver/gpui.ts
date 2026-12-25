@@ -1,6 +1,7 @@
 /** The GPUI driver: one `kira-testhost` context per test behind the `UiPage` surface. Backend calls
  * and streams the host reports are answered by the same mocks the web run uses; time is virtual, so
  * a wait is a jump to the next timer and nothing sleeps. */
+import type { Locator, Page } from '@playwright/test';
 import type { Element } from 'domhandler';
 import type { CallAnswer, CallMatcher } from './calls.ts';
 import { httpReplyOf, missingSnapshotAnswer } from './calls.ts';
@@ -33,6 +34,7 @@ import {
 } from './selectors.ts';
 import { styleOf } from './style.ts';
 import type {
+  Opts,
   UiBox,
   UiConsoleMessage,
   UiLocator,
@@ -964,9 +966,22 @@ export class GpuiLocator implements UiLocator {
     return this.setChecked(false, options);
   }
 
-  async selectOption(): Promise<string[]> {
+  /** Opens the list and clicks the row carrying the value or the label. */
+  async selectOption(
+    values: Opts<Locator['selectOption']>,
+    options?: Opts<Locator['selectOption'], 1>,
+  ): Promise<string[]> {
     if (this.session.blank) return [];
-    throw new Error('selectOption: GPUI has no native select; click the option');
+    const [wanted, ...more] = Array.isArray(values) ? values : [values];
+    if (typeof wanted !== 'string' || more.length > 0)
+      throw new Error('selectOption: GPUI takes one value or label');
+    await this.click(options);
+    const quoted = JSON.stringify(wanted);
+    const row = '[data-testid="select-row"]';
+    await this.session.page
+      .locator(`${row}[data-value=${quoted}], ${row}[data-label=${quoted}]`)
+      .click(options);
+    return [wanted];
   }
 
   async dragTo(
@@ -1308,8 +1323,8 @@ export class GpuiPage implements UiPage {
     return this.locator(selector).press(key, options);
   }
 
-  selectOption(selector: string): Promise<string[]> {
-    return this.locator(selector).selectOption();
+  selectOption(selector: string, values: Opts<Page['selectOption'], 1>): Promise<string[]> {
+    return this.locator(selector).selectOption(values);
   }
 
   async waitForSelector(

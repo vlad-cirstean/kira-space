@@ -265,7 +265,13 @@ impl RenderOnce for Dialog {
         if was_open && self.top && !self.inline && !root.contains_focused(window, cx) {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
             let target = root.clone();
-            window.defer(cx, move |window, cx| window.focus(&target, cx));
+            // Asked again once this frame is drawn: a popup focused while opening is not in
+            // the last frame yet.
+            window.defer(cx, move |window, cx| {
+                if !target.contains_focused(window, cx) {
+                    window.focus(&target, cx);
+                }
+            });
         }
         if !was_open && !self.inline {
             cover();

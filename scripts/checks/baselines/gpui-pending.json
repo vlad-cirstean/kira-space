@@ -1,5 +1,5 @@
 {
-  "base": "c78b9a67fac17bbdb5768b25cac40acf803daf96",
+  "base": "e100ea63a43372d52e8e259b5992be901faa0172",
   "metrics": {
     "ade-agent-port.spec.ts › Import lists the items with states, secrets as dots, and sends the picked ones once": 1,
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
@@ -69,7 +69,6 @@
     "ade-v2-task-row.spec.ts › plan rows keep fixed columns and hover never reflows (the widened list)": 1,
     "ade-v2-task-title-line.spec.ts › a long branch name stays inside its Main tab row and the panel": 1,
     "ade-v2-workflow-playbooks.spec.ts › markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco": 1,
-    "agent-provider.spec.ts › the Agent pane lists every provider, disables a missing one and saves the pick": 1,
     "automations-lifecycle.spec.ts › dragging a run onto a collection moves it into that collection at the drop position": 1,
     "automations-mcp.spec.ts › Copy log copies the whole agent run log as plain text": 1,
     "automations-mcp.spec.ts › an agent run's log tab scrolls inside the tab": 1,
