@@ -15,7 +15,8 @@ use kira_studio::api::template::encode_component;
 use kira_studio::data;
 use kira_studio::objects::{Upload, Uploads};
 use kira_studio::path;
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::controls::error_alert;
+use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::dialog;
 use kira_ui::{Space, column};
@@ -294,10 +295,7 @@ impl Render for UploadDialog {
                         .label(say(studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, cx)),
                 );
         }
-        if let Some(error) = &self.error {
-            let strip = alert(AlertVariant::Error).child(text(error.clone()));
-            body = body.child(mark("upload-error", strip));
-        }
+        body = body.children(error_alert("upload-error", self.error.clone()));
         let ready = self.chosen.is_some() && !self.key.read(cx).value().trim().is_empty();
         let footer = action_button("upload-submit")
             .label(say(studio::UPLOAD_SUBMIT_LABEL, cx))

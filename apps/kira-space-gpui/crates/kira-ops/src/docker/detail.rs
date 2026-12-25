@@ -3,6 +3,7 @@
 use super::common::detail_skeleton;
 use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::data_text;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::{column, row};
@@ -25,8 +26,8 @@ use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonVariant, DATA_FONT, KeyValueColumns, KeyValueDensity, Tone,
-    action_button, alert, badge, empty_state, key_value_list, status_dot,
+    BadgeVariant, ButtonVariant, DATA_FONT, KeyValueColumns, KeyValueDensity, Tone, action_button,
+    badge, empty_state, key_value_list, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -629,12 +630,7 @@ impl Render for ContainerView {
             v_flex()
                 .size_full()
                 .child(header)
-                .when_some(action_error, |el, error| {
-                    el.child(mark(
-                        "docker-action-error",
-                        div().child(alert(AlertVariant::Error).child(text(error))),
-                    ))
-                })
+                .children(error_alert("docker-action-error", action_error))
                 .child(tabs)
                 .child(grow().min_h_0().child(content)),
         )

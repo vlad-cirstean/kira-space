@@ -22,7 +22,7 @@ use kira_core::view::dialog_host::{DialogView, guarded};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_textarea;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -402,14 +402,11 @@ impl RunDialog {
                 cx,
             ));
         }
-        if let Some(error) = &self.preview_error {
-            out.push(
-                mark(
-                    "run-preview-error",
-                    alert(AlertVariant::Error).child(text(error.clone())),
-                )
-                .into_any_element(),
-            );
+        if self.preview_error.is_some() {
+            out.extend(failure_alert(
+                "run-preview-error",
+                self.preview_error.as_ref(),
+            ));
         } else if let Some(preview) = &preview {
             let agent = Automations::of(cx).read(cx).agent_label(cx);
             out.push(run_preview(preview, agent, cx));
