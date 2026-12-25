@@ -8,7 +8,7 @@ import {
   style,
   studioTest as test,
   type UiLocator,
-  webEval,
+  type UiPage,
 } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
@@ -37,6 +37,7 @@ import {
   settleFrames,
   treeContainer,
 } from './support/tree';
+import { expectNoRowStripe } from './support/webOnly';
 
 // Canned ControlSnapshot responses from real captures. `opsCount()` counts `opKinds` channels in
 // `control.log()`; mockRuntime has no Events.On, so a reconnect never refetches metadata.
@@ -120,15 +121,11 @@ async function scrollToEnd(container: UiLocator): Promise<void> {
   await scroll(container).to({ top: height });
 }
 
-async function expectConnectionTint(row: UiLocator): Promise<void> {
+async function expectConnectionTint(page: UiPage, row: UiLocator): Promise<void> {
   await expect(row).toHaveAttribute('data-hue', 'blue');
   const paint = await style(row, 'background-color');
   expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
-  const stripe = await webEval(row, (el) => {
-    const s = getComputedStyle(el, '::before');
-    return { content: s.content, border: getComputedStyle(el).borderLeftWidth };
-  });
-  expect(stripe).toEqual({ content: 'none', border: '0px' });
+  await expectNoRowStripe(page, row);
 }
 
 test('project tree — expansion, caching, disconnect/reconnect, search, filters, menus', async ({
@@ -346,11 +343,11 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(stickyRows.last()).toHaveAttribute('data-path', APP_PATH);
   await expect(stickyRows.last()).toHaveAttribute('data-hue', /.+/);
   await expect(stickyRows.last().locator('[data-testid="tree-rail"]')).toHaveCount(0);
-  await expectConnectionTint(stickyRows.last());
+  await expectConnectionTint(page, stickyRows.last());
   await stickyRows.last().locator('[data-testid="tree-twisty"]').click();
   await expect(stickyRows).toHaveCount(0);
   await expandRow(page, APP_PATH);
-  await expectConnectionTint(await findRow(page, WIDE_TABLE_PATH));
+  await expectConnectionTint(page, await findRow(page, WIDE_TABLE_PATH));
 
   // The band must not duplicate what the suite counts: one connection-kind row, and no sticky row
   // carries the roving tab stop.
@@ -386,6 +383,9 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     ).toHaveCount(0, {
       timeout: 15_000,
     });
+    // The new rows lie below the viewport; only rows in view are sure to be drawn.
+    await scrollToEnd(treeScroll);
+    await settleFrames(page);
     return `${selector} + *`;
   }
   async function findFollowingGroup(start: string, label: string): Promise<UiLocator> {
@@ -511,6 +511,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     'Only cached nodes are listed',
   );
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
+  await filterObjectRow(WIDE_TABLE_PATH).scrollIntoViewIfNeeded();
   await expect(filterObjectRow(WIDE_TABLE_PATH)).toBeVisible();
   await filterObjectCheckbox(APP_PATH).click();
   await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'off');
@@ -558,7 +559,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
   await saveFilters();
-  expect(await page.locator(`[data-path="${SEQUENCES_FOLDER_PATH}"]`).count()).toBeGreaterThan(0);
+  await expect(await findRow(page, SEQUENCES_FOLDER_PATH)).toBeVisible();
 
   await openFilters(DB_PATH);
   await page.fill('[data-testid="filter-name-input"]', 'analyt');
