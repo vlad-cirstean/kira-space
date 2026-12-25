@@ -17,7 +17,9 @@ impl ReposAsk {
     }
 
     pub fn take(window_key: &str, cx: &mut App) -> Option<Option<String>> {
-        cx.has_global::<Self>()
+        // Writing the global wakes its observers, which take again: only write with an ask.
+        cx.try_global::<Self>()
+            .is_some_and(|asks| asks.0.contains_key(window_key))
             .then(|| cx.update_global::<Self, _>(|asks, _| asks.0.remove(window_key)))
             .flatten()
     }
