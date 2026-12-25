@@ -150,13 +150,13 @@ fn breakdown(sample: &Sample, words: &Words) -> gpui::AnyElement {
         .map(|((id, usage), label)| {
             let row = div()
                 .flex()
-                .child(div().flex_1().child(text(label)))
+                .child(spacer().child(text(label)))
                 .children(cells(figures(usage), true));
             mark("app-metrics-row", row).data("group", id)
         });
     mark(
         "app-metrics-breakdown",
-        div().flex().flex_col().child(head).children(rows),
+        kira_ui::column(Space::S0).child(head).children(rows),
     )
     .into_any_element()
 }

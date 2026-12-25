@@ -136,9 +136,7 @@ impl SwitchRow {
         change: impl Fn(bool, &mut Window, &mut App) + 'static,
         reset: impl Fn(&mut Window, &mut App) + 'static,
     ) -> AnyElement {
-        let mut body = div()
-            .flex()
-            .flex_col()
+        let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
             .child(mark("field-label", text(self.label.clone())).data("slot", "field-label"));
@@ -179,9 +177,7 @@ pub(crate) fn headed(
 ) -> AnyElement {
     column(Space::S1)
         .child(
-            div()
-                .flex()
-                .items_center()
+            row(Space::S0)
                 .justify_between()
                 .child(muted(label))
                 .child(reset_button(reset_testid.to_owned(), at_default, cx, reset)),

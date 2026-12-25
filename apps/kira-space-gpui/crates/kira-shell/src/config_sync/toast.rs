@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Styled as _, Subscription, div,
+    Styled as _, Subscription,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::slices::SliceWindow;
@@ -11,6 +11,7 @@ use kira_core::text::t;
 use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
@@ -97,9 +98,7 @@ impl ToastHost {
                     me.update(cx, |this, cx| this.dismiss(sha, cx));
                 }
             });
-        let words = div()
-            .flex()
-            .flex_col()
+        let words = column(Space::S0)
             .child(text(t(cx, space::CONFIG_SYNC_TOAST_TITLE_STATUS, &[])))
             .child(mark(
                 "config-sync-toast-count",

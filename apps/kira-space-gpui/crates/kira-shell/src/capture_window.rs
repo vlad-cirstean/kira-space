@@ -208,9 +208,7 @@ impl CaptureWindow {
             .on_press(move |_, cx| {
                 me.update(cx, |this, cx| this.close(cx)).ok();
             });
-        div()
-            .flex()
-            .flex_col()
+        column(Space::S0)
             .size_full()
             .child(mark(
                 "capture-empty",
@@ -321,9 +319,7 @@ impl Render for CaptureWindow {
         let label = t(cx, space::CAPTURE_WINDOW_LABEL, &[]);
         mark(
             "capture-window",
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S0)
                 .size_full()
                 .pad(Space::S3)
                 .bg(colours::BG_CHROME.hsla())

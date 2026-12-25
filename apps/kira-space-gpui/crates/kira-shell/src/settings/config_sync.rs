@@ -6,6 +6,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
@@ -384,7 +385,7 @@ impl ConfigSyncPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let column = |content: AnyElement| div().flex_1().min_w_0().child(content);
+        let column = |content: AnyElement| spacer().min_w_0().child(content);
         let line = || row(Space::S3);
         let head = [
             space::SETTINGS_CONFIG_SYNC_MODULE_LABEL,
