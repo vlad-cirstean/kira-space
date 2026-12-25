@@ -14,10 +14,10 @@ use kira_git_state::host::Host;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::controls::{BadgeVariant, chip};
+use kira_ui::controls::{BadgeVariant, Tone, chip, toned_icon};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::scale::IconSize;
 use kira_wire::gitrpc::ChangeRequestRecord;
 
 /// What the host calls its change requests, or the plain name while it is unknown.
@@ -120,7 +120,7 @@ fn badge(spec: Spec, cx: &App) -> AnyElement {
         );
     if spec.current {
         let label = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
-        let check = div().text_color(colours::INFO.hsla()).child(icon("check"));
+        let check = toned_icon(Tone::Info, "check", IconSize::Md);
         body = body.child(mark("badge-current", check).data("name", label));
     }
     mark(spec.testid, body)

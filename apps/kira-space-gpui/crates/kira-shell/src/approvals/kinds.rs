@@ -1183,7 +1183,7 @@ impl Render for Statement {
                     };
                     let placeholder = mark(
                         format!("db-approval-param-{at}-placeholder"),
-                        muted(placeholder.clone()).min_w(px(scale::FIGURE_MIN_W)),
+                        muted(placeholder.clone()).min_w(scale::Width::W12.px()),
                     );
                     let value = mark(
                         format!("db-approval-param-{at}-value"),

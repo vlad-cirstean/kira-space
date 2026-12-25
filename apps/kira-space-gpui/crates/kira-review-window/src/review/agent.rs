@@ -4,6 +4,7 @@
 use gpui_component::v_flex;
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::muted;
 use kira_ui::controls::note;
 use kira_ui::scale::Space;
 use std::future::Future;
@@ -11,7 +12,7 @@ use std::pin::Pin;
 
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, WeakEntity, Window, div,
+    Styled as _, Subscription, WeakEntity, Window,
 };
 use kira_ade_state::repos::repo_label;
 use kira_ade_state::sessions::running_orchestrator;
@@ -29,10 +30,9 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::adewire::{
     Board, Launch as AgentLaunch, ReposResult, ReviewWindowTarget, SessionsResult, StartTaskArgs,
     WindowKeyArgs,
@@ -281,10 +281,7 @@ impl AgentPane {
             .pad(Space::S4)
             .child(mark(
                 "ade-review-agent-off",
-                div()
-                    .text_scale(TextSize::Md)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, space::ADE_REVIEW_AGENT_OFF_LABEL, &[]))),
+                muted(t(cx, space::ADE_REVIEW_AGENT_OFF_LABEL, &[])),
             ))
             .children(start)
             .children((!self.error.is_empty()).then(|| note(Tone::Error, self.error.clone())))

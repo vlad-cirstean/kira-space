@@ -12,21 +12,16 @@ use kira_git_state::review_removed::ReviewRemoved;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::ScrollThumbs as _;
-use kira_ui::column;
 use kira_ui::controls::Tone;
-use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
-    disclosure,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
 };
+use kira_ui::controls::{CardVariant, card, hint, muted_sm, note, sized};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::gitsession::ReviewRemovedEntry;
 
 pub(crate) struct Removed {
@@ -105,11 +100,10 @@ impl Removed {
         let head = row(Space::S2)
             .child(mark(
                 "ade-review-removed-path",
-                div()
+                sized(TextSize::Sm, entry.path.clone())
                     .flex_1()
                     .min_w_0()
-                    .truncate()
-                    .child(text(entry.path.clone())),
+                    .truncate(),
             ))
             .when(entry.origin == "working", |el| {
                 el.child(
@@ -127,18 +121,16 @@ impl Removed {
         let facts = div()
             .flex()
             .gap_by(Space::S4)
-            .text_color(colours::FG_MUTED.hsla())
             .child(mark(
                 "ade-review-removed-reviewed",
-                div()
+                muted_sm(t(cx, space::ADE_REVIEW_REMOVED_REVIEWED_LABEL, &[]))
                     .flex()
                     .gap_by(Space::S2)
-                    .child(text(t(cx, space::ADE_REVIEW_REMOVED_REVIEWED_LABEL, &[])))
                     .children(age),
             ))
             .child(mark(
                 "ade-review-removed-range",
-                div().child(text(range_label(entry, cx))),
+                muted_sm(range_label(entry, cx)),
             ));
         let body = match &entry.text {
             Some(removed) => mark(
@@ -151,27 +143,20 @@ impl Removed {
                     .thumbs(),
             )
             .into_any_element(),
-            None => muted(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])).into_any_element(),
+            None => hint(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])).into_any_element(),
         };
-        mark(
-            "ade-review-removed-entry",
-            column(Space::S2)
-                .flex_none()
-                .pad(Space::S2)
-                .border(px(HAIRLINE))
-                .border_color(colours::BORDER.hsla())
-                .text_scale(TextSize::Sm)
-                .child(head)
-                .child(facts)
-                .child(body)
-                .when(entry.truncated, |el| {
-                    el.child(mark(
-                        "ade-review-removed-truncated",
-                        div().child(muted(t(cx, space::ADE_REVIEW_REMOVED_TRUNCATED_HINT, &[]))),
-                    ))
-                }),
-        )
-        .into_any_element()
+        card(CardVariant::Inset)
+            .testid("ade-review-removed-entry")
+            .child(head)
+            .child(facts)
+            .child(body)
+            .when(entry.truncated, |el| {
+                el.child(mark(
+                    "ade-review-removed-truncated",
+                    hint(t(cx, space::ADE_REVIEW_REMOVED_TRUNCATED_HINT, &[])),
+                ))
+            })
+            .into_any_element()
     }
 }
 
@@ -207,15 +192,16 @@ fn lines(entry: &ReviewRemovedEntry, removed: &str) -> gpui::Div {
                 div()
                     .flex()
                     .gap_by(Space::S4)
-                    .child(muted(number.to_string()).w(px(32.0)).flex_none())
-                    .child(toned(Tone::Error, line.to_owned()).min_w_0())
+                    .child(
+                        muted_sm(number.to_string())
+                            .font_data()
+                            .w(px(32.0))
+                            .flex_none(),
+                    )
+                    .child(note(Tone::Error, line.to_owned()).font_data().min_w_0())
             })
     });
-    div()
-        .flex()
-        .flex_col()
-        .font_family(DATA_FONT)
-        .children(rows)
+    div().flex().flex_col().children(rows)
 }
 
 impl Render for Removed {

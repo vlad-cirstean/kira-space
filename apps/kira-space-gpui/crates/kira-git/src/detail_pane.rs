@@ -5,17 +5,16 @@ use gpui_component::v_flex;
 use kira_core::text::short_sha;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
-use kira_ui::scale::Height;
-use kira_ui::scale::Radius;
 use kira_ui::scale::Space;
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, AsyncApp, ClipboardItem, Context, EventEmitter, FontWeight,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, Role, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    AnyElement, App, AsyncApp, ClipboardItem, Context, EventEmitter, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
     prelude::FluentBuilder as _,
 };
 
@@ -32,7 +31,7 @@ use kira_ui::controls::{
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::gitrpc::ChangeRequestLookup;
 use kira_wire::porcelain::{CommitDetail, CommitIdentity, CommitTrailer};
@@ -384,7 +383,6 @@ impl CommitPane {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let words = self.words(cx);
-        let muted = colours::FG_MUTED.hsla();
         match lookup.kind.as_str() {
             "disabled" => None,
             "unavailable" => {
@@ -396,13 +394,7 @@ impl CommitPane {
                         let params = [("label", Arg::from(words.label.as_str()))];
                         t(cx, git::CHANGE_REQUEST_NO_ANSWER_HINT, &params)
                     });
-                Some(
-                    mark(
-                        "change-request-unavailable",
-                        div().text_color(muted).child(text(reason)),
-                    )
-                    .into_any_element(),
-                )
+                Some(mark("change-request-unavailable", muted(reason)).into_any_element())
             }
             _ if lookup.change_requests.is_empty() => {
                 let params = [("changeRequestNoun", Arg::from(words.noun.as_str()))];
@@ -461,18 +453,10 @@ impl CommitPane {
         let copy = action_button("commit-meta-sha")
             .size(ButtonSize::Inline)
             .content(
-                div()
-                    .flex()
-                    .items_center()
-                    .tall(Height::ControlSm)
-                    .pad_x(Space::S2)
-                    .round(Radius::Sm)
-                    .bg(colours::BG_INPUT.hsla())
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .font_data()
-                    .font_weight(FontWeight::NORMAL)
-                    .child(text(short_sha(&commit.sha).to_owned())),
+                badge("commit-meta-sha-chip")
+                    .data_font(true)
+                    .normal()
+                    .label(short_sha(&commit.sha).to_owned()),
             )
             .name(copy_tip.clone())
             .tooltip(tooltip_card(copy_tip))
@@ -506,15 +490,12 @@ impl CommitPane {
             .child(div().flex_1())
             .child(copy)
             .child(
-                div()
+                muted_sm(age)
                     .id("commit-age")
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
                     .delayed_tooltip(kira_ui::overlay::tooltip(
                         format::absolute_utc(seconds),
                         Option::<SharedString>::None,
-                    ))
-                    .child(text(age)),
+                    )),
             )
             .child(open_all)
             .into_any_element()
