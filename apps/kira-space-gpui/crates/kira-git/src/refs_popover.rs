@@ -1197,7 +1197,7 @@ fn muted_small() -> Div {
 }
 
 /// `child` in `body` with a hover card, its text also kept as `data-kira-tip`.
-fn tipped(
+pub(crate) fn tipped(
     id: String,
     testid: &'static str,
     tip: String,
