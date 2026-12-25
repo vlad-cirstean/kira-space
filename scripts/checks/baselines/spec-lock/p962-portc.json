@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-save-history.spec.ts",
+      "old": null,
+      "new": "fd53830aec16e0d43bf2ed2800d2b7ab10966d13",
+      "reason": "new spec: a scratch request keeps its history when saved to a collection"
+    }
+  ]
+}
