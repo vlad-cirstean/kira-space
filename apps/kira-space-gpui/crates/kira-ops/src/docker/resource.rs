@@ -237,7 +237,8 @@ pub(super) fn resource_detail(
         .child(header)
         .child(section(
             t(cx, common::DETAILS_TITLE, &[]),
-            key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, found.rows),
+            key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, found.rows)
+                .data_values(),
         ))
         .child(section(t(cx, docker::RESOURCE_USED_BY_TITLE, &[]), used));
     if let Some(raw) = raw {

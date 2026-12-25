@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, MouseButton,
-    ParentElement as _, Styled as _, div, px,
+    ParentElement as _, SharedString, Styled as _, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::oplog::{self, StatusFilter};
@@ -11,7 +11,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::search_field;
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::tokens::lengths;
@@ -90,37 +90,57 @@ impl OpsPanel {
     }
 
     fn tabs_bar(&self, status: StatusFilter, running: usize, cx: &mut Context<Self>) -> AnyElement {
-        let mut bar = div().flex().gap(px(2.0));
-        for (testid, value, label) in [
-            ("ops-tab-all", StatusFilter::All, common::STATE_ALL_OPTION),
+        let tabs = [
+            ("all", StatusFilter::All, common::STATE_ALL_OPTION),
             (
-                "ops-tab-running",
+                "running",
                 StatusFilter::Running,
                 common::STATE_RUNNING_STATUS,
             ),
             (
-                "ops-tab-error",
+                "error",
                 StatusFilter::Error,
                 workbench::OP_LOG_ERRORS_OPTION,
             ),
-        ] {
-            let mut words = t(cx, label, &[]);
-            if value == StatusFilter::Running && running > 0 {
-                words = format!("{words} {running}");
-            }
-            let pick = cx.listener(move |this: &mut Self, (), _, cx| {
-                this.edit(cx, |log| log.status_filter = value);
-            });
-            bar = bar.child(
-                action_button(testid)
-                    .label(words)
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Status)
-                    .pressed(status == value)
-                    .on_press(move |w, cx| pick(&(), w, cx)),
-            );
-        }
-        bar.into_any_element()
+        ];
+        let items = tabs
+            .iter()
+            .map(|(key, _, label)| ToggleItem {
+                value: SharedString::new_static(key),
+                label: t(cx, *label, &[]).into(),
+                icon: None,
+            })
+            .collect();
+        let selected = tabs
+            .iter()
+            .filter(|(_, value, _)| *value == status)
+            .map(|(key, _, _)| SharedString::new_static(key))
+            .collect();
+        let counts = tabs
+            .iter()
+            .map(|(_, value, _)| {
+                (*value == StatusFilter::Running && running > 0).then(|| running.to_string().into())
+            })
+            .collect();
+        let pick = cx.weak_entity();
+        toggle_group("ops-tab", items, selected)
+            .counts("ops-tab-count", counts)
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .on_change(move |values, _, cx| {
+                // A press on the chosen tab leaves it.
+                let Some(&(_, value, _)) = tabs
+                    .iter()
+                    .find(|(key, _, _)| values.first().is_some_and(|v| v == key))
+                else {
+                    return;
+                };
+                pick.update(cx, |this, cx| {
+                    this.edit(cx, |log| log.status_filter = value);
+                })
+                .ok();
+            })
+            .into_any_element()
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {

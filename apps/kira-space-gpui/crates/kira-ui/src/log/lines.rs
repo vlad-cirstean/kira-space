@@ -10,6 +10,7 @@ use crate::ThumbsOf as _;
 use std::ops::Range;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ClipboardItem, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
     Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
@@ -78,6 +79,7 @@ pub struct LogLines {
     on_follow: Option<OnFollow>,
     line_height: Pixels,
     needle: SharedString,
+    flush: bool,
 }
 
 /// A log of `lines`. `empty` is the line shown without any, `jump_label` the button that returns to
@@ -105,6 +107,7 @@ pub fn log_lines(
         on_follow: None,
         line_height: px(lengths::ROW_HEIGHT - lengths::S_3),
         needle: SharedString::default(),
+        flush: false,
     }
 }
 
@@ -166,6 +169,13 @@ impl LogLines {
     #[must_use]
     pub fn line_height(mut self, height: Pixels) -> Self {
         self.line_height = height;
+        self
+    }
+
+    /// Fills its pane: no rounded corners.
+    #[must_use]
+    pub fn flush(mut self) -> Self {
+        self.flush = true;
         self
     }
 
@@ -564,20 +574,20 @@ impl RenderOnce for LogLines {
             .overflow_hidden()
             .font_family(cx.theme().mono_font_family.clone())
             .text_scale(TextSize::Sm)
-            .bg(colours::BG.hsla())
-            .border_1()
-            .edge()
-            .radius_sm();
+            .bg(colours::BG_INPUT.hsla())
+            .when(!self.flush, |el| el.radius_sm());
         let base = scroll.0.borrow().base_handle.clone();
         let body = if let Some(message) = self.error.clone() {
             div()
-                .p(px(lengths::S_3))
+                .px(px(10.0))
+                .py(px(lengths::S_4))
                 .text_color(colours::ERROR.hsla())
                 .child(mark(format!("{testid}-error"), text(message)))
                 .into_any_element()
         } else if count == 0 {
             div()
-                .p(px(lengths::S_3))
+                .px(px(10.0))
+                .py(px(lengths::S_4))
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(self.empty.clone()))
                 .into_any_element()

@@ -5,8 +5,9 @@ use crate::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Axis, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
@@ -65,7 +66,7 @@ impl RenderOnce for Panel {
                     .flex_1()
                     .truncated(Truncate::End)
                     .text_scale(TextSize::Sm)
-                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(mark(format!("{}-title", self.testid), caps(self.title)).heading(2)),
             )

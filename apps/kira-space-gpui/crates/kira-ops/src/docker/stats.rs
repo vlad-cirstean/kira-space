@@ -207,7 +207,8 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
                 latest.pids.to_string(),
             ),
         ],
-    );
+    )
+    .data_values();
     div()
         .flex()
         .flex_col()

@@ -7,10 +7,10 @@ use std::sync::Arc;
 use base64::Engine as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
-    IntoElement, MouseButton, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage,
-    ScrollHandle, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
-    Window, div, img, point, px,
+    AnyElement, AppContext as _, Context, Entity, FontWeight, Image, ImageFormat,
+    InteractiveElement as _, IntoElement, MouseButton, ObjectFit, ParentElement as _, Pixels,
+    Point, Render, RenderImage, ScrollHandle, StatefulInteractiveElement as _, Styled as _,
+    StyledImage as _, Subscription, Window, div, img, point, px,
 };
 use kira_core::layout::LayoutStore;
 use kira_core::timer::Debounce;
@@ -25,7 +25,8 @@ use kira_query::error::error_text;
 use kira_studio::page::TabularPage;
 use kira_studio::pending::{Pending, RowIndex};
 use kira_ui::controls::{badge, empty_state};
-use kira_ui::tokens::colours;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{PROOF_SERVICE_STEP, ProofStepArgs};
 use kira_wire::proof::{StepDetail, ViewState};
@@ -259,7 +260,10 @@ impl StepView {
             Rc::new(rows),
             order,
             Pending::default(),
-            Meta::default(),
+            Meta {
+                unsorted: true,
+                ..Meta::default()
+            },
             say(studio::COMMON_NO_ROWS_EMPTY, cx),
         ));
         let grid = cx.new(|_| {
@@ -267,18 +271,6 @@ impl StepView {
                 .with_marks(GridMarks::CONSOLE_RESULT)
                 .ruled()
         });
-        self._subscriptions.push(
-            cx.subscribe_in(&grid, window, |this, _, event, window, cx| match *event {
-                GridEvent::Menu { row, column, at } => {
-                    this.cell_menu(row, column, at, window, cx);
-                }
-                GridEvent::HeaderMenu { column, at } => {
-                    this.column_menu(column, at, window, cx);
-                }
-                GridEvent::Selection { .. } => this.selected_cell(cx),
-                _ => cx.notify(),
-            }),
-        );
         grid.update(cx, |grid, cx| {
             let widths = saved.column_widths.iter();
             grid.restore_widths(widths.map(|(k, w)| (k.clone().into(), *w)).collect());
@@ -292,6 +284,22 @@ impl StepView {
                 grid.select(selection, cx);
             }
         });
+        // Subscribed after the restore, which publishes no cell of its own.
+        self._subscriptions.push(
+            cx.subscribe_in(&grid, window, |this, _, event, window, cx| match *event {
+                GridEvent::Menu { row, column, at } => {
+                    this.cell_menu(row, column, at, window, cx);
+                }
+                GridEvent::HeaderMenu { column, at } => {
+                    this.column_menu(column, at, window, cx);
+                }
+                GridEvent::Selection { .. } => this.selected_cell(cx),
+                _ => cx.notify(),
+            }),
+        );
+        if self.states.read(cx).shown.contains(&self.saver.ordinal()) {
+            self.publish(&grid, &table, cx);
+        }
         Body::Grid(grid, table)
     }
 
@@ -347,19 +355,37 @@ impl StepView {
     /// A click on a cell publishes it; rows and columns leave the last one shown.
     fn selected_cell(&mut self, cx: &mut Context<Self>) {
         if let Some(Body::Grid(grid, table)) = &self.body {
-            let grid = grid.read(cx);
-            if let Selection::Cells { anchor, head } = grid.selection()
-                && anchor == head
-                && let Ok(row) = usize::try_from(grid.source().record(head.row))
-            {
-                self.cell = result_grid::cell_at("", "", table, row, head.column);
-            }
+            let (grid, table) = (grid.clone(), table.clone());
+            self.publish(&grid, &table, cx);
         }
         cx.notify();
     }
 
+    fn publish(
+        &mut self,
+        grid: &Entity<GridView>,
+        table: &Rc<TabularPage>,
+        cx: &mut Context<Self>,
+    ) {
+        let grid = grid.read(cx);
+        if let Selection::Cells { anchor, head } = grid.selection()
+            && anchor == head
+            && let Ok(row) = usize::try_from(grid.source().record(head.row))
+        {
+            self.cell = result_grid::cell_at("", "", table, row, head.column);
+            let ordinal = self.saver.ordinal();
+            self.states.update(cx, |states, _| {
+                states.shown.insert(ordinal);
+            });
+        }
+    }
+
     fn close_cell(&mut self, cx: &mut Context<Self>) {
         self.cell = None;
+        let ordinal = self.saver.ordinal();
+        self.states.update(cx, |states, _| {
+            states.shown.remove(&ordinal);
+        });
         match &mut self.body {
             Some(Body::Grid(grid, _)) => {
                 grid.update(cx, |grid, cx| grid.select(Selection::None, cx));
@@ -627,19 +653,38 @@ impl Render for StepView {
         match (&step, failed) {
             (Some(step), _) => {
                 let source = badge("proof-step-source").child(text(step.source.clone()));
-                let title = div().flex_1().min_w_0().child(mark(
-                    "proof-step-description",
-                    div().child(text(step.description.clone())),
-                ));
+                let title = div()
+                    .flex()
+                    .items_center()
+                    .flex_1()
+                    .min_w_0()
+                    .min_h(px(lengths::CONTROL_H_LG))
+                    .text_scale(TextSize::Lg)
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(mark(
+                        "proof-step-description",
+                        div().child(text(step.description.clone())),
+                    ));
+                let line = || {
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .h(px(lengths::CONTROL_H_LG))
+                };
                 let header = div()
                     .flex()
                     .items_start()
                     .gap_2()
                     .px_3()
                     .py_2()
-                    .child(kira_ui::icon(step_icon(&step.view)))
+                    .child(
+                        line()
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(kira_ui::icon(step_icon(&step.view)).size(16.0)),
+                    )
                     .child(title)
-                    .child(source);
+                    .child(line().child(source));
                 column = column.child(mark("proof-step-header", header));
                 if let Some(editor) = &self.editor {
                     let lines = step.query.lines().count().max(1) as f32;

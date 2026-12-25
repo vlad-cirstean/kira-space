@@ -36,6 +36,8 @@ pub enum ButtonVariant {
     DialogDeny,
     DialogDanger,
     Title,
+    /// The bordered trigger of a picker, as a select looks.
+    Field,
 }
 
 impl ButtonVariant {
@@ -52,6 +54,7 @@ impl ButtonVariant {
             Self::DialogDeny => "dialog-deny",
             Self::DialogDanger => "dialog-danger",
             Self::Title => "title",
+            Self::Field => "field",
         }
     }
 
@@ -156,6 +159,7 @@ pub struct ActionButton {
     label: Option<SharedString>,
     name: Option<SharedString>,
     icon: Option<SharedString>,
+    icon_size: f32,
     variant: ButtonVariant,
     size: ButtonSize,
     outline: Option<Outline>,
@@ -180,6 +184,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         label: None,
         name: None,
         icon: None,
+        icon_size: lengths::T_MD,
         variant: ButtonVariant::default(),
         size: ButtonSize::default(),
         outline: None,
@@ -215,6 +220,12 @@ impl ActionButton {
     #[must_use]
     pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
         self.icon = Some(name.into());
+        self
+    }
+
+    #[must_use]
+    pub fn icon_size(mut self, size: f32) -> Self {
+        self.icon_size = size;
         self
     }
 
@@ -323,6 +334,11 @@ impl ActionButton {
         let field = Some(colours::BG_INPUT.hsla());
         let mut look = match self.variant {
             ButtonVariant::Ghost => Look::plain(colours::FG, colours::FG, field),
+            ButtonVariant::Field => Look {
+                fill: Some(colours::BG_INPUT.hsla()),
+                border: Some(colours::BORDER.hsla()),
+                ..Look::plain(colours::FG, colours::FG, None)
+            },
             ButtonVariant::Link => Look::plain(colours::ACCENT, colours::ACCENT, None),
             ButtonVariant::LinkMeta => Look::plain(colours::FG_MUTED, colours::FG_MUTED, None),
             ButtonVariant::Toolbar => {
@@ -418,7 +434,9 @@ impl RenderOnce for ActionButton {
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
             .font_weight(
-                if self.variant == ButtonVariant::LinkMeta || size == ButtonSize::Chip {
+                if matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field)
+                    || matches!(size, ButtonSize::Chip | ButtonSize::Status)
+                {
                     FontWeight::NORMAL
                 } else {
                     FontWeight::MEDIUM
@@ -461,6 +479,9 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
         };
+        if self.variant == ButtonVariant::Field {
+            el = el.px(px(lengths::S_4));
+        }
         if let Some(fill) = look.fill {
             el = el.bg(fill);
         }
@@ -489,7 +510,7 @@ impl RenderOnce for ActionButton {
         if self.pending {
             el = el.child(icon("loading").spinning(true).size(lengths::T_MD));
         } else if let Some(name) = self.icon {
-            el = el.child(icon(name).size(lengths::T_MD));
+            el = el.child(icon(name).size(self.icon_size));
         }
         if let Some(label) = label.clone().filter(|_| !icon_only) {
             el = el.child(text(label));
