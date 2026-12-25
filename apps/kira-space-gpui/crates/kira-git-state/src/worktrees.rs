@@ -7,7 +7,7 @@ use kira_wire::gitrpc;
 use kira_wire::gitsession::WorktreeEntry;
 
 use crate::client::GitWindow;
-use crate::scope::{RepoListing, follows_refs, on_refs_changed, reading, request};
+use crate::scope::{RepoListing, follows_refs, on_refs_changed, reading, repo_request, request};
 use crate::worktree::order_worktrees;
 
 pub struct Worktrees {
@@ -65,16 +65,15 @@ impl Worktrees {
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(repo_id) = self.repo_id.clone() else {
-            return;
-        };
-        let call = request!(
-            self.window,
+        let Some(call) = repo_request!(
+            self,
             GIT_SERVICE_WORKTREE_LIST,
             GitWorktreeListArgs,
-            gitrpc::WorktreeListParams { repo_id },
+            WorktreeListParams,
             cx
-        );
+        ) else {
+            return;
+        };
         self.loading = Some(reading(call, cx, |this: &mut Self, read, _| match read {
             Ok(mut listed) => {
                 order_worktrees(&mut listed.worktrees);

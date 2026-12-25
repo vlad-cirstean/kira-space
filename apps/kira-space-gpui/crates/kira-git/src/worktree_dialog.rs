@@ -25,7 +25,7 @@ use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
 
-use crate::dialogs::{branch_choices, closable, close_on_success};
+use crate::dialogs::{branch_choices, closable, close_on_success, keep_latest};
 use crate::ref_menu::WorktreeSeed;
 use crate::repo_settings::Closed;
 
@@ -162,19 +162,13 @@ impl WorktreeDialog {
         let Some(task) = worktrees.update(cx, |w, cx| w.preview_add(params, cx)) else {
             return;
         };
-        let asked = self.preview;
-        cx.spawn(async move |this, cx| {
-            let answer = task.await.ok();
-            this.update(cx, |this, cx| {
-                // A slow answer to older fields says nothing about these.
-                if this.preview == asked {
-                    this.preflight = answer;
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
+        keep_latest(
+            task,
+            self.preview,
+            |this: &Self| this.preview,
+            |this, answer| this.preflight = answer,
+            cx,
+        );
     }
 
     fn name_error(&self, cx: &Context<Self>) -> Option<String> {

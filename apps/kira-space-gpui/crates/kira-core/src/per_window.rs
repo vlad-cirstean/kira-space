@@ -47,6 +47,16 @@ impl<T: 'static> PerWindow<T> {
     }
 }
 
+/// `of(window_key, cx)` for a type one default entity per window holds.
+#[macro_export]
+macro_rules! window_default {
+    () => {
+        pub(crate) fn of(window_key: &str, cx: &mut ::gpui::App) -> ::gpui::Entity<Self> {
+            $crate::per_window::PerWindow::of(window_key, cx, |_| Self::default())
+        }
+    };
+}
+
 /// Drops every type's entity of a closed window.
 pub fn forget_window(window_key: &str, cx: &mut App) {
     let forgetters = cx

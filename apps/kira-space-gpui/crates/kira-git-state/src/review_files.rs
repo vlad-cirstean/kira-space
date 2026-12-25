@@ -11,11 +11,13 @@ use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::git;
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitrpc;
-use kira_wire::gitsession::{ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus};
+use kira_wire::gitsession::{
+    RangeFilesResult, ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus,
+};
 
 use crate::client::GitWindow;
 use crate::review_repaint::{MarkScope, Repaint, ReviewRepaint};
-use crate::scope::{RefsFollower, on_refs_changed, reading, request};
+use crate::scope::{RefsFollower, TargetListing, on_refs_changed, request, target_slots};
 
 const RELOAD_COALESCE: Duration = Duration::from_millis(250);
 
@@ -148,6 +150,35 @@ impl RefsFollower for ReviewFiles {
     }
 }
 
+impl TargetListing for ReviewFiles {
+    type Target = Target;
+    type Read = RangeFilesResult;
+
+    target_slots!();
+
+    fn fetch(&self, target: Target, cx: &mut Context<Self>) -> Task<Result<Self::Read, CallError>> {
+        let params = gitrpc::ReviewFilesParams {
+            repo_id: target.repo_id,
+            branch: target.branch,
+            base: target.base,
+        };
+        request!(
+            self.window,
+            GIT_SERVICE_REVIEW_FILES,
+            GitReviewFilesArgs,
+            params,
+            cx
+        )
+    }
+
+    fn listed(&mut self, read: Self::Read, cx: &mut Context<Self>) {
+        self.files = read.files;
+        self.branch_tip = read.branch_tip;
+        self.merge_base = read.merge_base;
+        self.refresh_selected(cx);
+    }
+}
+
 impl ReviewFiles {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
         let changed = on_refs_changed(cx);
@@ -223,47 +254,17 @@ impl ReviewFiles {
         self.marking = None;
         self.queue.clear();
         self.last_queued = None;
-        self.target = target;
         self.files.clear();
         self.branch_tip.clear();
         self.merge_base.clear();
-        self.load_error = None;
         self.mark_error = None;
         self.selected = None;
         self.clear_diff();
-        self.reload(cx);
-        cx.notify();
+        self.retarget(target, cx);
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(target) = self.target.clone() else {
-            return;
-        };
-        let params = gitrpc::ReviewFilesParams {
-            repo_id: target.repo_id,
-            branch: target.branch,
-            base: target.base,
-        };
-        let call = request!(
-            self.window,
-            GIT_SERVICE_REVIEW_FILES,
-            GitReviewFilesArgs,
-            params,
-            cx
-        );
-        self.loading = Some(reading(call, cx, |this: &mut Self, read, cx| {
-            this.loading = None;
-            match read {
-                Ok(read) => {
-                    this.files = read.files;
-                    this.branch_tip = read.branch_tip;
-                    this.merge_base = read.merge_base;
-                    this.load_error = None;
-                    this.refresh_selected(cx);
-                }
-                Err(error) => this.load_error = Some(error),
-            }
-        }));
+        self.read_target(cx);
     }
 
     fn refresh_selected(&mut self, cx: &mut Context<Self>) {

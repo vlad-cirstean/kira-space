@@ -1,8 +1,8 @@
 //! The shell's status bar items: the offered app update and the app's resource use.
 
 use gpui::{
-    Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _, Window,
-    div, px,
+    Context, Div, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
+    Window, div, px,
 };
 use kira_core::stores::Shared;
 use kira_core::text::t;
@@ -18,6 +18,16 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::metrics::{Sample, Usage};
+
+/// A row of a status popover's list.
+pub(crate) fn popover_row() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_2))
+        .px(px(lengths::S_3))
+        .py(px(lengths::S_1))
+}
 
 pub(crate) struct UpdateItem {
     update: Entity<AppUpdate>,

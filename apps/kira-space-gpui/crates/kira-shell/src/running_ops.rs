@@ -30,6 +30,8 @@ use kira_wire::bridge::{SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::{IdArgs, Run};
 
+use crate::status::popover_row;
+
 struct Row {
     id: String,
     label: String,
@@ -193,12 +195,7 @@ impl RunningOps {
                         halt(stop, cx);
                     }
                 });
-            let line = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_2))
-                .px(px(lengths::S_3))
-                .py(px(lengths::S_1))
+            let line = popover_row()
                 .child(words)
                 .child(muted(elapsed).flex_none())
                 .child(button);

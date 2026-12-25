@@ -53,6 +53,8 @@ A member with a green receipt for the same digest is skipped, wherever the recei
 Stamped: `lint:all` and `lint:rules` members; under `stamped.ts`: nested golangci, `go test` and `lint:dup` (`check:phase`), typecheck
 (pre-push), `rust-check` (both). Unstamped: `go build`, gofmt.
 
+`lint:dup`: a metric or family without entry in `scripts/dedup/baseline.json` counts as 0.
+
 ## Not done
 
 No warm or background check on a timer, save or idle. No per-crate Rust keys, remote cache or sccache. No check dropped, no

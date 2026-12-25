@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gpui::SharedString;
-use gpui::{App, Context, EventEmitter, Window};
+use gpui::{App, Context, EventEmitter, Task, Window};
 use kira_core::text::picker_labels;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard;
@@ -23,6 +23,28 @@ pub(crate) fn ask_then(close: impl Fn(&mut App) + 'static) -> impl Fn(&mut Windo
         let close = close.clone();
         ask_discard(window, cx, move |cx| close(cx));
     }
+}
+
+/// Hands `put` the answer of a preview, unless `count` has moved on from `asked` by then.
+pub(crate) fn keep_latest<V: 'static, T: 'static, E: 'static>(
+    task: Task<Result<T, E>>,
+    asked: u64,
+    count: fn(&V) -> u64,
+    put: fn(&mut V, Option<T>),
+    cx: &mut Context<V>,
+) {
+    cx.spawn(async move |this, cx| {
+        let answer = task.await.ok();
+        this.update(cx, |this, cx| {
+            // A slow answer to older fields says nothing about these.
+            if count(this) == asked {
+                put(this, answer);
+                cx.notify();
+            }
+        })
+        .ok();
+    })
+    .detach();
 }
 
 /// Closes the dialog once `done` says the operation went through; a failed one keeps it, and what

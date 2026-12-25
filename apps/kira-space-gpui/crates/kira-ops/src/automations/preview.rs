@@ -3,6 +3,7 @@
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
@@ -13,10 +14,30 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::scriptruns::Preview;
+use kira_wire::scripts::CustomScript;
 
 const MASKED: &str = "••••••••";
 
 /// What a dialog shows of a script that was deleted while it was open.
+/// A dialog title that names the script, else `untitled`.
+pub(crate) fn script_title(
+    script: Option<&CustomScript>,
+    named: Message,
+    untitled: Message,
+    cx: &App,
+) -> String {
+    match script {
+        Some(s) => t(cx, named, &[("name", s.name.clone().into())]),
+        None => t(cx, untitled, &[]),
+    }
+}
+
+/// The failed call of a dialog, under its preview.
+pub(crate) fn failure_alert(testid: &'static str, error: Option<&String>) -> Option<AnyElement> {
+    let error = error?.clone();
+    Some(mark(testid, alert(AlertVariant::Error).child(text(error))).into_any_element())
+}
+
 pub(crate) fn script_gone(cx: &App) -> Vec<AnyElement> {
     vec![
         alert(AlertVariant::Error)

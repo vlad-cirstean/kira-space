@@ -2,8 +2,7 @@
 
 use std::collections::HashMap;
 
-use gpui::{App, Context, Entity};
-use kira_core::per_window::PerWindow;
+use gpui::Context;
 
 /// What the run dialog opens for: a script, and values to start from.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -38,9 +37,7 @@ pub(crate) struct Dialogs {
 }
 
 impl Dialogs {
-    pub(crate) fn of(window_key: &str, cx: &mut App) -> Entity<Self> {
-        PerWindow::of(window_key, cx, |_| Self::default())
-    }
+    kira_core::window_default!();
 
     pub(crate) fn open_file(&mut self, file: String, cx: &mut Context<Self>) {
         self.file = Some(file);
