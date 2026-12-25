@@ -1,5 +1,6 @@
 //! One file's diff: its read, the states a diff cannot be drawn in, and the header actions.
 
+use gpui_component::v_flex;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -592,10 +593,8 @@ impl Render for DiffPane {
             State::TooLarge => empty("warning", space::REPO_VIEW_TOO_LARGE_COMPARE_EMPTY, cx),
             State::BothMissing => empty("warning", space::REPO_VIEW_MISSING_EMPTY, cx),
         });
-        div()
+        v_flex()
             .size_full()
-            .flex()
-            .flex_col()
             .min_h_0()
             .children(self.toolbar(cx))
             .children(self.refusal(cx))

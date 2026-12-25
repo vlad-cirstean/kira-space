@@ -2,6 +2,8 @@
 //! keeps the rows, the selection and the expanded set, so a source that loads folder by folder fits
 //! as well as a whole list.
 
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
@@ -140,7 +142,7 @@ pub fn file_rows(spec: FileRows, on_event: OnEvent) -> impl IntoElement {
     let list = virtual_list(
         format!("{testid}-list"),
         rows,
-        px(lengths::ROW_HEIGHT),
+        Height::Row.px(),
         move |at, _, cx| {
             let data_font = cx.theme().mono_font_family.clone();
             // Each row holds the focus itself, the stop alone in the tab order.
@@ -267,18 +269,15 @@ fn row(
         Kind::Dir { expanded, .. } => Some(*expanded),
         Kind::File { .. } => None,
     };
-    let body = div()
+    let body = kira_ui::row(Space::S2)
         .id(path.clone())
         .role(role)
         .aria_selected(selected)
         .when_some(expanded, |el, open| el.aria_expanded(open))
         .when(tree, |el| el.aria_level(depth + 1))
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
         .size_full()
         .pl(px(lengths::S_4 + INDENT * depth as f32))
-        .pr(px(lengths::S_4))
+        .pr(Space::S4.px())
         .cursor_pointer();
     let body = if selected {
         body.bg(colours::SELECT.hsla())
@@ -317,12 +316,9 @@ fn row(
                 )
             }),
         Kind::File { from, dir, status } => {
-            let named = div()
-                .flex()
+            let named = kira_ui::row(Space::S2)
                 .flex_1()
                 .min_w_0()
-                .items_center()
-                .gap(px(lengths::S_2))
                 .when_some(from, |el, from| {
                     el.child(div().truncate().text_color(muted).child(text(from)))
                         .child(icon("arrow-small-right"))

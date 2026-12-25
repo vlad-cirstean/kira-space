@@ -1,12 +1,14 @@
 //! One comment thread or composer, drawn under its line.
 
+use kira_ui::column;
+use kira_ui::scale::Space;
 use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Render,
     ScrollHandle, StatefulInteractiveElement as _, Styled as _, Subscription, Task, WeakEntity,
-    Window, div, px,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::shortcuts::{self, ShortcutId};
@@ -21,7 +23,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitreview::{CommentAnchor, LineRange};
 use kira_wire::gitsession::CommentEntry;
 
@@ -345,10 +347,7 @@ impl Thread {
                 .child(text(note))
                 .into_any_element()
         });
-        let chips = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        let chips = kira_ui::row(Space::S2)
             .text_scale(TextSize::Sm)
             .text_color(muted)
             .child(badge("review-thread-kind-chip").label(t(cx, kind, &[])))
@@ -538,7 +537,7 @@ impl Thread {
 }
 
 fn row() -> gpui::Div {
-    div().flex().flex_wrap().justify_end().gap(px(lengths::S_2))
+    div().flex().flex_wrap().justify_end().gap_by(Space::S2)
 }
 
 fn button(testid: &'static str, icon: &'static str, label: String) -> ActionButton {
@@ -570,11 +569,8 @@ impl Render for Thread {
             .bg(colours::BG_ELEVATED.hsla())
             // The content keeps its height, so that the thread scrolls instead of squeezing it.
             .child(
-                div()
-                    .flex()
-                    .flex_col()
+                column(Space::S2)
                     .flex_shrink_0()
-                    .gap(px(lengths::S_2))
                     .py_2()
                     .px_3()
                     .children(children),
