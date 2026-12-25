@@ -8,11 +8,16 @@
 // `accepted.ts`, a row matches nothing, or a state of `states.ts` lacks a dump. `--pictures` puts
 // each pair of PNGs side by side (web left), with ImageMagick. `--self-check` proves the compare
 // finds what it is seeded with.
+//
+// `--baseline [--drawn]` holds the GPUI dumps of `<dir>` against the committed ones (`baseline.ts`)
+// instead of the web app; `KIRA_LOOK=update` rewrites those. `--drawn` looks only at the states
+// the run drew.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { runBaseline } from './baseline';
 import { compareTrees, type Finding } from './pairs';
 import { judge, markdown, type StateCount, summary } from './report';
 import { selfCheck } from './selfCheck';
@@ -25,6 +30,8 @@ const SIDES = ['web', 'gpui'] as const;
 
 const { values } = parseArgs({
   options: {
+    baseline: { type: 'boolean', default: false },
+    drawn: { type: 'boolean', default: false },
     dir: { type: 'string', default: join(ROOT, 'node_modules/.cache/kira-look') },
     only: { type: 'string' },
     pictures: { type: 'boolean', default: false },
@@ -47,7 +54,7 @@ const namesOf = (side: string) =>
     : [];
 
 const only = values.only ? new RegExp(values.only) : null;
-const dumped = SIDES.flatMap(namesOf);
+const dumped = (values.baseline ? (['gpui'] as const) : SIDES).flatMap(namesOf);
 if (dumped.length === 0) {
   out(`no dumps under ${dir}`);
   process.exit(1);
@@ -60,6 +67,19 @@ const dumpOf = async (side: string, state: string): Promise<Dump | null> => {
   const file = Bun.file(join(dir, side, `${state}.json`));
   return (await file.exists()) ? ((await file.json()) as Dump) : null;
 };
+
+if (values.baseline) {
+  const failed = await runBaseline({
+    dumped,
+    dumpOf: (state) => dumpOf('gpui', state),
+    only,
+    drawn: values.drawn,
+    update: process.env.KIRA_LOOK === 'update',
+    report: join(dir, 'baseline.md'),
+    out,
+  });
+  process.exit(failed ? 1 : 0);
+}
 
 const findings: Finding[] = [];
 const counts: StateCount[] = [];
