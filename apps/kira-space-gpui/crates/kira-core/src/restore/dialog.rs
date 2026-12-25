@@ -14,6 +14,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, SpinnerIcon, action_button, alert, badge, spinner,
 };
 use kira_ui::forms::form_checkbox;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{
     icon::icon,
     mark::{mark, text},
@@ -194,7 +195,7 @@ fn selection_bar<V: RestoreDialog>(
         .gap(px(lengths::S_2))
         .child(
             div()
-                .text_sm()
+                .text_scale(TextSize::Sm)
                 .text_color(colours::FG_MUTED.hsla())
                 .child(mark("restore-selection", div().child(text(words)))),
         )
@@ -273,7 +274,7 @@ fn draw_row<V: RestoreDialog>(
         head = head.child(
             div()
                 .ml_auto()
-                .text_sm()
+                .text_scale(TextSize::Sm)
                 .text_color(muted)
                 .child(text(words)),
         );
@@ -281,7 +282,7 @@ fn draw_row<V: RestoreDialog>(
     let detail = |words: &str| {
         div()
             .truncate()
-            .text_sm()
+            .text_scale(TextSize::Sm)
             .text_color(muted)
             .child(text(words.to_owned()))
     };
@@ -306,7 +307,7 @@ fn draw_row<V: RestoreDialog>(
         .children(row.members.iter().map(|(id, name, error)| {
             let line = div()
                 .pl(px(lengths::S_3))
-                .text_sm()
+                .text_scale(TextSize::Sm)
                 .text_color(muted)
                 .child(text(name.clone()))
                 .when(!error.is_empty(), |d| d.child(failure(error)));
@@ -347,7 +348,7 @@ fn draw_row<V: RestoreDialog>(
 
 fn failure(words: &str) -> gpui::Div {
     div()
-        .text_sm()
+        .text_scale(TextSize::Sm)
         .text_color(colours::ERROR.hsla())
         .child(text(words.to_owned()))
 }
@@ -361,7 +362,7 @@ fn sections<V: RestoreDialog>(view: &V, listed: &[&Row], cx: &mut Context<V>) ->
             let group = chunk[0].group.clone();
             let mut section = div().flex().flex_col().child(
                 div()
-                    .text_sm()
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(group.clone())),
             );
@@ -395,7 +396,7 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
             .flex_col()
             .gap(px(lengths::S_1))
             .pl(px(lengths::S_5))
-            .text_sm()
+            .text_scale(TextSize::Sm)
             .children(rows.iter().map(|row| {
                 let mut line = div()
                     .flex()
