@@ -10,7 +10,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::approvals::ApprovalsView;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_ui::controls::{ButtonVariant, action_button, disclosure};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, disclosure};
 use kira_ui::forms::secret_input;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::lengths;
@@ -214,7 +214,8 @@ impl Render for InputsPanel {
         let minutes = [("minutes", kira_i18n::Arg::Count(self.keep_minutes))];
         let kept = action_button("api-approval-inputs-kept-for")
             .label(t(cx, studio::KEPT_INPUT_KEPT_FOR_LABEL, &minutes))
-            .variant(ButtonVariant::Link)
+            .variant(ButtonVariant::LinkMeta)
+            .size(ButtonSize::Status)
             .on_press(manage_kept);
         mark("api-approval-inputs", body.child(div().flex().child(kept)))
     }

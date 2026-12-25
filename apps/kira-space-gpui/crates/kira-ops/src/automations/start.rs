@@ -8,7 +8,7 @@ use kira_core::tabs::repo::OpenTerminal;
 use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
 
@@ -58,7 +58,7 @@ impl Render for StartView {
             };
             tabs.update(cx, |tabs, cx| tabs.open_terminal(open, cx));
         });
-        let state = empty_state(t(cx, msg::START_NONE_EMPTY, &[]))
+        let state = module_start(t(cx, msg::START_NONE_EMPTY, &[]))
             .description(t(cx, msg::START_NONE_EMPTY_HINT, &[]))
             .icon("terminal-bash")
             .fill(true)

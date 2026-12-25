@@ -58,6 +58,7 @@ impl GitPane {
         let text = current.protected_branches.join("\n");
         let protected = cx.new(|cx| {
             TextareaState::new(window, cx)
+                .auto_grow(3, 10)
                 .placeholder(example)
                 .default_value(text)
         });

@@ -225,4 +225,11 @@ export const ACCEPTED: Accepted[] = [
     reason: "the web's list reserves 12px for its scrollbar; GPUI's thumb draws over the rows",
   },
   // Shell.
+  {
+    testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-(approve|deny)-shortcut)$/,
+    web: /^no$/,
+    gpui: /^yes$/,
+    prop: /^present$/,
+    reason: 'parts the web specs reach by role or class; GPUI marks them, drawing nothing extra',
+  },
 ];

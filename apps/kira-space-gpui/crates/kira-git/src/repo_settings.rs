@@ -101,7 +101,11 @@ impl RepoSettingsDialog {
         let size = base.kira_space_graph_page_size.to_string();
         let candidates = base.kira_space_review_base_candidates.join("\n");
         let page_size = cx.new(|cx| InputState::new(window, cx).default_value(size));
-        let candidates = cx.new(|cx| TextareaState::new(window, cx).default_value(candidates));
+        let candidates = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(3, 10)
+                .default_value(candidates)
+        });
         let hosts = cx.new(|cx| SelectState::new(Vec::new(), None, window, cx));
         let subscriptions = vec![
             cx.subscribe(&page_size, |this: &mut Self, input, event, cx| {
@@ -260,7 +264,7 @@ impl RepoSettingsDialog {
         let say = |cx: &App, message: Message| t(cx, message, &[]);
         let page_label = say(cx, git::DIALOG_REPO_SETTINGS_PAGE_SIZE_LABEL);
         let mut page = field(page_label.clone()).child(
-            div().w(px(96.0)).child(
+            div().w(px(128.0)).child(
                 number_stepper("repo-settings-page-size", &self.page_size)
                     .label(page_label)
                     .invalid(!self.valid),
