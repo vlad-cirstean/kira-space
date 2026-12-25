@@ -1,7 +1,5 @@
 //! Shared start-up for the GPUI experiments: app tokens, dark theme, one centred window.
 
-#[cfg(feature = "bench")]
-pub mod bench;
 pub mod hook;
 pub mod keys;
 mod theme;
