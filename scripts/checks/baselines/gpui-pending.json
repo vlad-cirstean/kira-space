@@ -1,5 +1,5 @@
 {
-  "base": "9d0fc82ceddb2fa8c9346d9cc9e2250a72f0ff8d",
+  "base": "b0cbf298ee93534ebc9fa32e7fa15caccf4296ed",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -79,7 +79,6 @@
     "studio/studio-mcp-copy.spec.ts › the target of an exec approval can be selected": 1,
     "studio/tooltips.spec.ts › tooltips — app-owned surface: delay, disabled controls, popovers, a11y": 1,
     "studio/tooltips.spec.ts › tooltips — column header separates explanation from comment": 1,
-    "studio/tree.spec.ts › project tree — expansion, caching, disconnect/reconnect, search, filters, menus": 1,
     "ui-leftovers.spec.ts › databases module › pane InlineState: response formatting is hidden at 100 ms and visible within 1 s": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
   }
