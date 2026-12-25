@@ -47,6 +47,12 @@
       "old": "bd6e134e0461f2d95d0a7e9cc9d58eb195b634e0",
       "new": "c0f18bbfb61334df91d1239b4db277cdb712a3ec",
       "reason": "merge of the chapter branch: the look stream's mark and host changes on top of the chapter's"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "c0f18bbfb61334df91d1239b4db277cdb712a3ec",
+      "new": "8cc5d1d796712ea3abc71e90d43daddcd1066df0",
+      "reason": "helpers that answer on every driver are named portable"
     }
   ]
 }
