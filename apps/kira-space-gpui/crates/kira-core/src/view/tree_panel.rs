@@ -301,7 +301,7 @@ impl<V: 'static> SearchField<V> {
         };
         action_button("toggle-search")
             .icon("search")
-            .variant(ButtonVariant::Ghost)
+            .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
             .pressed(self.shown)
             .label(t(cx, label, &[]))
