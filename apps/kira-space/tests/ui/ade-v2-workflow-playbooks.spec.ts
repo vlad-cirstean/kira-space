@@ -27,6 +27,9 @@ test('the list shows playbooks with their phases', async ({ relaunch }) => {
   await expect(page.locator(row('bad.md')).locator(t('ade-wf-row-error'))).toHaveCount(1);
   await expect(page.locator(row('README.md'))).toHaveCount(0);
   await expect(page.locator(t('ade-wf-row'))).toHaveCount(3);
+  await page.locator(row('alpha.md')).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(t('ade-wf-md'))).toBeVisible();
 });
 
 test('a playbook opens in the markdown editor; typing then Cmd+S saves the text', async ({
