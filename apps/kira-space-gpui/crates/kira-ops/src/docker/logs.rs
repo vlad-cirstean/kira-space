@@ -3,6 +3,7 @@
 use gpui_component::v_flex;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::scale::LOG_SEARCH_W;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 use std::time::Duration;
@@ -61,9 +62,6 @@ pub(super) struct LogsView {
     error: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
-
-/// A 192 px input, as the web's, after the field's search glyph.
-const SEARCH_W: f32 = 235.0;
 
 impl LogsView {
     pub(super) fn new(
@@ -360,7 +358,7 @@ impl LogsView {
             .child(timestamps)
             .child(wrap)
             .child(tail)
-            .child(div().w(px(SEARCH_W)).child(search_field(
+            .child(div().w(px(LOG_SEARCH_W)).child(search_field(
                 "docker-logs-filter",
                 &self.input,
                 t(cx, common::LOGS_FILTER_PLACEHOLDER, &[]),

@@ -5,6 +5,8 @@ use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::docker::{EditMount, PortBinding};
 
 use super::edit_parts::prelude::*;
@@ -216,7 +218,7 @@ impl EditView {
                 .placeholder(value_label.clone());
             let value = self.input(value, window, cx);
             let content = row(Space::S2)
-                .child(div().w(px(160.0)).flex_none().child(key))
+                .child(div().wide(Width::W40).flex_none().child(key))
                 .child(spacer().min_w_0().child(value));
             let remove = list.remove;
             items.push(removable_row(
@@ -282,10 +284,10 @@ impl EditView {
             .placeholder(host_label);
             let host = self.input(host, window, cx);
             let content = row(Space::S2)
-                .child(div().w(px(96.0)).child(container))
+                .child(div().wide(Width::W24).child(container))
                 .child(proto)
-                .child(div().w(px(160.0)).child(ip))
-                .child(div().w(px(96.0)).child(host));
+                .child(div().wide(Width::W40).child(ip))
+                .child(div().wide(Width::W24).child(host));
             items.push(removable_row(
                 "docker-edit-ports",
                 i,

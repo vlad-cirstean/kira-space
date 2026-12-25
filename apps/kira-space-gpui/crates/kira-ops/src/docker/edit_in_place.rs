@@ -10,6 +10,8 @@ use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
 use kira_wire::docker::EditNetwork;
 
 use super::edit_diff::{Mode, Res, has_quota};
@@ -218,7 +220,7 @@ impl EditView {
             )
             .placeholder(label);
             let retries = self.input(retries, window, cx);
-            control = control.child(div().w(px(96.0)).child(retries));
+            control = control.child(div().wide(Width::W24).child(retries));
         }
         Group::new(
             "restart",
@@ -283,7 +285,7 @@ impl EditView {
             });
         }
         let mut row = row(Space::S3)
-            .child(div().w(px(96.0)).child(amount))
+            .child(div().wide(Width::W24).child(amount))
             .child(unit);
         if res == Res::MemorySwap {
             let weak = cx.weak_entity();
@@ -366,7 +368,7 @@ impl EditView {
             let mut line = row(Space::S3)
                 .child(
                     div()
-                        .w(px(160.0))
+                        .wide(Width::W40)
                         .flex_none()
                         .truncate()
                         .child(text(name.clone())),

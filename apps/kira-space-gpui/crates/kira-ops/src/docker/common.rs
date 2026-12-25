@@ -4,6 +4,13 @@
 use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SKELETON_LINE_H;
+use kira_ui::scale::SKELETON_LINE_W;
+use kira_ui::scale::SKELETON_TITLE_H;
+use kira_ui::scale::SKELETON_TITLE_W;
+use kira_ui::scale::USAGE_BAR_H;
 use kira_ui::scale::{Radius, Space};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -11,7 +18,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, PathBuilder, Pixels, Point, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, canvas, div, point, px,
 };
@@ -24,7 +31,7 @@ use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, Tone, action_button, alert, detail_section,
-    inline_state, status_dot,
+    inline_state, skeleton, status_dot,
 };
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
@@ -121,7 +128,7 @@ pub(super) fn origin_icon(testid: &'static str, container: &Container, cx: &App)
         .flex_none()
         .text_color(colour.hsla())
         .tooltip(tip(origin_tooltip(container, cx)))
-        .child(icon(glyph).size(13.0));
+        .child(icon(glyph).sized(IconSize::Sm));
     mark(testid, el)
         .data("origin", container.origin.clone())
         .into_any_element()
@@ -142,7 +149,7 @@ pub(super) fn usage_bar(percent: f64) -> AnyElement {
     let shown = percent.clamp(0.0, 100.0);
     let track = div()
         .w_full()
-        .h(px(3.0))
+        .h(px(USAGE_BAR_H))
         .round(Radius::Sm)
         .bg(colours::BORDER.hsla())
         .child(
@@ -208,7 +215,7 @@ fn trace(values: Vec<f64>, top: f64, colour: Hsla, kind: Trace) -> impl IntoElem
                     area
                 }
                 Trace::Line => {
-                    let mut line = PathBuilder::stroke(px(1.0));
+                    let mut line = PathBuilder::stroke(px(HAIRLINE));
                     line.move_to(at(0));
                     line
                 }
@@ -261,7 +268,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         .name(chip_label)
         .content(
             row(Space::S3)
-                .font_weight(FontWeight::MEDIUM)
+                .medium()
                 .child(
                     mark(
                         "docker-status-dot",
@@ -273,7 +280,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                 .child(
                     div()
                         .text_color(colours::FG_MUTED.hsla())
-                        .child(icon("chevron-down").size(12.0)),
+                        .child(icon("chevron-down").sized(IconSize::Xs)),
                 ),
         )
         .on_press(move |window, cx| {
@@ -350,7 +357,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                     .id("docker-insecure")
                     .text_color(colours::WARN.hsla())
                     .tooltip(tip(t(cx, docker::ENDPOINT_INSECURE_TOOLTIP, &[])))
-                    .child(icon("warning").size(13.0)),
+                    .child(icon("warning").sized(IconSize::Sm)),
             ))
         })
         .into_any_element()
@@ -522,4 +529,11 @@ pub(super) fn section(title: String, body: impl IntoElement) -> AnyElement {
 
 fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) -> AnyElement {
     detail_section(Some("card"), title, actions, body)
+}
+
+/// The loading bars of a container's pane.
+pub(super) fn detail_skeleton() -> gpui::Div {
+    column(Space::S3)
+        .child(skeleton(px(SKELETON_TITLE_W), px(SKELETON_TITLE_H)))
+        .child(skeleton(px(SKELETON_LINE_W), px(SKELETON_LINE_H)))
 }

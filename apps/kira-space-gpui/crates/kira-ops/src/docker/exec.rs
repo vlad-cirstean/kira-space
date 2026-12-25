@@ -5,6 +5,7 @@ use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::tool_button;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::scale::EXEC_CHIP_MAX_W;
 use kira_ui::scale::Space;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -233,7 +234,7 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
             "docker-exec-chip",
             h_flex()
                 .flex_none()
-                .max_w(px(208.0))
+                .max_w(px(EXEC_CHIP_MAX_W))
                 .truncated(Truncate::End)
                 .radius_sm()
                 .text_scale(TextSize::Md)

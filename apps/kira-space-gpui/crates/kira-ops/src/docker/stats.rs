@@ -3,7 +3,9 @@
 use gpui_component::h_flex;
 use kira_ui::controls::muted;
 use kira_ui::layout::{column, row};
+use kira_ui::scale::SPARK_TALL_H;
 use kira_ui::scale::Space;
+use kira_ui::scale::USAGE_BAR_W;
 use std::rc::Rc;
 
 use gpui::{
@@ -102,7 +104,7 @@ pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
         row(Space::S2)
             .child(text(label))
             .child(div().text_color(colours::FG.hsla()).child(text(value)))
-            .child(div().w(px(40.0)).child(usage_bar(share)))
+            .child(div().w(px(USAGE_BAR_W)).child(usage_bar(share)))
     };
     mark(
         "docker-detail-live",
@@ -156,7 +158,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
             history.iter().map(|s| s.cpu_percent).collect(),
             None,
             colours::ACCENT.hsla(),
-            px(96.0),
+            px(SPARK_TALL_H),
         ));
     let mem = column(Space::S2)
         .child(big(
@@ -175,7 +177,7 @@ fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> An
             history.iter().map(|s| s.mem_usage as f64).collect(),
             Some(latest.mem_limit as f64),
             colours::HUE_TEAL.hsla(),
-            px(96.0),
+            px(SPARK_TALL_H),
         ));
     let pair = |a: u64, b: u64| format!("{} / {}", bytes(a as f64), bytes(b as f64));
     let io = key_value_list(

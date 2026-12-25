@@ -7,6 +7,10 @@ use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::layout;
 use kira_ui::layout::spacer;
+use kira_ui::scale::GROUP_INDENT;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::RESOURCE_TAIL_W;
+use kira_ui::scale::SLOT_W;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 
@@ -33,7 +37,7 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::{Container, Image, Network, Volume};
 
 use super::common::{
@@ -50,12 +54,6 @@ use super::{
 
 /// The hover group of a list row, whose actions it reveals.
 const ROW_GROUP: &str = "docker-row";
-/// The web's `rowIndent` step and twisty.
-const INDENT: f32 = 14.0;
-const TWISTY_W: f32 = 14.0;
-/// The count and size or driver columns of a resource row.
-const RESOURCE_USED_W: f32 = 24.0;
-const RESOURCE_TAIL_W: f32 = 56.0;
 
 pub struct DockerPanel {
     store: Entity<Docker>,
@@ -450,7 +448,7 @@ impl DockerPanel {
                         div()
                             .flex_none()
                             .text_color(colours::FG_MUTED.hsla())
-                            .child(icon(glyph).size(13.0)),
+                            .child(icon(glyph).sized(IconSize::Sm)),
                     )
                     .child(
                         div()
@@ -472,7 +470,7 @@ impl DockerPanel {
                         muted(row.used.clone().unwrap_or_default())
                             .text_scale(TextSize::Sm)
                             .flex_none()
-                            .w(px(RESOURCE_USED_W))
+                            .w(px(SLOT_W))
                             .text_center(),
                     )
                     .child(
@@ -756,7 +754,13 @@ fn group_row(
         .group(ROW_GROUP)
         .gap_by(Space::S2)
         .pad_x(Space::S3)
-        .child(div().w(px(TWISTY_W)).flex().justify_center().child(toggle))
+        .child(
+            div()
+                .w(px(GROUP_INDENT))
+                .flex()
+                .justify_center()
+                .child(toggle),
+        )
         .when_some(sample, |el, container| {
             let mut compose = (*container).clone();
             compose.origin = "compose".to_owned();
@@ -766,7 +770,7 @@ fn group_row(
             div()
                 .flex_1()
                 .truncated(Truncate::End)
-                .font_weight(gpui::FontWeight::MEDIUM)
+                .medium()
                 .child(text(name.clone())),
         )
         .child(
@@ -859,7 +863,7 @@ fn container_row(
     let body = row_body(container.id.clone(), focus)
         .group(ROW_GROUP)
         .gap_by(Space::S2)
-        .pl(px(lengths::S_3 + if grouped { INDENT } else { 0.0 }))
+        .pl(Space::S3.px() + px(if grouped { GROUP_INDENT } else { 0.0 }))
         .pr(Space::S3.px())
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .aria_selected(selected)
@@ -879,7 +883,7 @@ fn container_row(
                         ))
                         .child(name.flex_1()),
                 )
-                .child(meta.pl(px(lengths::S_4 + lengths::S_3))),
+                .child(meta.pl(Space::S4.px() + Space::S3.px())),
         )
         .child(if busy {
             trailing

@@ -5,7 +5,16 @@ use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
+use kira_ui::scale::CONTAINER_ACTIONS_W;
+use kira_ui::scale::CONTAINER_MEM_W;
+use kira_ui::scale::CONTAINER_NAME_W;
+use kira_ui::scale::DOT_W;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SECTION_MIN_W;
+use kira_ui::scale::SHARE_BAR_H;
+use kira_ui::scale::SPARK_H;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -229,7 +238,7 @@ impl OverviewView {
                 div()
                     .flex()
                     .w_full()
-                    .h(px(6.0))
+                    .h(px(SHARE_BAR_H))
                     .overflow_hidden()
                     .rounded_full()
                     .bg(colours::BG_INPUT.hsla())
@@ -253,7 +262,7 @@ impl OverviewView {
             column(Space::S2)
                 .child(amount(testid, value, note))
                 .child(usage_bar(share))
-                .child(sparkline(values, Some(top), colour.hsla(), px(32.0)))
+                .child(sparkline(values, Some(top), colour.hsla(), px(SPARK_H)))
         };
         let cpu_card = usage(
             "docker-engine-cpu",
@@ -304,18 +313,21 @@ impl OverviewView {
                     .content(
                         layout::row(Space::S4)
                             .w_full()
-                            .child(icon(glyph).size(13.0))
+                            .child(icon(glyph).sized(IconSize::Sm))
                             .child(spacer().child(text(label)))
                             .child(muted(count.to_string()).text_scale(TextSize::Sm))
-                            .child(icon("chevron-right").size(12.0)),
+                            .child(icon("chevron-right").sized(IconSize::Xs)),
                     )
                     .on_press(move |_, cx| {
                         store.update(cx, |s, cx| s.jump(target, cx));
                     })
             },
         ));
-        let cell =
-            |title: String, body: AnyElement| spacer().min_w(px(220.0)).child(section(title, body));
+        let cell = |title: String, body: AnyElement| {
+            spacer()
+                .min_w(px(SECTION_MIN_W))
+                .child(section(title, body))
+        };
         div()
             .flex()
             .flex_wrap()
@@ -454,13 +466,25 @@ impl OverviewView {
                     .flex()
                     .gap_by(Space::S4)
                     .pad_x(Space::S4)
-                    .child(div().w(px(8.0)).flex_none())
+                    .child(div().w(px(DOT_W)).flex_none())
                     .child(head(t(cx, common::FIELD_NAME_LABEL, &[]), None))
-                    .child(head(t(cx, docker::FIELD_IMAGE_LABEL, &[]), Some(IMAGE_W)))
-                    .child(head(t(cx, docker::FIELD_PORTS_LABEL, &[]), Some(PORTS_W)))
-                    .child(head(t(cx, common::METRIC_CPU_LABEL, &[]), Some(CPU_W)))
-                    .child(head(t(cx, common::METRIC_MEMORY_LABEL, &[]), Some(MEM_W)))
-                    .child(div().w(px(ACTIONS_W)).flex_none()),
+                    .child(head(
+                        t(cx, docker::FIELD_IMAGE_LABEL, &[]),
+                        Some(CONTAINER_NAME_W),
+                    ))
+                    .child(head(
+                        t(cx, docker::FIELD_PORTS_LABEL, &[]),
+                        Some(Width::W24.px().into()),
+                    ))
+                    .child(head(
+                        t(cx, common::METRIC_CPU_LABEL, &[]),
+                        Some(Width::W24.px().into()),
+                    ))
+                    .child(head(
+                        t(cx, common::METRIC_MEMORY_LABEL, &[]),
+                        Some(CONTAINER_MEM_W),
+                    ))
+                    .child(div().w(px(CONTAINER_ACTIONS_W)).flex_none()),
             )
             .child(div().h(height * visible as f32).child(list))
             .into_any_element()
@@ -472,13 +496,7 @@ fn inline(kind: InlineKind, words: String) -> AnyElement {
 }
 
 // A name sizes to its text up to here: a shrinking one is measured at passing widths.
-const NAME_MAX_W: f32 = 260.0;
 // One column only may grow: a list measures a row unbounded, where two split their content.
-const IMAGE_W: f32 = 260.0;
-const PORTS_W: f32 = 96.0;
-const CPU_W: f32 = 96.0;
-const MEM_W: f32 = 112.0;
-const ACTIONS_W: f32 = 64.0;
 
 fn table_row(
     container: &Container,
@@ -548,7 +566,7 @@ fn table_row(
         .child(
             div()
                 .flex_none()
-                .max_w(px(NAME_MAX_W))
+                .max_w(px(CONTAINER_NAME_W))
                 .truncated(Truncate::End)
                 .when(!running, |el| el.text_color(colours::FG_MUTED.hsla()))
                 .child(text(container.name.clone())),
@@ -559,7 +577,7 @@ fn table_row(
     let body = row_body(container.id.clone(), focus)
         .gap_by(Space::S4)
         .pad_x(Space::S4)
-        .child(div().w(px(8.0)).flex_none().child(status_dot(
+        .child(div().w(px(DOT_W)).flex_none().child(status_dot(
             state_tone(&container.state),
             false,
             None,
@@ -567,7 +585,7 @@ fn table_row(
         .child(spacer().min_w_0().child(name))
         .child(
             div()
-                .w(px(IMAGE_W))
+                .w(px(CONTAINER_NAME_W))
                 .flex_none()
                 .truncated(Truncate::End)
                 .text_color(colours::FG_MUTED.hsla())
@@ -575,16 +593,16 @@ fn table_row(
         )
         .child(
             div()
-                .w(px(PORTS_W))
+                .wide(Width::W24)
                 .flex_none()
                 .truncated(Truncate::End)
                 .child(muted(display_value(Some(&ports))).text_scale(TextSize::Sm)),
         )
-        .child(div().w(px(CPU_W)).flex_none().child(cpu))
-        .child(div().w(px(MEM_W)).flex_none().child(mem))
+        .child(div().wide(Width::W24).flex_none().child(cpu))
+        .child(div().w(px(CONTAINER_MEM_W)).flex_none().child(mem))
         .child(
             div()
-                .w(px(ACTIONS_W))
+                .w(px(CONTAINER_ACTIONS_W))
                 .flex_none()
                 .flex()
                 .justify_end()
@@ -608,7 +626,7 @@ fn disk_table(usage: &DiskUsage, cx: &App) -> AnyElement {
             .child(spacer().min_w_0().child(name))
             .children(cells.into_iter().map(|cell| {
                 div()
-                    .w(px(96.0))
+                    .wide(Width::W24)
                     .flex_none()
                     .flex()
                     .justify_end()

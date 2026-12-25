@@ -3,9 +3,10 @@
 use gpui_component::v_flex;
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use std::collections::HashMap;
 
-use gpui::{AnyElement, Context, Entity, IntoElement, ParentElement as _, Styled as _, div, px};
+use gpui::{AnyElement, Context, Entity, IntoElement, ParentElement as _, Styled as _, div};
 use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, docker_rows, restore_dialog};
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -71,7 +72,11 @@ pub(super) fn restore_banner(
         .child(
             mark(
                 "docker-restore-text",
-                div().flex_1().min_w_0().flex_basis(px(192.0)).child(lines),
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex_basis(Width::W48.px())
+                    .child(lines),
             )
             .data("slot", "alert-description"),
         )

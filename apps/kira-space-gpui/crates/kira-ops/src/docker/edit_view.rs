@@ -1,5 +1,6 @@
 //! The Edit tab of one container: the notices, what is pending, and the two halves of the form.
 
+use super::common::detail_skeleton;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
@@ -11,15 +12,14 @@ use std::collections::{HashMap, HashSet};
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, ScrollHandle,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, skeleton, status_dot,
+    AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, status_dot,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 
 use super::common::section;
 use super::detail::tracked_scroller;
@@ -334,9 +334,7 @@ impl Render for EditView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let store = self.store.read(cx);
         let Some(draft) = store.edits.drafts.get(&self.id) else {
-            let waiting = column(Space::S3)
-                .child(skeleton(px(220.0), px(lengths::H_MD)))
-                .child(skeleton(px(420.0), px(16.0)));
+            let waiting = detail_skeleton();
             return tracked_scroller("docker-edit", &self.scroll, waiting);
         };
         let errors = field_errors(&draft.in_place, &draft.recreate, cx);

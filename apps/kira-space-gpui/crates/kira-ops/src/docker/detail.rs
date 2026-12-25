@@ -1,12 +1,15 @@
 //! One container's detail: header with its actions and the overview, logs, stats and inspect tabs.
 
+use super::common::detail_skeleton;
 use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::panel::detail_header;
+use kira_ui::scale::DETAIL_COLUMN_MIN;
 use kira_ui::scale::Space;
+use kira_ui::scale::TITLE_MAX_W;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashSet;
 
@@ -22,12 +25,12 @@ use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonVariant, DATA_FONT, KeyValueColumns, KeyValueDensity, Tone,
-    action_button, alert, badge, empty_state, key_value_list, skeleton, status_dot,
+    action_button, alert, badge, empty_state, key_value_list, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::docker::ContainerDetail;
 
 use super::common::{action_label, date_time, instant_ms, section};
@@ -39,9 +42,6 @@ use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
 use super::store::{Action, DetailTab, Docker, watch};
 use super::{published_ports, short_id, state_tone};
-
-/// Half of the web overview's two column breakpoint of 768 px, less the gap.
-const COLUMN_MIN: f32 = 378.0;
 
 pub(super) struct ContainerView {
     store: Entity<Docker>,
@@ -169,7 +169,7 @@ impl ContainerView {
                 "docker-detail-image",
                 div()
                     .flex_none()
-                    .max_w(px(480.0))
+                    .max_w(px(TITLE_MAX_W))
                     .truncated(Truncate::End)
                     .child(text(c.image.clone())),
             ))
@@ -405,11 +405,11 @@ impl ContainerView {
             .child(
                 div()
                     .flex_1()
-                    .flex_basis(px(COLUMN_MIN))
+                    .flex_basis(px(DETAIL_COLUMN_MIN))
                     .min_w_0()
                     .child(details),
             )
-            .child(body.flex_1().flex_basis(px(COLUMN_MIN)));
+            .child(body.flex_1().flex_basis(px(DETAIL_COLUMN_MIN)));
         let mut body = column(Space::S5).child(columns);
         if !detail.env.is_empty() {
             let rows: Vec<AnyElement> = detail
@@ -595,11 +595,7 @@ impl Render for ContainerView {
             if !failed {
                 return mark(
                     "docker-container-detail",
-                    column(Space::S3)
-                        .size_full()
-                        .pad(Space::S4)
-                        .child(skeleton(px(220.0), px(lengths::H_MD)))
-                        .child(skeleton(px(420.0), px(16.0))),
+                    detail_skeleton().size_full().pad(Space::S4),
                 )
                 .into_any_element();
             }

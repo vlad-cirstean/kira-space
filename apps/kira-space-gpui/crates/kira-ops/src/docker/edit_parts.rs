@@ -18,7 +18,7 @@ use super::edit_store::Draft;
 pub(super) mod prelude {
     pub(in crate::docker) use gpui::{
         AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window,
-        div, px,
+        div,
     };
     pub(in crate::docker) use kira_core::text::t;
     pub(in crate::docker) use kira_i18n::messages::catalog::{common, docker};
