@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, ClipboardItem, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, Styled as _, Window, div, px,
+    ParentElement as _, SharedString, Styled as _, Window, div,
 };
 use gpui_component::v_flex;
 use kira_core::text::t;
@@ -14,11 +14,11 @@ use kira_ui::controls::{
     BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
     key_value_list, status_dot,
 };
-use kira_ui::icon;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
+use kira_ui::panel::detail_header;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, TextSize};
 
 use super::common::{date_time, section};
 use super::detail::scroller;
@@ -179,22 +179,15 @@ pub(super) fn resource_detail(
         .inspect()
         .and_then(|query| query.state(cx).data.map(|r| r.raw.clone()));
 
-    let header = row(Space::S3)
-        .child(icon(found.glyph).size(16.0))
-        .child(mark(
-            "docker-resource-title",
-            div()
-                .flex_none()
-                .max_w(px(480.0))
-                .truncated(Truncate::End)
-                .text_scale(TextSize::Lg)
-                .child(text(found.title)),
-        ))
-        .child(
+    let header = detail_header("docker-resource-header", found.title)
+        .title_testid("docker-resource-title")
+        .icon(found.glyph)
+        .meta(
             badge("docker-resource-kind")
                 .variant(BadgeVariant::Default)
                 .label(found.kind),
-        );
+        )
+        .flush();
     let used: AnyElement = if users.is_empty() {
         mark(
             "docker-used-by-empty",
