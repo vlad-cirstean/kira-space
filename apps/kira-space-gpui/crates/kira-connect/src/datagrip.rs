@@ -9,7 +9,7 @@ use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned_box;
+use kira_ui::controls::toned_icon;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::spacer;
 use std::collections::HashSet;
@@ -345,9 +345,7 @@ impl DatagripImport {
         }
         let brand = match engine_icon(&row.kind).filter(|_| row.importable) {
             Some(engine) => engine.size(15.0).into_any_element(),
-            None => {
-                toned_box(Tone::Muted, icon("circle-slash").sized(IconSize::Sm)).into_any_element()
-            }
+            None => toned_icon(Tone::Muted, "circle-slash", IconSize::Sm).into_any_element(),
         };
         line = line.child(check).child(brand).child(
             div()
@@ -419,7 +417,7 @@ impl DatagripImport {
                 _ => code.clone(),
             };
             line = line.child(
-                toned_box(Tone::Warn, icon("warning").sized(IconSize::Xs))
+                toned_icon(Tone::Warn, "warning", IconSize::Xs)
                     .id(gpui::SharedString::from(code.clone()))
                     .delayed_tooltip(tooltip(label, None)),
             );

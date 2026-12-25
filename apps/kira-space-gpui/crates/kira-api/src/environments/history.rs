@@ -13,7 +13,7 @@ use kira_studio::environments::matrix::history_at;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::Tone;
-use kira_ui::controls::toned_box;
+use kira_ui::controls::toned_of;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
@@ -120,7 +120,7 @@ impl EnvironmentsView {
                 column(Space::S0)
                     .flex_1()
                     .min_w_0()
-                    .child(toned_box(Tone::Muted, when.clone()))
+                    .child(toned_of(Tone::Muted, when.clone()))
                     .child(div().truncate().child(shown)),
             );
             if entry.is_secret {

@@ -252,6 +252,7 @@ pub const DOT_W: f32 = 8.0;
 pub const CONTAINER_NAME_W: f32 = 260.0;
 pub const CONTAINER_MEM_W: f32 = 112.0;
 pub const CONTAINER_ACTIONS_W: f32 = 64.0;
+pub const CONTAINER_ROW_H: f32 = 30.0;
 /// Docker panel rows: the indent of a compose group, its twisty slot and `w-14` tail.
 pub const GROUP_INDENT: f32 = 14.0;
 pub const RESOURCE_TAIL_W: f32 = 56.0;

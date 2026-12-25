@@ -12,7 +12,7 @@ use kira_query::client;
 use kira_studio::api::grpc::ResponsePane;
 use kira_ui::Space;
 use kira_ui::controls::data_text;
-use kira_ui::controls::muted_box;
+use kira_ui::controls::muted_of;
 use kira_ui::controls::{EmptyState, empty_state};
 use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -173,7 +173,7 @@ impl GrpcView {
                 cx,
             ))
             .child(data_text(entry.method.clone()).min_w_0().truncate())
-            .child(muted_box(at.clone()).flex_none())
+            .child(muted_of(at.clone()).flex_none())
             .child(spacer())
             .child(self.entry_delete(&entry.id, cx));
         self.entry_row(&entry.id, row, cx)

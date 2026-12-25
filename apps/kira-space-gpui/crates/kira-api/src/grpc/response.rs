@@ -1,12 +1,13 @@
 //! The response area: status line, messages, metadata and history of a call.
 
+use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
-use kira_ui::controls::toned_box;
+use kira_ui::controls::toned_icon;
 use kira_ui::controls::{
     InlineKind, KeyValueColumns, KeyValueDensity, inline_state, key_value_list,
 };
@@ -34,7 +35,6 @@ use kira_i18n::{Arg, Translator, format};
 use kira_studio::api::grpc::{ResponsePane, code_name};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
-use kira_ui::icon::icon;
 use kira_ui::mark::{mark, painted, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -301,7 +301,7 @@ impl GrpcView {
         if message.truncated {
             let size = [("size", Arg::from(format::bytes(STORED_MESSAGE_CAP)))];
             let tip = t(cx, studio::GRPC_RESPONSE_MESSAGE_CUT_TOOLTIP, &size);
-            let warning = toned_box(Tone::Warn, icon("warning"))
+            let warning = toned_icon(Tone::Warn, "warning", IconSize::Md)
                 .id(gpui::SharedString::from(format!("grpc-truncated-{seq}")))
                 .delayed_tooltip(kira_ui::overlay::tooltip_of(
                     kira_ui::overlay::tooltip_card(tip),

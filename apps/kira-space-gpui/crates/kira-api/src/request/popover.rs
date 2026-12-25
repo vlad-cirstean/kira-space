@@ -6,6 +6,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::data_of;
 use kira_ui::controls::hint;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
@@ -509,12 +510,13 @@ pub(crate) trait VarPopover: RequestView {
                         (environment_id.to_owned(), collection_id.to_owned());
                     line = line
                         .child(
-                            div().flex_1().min_w_0().font_data().child(
+                            data_of(
                                 form_input("request-var-fix-input", &input)
                                     .size(InputSize::Kira)
                                     .label(aria)
                                     .disabled(!can),
-                            ),
+                            )
+                            .flex_1(),
                         )
                         .child(
                             action_button("request-var-fix-add")
@@ -552,10 +554,11 @@ pub(crate) trait VarPopover: RequestView {
             }
             Some(variable) if variable.is_secret => {
                 line = line.child(
-                    div().flex_1().font_data().child(
+                    data_of(
                         mark("request-var-masked", div().child(text(MASK)))
                             .data("slot", "masked-value"),
-                    ),
+                    )
+                    .flex_1(),
                 );
             }
             Some(variable) => {

@@ -5,7 +5,6 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::close_button;
-use kira_ui::controls::muted_box;
 use kira_ui::panel::toolbar;
 use kira_ui::row;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
@@ -448,11 +447,15 @@ impl EnvironmentsView {
             head = head.band(rest.hsla());
         }
         head.child(
-            muted_box(kira_ui::icon("variable-group").sized(IconSize::Sm))
-                .flex()
+            row(Space::S0)
                 .flex_none()
                 .justify_center()
-                .w(IconSize::Md.px()),
+                .w(IconSize::Md.px())
+                .child(
+                    kira_ui::icon("variable-group")
+                        .sized(IconSize::Sm)
+                        .ink(colours::FG_MUTED.hsla()),
+                ),
         )
         .child(
             mark(

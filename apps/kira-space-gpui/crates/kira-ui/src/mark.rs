@@ -18,6 +18,8 @@ mod text;
 
 use std::ops::Range;
 
+use crate::controls::DATA_FONT;
+
 use gpui::{FocusHandle, HighlightStyle, IntoElement, ScrollHandle, SharedString, StyledText};
 
 #[cfg(feature = "record")]
@@ -326,6 +328,7 @@ pub fn text(content: impl Into<SharedString>) -> Text {
     Text {
         content: content.into(),
         highlights: Vec::new(),
+        data: Vec::new(),
         marked_ranges: Vec::new(),
         caps: false,
         #[cfg(feature = "record")]
@@ -366,6 +369,8 @@ pub struct Text {
     /// The test id of a mark stated over each of these byte ranges.
     marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
     caps: bool,
+    /// Byte ranges drawn in the data font.
+    data: Vec<Range<usize>>,
     #[cfg(feature = "record")]
     selectable: Option<gpui::ElementId>,
 }
@@ -378,6 +383,16 @@ impl Text {
         highlights: impl IntoIterator<Item = (Range<usize>, HighlightStyle)>,
     ) -> Self {
         self.highlights = highlights.into_iter().collect();
+        self
+    }
+
+    /// Draws these byte ranges in the data font: sorted and without overlap. Replaces
+    /// `highlights`: a font changes only where a run starts, and those are what cut the runs.
+    #[must_use]
+    pub fn data_ranges(mut self, ranges: impl IntoIterator<Item = Range<usize>>) -> Self {
+        self.data = ranges.into_iter().collect();
+        let cuts = self.data.iter().cloned();
+        self.highlights = cuts.map(|r| (r, HighlightStyle::default())).collect();
         self
     }
 
@@ -402,7 +417,10 @@ impl Text {
         } else {
             self.content.clone()
         };
-        StyledText::new(shown).with_highlights(self.highlights.clone())
+        let data = self.data.iter().map(|r| (r.clone(), DATA_FONT.into()));
+        StyledText::new(shown)
+            .with_highlights(self.highlights.clone())
+            .with_font_family_overrides(data)
     }
 }
 

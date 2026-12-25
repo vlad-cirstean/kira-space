@@ -21,19 +21,27 @@ pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)
 }
 
-/// [`muted`] around an element: an icon or a live value that stands back.
-pub fn muted_box(child: impl IntoElement) -> Div {
-    div().text_color(colours::FG_MUTED.hsla()).child(child)
+/// [`muted`] around an element that draws its own words, such as a live time.
+pub fn muted_of(body: impl IntoElement) -> Div {
+    div().text_color(colours::FG_MUTED.hsla()).child(body)
 }
 
-/// [`toned`] around an element.
-pub fn toned_box(tone: Tone, child: impl IntoElement) -> Div {
-    div().text_color(tone.colour().hsla()).child(child)
+/// [`toned`] around such an element.
+pub fn toned_of(tone: Tone, body: impl IntoElement) -> Div {
+    div().text_color(tone.colour().hsla()).child(body)
 }
 
 /// The small subtle line that explains what is above it.
 pub fn hint(body: impl Into<SharedString>) -> Div {
     note(Tone::Muted, body)
+}
+
+/// [`hint`]'s look around words that draw their own marks, such as ranges in the data font.
+pub fn hint_of(body: impl IntoElement) -> Div {
+    div()
+        .text_scale(TextSize::Sm)
+        .text_color(colours::FG_SUBTLE.hsla())
+        .child(body)
 }
 
 /// A small line in a status tone.

@@ -21,7 +21,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
-use kira_ui::controls::muted_box;
+use kira_ui::controls::muted_of;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::controls::{Tone, muted, muted_sm, note};
 use kira_ui::mark::{mark, text};
@@ -31,6 +31,7 @@ use kira_ui::scale::MAX_H_40;
 use kira_ui::scale::{BODY_LINE, STATUS_CELL_W};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{RESPONSE_HISTORY_SERVICE_GET, ResponseHistoryIdArgs};
 use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
 
@@ -203,7 +204,7 @@ impl CompareDialog {
                     .flex_col()
                     .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
-                    .child(muted_box(at.clone()))
+                    .child(muted_of(at.clone()))
                     .child(
                         row(Space::S2)
                             .child(status_chip(testid, entry.status, status, cx))
@@ -227,7 +228,11 @@ impl CompareDialog {
                     &loaded.before.entry,
                     &loaded.times[0],
                 ))
-                .child(muted_box(kira_ui::icon("arrow-right").sized(IconSize::Xs)))
+                .child(
+                    kira_ui::icon("arrow-right")
+                        .sized(IconSize::Xs)
+                        .ink(colours::FG_MUTED.hsla()),
+                )
                 .child(side(
                     "http-diff-status-b",
                     &loaded.after.entry,

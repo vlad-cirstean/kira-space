@@ -27,6 +27,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
 };
 use kira_ui::forms::{ToggleVariant, search_field};
+use kira_ui::layout::data_line;
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
 use kira_ui::row;
@@ -525,11 +526,9 @@ impl HttpView {
         let rows = shown.into_iter().map(|h| {
             mark(
                 "response-header-row",
-                div()
-                    .flex()
-                    .gap_by(Space::S3)
+                data_line(Space::S3)
+                    .items_stretch()
                     .text_scale(TextSize::Sm)
-                    .font_data()
                     .child(muted(h.name.clone()).flex_none().min_wide(Width::W40))
                     .child(div().flex_1().min_w_0().child(text(h.value.clone()))),
             )

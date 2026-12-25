@@ -12,7 +12,6 @@ use kira_studio::api::order::{RowKind, Zone};
 use kira_studio::api::tree::Row;
 use kira_ui::IconSize;
 use kira_ui::Space;
-use kira_ui::controls::muted_box;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
@@ -104,8 +103,9 @@ fn lead(row: &Row, cx: &App) -> AnyElement {
                 _ if row.expanded => "folder-opened",
                 _ => "folder",
             };
-            muted_box(icon(glyph).sized(IconSize::Sm))
-                .flex_none()
+            icon(glyph)
+                .sized(IconSize::Sm)
+                .ink(colours::FG_MUTED.hsla())
                 .into_any_element()
         }
     }

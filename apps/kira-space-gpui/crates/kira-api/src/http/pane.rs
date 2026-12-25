@@ -4,6 +4,7 @@ use kira_core::view::method::method_badge;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
+use kira_ui::controls::data_of;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::toolbar;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
@@ -79,10 +80,10 @@ impl HttpView {
             .child(self.method_picker(cx))
             .child(mark(
                 "url-field",
-                div().flex_1().min_w_0().child(mark(
-                    "field-box",
-                    div().w_full().font_data().child(self.url_field.clone()),
-                )),
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(mark("field-box", data_of(self.url_field.clone()).w_full())),
             ));
         let settings = kira_core::settings::SettingsStore::get(cx).api;
         if !self

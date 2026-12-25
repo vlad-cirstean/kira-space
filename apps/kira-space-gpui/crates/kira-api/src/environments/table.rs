@@ -7,7 +7,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::data_text;
-use kira_ui::controls::toned_box;
+use kira_ui::controls::toned_icon;
 use kira_ui::controls::tool_button;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
@@ -830,9 +830,10 @@ impl EnvironmentsView {
                         .child(mark("matrix-col-name", text(owner.name.clone())));
                 }
                 if owner.broken {
-                    cell = cell.child(toned_box(
+                    cell = cell.child(toned_icon(
                         kira_ui::controls::Tone::Warn,
-                        kira_ui::icon("warning").sized(IconSize::Xs),
+                        "warning",
+                        IconSize::Xs,
                     ));
                 }
                 let (menu_view, column) = (view.clone(), owner.clone());
@@ -922,14 +923,11 @@ impl EnvironmentsView {
                 if !matrix.description(&name).is_empty() {
                     let description: SharedString = matrix.description(&name).to_owned().into();
                     inner = inner.child(
-                        toned_box(
-                            kira_ui::controls::Tone::Muted,
-                            kira_ui::icon("note").sized(IconSize::Xs),
-                        )
-                        .id(SharedString::from(format!("note-{name}")))
-                        .delayed_tooltip(kira_ui::overlay::tooltip_of(
-                            kira_ui::overlay::tooltip_card(description),
-                        )),
+                        toned_icon(kira_ui::controls::Tone::Muted, "note", IconSize::Xs)
+                            .id(SharedString::from(format!("note-{name}")))
+                            .delayed_tooltip(kira_ui::overlay::tooltip_of(
+                                kira_ui::overlay::tooltip_card(description),
+                            )),
                     );
                 }
                 let (lock_view, lock_name) = (view.clone(), name.clone());

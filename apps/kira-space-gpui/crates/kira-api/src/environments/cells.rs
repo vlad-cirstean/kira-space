@@ -15,7 +15,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::data_text;
 use kira_ui::controls::toned;
-use kira_ui::controls::toned_box;
+use kira_ui::controls::toned_icon;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::forms::{InlineEdit, secret_input};
@@ -277,10 +277,9 @@ impl EnvironmentsView {
             );
         }
         if shared && editing.is_none() {
-            content = content.child(spacer()).child(toned_box(
-                Tone::Muted,
-                kira_ui::icon("hubot").sized(IconSize::Xs),
-            ));
+            content = content
+                .child(spacer())
+                .child(toned_icon(Tone::Muted, "hubot", IconSize::Xs));
         }
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());
         let click_focus = focus.clone();

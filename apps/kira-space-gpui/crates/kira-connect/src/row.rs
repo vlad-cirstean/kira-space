@@ -12,7 +12,6 @@ use kira_studio::tree::TreeRow;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::muted_box;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
@@ -257,7 +256,11 @@ pub(crate) fn render(
         el = el.child(status(under));
         el = el.children(engine_icon(&under.engine));
     } else {
-        el = el.child(muted_box(icon(node_icon(row)).sized(IconSize::Sm)).flex_none());
+        el = el.child(
+            icon(node_icon(row))
+                .sized(IconSize::Sm)
+                .ink(colours::FG_MUTED.hsla()),
+        );
     }
     let query = if row.matched { query } else { "" };
     // The name keeps its width: what follows it gives way first.
