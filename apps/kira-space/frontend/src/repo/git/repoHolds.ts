@@ -88,10 +88,19 @@ export function holdGitRepo(path: string): GitRepoHold {
           callBound('repo.open', { path }, undefined, inflight) as Promise<ResultOf<'repo.open'>>,
       ),
     };
-    fresh.ready.catch((err: unknown) => {
+    // A failed open, or one that found no repository, is not shared: the next hold asks again.
+    const forget = () => {
       if (entries.get(path) === fresh) entries.delete(path);
-      logError('repoHolds', 'repo.open failed', err);
-    });
+    };
+    fresh.ready.then(
+      (opened: ResultOf<'repo.open'> | null) => {
+        if (opened && opened.kind !== 'ok') forget();
+      },
+      (err: unknown) => {
+        forget();
+        logError('repoHolds', 'repo.open failed', err);
+      },
+    );
     entries.set(path, fresh);
     entry = fresh;
   }

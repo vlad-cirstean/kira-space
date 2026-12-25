@@ -71,6 +71,7 @@ export class ReviewCommentsState {
         ),
       stillCurrent: () => this.#target === target,
       onResult: (result) => {
+        this.loadError.value = undefined;
         this.comments.value = result.comments;
       },
       onError: (message) => {

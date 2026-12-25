@@ -46,7 +46,7 @@ const diffText = 'one\n';
 const workingDiff = {
   path: WORKING,
   language: 'plaintext',
-  head: { kind: 'absent' },
+  head: { kind: 'missing', text: '', bytes: 0, limitBytes: 8_388_608 },
   worktree: { kind: 'found', text: diffText, bytes: diffText.length, limitBytes: 8_388_608 },
   contentHash: changed.contentHashes[WORKING],
 };

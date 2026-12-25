@@ -6,12 +6,14 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Bounds, Context, Entity, EventEmitter, FontWeight, HighlightStyle,
-    ImageSource, InteractiveElement as _, IntoElement, Overflow, ParentElement as _, Pixels,
-    Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, StyleRefinement,
-    Styled as _, Subscription, Window, div, px, relative, rems, transparent_black,
+    AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter, FontWeight,
+    HighlightStyle, ImageSource, InteractiveElement as _, IntoElement, Overflow,
+    ParentElement as _, Pixels, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, StyleRefinement, Styled as _, Subscription, Window, div, px,
+    relative, rems, transparent_black,
 };
 use gpui_component::text::{TextView, TextViewState, TextViewStyle};
+use kira_core::external;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
@@ -190,8 +192,18 @@ impl Markdown {
             .style(prose())
             // No document loads anything: images are source text, and this covers the rest.
             .image_source(|_| ImageSource::Custom(Arc::new(|_, _| None)));
+        let tooltip = |url: &SharedString, window: &mut Window, cx: &mut App| {
+            tooltip_of(tooltip_card(url.clone()))(window, cx)
+        };
         match self.flavour {
             Flavour::Proof => view.link(|_, _| None).on_link_click(|_, _, _, _| {}),
+            Flavour::Note => view
+                .on_link_click(|url, event, _, cx| {
+                    if event.modifiers().secondary(cx) && external::is_web_url(url) {
+                        external::open_announced(url, cx);
+                    }
+                })
+                .link_tooltip(tooltip),
             Flavour::Reading => {
                 let this = cx.entity().downgrade();
                 view.on_link_click(move |url, _, _, cx| {
@@ -199,7 +211,7 @@ impl Markdown {
                         this.update(cx, |this, cx| this.reveal(anchor, cx)).ok();
                     }
                 })
-                .link_tooltip(|url, window, cx| tooltip_of(tooltip_card(url.clone()))(window, cx))
+                .link_tooltip(tooltip)
             }
         }
         .into_any_element()

@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _, IntoElement,
-    KeyDownEvent, Modifiers, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
+    KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div,
+    px,
 };
 
 use crate::controls::focus_for;
@@ -105,16 +106,49 @@ pub(super) enum Edge {
 
 /// The size the user dragged to; `None` keeps the dialog's own.
 #[derive(Clone, Copy, Default)]
-pub(super) struct Dragged {
+pub(super) struct Size {
     pub width: Option<f32>,
     pub height: Option<f32>,
 }
 
+pub(super) struct Dragged {
+    pub size: Size,
+    /// The size a running drag started from.
+    before: Size,
+    /// The extent of the dragged axis and the pointer, as the press found them.
+    grab: (f32, Point<Pixels>),
+    _activation: Subscription,
+}
+
 impl Dragged {
     pub(super) fn keep(key: &SharedString, window: &mut Window, cx: &mut App) -> Entity<Self> {
-        window.use_keyed_state(SharedString::from(format!("{key}:size")), cx, |_, _| {
-            Self::default()
-        })
+        window.use_keyed_state(
+            SharedString::from(format!("{key}:size")),
+            cx,
+            |window, cx| Self {
+                size: Size::default(),
+                before: Size::default(),
+                grab: (0.0, Point::default()),
+                // A release can vanish with the window itself, so leaving it ends the drag.
+                _activation: cx.observe_window_activation(window, |this: &mut Self, window, cx| {
+                    if !window.is_window_active() && cx.has_active_drag() {
+                        cx.stop_active_drag(window);
+                        this.size = this.before;
+                        cx.notify();
+                    }
+                }),
+            },
+        )
+    }
+
+    /// The dialog is centred, so an edge moves by half the size change.
+    pub(super) fn drag_to(&mut self, edge: Edge, at: Point<Pixels>, window: &Window) {
+        let (extent, from) = self.grab;
+        let moved = match edge {
+            Edge::Right => at.x - from.x,
+            Edge::Bottom => at.y - from.y,
+        };
+        self.set(edge, extent + 2.0 * f32::from(moved), window);
     }
 
     /// Stores `size` for the axis of `edge`, within the bounds.
@@ -122,12 +156,12 @@ impl Dragged {
         let viewport = window.viewport_size();
         let (slot, min, max) = match edge {
             Edge::Right => (
-                &mut self.width,
+                &mut self.size.width,
                 MIN_WIDTH,
                 f32::from(viewport.width) * MAX_WIDTH_RATIO,
             ),
             Edge::Bottom => (
-                &mut self.height,
+                &mut self.size.height,
                 MIN_HEIGHT,
                 f32::from(viewport.height) * MAX_HEIGHT_RATIO,
             ),
@@ -150,13 +184,19 @@ pub(super) fn handle(
         Edge::Bottom => "dialog-resize-y".into(),
     };
     let focus = focus_for(&testid, window, cx);
-    let state = state.clone();
+    let (state, started, pressed) = (state.clone(), state.clone(), state.clone());
     let el = div()
         .id(testid.clone())
         .absolute()
         .track_focus(&focus)
         .focus_ring()
-        .on_drag(edge, |_, _, _, cx| cx.new(|_| Empty))
+        .on_mouse_down(MouseButton::Left, move |event: &MouseDownEvent, _, cx| {
+            pressed.update(cx, |state, _| state.grab = (current, event.position));
+        })
+        .on_drag(edge, move |_, _, _, cx| {
+            started.update(cx, |state, _| state.before = state.size);
+            cx.new(|_| Empty)
+        })
         .on_key_down(move |event: &KeyDownEvent, window, cx| {
             let step = match (edge, event.keystroke.key.as_str()) {
                 (Edge::Right, "right") | (Edge::Bottom, "down") => KEY_STEP,
@@ -292,6 +332,9 @@ mod tests {
         let moved = find(&record::tree(), "dialog-resize-x")
             .expect("handle")
             .bounds;
-        assert!((moved.right() - to.x).abs() <= px(1.0), "{moved:?} {to:?}");
+        assert!(
+            (moved.center().x - to.x).abs() <= px(1.0),
+            "{moved:?} {to:?}"
+        );
     }
 }

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-notes.spec.ts",
+      "old": "4144389e63bc3cbcaa521fd98b191614df1f650b",
+      "new": "376f17ba2145ee9b41f0cc55cf2f84f40bc2c41f",
+      "reason": "share the note setup and add a driver-neutral note link case: the read-only body case needs DOM roles and stays pending on GPUI; no assertion changed"
+    }
+  ]
+}

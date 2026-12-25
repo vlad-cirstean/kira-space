@@ -17,8 +17,6 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
-use kira_core::scripts::CustomScripts;
-use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{common, space};
@@ -37,7 +35,7 @@ use kira_wire::bridge as b;
 use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::repocfg::{FileArgs, FileView, FormArgs, SaveArgs};
 
-use crate::automations::{Boxes, hint};
+use crate::automations::{Boxes, hint, observe_scripts};
 use crate::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(150);
@@ -102,6 +100,8 @@ pub(crate) struct RepoFile {
     /// The integration branches as typed: "a, " keeps its separator while the list holds "a".
     targets: String,
     modes: HashMap<String, form::Mode>,
+    /// The scripts a reference may name, read at each draw of the form.
+    choices: Rc<refs::Choices>,
     pickers: HashMap<String, refs::Picker>,
     params: HashMap<String, refs::Params>,
     /// A service row with no script yet: the file never holds `script: ""`.
@@ -123,10 +123,7 @@ impl RepoFile {
             window,
             cx,
         );
-        let mut subscriptions: Vec<_> = Shared::<CustomScripts>::try_get(cx)
-            .map(|scripts| cx.observe(&scripts, |_, _, cx| cx.notify()))
-            .into_iter()
-            .collect();
+        let mut subscriptions: Vec<_> = observe_scripts(cx).into_iter().collect();
         let follow = config_pane::follow(stored.as_ref(), &editor, Self::load, window, cx);
         subscriptions.extend(follow);
         Self {
@@ -144,6 +141,7 @@ impl RepoFile {
             boxes: Boxes::default(),
             targets: String::new(),
             modes: HashMap::new(),
+            choices: Rc::default(),
             pickers: HashMap::new(),
             params: HashMap::new(),
             blank_service: false,

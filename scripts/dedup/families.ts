@@ -300,6 +300,42 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\btext::base_name\b/ },
   },
   {
+    id: 'gpui-query-state',
+    // Loading and failed reads draw through `query_state`: one title, icon, spinner delay, Retry.
+    rs: {
+      body: /\b(?:empty_state|inline_state)\((?:(?!;)[\s\S]){0,120}?STATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\baction_button\(\s*"query-retry"/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/query_state\.rs$/,
+    },
+    lib: { rs: /\bquery_state\(/ },
+  },
+  {
+    id: 'gpui-table-head',
+    // A head fill over hand-built cells is a table; `table` and the grid own that.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\b(?:head_)?cell(?:_at)?\b\s*[(),]/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-table-head-fn',
+    // The same table, its head cells drawn by a local `head` closure.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\bhead\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-card',
+    // Hairline border, radius and padding on one `div` is a card; `card` owns that.
+    rs: {
+      body: /\bdiv\(\)(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.border_1\(\))(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.rounded(?:_\w+)?\()(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.p[trblxy]?(?:_\d\w*)?\()/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/surface\.rs$/,
+    },
+    lib: { rs: /\bcard\(/ },
+  },
+  {
     id: 'library-tooltip',
     // gpui-component's own card stays up over a dialog. `tooltip_of` covers it.
     rs: { body: /\bTooltip::(?:new|element)\(/, notIn: /(?:^|\/)crates\/kira-ui\/src\/overlay\// },
@@ -454,6 +490,31 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)packages\/theme\/src\/components\//,
     },
     lib: { ts: /TooltipDetails/ },
+  },
+  {
+    id: 'gpui-tool-button',
+    rs: {
+      body: /^(?=[\s\S]*\bButtonVariant::Toolbar\b)(?=[\s\S]*\bButtonSize::KiraIcon\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btool_button\(/ },
+  },
+  {
+    id: 'gpui-bar',
+    rs: {
+      body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btoolbar\(\)/ },
+  },
+  {
+    // A helper that only returns a quiet line of text: `muted`, `hint` or `note`.
+    id: 'gpui-quiet-text',
+    rs: {
+      body: /^(?![\s\S]*\bdiv\(\)[\s\S]*\bdiv\(\))[^{]*\{\s*(?:mark\([^;{]*,\s*)?div\(\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\b(?:muted|hint|note)\(/ },
   },
 ];
 

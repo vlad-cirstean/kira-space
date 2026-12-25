@@ -29,6 +29,36 @@
       "old": "e08d6353c471164f95fcc45ca6eabb3a3f4a9384",
       "new": "a140f696c64f82690fbef8247afbdfebfc511367",
       "reason": "Save as now adopts the scratch tab's history: the case answers that call"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-environment.spec.ts",
+      "old": "9d8a19b719ab043065395103c358964fcb11c006",
+      "new": "d47a80eedee51354c332a6a692938d2f5aba41c0",
+      "reason": "share the history-save steps and the run-file mocks between specs; assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-script-body.spec.ts",
+      "old": "5ec8fc0e9f0b07a861b9ac42d4dbecff2f7fe283",
+      "new": "6354950417a417e2d9e23391ee2b31e5bbdfd36c",
+      "reason": "share the history-save steps and the run-file mocks between specs; assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-save-history.spec.ts",
+      "old": "fd53830aec16e0d43bf2ed2800d2b7ab10966d13",
+      "new": "540f12939d6c4641e5e7915b75aea7377f30f3c2",
+      "reason": "share the history-save steps and the run-file mocks between specs; assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/runsEnvironment.ts",
+      "old": null,
+      "new": "dc4986717c3085df84acea1d94977cdcaecd8555",
+      "reason": "share the history-save steps and the run-file mocks between specs; assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/runsEnvironment.ts",
+      "old": "dc4986717c3085df84acea1d94977cdcaecd8555",
+      "new": "1ff5759cd48d84dc2a7d05cd6847a7bf9e88de77",
+      "reason": "rewrap a comment line"
     }
   ]
 }

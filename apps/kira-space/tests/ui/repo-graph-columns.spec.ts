@@ -34,7 +34,7 @@ const detail = (p: UiPage) => p.locator('[data-testid="detail-region"]');
 /** The graph node's centre and the subject's, in the viewport, for one row. */
 async function nodeAndSubjectY(p: UiPage, n: number): Promise<{ nodeY: number; subjectY: number }> {
   const centre = async (selector: string) => {
-    const box = await row(p, n).locator(selector).boundingBox();
+    const box = await row(p, n).locator(selector).first().boundingBox();
     if (!box) throw new Error(`row ${n}: ${selector} has no box`);
     return box.y + box.height / 2;
   };

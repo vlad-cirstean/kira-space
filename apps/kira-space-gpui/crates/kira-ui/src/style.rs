@@ -1,11 +1,13 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
 use gpui::{
-    App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    App, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
+    RenderOnce, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
+use crate::controls::DATA_FONT;
 use crate::mark::{mark, text, unseen};
+use crate::scale::{Height, Radius, Space, Width};
 use crate::tokens::{colours, lengths};
 
 /// Row density of the Appearance setting.
@@ -101,6 +103,57 @@ pub trait KiraStyle: Styled + Sized {
 
     fn edge(self) -> Self {
         self.border_color(colours::BORDER.hsla())
+    }
+
+    /// The weight of a label or a title that leads its block.
+    fn medium(self) -> Self {
+        self.font_weight(FontWeight::MEDIUM)
+    }
+
+    /// The font of a value that came from data: code, ids, paths, commands.
+    fn font_data(self) -> Self {
+        self.font_family(DATA_FONT)
+    }
+
+    fn pad(self, space: Space) -> Self {
+        self.p(space.px())
+    }
+
+    fn pad_x(self, space: Space) -> Self {
+        self.px(space.px())
+    }
+
+    fn pad_y(self, space: Space) -> Self {
+        self.py(space.px())
+    }
+
+    fn gap_by(self, space: Space) -> Self {
+        self.gap(space.px())
+    }
+
+    fn tall(self, height: Height) -> Self {
+        self.h(height.px())
+    }
+
+    fn wide(self, width: Width) -> Self {
+        self.w(width.px())
+    }
+
+    fn min_wide(self, width: Width) -> Self {
+        self.min_w(width.px())
+    }
+
+    fn max_wide(self, width: Width) -> Self {
+        self.max_w(width.px())
+    }
+
+    /// A box as wide as it is high.
+    fn square(self, side: Height) -> Self {
+        self.size(side.px())
+    }
+
+    fn round(self, radius: Radius) -> Self {
+        self.rounded(radius.px())
     }
 }
 

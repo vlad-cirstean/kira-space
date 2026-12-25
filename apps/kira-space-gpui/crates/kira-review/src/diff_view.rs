@@ -104,7 +104,6 @@ enum State {
     Binary,
     TooLarge,
     BothMissing,
-    Error(SharedString),
 }
 
 pub struct DiffPane {
@@ -112,6 +111,8 @@ pub struct DiffPane {
     io: Rc<dyn DiffIo>,
     go_to_file: Option<GoToFile>,
     state: State,
+    /// The last read's failure, shown over whatever it left drawn.
+    failed: Option<SharedString>,
     shown: Option<DiffContent>,
     /// Numbers the reads; only the newest one's answer counts.
     turn: u64,
@@ -173,6 +174,7 @@ impl DiffPane {
             io,
             go_to_file,
             state: State::Loading,
+            failed: None,
             shown: None,
             turn: 0,
             translator: Translator::new(Clock::locale(cx).clone()),
@@ -196,12 +198,12 @@ impl DiffPane {
                 return;
             }
             match answer {
-                Ok(diff) => this.show(diff, window, cx),
-                Err(error) => {
-                    this.state = State::Error(error_text(&error).into());
-                    // The same diff read again must replace the error.
-                    this.shown = None;
+                Ok(diff) => {
+                    this.failed = None;
+                    this.show(diff, window, cx);
                 }
+                // The view stays, and with it an open draft.
+                Err(error) => this.failed = Some(error_text(&error).into()),
             }
             cx.notify();
         });
@@ -320,6 +322,14 @@ impl DiffPane {
         view.update(cx, |view, cx| view.set_blame(text, cx));
     }
 
+    /// The diff on screen; a failed read hides it.
+    fn drawn_view(&self) -> Option<&Entity<DiffView>> {
+        match &self.state {
+            State::Found(view) if self.failed.is_none() => Some(view),
+            _ => None,
+        }
+    }
+
     fn adjacent(&self, forward: bool, cx: &App) -> Option<String> {
         let site = self.spec.review.as_ref()?;
         let navigator = cx
@@ -333,16 +343,15 @@ impl DiffPane {
     }
 
     fn can_step(&self, forward: bool, cx: &App) -> bool {
-        let within = match &self.state {
-            State::Found(view) => view.read(cx).can_step_change(forward),
-            _ => false,
-        };
+        let within = self
+            .drawn_view()
+            .is_some_and(|view| view.read(cx).can_step_change(forward));
         within || self.adjacent(forward, cx).is_some()
     }
 
     /// The next change of this file, else the next file of the review.
     fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        if let State::Found(view) = &self.state
+        if let Some(view) = self.drawn_view()
             && view.update(cx, |view, cx| view.step_change(forward, cx))
         {
             return;
@@ -474,6 +483,7 @@ impl DiffPane {
 
     fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (found, deleted) = match self.state {
+            _ if self.failed.is_some() => (false, false),
             State::Found(_) => (true, false),
             State::Deleted(_) => (true, true),
             State::Loading => return None,
@@ -531,8 +541,8 @@ impl DiffPane {
 impl Render for DiffPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.settle(cx);
-        self.find_key = match &self.state {
-            State::Found(view) => {
+        self.find_key = match self.drawn_view() {
+            Some(view) => {
                 let view = view.downgrade();
                 let open = move |window: &mut Window, cx: &mut App| {
                     view.update(cx, |view, cx| view.open_search(window, cx))
@@ -540,7 +550,7 @@ impl Render for DiffPane {
                 };
                 Some(Commands::register(window, ShortcutId::ViewFind, open, cx))
             }
-            _ => None,
+            None => None,
         };
         let prefix = self.spec.prefix;
         let empty = |icon: &'static str, message, cx: &App| {
@@ -549,7 +559,15 @@ impl Render for DiffPane {
                 .fill(true)
                 .into_any_element()
         };
-        let body = match &self.state {
+        let failed = self.failed.clone().map(|error| {
+            let title = t(cx, space::REPO_VIEW_OPEN_DIFF_FAILED_ERROR, &[]);
+            empty_state(title)
+                .icon("warning")
+                .description(error)
+                .fill(true)
+                .into_any_element()
+        });
+        let body = failed.unwrap_or_else(|| match &self.state {
             State::Loading => div().into_any_element(),
             State::Found(view) => {
                 let ready = self
@@ -573,15 +591,7 @@ impl Render for DiffPane {
             State::Binary => empty("file-binary", space::REPO_VIEW_BINARY_COMPARE_EMPTY, cx),
             State::TooLarge => empty("warning", space::REPO_VIEW_TOO_LARGE_COMPARE_EMPTY, cx),
             State::BothMissing => empty("warning", space::REPO_VIEW_MISSING_EMPTY, cx),
-            State::Error(error) => {
-                let title = t(cx, space::REPO_VIEW_OPEN_DIFF_FAILED_ERROR, &[]);
-                empty_state(title)
-                    .icon("warning")
-                    .description(error.clone())
-                    .fill(true)
-                    .into_any_element()
-            }
-        };
+        });
         div()
             .size_full()
             .flex()
