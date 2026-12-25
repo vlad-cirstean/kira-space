@@ -148,9 +148,9 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
             :data-testid="`api-agent-hosts-${v.name}`"
             @update:model-value="(hosts) => setHosts(i, v, hosts.map(String))"
           >
-            <TagsInputItem v-for="host in v.agentHosts ?? []" :key="host" :value="host">
+            <TagsInputItem v-for="(host, at) in v.agentHosts ?? []" :key="host" :value="host">
               <TagsInputItemText />
-              <TagsInputItemDelete />
+              <TagsInputItemDelete :data-testid="`api-agent-hosts-${v.name}-remove-${at}`" />
             </TagsInputItem>
             <TagsInputInput
               :placeholder="t('workbench.environments.agentAccess.hosts.placeholder')"
