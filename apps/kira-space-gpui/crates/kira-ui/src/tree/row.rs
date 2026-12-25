@@ -9,6 +9,7 @@ use gpui::{
 
 use crate::controls::{DISABLED_ALPHA, SpinnerIcon, spinner};
 use crate::icon::icon;
+use crate::layout::row;
 use crate::mark::{Text, mark, text};
 use crate::scale::{BODY_LINE, Space, Width};
 use crate::style::KiraStyle as _;
@@ -92,13 +93,40 @@ fn filled_box(
         .whitespace_nowrap()
         .overflow_hidden();
     match band {
-        Some((_, hover)) if selected => row
-            .bg(hover.hsla())
-            .border_1()
-            .border_color(colours::FG.hsla()),
+        // The edge lies over the row, so selecting it moves nothing.
+        Some((_, hover)) if selected => row.bg(hover.hsla()).child(
+            div()
+                .absolute()
+                .inset_0()
+                .framed()
+                .border_color(colours::FG.hsla()),
+        ),
         Some((rest, hover)) => row.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
         None if selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
+    }
+}
+
+/// A row of a review's file tree or list: indented by depth, filled where chosen or where the
+/// keys are. The caller sets its role and adds its cells.
+pub fn pick_row(
+    id: impl Into<ElementId>,
+    depth: usize,
+    selected: bool,
+    active: bool,
+) -> Stateful<Div> {
+    let body = row(Space::S2)
+        .id(id.into())
+        .size_full()
+        .pl(Space::S4.px() + Space::S5.px() * depth as f32)
+        .pr(Space::S4.px())
+        .cursor_pointer();
+    if selected {
+        body.bg(colours::SELECT.hsla())
+    } else if active {
+        body.bg(colours::BG_ELEVATED.hsla())
+    } else {
+        body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
     }
 }
 

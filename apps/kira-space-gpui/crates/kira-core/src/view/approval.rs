@@ -2,9 +2,8 @@
 
 use gpui::{AnyElement, Div, IntoElement, ParentElement as _, SharedString, Styled as _, div, px};
 use kira_ui::controls::{CardVariant, KeyValueColumns, KeyValueRow, card, key_value_row};
-use kira_ui::row;
+use kira_ui::layout::data_line;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{Colour, colours, lengths};
 
 use crate::approvals::Tone;
@@ -35,9 +34,8 @@ pub fn boxed(testid: impl Into<SharedString>, body: gpui::Div) -> AnyElement {
 
 /// A name and its value on one line, both in the data font: a parameter, a header, a variable.
 pub fn data_pair(name: impl IntoElement, value: impl IntoElement) -> Div {
-    row(Space::S5)
+    data_line(Space::S5)
         .items_start()
-        .font_data()
         .child(name)
         .child(div().min_w_0().child(value))
 }

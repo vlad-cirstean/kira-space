@@ -586,7 +586,6 @@ Medium:
 Low (all Open):
 
 - YAML editor 288 high, web 252.
-- Privacy "Hide new columns" label dimmer.
 - Filters preview counts not bold.
 - Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`.
 - "Read masked data" label sits about 3 low.
@@ -757,8 +756,7 @@ Fixed once their files were free:
   Its cap is the web's: `PickerPopover::max_height(Height::ListXl)`, 520px or the room under the
   trigger, whichever is less.
 
-Seen on the way, not fixed: repo settings textarea 4px shorter than web; review window toolbar about
-3px shorter than web.
+Seen on the way, not fixed: review window toolbar about 3px shorter than web.
 
 Not compared (no visual spec): git search, uncommitted and conflict states outside the review pane, worktree,
 force push and rebase dialogs, Docker volumes and networks, S3 upload.

@@ -11,12 +11,13 @@ use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, Press, QueryLabels, QueryState,
     QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
-    chip, clamped, clipped_medium, code_block, colour_chip, colour_dot, detail_section, disclosure,
-    empty_state, error_alert, error_alert_around, error_chip, flush_detail_section, focus_for,
-    full_error, glyph_line_sm, icon_button, inline_state, kbd, key_value_list, key_value_row,
-    meter, module_start, muted_xs_of, path_chip, progress, progress_toned, query_view, row_error,
-    save_error, script_progress, skeleton, spinner, split_button, status_dot, subtle, value_button,
-    value_chip,
+    chip, clamped, clipped_inked, clipped_medium, code_block, colour_chip, colour_dot,
+    detail_section, disclosure, empty_state, error_alert, error_alert_around, error_chip,
+    flush_detail_section, focus_for, full_error, glyph_line_sm, icon_button, inline_state, kbd,
+    key_value_list, key_value_row, medium_of, meter, module_start, muted_label, muted_label_noted,
+    muted_of, muted_xs_of, note_of, path_chip, path_line, progress, progress_toned, query_view,
+    quoted, remark, row_error, save_error, script_progress, skeleton, spinner, spinner_line,
+    split_button, status_dot, status_letter, subtle, swatch, value_button, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -64,10 +65,22 @@ pub const WIDGETS: &[&str] = &[
     "glyph_line_sm",
     "muted_xs_of",
     "subtle",
+    "muted_label",
+    "muted_label_noted",
+    "path_line",
     "error_chip",
     "full_error",
     "row_error",
     "error_alert_around",
+    "clipped_inked",
+    "medium_of",
+    "muted_of",
+    "note_of",
+    "quoted",
+    "remark",
+    "status_letter",
+    "spinner_line",
+    "swatch",
 ];
 
 /// A labelled row of states.
@@ -324,6 +337,33 @@ fn marks() -> impl IntoElement {
             vec![
                 colour_dot(12.0, Some(colours::PROGRESS_FILL)).into_any_element(),
                 colour_dot(12.0, None).into_any_element(),
+            ],
+        ))
+        .child(section(
+            "swatch",
+            vec![
+                swatch(
+                    "gallery-swatch",
+                    Some(colours::PROGRESS_FILL),
+                    true,
+                    "Chosen",
+                    |_, _| {},
+                )
+                .into_any_element(),
+                swatch("gallery-swatch-none", None, false, "None", |_, _| {}).into_any_element(),
+            ],
+        ))
+        .child(section(
+            "clipped_inked, muted_of, medium_of, note_of, remark, quoted, status_letter",
+            vec![
+                clipped_inked(colours::WARN, "changed-name.rs").into_any_element(),
+                muted_of(mark("gallery-muted-of", text("muted"))).into_any_element(),
+                medium_of(mark("gallery-medium-of", text("medium"))).into_any_element(),
+                note_of(Tone::Info, mark("gallery-note-of", text("running"))).into_any_element(),
+                remark(Tone::Warn, "The line moved.").into_any_element(),
+                quoted("A reply.").into_any_element(),
+                status_letter("M", colours::WARN).into_any_element(),
+                spinner_line("Starting").into_any_element(),
             ],
         ))
         .child(section(
@@ -679,6 +719,12 @@ fn quiet_words(focus: &FocusHandle) -> Vec<AnyElement> {
         glyph_line_sm("folder", text("Small glyph line"), colours::FG_MUTED).into_any_element(),
         muted_xs_of(text("2 min ago")).into_any_element(),
         subtle("Subtle words").into_any_element(),
+        muted_label("Muted name").into_any_element(),
+        muted_label_noted("Muted name", "with an aside").into_any_element(),
+        div()
+            .wide(Width::W40)
+            .child(path_line("/home/dev/projects/orders-service"))
+            .into_any_element(),
     ]
 }
 

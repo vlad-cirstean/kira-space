@@ -1,9 +1,8 @@
 //! The dialog that offers what a restart cut: a presentation of [`Row`]s. The host owns the data,
 //! the calls and the placement.
 
-use kira_ui::scale::IconSize;
-use kira_ui::scale::LEADING_NORMAL;
 use kira_ui::scale::RESTORE_UNDER_LABEL;
+use kira_ui::scale::Space;
 use std::collections::{HashMap, HashSet};
 
 use gpui::prelude::FluentBuilder as _;
@@ -14,13 +13,14 @@ use gpui::{
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, DATA_FONT, SpinnerIcon, action_button, badge, error_alert, spinner,
+    ButtonSize, ButtonVariant, Tone, action_button, badge, error_alert, glyph_line_sm, muted_sm,
+    note, sized, spinner_line,
 };
 use kira_ui::forms::{form_checkbox, section_heading};
+use kira_ui::layout::{column, data_line, row};
 use kira_ui::scale;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{
-    icon::icon,
     mark::{mark, text},
     overlay::DialogSize,
     tokens::{colours, lengths},
@@ -28,7 +28,7 @@ use kira_ui::{
 
 use super::{Row, RowState};
 use crate::text::t;
-use crate::view::dialog_host::framed;
+use crate::view::dialog_host::{framed, submits};
 
 /// What the person picked in the dialog.
 #[derive(Default)]
@@ -133,6 +133,8 @@ pub fn restore_dialog<V: RestoreDialog>(
     let confirmed = Confirmed { ids, options };
 
     let close = cx.listener(|this: &mut V, (), _, cx| this.close(cx));
+    let ready_to_submit = chosen > 0 && !sheet.pending;
+    let chord = confirmed.clone();
     let submit = cx.listener(move |this: &mut V, (), _, cx| this.confirm(confirmed.clone(), cx));
     let count = i64::try_from(chosen).unwrap_or(i64::MAX);
     let label = t(
@@ -170,7 +172,7 @@ pub fn restore_dialog<V: RestoreDialog>(
                 .on_press(move |w, cx| dismiss(&(), w, cx)),
         );
     }
-    out.footer(
+    let out = out.footer(
         action_button("restore-submit")
             .label(label)
             .variant(ButtonVariant::DialogPrimary)
@@ -178,6 +180,15 @@ pub fn restore_dialog<V: RestoreDialog>(
             .pending(sheet.pending)
             .disabled(chosen == 0)
             .on_press(move |w, cx| submit(&(), w, cx)),
+    );
+    submits(
+        out,
+        move |this: &mut V, _, cx| {
+            if ready_to_submit {
+                this.confirm(chord.clone(), cx);
+            }
+        },
+        cx,
     )
     .into_any_element()
 }
@@ -202,22 +213,11 @@ fn selection_bar<V: RestoreDialog>(
         this.picks_mut().excluded = ids.iter().cloned().collect();
         cx.notify();
     });
-    div()
-        .flex()
-        .items_center()
+    row(Space::S2)
         .justify_between()
-        .gap(px(lengths::S_2))
+        .child(mark("restore-selection", muted_sm(words)))
         .child(
-            div()
-                .text_scale(TextSize::Sm)
-                .line_height(gpui::relative(LEADING_NORMAL))
-                .text_color(colours::FG_MUTED.hsla())
-                .child(mark("restore-selection", div().child(text(words)))),
-        )
-        .child(
-            div()
-                .flex()
-                .gap(px(lengths::S_1))
+            row(Space::S1)
                 .child(
                     action_button("restore-select-all")
                         .icon("check-all")
@@ -247,7 +247,6 @@ fn draw_row<V: RestoreDialog>(
     row: &Row,
     cx: &mut Context<V>,
 ) -> AnyElement {
-    let muted = colours::FG_MUTED.hsla();
     let ready = row.state == RowState::Ready;
     let lead = if ready {
         let id = row.id.clone();
@@ -264,21 +263,10 @@ fn draw_row<V: RestoreDialog>(
             .on_change(move |on, w, cx| toggle(&on, w, cx))
             .into_any_element()
     } else {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .medium()
-            .text_color(muted)
-            .child(spinner(13.0, SpinnerIcon::Loading, None))
-            .child(text(row.label.clone()))
-            .into_any_element()
+        spinner_line(row.label.clone()).into_any_element()
     };
-    let mut head = div()
-        .flex()
-        .items_center()
+    let mut head = kira_ui::row(Space::S3)
         .min_h(px(scale::RESTORE_HEAD_H))
-        .gap(px(lengths::S_3))
         .child(lead)
         .children(
             row.badges
@@ -291,65 +279,32 @@ fn draw_row<V: RestoreDialog>(
         row.toggle_label.clone()
     };
     if let Some(words) = aside {
-        head = head.child(
-            div()
-                .ml_auto()
-                .text_scale(TextSize::Sm)
-                .text_color(muted)
-                .child(text(words)),
-        );
+        head = head.child(muted_sm(words).ml_auto());
     }
-    let detail = |words: &str| {
-        div()
-            .truncate()
-            .text_scale(TextSize::Sm)
-            .text_color(muted)
-            .child(text(words.to_owned()))
-    };
-    let body = div()
-        .flex()
-        .flex_col()
+    let detail = |words: &str| muted_sm(words.to_owned()).truncate();
+    let body = column(Space::S1)
         .w_full()
-        .gap(px(lengths::S_1))
-        .px(px(lengths::S_5))
-        .py(px(lengths::S_4))
-        .line_height(gpui::relative(LEADING_NORMAL))
+        .pad_x(Space::S5)
+        .pad_y(Space::S4)
         .child(head)
         .when(!row.detail.is_empty() || !row.folder.is_empty(), |d| {
-            let mut line = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_5))
-                .min_w_0()
-                .pl(px(if ready {
-                    RESTORE_UNDER_LABEL
-                } else {
-                    scale::RESTORE_UNDER_SPINNER
-                }))
-                .font_family(DATA_FONT);
+            let mut line = data_line(Space::S5).pl(px(if ready {
+                RESTORE_UNDER_LABEL
+            } else {
+                scale::RESTORE_UNDER_SPINNER
+            }));
             if !row.detail.is_empty() {
                 line = line.child(detail(&row.detail));
             }
             if !row.folder.is_empty() {
-                line = line.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .min_w_0()
-                        .gap(px(lengths::S_2))
-                        .text_color(muted)
-                        .child(icon("folder").sized(IconSize::Xs))
-                        .child(detail(&row.folder)),
-                );
+                let folder = detail(&row.folder).pl(Space::S1.px());
+                line = line.child(glyph_line_sm("folder", folder, colours::FG_MUTED).min_w_0());
             }
             d.child(line)
         })
         .children(row.members.iter().map(|(id, name, error)| {
-            let line = div()
+            let line = muted_sm(name.clone())
                 .ml(px(RESTORE_UNDER_LABEL + lengths::S_5))
-                .text_scale(TextSize::Sm)
-                .text_color(muted)
-                .child(text(name.clone()))
                 .when(!error.is_empty(), |d| d.child(failure(error)));
             mark("restore-member", line).data("id", id.clone())
         }))
@@ -391,10 +346,7 @@ fn draw_row<V: RestoreDialog>(
 }
 
 fn failure(words: &str) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::ERROR.hsla())
-        .child(text(words.to_owned()))
+    note(Tone::Error, words.to_owned())
 }
 
 /// Ready and waiting rows under their group headings.
@@ -434,22 +386,14 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
         this.picks_mut().show_unavailable = !this.picks_mut().show_unavailable;
         cx.notify();
     });
-    let muted = colours::FG_MUTED.hsla();
     let list = open.then(|| {
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
-            .pt(px(lengths::S_2))
+        column(Space::S2)
+            .pt(Space::S2.px())
             .pl(px(scale::RESTORE_GONE_INDENT))
-            .text_scale(TextSize::Sm)
-            .line_height(gpui::relative(LEADING_NORMAL))
             .children(rows.iter().map(|row| {
-                let mut line = div()
-                    .flex()
-                    .flex_col()
-                    .child(text(row.label.clone()))
-                    .child(div().text_color(muted).child(text(row.reason.clone())));
+                let mut line = column(Space::S0)
+                    .child(sized(TextSize::Sm, row.label.clone()))
+                    .child(muted_sm(row.reason.clone()));
                 if !row.error.is_empty() {
                     let failure = failure(&row.error);
                     line = line.child(mark("restore-row-error", failure));

@@ -1,12 +1,12 @@
 //! The repository settings dialog: only the leaves the user changed are saved.
 
 use kira_ui::column;
-use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::hint;
-use kira_ui::controls::toned;
 use kira_ui::scale::SETTING_FIELD_W;
 use kira_ui::scale::Space;
 
+use crate::dialogs::submitting;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
@@ -16,7 +16,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::dialogs::confirm::Tone as Ahead;
 use kira_core::text::{t, toggle_items};
-use kira_core::view::dialog_host::{DialogView, framed, primary_button};
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -26,7 +26,6 @@ use kira_ui::forms::{
     Choice, SelectSize, ToggleSize, ToggleVariant, field, form_checkbox, form_select,
     form_textarea, number_stepper, toggle_group,
 };
-use kira_ui::mark::mark;
 use kira_ui::overlay::dialog::DialogSize;
 
 use kira_wire::gitrpc::{RepoSettingsPatchWire, RepoSettingsSnapshot};
@@ -101,7 +100,7 @@ impl RepoSettingsDialog {
         let page_size = cx.new(|cx| InputState::new(window, cx).default_value(size));
         let candidates = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .auto_grow(3, 10)
+                .auto_grow(1, 10)
                 .default_value(candidates)
         });
         let hosts = cx.new(|cx| SelectState::new(Vec::new(), None, window, cx));
@@ -398,7 +397,7 @@ impl RepoSettingsDialog {
                 git::DIALOG_REPO_SETTINGS_SAVE_ERROR_ERROR,
                 &[("error", Arg::from(error.as_str()))],
             );
-            body = body.child(mark("repo-settings-error", toned(Tone::Error, message)));
+            body = body.children(error_alert("repo-settings-error", Some(message)));
         }
         body.into_any_element()
     }
@@ -413,8 +412,7 @@ impl DialogView for RepoSettingsDialog {
 impl Render for RepoSettingsDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity().downgrade();
-        let save = cx.entity().downgrade();
-        framed(
+        let surface = framed(
             "repo-settings-dialog",
             t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]),
             cx,
@@ -425,17 +423,10 @@ impl Render for RepoSettingsDialog {
         .on_close(move |_, cx| {
             this.update(cx, |_, cx| cx.emit(Closed)).ok();
         })
-        .body(self.body(cx))
-        .footer(
-            primary_button(
-                "repo-settings-save",
-                t(cx, common::ACTION_SAVE_LABEL, &[]),
-                Ahead::Primary,
-            )
-            .disabled(!self.valid || self.saving)
-            .on_press(move |_, cx| {
-                save.update(cx, |this, cx| this.save(cx)).ok();
-            }),
-        )
+        .body(self.body(cx));
+        let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
+        let button = ("repo-settings-save", label, Ahead::Primary);
+        let ready = self.valid && !self.saving;
+        submitting(surface, button, ready, Self::save, cx)
     }
 }

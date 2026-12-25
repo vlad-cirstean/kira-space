@@ -38,6 +38,10 @@ describe('gpui style guard', () => {
     ['a shadow preset', 'fn a() { div().shadow_md(); }', 'preset/kira-x'],
     ['a text size preset', 'fn a() { div().text_xs(); }', 'preset/kira-x'],
     ['a weight preset', 'fn a() { div().font_weight(FontWeight::BOLD); }', 'preset/kira-x'],
+    ['a typed weight', 'fn a() { x(Font { weight: 500, ..f }); }', 'weight/kira-x'],
+    ['a weight built from a number', 'fn a() { x(FontWeight(600.)); }', 'weight/kira-x'],
+    ['a full radius', 'fn a() { div().rounded_full(); }', 'shape/kira-x'],
+    ['a one pixel height', 'fn a() { div().h_px(); }', 'shape/kira-x'],
     ['a raw colour', 'fn a() { div().bg(hsla(0., 0., 0., a)); }', 'colour/kira-x'],
     ['a hex colour', 'fn a() { x(rgb(0xff0000)); }', 'colour/kira-x'],
     ['a hex string', 'fn a() { x("#fff"); }', 'colour/kira-x'],
@@ -86,7 +90,7 @@ describe('gpui style guard', () => {
     const text = `
       const ROW: f32 = lengths::ROW_HEIGHT;
       const LIMIT: f32 = 40.;
-      fn a() { div().w(px(0.)).min_w_0().flex_1().border_0().rounded_full().w_full().h(px(ROW)); LIMIT; }
+      fn a() { div().w(px(0.)).min_w_0().flex_1().border_0().w_full().h(px(ROW)); LIMIT; }
     `;
     expect(screen(text)).toEqual(['literal/kira-x']);
   });

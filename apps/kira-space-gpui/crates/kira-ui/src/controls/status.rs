@@ -7,12 +7,15 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, Div, InteractiveElement as _, IntoElement,
-    ParentElement as _, PathBuilder, Role, SharedString, Styled as _, canvas, div, px, relative,
+    Animation, AnimationExt as _, AnyElement, App, Div, ElementId, InteractiveElement as _,
+    IntoElement, ParentElement as _, PathBuilder, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Toggled, Window, canvas, div, px, relative,
 };
 
 use super::tone::{Tone, tint};
 use crate::mark::{Mark, Widget, mark};
+use crate::overlay::{DelayedTooltip as _, tooltip};
+use crate::scale::{SWATCH, SWATCH_RING_INSET};
 use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours, lengths};
 
@@ -158,4 +161,40 @@ pub fn colour_dot(size: f32, fill: Option<Colour>) -> Div {
                 .size_full(),
             ),
     }
+}
+
+/// One radio of a row of record colours: the dot, ringed while chosen, named by its tooltip.
+pub fn swatch(
+    id: impl Into<ElementId>,
+    fill: Option<Colour>,
+    checked: bool,
+    label: impl Into<SharedString>,
+    press: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let label = label.into();
+    let ring = checked.then(|| {
+        div()
+            .absolute()
+            .inset(px(SWATCH_RING_INSET))
+            .rounded_full()
+            .framed_thick()
+            .border_color(colours::FG.hsla())
+    });
+    colour_dot(SWATCH, fill)
+        .relative()
+        .when(fill.is_some(), |el| {
+            el.framed().border_color(colours::BORDER.hsla())
+        })
+        .children(ring)
+        .id(id.into())
+        .role(Role::RadioButton)
+        .aria_toggled(if checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
+        .aria_label(label.clone())
+        .tab_index(0)
+        .delayed_tooltip(tooltip(label, None))
+        .on_click(move |_, window, cx| press(window, cx))
 }

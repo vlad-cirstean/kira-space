@@ -31,16 +31,17 @@ pub use press::{
 };
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
-    clipped, clipped_medium, data_of, data_text, field_help, glyph_line, glyph_line_sm, hint,
-    hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, muted_xs_of, note, sized,
-    subtle, toned, toned_icon,
+    clipped, clipped_inked, clipped_medium, data_of, data_text, field_help, glyph_line,
+    glyph_line_sm, hint, hint_of, inked, inked_medium, inked_semibold, medium_of, muted,
+    muted_label, muted_label_noted, muted_of, muted_sm, muted_xs_of, note, note_of, path_line,
+    quoted, remark, sized, status_letter, subtle, toned, toned_icon,
 };
 pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
-pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
+pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner, spinner_line};
 pub use split_button::{SplitButton, split_button};
-pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot};
+pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot, swatch};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,
     InlineState, KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section,

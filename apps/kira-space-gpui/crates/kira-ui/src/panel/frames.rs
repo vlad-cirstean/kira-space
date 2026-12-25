@@ -100,6 +100,7 @@ impl RenderOnce for Panel {
             .flex_col()
             .size_full()
             .line_height(gpui::relative(1.5))
+            // The pane's corners are round and a child's fill is not clipped to them.
             .rounded(px(lengths::RADIUS))
             .bg(colours::BG.hsla())
             .child(head);
