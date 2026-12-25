@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-markdown.spec.ts",
+      "old": "958703673e6c9598448f2577e7f8ec863bd55549",
+      "new": "4e952ef4d11c7fbd1b83f8a3b4fa558a4bcf93a7",
+      "reason": "the proof window reads the task board for its title bar; proof specs answer it with no tasks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-stale.spec.ts",
+      "old": "ae5847cdc0aa4a51ef831824adb34d3d0c52bbe2",
+      "new": "52ce39bc797f91d426ca451592d22db374c66e29",
+      "reason": "the proof window reads the task board for its title bar; proof specs answer it with no tasks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "2a3f234231be5aec5cd7484661bda8c31a23b5df",
+      "new": "a495e2ba01e6974ec8ed66d5e3888a21c2a34db3",
+      "reason": "the proof window reads the task board for its title bar; proof specs answer it with no tasks"
+    }
+  ]
+}

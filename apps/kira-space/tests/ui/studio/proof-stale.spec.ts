@@ -5,6 +5,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import {
   openProofWindow,
+  proofBoot,
   SESSION_ID,
   shotFolder,
   staleSession,
@@ -32,7 +33,7 @@ const strip = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="proof-stale"]');
 
 const staleControl = () => [
-  { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+  ...proofBoot(),
   { channel: IPC.proofSession, args: { sessionId: SESSION_ID }, response: staleSession('loaded') },
   { channel: IPC.proofSession, args: { sessionId: SESSION_ID }, response: staleSession('changed') },
   stepSnapshot(SESSION_ID, 1, 1, 'table', { description: 'rows' }),
@@ -79,7 +80,7 @@ test('an event for another proof leaves the window alone', async ({ relaunch, ui
 test('a deleted proof shows the deleted marker without Reload', async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+      ...proofBoot(),
       {
         channel: IPC.proofSession,
         args: { sessionId: SESSION_ID },
