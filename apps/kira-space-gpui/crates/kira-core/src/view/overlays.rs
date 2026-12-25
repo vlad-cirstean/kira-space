@@ -98,6 +98,12 @@ pub fn open_named_menu_ending(
     show_menu(window, at, Some(testid), true, items, cx);
 }
 
+/// Whether the window's context menu is open: a press on it is not a press outside what opened it.
+pub fn menu_open(window: &Window, cx: &App) -> bool {
+    OverlayRegistry::of(window.window_handle().window_id(), cx)
+        .is_some_and(|overlays| overlays.menu.read(cx).is_open())
+}
+
 fn show_menu(
     window: &Window,
     at: Point<Pixels>,

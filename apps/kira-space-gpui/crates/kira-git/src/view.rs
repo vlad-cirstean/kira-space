@@ -1235,9 +1235,11 @@ impl RepoGraphView {
         match ask {
             PickerAsk::Rename(name) => {
                 self.set_refs_open(true, window, cx);
-                let name = name.clone();
-                self.refs_popover
-                    .update(cx, |popover, cx| popover.start_rename(name, window, cx));
+                let (name, popover) = (name.clone(), self.refs_popover.clone());
+                // The closing menu hands focus back first, else its blur cancels the field.
+                window.defer(cx, move |window, cx| {
+                    popover.update(cx, |popover, cx| popover.start_rename(name, window, cx));
+                });
             }
             PickerAsk::OpenChangeRequest(number) => self.open_change_request(*number, cx),
         }
