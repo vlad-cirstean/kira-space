@@ -10,6 +10,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::announce::announce;
+use kira_core::behaviour::query::Needle;
 use kira_core::dialogs::context_menu::defer_shortcut;
 use kira_core::log;
 use kira_core::mode::ModeStore;
@@ -196,14 +197,14 @@ impl RepoList {
 
     /// The top-level repositories, the hidden ones on request.
     fn shown(&self, cx: &App) -> Vec<CodeRepo> {
-        let query = self.search.read(cx).value().trim().to_lowercase();
+        let needle = Needle::new(&self.search.read(cx).value());
         let repos = self.repos.read(cx);
         repos
             .records
             .iter()
             .filter(|r| !repos.is_nested(&r.id))
             .filter(|r| self.show_hidden || !r.hidden)
-            .filter(|r| !self.searching || r.name.to_lowercase().contains(&query))
+            .filter(|r| !self.searching || needle.matches(&r.name))
             .cloned()
             .collect()
     }

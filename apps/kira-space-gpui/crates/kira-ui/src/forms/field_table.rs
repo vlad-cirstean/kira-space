@@ -16,7 +16,7 @@ use gpui_component::input::{
     TextareaState,
 };
 
-use crate::controls::{ButtonSize, ButtonVariant, action_button};
+use crate::controls::{ButtonSize, ButtonVariant, DATA_FONT, action_button};
 use crate::forms::{InputSize, SuggestField, SuggestSource, form_checkbox, form_textarea};
 use crate::mark::mark;
 use crate::tokens::lengths;
@@ -505,6 +505,7 @@ impl FieldTable {
             None => form_textarea(format!("{}-{}", self.spec.prefix, column.id()), &cell.input)
                 .label(self.label(column))
                 .size(InputSize::Fluid)
+                .font_data()
                 .into_any_element(),
         }
     }
@@ -555,6 +556,7 @@ impl FieldTable {
             .id(SharedString::from(format!("{prefix}-row-{id}")))
             .flex()
             .items_center()
+            .font_family(DATA_FONT)
             .gap(px(lengths::S_2))
             .children(check)
             .child(column(1.2).child(self.cell(at, Column::Name)))

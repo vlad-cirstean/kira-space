@@ -6,14 +6,13 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 
 - `kira-ui` `SuggestField`, `form_input`, `search_field`: data font and placeholder size and inset as the web's; placeholder of the matrix new-name and filter inputs draws 1.5 px smaller and 10 px right. Looks `*variables*`, `http-request-view`. Open.
 - `kira-ui` `segmented`: the web's bordered group (`grpc-tls-toggle`, response Pretty/Raw). Looks `grpc-request-view`, `http-request-view`. Open.
-- `kira-ui` `FieldTable`: row height (web params row 20 px, GPUI about 33 px). Look `http-request-view`. Open.
+- `kira-ui` `FieldTable`: cells mark the bordered box where the web marks the inner textarea under `field-box`. Look `http-request-view`. Open (row height, data font fixed).
 - `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
-- `kira-ui` or shell: request views lack the web's run-state dash between Send and the tool buttons (`run-state`). Open.
+- L4 numbers: 16 states, 14612 values, 1270 differ, 51 accepted. Open largest: response diff editor, history rows,
+  matrix env picker and column chips, request view root 3 px taller than web (shell).
 - L4 pictures: all 16 states read. Further open differences, by owner:
   `kira-api` gRPC metadata pane (headings not uppercase, values not in data font, name column too wide),
-  variables view target picker (caret before label, no border), variables popover anchored at the
-  pointer where the web anchors at the variables button; `kira-ui` `FieldTable` cells also use the UI
-  font; `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
+  variables view target picker (caret before label, no border); `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
 
 ## L1 data
 

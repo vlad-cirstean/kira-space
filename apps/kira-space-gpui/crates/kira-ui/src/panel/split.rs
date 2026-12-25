@@ -253,7 +253,7 @@ fn divider(
         .when(focus.is_focused(window), |el| el.bg(colours::FOCUS.hsla()));
     let el = match axis {
         Axis::Horizontal => el.top_0().bottom_0().right_0().w(px(1.0)),
-        Axis::Vertical => el.left_0().right_0().bottom_0().h(px(1.0)),
+        Axis::Vertical => el.left_0().right_0().bottom_0().h(px(2.0)),
     };
     let mut marked = mark(id, el)
         .focus(&focus)
