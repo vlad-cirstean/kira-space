@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "1ec1f9c4579ab4b2a97334c7101522e674eb4dd0",
+      "new": "c1ae2312c1f8732a4b319eed86e6813715d01c3d",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "4a158f8dd63d4cadd9ca65102b25ad9cc5bd76ca",
+      "new": "90163a8e7c5777b00931bab6aaf343ab1b662b88",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "e414bdc4d3c043e2835bdf4072c68edd16eb98d6",
+      "new": "2c7035b438653aefb8ade0a716f27a24b81eb450",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "d21955d1dfc52b815fd2c41d6a4b5362072acf8e",
+      "new": "57ef6eea54e1a16c28d5a7699664d67a67a481f1",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "6f3c48eca8f46cc770860c3fe9b59b1c321d2418",
+      "new": "fa1f6004b34a88d214e1f5f627e23a4848331ea7",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "bfbe94303683e50de3244461e04c0cf7e0e0fc35",
+      "new": "53f0e2e5793bb97a252c6b266e98ad6b6673e351",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "a39ca5f1403b0e65d74847719d9834ee606b86b9",
+      "new": "834c4ef71af0eecaff3e056ab6adfb4f23ec7e3a",
+      "reason": "The format pass is held so its indicator can be asserted; holdWork added to the driver seam and the test host"
+    }
+  ]
+}
