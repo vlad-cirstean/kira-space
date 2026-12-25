@@ -1,5 +1,6 @@
 //! Settings > Appearance: the data font, row density, wrapping, row colouring, blame and dates.
 
+use crate::field_error;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Window, div, px,
@@ -9,9 +10,7 @@ use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
 use kira_ui::column;
 use kira_ui::controls::DATA_FONT;
-use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
-use kira_ui::controls::toned;
 use kira_ui::forms::field_legend;
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
@@ -259,7 +258,7 @@ impl AppearancePane {
                 ),
                 _ => t(cx, theme::FONT_FAMILY_UNAVAILABLE_ERROR, &[]),
             };
-            mark("font-unavailable", toned(Tone::Error, message)).into_any_element()
+            field_error("font-unavailable", message).into_any_element()
         };
         let body = column(Space::S1)
             // The box takes its words' width, as the web's select.

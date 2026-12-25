@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, Styled as _, Window,
-    div, px,
+    div,
 };
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
@@ -15,6 +15,7 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
+use kira_ui::Width;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::controls::{clipped, hint_of};
@@ -254,7 +255,12 @@ impl HttpView {
             .flex()
             .items_center()
             .gap_by(Space::S2)
-            .child(div().min_w(px(64.0)).text_color(quiet).child(at.clone()))
+            .child(
+                div()
+                    .min_wide(Width::W16)
+                    .text_color(quiet)
+                    .child(at.clone()),
+            )
             .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",

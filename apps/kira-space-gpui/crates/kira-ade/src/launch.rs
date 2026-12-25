@@ -8,6 +8,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::text::t;
+use kira_core::view::dialog_host::framed;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -19,7 +20,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{form_input, tags_input};
 use kira_ui::mark;
-use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
+use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::scale::Space;
 use kira_wire::adewire::{
     Board, Launch, LaunchSandbox, Session, StartAdHocArgs, StartTaskArgs, TaskPatch, UpdateTaskArgs,
@@ -520,10 +521,10 @@ impl PlanView {
             .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
             .pending(self.hosts_save.pending())
             .on_press(move |_, cx| save.update(cx, |this, cx| this.save_hosts(cx)));
-        let shell = dialog(
+        let shell = framed(
             "ade-sandbox-hosts-dialog",
             t(cx, space::ADE_SANDBOX_HOSTS_TITLE, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .size(DialogSize::Sm)
         .dirty(editor.hosts != editor.saved.hosts)

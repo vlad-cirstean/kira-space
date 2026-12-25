@@ -1,4 +1,4 @@
-//! A box, bordered unless bare, around a list, as tall as its rows up to a limit.
+//! A box around a list (bordered, filled or bare), as tall as its rows up to a limit.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -19,6 +19,7 @@ pub struct ListBox {
     virtual_rows: Option<(VirtualList, Pixels)>,
     scroll: Option<ScrollHandle>,
     bare: bool,
+    filled: bool,
 }
 
 /// Its children are plain rows and scroll past `max`.
@@ -30,10 +31,18 @@ pub fn list_box(id: impl Into<ElementId>, max: Height) -> ListBox {
         virtual_rows: None,
         scroll: None,
         bare: false,
+        filled: false,
     }
 }
 
 impl ListBox {
+    /// The web's `Card variant="list"`: the elevated fill and an inset, no border.
+    #[must_use]
+    pub fn filled(mut self) -> Self {
+        self.filled = true;
+        self
+    }
+
     /// `count` rows of `list`, each `row_height` tall, in place of plain rows.
     #[must_use]
     pub fn virtual_rows(mut self, list: VirtualList, count: usize, row_height: Pixels) -> Self {
@@ -65,16 +74,31 @@ impl ParentElement for ListBox {
 
 impl RenderOnce for ListBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let edge = if self.bare { 0.0 } else { HAIRLINE };
-        let frame = div().id(self.id).when(!self.bare, |el| {
-            el.border(px(HAIRLINE))
-                .border_color(colours::BORDER.hsla())
-                .rounded(Space::S1.px())
+        let filled = self.filled;
+        let edge = match (filled, self.bare) {
+            (true, _) => Space::S2.px(),
+            (false, true) => px(0.0),
+            (false, false) => px(HAIRLINE),
+        };
+        let frame = div().id(self.id).map(|frame| {
+            if filled {
+                frame
+                    .rounded(Space::S1.px())
+                    .bg(colours::BG_ELEVATED.hsla())
+                    .p(edge)
+            } else if self.bare {
+                frame
+            } else {
+                frame
+                    .border(edge)
+                    .border_color(colours::BORDER.hsla())
+                    .rounded(Space::S1.px())
+            }
         });
         match self.virtual_rows {
             // A virtual list takes the height it is given.
             Some((list, height)) => frame
-                .h(height.min(self.max.px()) + px(edge) + px(edge))
+                .h(height.min(self.max.px()) + edge + edge)
                 .overflow_hidden()
                 .child(list)
                 .into_any_element(),

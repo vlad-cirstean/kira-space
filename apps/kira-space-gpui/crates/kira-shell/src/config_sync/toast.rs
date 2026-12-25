@@ -12,10 +12,9 @@ use kira_core::windows::WindowRole;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::column;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, close_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::surface::Surface as _;
-use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
@@ -84,15 +83,10 @@ impl ToastHost {
             .variant(ButtonVariant::DialogPrimary)
             .size(ButtonSize::KiraLg)
             .on_press(|_, cx| open_review(cx));
-        let dismiss_label = gpui::SharedString::from(t(cx, common::ACTION_DISMISS_LABEL, &[]));
+        let dismiss_label = t(cx, common::ACTION_DISMISS_LABEL, &[]);
         let me = cx.entity();
-        let dismiss = action_button("config-sync-toast-dismiss")
-            .icon("close")
-            .name(dismiss_label.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(dismiss_label))
-            .on_press(move |_, cx| {
+        let dismiss =
+            close_button("config-sync-toast-dismiss", dismiss_label).on_press(move |_, cx| {
                 let sha = sha.clone();
                 if !sha.is_empty() {
                     me.update(cx, |this, cx| this.dismiss(sha, cx));

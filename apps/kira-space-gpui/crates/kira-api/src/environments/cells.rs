@@ -13,6 +13,7 @@ use kira_studio::environments::matrix::{Matrix, Owner};
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::subtle;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::controls::{clipped, data_of};
@@ -431,11 +432,7 @@ impl EnvironmentsView {
                     // The mask never cuts short, as the web's does not.
                     None => mark(
                         "matrix-masked",
-                        div()
-                            .whitespace_nowrap()
-                            .font_data()
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(MASK)),
+                        subtle(MASK).whitespace_nowrap().font_data(),
                     )
                     .data("slot", "masked-value")
                     .into_any_element(),

@@ -5,18 +5,20 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
+use kira_ui::controls::inked;
+use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{MenuAt, RowMenu as _, measured};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::HAIRLINE;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, WeakEntity, Window, canvas, div, px,
+    AnyElement, App, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, canvas, div, point, px,
 };
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
@@ -26,7 +28,7 @@ use kira_core::view::hue::{band, hue};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
-use kira_ui::controls::{ActionButton, BadgeVariant, badge};
+use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::forms::{InlineEdit, InputSize, form_input, form_radio};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
@@ -39,7 +41,7 @@ use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
 
 pub(super) const NAME_WIDTH: Width = Width::W56;
 pub(super) const COLUMN_MIN: f32 = 176.0;
-const MENU_WIDTH: f32 = 40.0;
+const MENU_WIDTH: Width = Width::W10;
 /// Shows a row's lock switch while the pointer is over its name.
 const NAME_GROUP: &str = "matrix-name";
 
@@ -56,11 +58,7 @@ fn owner_chip(owner: &Owner) -> impl IntoElement + use<> {
         .variant(BadgeVariant::Chip)
         .fill(fill.hsla())
         .truncate(true)
-        .child(
-            div()
-                .text_color(ink.hsla())
-                .child(mark("matrix-col-name", text(owner.name.clone()))),
-        )
+        .child(mark("matrix-col-name", inked(ink, owner.name.clone())))
 }
 
 /// The ellipsis of a row or a column, named after it.
@@ -70,8 +68,11 @@ fn actions_button(
     view: Entity<EnvironmentsView>,
     items: impl Fn(&mut EnvironmentsView, &mut Context<EnvironmentsView>) -> Vec<MenuItem> + 'static,
     cx: &App,
-) -> ActionButton {
-    tool_button(
+) -> Div {
+    // Under the button's left edge, as the web's menu button opens.
+    let under = Rc::new(Cell::new(Bounds::default()));
+    let held = under.clone();
+    let button = tool_button(
         testid,
         "ellipsis",
         t(
@@ -81,10 +82,11 @@ fn actions_button(
         ),
     )
     .on_press(move |window, cx| {
-        let at = window.mouse_position();
+        let at = under.get().bottom_left() + point(px(0.0), Space::S1.px());
         let rows = view.update(cx, |this, cx| items(this, cx));
         open_menu(window, at, rows, cx);
-    })
+    });
+    measured(held, button)
 }
 
 /// A radio row of a picker menu.
@@ -781,15 +783,10 @@ impl EnvironmentsView {
         columns
             .iter()
             .map(|owner| {
-                let mut cell = div()
-                    .flex()
+                let mut cell = ruled_row(Side::Right, Space::S2, None)
                     .flex_1()
-                    .items_center()
-                    .gap_by(Space::S2)
                     .min_w(px(COLUMN_MIN))
                     .pad_x(Space::S4)
-                    .border_r(px(HAIRLINE))
-                    .border_color(colours::BORDER.hsla())
                     .text_scale(TextSize::Sm);
                 if owner.is_environment() {
                     let (id, activate) = (owner.id.clone(), view.clone());
@@ -820,9 +817,12 @@ impl EnvironmentsView {
                 } else {
                     cell = cell
                         .text_scale(TextSize::Md)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(kira_ui::icon("library").sized(IconSize::Sm))
-                        .child(mark("matrix-col-name", text(owner.name.clone())));
+                        .child(
+                            kira_ui::icon("library")
+                                .sized(IconSize::Sm)
+                                .ink(colours::FG_MUTED),
+                        )
+                        .child(mark("matrix-col-name", muted(owner.name.clone())));
                 }
                 if owner.broken {
                     cell = cell.child(
@@ -872,17 +872,13 @@ impl EnvironmentsView {
 
     /// A cell of the Name column, which stays put while the value columns scroll under it.
     fn pinned(&self) -> Div {
-        div()
-            .flex()
+        ruled_row(Side::Right, Space::S0, None)
             .flex_none()
-            .items_center()
             .wide(NAME_WIDTH)
             .h_full()
             .pad_x(Space::S4)
             .relative()
             .left(-self.scroll.offset().x)
-            .border_r(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .occlude()
     }
 
@@ -1069,7 +1065,7 @@ impl EnvironmentsView {
                 .flex_none()
                 .justify_center()
                 .items_center()
-                .w(px(MENU_WIDTH))
+                .wide(MENU_WIDTH)
                 .child(menu)
                 .into_any_element(),
         );
@@ -1095,14 +1091,10 @@ impl EnvironmentsView {
         let mut cells: Vec<AnyElement> = columns
             .iter()
             .map(|owner| {
-                let mut cell = div()
-                    .flex()
+                let mut cell = ruled_row(Side::Right, Space::S0, None)
                     .flex_1()
-                    .items_center()
                     .min_w(px(COLUMN_MIN))
-                    .pad_x(Space::S4)
-                    .border_r(px(HAIRLINE))
-                    .border_color(colours::BORDER.hsla());
+                    .pad_x(Space::S4);
                 if named && target.as_deref() == Some(owner.id.as_str()) {
                     let label = t(
                         cx,
@@ -1119,7 +1111,7 @@ impl EnvironmentsView {
                 cell.into_any_element()
             })
             .collect();
-        cells.push(div().flex_none().w(px(MENU_WIDTH)).into_any_element());
+        cells.push(div().flex_none().wide(MENU_WIDTH).into_any_element());
         let escape = cx.listener(|this, event: &KeyDownEvent, window, cx| {
             if event.keystroke.key == "escape" {
                 cx.stop_propagation();
@@ -1156,7 +1148,9 @@ impl EnvironmentsView {
                 .map(str::to_owned)
                 .collect(),
         );
-        let width = f32::from(NAME_WIDTH.px()) + MENU_WIDTH + COLUMN_MIN * columns.len() as f32;
+        let width = f32::from(NAME_WIDTH.px())
+            + f32::from(MENU_WIDTH.px())
+            + COLUMN_MIN * columns.len() as f32;
         let add = (!self.narrow).then(|| {
             let view = cx.entity();
             tool_button(
@@ -1175,7 +1169,7 @@ impl EnvironmentsView {
                 .flex_none()
                 .items_center()
                 .justify_center()
-                .w(px(MENU_WIDTH))
+                .wide(MENU_WIDTH)
                 .children(add)
                 .into_any_element(),
         );

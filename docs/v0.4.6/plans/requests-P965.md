@@ -575,16 +575,13 @@ Medium:
 - `settings-Mobile`: agent input text says "Agent", web names the agent ("Claude Code"); network
   lines bright and unpadded; switch descriptions use large line height. `mobile.rs`. Fixed.
 - Connection editor tabs scroll away with the body; web keeps them pinned and scrolls only the tab
-  content. Needs kira-ui: a fixed part of `dialog` between header and scrolling body
-  (`kira-ui/src/overlay/dialog.rs`). Open.
+  content. Fixed: `Dialog::pinned`.
 - MCP access choices are separate buttons with a blue border; web draws one joined group with a
-  filled choice. Needs kira-ui: `toggle_group` disabled values must report disabled, then
-  `mcp_tab.rs` can take the Outline group (`connection-mcp-access.spec.ts` asserts `toBeDisabled`).
-  Open.
-- `filters`: lists have a frame; web lists are filled and borderless (`Card variant="list"`). Needs
-  kira-ui: that look on `list_box` (`kira-ui/src/list/list_box.rs`). Open.
+  filled choice. Fixed: `toggle_group` disabled values report disabled.
+- `filters`: lists have a frame; web lists are filled and borderless (`Card variant="list"`). Fixed:
+  `list_box(..).filled()`.
 - Disabled or read-only inputs (cache usage and hit rate, capture shortcut) are filled; web draws no
-  fill. Needs kira-ui `forms/input.rs`. Open.
+  fill. Fixed.
 
 Low (all Open):
 
@@ -700,16 +697,42 @@ Fixed in `kira-api` (Medium):
 - matrix rename items drew the text cursor, not the pencil.
 - copy as curl: command box as import curl, dialog at the web's `xl`.
 
+Fixed in `kira-ui`, `kira-core` and `kira-editor`: menu icon size, separators and position; Save key
+hint; disabled number field (web draws no spin control at rest, so none added); read-only textarea
+fill; dialog subtitle; tab close cross; named UI font for the form data toggle; edit raw URL
+underline.
+
 Open, not `kira-api`:
 
-- `kira-ui` menu: icons larger and separators tighter than the web's; a column menu opens at the press,
-  12 px above the web's; the environment menu sits 12 px lower than the web's.
-- `kira-ui` `SaveFooter`: Save has no key hint (environment dialog).
-- `kira-ui` `form_input`: a disabled number field draws a filled box and no spin control.
-- `kira-ui` `form_textarea`: a read-only box is filled; web leaves it clear (copy as curl).
-- `kira-ui` dialog: a subtitle draws as body text at body size; web puts it small under the title
-  (edit raw request).
-- `kira-editor`: the edit raw request URL has no link underline.
-- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`.
-- `kira-ui` tab strip: close cross smaller than the web's.
-- `kira-ui`: no named UI font, so the form data Text/File toggle draws in the data font of its cell.
+- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`. Owner
+  decision.
+
+## P965 Part 2 audit, `kira-api` (seams still missing)
+
+Each is a site `kira-api` keeps until the owner adds the seam. All Open.
+
+- `kira-ui` `scale.rs`: 32 (`pl-8`, agent hosts in the environment dialog), 128 (`max-h-32`, gRPC schema), 36
+  (`min-h-9`, variable popover row), 20 (`min-w-5`, collection drag count), 176 (matrix column floor), 760 (matrix
+  one-column breakpoint), 200 (gRPC message detail height), request pane height 260 and range 120 to 800
+  (`request/chrome.rs`).
+- `kira-ui`: a count pill in inverse colours (collection drag preview, `row.rs`); a neutral name for the dragged-row
+  alpha (`row.rs` reads `DISABLED_ALPHA`); a drop-into state on `row_shell`.
+- `kira-ui`: a pressable value that opens its editor, data font and text cursor (variable popover value); a focusable
+  matrix cell (`environments/cells.rs`, still its own `on_click`).
+- `kira-ui` `table`: a head-less form for the folded rows of the compare dialog (listed above).
+- `kira-core` `SaveFooter`: the chord on Save, as the web's (listed above).
+
+## P965 Part 2: kira-shell, kira-app
+
+- `kira-ui` `scale.rs`: no names for these lengths, so `kira-shell` keeps them as typed constants. Operations columns
+  84, 170, 150, 110, 240 (command minimum), beside 44, 64, 56 which have steps. Approval result table: cell advance 7.5
+  and pad 20, column 64 to 360, resized up to 1200, row up to 480, key step 16. Mono advance 8.4 (`approvals/panels.rs`).
+  Density preview rows 22 and 28. Prompt list 180 to 480. Open.
+- `kira-ui`: named alphas for the card edge (0.5) and the kept-variable chip (0.2). Open.
+- `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open.
+- `kira-core` `dialog_host`: a primary footer button without the Mod+Enter chord. The web settings dialog has none,
+  so its Save stays hand-built (`gpui-dialog-primary`, one hit). Open.
+- `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there, so `submits` would
+  only split the held-key latch. One hit stays. Open.
+- `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
+  The operations row stays (`gpui-hand-row`). Open.

@@ -1,6 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Tone, hint, muted, muted_sm, toned};
+use kira_ui::controls::{Press, Tone, focus_for, hint, muted, muted_sm, pressable, toned};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::{column, row};
@@ -24,7 +24,7 @@ use kira_query::client;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{form_input, save_bar};
+use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::panel;
 use kira_ui::scroll::ScrollThumbs as _;
@@ -138,12 +138,6 @@ impl PlaybookPane {
             .update(cx, |editor, cx| editor.set_diagnostics(source, cx));
     }
 
-    fn discard(&mut self, cx: &mut Context<Self>) {
-        let source = self.source(cx);
-        self.doc.draft.reset_to(source.as_ref());
-        cx.notify();
-    }
-
     fn copy_button(&self, source: Option<Source<String>>, cx: &App) -> AnyElement {
         let label = t(cx, common::ACTION_COPY_LABEL, &[]);
         action_button("ade-wf-copy")
@@ -192,6 +186,12 @@ impl DraftPane for PlaybookPane {
         cx.notify();
     }
 
+    fn discard(&mut self, cx: &mut Context<Self>) {
+        let source = self.source(cx);
+        self.doc.draft.reset_to(source.as_ref());
+        cx.notify();
+    }
+
     fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
         let args = FileNameArgs {
             file_name: self.file_name.clone(),
@@ -234,18 +234,11 @@ impl Render for PlaybookPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let source = self.source(cx);
         self.doc.follow(source.as_ref(), window, cx);
-        let this = cx.entity();
-        let other = this.clone();
-        let bar = save_bar(
-            "ade-wf",
-            t(cx, common::ACTION_DISCARD_LABEL, &[]),
-            t(cx, common::ACTION_SAVE_LABEL, &[]),
-        )
-        .dirty(self.doc.draft.dirty())
-        .saving(self.doc.draft.saving())
-        .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
-        .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
-        .child(text(t(cx, space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT, &[])));
+        let bar = self.doc.bar("ade-wf", cx).child(text(t(
+            cx,
+            space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT,
+            &[],
+        )));
         let editor = mark(
             "ade-wf-md",
             div().h(Extent::H72.px()).child(self.doc.editor.clone()),
@@ -396,6 +389,7 @@ impl WorkflowsPage {
         at: usize,
         entry: &PlaybookEntry,
         chosen: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let name = entry.playbook.as_ref().map_or_else(
@@ -445,18 +439,29 @@ impl WorkflowsPage {
             body
         };
         let file = entry.file_name.clone();
-        div()
-            .id(("ade-wf-row", at))
-            .on_click(cx.listener(move |this, _, window, cx| this.pick(file.clone(), window, cx)))
+        let id = SharedString::from(format!("ade-wf-row-{at}"));
+        let focus = focus_for(&id, window, cx);
+        let view = cx.weak_entity();
+        let press: Press = Rc::new(move |window, cx| {
+            view.update(cx, |this, cx| this.pick(file.clone(), window, cx))
+                .ok();
+        });
+        pressable(id, &focus, false, Some(press))
             .child(
                 mark("ade-wf-row", body)
                     .data("file", entry.file_name.clone())
-                    .selected(chosen),
+                    .selected(chosen)
+                    .focus(&focus),
             )
             .into_any_element()
     }
 
-    fn list_pane(&self, current: Option<&str>, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn list_pane(
+        &self,
+        current: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let entries = self.entries(cx);
         let page = cx.weak_entity();
         let other = page.clone();
@@ -518,7 +523,10 @@ impl WorkflowsPage {
         let rows: Vec<AnyElement> = entries
             .iter()
             .enumerate()
-            .map(|(at, e)| self.row(at, e, current == Some(e.file_name.as_str()), cx))
+            .map(|(at, e)| {
+                let chosen = current == Some(e.file_name.as_str());
+                self.row(at, e, chosen, window, cx)
+            })
             .collect();
         let section =
             muted_sm(t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_SECTION_LABEL, &[])).pad_x(Space::S2);
@@ -598,7 +606,7 @@ impl Render for WorkflowsPage {
             .flex_1()
             .min_w_0()
             .child(panel("ade-wf-section", title).body(detail));
-        let list = self.list_pane(file.as_deref(), cx);
+        let list = self.list_pane(file.as_deref(), window, cx);
         mark(
             "ade-workflows",
             div()

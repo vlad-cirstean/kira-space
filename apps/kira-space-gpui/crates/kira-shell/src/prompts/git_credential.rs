@@ -10,10 +10,11 @@ use gpui::{
     Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::dialogs::confirm::Tone;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
-use kira_core::view::dialog_host::framed;
+use kira_core::view::dialog_host::{SubmitFooter, framed};
 use kira_core::view::waiting::waiting_footer;
 use kira_core::work::git_credential::{GitCredentials, Secret, answer};
 use kira_i18n::messages::catalog::{common, space};
@@ -131,7 +132,6 @@ impl Render for CredentialPrompt {
         let hide = self.hide.clone();
         let discard = self.hide.clone();
         let cancel = cx.listener(|this, _: &(), window, cx| this.answer(false, window, cx));
-        let submit = cx.listener(|this, _: &(), window, cx| this.answer(true, window, cx));
         let mut view = framed(
             "git-credential-dialog",
             t(cx, space::GIT_CREDENTIAL_DIALOG_TITLE, &[]),
@@ -154,23 +154,26 @@ impl Render for CredentialPrompt {
         if more > 0 {
             view = view.footer(waiting_footer("git-credential-more", more, cx));
         }
-        view = view
-            .footer(
-                action_button("git-credential-cancel")
-                    .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::PromptDeny, cx))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .on_press(move |window, cx| cancel(&(), window, cx)),
-            )
-            .footer(
-                action_button("git-credential-submit")
-                    .label(t(cx, common::CONTINUE_LABEL, &[]))
-                    .shortcut(chord(ShortcutId::FormSubmit, cx))
-                    .variant(ButtonVariant::DialogPrimary)
-                    .size(ButtonSize::KiraLg)
-                    .on_press(move |window, cx| submit(&(), window, cx)),
-            );
+        view = view.footer(
+            action_button("git-credential-cancel")
+                .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
+                .shortcut(chord(ShortcutId::PromptDeny, cx))
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg)
+                .on_press(move |window, cx| cancel(&(), window, cx)),
+        );
+        let footer = SubmitFooter {
+            testid: "git-credential-submit".into(),
+            label: t(cx, common::CONTINUE_LABEL, &[]).into(),
+            tone: Tone::Primary,
+            ready: true,
+            pending: false,
+        };
+        let view = footer.on(
+            view,
+            |this: &mut Self, window, cx| this.answer(true, window, cx),
+            cx,
+        );
         // The field takes its own Mod+Backspace, so the deny chord only works outside it.
         let answered = cx.listener(|this, approve: &bool, window, cx| {
             this.answer(*approve, window, cx);

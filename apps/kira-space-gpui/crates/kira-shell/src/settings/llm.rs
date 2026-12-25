@@ -1,12 +1,11 @@
 //! Every LLM prompt the app sends, by area. Edits stay drafts until the dialog's Save.
 
+use crate::field_error;
 use kira_ui::column;
-use kira_ui::controls::Tone;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
-use kira_ui::controls::toned;
 use kira_ui::grow;
 use kira_ui::list::list_row;
 use kira_ui::row;
@@ -409,8 +408,7 @@ fn by_key(key: &str, names: &[(&str, Arg)], cx: &App) -> SharedString {
 }
 
 fn error_line(testid: &'static str, message: String) -> AnyElement {
-    let line = toned(Tone::Error, message);
-    mark(testid, line).into_any_element()
+    field_error(testid, message).into_any_element()
 }
 
 /// The preview's text with each resolved variable as a chip, line by line.

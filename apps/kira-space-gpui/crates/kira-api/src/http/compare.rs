@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Window, div,
     relative,
 };
 use kira_core::clock::Clock;
@@ -21,11 +21,13 @@ use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::controls::data_text;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::controls::{inked, muted};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::scale::BODY_LINE;
+use kira_ui::scale::Extent;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
 use kira_ui::tokens::Colour;
@@ -203,7 +205,8 @@ impl CompareDialog {
                     .flex_col()
                     .gap_by(Space::S1)
                     .text_scale(TextSize::Sm)
-                    .child(div().text_color(quiet).child(at.clone()))
+                    .text_color(quiet)
+                    .child(at.clone())
                     .child(
                         div()
                             .flex()
@@ -251,12 +254,7 @@ impl CompareDialog {
         let (status, colour) = row.status();
         table_row([
             Cell::element(inked(colour, t(cx, status, &[])).text_scale(TextSize::Sm)),
-            Cell::element(
-                div()
-                    .font_data()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(row.name.clone())),
-            ),
+            Cell::element(muted(row.name.clone()).font_data()),
             Cell::data(display_value(row.before.as_deref())),
             Cell::data(display_value(row.after.as_deref())),
         ])
@@ -267,12 +265,10 @@ impl CompareDialog {
     fn unchanged_row(row: &HeaderRow, cx: &App) -> AnyElement {
         let (status, colour) = row.status();
         let cell = |value: &str| {
-            div()
+            data_text(value.to_owned())
                 .flex_1()
                 .min_w_0()
                 .pad_x(Space::S4)
-                .font_data()
-                .child(text(value.to_owned()))
         };
         mark(
             "http-diff-header-row-unchanged",
@@ -289,13 +285,11 @@ impl CompareDialog {
                         .text_scale(TextSize::Sm),
                 )
                 .child(
-                    div()
+                    muted(row.name.clone())
                         .flex_none()
                         .wide(Width::W40)
                         .pad_x(Space::S4)
-                        .font_data()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(row.name.clone())),
+                        .font_data(),
                 )
                 .child(cell(&display_value(row.before.as_deref())))
                 .child(cell(&display_value(row.after.as_deref()))),
@@ -330,7 +324,7 @@ impl CompareDialog {
             .flex()
             .flex_col()
             .flex_none()
-            .max_h(px(160.0))
+            .max_h(Extent::H40.px())
             .pad_x(Space::S4)
             .pad_y(Space::S2)
             .overflow_y_scroll()

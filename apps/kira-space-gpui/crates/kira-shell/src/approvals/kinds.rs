@@ -1,5 +1,6 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
+use crate::field_error;
 use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
@@ -2156,10 +2157,7 @@ pub(super) fn request_box(
 }
 
 fn failure(testid: &'static str, message: String) -> impl IntoElement {
-    mark(
-        testid,
-        kira_ui::controls::toned(kira_ui::controls::Tone::Error, message),
-    )
+    field_error(testid, message)
 }
 
 fn heading(label: String) -> gpui::Div {
@@ -3130,7 +3128,7 @@ impl Preview {
             });
         // Faded by state, not by a group hover: a mark records only its own alpha.
         let shown = open || state.toggle.is_focused(window) || self.over == Some(at);
-        let toggle = faded(div().child(toggle), if shown { 1.0 } else { 0.0 });
+        let toggle = faded(div().child(toggle), f32::from(shown));
         let grip = div()
             .id("db-mcp-preview-row-grip")
             .absolute()

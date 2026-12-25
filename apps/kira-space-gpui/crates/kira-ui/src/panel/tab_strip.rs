@@ -714,7 +714,11 @@ impl TabStrip {
                         .items_center()
                         .justify_center()
                         .size(px(TAB_CLOSE_BOX))
-                        .child(icon("close").size(TAB_GLYPH)),
+                        .child(
+                            icon("close")
+                                .size(TAB_CLOSE_BOX)
+                                .ink(colours::FG_MUTED.hsla()),
+                        ),
                 ));
             // Only the active tab prints its close; another's shows under the pointer, or while
             // the keyboard is on the tab.
