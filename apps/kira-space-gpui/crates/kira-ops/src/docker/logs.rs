@@ -69,7 +69,12 @@ impl LogsView {
             .get(&container_id)
             .cloned()
             .unwrap_or_default();
-        let input = cx.new(|cx| InputState::new(window, cx).default_value(filter.clone()));
+        let placeholder = t(cx, common::LOGS_FILTER_PLACEHOLDER, &[]);
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(placeholder)
+                .default_value(filter.clone())
+        });
         let weak = cx.weak_entity();
         let events = hub::subscribe(w::DOCKER_LOGS, cx, move |push, cx| {
             let Ok(event) = push.payload else { return };
@@ -306,7 +311,7 @@ impl LogsView {
         let shown = self.shown.clone();
         let copy = action_button("docker-logs-copy")
             .icon("copy")
-            .label(t(cx, common::ACTION_COPY_LABEL, &[]))
+            .label(t(cx, common::ACTION_COPY_LOG_LABEL, &[]))
             .variant(ButtonVariant::Toolbar)
             .disabled(shown.is_empty())
             .on_press(move |_, cx| {
@@ -333,7 +338,7 @@ impl LogsView {
             .items_center()
             .gap(px(lengths::S_2))
             .px(px(lengths::S_2))
-            .py(px(lengths::S_1))
+            .py(px(lengths::S_2))
             .child(follow)
             .child(timestamps)
             .child(wrap)

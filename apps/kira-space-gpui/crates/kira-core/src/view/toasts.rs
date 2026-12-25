@@ -5,15 +5,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    App, Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Subscription, Task, Window, WindowId, div, px,
+    App, Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window, WindowId,
 };
 use kira_i18n::messages::catalog::common;
+use kira_ui::mark::mark;
 use kira_ui::overlay::{self, ToastData, ToastKind, ToastQueue};
-use kira_ui::tokens::lengths;
 
 use crate::clock::Clock;
 use crate::text::t;
+use crate::view::corner::{Corner, CornerSlot};
 use crate::view::overlays::OverlayRegistry;
 
 type Action = Rc<dyn Fn(&mut App)>;
@@ -101,15 +101,20 @@ impl Toasts {
 /// Draws the visible toasts in the corner.
 pub struct ToastHost {
     toasts: Entity<Toasts>,
-    _subscription: Subscription,
+    corner: Entity<Corner>,
+    _subscriptions: [Subscription; 2],
 }
 
 impl ToastHost {
-    pub fn new(toasts: Entity<Toasts>, cx: &mut Context<Self>) -> Self {
-        let subscription = cx.observe(&toasts, |_, _, cx| cx.notify());
+    pub fn new(toasts: Entity<Toasts>, corner: Entity<Corner>, cx: &mut Context<Self>) -> Self {
+        let subscriptions = [
+            cx.observe(&toasts, |_, _, cx| cx.notify()),
+            cx.observe(&corner, |_, _, cx| cx.notify()),
+        ];
         Self {
             toasts,
-            _subscription: subscription,
+            corner,
+            _subscriptions: subscriptions,
         }
     }
 }
@@ -117,15 +122,11 @@ impl ToastHost {
 impl Render for ToastHost {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let dismiss = t(cx, common::ACTION_DISMISS_LABEL, &[]);
-        let column = div()
-            .absolute()
-            .bottom(px(lengths::S_4))
-            .right(px(lengths::S_4))
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2));
         let shown: Vec<ToastData> = self.toasts.read(cx).visible().to_vec();
-        column.children(shown.into_iter().map(|data| {
+        if shown.is_empty() {
+            return Corner::block(&self.corner, CornerSlot::Toasts, None, cx).into_any_element();
+        }
+        let toasts = shown.into_iter().map(|data| {
             let id = data.id;
             let (act, gone) = (self.toasts.clone(), self.toasts.clone());
             overlay::toast(&data, dismiss.clone())
@@ -141,7 +142,14 @@ impl Render for ToastHost {
                     }
                 })
                 .on_dismiss(move |_, cx| gone.update(cx, |toasts, cx| toasts.dismiss(id, cx)))
-        }))
+                .into_any_element()
+        });
+        let column = Corner::block(&self.corner, CornerSlot::Toasts, toasts, cx);
+        mark("toaster", column)
+            .data("sonner-toaster", "")
+            .data("x-position", "right")
+            .data("y-position", "top")
+            .into_any_element()
     }
 }
 

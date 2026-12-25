@@ -52,12 +52,6 @@ pub(crate) struct Surface {
     pub(crate) toast: Option<AnyElement>,
 }
 
-impl Surface {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.dialog.is_none() && self.toast.is_none()
-    }
-}
-
 /// A kind's body and details views, built when an item is first shown.
 #[derive(Default)]
 struct Body {

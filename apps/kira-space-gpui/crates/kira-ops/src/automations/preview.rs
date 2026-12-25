@@ -6,7 +6,10 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
-use kira_ui::controls::{AlertVariant, alert};
+use kira_ui::controls::{
+    AlertVariant, CardVariant, ChipVariant, DATA_FONT, alert, branch_chip, card, path_chip,
+};
+use kira_ui::icon::icon;
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::scriptruns::Preview;
@@ -72,11 +75,25 @@ pub(crate) fn var_chip(name: &str, value: &str) -> AnyElement {
     var_mark(name, value).into_any_element()
 }
 
+/// The web's `VarText`: a folder or branch draws as its chip, any other variable outlined.
 fn var_mark(name: &str, value: &str) -> Mark<gpui::Div> {
-    let chip = div()
-        .px(px(lengths::S_1))
-        .text_color(colours::INFO.hsla())
-        .child(text(value.to_owned()));
+    let chip = match name {
+        "folder" => div().child(path_chip(value.to_owned(), ChipVariant::Default)),
+        "branch" => div().child(branch_chip(value.to_owned(), ChipVariant::Default)),
+        _ => div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_1))
+            .px(px(lengths::S_2))
+            .rounded(px(lengths::RADIUS_SM))
+            .border_1()
+            .border_color(colours::INFO.hsla())
+            .bg(colours::BG_INPUT.hsla())
+            .font_family(DATA_FONT)
+            .text_color(colours::INFO.hsla())
+            .child(icon("symbol-variable").size(12.0))
+            .child(text(value.to_owned())),
+    };
     mark("var-chip", chip).data("var", name.to_owned())
 }
 
@@ -110,7 +127,9 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         )
     };
     let line = |id: &'static str, words: String| mark(id, div().child(text(words)));
-    let mut card = div().flex().flex_col().gap(px(lengths::S_1)).child(mark(
+    let data =
+        |id: &'static str, words: String| mark(id, div().font_family(DATA_FONT).child(text(words)));
+    let mut rows = div().flex().flex_col().gap(px(lengths::S_3)).child(mark(
         "run-folder",
         var_text(&folder, &[("folder", &dir.path), ("branch", &dir.branch)]),
     ));
@@ -128,19 +147,19 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         } else {
             t(cx, msg::RUN_LIMITS_NO_CAP_LABEL, &[model, timeout])
         };
-        card = card
+        rows = rows
             .child(line("run-limits", limits))
-            .child(line(
+            .child(data(
                 "run-tools",
                 format!("--tools {}", preview.tools.join(",")),
             ))
-            .child(line(
+            .child(data(
                 "run-allowed-tools",
                 format!("--allowedTools {}", preview.allowed_tools.join(" ")),
             ));
         if !preview.mcp_servers.is_empty() {
             let servers = preview.mcp_servers.join(", ");
-            card = card.child(line(
+            rows = rows.child(line(
                 "run-mcp",
                 t(
                     cx,
@@ -150,10 +169,10 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
             ));
         }
     } else {
-        card = card.child(line("run-command", preview.command.clone()));
+        rows = rows.child(data("run-command", preview.command.clone()));
     }
     if !preview.env.is_empty() {
-        let mut env = div().flex().flex_col();
+        let mut env = div().flex().flex_col().font_family(DATA_FONT);
         for e in &preview.env {
             let value = if !e.secret {
                 e.value.clone()
@@ -183,17 +202,17 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
                 .data("from", from),
             );
         }
-        card = card.child(mark("run-env", env));
+        rows = rows.child(mark("run-env", env));
     }
     if !preview.env_skipped.is_empty() {
         let names = preview.env_skipped.join(", ");
-        card = card.child(line(
+        rows = rows.child(line(
             "run-env-skipped",
             t(cx, msg::RUN_ENV_SKIPPED_LABEL, &[("names", names.into())]),
         ));
     }
     if !preview.secret_issue.is_empty() {
-        card = card.child(mark(
+        rows = rows.child(mark(
             "run-secret-issue",
             div()
                 .text_color(colours::ERROR.hsla())
@@ -201,10 +220,10 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         ));
     }
     if smart {
-        card = card.child(line(
+        rows = rows.child(line(
             "run-isolated",
             t(cx, msg::RUN_ISOLATED_BODY, &[("agent", agent.into())]),
         ));
     }
-    mark("run-preview", card).into_any_element()
+    mark("run-preview", card(CardVariant::Inset).child(rows)).into_any_element()
 }
