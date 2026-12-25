@@ -57,6 +57,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
+  // The note editor is the one editable document.
+  if (node.testid === 'rich-editor') attribs.contenteditable = 'true';
   // A toggled button is `aria-pressed` on the web; checkbox, switch and radio are `aria-checked`.
   if (node.checked !== undefined) {
     attribs[node.role === 'button' ? 'aria-pressed' : 'aria-checked'] = node.checked;
@@ -90,6 +92,7 @@ const ATTRIBUTES = new Set([
   'aria-pressed',
   'aria-disabled',
   'aria-activedescendant',
+  'contenteditable',
   ...DATA_ATTRIBUTES,
 ]);
 
@@ -219,6 +222,7 @@ export interface RoleOptions {
   disabled?: boolean;
   expanded?: boolean;
   selected?: boolean;
+  level?: number;
   /** Every laid-out mark is in the tree here, so it changes nothing. */
   includeHidden?: boolean;
 }
@@ -230,6 +234,7 @@ const ROLE_OPTIONS = [
   'disabled',
   'expanded',
   'selected',
+  'level',
   'includeHidden',
 ];
 
@@ -282,7 +287,8 @@ function hasRole(doc: Doc, element: Element, role: string, options: RoleOptions)
   }
   if (options.disabled !== undefined && !!mark.disabled !== options.disabled) return false;
   if (options.expanded !== undefined && mark.expanded !== options.expanded) return false;
-  return options.selected === undefined || mark.selected === options.selected;
+  if (options.selected !== undefined && mark.selected !== options.selected) return false;
+  return options.level === undefined || mark.level === options.level;
 }
 
 function css(doc: Doc, scopes: Element[], selector: string): Element[] {

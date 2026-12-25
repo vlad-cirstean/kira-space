@@ -315,8 +315,10 @@ impl Render for Markdown {
                         this.update(cx, |this, cx| this.scroll_to(line, cx)).ok();
                     });
                     let view = self.view(view, cx);
-                    let spots =
-                        RECORDING.then(|| stated::placed(state.clone(), stated::anchors(plain)));
+                    let spots = RECORDING.then(|| match self.flavour {
+                        Flavour::Note => stated::note(state.clone(), plain),
+                        _ => stated::placed(state.clone(), stated::anchors(plain)),
+                    });
                     block_box(view, plain, spots)
                 }
                 Shown::Diagram(diagram) => div()

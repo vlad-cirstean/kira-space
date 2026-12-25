@@ -15,6 +15,7 @@ use gpui_component::resizable::{ResizableState, h_resizable, resizable_panel, v_
 use gpui_base::{ResizeHandleRenderer, ResizeHandleState};
 
 use crate::mark::{Widget, mark};
+use crate::style::KiraStyle as _;
 use crate::tokens::colours;
 
 /// One pane: initial size and the range a drag may take it to, along the split axis.
@@ -400,8 +401,8 @@ impl RenderOnce for SplitPanes {
                 .overflow_hidden()
                 .border_color(colours::BORDER.hsla())
                 .when(line > 0.0 && self.gutter.is_none(), |el| match self.axis {
-                    Axis::Horizontal => el.border_r_1(),
-                    Axis::Vertical => el.border_b_1(),
+                    Axis::Horizontal => el.rule_right(),
+                    Axis::Vertical => el.rule_bottom(),
                 })
                 .child(pane.content);
             // A mark per pane, as the web twin's pane box, so a spec reads where it starts.

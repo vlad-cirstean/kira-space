@@ -135,6 +135,12 @@ export async function windowEvent(page: UiPage, type: string): Promise<void> {
     await driver.windowActive(type === 'focus');
     return;
   }
+  // A window that shows itself again is one that was left and is come back to.
+  if (driver && type === 'visibilitychange') {
+    await driver.windowActive(false);
+    await driver.windowActive(true);
+    return;
+  }
   await webPage(page).evaluate((name) => {
     if (name === 'visibilitychange') {
       document.dispatchEvent(new Event(name, { bubbles: true }));

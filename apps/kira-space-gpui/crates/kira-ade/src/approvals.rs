@@ -1,5 +1,8 @@
 //! The board's own approval kinds.
 
+use kira_ui::controls::muted;
+use kira_ui::scale::Space;
+use kira_ui::{column, row};
 use std::rc::Rc;
 
 use gpui::{
@@ -15,7 +18,6 @@ use kira_markdown::{Fit, Flavour, Markdown};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use serde_json::Value;
 
@@ -101,36 +103,32 @@ impl Render for ChildDetails {
                 ),
             )
         });
-        let mut repos = div().flex().flex_col().gap_0p5();
+        let mut repos = column(Space::S1);
         if self.repos.is_empty() {
-            repos = repos.child(div().text_color(colours::FG_MUTED.hsla()).child(text(t(
+            repos = repos.child(muted(t(
                 cx,
                 space::ADE_REQUEST_TASK_CREATE_NO_REPOS_LABEL,
                 &[],
-            ))));
+            )));
         }
         let repos = repos.children(self.repos.iter().map(|r| {
-            let base = div()
-                .min_w_0()
-                .truncate()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(r.base.clone()));
+            let base = muted(r.base.clone()).min_w_0().truncate();
             mark(
                 "ade-task-create-repo",
-                div()
-                    .flex()
+                row(Space::S4)
                     .items_baseline()
-                    .gap_2()
                     .min_w_0()
-                    .child(div().font_family(DATA_FONT).child(text(r.name.clone())))
+                    .child(kira_ui::controls::data_text(r.name.clone()))
                     .child(mark("ade-task-create-base", base)),
             )
             .data("code-repo-id", r.id.clone())
         }));
-        div().flex().flex_col().children(workflow).child(detail_row(
-            t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
-            mark("ade-task-create-repos", repos),
-        ))
+        kira_ui::column(Space::S0)
+            .children(workflow)
+            .child(detail_row(
+                t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
+                mark("ade-task-create-repos", repos),
+            ))
     }
 }
 
@@ -259,19 +257,15 @@ impl ApprovalKind for WorktreePrepare {
 impl Render for Body {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let repos = self.repos.iter().map(|r| {
-            let head = div()
-                .flex()
+            let head = row(Space::S4)
                 .items_baseline()
-                .gap_2()
                 .min_w_0()
                 .font_family(DATA_FONT)
                 .child(div().child(text(r.repo.clone())))
                 .child(
-                    div()
+                    kira_ui::controls::muted(r.branch.clone())
                         .min_w_0()
-                        .truncate()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(r.branch.clone())),
+                        .truncate(),
                 );
             let script = div()
                 .font_family(DATA_FONT)
@@ -279,10 +273,7 @@ impl Render for Body {
                 .child(text(r.script.clone()));
             mark(
                 "ade-worktree-prepare-repo",
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_0p5()
+                column(Space::S1)
                     .min_w_0()
                     .child(head)
                     .child(mark("ade-worktree-prepare-script", script)),
@@ -290,15 +281,10 @@ impl Render for Body {
         });
         mark(
             "ade-worktree-prepare-body",
-            div()
-                .flex()
-                .flex_col()
-                .gap_2()
+            column(Space::S4)
                 .child(mark(
                     "ade-worktree-prepare-note",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(self.note.clone())),
+                    kira_ui::controls::muted(self.note.clone()),
                 ))
                 .children(repos),
         )

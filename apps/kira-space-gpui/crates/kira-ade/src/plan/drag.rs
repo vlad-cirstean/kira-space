@@ -1,10 +1,15 @@
 //! Dragging a task card to a day: where it would land, and the plan write of the release.
 
 use kira_core::view::toasts::toast_error;
+use kira_ui::column;
+use kira_ui::scale::{DRAG_END_H, DROP_SLOT_H, Height, Radius, Space, Width};
+use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::IntoFuture;
 use std::rc::Rc;
+
+use gpui::prelude::FluentBuilder as _;
 
 use gpui::{
     AnyElement, App, Bounds, Context, DragMoveEvent, IntoElement, ParentElement as _, Pixels,
@@ -36,12 +41,12 @@ pub(super) struct Dragged {
 impl Render for Dragged {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
-            .px_2()
-            .py_1()
-            .max_w(px(280.))
+            .pad_x(Space::S4)
+            .pad_y(Space::S2)
+            .max_wide(Width::W70)
             .truncate()
-            .rounded_sm()
-            .border_1()
+            .round(Radius::Sm)
+            .framed()
             .border_color(colours::ACCENT.hsla())
             .bg(colours::BG_ELEVATED.hsla())
             .child(text(self.title.clone()))
@@ -228,10 +233,10 @@ impl PlanView {
         let body = div()
             .flex()
             .flex_row()
-            .gap_2()
-            .mb_2()
-            .p_2()
-            .border_1()
+            .gap_by(Space::S4)
+            .mb(Space::S4.px())
+            .pad(Space::S4)
+            .framed()
             .border_color(colours::ERROR.hsla())
             .text_color(colours::ERROR.hsla())
             .child(div().flex_1().child(text(error)))
@@ -253,9 +258,7 @@ impl PlanView {
             .iter()
             .map(|band| self.band(band, slot, cx).into_any_element())
             .collect();
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .on_children_prepainted(move |bounds, _, cx| {
                 let placed: Vec<_> = keys.iter().copied().zip(bounds).collect();
                 jump.apply(&placed, cx);
@@ -273,9 +276,9 @@ impl PlanView {
     ) -> impl IntoElement + use<> {
         let placeholder = || {
             let body = div()
-                .h(px(32.))
-                .rounded_sm()
-                .border_1()
+                .h(px(DROP_SLOT_H))
+                .round(Radius::Sm)
+                .framed()
                 .border_dashed()
                 .border_color(colours::ACCENT.hsla());
             mark("ade-drop-slot", body).into_any_element()
@@ -294,15 +297,23 @@ impl PlanView {
             ids.push(None);
             children.push(placeholder());
         }
+        let skipped = usize::from(band.weekend);
         let geometry = self.drag.geometry.clone();
         let key = band.key;
-        let list = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .min_h(px(8.))
+        let empty = band.cards.is_empty() && band.spans.is_empty() && band.history.is_empty();
+        let list = column(Space::S2)
+            .min_h(px(DRAG_END_H))
+            .when(!empty, |el| el.pb(Space::S3.px()))
+            .relative()
+            .children(band.weekend.then(|| kira_ui::hatch(colours::BORDER.hsla())))
+            .when(band.weekend && empty, |el| el.min_h(Height::Row.px()))
             .on_children_prepainted(move |bounds, _, _| {
-                let cards = ids.iter().cloned().zip(bounds).collect();
+                // The hatch is the first child and no card.
+                let cards = ids
+                    .iter()
+                    .cloned()
+                    .zip(bounds.into_iter().skip(skipped))
+                    .collect();
                 geometry.borrow_mut().cards.insert(key, cards);
             })
             .children(children);
