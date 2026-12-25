@@ -6,6 +6,7 @@ use gpui::{
     Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::settings::SettingsStore;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
@@ -30,9 +31,15 @@ pub(crate) fn page_size_of(state: &Json, fallback: i64) -> i64 {
         .unwrap_or(fallback)
 }
 
+/// The page size a tab opens with: the saved one, else the default of the settings.
+pub(crate) fn tab_page_size(state: &Json, cx: &App) -> i64 {
+    page_size_of(state, SettingsStore::get(cx).data.default_page_size)
+}
+
 /// A view that shows one page of a longer result.
 pub(crate) trait Paged: Sized + 'static {
     fn paged(&self) -> &PagedState;
+    fn paged_mut(&mut self) -> &mut PagedState;
     /// Page index and size.
     fn position(&self) -> (i64, i64);
     /// The page number field.
@@ -41,6 +48,13 @@ pub(crate) trait Paged: Sized + 'static {
     /// Loads `to`, when there is such a page.
     fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>);
     fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>);
+
+    /// A state-changing control goes back to page one: the tokens of the old query are stale.
+    fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.paged_mut().reset_tokens();
+        let (_, size) = self.position();
+        self.go(Some(Move::to(0, size)), window, cx);
+    }
 }
 
 /// [`Paged`] over a view's own fields; the host adds `set_page_size`.
@@ -48,6 +62,10 @@ macro_rules! paged_fields {
     () => {
         fn paged(&self) -> &PagedState {
             &self.state
+        }
+
+        fn paged_mut(&mut self) -> &mut PagedState {
+            &mut self.state
         }
 
         fn position(&self) -> (i64, i64) {

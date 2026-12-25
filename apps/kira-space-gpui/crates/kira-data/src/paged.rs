@@ -5,21 +5,24 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, SharedString, Task, Window,
-    div,
+    AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, SharedString, Subscription,
+    Task, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_core::view::overlays::open_menu;
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::Connections;
 use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::page::Page;
+use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Failed, PagedState, Status};
 use kira_ui::controls::{
@@ -33,7 +36,9 @@ use kira_ui::{Mark, mark, text};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
 
-use crate::find::{self, FindHost};
+use crate::filter_history::HistoryHost;
+use crate::find::{self, Find, FindHost};
+use crate::run_state::observe_ops;
 use crate::view::{self, say};
 
 /// What every page view holds besides its page.
@@ -277,6 +282,42 @@ pub(crate) trait TurnedPages: PageHost {
             cx.notify();
         });
     }
+}
+
+/// Runs what the tab's other panels asked of the view; `shape` takes a column request.
+pub(crate) fn take_requests<V: HistoryHost>(
+    view: &mut V,
+    tab_id: &str,
+    count: fn(&mut V, &mut Context<V>),
+    shape: fn(&mut V, TabRequest, &mut Window, &mut Context<V>),
+    window: &mut Window,
+    cx: &mut Context<V>,
+) {
+    for asked in tab_requests::take(tab_id, cx) {
+        match asked {
+            TabRequest::Count => count(view, cx),
+            TabRequest::Apply { filter, sort } => view.apply(filter, sort, window, cx),
+            asked @ (TabRequest::Project(_) | TabRequest::Sort(_)) => {
+                shape(view, asked, window, cx)
+            }
+        }
+    }
+}
+
+/// What every page view follows: its connection, its find box, the settings and the op log.
+pub(crate) fn follow<H: PageHost + FindHost>(
+    find: &Find,
+    window: &mut Window,
+    cx: &mut Context<H>,
+) -> Vec<Subscription> {
+    let connections = Connections::shared(cx);
+    let mut subscriptions = vec![
+        cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
+        find.subscribe(window, cx),
+        SettingsStore::observe(cx),
+    ];
+    subscriptions.extend(observe_ops(cx));
+    subscriptions
 }
 
 fn reconnecting<H: PageHost>(view: &mut H) -> &mut bool {
