@@ -316,10 +316,11 @@ macro_rules! render_box {
             $multiline,
             $prefix,
             $editor,
+            None::<SharedString>,
             None::<SharedString>
         )
     };
-    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $prefix:expr, $editor:expr, $cover:expr) => {{
+    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $prefix:expr, $editor:expr, $cover:expr, $example:expr) => {{
         let state = $this.state.read($cx);
         let presentation = state.presentation();
         let focus = presentation.focus_handle().clone();
@@ -327,7 +328,9 @@ macro_rules! render_box {
         let cover: Option<SharedString> = $cover;
         let masked = cover.is_some() || (!$multiline && presentation.is_masked());
         let value = cover.unwrap_or(value);
-        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
+        let placeholder = Some(presentation.placeholder().clone())
+            .filter(|p| !p.is_empty())
+            .or($example);
         let focused = focus.contains_focused($window, $cx);
         let editor = $editor;
         let drawn = crate::mark::field_text(&$this.state);
@@ -606,6 +609,7 @@ impl RenderOnce for FormTextarea {
         };
         let value = self.state.read(cx).value();
         let cover = (self.concealed && !value.is_empty()).then(|| dots(&value));
+        let named = self.example.clone();
         let example = self.example.filter(|_| value.is_empty());
         let editor = framed(Textarea::new(&self.state), self.look.text_size())
             .with_size(gpui_component::Size::XSmall)
@@ -619,7 +623,7 @@ impl RenderOnce for FormTextarea {
         } else {
             editor.into_any_element()
         };
-        let field = render_box!(self, window, cx, true, self.prefix, editor, cover);
+        let field = render_box!(self, window, cx, true, self.prefix, editor, cover, named);
         fitted(self.fit, field_box(prefixed_field, field))
     }
 }
@@ -1007,6 +1011,8 @@ impl RenderOnce for SecretInput {
             state: self.state.clone(),
             look: BoxLook {
                 appearance: InputAppearance::Inline,
+                // The group draws the one border.
+                bare: true,
                 ..self.look
             },
             label: self.label,

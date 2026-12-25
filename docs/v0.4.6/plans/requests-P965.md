@@ -722,12 +722,9 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
 
 ## API and shell dialog look check
 
-- `kira-ui` `secret_input`: the inner input draws its own focus border inside the group; the web draws one box. Look: git
-  credential prompt. Open.
-- `kira-ui` `form_checkbox`: the label is full-ink semibold; the web's `FieldLabel` is muted medium. Look: environment
-  agent access. Open.
-- `kira-ui` `form_textarea`: a long placeholder stays on one line; the web wraps it. Look: import curl, empty. Open.
-- `kira-ui` `form_select`: no content-width trigger; the request body language select is 120 px, the web's 102. Open.
+All four closed: the group's control draws no border of its own (`secret_input`); the agent
+auto-approve box uses `form_checkbox().field_label()`; the import curl example is
+`form_textarea().example()`, which wraps; the body language select is `FormSelect::hug`.
 
 ## Shared-block eye check: git, review, data, Docker
 

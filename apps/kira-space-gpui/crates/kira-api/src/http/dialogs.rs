@@ -593,6 +593,7 @@ struct ImportDialog {
     frame: Frame,
     tabs: Entity<TabsStore>,
     command: Entity<TextareaState>,
+    example: SharedString,
     /// The text the preview was last read from.
     previewed: String,
     preview: Debounce<Self>,
@@ -612,11 +613,8 @@ impl ImportDialog {
             studio::API_IMPORT_CURL_EXAMPLE,
             &[("json", "{\"id\": 1}".into())],
         );
-        let command = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .auto_grow(COMMAND_ROWS.0, COMMAND_ROWS.1)
-                .placeholder(example)
-        });
+        let command =
+            cx.new(|cx| TextareaState::new(window, cx).auto_grow(COMMAND_ROWS.0, COMMAND_ROWS.1));
         let subscription = cx.subscribe(&command, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.preview.call(cx, |this, cx| {
@@ -631,6 +629,7 @@ impl ImportDialog {
             frame,
             tabs,
             command,
+            example: example.into(),
             previewed: seed,
             preview: Debounce::new(Duration::from_millis(PREVIEW_DELAY_MS)),
             _subscription: subscription,
@@ -663,6 +662,7 @@ impl Render for ImportDialog {
             .body(
                 form_textarea("import-curl-textarea", &self.command)
                     .label(label)
+                    .example(self.example.clone())
                     .font_data(),
             );
         match parsed {
