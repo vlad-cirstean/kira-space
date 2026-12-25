@@ -585,6 +585,7 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
             "document-tree-value",
             div()
                 .flex_none()
+                .line_height(px(16.5))
                 .text_color(token_colour(node.token).hsla())
                 .child(text(node.text.clone())),
         )
