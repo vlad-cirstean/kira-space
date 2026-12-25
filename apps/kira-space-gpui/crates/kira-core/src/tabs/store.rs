@@ -62,6 +62,22 @@ pub fn held_anywhere(tab_id: &str, cx: &App) -> bool {
     })
 }
 
+/// Saves now in every window holding the tab, for a change to what of it persists.
+pub fn save_holding(tab_id: &str, cx: &mut App) {
+    let holding: Vec<Entity<TabsStore>> =
+        cx.try_global::<Stores>().map_or_else(Vec::new, |stores| {
+            stores
+                .0
+                .iter()
+                .filter_map(WeakEntity::upgrade)
+                .filter(|store| store.read(cx).tab(tab_id).is_some())
+                .collect()
+        });
+    for store in holding {
+        store.update(cx, TabsStore::save_now);
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TabsEvent {
     /// The saved tabs were read and parsed.

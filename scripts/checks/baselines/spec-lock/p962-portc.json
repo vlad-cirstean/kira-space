@@ -1,0 +1,34 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-save-history.spec.ts",
+      "old": null,
+      "new": "fd53830aec16e0d43bf2ed2800d2b7ab10966d13",
+      "reason": "new spec: a scratch request keeps its history when saved to a collection"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-chrome.spec.ts",
+      "old": null,
+      "new": "fa1cd9f5386da88e98023ce623be79b014c67572",
+      "reason": "new cases: the request tab menu toggles incognito"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-chrome.spec.ts",
+      "old": "fa1cd9f5386da88e98023ce623be79b014c67572",
+      "new": "877245d376dae7c662fe7af4e26113cdd56bbb29",
+      "reason": "new case: Save tooltips"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-request-chrome.spec.ts",
+      "old": "877245d376dae7c662fe7af4e26113cdd56bbb29",
+      "new": "bb67b922d562ee6a66745f511f21fe9d548190a5",
+      "reason": "new case: body mode tooltips"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-tab-close.spec.ts",
+      "old": "e08d6353c471164f95fcc45ca6eabb3a3f4a9384",
+      "new": "a140f696c64f82690fbef8247afbdfebfc511367",
+      "reason": "Save as now adopts the scratch tab's history: the case answers that call"
+    }
+  ]
+}
