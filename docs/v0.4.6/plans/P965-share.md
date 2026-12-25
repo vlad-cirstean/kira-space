@@ -6,6 +6,12 @@ Read at `87ef223a46` (chapter tip) and `f2a3fd7e6b` (`stream/p965p2-share75`, no
 second, since these packets start after it lands. Site groups come from a scratch run of the counter's own parser.
 Gains are estimates: call chains sorted by script, group E read by hand. No code was built.
 
+## 0. Goal changed (owner, 2026-12-25)
+
+The 80 % figure and the 75 % floor are dropped. Goals: look share at least 90 %; no hand-typed sizes or colours in any screen;
+every list, dialog and form screen built from shared blocks with shared behaviour. Of sections 3 and 8, step A (renaming to
+`row`/`column`) is no goal of its own. Screen packets wait for the study of repeated screen patterns.
+
 ## 1. Verdict
 
 - **80 % is reachable, with no room to spare: 78 to 82 % expected.** 82 if every site found converts, 78 if 30 % of the component work turns out one-off.
