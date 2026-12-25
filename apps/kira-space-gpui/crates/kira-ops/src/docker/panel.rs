@@ -855,7 +855,7 @@ fn container_row(
         });
     let body = row_body(container.id.clone(), focus)
         .group(ROW_GROUP)
-        .gap(px(lengths::S_3))
+        .gap(px(lengths::S_2))
         .pl(px(lengths::S_3 + if grouped { INDENT } else { 0.0 }))
         .pr(px(lengths::S_3))
         .when(selected, |el| el.bg(colours::SELECT.hsla()))

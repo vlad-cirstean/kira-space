@@ -59,7 +59,7 @@ pub(super) struct LogsView {
 }
 
 /// A 192 px input, as the web's, after the field's search glyph.
-const SEARCH_W: f32 = 226.0;
+const SEARCH_W: f32 = 235.0;
 
 impl LogsView {
     pub(super) fn new(
