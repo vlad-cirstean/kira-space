@@ -198,7 +198,7 @@ the baseline stays.
   `status.rs`. Open.
 - `kira-ops` `docker/panel.rs` resource rows (M4 writer): `list_row` has no screen caller. It needs a
   caller-supplied focus handle and a note beside the title, then the image, volume and network rows move
-  onto it. Open.
+  onto it. The rows now use `row_box`, which takes a focus handle; `list_row` still has no caller. Open.
 - `Width` steps still spelled as one-screen constants: `SLOT_W`, `FIGURE_MIN_W`, `STATUS_CELL_W`,
   `REVIEW_LIST_W`, `DOT_W`, `CONTAINER_MEM_W`, `CONTAINER_ACTIONS_W`, `RESOURCE_TAIL_W`, `USAGE_BAR_W`.
   Their callers are under edit. Open.
@@ -207,13 +207,12 @@ the baseline stays.
 
 ## M4 follow-up: Docker tables and panel rows
 
-`kira-ops` share 75.6 to 80.3 % (92.1 % without layout-only), own look 48 to 32, by the counter
-with the review fixes (76.9 %, 39 by the old one). `quiet.rs` gains `sized` and `toned_icon`, `Cell` gains `medium`.
+`kira-ops` share 72.8 to 76.9 % (90.7 to 94.0 % without layout-only), own look 37 to 24, by the counter
+at push time. `quiet.rs` gains `sized` and `toned_icon`, `Cell` gains `medium`. The disk table landed first
+from the review fixer.
 
 - Container table uses `table_head` and `table_line` over the same virtual list; disk table uses `table`,
   its volume list `section_heading`. Panel rows use `row_box` (web `rowVariants` twin, adds the row hover).
   Changed look, each toward the web: table head row, cell padding, right-aligned CPU and memory, ports in
   the data font, row hover.
 - Engine overview has no look state: read by one picture, no web compare.
-- `operations-db.spec.ts` "pre-connect script row" and "delayed pre-connect row" fail on GPUI in the driver
-  (`clock.install with a new time`). Open.
