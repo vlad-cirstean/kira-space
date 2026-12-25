@@ -16,17 +16,16 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::spacer;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use kira_wire::metrics::{Sample, Usage};
 
 /// A row of a status popover's list.
 pub(crate) fn popover_row() -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
-        .px(px(lengths::S_3))
-        .py(px(lengths::S_1))
+    row(Space::S2).pad_x(Space::S3).pad_y(Space::S1)
 }
 
 pub(crate) struct UpdateItem {
@@ -108,11 +107,14 @@ fn figures(usage: &Usage) -> [SharedString; 3] {
 }
 
 const COLUMNS: [&str; 3] = ["cpu", "memory", "processes"];
-const CELL_W: f32 = 72.0;
 
 fn cells(values: [SharedString; 3], column: bool) -> impl IntoIterator<Item = gpui::AnyElement> {
     values.into_iter().zip(COLUMNS).map(move |(value, id)| {
-        let cell = div().w(px(CELL_W)).flex().justify_end().child(text(value));
+        let cell = div()
+            .w(px(kira_ui::scale::STATUS_CELL_W))
+            .flex()
+            .justify_end()
+            .child(text(value));
         if column {
             mark("app-metrics-cell", cell)
                 .data("col", id)
@@ -140,7 +142,7 @@ fn breakdown(sample: &Sample, words: &Words) -> gpui::AnyElement {
     let head = div()
         .flex()
         .text_color(colours::FG_MUTED.hsla())
-        .child(div().flex_1())
+        .child(spacer())
         .children(cells(words.headings.clone(), false));
     let rows = groups
         .into_iter()
@@ -222,7 +224,7 @@ impl Render for MetricsItem {
             .content(
                 div()
                     .flex()
-                    .gap(px(lengths::S_2))
+                    .gap_by(Space::S2)
                     .child(figure("app-metrics-cpu", cpu, 36.0))
                     .child(div().child(text("·")))
                     .child(figure("app-metrics-mem", memory, 60.0)),
