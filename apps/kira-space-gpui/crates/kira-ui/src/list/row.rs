@@ -67,8 +67,9 @@ pub struct RowLook {
     pub ring: bool,
     /// A hairline under it.
     pub rule: bool,
-    /// A role, named by the title; an option also states [`ItemRow::selected`].
-    pub role: Option<Role>,
+    /// The option role, named by the title, with [`ItemRow::selected`] stated. A card row that
+    /// only presses is [`ItemRow::button`].
+    pub option: bool,
     /// Keeps the arrow pointer, as a web row with `cursor-default` does.
     pub plain_cursor: bool,
     /// As wide as its content, not its container.
@@ -100,6 +101,8 @@ pub struct ItemRow {
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
     data: Vec<(SharedString, SharedString)>,
+    band: Option<(Colour, Colour)>,
+    button: bool,
 }
 
 /// One row of a list, one row height high. `title` is also its accessible name.
@@ -128,6 +131,8 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         on_press: None,
         focus_key: None,
         data: Vec::new(),
+        band: None,
+        button: false,
     }
 }
 
@@ -241,6 +246,20 @@ impl ItemRow {
         self
     }
 
+    /// The resting and hover fills of a row under a coloured parent.
+    #[must_use]
+    pub fn band(mut self, band: Option<(Colour, Colour)>) -> Self {
+        self.band = band;
+        self
+    }
+
+    /// A row that only presses, no member of a list box: it reads as a button.
+    #[must_use]
+    pub fn button(mut self) -> Self {
+        self.button = true;
+        self
+    }
+
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
@@ -291,11 +310,14 @@ impl RenderOnce for ItemRow {
             }) as Press),
             None => self.on_press,
         };
+        let (band, button) = (self.band, self.button);
         let look = self.look;
-        // A card's row states a role only when its look names one.
+        // A card's row states a role only when it is a button or an option.
         let role = match (look, state) {
-            (Some(look), _) => look.role,
+            (Some(_), _) if button => Some(Role::Button),
+            (Some(look), _) => look.option.then_some(Role::ListBoxOption),
             (None, Some(_)) => Some(Role::CheckBox),
+            (None, None) if button => Some(Role::Button),
             (None, None) => Some(Role::ListBoxOption),
         };
         let disabled = self.disabled;
@@ -343,9 +365,17 @@ impl RenderOnce for ItemRow {
                     .when_some(look.ground, |el, fill| el.bg(fill))
                     .when_some(look.hover, |el, fill| el.hover(move |el| el.bg(fill)))
                     .when_some(look.focus, |el, fill| el.focus(move |el| el.bg(fill))),
-                None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
-                None if disabled => el.focus_ring(),
-                None => el.focus_ring().hover(|el| el.bg(colours::BG_INPUT.hsla())),
+                None => match band {
+                    Some((rest, over)) => {
+                        let rest = if selected { over } else { rest };
+                        el.focus_ring()
+                            .bg(rest.hsla())
+                            .hover(move |el| el.bg(over.hsla()))
+                    }
+                    None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
+                    None if disabled => el.focus_ring(),
+                    None => el.focus_ring().hover(|el| el.bg(colours::BG_INPUT.hsla())),
+                },
             })
             .children(self.before.into_iter().map(row_action))
             .children(state.map(|state| {
@@ -376,7 +406,7 @@ impl RenderOnce for ItemRow {
             .when_some(self.menu, |el, open| el.row_menu(&focus, open));
         let mut marked = mark(self.testid, line).focus(&focus);
         if role.is_some() || look.is_none() {
-            if role != Some(Role::Button) {
+            if look.is_none() || role == Some(Role::ListBoxOption) {
                 marked = marked.selected(selected);
             }
             marked = marked.widget(Widget {

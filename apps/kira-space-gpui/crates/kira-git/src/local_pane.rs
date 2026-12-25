@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, Context, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::v_flex;
 use kira_core::clock::Clock;
@@ -254,11 +254,11 @@ impl RepoGraphView {
                     hover: Some(fill),
                     gap: Some(Space::S2),
                     ring: true,
-                    role: Some(Role::Button),
                     plain_cursor: true,
                     ..RowLook::default()
                 })
                 .inset(Space::S0)
+                .button()
                 .height_px(px(row_metrics(cx).compact))
                 .leading(node)
                 .body(words)

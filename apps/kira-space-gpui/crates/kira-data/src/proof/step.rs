@@ -14,9 +14,9 @@ use std::sync::Arc;
 use base64::Engine as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
-    IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _,
-    Subscription, Window, div, img, point, px,
+    IntoElement, ObjectFit, ParentElement as _, Pixels, Point, Render, RenderImage, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription,
+    Window, div, img, point, px,
 };
 use kira_core::layout::LayoutStore;
 use kira_core::timer::Debounce;
@@ -536,7 +536,7 @@ impl StepView {
                     pad_y: Some(Space::S2),
                     ring: true,
                     rule: true,
-                    role: Some(Role::ListBoxOption),
+                    option: true,
                     plain_cursor: true,
                     ..RowLook::default()
                 })

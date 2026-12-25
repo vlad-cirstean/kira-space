@@ -12,7 +12,7 @@ mod widget;
 
 pub use reorder::{drop_slot, landing, move_key};
 pub use row::{
-    DRAGGED_ALPHA, RowShell, drag_count, drop_into, matched_text, row_box, row_shell,
+    DRAGGED_ALPHA, RowShell, drag_count, drop_into, matched_text, roomy_row, row_box, row_shell,
     row_shell_marked, row_surface, twisty_button,
 };
 pub use rows::{NodeExtra, TreeNode, TreeRow, flatten, reveal};

@@ -534,8 +534,10 @@ impl Render for ProofWindow {
         let detail = self.detail().cloned();
         let header = self.header(detail.as_ref(), cx);
         let centre = self.centre(detail.as_ref(), window, cx);
-        let column = pane_root(Ground::Chrome)
+        let column = column(Space::S0)
+            .size_full()
             .line_height(gpui::relative(BODY_LINE))
+            .bg(colours::BG_CHROME.hsla())
             .child(header)
             .child(centre);
         mark("proof-window", column)

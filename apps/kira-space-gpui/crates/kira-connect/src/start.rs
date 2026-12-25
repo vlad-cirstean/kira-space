@@ -1,7 +1,7 @@
 //! Studio's "nothing open" view: the first connection, or the tables opened lately.
 
 use gpui::prelude::*;
-use gpui::{Context, Entity, SharedString, Subscription, Window, div, px};
+use gpui::{Context, Entity, SharedString, Subscription, Window, div};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::OpenTab;
@@ -12,18 +12,14 @@ use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
 use kira_ui::IconSize;
-use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::clipped;
-use kira_ui::controls::{
-    ButtonSize, ButtonVariant, Press, action_button, focus_for, module_start, pressable,
-};
+use kira_ui::Width;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, module_start};
 use kira_ui::icon::icon;
+use kira_ui::list::list_row;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::style::FocusRing as _;
 use kira_ui::tokens::colours;
-use std::rc::Rc;
 
 use crate::datagrip::DatagripImport;
 use crate::dialogs::Dialogs;
@@ -88,43 +84,28 @@ impl StudioStart {
                 _ => "table",
             };
             let (band, ink) = (hue::band(&colour), hue::hue(&colour));
-            let path = SharedString::from(entry.path.clone());
-            let focus = focus_for(&format!("recent-row-{at}-{opened}").into(), window, cx);
+            let path = entry.path.clone();
             let this = cx.weak_entity();
-            let press: Press = Rc::new(move |_, cx| {
-                this.update(cx, |this, cx| this.open(&entry, cx)).ok();
-            });
-            let row = pressable(("recent-table", at), &focus, false, Some(press))
-                .focus_ring()
+            let meta = div()
                 .flex()
-                .items_center()
-                .gap_by(Space::S3)
-                .pad_x(Space::S3)
-                .pad_y(Space::S1)
-                .when_some(band, |el, (rest, over)| {
-                    el.bg(rest.hsla()).hover(move |s| s.bg(over.hsla()))
-                })
-                .when(band.is_none(), |el| {
-                    el.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-                })
-                .child(
+                .child(text(format!("{name} \u{b7} ")))
+                .child(ago);
+            let row = list_row("recent-table", path)
+                .focus_key(format!("recent-row-{at}-{opened}"))
+                .button()
+                .inset(Space::S3)
+                .band(band)
+                .leading(
                     icon(glyph)
                         .sized(IconSize::Sm)
                         .ink(ink.unwrap_or(colours::FG_MUTED).hsla()),
                 )
-                .child(clipped(path).flex_1().min_w_0())
-                .child(
-                    div()
-                        .flex()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(format!("{name} \u{b7} ")))
-                        .child(ago),
-                );
-            rows.push(
-                mark("recent-table", row)
-                    .data("hue", hue::resolved(&colour).to_owned())
-                    .into_any_element(),
-            );
+                .meta(meta)
+                .data("hue", hue::resolved(&colour).to_owned())
+                .on_press(move |_, cx| {
+                    this.update(cx, |this, cx| this.open(&entry, cx)).ok();
+                });
+            rows.push(row.into_any_element());
         }
         rows
     }
@@ -170,7 +151,7 @@ impl Render for StudioStart {
                     div()
                         .flex()
                         .flex_col()
-                        .w(px(420.0))
+                        .w(Width::W105.px())
                         .child(text(say(studio::START_RECENT_LABEL, cx)))
                         .children(rows),
                 );

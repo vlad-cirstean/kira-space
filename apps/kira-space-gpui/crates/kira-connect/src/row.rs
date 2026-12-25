@@ -2,8 +2,8 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Div, DragMoveEvent, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, relative,
+    IntoElement, ParentElement as _, SharedString, Stateful, StatefulInteractiveElement as _,
+    Styled as _, WeakEntity, div,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
@@ -12,19 +12,17 @@ use kira_studio::tree::TreeRow;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::clipped;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::toned;
 use kira_ui::controls::{Tone, status_dot};
+use kira_ui::controls::{error_chip, row_error};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::list::drop_line;
 use kira_ui::mark::mark;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
-use kira_ui::scale::BODY_LINE;
 use kira_ui::sr_only;
 use kira_ui::tokens::colours;
-use kira_ui::tree::{RowShell, matched_text, row_shell};
+use kira_ui::tree::{RowShell, matched_text, roomy_row, row_shell};
 
 use crate::drag::{DraggedConnection, DropAt};
 use crate::panel::ProjectPanel;
@@ -108,9 +106,10 @@ fn status(under: &Under) -> AnyElement {
 }
 
 /// The failure of a load or an action, clickable for its whole text.
-fn error_chip(
+fn error_chip_of(
     row: &TreeRow,
     message: &str,
+    pinned: bool,
     panel: &WeakEntity<ProjectPanel>,
     cx: &App,
 ) -> AnyElement {
@@ -120,27 +119,18 @@ fn error_chip(
         studio::PROJECT_ERROR_POPOVER_ARIA,
         &[("message", message.to_owned().into())],
     );
-    mark(
+    // The pinned copy of a row holds its own focus handle.
+    let copy = if pinned { "error-pinned" } else { "error" };
+    error_chip(
         "error-popover-trigger",
-        div()
-            .id(SharedString::from(format!("error:{key}")))
-            .role(Role::Button)
-            .aria_label(aria)
-            .flex()
-            .items_center()
-            .gap_by(Space::S1)
-            .ml_auto()
-            .min_w_0()
-            .text_color(colours::ERROR.hsla())
-            .on_click(move |event, _, cx| {
-                cx.stop_propagation();
-                let at: Point<Pixels> = event.position();
-                panel
-                    .update(cx, |panel, cx| panel.show_error(&key, at, cx))
-                    .ok();
-            })
-            .child(icon("error").sized(IconSize::Sm))
-            .child(clipped(message.to_owned())),
+        format!("{copy}:{key}"),
+        aria,
+        message.to_owned(),
+        move |at, _, cx| {
+            panel
+                .update(cx, |panel, cx| panel.show_error(&key, at, cx))
+                .ok();
+        },
     )
     .into_any_element()
 }
@@ -240,7 +230,7 @@ pub(crate) fn render(
             .ok();
     });
     // The web tree row's `gap-1` and line height; the shared shell draws tighter.
-    el = el.gap_by(Space::S2).line_height(relative(BODY_LINE));
+    el = roomy_row(el);
     if let Some(focus) = focus {
         el = el.track_focus(focus);
     }
@@ -288,15 +278,11 @@ pub(crate) fn render(
         .then_some(under.status_detail.as_deref())
         .flatten();
     if let Some(message) = &row.error {
-        el = el.child(error_chip(row, message, panel, cx));
+        el = el.child(error_chip_of(row, message, focus.is_none(), panel, cx));
     } else if let Some(message) = connect_error {
         el = el.child(mark(
             "connection-error-detail",
-            toned(Tone::Error, message.to_owned())
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_right(),
+            row_error(message.to_owned()),
         ));
     } else if let Some(detail) = &row.detail {
         el = el.child(meta(detail).ml_auto().min_w_0().truncate());

@@ -309,11 +309,25 @@ fn marked_box(
 
 /// Reads the editor state and draws it in the marked box. `$editor` is built after the read.
 macro_rules! render_box {
-    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $prefix:expr, $editor:expr) => {{
+    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $prefix:expr, $editor:expr) => {
+        render_box!(
+            $this,
+            $window,
+            $cx,
+            $multiline,
+            $prefix,
+            $editor,
+            None::<SharedString>
+        )
+    };
+    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $prefix:expr, $editor:expr, $cover:expr) => {{
         let state = $this.state.read($cx);
         let presentation = state.presentation();
         let focus = presentation.focus_handle().clone();
         let value = state.value();
+        let cover: Option<SharedString> = $cover;
+        let masked = cover.is_some() || (!$multiline && presentation.is_masked());
+        let value = cover.unwrap_or(value);
         let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
         let focused = focus.contains_focused($window, $cx);
         let editor = $editor;
@@ -327,7 +341,7 @@ macro_rules! render_box {
                 focus,
                 focused,
                 multiline: $multiline,
-                masked: !$multiline && presentation.is_masked(),
+                masked,
                 prefix: $prefix,
             },
             $this.look,
@@ -557,6 +571,8 @@ pub struct FormTextarea {
     label: Option<SharedString>,
     prefix: Option<(SharedString, bool)>,
     fit: Option<Fit>,
+    concealed: bool,
+    example: Option<SharedString>,
 }
 
 /// A multi-line text input of at least 64 px.
@@ -571,10 +587,26 @@ pub fn form_textarea(
         label: None,
         prefix: None,
         fit: None,
+        concealed: false,
+        example: None,
     }
 }
 
 impl FormTextarea {
+    /// Covers the typed text with one dot a character. Its mark reads the dots, never the text.
+    #[must_use]
+    pub fn concealed(mut self, concealed: bool) -> Self {
+        self.concealed = concealed;
+        self
+    }
+
+    /// Muted lines shown while the box is empty, for an example that takes several lines.
+    #[must_use]
+    pub fn example(mut self, example: impl Into<SharedString>) -> Self {
+        self.example = Some(example.into());
+        self
+    }
+
     fit_method!();
     look_methods!();
     suggests_method!();
@@ -605,22 +637,73 @@ impl RenderOnce for FormTextarea {
         } else {
             px(EDITOR_LINE)
         };
-        let field = render_box!(
-            self,
-            window,
-            cx,
-            true,
-            self.prefix,
-            framed(Textarea::new(&self.state), self.look.text_size())
-                .with_size(gpui_component::Size::XSmall)
-                .line_height(line)
-                .appearance(false)
-                .disabled(self.look.disabled)
-                .readonly(self.look.readonly)
-                .when(fill, |el| el.h_full())
-        );
+        let value = self.state.read(cx).value();
+        let cover = (self.concealed && !value.is_empty()).then(|| dots(&value));
+        let example = self.example.filter(|_| value.is_empty());
+        let editor = framed(Textarea::new(&self.state), self.look.text_size())
+            .with_size(gpui_component::Size::XSmall)
+            .line_height(line)
+            .appearance(false)
+            .disabled(self.look.disabled)
+            .readonly(self.look.readonly)
+            .when(fill, |el| el.h_full());
+        let editor = if cover.is_some() || example.is_some() {
+            covered(editor, cover.clone(), example)
+        } else {
+            editor.into_any_element()
+        };
+        let field = render_box!(self, window, cx, true, self.prefix, editor, cover);
         fitted(self.fit, field_box(prefixed_field, field))
     }
+}
+
+/// The dots that stand for `value`, line by line.
+fn dots(value: &str) -> SharedString {
+    // The editor still shapes its text under the cover. A no-op outside spec builds, which keep it
+    // out of every mark.
+    crate::mark::painted(value);
+    let lines: Vec<String> = value
+        .split('\n')
+        .map(|line| "\u{2022}".repeat(line.chars().count()))
+        .collect();
+    lines.join("\n").into()
+}
+
+/// A textarea under its cover of dots, or under its example. Neither takes a click, so the editor
+/// keeps the caret.
+fn covered(
+    editor: impl IntoElement,
+    cover: Option<SharedString>,
+    example: Option<SharedString>,
+) -> AnyElement {
+    let sheet = |words: &SharedString| {
+        let lines = words
+            .split('\n')
+            .map(|line| div().child(text(line.to_owned())));
+        div()
+            .absolute()
+            .inset_0()
+            .overflow_hidden()
+            .px(px(TEXTAREA_INSET))
+            .line_height(px(EDITOR_LINE))
+            .children(lines.collect::<Vec<_>>())
+    };
+    div()
+        .relative()
+        .flex_1()
+        .min_w_0()
+        .child(editor)
+        .children(
+            example
+                .as_ref()
+                .map(|words| sheet(words).text_color(colours::FG_MUTED.hsla())),
+        )
+        .children(
+            cover
+                .as_ref()
+                .map(|words| sheet(words).bg(colours::BG_INPUT.hsla())),
+        )
+        .into_any_element()
 }
 
 /// Where an addon sits in an input group.

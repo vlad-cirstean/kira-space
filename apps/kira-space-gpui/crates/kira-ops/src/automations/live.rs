@@ -99,11 +99,11 @@ impl LiveRuns {
             .look(RowLook {
                 gap: Some(Space::S2),
                 ring: true,
-                role: Some(gpui::Role::Button),
                 plain_cursor: true,
                 ..RowLook::default()
             })
             .inset(Space::S0)
+            .button()
             .leading(title)
             .body(name)
             .meta(mark("run-elapsed", muted_sm(elapsed_text(run, now))))
