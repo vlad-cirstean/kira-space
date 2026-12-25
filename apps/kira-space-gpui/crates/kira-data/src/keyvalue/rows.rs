@@ -111,10 +111,7 @@ impl KeyValuePane {
             .bg(colours::BG_ELEVATED.hsla())
             .text_size(px(11.0))
             .text_color(colours::FG_SUBTLE.hsla());
-        let mut value = value.child(mark(
-            "keyvalue-value",
-            div().child(text(line(&page.values))),
-        ));
+        let mut value = value.child(text(line(&page.values)));
         if page.values.is_truncated(at) {
             let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
             value = value.child(badge("keyvalue-truncated").label(status));
@@ -122,11 +119,11 @@ impl KeyValuePane {
         let selected = self.selected == Some(at);
         let row = option_row(("keyvalue-row", at), selected, stop)
             .child(number.child(text((at + 1).to_string())))
-            .child(field.child(mark(
+            .child(mark(
                 "keyvalue-field",
-                div().child(text(line(&page.fields))),
-            )))
-            .child(value);
+                field.child(text(line(&page.fields))),
+            ))
+            .child(mark("keyvalue-value", value));
         stop.mark(mark("keyvalue-row", row))
             .data("row", at.to_string())
             .selected(selected)
