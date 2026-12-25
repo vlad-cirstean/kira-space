@@ -101,6 +101,12 @@
       "old": "9e816920d30eb591770ab1e5d654b68d99b5dfe3",
       "new": "792c38cddff74ae52e6367e9756ea0a035e019ea",
       "reason": "type the send answer helper's options"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-cross-window-sync.spec.ts",
+      "old": "33705cfcded512ec23387574a67e815bc37d0a42",
+      "new": "80761bb6f87d2230acca8024493dca2e9ae74c91",
+      "reason": "close the environment menu with Escape"
     }
   ]
 }
