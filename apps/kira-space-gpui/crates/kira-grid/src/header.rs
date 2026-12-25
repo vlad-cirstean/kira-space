@@ -23,7 +23,8 @@ impl GridView {
         start: f64,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let height = row_height() as f32;
+        // Its bottom rule adds to a row's height.
+        let height = row_height() as f32 + 1.0;
         let mut x = GUTTER + start - self.left;
         let mut cells = Vec::with_capacity(shown.len());
         for column in shown.clone() {
@@ -42,7 +43,7 @@ impl GridView {
             .h_full()
             .bg(colours::BG_ELEVATED.hsla())
             .border_r_1()
-            .border_color(colours::BORDER)
+            .border_color(self.line())
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|grid, _, window, cx| {
@@ -59,7 +60,7 @@ impl GridView {
             .overflow_hidden()
             .bg(colours::BG_ELEVATED.hsla())
             .border_b_1()
-            .border_color(colours::BORDER)
+            .border_color(self.line())
             .text_scale(TextSize::Sm)
             .children(cells)
             .child(mark("grid-select-all", corner))
@@ -205,7 +206,7 @@ impl GridView {
         } else {
             format!("{} · {}", meta.title, meta.type_name).into()
         };
-        let cell = lined(cell_box(("header", column), x, width), self.line)
+        let cell = lined(cell_box(("header", column), x, width), self.line())
             .tooltip(tooltip(tip, meta.details.clone()))
             .on_mouse_move(cx.listener(move |grid, _: &MouseMoveEvent, _, cx| {
                 if let Some(drag) = &mut grid.drag
