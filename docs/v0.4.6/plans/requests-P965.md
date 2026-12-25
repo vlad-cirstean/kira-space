@@ -153,3 +153,9 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
   start view), `min-w-16`/`min-w-5`, `min-h-9` and `w-36` of the variable popover, `pl-8` (environment dialog). Open.
 - `kira-ui` `table`: no head-less form, so the folded rows of the compare dialog stay hand-built. Open.
 
+## M2 shell and app
+
+- `kira-ui` additive edits made by M2: `scale.rs` named shell and window lengths and `Space::S0`; `KiraStyle::semibold`; `toned`, `data_text` with gallery entries. Done.
+- `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Open.
+- `kira-shell`: share 63.8 % (84.4 % without layout-only), target 75 % not reached. Hand-built bars, heads, bordered boxes, tables and chips in approvals, settings, operations and config review still stand. Open.
+- `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Open.
