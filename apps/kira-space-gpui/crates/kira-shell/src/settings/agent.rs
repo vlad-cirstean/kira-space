@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
+    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _,
 };
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -14,10 +14,9 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select, section_heading};
 use kira_ui::mark::mark;
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::{Side, ruled};
 
 use super::draft::merged;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
@@ -366,15 +365,14 @@ impl Render for AgentPane {
         if usage {
             view = view.child(self.row(USAGE, &current, false, cx));
         }
-        let mut rules = column(Space::S3)
-            .border_t(px(HAIRLINE))
-            .edge()
-            .pt(Space::S4.px())
-            .child(section_heading(t(
-                cx,
-                space::SETTINGS_AGENT_RULES_TITLE,
-                &[],
-            )));
+        let mut rules =
+            ruled(Side::Top, Space::S3, None)
+                .pt(Space::S4.px())
+                .child(section_heading(t(
+                    cx,
+                    space::SETTINGS_AGENT_RULES_TITLE,
+                    &[],
+                )));
         for leaf in RULES {
             rules = rules.child(self.row(leaf, &current, false, cx));
         }

@@ -267,13 +267,9 @@ impl ExecCard {
             return None;
         }
         let words = action.map(words_of).unwrap_or_default();
-        let mut line = div()
-            .flex()
+        let mut line = kira_ui::data_line(Space::S4)
             .flex_wrap()
-            .items_center()
-            .gap_x(Space::S4.px())
-            .gap_y(Space::S1.px())
-            .font_data();
+            .gap_y(Space::S1.px());
         if let Some(action) = action {
             let (tone, name) = match self.effect.as_str() {
                 "read" => (Tone::Ok, "ok"),

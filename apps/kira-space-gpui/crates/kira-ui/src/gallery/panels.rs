@@ -13,7 +13,7 @@ use crate::controls::{
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
-use crate::layout::{Separator, column, row, separator};
+use crate::layout::{Separator, Side, column, data_line, row, ruled, separator, title_band};
 use crate::list::list_row;
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
@@ -135,6 +135,24 @@ fn quiet_text() -> impl IntoElement {
         .child(mark(
             "gallery-inked-semibold",
             inked_semibold(colours::SYNTAX_KEYWORD, "GET"),
+        ))
+}
+
+fn bands() -> impl IntoElement {
+    column(Space::S2)
+        .child(mark(
+            "gallery-title-band",
+            title_band().child(text("A window")),
+        ))
+        .child(mark(
+            "gallery-ruled",
+            ruled(Side::Bottom, Space::S1, None).child(text("Ruled off")),
+        ))
+        .child(mark(
+            "gallery-data-line",
+            data_line(Space::S2)
+                .child(text("git"))
+                .child(text("status")),
         ))
 }
 
@@ -453,6 +471,7 @@ impl RenderOnce for Panels {
             .child(section("Toolbar kinds", 200.0, toolbars()))
             .child(section("Tool buttons", 60.0, buttons()))
             .child(section("Quiet text and separators", 148.0, quiet_text()))
+            .child(section("Bands and data lines", 100.0, bands()))
             .child(section("Detail header", 180.0, header()))
             .child(section("Section headings", 100.0, headings()))
             .child(section("List rows", 80.0, list_rows()))

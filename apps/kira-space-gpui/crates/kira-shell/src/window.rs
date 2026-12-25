@@ -4,6 +4,7 @@
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
+use kira_ui::title_band;
 use std::sync::Arc;
 
 use gpui::{
@@ -31,7 +32,6 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
 
 use crate::host_indicator::HostIndicator;
@@ -313,14 +313,10 @@ impl Render for TitleBar {
         if self.win.role(cx) == WindowRole::OpenedFiles {
             return mark(
                 "titlebar",
-                row(Space::S0)
-                    .size_full()
-                    .pl(px(scale::TITLEBAR_INSET_LEFT))
-                    .bg(colours::BG_CHROME.hsla())
-                    .child(mark(
-                        "opened-files-title",
-                        div().child(text(t(cx, space::OPENED_FILES_WINDOW_TITLE, &[]))),
-                    )),
+                title_band().size_full().child(mark(
+                    "opened-files-title",
+                    div().child(text(t(cx, space::OPENED_FILES_WINDOW_TITLE, &[]))),
+                )),
             )
             .into_any_element();
         }
@@ -333,12 +329,7 @@ impl Render for TitleBar {
             .right_0()
             .justify_center()
             .child(self.switcher(cx));
-        let bar = row(Space::S0)
-            .relative()
-            .size_full()
-            .pl(px(scale::TITLEBAR_INSET_LEFT))
-            .pr(Space::S3.px())
-            .bg(colours::BG_CHROME.hsla());
+        let bar = title_band().relative().size_full().pr(Space::S3.px());
         mark(
             "titlebar",
             window_drag(bar, "titlebar", window, cx)

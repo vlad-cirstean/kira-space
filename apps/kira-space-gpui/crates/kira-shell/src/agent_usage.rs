@@ -4,15 +4,14 @@
 use kira_ui::column;
 use kira_ui::controls::inked_medium;
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
-use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
+use kira_ui::{Separator, separator};
 use std::time::Duration;
 
 use gpui::{
     AnyElement, Context, Entity, IntoElement as _, ParentElement as _, Render, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use kira_core::agents::{follow_usage, usage_enabled};
 use kira_core::clock::Clock;
@@ -349,15 +348,7 @@ impl Render for AgentUsageItem {
                 .children(limits.is_empty().then(|| text(no_data.clone())))
                 .children(windows),
         );
-        let divider = mark(
-            "agent-usage-lead-divider",
-            div()
-                .flex_none()
-                .mx(Space::S1.px())
-                .w(px(HAIRLINE))
-                .tall(Height::Inline)
-                .bg(kira_ui::controls::tint(colours::FG_SUBTLE, 0.5)),
-        );
+        let divider = mark("agent-usage-lead-divider", separator(Separator::Rule));
         row(Space::S2)
             .text_scale(TextSize::Xs)
             .child(divider)

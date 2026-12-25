@@ -11,12 +11,10 @@ use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::forms::section_heading;
 use kira_ui::panel::{ToolbarKind, toolbar};
-use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
-use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::{Side, ruled, title_band};
 use std::collections::BTreeMap;
 
 use gpui::{
@@ -259,16 +257,12 @@ impl ReviewWindow {
                     }),
             );
         }
-        let mut body = column(Space::S1)
+        let fill = selected.then(|| colours::BG_INPUT.hsla());
+        let body = ruled(Side::Bottom, Space::S1, fill)
             .pad_x(Space::S3)
             .pad_y(Space::S2)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(select)
             .child(controls);
-        if selected {
-            body = body.bg(colours::BG_INPUT.hsla());
-        }
         mark(format!("config-sync-row-{id}"), body).into_any_element()
     }
 
@@ -324,14 +318,12 @@ impl ReviewWindow {
                 modules.push(&row.module);
             }
         }
-        let mut list = column(Space::S0)
+        let mut list = ruled(Side::Right, Space::S0, None)
             .id("config-sync-list")
             .flex_none()
             .w(px(kira_ui::scale::REVIEW_LIST_W))
             .min_h_0()
-            .overflow_y_scroll()
-            .border_r(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla());
+            .overflow_y_scroll();
         for module in modules {
             let held: Vec<&Row> = rows.iter().filter(|row| row.module == module).collect();
             list = list.child(
@@ -398,15 +390,10 @@ impl Render for ReviewWindow {
                         .ok();
                 }
             });
-        let title = row(Space::S0)
-            .flex_none()
-            .tall(Height::TitleBar)
-            .pl(px(kira_ui::scale::TITLEBAR_INSET_LEFT))
-            .bg(colours::BG_CHROME.hsla())
-            .child(mark(
-                "config-sync-title",
-                div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
-            ));
+        let title = title_band().flex_none().child(mark(
+            "config-sync-title",
+            div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
+        ));
         let content = self.content(preview, cx);
         let mut view = column(Space::S0)
             .size_full()

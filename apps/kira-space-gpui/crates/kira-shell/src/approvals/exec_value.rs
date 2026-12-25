@@ -6,12 +6,11 @@ use kira_ui::controls::inked;
 use kira_ui::controls::inked_semibold;
 use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::data_line;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::row;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{Colour, colours};
 
 use super::exec::{Token, Value};
@@ -53,11 +52,9 @@ fn token(token: &Token, first: bool) -> AnyElement {
 }
 
 pub(super) fn tokens(tokens: &[Token]) -> gpui::Div {
-    div()
-        .flex()
+    data_line(Space::S0)
+        .items_stretch()
         .flex_wrap()
-        .min_w_0()
-        .font_data()
         .children(tokens.iter().enumerate().map(|(at, t)| token(t, at == 0)))
 }
 
@@ -84,7 +81,7 @@ fn split(parts: &[Token]) -> (Vec<&[Token]>, Vec<&str>) {
 }
 
 fn line() -> gpui::Div {
-    row(Space::S2).flex_wrap().min_w_0().font_data()
+    data_line(Space::S2).flex_wrap()
 }
 
 fn arrow() -> AnyElement {
