@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, SharedString,
@@ -21,7 +20,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::tokens::{colours, lengths};
 
 use super::actions;
@@ -935,23 +934,22 @@ impl EnvironmentsView {
                     );
                 }
                 let (lock_view, lock_name) = (view.clone(), name.clone());
-                let switch = div()
-                    .flex_none()
-                    .when(lock == Lock::None, |el| {
-                        el.opacity(0.0)
-                            .group_hover(NAME_GROUP, |style| style.opacity(1.0))
-                    })
-                    .child(
-                        action_button(format!("matrix-secret-{name}"))
-                            .icon(if lock == Lock::None { "unlock" } else { "lock" })
-                            .label(t(cx, label, &[]))
-                            .pressed(lock == Lock::All)
-                            .variant(ButtonVariant::Toolbar)
-                            .size(ButtonSize::KiraIcon)
-                            .on_press(move |_, cx| {
-                                lock_view.update(cx, |this, cx| this.toggle_lock(&lock_name, cx));
-                            }),
-                    );
+                let switch = div().flex_none().child(
+                    action_button(format!("matrix-secret-{name}"))
+                        .icon(if lock == Lock::None { "unlock" } else { "lock" })
+                        .label(t(cx, label, &[]))
+                        .pressed(lock == Lock::All)
+                        .variant(ButtonVariant::Toolbar)
+                        .size(ButtonSize::KiraIcon)
+                        .on_press(move |_, cx| {
+                            lock_view.update(cx, |this, cx| this.toggle_lock(&lock_name, cx));
+                        }),
+                );
+                let switch = if lock == Lock::None {
+                    revealed(switch, NAME_GROUP).into_any_element()
+                } else {
+                    switch.into_any_element()
+                };
                 inner = inner.child(div().flex_1()).child(switch);
             }
         }
