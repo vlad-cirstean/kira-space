@@ -1,19 +1,20 @@
 //! The Raw pane: the bytes sent and received, or what a stored entry lets us rebuild.
 
 use gpui::{
-    AnyElement, ClipboardItem, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_core::text::t;
 use kira_editor::{Editor, EditorOptions};
 use kira_i18n::messages::catalog::studio;
 use kira_i18n::{Arg, format};
+use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
-};
+use kira_ui::Space;
+use kira_ui::controls::copy_button;
+use kira_ui::controls::{AlertVariant, alert, empty_state};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
 use std::rc::Rc;
@@ -74,13 +75,7 @@ fn note(testid: &'static str, variant: AlertVariant, message: String) -> AnyElem
 }
 
 fn copy(testid: &'static str, label: String, value: String) -> AnyElement {
-    action_button(testid)
-        .icon("copy")
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(kira_ui::overlay::tooltip_card(label))
-        .on_press(move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(value.clone())))
-        .into_any_element()
+    copy_button(testid, label, move |_| value.clone()).into_any_element()
 }
 
 impl HttpView {
@@ -224,8 +219,8 @@ impl HttpView {
             .size_full()
             .min_h_0()
             .overflow_y_scroll()
-            .gap(px(lengths::S_2))
-            .p(px(lengths::S_3))
+            .gap_by(Space::S2)
+            .pad(Space::S3)
             .children(notes)
             .child(section(
                 "http-wire-request-editor",

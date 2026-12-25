@@ -16,12 +16,17 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::column;
+use kira_ui::controls::muted;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge,
 };
 use kira_ui::forms::{ToggleItem, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::HAIRLINE;
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{
     DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult, SETTINGS_SERVICE_SET,
     SettingsSetArgs,
@@ -31,8 +36,8 @@ use kira_wire::execrules::Rule;
 use kira_wire::model::{DbMcpPatch, DbMcpSettings, SettingsPatch};
 
 use super::exec_rules::{allows_any, level, levels};
+use super::row;
 use super::rule_dialog::RuleDialog;
-use super::{column, muted, row};
 
 const ACTIONS: [&str; 3] = ["allow", "ask", "deny"];
 
@@ -167,7 +172,7 @@ impl ExecPane {
             .child(choice)
             .child(mark(
                 "settings-db-mcp-exec-unknown-hint",
-                muted(t(cx, hint, &[])),
+                muted(t(cx, hint, &[])).min_w_0(),
             ))
             .children(self.failure(&Write::Unknown, "settings-db-mcp-exec-unknown-error".into()));
         mark("settings-db-mcp-exec-unknown-field", div().child(block))
@@ -186,7 +191,7 @@ impl ExecPane {
 
     /// The install steps of this OS, each with its command to copy.
     fn setup(&self, tool: &ExecTool, cx: &mut Context<Self>) -> gpui::Div {
-        let mut body = column();
+        let mut body = column(Space::S2).min_w_0();
         if !tool.status.reason.is_empty() {
             let reason = alert(AlertVariant::Warn).child(text(tool.status.reason.clone()));
             let testid = format!("settings-exec-tool-reason-{}", tool.binary);
@@ -230,16 +235,20 @@ impl ExecPane {
                 let line = div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_1))
+                    .gap_by(Space::S1)
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
-                            .font_family("JetBrains Mono")
+                            .font_data()
                             .child(text(step.command.clone())),
                     )
                     .child(copy);
-                let item = div().flex().flex_col().child(muted(purpose)).child(line);
+                let item = div()
+                    .flex()
+                    .flex_col()
+                    .child(muted(purpose).min_w_0())
+                    .child(line);
                 mark(
                     format!("settings-exec-tool-step-{}-{}", tool.binary, step.purpose),
                     item,
@@ -248,7 +257,7 @@ impl ExecPane {
             })
             .collect::<Vec<_>>();
         let testid = format!("settings-exec-tool-steps-{}", tool.binary);
-        body = body.child(mark(testid, column().children(steps)));
+        body = body.child(mark(testid, column(Space::S2).min_w_0().children(steps)));
         let url = tool.setup.docs_url.clone();
         let docs = action_button(format!("settings-exec-tool-docs-{}", tool.binary))
             .label(t(cx, common::CLI_TOOL_DOCS_LABEL, &[]))
@@ -266,7 +275,7 @@ impl ExecPane {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let held = levels(tool, &settings.exec_defaults);
-        let mut body = column();
+        let mut body = column(Space::S2).min_w_0();
         for effect in &tool.effects {
             let named = [("effect", effect.clone().into())];
             let label = t(cx, studio::SETTINGS_EXEC_DEFAULT_LABEL, &named);
@@ -326,7 +335,7 @@ impl ExecPane {
             "write" => classes.write,
             _ => classes.destructive,
         };
-        let mut body = column();
+        let mut body = column(Space::S2).min_w_0();
         for effect in &tool.effects {
             let named = [("effect", effect.clone().into())];
             let label = t(cx, studio::SETTINGS_EXEC_REVIEW_LABEL, &named);
@@ -360,14 +369,8 @@ impl ExecPane {
                 .flex_col()
                 .min_w_0()
                 .child(text(label))
-                .child(muted(help));
-            body = body.child(
-                div()
-                    .flex()
-                    .gap(px(lengths::S_2))
-                    .child(switch)
-                    .child(words),
-            );
+                .child(muted(help).min_w_0());
+            body = body.child(div().flex().gap_by(Space::S2).child(switch).child(words));
         }
         body.children(self.failure(
             &Write::Review(tool.binary.clone()),
@@ -399,21 +402,27 @@ impl ExecPane {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(
                 badge(format!("settings-exec-rule-action-{index}"))
                     .variant(variant)
                     .label(t(cx, action_label(&rule.action.0), &[])),
             )
             .child(text(rule.targets.join(", ")))
-            .child(muted(listed(
-                &rule.verbs,
-                studio::SETTINGS_EXEC_RULE_ANY_VERB_LABEL,
-            )))
-            .child(muted(listed(
-                &rule.effects,
-                studio::SETTINGS_EXEC_RULE_ANY_EFFECT_LABEL,
-            )));
+            .child(
+                muted(listed(
+                    &rule.verbs,
+                    studio::SETTINGS_EXEC_RULE_ANY_VERB_LABEL,
+                ))
+                .min_w_0(),
+            )
+            .child(
+                muted(listed(
+                    &rule.effects,
+                    studio::SETTINGS_EXEC_RULE_ANY_EFFECT_LABEL,
+                ))
+                .min_w_0(),
+            );
         let button = |testid: &'static str, icon: &'static str, label: Message| {
             let label = t(cx, label, &[]);
             action_button(testid)
@@ -472,9 +481,9 @@ impl ExecPane {
             .enumerate()
             .filter(|(_, r)| r.tool == tool.binary)
             .collect();
-        let mut body = column();
+        let mut body = column(Space::S2).min_w_0();
         if own.is_empty() {
-            let empty = muted(t(cx, studio::SETTINGS_EXEC_RULES_EMPTY_BODY, &[]));
+            let empty = muted(t(cx, studio::SETTINGS_EXEC_RULES_EMPTY_BODY, &[])).min_w_0();
             let testid = format!("settings-exec-rules-empty-{}", tool.binary);
             body = body.child(mark(testid, empty));
         } else {
@@ -535,7 +544,7 @@ impl ExecPane {
             .items_center()
             .child(text(tool.label.clone()))
             .child(self.status(tool, cx));
-        let mut body = column().child(head);
+        let mut body = column(Space::S2).min_w_0().child(head);
         let details: Vec<&String> = [&tool.status.version, &tool.status.path]
             .into_iter()
             .filter(|v| !v.is_empty())
@@ -543,16 +552,12 @@ impl ExecPane {
         if !details.is_empty() {
             let parts = details
                 .into_iter()
-                .map(|d| muted(d.clone()).font_family("JetBrains Mono"));
+                .map(|d| muted(d.clone()).min_w_0().font_data());
             let testid = format!("settings-exec-tool-details-{}", tool.binary);
             body = body.child(
                 mark(
                     testid,
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(lengths::S_4))
-                        .children(parts),
+                    div().flex().flex_wrap().gap_by(Space::S4).children(parts),
                 )
                 .font_data(),
             );
@@ -563,9 +568,9 @@ impl ExecPane {
         let body = body
             .child(self.defaults(tool, settings, cx))
             .child(self.rules(tool, settings, cx))
-            .border_t_1()
+            .border_t(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
-            .pt(px(lengths::S_2));
+            .pt(Space::S2.px());
         mark(format!("settings-exec-tool-{}", tool.binary), body).into_any_element()
     }
 }
@@ -584,7 +589,9 @@ impl Render for ExecPane {
             }
             None => (Vec::new(), None, false),
         };
-        let mut body = column().child(muted(t(cx, studio::SETTINGS_EXEC_DESCRIPTION, &[])));
+        let mut body = column(Space::S2)
+            .min_w_0()
+            .child(muted(t(cx, studio::SETTINGS_EXEC_DESCRIPTION, &[])).min_w_0());
         if settings.exec_rules_invalid {
             let words = t(cx, studio::SETTINGS_EXEC_INVALID_BODY, &[]);
             let invalid = alert(AlertVariant::Error).child(text(words));

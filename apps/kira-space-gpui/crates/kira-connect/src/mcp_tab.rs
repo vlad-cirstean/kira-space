@@ -12,13 +12,15 @@ use kira_studio::connections::mcp::{
     Enforcement, RowCheck, TIMEOUT_DEFAULT, TIMEOUT_MAX, access_summary, browsable, enforcement,
     explains, has_write_console, row_check, timeout_enforcement,
 };
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::hint;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{field, form_checkbox, form_textarea, number_stepper, pair_wrapping};
-use kira_ui::tokens::lengths;
 use kira_wire::Json;
 
 use crate::file_dialog::FileDialog;
-use crate::file_form::{failure, hint, note};
+use crate::file_form::{failure, note};
 use crate::paint::{colours, mark, text};
 
 const MODE: [&str; 3] = ["deny", "allow", "prompt"];
@@ -58,11 +60,7 @@ fn choice(
                 this.update(cx, |this, cx| pick(this, path, value, cx)).ok();
             })
     });
-    div()
-        .flex()
-        .flex_wrap()
-        .gap(px(lengths::S_1))
-        .children(buttons)
+    div().flex().flex_wrap().gap_by(Space::S1).children(buttons)
 }
 
 impl FileDialog {
@@ -124,7 +122,7 @@ impl FileDialog {
     pub(crate) fn mcp(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let enabled = self.mcp_on();
-        let mut view = div().flex().flex_col().gap(px(lengths::S_3));
+        let mut view = div().flex().flex_col().gap_by(Space::S3);
         view = view.child(self.check(
             "connection-mcp-enabled",
             studio::PROJECT_CONNECTION_DIALOG_MCP_EXPOSE_LABEL,
@@ -283,7 +281,7 @@ impl FileDialog {
         let mut view = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_1))
+            .gap_by(Space::S1)
             .child(hint(label))
             .child(mark("connection-mcp-masked-value", group));
         if !supported {
@@ -316,7 +314,7 @@ impl FileDialog {
         let write = self.mode_of(&["mcp", "write"], "prompt");
         let ddl = self.mode_of(&["mcp", "ddl"], "deny");
         let open = write != "deny" || ddl != "deny";
-        let mut view = div().flex().flex_col().gap(px(lengths::S_3));
+        let mut view = div().flex().flex_col().gap_by(Space::S3);
         let classes: [(&str, &'static [&'static str], &str, Message, Message); 3] = [
             (
                 "read",
@@ -434,7 +432,7 @@ impl FileDialog {
             div()
                 .flex()
                 .flex_wrap()
-                .gap(px(lengths::S_1))
+                .gap_by(Space::S1)
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(t(cx, common::MCP_ACCESS_LABEL, &[])))
                 .child(mark(
@@ -606,7 +604,7 @@ impl FileDialog {
         let mut view = div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_3))
+            .gap_by(Space::S3)
             .child(hint(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_REVIEW_LABEL,
