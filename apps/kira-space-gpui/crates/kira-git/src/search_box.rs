@@ -19,7 +19,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
 use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, search_field, toggle_group};
 use kira_ui::icon::icon;
@@ -29,6 +29,7 @@ use kira_ui::overlay::surface::Surface as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, numbers};
 
@@ -279,7 +280,7 @@ impl SearchBox {
         let label = t(cx, common::ACTION_SEARCH_LABEL, &[]);
         let field = mark(
             "search-field",
-            div().flex_1().min_w_0().child(search_field(
+            div().w_full().max_w(Width::W50.px()).child(search_field(
                 "search-box",
                 &self.input,
                 label.clone(),
@@ -561,12 +562,11 @@ impl SearchBox {
         let empty = sections.is_empty();
         let mut list = v_flex().id("search-listbox").role(Role::ListBox);
         if self.search.read(cx).searching() {
-            list = list.child(mark(
-                "search-status",
-                div()
-                    .pad_x(Space::S4)
+            list = list.child(
+                inline_state(InlineKind::Loading)
+                    .marked("search-status")
                     .child(text(t(cx, common::SEARCHING_LOADING, &[]))),
-            ));
+            );
         }
         let mut at = 0;
         for section in sections {
@@ -586,12 +586,12 @@ impl SearchBox {
                     git::SEARCH_HIDDEN_HINT,
                     &[("count", Arg::Count(section.hidden as i64))],
                 );
-                list = list.child(div().pad_x(Space::S4).child(text(hidden)));
+                list = list.child(inline_state(InlineKind::Empty).child(text(hidden)));
             }
         }
         if empty {
             let none = t(cx, common::STATE_NO_MATCHES_EMPTY, &[]);
-            list = list.child(div().pad_x(Space::S4).child(text(none)));
+            list = list.child(inline_state(InlineKind::Empty).child(text(none)));
         }
         let label = t(cx, common::SEARCH_RESULTS_ARIA, &[]);
         let list = mark("search-listbox", list).role(Role::ListBox, label);

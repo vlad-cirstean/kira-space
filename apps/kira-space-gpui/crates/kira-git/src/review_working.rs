@@ -22,7 +22,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::ChangedFiles;
 use kira_review::model::Attention;
 use kira_ui::controls::disclosure;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::tokens::colours;
 
 use crate::review::ReviewView;
@@ -204,10 +204,7 @@ impl ReviewView {
         let states = self.working.states();
         let count = |wanted| states.values().filter(|a| **a == wanted).count() as i64;
         let changed = count(Attention::Changed);
-        let mut counts = div()
-            .flex()
-            .gap_by(Space::S2)
-            .text_color(colours::FG_MUTED.hsla());
+        let mut counts = div().flex().gap_by(Space::S2);
         if changed > 0 {
             counts = counts.child(mark(
                 "review-working-changed-count",
@@ -221,14 +218,15 @@ impl ReviewView {
                 ),
             ));
         }
-        counts = counts.child(div().flex_1()).child(text(t(
+        let reviewed = t(
             cx,
             git::REVIEW_REVIEWED_COUNT_LABEL,
             &[
                 ("reviewed", Arg::Count(count(Attention::Reviewed))),
                 ("total", Arg::Count(states.len() as i64)),
             ],
-        )));
+        );
+        counts = counts.child(muted(reviewed).ml_auto());
         let rows = self.working.tree.read(cx).row_count();
         let this = cx.weak_entity();
         let section = disclosure("review-working-header")

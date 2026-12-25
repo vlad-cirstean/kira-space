@@ -171,15 +171,13 @@ impl Render for Viewer {
                 "ade-files-viewer",
                 div().size_full().child(open.view.clone()),
             )
-            .data("path", open.path.clone()),
-            None => mark(
-                "ade-files-viewer-empty",
-                div().size_full().child(
-                    empty_state(t(cx, space::ADE_FILES_VIEWER_EMPTY, &[]))
-                        .icon("file")
-                        .fill(true),
-                ),
-            ),
+            .data("path", open.path.clone())
+            .into_any_element(),
+            None => empty_state(t(cx, space::ADE_FILES_VIEWER_EMPTY, &[]))
+                .icon("file")
+                .fill(true)
+                .testid("ade-files-viewer-empty")
+                .into_any_element(),
         }
     }
 }

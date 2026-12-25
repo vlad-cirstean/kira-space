@@ -7,9 +7,9 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, data_of, data_text, hint, hint_of, inked, inked_medium,
-    inked_semibold, muted, muted_sm, note, reset_button, show_more, sized, tint, toned, toned_icon,
-    tool_button,
+    TINT, Tone, close_button, copy_button, data_of, data_text, field_help, hint, hint_of, inked,
+    inked_medium, inked_semibold, muted, muted_sm, note, reset_button, show_more, sized, tint,
+    toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
@@ -115,6 +115,7 @@ fn quiet_text() -> impl IntoElement {
         .child(mark("gallery-muted", muted("Muted")))
         .child(mark("gallery-muted-sm", muted_sm("Muted, small")))
         .child(mark("gallery-hint", hint("A hint")))
+        .child(mark("gallery-field-help", field_help("What a field takes")))
         .child(mark("gallery-note", note(Tone::Warn, "A warning")))
         .child(mark("gallery-toned", toned(Tone::Warn, "A failure")))
         .child(mark("gallery-data", data_text("A value")))
@@ -188,6 +189,7 @@ fn list_rows() -> impl IntoElement {
         .child(
             list_row("gallery-item", "main.rs")
                 .leading(icon("file").sized(IconSize::Sm))
+                .note("+2")
                 .meta(text("2 KB"))
                 .selected(true),
         )

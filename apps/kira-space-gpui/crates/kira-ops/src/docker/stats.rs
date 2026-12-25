@@ -6,7 +6,7 @@ use kira_ui::controls::muted_sm;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::SPARK_TALL_H;
 use kira_ui::scale::Space;
-use kira_ui::scale::USAGE_BAR_W;
+use kira_ui::scale::Width;
 use std::rc::Rc;
 
 use gpui::{
@@ -104,7 +104,7 @@ pub(super) fn live_usage(sample: &StatsSample, cx: &App) -> AnyElement {
         row(Space::S2)
             .child(text(label))
             .child(div().text_color(colours::FG.hsla()).child(text(value)))
-            .child(div().w(px(USAGE_BAR_W)).child(usage_bar(share)))
+            .child(div().w(Width::W10.px()).child(usage_bar(share)))
     };
     mark(
         "docker-detail-live",

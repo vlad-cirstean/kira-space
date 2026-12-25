@@ -207,12 +207,6 @@ used to hide. `own/kira-shell` is back within its baseline. Done.
   `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
   `status.rs`. Open.
-- `kira-ops` `docker/panel.rs` resource rows (M4 writer): `list_row` has no screen caller. It needs a
-  caller-supplied focus handle and a note beside the title, then the image, volume and network rows move
-  onto it. The rows now use `row_box`, which takes a focus handle; `list_row` still has no caller. Open.
-- `Width` steps still spelled as one-screen constants: `SLOT_W`, `FIGURE_MIN_W`, `STATUS_CELL_W`,
-  `REVIEW_LIST_W`, `DOT_W`, `CONTAINER_MEM_W`, `CONTAINER_ACTIONS_W`, `RESOURCE_TAIL_W`, `USAGE_BAR_W`.
-  Their callers are under edit. Open.
 
 
 

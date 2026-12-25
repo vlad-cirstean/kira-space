@@ -21,11 +21,9 @@ use kira_query::client::{self, Keep};
 use kira_query::hub;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::mark::{mark, text};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, muted_sm};
+use kira_ui::mark::mark;
 use kira_ui::overlay::{tooltip, tooltip_card};
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::adewire::{
     BranchArgs, ChangeRequestsResult, RefSync, ReviewSync, ReviewUpdateLocalArgs,
     ReviewWindowTarget,
@@ -317,13 +315,7 @@ impl Render for SyncStrip {
             strip = strip.child(self.fetch_button(&sync, cx));
         }
         if self.fetching {
-            strip = strip.child(
-                div()
-                    .flex_none()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, common::FETCHING_LOADING, &[]))),
-            );
+            strip = strip.child(muted_sm(t(cx, common::FETCHING_LOADING, &[])).flex_none());
         }
         if sync.branch.state == "behind" {
             strip = strip.child(self.update_button(Side::Branch, &sync.branch, cx));

@@ -7,20 +7,22 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, MouseButton, Overflow,
-    ParentElement as _, Pixels, Role, SharedString, Size, StatefulInteractiveElement as _,
-    Styled as _, div, prelude::FluentBuilder as _, px, size,
+    AnyElement, App, Context, HighlightStyle, InteractiveElement as _, IntoElement as _,
+    MouseButton, Overflow, ParentElement as _, Pixels, Role, SharedString, Size,
+    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px, size,
 };
 use gpui_component::v_virtual_list;
 use kira_core::clock::Clock;
 use kira_core::settings::SettingsStore;
 use kira_git_state::graph::geometry::graph_column_width;
 use kira_git_state::graph::{RowKind, row_slice};
+use kira_git_state::search::SearchScope;
 use kira_git_state::store::{CommitStore, DecorationRef};
 use kira_graph::{Colors, graph_cell};
 use kira_i18n::format;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::style::search_match;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestRecord;
 
@@ -351,6 +353,20 @@ impl RepoGraphView {
             .into_any_element()
     }
 
+    /// The parts of a subject the open search matches; a search of ref names marks none.
+    fn subject_matches(&self, subject: &str, cx: &App) -> Vec<(Range<usize>, HighlightStyle)> {
+        let search = self.session.read(cx).search.read(cx);
+        let pattern = search
+            .pattern()
+            .filter(|_| search.query().scope != SearchScope::Refs);
+        let style = HighlightStyle {
+            background_color: Some(search_match()),
+            ..HighlightStyle::default()
+        };
+        let ranges = pattern.map(|p| p.ranges(subject)).unwrap_or_default();
+        ranges.into_iter().map(|range| (range, style)).collect()
+    }
+
     /// Message cell, author, date and spoken label of a commit row.
     fn commit_message(
         &self,
@@ -369,12 +385,13 @@ impl RepoGraphView {
             .iter()
             .any(|d| matches!(d, DecorationRef::Stash { .. }));
         let metrics = row_metrics(cx);
+        let marked = self.subject_matches(&subject, cx);
         let mut line = div()
             .min_w_0()
             .h(px(metrics.line))
             .line_height(px(metrics.line))
             .truncate()
-            .child(text(subject));
+            .child(text(subject).highlights(marked).mark_highlights("match"));
         if stash {
             line = line.italic();
         }

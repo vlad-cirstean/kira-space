@@ -88,15 +88,11 @@ pub(super) fn panes(
     );
     let body = match centre {
         Some(view) => view.into_any_element(),
-        None => mark(
-            "ade-review-empty",
-            div().size_full().child(
-                empty_state(t(cx, space::ADE_REVIEW_WINDOW_EMPTY_HINT_EMPTY_HINT, &[]))
-                    .icon("diff")
-                    .fill(true),
-            ),
-        )
-        .into_any_element(),
+        None => empty_state(t(cx, space::ADE_REVIEW_WINDOW_EMPTY_HINT_EMPTY_HINT, &[]))
+            .icon("diff")
+            .fill(true)
+            .testid("ade-review-empty")
+            .into_any_element(),
     };
     let centre_pane = mark(
         "ade-review-centre",

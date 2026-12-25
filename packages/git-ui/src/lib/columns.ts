@@ -151,6 +151,7 @@ function messageFormatter(
         }
         const hit = document.createElement('span');
         hit.className = 'bg-search-match rounded-kira-sm';
+        hit.dataset.testid = 'match';
         hit.textContent = run.text;
         subject.appendChild(hit);
       }

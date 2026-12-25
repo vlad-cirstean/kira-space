@@ -15,11 +15,8 @@ use kira_ui::forms::section_heading;
 use kira_ui::layout::spacer;
 use kira_ui::layout::{self, column};
 use kira_ui::layout::{grow, row};
-use kira_ui::scale::CONTAINER_ACTIONS_W;
-use kira_ui::scale::CONTAINER_MEM_W;
 use kira_ui::scale::CONTAINER_NAME_W;
 use kira_ui::scale::CONTAINER_ROW_H;
-use kira_ui::scale::DOT_W;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SECTION_MIN_W;
 use kira_ui::scale::SHARE_BAR_H;
@@ -463,13 +460,13 @@ fn container_columns(cx: &App) -> [TableColumn; 7] {
     let column =
         |label: String, width: Pixels| table_column(label).width(ColumnWidth::Fixed(width));
     [
-        column(String::new(), px(DOT_W) + pad),
+        column(String::new(), Width::W2.px() + pad),
         table_column(t(cx, common::FIELD_NAME_LABEL, &[])),
         column(t(cx, docker::FIELD_IMAGE_LABEL, &[]), px(CONTAINER_NAME_W)),
         column(t(cx, docker::FIELD_PORTS_LABEL, &[]), Width::W24.px()),
         column(t(cx, common::METRIC_CPU_LABEL, &[]), Width::W24.px()).align_end(),
-        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), px(CONTAINER_MEM_W)).align_end(),
-        column(String::new(), px(CONTAINER_ACTIONS_W) + pad).align_end(),
+        column(t(cx, common::METRIC_MEMORY_LABEL, &[]), Width::W28.px()).align_end(),
+        column(String::new(), Width::W16.px() + pad).align_end(),
     ]
 }
 

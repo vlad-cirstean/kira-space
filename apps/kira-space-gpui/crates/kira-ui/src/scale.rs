@@ -76,11 +76,17 @@ scale!(
 scale!(
     /// Fixed widths: the web's default `w-<step>` classes, four pixels a step.
     Width {
+        W2 = 8.0,
+        W6 = 24.0,
+        W10 = 40.0,
         W11 = 44.0,
+        W12 = 48.0,
         W14 = 56.0,
+        W16 = 64.0,
         W18 = 72.0,
         W20 = 80.0,
         W24 = 96.0,
+        W28 = 112.0,
         W30 = 120.0,
         W36 = 144.0,
         W40 = 160.0,
@@ -90,6 +96,7 @@ scale!(
         W60 = 240.0,
         W72 = 288.0,
         W80 = 320.0,
+        W96 = 384.0,
         W120 = 480.0,
     }
 );
@@ -180,15 +187,8 @@ pub const FITTED_LINE: f32 = 1.5;
 pub const FITTED_PAD_RIGHT: f32 = 16.0;
 /// What a virtual list draws past its edge.
 pub const LIST_OVERDRAW: f32 = 200.0;
-/// `w-6`, `w-12`.
-pub const SLOT_W: f32 = 24.0;
-pub const FIGURE_MIN_W: f32 = 48.0;
-/// `w-18`: one figure of the status bar.
-pub const STATUS_CELL_W: f32 = 72.0;
 /// `size-36`: the pairing code.
 pub const QR_SIDE: f32 = 144.0;
-/// `w-96`: the unit list of a config review.
-pub const REVIEW_LIST_W: f32 = 384.0;
 /// The review note of an exec request: beside the command from `w-144` on.
 pub const NOTES_FIT_W: f32 = 576.0;
 pub const EXEC_ICON: f32 = 16.0;
@@ -237,9 +237,8 @@ pub const SKELETON_TITLE_W: f32 = 220.0;
 pub const SKELETON_TITLE_H: f32 = lengths::H_MD;
 pub const SKELETON_LINE_W: f32 = 420.0;
 pub const SKELETON_LINE_H: f32 = 16.0;
-/// `h-0.75` usage bar, `w-10` beside a figure, `h-1.5` status bar, `h-8` and `h-24` sparklines.
+/// `h-0.75` usage bar, `h-1.5` status bar, `h-8` and `h-24` sparklines.
 pub const USAGE_BAR_H: f32 = 3.0;
-pub const USAGE_BAR_W: f32 = 40.0;
 pub const SHARE_BAR_H: f32 = 6.0;
 pub const SPARK_H: f32 = 32.0;
 pub const SPARK_TALL_H: f32 = 96.0;
@@ -247,15 +246,11 @@ pub const SPARK_TALL_H: f32 = 96.0;
 pub const SECTION_MIN_W: f32 = 220.0;
 /// Half of the web overview's two column breakpoint of 768 px, less the gap.
 pub const DETAIL_COLUMN_MIN: f32 = 378.0;
-/// Columns of the container table: `w-2` dot, `w-65` name and image, `w-28` memory, `w-16` actions.
-pub const DOT_W: f32 = 8.0;
+/// `w-65`: the name and image column of the container table.
 pub const CONTAINER_NAME_W: f32 = 260.0;
-pub const CONTAINER_MEM_W: f32 = 112.0;
-pub const CONTAINER_ACTIONS_W: f32 = 64.0;
 pub const CONTAINER_ROW_H: f32 = 30.0;
-/// Docker panel rows: the indent of a compose group, its twisty slot and `w-14` tail.
+/// Docker panel rows: the indent of a compose group.
 pub const GROUP_INDENT: f32 = 14.0;
-pub const RESOURCE_TAIL_W: f32 = 56.0;
 /// The filter box of the container log.
 pub const LOG_SEARCH_W: f32 = 235.0;
 /// A Markdown diagram's source before it is drawn (`h-48`); more than any label of it is wide.
@@ -294,7 +289,23 @@ mod tests {
     #[test]
     fn a_width_is_four_pixels_a_step() {
         let widths = [
+            (Width::W2, 2.),
+            (Width::W6, 6.),
+            (Width::W10, 10.),
+            (Width::W11, 11.),
+            (Width::W12, 12.),
+            (Width::W14, 14.),
+            (Width::W16, 16.),
+            (Width::W18, 18.),
+            (Width::W2, 2.),
+            (Width::W6, 6.),
+            (Width::W10, 10.),
+            (Width::W12, 12.),
+            (Width::W14, 14.),
+            (Width::W16, 16.),
+            (Width::W18, 18.),
             (Width::W24, 24.),
+            (Width::W28, 28.),
             (Width::W30, 30.),
             (Width::W36, 36.),
             (Width::W40, 40.),
@@ -304,6 +315,9 @@ mod tests {
             (Width::W60, 60.),
             (Width::W72, 72.),
             (Width::W80, 80.),
+            (Width::W96, 96.),
+            (Width::W96, 96.),
+            (Width::W120, 120.),
         ];
         for (width, step) in widths {
             assert_eq!(width.px(), px(step * 4.));
