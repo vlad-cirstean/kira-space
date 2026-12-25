@@ -90,7 +90,7 @@ impl DockerHost {
     pub(super) fn restore_sheet(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let store = self.store.read(cx);
         let offer = store.restore_offer(cx)?.clone();
-        let rows = docker_rows(&offer, &self.restore.errors, cx);
+        let rows = docker_rows(&offer, &self.restore.errors, "", cx);
         let sheet = Sheet {
             title: t(cx, docker::RESTORE_DIALOG_TITLE, &[]),
             description: t(cx, docker::RESTORE_DIALOG_DESCRIPTION, &[]),
@@ -131,7 +131,7 @@ impl RestoreDialog for DockerHost {
             return;
         }
         // A project row stands for all its containers.
-        let ids = docker_rows(&offer, &self.restore.errors, cx)
+        let ids = docker_rows(&offer, &self.restore.errors, "", cx)
             .into_iter()
             .filter(|row| choice.ids.contains(&row.id))
             .flat_map(|row| {

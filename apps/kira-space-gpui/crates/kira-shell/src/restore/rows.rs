@@ -27,7 +27,8 @@ pub(super) fn rows(state: &State, errors: &HashMap<String, String>, cx: &App) ->
         .map(|item| script_row(item, &scripts, errors, cx))
         .collect();
     if state.docker.state == "pending" {
-        out.extend(docker_rows(&state.docker, errors, cx));
+        let group = t(cx, common::PRODUCT_DOCKER_LABEL, &[]).to_string();
+        out.extend(docker_rows(&state.docker, errors, &group, cx));
     }
     out.extend(
         state
