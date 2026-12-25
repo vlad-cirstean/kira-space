@@ -100,6 +100,7 @@ pub struct Dialog {
     keep_outside: bool,
     prompt: bool,
     raised: bool,
+    ring_close: bool,
     /// The labels of the two resize handles; `None` is a fixed dialog.
     resize: Option<(SharedString, SharedString)>,
     instance: u64,
@@ -137,6 +138,7 @@ pub fn dialog(
         keep_outside: false,
         prompt: false,
         raised: false,
+        ring_close: false,
         resize: None,
         instance: 0,
         width: None,
@@ -165,6 +167,8 @@ setters!(Dialog {
     prompt: val(bool),
     /// Paints over other dialogs: a question one of them asked, deferred before it.
     raised: val(bool),
+    /// The app opened it by itself, not a press: the X shows its ring, as `focus-visible` does.
+    ring_close: val(bool),
     /// A new number is a new dialog: it takes the first focus again.
     instance: val(u64),
     on_close: cb,
@@ -387,6 +391,7 @@ impl RenderOnce for Dialog {
                 &x,
                 close,
                 card,
+                self.ring_close,
             ));
 
         let width = size

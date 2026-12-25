@@ -32,19 +32,6 @@ type AtIndex = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 /// Runs with the values selected after a press.
 type Selection = Rc<dyn Fn(Vec<SharedString>, &mut Window, &mut App)>;
 
-/// Draws `el` with the error border of an invalid control around it.
-fn invalid_frame(el: impl IntoElement, invalid: bool) -> gpui::Div {
-    div()
-        .radius_sm()
-        .border_1()
-        .border_color(if invalid {
-            colours::ERROR.hsla()
-        } else {
-            gpui::transparent_black()
-        })
-        .child(el)
-}
-
 /// Builder methods every on/off control has.
 macro_rules! toggle_methods {
     () => {
@@ -77,6 +64,7 @@ pub struct FormCheckbox {
     disabled: bool,
     invalid: bool,
     bare: bool,
+    secondary: bool,
     on_change: Option<Change>,
 }
 
@@ -92,6 +80,7 @@ pub fn form_checkbox(
         disabled: false,
         invalid: false,
         bare: false,
+        secondary: false,
         on_change: None,
     }
 }
@@ -105,6 +94,13 @@ impl FormCheckbox {
     }
 
     toggle_methods!();
+
+    /// A small muted label, as a row's second option is set.
+    #[must_use]
+    pub fn secondary(mut self) -> Self {
+        self.secondary = true;
+        self
+    }
 
     /// The mixed state (`checked="mixed"`).
     #[must_use]
@@ -142,7 +138,9 @@ impl gpui::RenderOnce for FormCheckbox {
             .size(px(lengths::CONTROL_INLINE_H))
             .radius_sm()
             .border_1()
-            .border_color(if on {
+            .border_color(if self.invalid {
+                colours::ERROR.hsla()
+            } else if on {
                 colours::TOGGLE_ON_EDGE.hsla()
             } else {
                 colours::TOGGLE_OFF_EDGE.hsla()
@@ -164,16 +162,22 @@ impl gpui::RenderOnce for FormCheckbox {
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square);
         if !self.bare {
-            let label = div()
-                .text_scale(TextSize::Md)
-                .font_weight(FontWeight::MEDIUM);
+            let label = if self.secondary {
+                div()
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+            } else {
+                div()
+                    .text_scale(TextSize::Md)
+                    .font_weight(FontWeight::MEDIUM)
+            };
             checkbox = checkbox.child(label.child(text(self.label.clone())));
         }
-        let frame = invalid_frame(checkbox, self.invalid);
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()
+            .radius_sm()
             .focus_ring()
-            .child(frame)
+            .child(checkbox)
             .when(self.indeterminate, |el| {
                 let dash = div().absolute().top_0().left_0().size_full();
                 el.relative().child(mark("checkbox-mixed-mark", dash))
