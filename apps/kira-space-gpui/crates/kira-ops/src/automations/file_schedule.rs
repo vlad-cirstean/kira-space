@@ -1,8 +1,8 @@
 //! The Schedule tab: when, where and how a run starts.
 
+use kira_ui::Fit;
 use kira_ui::controls::muted;
 use kira_ui::forms::field;
-use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::time::Duration;
@@ -274,9 +274,11 @@ impl FileDialog {
                 weak.update(cx, |this, cx| this.preset_menu(window, cx))
                     .ok();
             });
-        let input = self.text_line("schedule-cron", &["schedule", "cron"], window, cx);
+        let input = self
+            .text_line("schedule-cron", &["schedule", "cron"], window, cx)
+            .fit(Fit::Grow);
         let mut repeat = field(t(cx, msg::SCHEDULE_REPEAT_LABEL, &[]))
-            .child(row(Space::S2).child(grow().child(input)).child(presets));
+            .child(row(Space::S2).child(input).child(presets));
         if let Some(error) = &self.fires.error {
             repeat = repeat.error_at("schedule-cron-error", error.clone());
         } else if !self.fires.times.is_empty() {

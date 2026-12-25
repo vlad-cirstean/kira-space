@@ -16,6 +16,7 @@ use crate::layout::{row, spacer};
 use crate::mark::{caps, mark, text};
 use crate::overlay::{tooltip_card, tooltip_of};
 use crate::scale::{Height, IconSize, Space};
+use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -208,6 +209,7 @@ pub struct Field {
     changed: Option<SharedString>,
     key: Option<SharedString>,
     children: Vec<AnyElement>,
+    fit: Option<Fit>,
 }
 
 pub fn field(label: impl Into<SharedString>) -> Field {
@@ -222,10 +224,13 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         changed: None,
         key: None,
         children: Vec::new(),
+        fit: None,
     }
 }
 
 impl Field {
+    fit_method!();
+
     #[must_use]
     pub fn orientation(mut self, orientation: Orientation) -> Self {
         self.orientation = orientation;
@@ -358,9 +363,10 @@ impl RenderOnce for Field {
                 .gap(px(lengths::S_2))
                 .children(label.map(slot_label))
         };
-        mark("field", el.child(body))
+        let marked = mark("field", el.child(body))
             .data("slot", "field")
-            .data("orientation", self.orientation.name())
+            .data("orientation", self.orientation.name());
+        fitted(self.fit, marked.into_any_element())
     }
 }
 

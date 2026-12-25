@@ -1,5 +1,6 @@
 //! Parts both halves of the edit form draw with.
 
+use kira_ui::Fit;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{hint, note};
 use kira_ui::layout::grow;
@@ -200,6 +201,7 @@ pub(super) struct Control {
     pub(super) label: String,
     pub(super) disabled: bool,
     pub(super) invalid: bool,
+    fit: Option<Fit>,
 }
 
 impl Control {
@@ -216,7 +218,13 @@ impl Control {
             label,
             disabled: ctx.disabled,
             invalid: false,
+            fit: None,
         }
+    }
+
+    pub(super) fn fit(mut self, fit: Fit) -> Self {
+        self.fit = Some(fit);
+        self
     }
 
     pub(super) fn placeholder(mut self, placeholder: String) -> Self {
@@ -252,11 +260,14 @@ impl EditView {
             let Some(state) = self.inputs.area(&spec.id, value, window, cx) else {
                 return div().into_any_element();
             };
-            return form_textarea(spec.testid, &state)
+            let mut area = form_textarea(spec.testid, &state)
                 .label(spec.label)
                 .disabled(spec.disabled)
-                .invalid(spec.invalid)
-                .into_any_element();
+                .invalid(spec.invalid);
+            if let Some(fit) = spec.fit {
+                area = area.fit(fit);
+            }
+            return area.into_any_element();
         }
         let line = self
             .inputs
@@ -264,10 +275,13 @@ impl EditView {
         let Some(state) = line else {
             return div().into_any_element();
         };
-        form_input(spec.testid, &state)
+        let mut input = form_input(spec.testid, &state)
             .label(spec.label)
             .disabled(spec.disabled)
-            .invalid(spec.invalid)
-            .into_any_element()
+            .invalid(spec.invalid);
+        if let Some(fit) = spec.fit {
+            input = input.fit(fit);
+        }
+        input.into_any_element()
     }
 }
