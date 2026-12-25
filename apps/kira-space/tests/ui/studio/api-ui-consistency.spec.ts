@@ -849,13 +849,13 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
 
   const trigger = page.locator('[data-testid="http-method-select"]');
   await trigger.click();
-  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
+  await expect(page.locator('[data-testid="method-menu"]')).toBeVisible();
   await expect(
     page.locator(`[data-testid="method-menu-item-GET"] ${codicon('check')}`),
   ).toHaveCount(1);
 
   await page.click('[data-testid="method-menu-item-PATCH"]');
-  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
   await expect(trigger).toHaveAttribute('data-value', 'PATCH');
 
   const patchColor = await uiStyle(trigger, 'color');
