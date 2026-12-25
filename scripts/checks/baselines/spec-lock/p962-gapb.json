@@ -65,6 +65,12 @@
       "old": "877c96be1957f3e6853126fc001b9bf9d7fff577",
       "new": "f3e565c36db92fc02efbc32a7d7e32f88ca85c91",
       "reason": "preview failure case"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "f3e565c36db92fc02efbc32a7d7e32f88ca85c91",
+      "new": "dd59c0717dc202bc487eb8c8f3136ed2237e8eca",
+      "reason": "preview failure case: unguarded delete payload"
     }
   ]
 }
