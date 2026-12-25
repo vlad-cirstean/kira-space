@@ -8,17 +8,19 @@ use gpui::{
 };
 use gpui_component::ActiveTheme as _;
 
+use super::surface::inset;
 use crate::ScrollThumbs as _;
 use crate::mark::{mark, selectable, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
-/// A read-only block of text in the data font; `error` tints it.
+/// A read-only block of text in the data font, on an inset card; `error` tints it.
 #[derive(IntoElement)]
 pub struct CodeBlock {
     testid: SharedString,
     content: SharedString,
     error: bool,
+    op_log: bool,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
 }
 
@@ -27,7 +29,19 @@ pub fn code_block(testid: impl Into<SharedString>, content: impl Into<SharedStri
         testid: testid.into(),
         content: content.into(),
         error: false,
+        op_log: false,
         highlights: Vec::new(),
+    }
+}
+
+/// The operations log's box: the window fill, a small radius and a scroll after 12 lines.
+pub fn op_log_code_block(
+    testid: impl Into<SharedString>,
+    content: impl Into<SharedString>,
+) -> CodeBlock {
+    CodeBlock {
+        op_log: true,
+        ..code_block(testid, content)
     }
 }
 
@@ -67,10 +81,13 @@ impl RenderOnce for CodeBlock {
                 .mark_highlights("editor-token")
                 .into_any_element()
         };
-        mark(
-            self.testid,
-            div()
-                .id(scroll_id)
+        let el = div()
+            .font_family(cx.theme().mono_font_family.clone())
+            .text_scale(TextSize::Sm)
+            .text_color(colour.hsla())
+            .child(content);
+        let el = if self.op_log {
+            el.id(scroll_id)
                 .w_full()
                 .max_h(px(lengths::ROW_HEIGHT * 12.0))
                 .overflow_y_scroll()
@@ -78,14 +95,14 @@ impl RenderOnce for CodeBlock {
                 .bg(colours::BG.hsla())
                 .px(px(lengths::S_3))
                 .py(px(lengths::S_2))
-                .font_family(cx.theme().mono_font_family.clone())
-                .text_scale(TextSize::Sm)
-                .text_color(colour.hsla())
-                .child(content)
-                .thumbs(),
-        )
-        // The web's `pre`.
-        .font_data()
-        .flag("error", self.error)
+                .thumbs()
+                .into_any_element()
+        } else {
+            inset(el.flex().flex_col().w_full().min_w_0().radius()).into_any_element()
+        };
+        mark(self.testid, el)
+            // The web's `pre`.
+            .font_data()
+            .flag("error", self.error)
     }
 }

@@ -89,6 +89,7 @@ pub struct Badge {
     edge: Option<Hsla>,
     tip: Option<SharedString>,
     remove: Option<(SharedString, Press)>,
+    key: Option<SharedString>,
     children: Vec<AnyElement>,
 }
 
@@ -108,6 +109,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         edge: None,
         tip: None,
         remove: None,
+        key: None,
         children: Vec::new(),
     }
 }
@@ -192,6 +194,13 @@ impl Badge {
         self
     }
 
+    /// Keys the tooltip and the "x" by `key` instead of the test id, for pills that repeat one.
+    #[must_use]
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
     /// The pill shrinks below its content, which then ends with an ellipsis.
     #[must_use]
     pub fn truncate(mut self, truncate: bool) -> Self {
@@ -214,14 +223,16 @@ impl gpui::ParentElement for Badge {
 /// The "x" of a removable pill: as tall as the pill, so it needs no button box.
 fn remove_control(
     owner: &SharedString,
+    key: &SharedString,
     label: SharedString,
     press: Press,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement {
     let testid = SharedString::from(format!("{owner}-remove"));
-    let focus = focus_for(&testid, window, cx);
-    let control = pressable(testid.clone(), &focus, false, Some(press))
+    let id = SharedString::from(format!("{key}-remove"));
+    let focus = focus_for(&id, window, cx);
+    let control = pressable(id, &focus, false, Some(press))
         .role(Role::Button)
         .aria_label(label.clone())
         .flex_none()
@@ -289,14 +300,15 @@ impl RenderOnce for Badge {
             };
             el = el.child(icon(name).size(size));
         }
+        let key = self.key.unwrap_or_else(|| self.testid.clone());
         let remove = self
             .remove
-            .map(|(label, press)| remove_control(&self.testid, label, press, window, cx));
+            .map(|(label, press)| remove_control(&self.testid, &key, label, press, window, cx));
         let el = el.children(self.children).children(remove);
         // A tooltip needs an id; an untipped pill stays a plain box.
         let el = match self.tip {
             Some(tip) => el
-                .id(self.testid.clone())
+                .id(key)
                 .tooltip(tooltip_of(tooltip_card(tip)))
                 .into_any_element(),
             None => el.into_any_element(),
@@ -320,7 +332,7 @@ pub fn value_chip(
     icon_name: &'static str,
     value: impl Into<SharedString>,
     variant: ChipVariant,
-) -> impl IntoElement {
+) -> Badge {
     let value: SharedString = value.into();
     let mut chip = badge(format!("{kind}-chip"))
         .variant(variant.badge())
@@ -352,11 +364,11 @@ impl ChipVariant {
     }
 }
 
-pub fn branch_chip(name: impl Into<SharedString>, variant: ChipVariant) -> impl IntoElement {
+pub fn branch_chip(name: impl Into<SharedString>, variant: ChipVariant) -> Badge {
     value_chip("branch", "git-branch", name, variant)
 }
 
-pub fn path_chip(path: impl Into<SharedString>, variant: ChipVariant) -> impl IntoElement {
+pub fn path_chip(path: impl Into<SharedString>, variant: ChipVariant) -> Badge {
     value_chip("path", "folder", path, variant)
 }
 
@@ -446,7 +458,7 @@ impl Hue {
 }
 
 /// An owner reference on the owner's band; `None` is no colour, grey sits on the field ground.
-pub fn colour_chip(hue: Option<Hue>, label: impl Into<SharedString>) -> impl IntoElement {
+pub fn colour_chip(hue: Option<Hue>, label: impl Into<SharedString>) -> Badge {
     named_colour_chip("colour-chip", hue, label)
 }
 

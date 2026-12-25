@@ -17,6 +17,7 @@ use gpui_component::input::{
 };
 
 use crate::controls::{ButtonSize, ButtonVariant, DATA_FONT, action_button};
+use crate::forms::input::field_box;
 use crate::forms::{InputSize, SuggestField, SuggestSource, form_checkbox, form_textarea};
 use crate::mark::mark;
 use crate::tokens::lengths;
@@ -509,14 +510,17 @@ impl FieldTable {
 
     fn cell(&self, at: usize, column: Column) -> AnyElement {
         let cell = self.rows[at].cell(column);
-        match &cell.suggest {
+        let field = match &cell.suggest {
             Some(field) => field.clone().into_any_element(),
             None => form_textarea(format!("{}-{}", self.spec.prefix, column.id()), &cell.input)
                 .label(self.label(column))
                 .size(InputSize::Fluid)
                 .font_data()
+                .grouped()
                 .into_any_element(),
-        }
+        };
+        // Each cell is the web's input group round a bare textarea.
+        field_box(true, field)
     }
 
     fn line(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
