@@ -1,6 +1,8 @@
 //! What the state entities share: a call on the window, latest-wins reloads on repo changes, and
 //! flows that finish whether or not anyone waits for them.
 
+use std::rc::Rc;
+
 use gpui::{Context, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::log;
@@ -21,48 +23,59 @@ pub(crate) fn finish<V: 'static, T: 'static>(task: Task<T>, cx: &mut Context<V>)
     answer
 }
 
-/// Runs `handle` for each event of `channel` about the repository `repo_id` answers with.
+/// Runs `handle` for each event of `channel` about the repository `repo_id` answers with, and
+/// `lost` when such an event may have gone: one was refused, or events were dropped.
 pub(crate) fn on_repo_event<V: 'static, E: DeserializeOwned + 'static>(
     channel: Channel<E>,
     cx: &mut Context<V>,
     repo_id: fn(&V) -> Option<&str>,
     event_repo: fn(&E) -> &str,
     handle: impl Fn(&mut V, E, &mut Context<V>) + 'static,
+    lost: impl Fn(&mut V, &mut Context<V>) + Clone + 'static,
 ) -> Subscription {
     let this = cx.weak_entity();
-    hub::subscribe(channel, cx, move |push, cx| {
-        let Ok(event) = push.payload else {
-            return;
-        };
+    let refused = lost.clone();
+    let events = hub::subscribe(channel, cx, move |push, cx| {
+        this.update(cx, |this, cx| match push.payload {
+            Ok(event) if repo_id(this) == Some(event_repo(&event)) => handle(this, event, cx),
+            Ok(_) => {}
+            Err(_) if repo_id(this).is_some() => refused(this, cx),
+            Err(_) => {}
+        })
+        .ok();
+    });
+    let this = cx.weak_entity();
+    let dropped = hub::on_resync(cx, move |cx| {
         this.update(cx, |this, cx| {
-            if repo_id(this) == Some(event_repo(&event)) {
-                handle(this, event, cx);
+            if repo_id(this).is_some() {
+                lost(this, cx);
             }
         })
         .ok();
-    })
+    });
+    Subscription::join(events, dropped)
 }
 
-/// Runs `changed` for each change to the repository, with the change's kind. A refused event
-/// could have been any change to any repository, so it runs `changed` with every kind acted on.
+/// Runs `changed` for each change to the repository, with the change's kind. A lost event could
+/// have been any change, so it runs `changed` with every kind acted on.
 pub fn on_repo_changed<V: 'static>(
     cx: &mut Context<V>,
     repo_id: fn(&V) -> Option<&str>,
     changed: impl Fn(&mut V, &str, &mut Context<V>) + 'static,
 ) -> Subscription {
-    let this = cx.weak_entity();
-    hub::subscribe(channels::GIT_REPO_CHANGED, cx, move |push, cx| {
-        this.update(cx, |this, cx| match push.payload {
-            Ok(event) if repo_id(this) == Some(&event.repo_id) => changed(this, &event.kind, cx),
-            Ok(_) => {}
-            Err(_) if repo_id(this).is_some() => {
-                changed(this, "refsChanged", cx);
-                changed(this, "changeRequestsChanged", cx);
-            }
-            Err(_) => {}
-        })
-        .ok();
-    })
+    let changed = Rc::new(changed);
+    let lost = changed.clone();
+    on_repo_event(
+        channels::GIT_REPO_CHANGED,
+        cx,
+        repo_id,
+        |event| &event.repo_id,
+        move |this, event, cx| changed(this, &event.kind, cx),
+        move |this, cx| {
+            lost(this, "refsChanged", cx);
+            lost(this, "changeRequestsChanged", cx);
+        },
+    )
 }
 
 /// State of one repository that is read again when its refs move.

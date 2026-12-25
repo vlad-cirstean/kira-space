@@ -10,17 +10,17 @@ use kira_core::streams::Streams;
 use kira_core::{log, timer::Debounce};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
-use kira_query::hub;
 use kira_wire::bridge::{
     self, GitGraphLoadMoreArgs, GitGraphRefreshArgs, GitGraphReportFailureArgs, GitGraphStatusArgs,
 };
-use kira_wire::{channels, gitrpc};
+use kira_wire::gitrpc;
 
 use crate::client::GitWindow;
 use crate::graph::{Frontier, LayoutInput, LayoutStore, layout_append, project_layout_input};
 use crate::graph_order::GraphOrder;
 use crate::graph_stream::{GraphMessage, GraphPlane, credit_message, open_message};
 use crate::packed_stream::{Applied, PackedStream, Walk};
+use crate::scope::on_repo_changed;
 use crate::store::CommitStore;
 
 /// On top of the backend's own debounce.
@@ -135,23 +135,15 @@ impl EventEmitter<Published> for GraphView {}
 
 impl GraphView {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let this = cx.weak_entity();
-        let changed = hub::subscribe(channels::GIT_REPO_CHANGED, cx, move |push, cx| {
-            this.update(cx, |this, cx| {
-                // A refused event may have been this repository's refs.
-                let moved = match &push.payload {
-                    Ok(event) => {
-                        event.kind == "refsChanged"
-                            && this.repo_id.as_deref() == Some(&event.repo_id)
-                    }
-                    Err(_) => this.repo_id.is_some(),
-                };
-                if moved {
+        let changed = on_repo_changed(
+            cx,
+            |this: &Self| this.repo_id.as_deref(),
+            |this, kind, cx| {
+                if kind == "refsChanged" {
                     this.schedule_refresh(cx);
                 }
-            })
-            .ok();
-        });
+            },
+        );
         Self {
             window,
             streams: cx.new(|_| Streams::default()),
