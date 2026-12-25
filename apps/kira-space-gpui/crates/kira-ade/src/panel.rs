@@ -20,6 +20,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -314,7 +315,8 @@ impl PlanView {
                 .children(children)
                 .children(sessions)
                 .child(div().pt_3().child(self.main_branches(card, cx)))
-                .child(div().pt_3().child(self.link_strip(cx))),
+                .child(div().pt_3().child(self.link_strip(cx)))
+                .thumbs(),
         )
     }
 
@@ -399,7 +401,9 @@ impl PlanView {
         };
         let layout = self.layout.clone();
         let panes = vec![
-            SplitPane::new(page.size_full().min_h_0()).min_size(MIN_PAGE),
+            // A window too narrow for both squeezes the page, not the panel.
+            SplitPane::new(page.size_full().min_h_0())
+                .min_size(MIN_PAGE.min((room - MIN_WIDTH).max(0.))),
             SplitPane::new(self.panel_pane(model, window, cx))
                 .size(width.clamp(MIN_WIDTH, max))
                 .range(MIN_WIDTH, max)

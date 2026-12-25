@@ -7,7 +7,7 @@ use crate::confirm::ask_discard;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
@@ -27,11 +27,12 @@ use kira_query::{
     key::Key,
     query::Query,
 };
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, badge};
 use kira_ui::forms::form_switch;
 use kira_ui::list::{ListHandle, ListRow, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
+use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{FolderArgs, FolderHiddenArgs, PathArgs, Repo, ReposResult};
@@ -476,19 +477,34 @@ impl ReposPage {
                 }
             }
         };
-        virtual_list("ade-repos-repos", rows, row_height(cx), move |at, _, _| {
+        let list = self.list.clone();
+        virtual_list("ade-repos-repos", rows, row_height(cx), move |at, _, cx| {
             let repo = &drawn[at.index];
             let (label, broken) = labels[at.index].clone();
             let chosen = selected.as_ref() == Some(&repo.id);
+            // The one row in the tab order: the active one, else the first.
+            let stop = at.active || (list.active().is_none() && at.index == 0);
+            let focus = list.row_focus(&repo.id, stop, cx);
+            let hue = Hue::from_name(kira_core::view::hue::resolved(&repo.color));
             let line = div()
+                .id(("ade-repos-row", at.index))
+                .role(Role::ListBoxOption)
+                .aria_label(label.clone())
+                .aria_selected(chosen)
+                .track_focus(&focus)
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_3))
                 .size_full()
-                .when(chosen, |el| el.bg(colours::SELECT.hsla()))
-                .when_some(kira_core::view::hue::hue(&repo.color), |el, colour| {
-                    el.border_l_2().border_color(colour.hsla())
+                .map(|el| match hue.map(Hue::bands) {
+                    Some((_, lifted)) if chosen => el.bg(lifted.hsla()),
+                    Some((rest, lifted)) => {
+                        el.bg(rest.hsla()).hover(move |el| el.bg(lifted.hsla()))
+                    }
+                    None => el
+                        .when(chosen, |el| el.bg(colours::SELECT.hsla()))
+                        .hover(|el| el.bg(colours::BG_INPUT.hsla())),
                 })
                 .child(div().flex_1().min_w_0().truncate().child(text(label)))
                 .when(broken, |el| {
@@ -509,6 +525,7 @@ impl ReposPage {
                 )
                 .data("hidden", repo.hidden.to_string())
                 .selected(chosen)
+                .focus(&focus)
                 .into_any_element()
         })
         .handle(&self.list)
@@ -1003,7 +1020,8 @@ impl Render for ReposPage {
             .flex_col()
             .gap(px(lengths::S_3))
             .children(error)
-            .child(mark(testid, content));
+            .child(mark(testid, content))
+            .thumbs();
         let section = div()
             .flex_1()
             .min_w_0()
