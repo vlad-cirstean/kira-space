@@ -11,6 +11,8 @@ use crate::tokens::{Colour, colours, lengths};
 
 const UI_FONT: &str = "Inter";
 const MONO_FONT: &str = "JetBrains Mono";
+/// The web editor's colour of a JSON literal: its dark base theme's, not one of the tokens.
+const JSON_LITERAL: &str = "#ce9178";
 
 fn hex(colour: Colour) -> Option<SharedString> {
     Some(colour.hex().into())
@@ -65,6 +67,7 @@ pub fn highlight_style() -> Result<HighlightThemeStyle, serde_json::Error> {
             "constant": c(colours::SYNTAX_KEYWORD),
             "function": c(colours::SYNTAX_FUNCTION),
             "keyword": c(colours::SYNTAX_KEYWORD),
+            "label": { "color": JSON_LITERAL },
             "number": c(colours::SYNTAX_NUMBER),
             "operator": c(colours::SYNTAX_OPERATOR),
             "preproc": c(colours::SYNTAX_META),
