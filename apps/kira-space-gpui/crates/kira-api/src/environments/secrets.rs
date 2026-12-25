@@ -3,7 +3,7 @@
 
 use gpui::{
     Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window,
-    div, px,
+    div,
 };
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Tone;
@@ -18,9 +18,11 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
 
 use super::actions;
@@ -195,7 +197,7 @@ impl Render for SecretsSection {
             ),
             None => (Vec::new(), None),
         };
-        let mut section = div().flex().flex_col().gap(px(lengths::S_2));
+        let mut section = div().flex().flex_col().gap_by(Space::S2);
         if rows.is_empty() {
             return section.into_any_element();
         }
@@ -227,7 +229,7 @@ impl Render for SecretsSection {
             let mut row = div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap_by(Space::S2)
                 .child(
                     div()
                         .flex_1()

@@ -1,6 +1,9 @@
 //! The raw editor: the request as HTTP/1.1 text, read back onto the tab on Apply.
 
 use crate::request::RequestView as _;
+use kira_ui::Space;
+use kira_ui::controls::muted;
+use kira_ui::scale::PROMPT_EDITOR_H;
 use std::time::Duration;
 
 use gpui::{
@@ -16,7 +19,6 @@ use kira_studio::api::request::BodyMode;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::tokens::{colours, lengths};
 
 use super::dialogs::{Frame, PREVIEW_DELAY_MS, show, warning_list};
 use super::view::HttpView;
@@ -127,15 +129,12 @@ impl Render for EditRawDialog {
             .dialog("edit-raw-dialog", title, cx)
             .size(DialogSize::Xl)
             .dirty(dirty)
-            .body(mark(
-                "edit-raw-hint",
-                div().text_color(colours::FG_MUTED.hsla()).child(text(hint)),
-            ))
+            .body(mark("edit-raw-hint", muted(hint)))
             .body(mark(
                 "edit-raw-textarea",
                 div()
-                    .h(px(320.0))
-                    .mt(px(lengths::S_2))
+                    .h(px(PROMPT_EDITOR_H))
+                    .mt(Space::S2.px())
                     .child(self.editor.clone()),
             ));
         match &self.parsed {

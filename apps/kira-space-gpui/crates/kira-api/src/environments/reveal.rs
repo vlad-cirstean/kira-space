@@ -1,5 +1,6 @@
 //! Revealed secrets of one view. A value stays for a grace period, never in a query cache.
 
+use kira_ui::controls::tool_button;
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
@@ -11,7 +12,7 @@ use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Call};
 use kira_query::error::error_text;
-use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::ActionButton;
 use kira_wire::bridge::{
     VARIABLES_SERVICE_REVEAL, VARIABLES_SERVICE_REVEAL_HISTORY, VariablesRevealArgs,
     VariablesRevealHistoryArgs,
@@ -124,20 +125,20 @@ pub(crate) fn eye_button<V: Revealer>(
     view: Entity<V>,
     cx: &App,
 ) -> ActionButton {
-    action_button(testid)
-        .icon(if visible { "eye-closed" } else { "eye" })
-        .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
-        .pressed(visible)
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .on_press(move |window, cx| {
-            view.update(cx, |this, cx| {
-                if !this.revealed().toggle(&key) {
-                    reveal(key.clone(), false, window, cx);
-                }
-                cx.notify();
-            });
-        })
+    tool_button(
+        testid,
+        if visible { "eye-closed" } else { "eye" },
+        t(cx, common::ACTION_SHOW_LABEL, &[]),
+    )
+    .pressed(visible)
+    .on_press(move |window, cx| {
+        view.update(cx, |this, cx| {
+            if !this.revealed().toggle(&key) {
+                reveal(key.clone(), false, window, cx);
+            }
+            cx.notify();
+        });
+    })
 }
 
 /// Runs the reveal gate: a plain answer shows, a confirmation request asks first.

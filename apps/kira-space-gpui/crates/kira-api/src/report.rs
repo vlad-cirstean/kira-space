@@ -1,15 +1,16 @@
 //! The strips over the tree: what an import or export did, and what failed.
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, IntoElement, ParentElement as _, Styled as _, WeakEntity,
-    div, px,
+    AnyElement, AnyWindowHandle, App, IntoElement, ParentElement as _, Styled as _, WeakEntity, div,
 };
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::close_button;
+use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::lengths;
 use kira_wire::bridge::{ImportFileResult, ImportResult, ImportWarning};
 
 use crate::panel::CollectionsPanel;
@@ -87,15 +88,12 @@ fn strip(
         .flex()
         .w_full()
         .items_start()
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .child(div().flex().flex_col().flex_1().min_w_0().child(body));
     if let Some((id, label, run, panel)) = dismiss {
         row = row.child(
-            action_button(id)
-                .icon("close")
-                .label(label)
+            close_button(id, label)
                 .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::KiraIcon)
                 .on_press(move |_, cx| {
                     panel
                         .update(cx, |panel, cx| {
@@ -137,14 +135,14 @@ fn import_report(
         .flatten()
         .cloned()
         .collect();
-    let mut body = div().flex().flex_col().gap(px(lengths::S_1));
+    let mut body = div().flex().flex_col().gap_by(Space::S1);
     for line in lines {
         let mut file = div()
             .flex()
             .flex_col()
             .child(mark("import-report-summary", div().child(text(line.text))));
         for warning in line.warnings {
-            let detail = div().pl(px(lengths::S_2)).child(text(warning.detail));
+            let detail = div().pl(Space::S2.px()).child(text(warning.detail));
             file = file.child(mark("import-report-warning", detail).data("kind", warning.kind));
         }
         body = body.child(mark("import-report-file", file).data("kind", line.kind));
@@ -163,7 +161,7 @@ fn import_report(
             div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap_by(Space::S2)
                 .child(div().flex_1().min_w_0().child(text(note)))
                 .child(
                     action_button("import-report-open-variables")

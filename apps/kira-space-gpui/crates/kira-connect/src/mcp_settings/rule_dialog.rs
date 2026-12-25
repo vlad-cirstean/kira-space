@@ -2,7 +2,7 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, WeakEntity, Window, div, px,
+    Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -13,11 +13,14 @@ use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::muted;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
 use kira_wire::execcmd::Action;
 use kira_wire::execrules::Rule;
@@ -25,7 +28,6 @@ use kira_wire::model::{DbMcpPatch, SettingsPatch};
 
 use super::exec::{action_items, repositories_or};
 use super::exec_rules::target_ok;
-use super::muted;
 
 const MAX_TARGETS: usize = 50;
 
@@ -285,7 +287,10 @@ impl RuleDialog {
                 div().text_color(colours::ERROR.hsla()).child(text(words)),
             ));
         }
-        block.child(mark("exec-rule-target-forms", muted(t(cx, hint, &[]))))
+        block.child(mark(
+            "exec-rule-target-forms",
+            muted(t(cx, hint, &[])).min_w_0(),
+        ))
     }
 
     /// The check boxes of the verbs or the effects, then "any".
@@ -303,7 +308,7 @@ impl RuleDialog {
                 .checked(checked)
                 .disabled(disabled)
         };
-        let mut row = div().flex().flex_wrap().gap(px(lengths::S_4));
+        let mut row = div().flex().flex_wrap().gap_by(Space::S4);
         for value in values {
             let dialog = cx.weak_entity();
             let held = value.clone();
@@ -338,7 +343,7 @@ impl RuleDialog {
         div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .child(row)
             .child(any)
     }
@@ -401,7 +406,7 @@ impl Render for RuleDialog {
                     .child(actions)
                     .child(mark(
                         "exec-rule-action-hint",
-                        muted(label(studio::SETTINGS_EXEC_RULE_ACTION_HINT)),
+                        muted(label(studio::SETTINGS_EXEC_RULE_ACTION_HINT)).min_w_0(),
                     )),
             )
             .body(targets)

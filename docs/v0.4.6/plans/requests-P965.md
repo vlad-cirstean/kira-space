@@ -143,6 +143,16 @@ Same machine, Xvfb, release, three runs, median. Before is the chapter tip `8d8b
 - Terminal, log and start are within limits. Graph and idle belong to B1, not run here.
 - `grid` same-cost rule (456 px per frame, 100k 6.90 ms against 1M 8.15 ms): noise, not `kira-grid`. Rerun on tip `a6640f9ff6`, `draw_p50_ms` per run, other writers active (load 0.3 to 3.2). 100k: 6.49, 7.75, 7.66, 7.22, 7.35, median 7.35. 1M: 6.88, 10.26, 7.43, 7.42, median 7.43. Medians differ by 0.08 ms. One size alone spreads 1.26 ms (100k) and 3.38 ms (1M), more than the 1 ms allowed. The case draws the same rows at both sizes: 660 frames reach about row 10,700, and column widths come from the first rows. Limit unchanged; a failure on a loaded machine needs a rerun.
 
+## P965 Part 2 M3 (`kira-api`, `kira-connect`)
+
+- `kira-ui` `FormCheckbox`: a muted label at body size and medium weight with a 6 px gap (masking rule options, look
+  `connection-privacy-tab`). `secondary()` is 11 px regular, so it was not used. Open.
+- `kira-ui` `scale.rs`: no value for `w-30` (120: connection form port and timeout fields, MCP tab, paste panel), `w-48`
+  (192: variables filter), `max-h-32` (128: gRPC schema), `max-h-40` (160: compare headers), `max-h-50` (200: project
+  error), `max-h-56` (224: filter lists), `max-h-105` (420: import dialog), `h-60` (240: raw exchange), `w-105` (420:
+  start view), `min-w-16`/`min-w-5`, `min-h-9` and `w-36` of the variable popover, `pl-8` (environment dialog). Open.
+- `kira-ui` `table`: no head-less form, so the folded rows of the compare dialog stay hand-built. Open.
+
 ## M4 operations and Markdown
 
 `kira-ops` share 42.7 to 76.9 % (90.1 % without layout-only), own look 72 to 39. Raw values 0 in both crates.
@@ -166,3 +176,19 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 - `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Open.
 - `kira-shell`: share 63.8 % (84.4 % without layout-only), target 75 % not reached. Hand-built bars, heads, bordered boxes, tables and chips in approvals, settings, operations and config review still stand. Open.
 - `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Open.
+
+## P965p2 M review
+
+The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a method of the same name
+used to hide. `lint:gpui-style` is red on `own/kira-shell` until M2 draws these with components;
+the baseline stays.
+
+- `kira-shell` (M2): `own/kira-shell` 170, baseline 156. Newly seen sites, under `src/`:
+  `agent_usage.rs:382`, `approvals/card.rs:129`, `approvals/exec_card.rs:289`,
+  `approvals/exec_value.rs:86`, `capture_window.rs:322`,
+  `config_sync/review.rs:259`, `:328`, `:339`, `:409`, `:419`, `:435`,
+  `operations/detail.rs:442`, `:504`, `:701`, `prepared_bar.rs:137`, `settings/agent.rs:369`,
+  `settings/appearance.rs:342`, `settings/cli_tools.rs:76`, `settings/llm.rs:475`,
+  `window.rs:315`, `:335`. Open.
+- `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
+  `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open.

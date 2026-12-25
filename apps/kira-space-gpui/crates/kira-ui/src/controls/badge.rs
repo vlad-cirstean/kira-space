@@ -6,16 +6,19 @@
 use crate::overlay::DelayedTooltip as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
 use super::tone::{DATA_FONT, TINT, Tone, tint};
 use crate::{
     icon::icon,
+    layout::row,
     mark::{Widget, mark, text},
     overlay::{tooltip_card, tooltip_of},
+    scale::{Radius, Space},
     style::{FocusRing as _, KiraStyle as _, TextSize, Truncate},
     tokens::{Colour, colours, lengths},
 };
@@ -73,6 +76,17 @@ impl BadgeVariant {
             Self::Count => (Some(colours::BG_INPUT.hsla()), colours::FG.hsla()),
         }
     }
+}
+
+/// A hairline pill that takes its line's height and text size. `badge` fixes both; the caller pads
+/// and fills this one.
+pub fn chip(fill: Option<Hsla>, ink: Hsla, edge: Option<Hsla>) -> Div {
+    row(Space::S1)
+        .round(Radius::Sm)
+        .border_1()
+        .border_color(edge.unwrap_or_else(gpui::transparent_black))
+        .when_some(fill, |el, fill| el.bg(fill))
+        .text_color(ink)
 }
 
 #[derive(IntoElement)]
