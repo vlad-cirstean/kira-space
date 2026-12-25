@@ -258,14 +258,14 @@ impl DataView {
                     .label(columns)
                     .into_any_element(),
             );
-            let writable = self.writable(cx) && rows.has_primary_key();
-            let label = if writable {
-                say(studio::GRID_WRITABLE_STATUS, cx)
-            } else {
-                say(common::STATE_READ_ONLY_STATUS, cx)
-            };
-            head.push(badge("grid-writable-badge").label(label).into_any_element());
         }
+        // Shown with no page too: it names the connection's gate, which a failed read leaves open.
+        let label = if self.writable(cx) {
+            say(studio::GRID_WRITABLE_STATUS, cx)
+        } else {
+            say(common::STATE_READ_ONLY_STATUS, cx)
+        };
+        head.push(badge("grid-writable-badge").label(label).into_any_element());
         if let Some(count) = &self.state.count {
             let rows = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
             head.push(badge("grid-row-count-badge").label(rows).into_any_element());
@@ -370,7 +370,7 @@ impl DataView {
             .child(
                 tool_button("toolbar-add-row", "add", say(add_tip, cx))
                     .name(say(studio::GRID_ADD_ROW_LABEL, cx))
-                    .disabled(!(writable && has_page) || self.edit.committing)
+                    .disabled(!writable || self.edit.committing)
                     .on_press(press(cx, |view, _, cx| view.add_row(cx))),
             )
             .child(
@@ -400,7 +400,6 @@ impl DataView {
                 tooltip_card(say(common::ACTION_SEARCH_LABEL, cx))
                     .shortcut(chord(ShortcutId::ViewFind, cx)),
             )
-            .disabled(!has_page)
             .pressed(self.find.open)
             .on_press(press(cx, find::open)),
         );

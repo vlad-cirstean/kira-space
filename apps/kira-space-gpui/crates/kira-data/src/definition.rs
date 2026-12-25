@@ -70,7 +70,7 @@ impl TabKind for DefinitionKind {
     view::node_tab_methods!();
 
     fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
-        TabIcon::Named("code".into())
+        TabIcon::Named("file-code".into())
     }
 
     fn drop_resources(&self, _tab_id: &str, _cx: &mut App) {}
