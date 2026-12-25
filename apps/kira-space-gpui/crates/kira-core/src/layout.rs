@@ -18,14 +18,17 @@ use kira_wire::model::{
 use crate::log;
 use crate::mode::PERSIST_DELAY;
 use crate::timer::Debounce;
+use kira_ui::scale::{CELL_EDITOR_PANEL_H, OPERATIONS_PANEL_H, PROJECT_PANEL_W};
 
 pub fn default_panel_sizes() -> PanelSizes {
     PanelSizes {
         project: ProjectSize {
-            width: 260.0,
+            width: f64::from(PROJECT_PANEL_W),
             width_user_set: false,
         },
-        operations: OperationsSize { height: 200.0 },
+        operations: OperationsSize {
+            height: f64::from(OPERATIONS_PANEL_H),
+        },
     }
 }
 
@@ -34,7 +37,9 @@ pub fn default_layout() -> Layout {
         panel: LayoutPanel {
             project: PanelProject { visible: true },
             ade: PanelAde { width: 0.0 },
-            cell_editor: PanelCellEditor { height: 180.0 },
+            cell_editor: PanelCellEditor {
+                height: f64::from(CELL_EDITOR_PANEL_H),
+            },
         },
         modes: Default::default(),
     }
