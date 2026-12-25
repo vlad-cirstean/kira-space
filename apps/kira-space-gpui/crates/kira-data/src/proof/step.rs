@@ -522,11 +522,7 @@ impl StepView {
             }
             Some(Body::Documents(docs, _)) => {
                 let rows = (0..docs.len()).collect();
-                div()
-                    .size_full()
-                    .p(px(lengths::S_2))
-                    .child(doc_list::list(self, rows, cx))
-                    .into_any_element()
+                doc_list::inset_list(self, rows, cx)
             }
             Some(Body::Image(image, width, height)) => {
                 let picture = img(gpui::ImageSource::Render(image.clone()))

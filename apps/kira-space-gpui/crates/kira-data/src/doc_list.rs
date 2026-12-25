@@ -295,6 +295,19 @@ fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
 
 /// The list over `rows`, which are page rows in drawn order.
 pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) -> AnyElement {
+    listing(view, rows, false, cx)
+}
+
+/// The list as a result shows it: padded all round, with no scrollbar gutter.
+pub(crate) fn inset_list<V: DocList>(
+    view: &V,
+    rows: Vec<usize>,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    listing(view, rows, true, cx)
+}
+
+fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context<V>) -> AnyElement {
     let (Some(docs), Some(state)) = (view.docs(), view.list_state()) else {
         return div().into_any_element();
     };
@@ -334,7 +347,13 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
         }))
         .size_full()
         // The web's list keeps its scrollbar's gutter.
-        .pr(px(12.0))
+        .map(|el| {
+            if inset {
+                el.p(px(lengths::S_2))
+            } else {
+                el.pr(px(12.0))
+            }
+        })
         .child(list.thumbs_of(&*scroll));
     mark("virtual-list", viewport)
         .scroll(scroll.base_handle())
