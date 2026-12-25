@@ -1,11 +1,11 @@
 //! The Later page: the Later and Backlog shelves, reordered and swapped by dragging; Alt+Up and
 //! Alt+Down move the focused row within its shelf.
 
-use kira_ui::controls::focus_for;
+use kira_ui::column;
 use kira_ui::controls::{RowMenu as _, error_alert, muted};
+use kira_ui::controls::{focus_for, pressable};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{column, row};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -206,10 +206,17 @@ impl PlanView {
             task_id: task_id.clone(),
             title: card.title.clone(),
         };
-        let body = row(Space::S4)
-            .id(SharedString::from(format!("ade-shelf-row-{task_id}")))
+        let id = SharedString::from(format!("ade-shelf-row-{task_id}"));
+        let select = Self::press_of(cx, move |this, cx| {
+            this.selected = Some(select_task.clone());
+            cx.notify();
+        });
+        let body = pressable(id, &focus, false, Some(select))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_by(Space::S4)
             .role(Role::Button)
-            .track_focus(&focus)
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
                 let key = &event.keystroke;
                 let mods = &key.modifiers;
@@ -235,10 +242,6 @@ impl PlanView {
             } else {
                 card.hue.bands().0.hsla()
             })
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.selected = Some(select_task.clone());
-                cx.notify();
-            }))
             .row_menu(&focus, card_menu(&menu_task, cx))
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
             .child(mark(
