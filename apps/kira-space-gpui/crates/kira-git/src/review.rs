@@ -2,6 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::scale::IconSize;
@@ -830,10 +831,7 @@ fn reason_label(reason: &Reason) -> Option<Message> {
 }
 
 fn branch_name(branch: SharedString) -> impl IntoElement {
-    mark(
-        "review-branch-name",
-        div().min_w_0().truncate().child(text(branch)),
-    )
+    mark("review-branch-name", clipped(branch))
 }
 
 /// A head glyph, at the web's edge and ink.

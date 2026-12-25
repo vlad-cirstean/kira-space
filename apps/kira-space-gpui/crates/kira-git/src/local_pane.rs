@@ -17,9 +17,10 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
-use kira_ui::controls::{AlertVariant, alert, badge, focus_for, pressable};
+use kira_ui::controls::{badge, error_alert, focus_for, pressable};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
@@ -107,13 +108,7 @@ impl LocalPane {
             Clock::now(cx).as_millisecond(),
         );
         let mut bar = bar
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(text(stash.message.clone())),
-            )
+            .child(clipped(stash.message.clone()).flex_1())
             .child(badge("stash-base").label(base).data_font(true));
         if stash.included_untracked {
             bar = bar.child(badge("stash-untracked-badge").label(t(
@@ -180,7 +175,7 @@ impl Render for LocalPane {
         let mut pane = v_flex().size_full().min_h_0();
         if let Some(error) = error.as_deref().filter(|_| !selected) {
             let message = self.failed(git::STASH_LOAD_ERROR_ERROR, error, cx);
-            pane = pane.child(alert(AlertVariant::Error).strip(true).child(text(message)));
+            pane = pane.children(error_alert("stash-load-error", Some(message)).strip());
         }
         pane = pane.child(self.head(cx));
         pane = match error.filter(|_| selected) {

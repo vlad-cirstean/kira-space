@@ -6,14 +6,14 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::ops::{Ops, StashPush};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::messages::catalog::git;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{field, form_input};
-use kira_ui::overlay::dialog::{DialogSize, dialog};
+use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
 
 use crate::dialogs::{closable, close_on_success, flag_box};
@@ -108,14 +108,10 @@ impl Render for StashDialog {
             );
         let submit = cx.entity().downgrade();
         closable(
-            dialog(
-                "stash-dialog",
-                t(cx, git::TOOLBAR_STASH_TOOLTIP, &[]),
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
-            )
-            .top(self.top)
-            .size(DialogSize::Md)
-            .dirty(!self.message.read(cx).value().is_empty()),
+            framed("stash-dialog", t(cx, git::TOOLBAR_STASH_TOOLTIP, &[]), cx)
+                .top(self.top)
+                .size(DialogSize::Md)
+                .dirty(!self.message.read(cx).value().is_empty()),
             cx,
         )
         .body(body)

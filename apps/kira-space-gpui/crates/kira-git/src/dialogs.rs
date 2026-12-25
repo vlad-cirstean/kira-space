@@ -3,10 +3,10 @@
 use std::rc::Rc;
 
 use gpui::SharedString;
-use gpui::{App, Context, EventEmitter, Task, Window};
+use gpui::{App, Context, EventEmitter, Task};
 use kira_core::text::picker_labels;
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::guarded;
 use kira_git_state::Done;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::{FormCheckbox, form_checkbox};
@@ -15,15 +15,6 @@ use kira_ui::picker::{Combobox, PickerOption, branch_picker};
 use kira_wire::gitsession::OpResult;
 
 use crate::repo_settings::Closed;
-
-/// The `on_discard` of a dialog with unsaved input: asks, then runs `close`.
-pub(crate) fn ask_then(close: impl Fn(&mut App) + 'static) -> impl Fn(&mut Window, &mut App) {
-    let close = Rc::new(close);
-    move |window, cx| {
-        let close = close.clone();
-        ask_discard(window, cx, move |cx| close(cx));
-    }
-}
 
 /// Hands `put` the answer of a preview, unless `count` has moved on from `asked` by then.
 pub(crate) fn keep_latest<V: 'static, T: 'static, E: 'static>(
@@ -60,14 +51,7 @@ pub(crate) fn close_on_success<V: EventEmitter<Closed>>(done: Done<OpResult>, cx
 
 /// Closing `dialog`, or discarding its input, emits [`Closed`].
 pub(crate) fn closable<V: EventEmitter<Closed>>(dialog: Dialog, cx: &mut Context<V>) -> Dialog {
-    let (closed, discard) = (cx.weak_entity(), cx.weak_entity());
-    dialog
-        .on_discard(ask_then(move |cx| {
-            discard.update(cx, |_, cx| cx.emit(Closed)).ok();
-        }))
-        .on_close(move |_, cx| {
-            closed.update(cx, |_, cx| cx.emit(Closed)).ok();
-        })
+    guarded(dialog, |_, _, cx| cx.emit(Closed), cx)
 }
 
 /// A checkbox over a flag of the view.

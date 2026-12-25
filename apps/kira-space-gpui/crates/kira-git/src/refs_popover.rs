@@ -7,20 +7,19 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
+use kira_ui::controls::{clipped, hint_of};
 use kira_ui::forms::section_heading;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, FocusHandle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, canvas, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Render, Role, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::query::Needle;
@@ -37,11 +36,12 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, alert,
-    badge, status_dot,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, MenuAt, Press, RowMenu as _, Tone,
+    action_button, alert, badge, error_alert, pressable, status_dot,
 };
 use kira_ui::forms::{InlineEdit, search_field, sync_placeholder};
 use kira_ui::icon::icon;
+use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tipped, tooltip_card, tooltip_of};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -149,9 +149,6 @@ pub(crate) fn local_name(remote: &str) -> &str {
     remote.split_once('/').map_or(remote, |(_, name)| name)
 }
 
-/// Where a row was drawn, filled by its paint.
-type DrawnAt = Rc<Cell<Point<Pixels>>>;
-
 pub(crate) struct RefsPopover {
     session: Entity<GitSession>,
     menu: RefMenu,
@@ -160,13 +157,12 @@ pub(crate) struct RefsPopover {
     scroll: ScrollHandle,
     /// How many times a section was asked for more.
     more: HashMap<&'static str, usize>,
-    rows: HashMap<String, FocusHandle>,
+    /// The rows' focus handles and roving stop.
+    handle: ListHandle,
     /// The drawn rows' ids in order, for the arrow keys.
     order: Vec<String>,
     /// The row holding the keys at the last draw.
     focused: Option<String>,
-    /// Each drawn row's menu target and where it was drawn, for the menu key.
-    targets: HashMap<String, (Target, DrawnAt)>,
     /// The filtered and sorted lists, until the refs or the filter change.
     listed: Option<Rc<Lists>>,
     /// Why the last asked worktree removal did not run.
@@ -210,6 +206,7 @@ impl RefsPopover {
             cx.subscribe(&filter, |this: &mut Self, _, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.more.clear();
+                    this.focused = None;
                     this.listed = None;
                     cx.notify();
                 }
@@ -241,10 +238,9 @@ impl RefsPopover {
             tab: Tab::Branches,
             scroll: ScrollHandle::new(),
             more: HashMap::new(),
-            rows: HashMap::new(),
+            handle: ListHandle::new(),
             order: Vec::new(),
             focused: None,
-            targets: HashMap::new(),
             listed: None,
             refused: None,
             renaming: None,
@@ -380,47 +376,22 @@ impl RefsPopover {
     }
 
     fn focus_row(&self, at: usize, window: &mut Window, cx: &mut App) {
-        if let Some(handle) = self.order.get(at).and_then(|id| self.rows.get(id)) {
-            window.focus(handle, cx);
+        if let Some(id) = self.order.get(at) {
+            window.focus(&self.handle.row_focus(id, true, cx), cx);
         }
     }
 
-    /// Down from the filter enters the rows; up from the first returns to it.
-    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let at = self.order.iter().position(|id| {
-            self.rows
-                .get(id)
-                .is_some_and(|handle| handle.is_focused(window))
-        });
-        let in_filter = self
-            .filter
-            .read(cx)
-            .presentation()
-            .focus_handle()
-            .is_focused(window);
-        match event.keystroke.key.as_str() {
-            "down" if in_filter => self.focus_row(0, window, cx),
-            "down" => match at {
-                Some(at) => self.focus_row(at + 1, window, cx),
-                None => return,
-            },
-            "home" if at.is_some() => self.focus_row(0, window, cx),
-            "end" if at.is_some() => self.focus_row(self.order.len() - 1, window, cx),
-            key if key == "menu" || (key == "f10" && event.keystroke.modifiers.shift) => {
-                let target = at.and_then(|at| self.targets.get(&self.order[at]));
-                let Some((target, at)) = target.cloned() else {
-                    return;
-                };
-                self.open_menu(target, at.get(), window, cx);
-            }
-            "up" => match at {
-                Some(0) => self.opened(window, cx),
-                Some(at) => self.focus_row(at - 1, window, cx),
-                None => return,
-            },
-            _ => return,
-        }
-        cx.stop_propagation();
+    /// Arrows, Home and End among the drawn rows; up from the first returns to the filter.
+    fn keys(&self, cx: &mut Context<Self>) -> Roving {
+        let rows: Vec<ListRow> = self
+            .order
+            .iter()
+            .map(|id| ListRow::new(id.clone(), "branch-row"))
+            .collect();
+        let me = cx.weak_entity();
+        roving(rows, &self.handle).on_leave_top(move |window, cx| {
+            me.update(cx, |this, cx| this.opened(window, cx)).ok();
+        })
     }
 
     fn open_menu(
@@ -443,18 +414,13 @@ impl RefsPopover {
         parts: RowParts,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let handle = self
-            .rows
-            .entry(id.clone())
-            .or_insert_with(|| cx.focus_handle())
-            .clone();
+        // The focused row is the tab stop, else the first one.
+        let stop = match &self.focused {
+            Some(focused) => *focused == id,
+            None => self.order.is_empty(),
+        };
+        let handle = self.handle.row_focus(&id, stop, cx);
         self.order.push(id.clone());
-        let drawn_at = Rc::new(Cell::new(Point::default()));
-        if let Some(target) = &target {
-            self.targets
-                .insert(id.clone(), (target.clone(), drawn_at.clone()));
-        }
-        let pressed = open.clone();
         let main = kira_ui::row(Space::S3)
             .id(gpui::ElementId::Name(format!("ref-row-{id}").into()))
             .role(Role::Button)
@@ -464,31 +430,29 @@ impl RefsPopover {
             .pad_x(Space::S3)
             .cursor_pointer()
             .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-            .on_click(cx.listener(move |this, _, _, cx| this.open_row(&open, cx)))
             .children(content);
-        let row = kira_ui::row(Space::S1)
-            .id(gpui::ElementId::Name(format!("ref-{id}").into()))
-            .track_focus(&handle)
-            .focus(|s| s.bg(colours::SELECT.hsla()))
-            .relative()
-            .pad_x(Space::S2)
-            .child(
-                canvas(
-                    move |row, _, _| drawn_at.set(row.bottom_left()),
-                    |_, (), _, _| {},
-                )
-                .absolute()
-                .size_full(),
-            )
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                let on_row = this.rows.values().any(|handle| handle.is_focused(window));
-                if on_row && matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                    this.open_row(&pressed, cx);
-                    cx.stop_propagation();
-                }
-            }))
-            .child(mark("branch-row-main", main))
-            .children(parts.control);
+        let press = match open {
+            Open::Nothing => None,
+            open => {
+                let this = cx.weak_entity();
+                Some(Rc::new(move |_: &mut Window, cx: &mut App| {
+                    this.update(cx, |this, cx| this.open_row(&open, cx)).ok();
+                }) as Press)
+            }
+        };
+        let row = pressable(
+            SharedString::from(format!("ref-{id}")),
+            &handle,
+            false,
+            press,
+        )
+        .flex()
+        .items_center()
+        .gap_by(Space::S1)
+        .focus(|s| s.bg(colours::SELECT.hsla()))
+        .pad_x(Space::S2)
+        .child(mark("branch-row-main", main))
+        .children(parts.control.map(row_action));
         let row = match &parts.tip {
             Some(tip) => row.delayed_tooltip(tooltip_of(tooltip_card(tip.clone()))),
             None => row,
@@ -498,19 +462,15 @@ impl RefsPopover {
             Some(target) => {
                 let this = cx.entity().downgrade();
                 let pressed = target.clone();
-                let focus = handle.clone();
-                let row_id = id.clone();
+                let menu = cx.weak_entity();
                 let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
-                row.on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                        window.focus(&focus, cx);
-                        this.focused = Some(row_id.clone());
-                        this.open_menu(target.clone(), event.position, window, cx);
-                        cx.stop_propagation();
-                    }),
-                )
-                .child(
+                let open: MenuAt = Rc::new(move |at, window, cx| {
+                    menu.update(cx, |this, cx| {
+                        this.open_menu(target.clone(), at, window, cx)
+                    })
+                    .ok();
+                });
+                row.row_menu(&handle, open).child(row_action(
                     action_button("row-actions")
                         .variant(ButtonVariant::Toolbar)
                         .size(ButtonSize::KiraIcon)
@@ -524,14 +484,10 @@ impl RefsPopover {
                             })
                             .ok();
                         }),
-                )
+                ))
             }
         };
-        let tab = if self.focused.as_ref() == Some(&id) {
-            "0"
-        } else {
-            "-1"
-        };
+        let tab = if stop { "0" } else { "-1" };
         let row = mark("branch-row", row)
             .data("row-id", id)
             .data("tabindex", tab)
@@ -587,14 +543,7 @@ impl RefsPopover {
     }
 
     fn body(&mut self, lists: &Lists, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let name = |content: String| {
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .child(text(content))
-                .into_any_element()
-        };
+        let name = |content: String| clipped(content).flex_1().into_any_element();
         let meta = |content: String| muted_sm(content).flex_none().into_any_element();
         match self.tab {
             Tab::Branches => {
@@ -674,11 +623,7 @@ impl RefsPopover {
                         // The hint follows the name, as on the web.
                         let content = vec![
                             icon("cloud").sized(IconSize::Sm).into_any_element(),
-                            div()
-                                .min_w_0()
-                                .truncate()
-                                .child(text(row.short_name.clone()))
-                                .into_any_element(),
+                            clipped(row.short_name.clone()).into_any_element(),
                             meta(label),
                         ];
                         let menu = Target::Remote {
@@ -713,11 +658,7 @@ impl RefsPopover {
                     };
                     let mut content = vec![
                         icon("tag").sized(IconSize::Sm).into_any_element(),
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .child(text(row.short_name.clone()))
-                            .into_any_element(),
+                        clipped(row.short_name.clone()).into_any_element(),
                         meta(t(cx, status, &[])),
                     ];
                     content.push(match annotation {
@@ -725,8 +666,8 @@ impl RefsPopover {
                             SharedString::from(format!("subject-{}", row.refname)),
                             "tag-subject",
                             annotation.subject.clone(),
-                            muted_small().flex_1().min_w_0().truncate(),
-                            text(annotation.subject.clone()),
+                            div().flex_1().min_w_0(),
+                            muted_sm(annotation.subject.clone()).truncate(),
                         ),
                         None => div().flex_1().into_any_element(),
                     });
@@ -736,8 +677,8 @@ impl RefsPopover {
                         SharedString::from(format!("commit-{}", row.refname)),
                         "tag-commit",
                         commit.clone(),
-                        muted_small().flex_none().font_family(DATA_FONT),
-                        text(short_sha(commit).to_owned()),
+                        div().flex_none(),
+                        hint_of(data_text(short_sha(commit).to_owned())),
                     ));
                     let target = Target::Tag {
                         name: row.short_name.clone(),
@@ -895,8 +836,8 @@ impl RefsPopover {
                 SharedString::from(format!("untracked-{key}")),
                 "stash-untracked",
                 t(cx, git::STASH_UNTRACKED_HINT, &[]),
-                muted_small().flex_none().font_family(DATA_FONT),
-                text("-u"),
+                div().flex_none(),
+                hint_of(data_text("-u")),
             ));
         }
         let count = [("count", Arg::Count(entry.file_count))];
@@ -1071,7 +1012,7 @@ impl RefsPopover {
                 };
                 t(cx, message, &params)
             });
-            body.child(alert(AlertVariant::Error).child(text(said.unwrap_or_default())))
+            body.children(error_alert("git-worktree-blocker", said))
         } else {
             let dirty = t(cx, git::WORKTREE_DIRTY_ERROR, &[("path", path.into())]);
             let ops = self.session.read(cx).ops.clone();
@@ -1123,6 +1064,7 @@ impl RefsPopover {
                     .on_press(move |_, cx| {
                         this.update(cx, |this, cx| {
                             this.tab = tab;
+                            this.focused = None;
                             cx.notify();
                         })
                         .ok();
@@ -1153,17 +1095,11 @@ struct RowParts {
     tip: Option<String>,
 }
 
-fn muted_small() -> Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-}
-
 impl Render for RefsPopover {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // A row keeps the mark while its menu holds the keys.
-        if let Some((id, _)) = self.rows.iter().find(|(_, h)| h.is_focused(window)) {
-            self.focused = Some(id.clone());
+        if let Some(id) = self.handle.focused_row(window) {
+            self.focused = Some(id.to_string());
         }
         let lists = match &self.listed {
             Some(lists) => lists.clone(),
@@ -1181,17 +1117,14 @@ impl Render for RefsPopover {
         let filter_label = t(cx, placeholder, &[]);
         sync_placeholder(&self.filter, filter_label.clone().into(), window, cx);
         self.order.clear();
-        self.targets.clear();
         let tabs = self.tab_bar(&lists, cx);
         let body = self.body(&lists, cx);
-        let order = &self.order;
-        self.rows.retain(|id, _| order.contains(id));
+        let keys = self.keys(cx);
         let params = [("tab", Arg::from(title.as_str()))];
         let region = t(cx, git::PICKER_REGION_ARIA, &params);
         let root = column(Space::S2)
             .id("refs-popover")
             .size_full()
-            .capture_key_down(cx.listener(Self::on_key))
             // The filter's input takes Down as its own action, before any key listener.
             .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
                 this.focus_row(0, window, cx);
@@ -1213,6 +1146,7 @@ impl Render for RefsPopover {
                         .min_h_0()
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)
+                        .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
                         .children(body)
                         .thumbs_of(&self.scroll),
                 )

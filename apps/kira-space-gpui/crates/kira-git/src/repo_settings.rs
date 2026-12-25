@@ -14,7 +14,7 @@ use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::{t, toggle_items};
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed};
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -26,7 +26,7 @@ use kira_ui::forms::{
     number_stepper, toggle_group,
 };
 use kira_ui::mark::mark;
-use kira_ui::overlay::dialog::{DialogSize, dialog};
+use kira_ui::overlay::dialog::DialogSize;
 
 use kira_wire::gitrpc::{RepoSettingsPatchWire, RepoSettingsSnapshot};
 
@@ -412,10 +412,10 @@ impl Render for RepoSettingsDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity().downgrade();
         let save = cx.entity().downgrade();
-        dialog(
+        framed(
             "repo-settings-dialog",
             t(cx, git::TOOLBAR_REPO_SETTINGS_TOOLTIP, &[]),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .top(self.top)
         .size(DialogSize::Md)

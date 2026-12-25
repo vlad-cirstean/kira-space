@@ -8,17 +8,17 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::short_sha;
 use kira_core::text::t;
-use kira_core::view::dialog_host::DialogView;
+use kira_core::view::dialog_host::{DialogView, framed, guarded};
 use kira_git_state::ops::{ForcePushRoute, Ops, PendingForcePush};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::messages::catalog::git;
 use kira_ui::column;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, disclosure,
 };
 use kira_ui::forms::{field, form_checkbox, form_input};
 use kira_ui::mark::text;
-use kira_ui::overlay::dialog::{DialogSize, dialog};
+use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::scale::Space;
 
 pub(crate) struct ForcePushDialog {
@@ -205,27 +205,17 @@ impl Render for ForcePushDialog {
             ("branch", Arg::from(self.pending.branch.as_str())),
             ("remote", Arg::from(self.pending.remote.as_str())),
         ];
-        let closed = cx.entity().downgrade();
         let lease = cx.entity().downgrade();
         let dirty = self.understood || !self.branch.read(cx).value().is_empty();
-        dialog(
+        let surface = framed(
             "force-push-dialog",
             t(cx, git::DIALOG_FORCE_PUSH_CONFIRM_TITLE, &params),
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+            cx,
         )
         .top(self.top)
         .size(DialogSize::Md)
         .destructive(true)
         .dirty(dirty)
-        .on_discard({
-            let ops = self.ops.clone();
-            crate::dialogs::ask_then(move |cx| {
-                ops.update(cx, |ops, cx| ops.resolve_force_push(None, cx));
-            })
-        })
-        .on_close(move |_, cx| {
-            closed.update(cx, |this, cx| this.resolve(None, cx)).ok();
-        })
         .body(self.body(cx))
         .footer(
             action_button("force-push-confirm-lease")
@@ -242,6 +232,7 @@ impl Render for ForcePushDialog {
                         })
                         .ok();
                 }),
-        )
+        );
+        guarded(surface, |this: &mut Self, _, cx| this.resolve(None, cx), cx)
     }
 }

@@ -5,10 +5,10 @@ use crate::toolbar::remote_names;
 use std::rc::Rc;
 
 use gpui::{App, Entity, EventEmitter, Window};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask;
 use kira_git_state::notice::origin_label;
 use kira_git_state::operation::describe_in_progress;
 use kira_git_state::ops::CheckoutMode;
@@ -200,28 +200,17 @@ impl RefMenu {
                     return;
                 }
                 cx.update(|cx| {
-                    let Some(overlays) = OverlayRegistry::of(window, cx) else {
-                        return;
-                    };
                     let params = [("name", Arg::from(name.as_str()))];
-                    let question = Question {
-                        title: t(cx, common::ACTION_DELETE_LABEL, &[]),
-                        message: t(cx, git::COMMON_FORCE_DELETE_BODY, &params),
-                        confirm_label: t(cx, git::COMMON_FORCE_DELETE_CONFIRM, &[]),
-                        tone: Tone::Danger,
-                        secondary_label: String::new(),
-                        run: None,
-                    };
-                    let answer = move |choice: Choice, cx: &mut App| {
-                        if choice == Choice::Confirm {
-                            ops.update(cx, |ops, cx| {
-                                drop(ops.branch_delete(name.clone(), true, cx));
-                            });
-                        }
-                    };
-                    overlays
-                        .confirm
-                        .update(cx, |dialog, cx| dialog.ask(question, answer, cx));
+                    let question = Question::danger(
+                        t(cx, common::ACTION_DELETE_LABEL, &[]),
+                        t(cx, git::COMMON_FORCE_DELETE_BODY, &params),
+                        t(cx, git::COMMON_FORCE_DELETE_CONFIRM, &[]),
+                    );
+                    ask(question, window, cx, move |cx| {
+                        ops.update(cx, |ops, cx| {
+                            drop(ops.branch_delete(name.clone(), true, cx));
+                        });
+                    });
                 });
             })
             .detach();

@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, App, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
     div, px,
 };
+use kira_ui::controls::clipped;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 
@@ -111,13 +112,7 @@ fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
 fn badge(spec: Spec, cx: &App) -> AnyElement {
     let mut body = pill(spec.variant, spec.current)
         .child(mark("badge-icon", div().child(icon(spec.icon))).data("icon", spec.icon))
-        .child(
-            div()
-                .min_w_0()
-                .max_w(px(MAX_LABEL))
-                .truncate()
-                .child(text(spec.text.clone())),
-        );
+        .child(clipped(spec.text.clone()).max_w(px(MAX_LABEL)));
     if spec.current {
         let label = t(cx, git::COMMON_CURRENT_BRANCH_TOOLTIP, &[]);
         let check = toned_icon(Tone::Info, "check", IconSize::Md);
