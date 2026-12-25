@@ -28,10 +28,11 @@ use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, Press, RowMenu as _, action_button,
-    badge, clipped, inked, named_colour_chip, pressable,
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
+    clipped, inked, named_colour_chip,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours};
@@ -994,49 +995,43 @@ pub(super) fn draw(
         )
     });
     let (pick_view, pick_branch) = (view.clone(), row.id.clone());
-    let id = SharedString::from(format!("ade-branch-row-{}", row.id));
-    let pick: Press = Rc::new(move |_, cx| {
-        pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
-    });
-    let body = pressable(id, &focus, false, Some(pick))
-        .bg(colours::BG_CHROME.hsla())
+    let menu = row_menu(&row.id, view);
+    list_row("ade-branch-row", row.id.clone())
+        .focus_key(format!("ade-branch-row-{}", row.id))
+        .focus_handle(&focus)
+        .look(RowLook {
+            ground: Some(colours::BG_CHROME.hsla()),
+            ..RowLook::default()
+        })
+        .height_px(if chips {
+            Height::BoardRow.px()
+        } else {
+            row_height(cx)
+        })
         .group(ROW_GROUP)
-        .cursor_pointer()
-        .row_menu(&focus, row_menu(&row.id, view));
-    mark(
-        "ade-branch-row",
-        body.flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S3)
-            .pad_x(Space::S4)
-            .h(if chips {
-                Height::BoardRow.px()
-            } else {
-                row_height(cx)
-            })
-            .child(mark(
-                "ade-branch-indent",
-                div()
-                    .relative()
-                    .flex_none()
-                    .h_full()
-                    .w(Space::S6.px() * row.depth as f32)
-                    .children(
-                        (row.depth > 0).then(|| kira_ui::elbow(ELBOW_W).right(px(ELBOW_INSET))),
-                    ),
-            ))
-            .child(mark(
-                "ade-branch-grid",
-                kira_ui::column(Space::S0)
-                    .flex_1()
-                    .min_w_0()
-                    .child(main)
-                    .children(second),
-            )),
-    )
-    .data("branch-id", row.id.clone())
-    .data("depth", row.depth.to_string())
+        .row_menu(move |at, window, cx| menu(at, window, cx))
+        .on_press(move |_, cx| {
+            pick_view.update(cx, |this, cx| this.show_branch(&pick_branch, cx));
+        })
+        .leading(mark(
+            "ade-branch-indent",
+            div()
+                .relative()
+                .flex_none()
+                .h_full()
+                .w(Space::S6.px() * row.depth as f32)
+                .children((row.depth > 0).then(|| kira_ui::elbow(ELBOW_W).right(px(ELBOW_INSET)))),
+        ))
+        .body(mark(
+            "ade-branch-grid",
+            kira_ui::column(Space::S0)
+                .flex_1()
+                .min_w_0()
+                .child(main)
+                .children(second),
+        ))
+        .data("branch-id", row.id.clone())
+        .data("depth", row.depth.to_string())
 }
 
 fn row_menu(row_id: &str, view: &Entity<PlanView>) -> MenuAt {

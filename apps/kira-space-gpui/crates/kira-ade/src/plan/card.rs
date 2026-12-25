@@ -11,7 +11,8 @@ use gpui::{
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{MenuAt, RowMenu as _, hint, pressable};
+use kira_ui::controls::{MenuAt, RowMenu as _, hint};
+use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::{CARD_GRIP_W, Height, Leading, Space};
@@ -173,45 +174,46 @@ impl PlanView {
                     .child(self.estimate_chip(card, cx)),
             ));
         let menu = card_menu(&task_id, cx);
+        let view = cx.entity();
         let (band, lifted) = card.hue.bands();
         let ground = if self.selected.as_deref() == Some(&task_id) {
             lifted
         } else {
             band
         };
-        let id = SharedString::from(format!("ade-card-head-{task_id}"));
-        let select = Self::press_of(cx, move |this, cx| {
-            this.selected = Some(task_id.clone());
-            cx.notify();
-        });
-        let head = pressable(id, &head_focus, false, Some(select))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S3)
-            .pad_x(Space::S4)
-            .tall(Height::BoardRow)
-            .cursor_pointer()
-            .bg(ground.hsla())
-            .hover(move |style| style.bg(lifted.hsla()))
+        let key = format!("ade-card-head-{task_id}");
+        list_row("ade-card-head", card.title.clone())
+            .focus_key(key)
+            .focus_handle(&head_focus)
+            .look(RowLook {
+                ground: Some(ground.hsla()),
+                hover: Some(lifted.hsla()),
+                ..RowLook::default()
+            })
+            .height(Height::BoardRow)
             .group(HEAD_GROUP)
-            .row_menu(&head_focus, menu)
-            .child(mark(
+            .row_menu(move |at, window, cx| menu(at, window, cx))
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.selected = Some(task_id.clone());
+                    cx.notify();
+                });
+            })
+            .leading(mark(
                 "ade-row-lead",
                 div()
                     .flex_none()
                     .w(px(CARD_GRIP_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
-            .child(mark(
+            .body(mark(
                 "ade-head-lines",
                 kira_ui::column(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .child(mark("ade-head-title", title))
                     .child(mark("ade-head-meta", second)),
-            ));
-        mark("ade-card-head", head).focus(&head_focus)
+            ))
     }
 
     /// The title, or the field that renames it; a double-click opens the field.
