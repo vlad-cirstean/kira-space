@@ -315,3 +315,42 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   }
   await expect(page.locator('[data-testid="toolbar-preview-command"]')).toHaveCount(0);
 });
+
+const PREVIEW_REFUSED = 'permission denied for table composite_pk';
+
+test('mutations — a preview the server refuses reads as an error', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [
+      ...newConnectionControl(connectionCreateArgs('Mutations DB'), CONNECTION_SUMMARY),
+      ...FIXTURE.control,
+    ],
+    stream: [
+      ...FIXTURE.port,
+      {
+        op: DATA_OP.preview,
+        payload: {
+          connectionId: CONNECTION_ID,
+          path: COMPOSITE_PK_PATH,
+          ops: [
+            {
+              kind: 'delete',
+              key: { tenant_id: '1', entity_id: '2' },
+              expect: { tenant_id: '1', entity_id: '2', name: 'tenant 1 / entity 2' },
+            },
+          ],
+        },
+        error: { code: 'E_QUERY', message: PREVIEW_REFUSED },
+      },
+    ],
+  });
+  await connectAndExpand(page, 'Mutations DB');
+  await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
+  await gutterCell(page, 1).click();
+  await page.click('[data-testid="toolbar-delete-row"]');
+  await page.click('[data-testid="toolbar-preview-command"]');
+  const panel = page.locator('[data-testid="preview-command-panel"]');
+  await expect(panel.locator('[data-testid="preview-command-error"]')).toContainText(
+    PREVIEW_REFUSED,
+  );
+  await expect(panel.locator(part('editor-host'))).toHaveCount(0);
+});
