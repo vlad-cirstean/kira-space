@@ -8,6 +8,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{badge, data_of, hint, inked, sized, toned};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::BODY_MAX_H;
@@ -746,6 +747,7 @@ impl FileDialog {
                 workbench::ENVIRONMENTS_AGENT_ACCESS_AUTO_APPROVE_READS_LABEL,
             ),
         )
+        .field_label()
         .checked(
             self.form.model["agentAutoApproveReads"]
                 .as_bool()
@@ -801,10 +803,14 @@ impl FileDialog {
             )
             .child(mark("api-agent-variables", list));
         if rows.is_empty() {
-            body = body.child(mark(
-                "api-agent-empty",
-                text(say(cx, workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY)),
-            ));
+            body = body.child(
+                inline_state(InlineKind::Empty)
+                    .marked("api-agent-empty")
+                    .child(text(say(
+                        cx,
+                        workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY,
+                    ))),
+            );
         }
         mark("api-section-agent", body).into_any_element()
     }

@@ -7,7 +7,6 @@ use kira_ui::controls::close_button;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{Tone, inked, muted, toned};
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::Width;
 use kira_ui::style::TextSize;
 use std::rc::Rc;
 
@@ -285,13 +284,16 @@ impl HttpView {
             .pad_y(Space::S2)
             .child(group);
         if shown == "code" {
-            bar = bar.child(div().flex_none().w(Width::W30.px()).child(pick_select(
-                "http-body-code-language",
-                &self.editors.languages,
-                t(cx, studio::HTTP_BODY_CODE_LANGUAGE_LABEL, &[]),
-                &language_picks(),
-                cx,
-            )));
+            bar = bar.child(
+                pick_select(
+                    "http-body-code-language",
+                    &self.editors.languages,
+                    t(cx, studio::HTTP_BODY_CODE_LANGUAGE_LABEL, &[]),
+                    &language_picks(),
+                    cx,
+                )
+                .hug(),
+            );
         }
         if mode == BodyMode::Code && matches!(state.code_language.as_str(), "json" | "xml") {
             let view = cx.weak_entity();
