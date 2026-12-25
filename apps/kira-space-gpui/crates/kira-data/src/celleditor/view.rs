@@ -16,7 +16,7 @@ use kira_ui::controls::{
     ActionButton, Badge, BadgeVariant, ButtonVariant, action_button, badge, empty_state,
 };
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 use std::rc::Rc;
 
@@ -264,9 +264,17 @@ impl CellPanel {
                 .label(note(&problem.note, cx));
             bar = bar.child(capped(pill));
         }
+        let label = self.picker_label(format, cx);
+        let face = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .child(text(label.clone()))
+            .child(icon("chevron-down").size(12.0));
         let picker = action_button("cell-editor-format")
-            .label(self.picker_label(format, cx))
-            .variant(ButtonVariant::Toolbar)
+            .name(label)
+            .content(face)
+            .variant(ButtonVariant::Field)
             .disabled(cell.value.is_none())
             .tooltip(tooltip_card(say(format.help(), cx)))
             .on_press({
