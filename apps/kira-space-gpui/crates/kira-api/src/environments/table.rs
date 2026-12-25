@@ -824,9 +824,11 @@ impl EnvironmentsView {
                 }
                 if owner.broken {
                     cell = cell.child(
-                        div()
-                            .text_color(colours::WARN.hsla())
-                            .child(kira_ui::icon("warning").sized(IconSize::Xs)),
+                        div().child(
+                            kira_ui::icon("warning")
+                                .sized(IconSize::Xs)
+                                .ink(colours::WARN),
+                        ),
                     );
                 }
                 let (menu_view, column) = (view.clone(), owner.clone());
@@ -914,11 +916,14 @@ impl EnvironmentsView {
                     inner = inner.child(
                         div()
                             .id(SharedString::from(format!("note-{name}")))
-                            .text_color(colours::FG_SUBTLE.hsla())
                             .delayed_tooltip(kira_ui::overlay::tooltip_of(
                                 kira_ui::overlay::tooltip_card(description),
                             ))
-                            .child(kira_ui::icon("note").sized(IconSize::Xs)),
+                            .child(
+                                kira_ui::icon("note")
+                                    .sized(IconSize::Xs)
+                                    .ink(colours::FG_SUBTLE),
+                            ),
                     );
                 }
                 let (lock_view, lock_name) = (view.clone(), name.clone());

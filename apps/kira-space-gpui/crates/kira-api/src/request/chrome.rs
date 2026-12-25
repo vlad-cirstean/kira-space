@@ -80,10 +80,11 @@ pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
         .gap_by(Space::S3)
         .child(value.flex_1().min_w_0().truncate())
         .child(
-            div()
-                .flex_none()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon("chevron-down").sized(IconSize::Xs)),
+            div().flex_none().child(
+                icon("chevron-down")
+                    .sized(IconSize::Xs)
+                    .ink(colours::FG_MUTED),
+            ),
         );
     action_button(id)
         .content(content)
@@ -260,8 +261,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .justify_center()
             .items_center()
             .size(IconSize::Md.px())
-            .text_color(colours::FG_MUTED.hsla())
-            .child(icon(glyph_name).sized(IconSize::Sm));
+            .child(icon(glyph_name).sized(IconSize::Sm).ink(colours::FG_MUTED));
         if let Some((colour, rest, _)) = &tint {
             head = head.band(rest.hsla());
             glyph = glyph.text_color(colour.hsla());

@@ -278,9 +278,11 @@ impl EnvironmentsView {
         }
         if shared && editing.is_none() {
             content = content.child(div().flex_1()).child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(kira_ui::icon("hubot").sized(IconSize::Xs)),
+                div().child(
+                    kira_ui::icon("hubot")
+                        .sized(IconSize::Xs)
+                        .ink(colours::FG_SUBTLE),
+                ),
             );
         }
         let (owner_id, name_owned) = (owner.id.clone(), name.to_owned());

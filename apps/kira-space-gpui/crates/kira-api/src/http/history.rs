@@ -15,6 +15,7 @@ use kira_i18n::{Arg, Translator, format};
 use kira_query::client;
 use kira_studio::api::request::ResponsePane;
 use kira_ui::Space;
+use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
 use kira_ui::forms::form_checkbox;
 use kira_ui::layout::row;
@@ -248,13 +249,13 @@ impl HttpView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let subtle = colours::FG_SUBTLE.hsla();
-        let muted = colours::FG_MUTED.hsla();
+        let quiet = colours::FG_MUTED.hsla();
         let status = format!("{} {}", entry.status, entry.status_text);
         let mut meta = div()
             .flex()
             .items_center()
             .gap_by(Space::S2)
-            .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
+            .child(div().min_w(px(64.0)).text_color(quiet).child(at.clone()))
             .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",
@@ -268,7 +269,7 @@ impl HttpView {
             entry.environment.clone(),
         ] {
             if !value.is_empty() {
-                meta = meta.child(div().text_color(muted).child(text(value)));
+                meta = meta.child(muted(value));
             }
         }
         meta = meta

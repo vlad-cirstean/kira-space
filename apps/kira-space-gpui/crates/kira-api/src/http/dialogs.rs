@@ -6,6 +6,7 @@ use kira_ui::Space;
 use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
+use kira_ui::controls::{Tone, toned};
 use kira_ui::layout::row;
 use kira_ui::list::{list_box, list_row};
 use kira_ui::overlay::Dialog;
@@ -482,10 +483,7 @@ impl Render for SaveDialog {
             .body(form_input("save-request-name", &self.name).label(name_label));
         if empty_name {
             let error = t(cx, studio::API_SAVE_REQUEST_NAME_REQUIRED_ERROR, &[]);
-            view = view.body(mark(
-                "save-request-name-error",
-                div().text_color(colours::ERROR.hsla()).child(text(error)),
-            ));
+            view = view.body(mark("save-request-name-error", toned(Tone::Error, error)));
         }
         if self.places.is_empty() {
             let note = t(cx, studio::API_SAVE_REQUEST_NO_TARGET_BODY, &[]);
