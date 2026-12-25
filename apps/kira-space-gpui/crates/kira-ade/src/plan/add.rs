@@ -111,7 +111,7 @@ pub(crate) use watched;
 
 /// The menu under a card's add button.
 pub(super) struct CardAdd {
-    task_id: String,
+    pub(super) task_id: String,
     at: Point<Pixels>,
 }
 
