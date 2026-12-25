@@ -12,6 +12,7 @@ use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::popover::Popover;
 
+use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
@@ -38,6 +39,7 @@ pub struct PickerPopover {
     body: Body,
     width: f32,
     disabled: bool,
+    icon: Option<&'static str>,
     align_end: bool,
     open: Option<bool>,
     on_open_change: Option<OnOpen>,
@@ -55,6 +57,7 @@ pub fn picker_popover(
         body: Rc::new(body),
         width: 320.0,
         disabled: false,
+        icon: None,
         align_end: false,
         open: None,
         on_open_change: None,
@@ -72,6 +75,13 @@ impl PickerPopover {
     #[must_use]
     pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
         self.detail = Some(detail.into());
+        self
+    }
+
+    /// A codicon before the trigger's label.
+    #[must_use]
+    pub fn icon(mut self, icon: &'static str) -> Self {
+        self.icon = Some(icon);
         self
     }
 
@@ -129,6 +139,10 @@ impl RenderOnce for PickerPopover {
             .ghost()
             .disabled(self.disabled)
             .control_height()
+            .border_1()
+            .border_color(colours::BORDER.hsla())
+            .bg(colours::BG_INPUT.hsla())
+            .children(self.icon.map(|name| icon(name).size(13.0)))
             .child(text(self.label));
         if let Some(detail) = self.detail {
             trigger = trigger.child(
@@ -138,6 +152,11 @@ impl RenderOnce for PickerPopover {
                     .child(text(detail)),
             );
         }
+        trigger = trigger.child(
+            div()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(icon("chevron-down").size(12.0)),
+        );
         let content = SharedString::from(format!("{}-content", self.testid));
         mark(
             self.testid.clone(),
