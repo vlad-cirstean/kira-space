@@ -7,7 +7,7 @@ use gpui::{
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_ui::controls::{BadgeVariant, badge, pressable};
+use kira_ui::controls::{BadgeVariant, badge, clipped, pressable};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::row;
@@ -145,17 +145,11 @@ impl PlanView {
                 .hover(|style| style.bg(colours::BG_INPUT.hsla()))
                 .child(mark(
                     "ade-card-child-mark",
-                    div()
-                        .text_color(tone.hsla())
-                        .child(icon(name).sized(IconSize::Sm)),
+                    div().child(icon(name).sized(IconSize::Sm).ink(tone.hsla())),
                 ))
                 .child(mark(
                     "ade-card-child-title",
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(text(child.title.clone())),
+                    clipped(child.title.clone()).flex_1(),
                 ))
                 .children((!child.step.is_empty()).then(|| {
                     badge(format!("{testid}-step-{}", child.id)).label(child.step.clone())
@@ -213,7 +207,7 @@ impl PlanView {
                     .pad_y(Space::S2)
                     .cursor_pointer()
                     .hover(|style| style.bg(colours::BG_INPUT.hsla()))
-                    .child(div().truncate().child(text(title.clone())));
+                    .child(clipped(title.clone()));
                 popover = popover.child(
                     mark("ade-card-archived-child", body)
                         .focus(&focus)

@@ -98,11 +98,14 @@ use kira_query::{
     key::Prefix,
     query::Query,
 };
-use kira_ui::controls::{ButtonSize, ButtonVariant, Press, action_button, empty_state, pressable};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, Press, action_button, clipped, empty_state, inked, inked_medium,
+    pressable,
+};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
-use kira_ui::{icon, mark, text};
+use kira_ui::{icon, mark};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
     Session, SessionsResult,
@@ -929,18 +932,9 @@ impl PlanView {
             .child(icon(glyph).sized(IconSize::Sm))
             .child(mark(
                 "ade-history-title",
-                div()
-                    .flex_1()
-                    .truncate()
-                    .text_color(colours::FG.hsla())
-                    .child(text(item.title.clone())),
+                inked(colours::FG, item.title.clone()).flex_1().truncate(),
             ))
-            .child(
-                div()
-                    .max_wide(Width::W28)
-                    .truncate()
-                    .child(text(item.meta.clone())),
-            );
+            .child(clipped(item.meta.clone()).max_wide(Width::W28));
         mark("ade-history-row", body)
             .focus(&focus)
             .data("task-id", item.task_id.clone())
@@ -1001,21 +995,16 @@ impl PlanView {
                         )
                         .child(mark(
                             "ade-span-title",
-                            div()
+                            inked_medium(colours::FG, span.title.clone())
                                 .flex_1()
                                 .min_w_0()
-                                .truncate()
-                                .medium()
-                                .text_color(colours::FG.hsla())
-                                .child(text(span.title.clone())),
+                                .truncate(),
                         ))
                         .child(
-                            div()
+                            clipped(note)
                                 .flex_none()
                                 .wide(Width::W28)
-                                .truncate()
-                                .text_scale(TextSize::Sm)
-                                .child(text(note)),
+                                .text_scale(TextSize::Sm),
                         )
                         .child(div().flex_none().w(Height::Control.px())),
                 )

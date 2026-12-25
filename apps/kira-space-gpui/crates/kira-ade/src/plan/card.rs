@@ -11,7 +11,7 @@ use gpui::{
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{DATA_FONT, MenuAt, RowMenu as _};
+use kira_ui::controls::{MenuAt, RowMenu as _, hint};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::{CARD_GRIP_W, Height, Leading, Space};
@@ -121,13 +121,10 @@ impl PlanView {
                 line.child(
                     mark(
                         "ade-task-key",
-                        div()
+                        hint(card.key.clone())
                             .flex_none()
                             .whitespace_nowrap()
-                            .font_family(DATA_FONT)
-                            .text_scale(TextSize::Sm)
-                            .text_color(colours::FG_SUBTLE.hsla())
-                            .child(text(card.key.clone())),
+                            .font_data(),
                     )
                     .font_data(),
                 )
@@ -140,7 +137,7 @@ impl PlanView {
                     .flex_1()
                     .min_w_0()
                     .line_height(Leading::L14.px())
-                    .child(kira_ui::controls::hint(card.meta.clone()).truncate()),
+                    .child(hint(card.meta.clone()).truncate()),
             ))
             .child(mark(
                 "ade-head-chips",

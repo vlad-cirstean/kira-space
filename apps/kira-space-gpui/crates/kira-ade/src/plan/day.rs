@@ -21,7 +21,9 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonVariant, MenuAt, RowMenu as _, action_button, pressable, tint};
+use kira_ui::controls::{
+    ButtonVariant, MenuAt, RowMenu as _, action_button, inked, pressable, tint,
+};
 use kira_ui::overlay::ConfirmIds;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -117,7 +119,7 @@ impl PlanView {
                     .child(self.band_label(band, cx)),
             )
             .when(!sub.is_empty(), |el| {
-                el.child(div().text_color(sub_colour.hsla()).child(text(sub.clone())))
+                el.child(inked(sub_colour, sub.clone()))
             })
             .child(mark("ade-band-rule", div().h_px().flex_1().bg(rule)));
         mark("ade-band-head", body)

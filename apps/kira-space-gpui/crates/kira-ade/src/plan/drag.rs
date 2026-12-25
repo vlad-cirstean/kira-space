@@ -21,10 +21,10 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonVariant, action_button, error_alert};
+use kira_ui::controls::{ButtonVariant, action_button, clipped, error_alert};
 use kira_ui::list::edge_scroll;
+use kira_ui::mark;
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
 use kira_wire::adewire::SetPlanArgs;
 use kira_wire::bridge;
 
@@ -44,12 +44,11 @@ impl Render for Dragged {
             .pad_x(Space::S4)
             .pad_y(Space::S2)
             .max_wide(Width::W70)
-            .truncate()
             .round(Radius::Sm)
             .framed()
             .border_color(colours::ACCENT.hsla())
             .bg(colours::BG_ELEVATED.hsla())
-            .child(text(self.title.clone()))
+            .child(clipped(self.title.clone()))
     }
 }
 
