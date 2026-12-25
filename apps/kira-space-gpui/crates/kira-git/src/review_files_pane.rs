@@ -2,12 +2,14 @@
 
 use gpui_component::v_flex;
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped_medium;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
+use kira_ui::icon::icon;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::FILES_SHARE;
-use kira_ui::scale::Space;
+use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
@@ -28,7 +30,7 @@ use kira_review::changed::{ChangedFiles, FilesEvent, ReviewToggled};
 use kira_review::model::Attention;
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::forms::icon_switch;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_wire::gitsession::ReviewFileStatus;
 use kira_wire::porcelain::FileChange;
 
@@ -226,7 +228,7 @@ impl ReviewView {
         if let Some(message) = compared {
             bar = bar.child(mark(
                 "review-delta-status",
-                muted_sm(t(cx, message, &[])).ml_auto(),
+                muted_sm(t(cx, message, &[])).min_w_0().ml_auto(),
             ));
         }
         let counted = t(
@@ -241,15 +243,16 @@ impl ReviewView {
             let params = [("count", Arg::Count(changed as i64))];
             mark(
                 "review-committed-changed-count",
-                toned(Tone::Warn, t(cx, git::REVIEW_CHANGED_COUNT_LABEL, &params)),
+                toned(Tone::Warn, t(cx, git::REVIEW_CHANGED_COUNT_LABEL, &params)).min_w_0(),
             )
         });
-        let header = kira_ui::row(Space::S2)
+        let header = kira_ui::row(Space::S3)
             .flex_none()
-            .pad_x(Space::S2)
-            .child(text(t(cx, git::REVIEW_COMMITTED_TITLE, &[])))
+            .section_head()
+            .child(icon("git-commit").sized(IconSize::Sm))
+            .child(clipped_medium(t(cx, git::REVIEW_COMMITTED_TITLE, &[])).flex_none())
             .children(marked)
-            .child(muted(counted).ml_auto());
+            .child(muted(counted).min_w_0().ml_auto());
         let failed = errors.into_iter().map(|(error, message)| {
             query_state(
                 QueryVariant::Inline,
@@ -278,7 +281,7 @@ impl ReviewView {
             let note = t(cx, git::REVIEW_EMPTY_BODY, &params);
             mark(
                 "review-empty",
-                muted_sm(note).pad_x(Space::S2).pad_y(Space::S1),
+                muted_sm(note).pad_x(Space::S4).pad_y(Space::S2),
             )
         });
         let working = self.working_section(working_only, cx).map(|section| {

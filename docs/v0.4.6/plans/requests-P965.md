@@ -719,3 +719,40 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
   only split the held-key latch. One hit stays. Open.
 - `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
   The operations row stays (`gpui-hand-row`). Open.
+
+## API and shell dialog look check
+
+- `kira-ui` `secret_input`: the inner input draws its own focus border inside the group; the web draws one box. Look: git
+  credential prompt. Open.
+- `kira-ui` `form_checkbox`: the label is full-ink semibold; the web's `FieldLabel` is muted medium. Look: environment
+  agent access. Open.
+- `kira-ui` `form_textarea`: a long placeholder stays on one line; the web wraps it. Look: import curl, empty. Open.
+- `kira-ui` `form_select`: no content-width trigger; the request body language select is 120 px, the web's 102. Open.
+
+## Shared-block eye check: git, review, data, Docker
+
+Web `visual` beside GPUI `look`, 45 specs, 42 states paired. Dumps missing only for states not in the run.
+
+Fixed:
+
+- stash dialog: `( -u )` and `( --keep-index )` drew spaces inside the brackets.
+- documents view: toolbar and filter bar 32px; web `h-bar` 34px, no rule.
+- review pane head: ref names in the UI font, names cut to three letters while the summary stayed whole.
+- review pane rows: delta status and reviewed count clipped instead of wrapping; no commit icon; `px-2`
+  rows drawn with 4px padding (`disclosure` gained `section`).
+- repo settings: choice groups without the web's border.
+- data grid: `Clear` disabled while a typed, unapplied filter showed; web keeps it enabled.
+- picker trigger label at 14px; web 12px.
+
+Left:
+
+- text line height about 1.5px taller than web in multi-line small text (repo settings description,
+  review notes). Root default, not from the conversion.
+- commit detail pane draws a divider the web lacks; review window panes parted by grey rules, web by
+  rounded cards. Known.
+- console find bar without search icon and clear button, input wider. Known under M5.
+- refs popover keeps a fixed height; file blame text starts about 9px lower than web.
+- review thread text 14px, web 12px. Known.
+
+Not compared (no visual spec): git search, uncommitted and conflict states outside the review pane, worktree,
+force push and rebase dialogs, Docker volumes and networks, S3 upload.

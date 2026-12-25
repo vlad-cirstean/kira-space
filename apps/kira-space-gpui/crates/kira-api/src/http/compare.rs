@@ -76,7 +76,7 @@ impl HeaderRow {
         match (&self.before, &self.after) {
             (None, _) => (common::ADDED_STATUS, colours::OK),
             (_, None) => (common::REMOVED_STATUS, colours::ERROR),
-            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, colours::FG_MUTED),
+            (a, b) if a == b => (common::DIFF_UNCHANGED_ROW_STATUS, colours::FG),
             _ => (common::CHANGED_STATUS, colours::WARN),
         }
     }

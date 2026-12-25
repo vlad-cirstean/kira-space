@@ -1,16 +1,14 @@
 //! The head, toolbar and find row of a document tab.
 
 use kira_ui::controls::tool_button;
-use kira_ui::layout::{Side, ruled_row};
-use kira_ui::row;
-use kira_ui::scale::FILTER_BAR_H;
+use kira_ui::panel::toolbar;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{Separator, Space, Width, separator};
+use kira_ui::{Separator, Width, separator};
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Context, Entity, KeyDownEvent, SharedString, Subscription, Window, div, px,
+    AnyElement, App, Context, Entity, KeyDownEvent, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_i18n::Arg;
@@ -245,10 +243,9 @@ impl DocumentView {
             .disabled(why.is_some())
             .on_press(press(cx, |view, window, cx| view.on_add(window, cx)));
         let add = mark("document-add-wrap", div().child(add));
-        let mut bar = row(Space::S3)
-            .flex_wrap()
-            .pad_x(Space::S4)
-            .h(px(FILTER_BAR_H))
+        let mut bar = toolbar()
+            .wrap()
+            .testid("document-toolbar")
             .child(
                 refresh_button("document-refresh", loading, cx)
                     .on_press(press(cx, |view: &mut DocumentView, _, cx| view.refresh(cx))),
@@ -333,7 +330,7 @@ impl DocumentView {
                 &mut self.chrome.tick,
                 cx,
             ));
-        mark("document-toolbar", bar).into_any_element()
+        bar.into_any_element()
     }
 
     pub(super) fn filter_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -371,9 +368,8 @@ impl DocumentView {
                     view.record_history(cx);
                 });
             });
-        let bar = ruled_row(Side::Bottom, Space::S4, None)
-            .pad_x(Space::S4)
-            .h(px(FILTER_BAR_H))
+        let bar = toolbar()
+            .testid("document-filter-toolbar")
             .child(history)
             .child(div().flex_1().child(self.filters.search_box.clone()))
             .child(
@@ -382,14 +378,15 @@ impl DocumentView {
                     .flex_none()
                     .child(self.filters.sort_box.clone()),
             )
-            .child(clear)
+            .child(clear);
+        let keys = div()
             .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     view.revert_query(window, cx);
                 }
-            }));
-        let toolbar = mark("document-filter-toolbar", bar);
+            }))
+            .child(bar);
         let popover = filter_history::popover(self, cx);
-        div().child(toolbar).children(popover).into_any_element()
+        div().child(keys).children(popover).into_any_element()
     }
 }

@@ -803,6 +803,7 @@ pub struct Disclosure {
     meta: bool,
     underlined: bool,
     heading: bool,
+    section: bool,
     open: bool,
     fill: bool,
     shrink: bool,
@@ -819,6 +820,7 @@ pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
         meta: false,
         underlined: false,
         heading: false,
+        section: false,
         open: false,
         fill: false,
         shrink: false,
@@ -832,6 +834,14 @@ impl Disclosure {
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// The head of a list section: padded, small and medium weight, over a body that sets its
+    /// own spacing.
+    #[must_use]
+    pub fn section(mut self) -> Self {
+        self.section = true;
         self
     }
 
@@ -931,6 +941,7 @@ impl RenderOnce for Disclosure {
             .when(self.heading, |el| {
                 el.h(px(lengths::CONTROL_H_SM)).px(px(lengths::S_3))
             })
+            .when(self.section, |el| el.section_head().medium())
             .focus_ring()
             .child(
                 // The part a spec presses, as the web's collapsible names it.
@@ -939,7 +950,11 @@ impl RenderOnce for Disclosure {
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(lengths::S_2))
+                        .gap(px(if self.section {
+                            lengths::S_3
+                        } else {
+                            lengths::S_2
+                        }))
                         .when(self.underlined, |el| {
                             el.underline().text_decoration_color(colours::BORDER.hsla())
                         })
@@ -967,7 +982,7 @@ impl RenderOnce for Disclosure {
             .when_some(self.aside, |el, aside| {
                 el.child(div().flex_1().min_w_0().child(aside))
             });
-        let (fill, shrink) = (self.fill, self.shrink);
+        let (fill, shrink, section) = (self.fill, self.shrink, self.section);
         let body = SharedString::from(format!("{}-body", self.testid));
         // A header alone takes no body room.
         let has_body = open && !self.children.is_empty();
@@ -983,8 +998,7 @@ impl RenderOnce for Disclosure {
                     .flex_col()
                     .when(fill || shrink, |el| el.min_h_0())
                     .when(fill, |el| el.flex_1())
-                    .gap(px(lengths::S_4))
-                    .pt(px(lengths::S_2))
+                    .when(!section, |el| el.gap(px(lengths::S_4)).pt(px(lengths::S_2)))
                     .children(self.children);
                 if shrink {
                     el.child(content.id(body).overflow_y_scroll().thumbs())
@@ -1100,10 +1114,15 @@ impl RenderOnce for KeyValueRow {
 pub struct KeyValueList {
     density: KeyValueDensity,
     columns: KeyValueColumns,
-    rows: Vec<(SharedString, SharedString)>,
+    rows: Vec<(SharedString, KeyValue)>,
     data: Vec<bool>,
     data_keys: bool,
     wrap: bool,
+}
+
+enum KeyValue {
+    Text(SharedString),
+    Element(AnyElement),
 }
 
 pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
@@ -1111,9 +1130,9 @@ pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
     columns: KeyValueColumns,
     rows: impl IntoIterator<Item = (K, V)>,
 ) -> KeyValueList {
-    let rows: Vec<(SharedString, SharedString)> = rows
+    let rows: Vec<(SharedString, KeyValue)> = rows
         .into_iter()
-        .map(|(k, v)| (k.into(), v.into()))
+        .map(|(k, v)| (k.into(), KeyValue::Text(v.into())))
         .collect();
     KeyValueList {
         density,
@@ -1126,6 +1145,15 @@ pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
 }
 
 impl KeyValueList {
+    /// Adds a row whose value is an element rather than text.
+    #[must_use]
+    pub fn element(mut self, key: impl Into<SharedString>, value: impl IntoElement) -> Self {
+        self.rows
+            .push((key.into(), KeyValue::Element(value.into_any_element())));
+        self.data.push(false);
+        self
+    }
+
     /// Draws every value in the data font.
     #[must_use]
     pub fn data_values(mut self) -> Self {
@@ -1161,7 +1189,7 @@ impl KeyValueList {
 
 /// The widest key as the `Auto` column sizes itself.
 fn widest_key(
-    rows: &[(SharedString, SharedString)],
+    rows: &[(SharedString, KeyValue)],
     size: TextSize,
     data: bool,
     window: &mut Window,
@@ -1218,10 +1246,14 @@ impl RenderOnce for KeyValueList {
                 let value_cell = div()
                     .min_w_0()
                     .flex_1()
-                    .when(!wrap, |el| el.truncated(Truncate::End))
                     .text_color(colours::FG.hsla())
-                    .when(data, |el| el.font_family(super::tone::DATA_FONT))
-                    .child(text(value));
+                    .when(data, |el| el.font_family(super::tone::DATA_FONT));
+                let value_cell = match value {
+                    KeyValue::Text(value) => value_cell
+                        .when(!wrap, |el| el.truncated(Truncate::End))
+                        .child(text(value)),
+                    KeyValue::Element(value) => value_cell.child(value),
+                };
                 mark(
                     "key-value-row",
                     div()

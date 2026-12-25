@@ -112,6 +112,7 @@ scale!(
         W90 = 360.0,
         W96 = 384.0,
         W100 = 400.0,
+        W105 = 420.0,
         W120 = 480.0,
         W224 = 896.0,
     }
@@ -124,6 +125,7 @@ scale!(
         H32 = 128.0,
         H40 = 160.0,
         H48 = 192.0,
+        H50 = 200.0,
         H60 = 240.0,
         H64 = 256.0,
         H70 = 280.0,
@@ -282,6 +284,9 @@ pub const PROMPT_NAV_RANGE: (f32, f32) = (180.0, 480.0);
 pub const CHIP_EDGE_ALPHA: f32 = 0.5;
 pub const KEPT_ALPHA: f32 = 0.2;
 
+/// The engine mark beside an import row: `size-[15px]`.
+pub const ENGINE_ROW_ICON: f32 = 15.0;
+
 /// A one-pixel rule.
 pub const HAIRLINE: f32 = 1.0;
 
@@ -321,8 +326,6 @@ pub const BODY_MAX_H: f32 = 288.0;
 pub const LIST_MAX_H: f32 = 320.0;
 /// `h-64`: the schema of a prompt.
 pub const SCHEMA_H: f32 = 256.0;
-/// `h-8`: the filter bar over a grid or a document list.
-pub const FILTER_BAR_H: f32 = 32.0;
 /// `w-10`: the row number column of a list of rows.
 pub const NUMBER_GUTTER_W: f32 = 40.0;
 /// `w-55`: the timestamp field of the cell editor.

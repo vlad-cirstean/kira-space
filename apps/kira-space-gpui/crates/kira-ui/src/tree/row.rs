@@ -4,13 +4,13 @@
 use gpui::{
     AnyElement, App, Div, ElementId, HighlightStyle, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px,
+    Window, div, px, relative,
 };
 
 use crate::controls::{DISABLED_ALPHA, SpinnerIcon, spinner};
 use crate::icon::icon;
 use crate::mark::{Text, mark, text};
-use crate::scale::{Space, Width};
+use crate::scale::{BODY_LINE, Space, Width};
 use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours, lengths};
 
@@ -100,6 +100,11 @@ fn filled_box(
         None if selected => row.bg(colours::SELECT.hsla()),
         None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
     }
+}
+
+/// A tree row with the wider gap and line of a list that shows one line of mixed pieces.
+pub fn roomy_row(row: Stateful<Div>) -> Stateful<Div> {
+    row.gap(Space::S2.px()).line_height(relative(BODY_LINE))
 }
 
 /// The fade of a row while it is dragged.
