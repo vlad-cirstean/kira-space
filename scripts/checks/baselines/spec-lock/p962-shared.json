@@ -29,6 +29,12 @@
       "old": "35e77168209331e71725a116e9ba61d1f354b71f",
       "new": "8fafe46403d5644f49513a6c4c2b4137164064d9",
       "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/copyCoverage.ts",
+      "old": "a7a2e0f2781d7433b2bae16b188052f62e8ea1f6",
+      "new": "a5d4d170e22001fcfa5737d62c6f18a632388a7f",
+      "reason": "fix(gpui): do not loop when the Repositories page takes its ask; mark the shell tabs selected"
     }
   ]
 }
