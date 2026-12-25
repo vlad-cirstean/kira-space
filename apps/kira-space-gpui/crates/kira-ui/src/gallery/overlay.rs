@@ -16,7 +16,7 @@ use crate::overlay::dialog::{DialogSize, dialog};
 use crate::overlay::layers::FocusReturn;
 use crate::overlay::menu::{MenuEntry, RadioRow, Row, context_menu, menu};
 use crate::overlay::palette::{PaletteItem, PaletteQuery, palette};
-use crate::overlay::popover::point_popover;
+use crate::overlay::popover::{point_popover, popover_footer};
 use crate::overlay::prompt::text_prompt;
 use crate::overlay::toast::{ToastData, ToastKind, toast};
 use crate::overlay::tooltip::tooltip_card;
@@ -453,6 +453,10 @@ impl Render for OverlayGallery {
                             .flush(true)
                             .inline(true)
                             .child(div().p(px(lengths::S_2)).child(text("Flush list popover.")))
+                            .child(
+                                popover_footer()
+                                    .child(action_button("gallery-popover-action").label("Close")),
+                            )
                             .into_any_element(),
                     ])],
                 ),

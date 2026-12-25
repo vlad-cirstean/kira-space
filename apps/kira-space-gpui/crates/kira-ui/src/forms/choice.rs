@@ -1285,15 +1285,15 @@ pub fn pick_select(
 pub struct FormSelect {
     body: AnyElement,
     fit: Option<Fit>,
-    /// Every option's words, to size the box by.
-    names: Vec<SharedString>,
+    /// The words of the picked row, to size the box by.
+    shown: Option<SharedString>,
     hug: bool,
 }
 
 impl FormSelect {
     fit_method!();
 
-    /// As wide as its widest option, as a web `<select>` with no width is.
+    /// As wide as the words it shows, as the web's trigger is.
     #[must_use]
     pub fn hug(mut self) -> Self {
         self.hug = true;
@@ -1303,22 +1303,18 @@ impl FormSelect {
 
 impl RenderOnce for FormSelect {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        if !self.hug {
+        let Some(shown) = self.shown.filter(|_| self.hug) else {
             return fitted(self.fit, self.body);
-        }
-        // Never seen: its lines give the column the widest option's width, chrome included.
+        };
+        // Never seen: its line gives the column the picked row's width, chrome included.
         let sizer = column(Space::S0)
             .h_0()
             .overflow_hidden()
             .invisible()
             .text_scale(TextSize::Md)
             .pl(px(lengths::S_3 + lengths::S_1))
-            .pr(px(lengths::S_3 + lengths::S_1 + lengths::S_1) + IconSize::Md.px())
-            .children(
-                self.names
-                    .into_iter()
-                    .map(|name| div().whitespace_nowrap().child(name)),
-            );
+            .pr(px(lengths::S_6) + IconSize::Md.px())
+            .child(div().whitespace_nowrap().child(shown));
         let hugged = column(Space::S0).flex_none().child(self.body).child(sizer);
         fitted(self.fit, hugged.into_any_element())
     }
@@ -1410,12 +1406,14 @@ where
             .map(|p| p.value.clone()),
         ..Widget::default()
     });
-    let names = listed.options.iter().cloned();
-    let names = names.chain(listed.picks.iter().map(|pick| pick.label.clone()));
+    let shown = listed
+        .picked
+        .and_then(|at| listed.picks.get(at))
+        .map(|pick| pick.label.clone());
     FormSelect {
         body: marked.into_any_element(),
         fit: None,
-        names: names.collect(),
+        shown,
         hug: false,
     }
 }

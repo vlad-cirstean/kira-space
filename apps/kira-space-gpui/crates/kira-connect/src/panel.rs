@@ -2,6 +2,7 @@
 
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::Width;
 use kira_ui::controls::full_error;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -30,10 +31,12 @@ use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::objects::Uploads;
 use kira_studio::tree::{Tree, TreeRow};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert, empty_state};
+use kira_ui::controls::{
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
+};
 use kira_ui::list::{ListHandle, ListRow, RowCtx, STICKY_MAX_ROWS};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{point_popover, popover_footer};
 use kira_ui::panel::panel;
 use kira_ui::scale::Extent;
 use kira_ui::tokens::colours;
@@ -390,22 +393,25 @@ impl ProjectPanel {
         let copied = message.clone();
         Some(
             point_popover("error-popover", at)
+                .width(f32::from(Width::W96.px()))
+                .flush(true)
                 .on_close(move |window, cx| dismiss(&(), window, cx))
                 .child(
-                    full_error(message)
-                        .max_h(Extent::H50.px())
+                    div()
                         .id("error-popover-body")
-                        .overflow_y_scroll(),
+                        .max_h(Extent::H50.px())
+                        .overflow_y_scroll()
+                        .pad(Space::S3)
+                        .child(full_error(message)),
                 )
                 .child(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_by(Space::S2)
+                    popover_footer()
                         .child(
                             action_button("error-popover-copy")
                                 .label(t(cx, common::ACTION_COPY_LABEL, &[]))
                                 .icon("copy")
+                                .variant(ButtonVariant::Toolbar)
+                                .size(ButtonSize::Kira)
                                 .on_press(move |_, cx| {
                                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(
                                         copied.clone(),
@@ -416,6 +422,8 @@ impl ProjectPanel {
                             action_button("error-popover-close")
                                 .label(t(cx, common::ACTION_CLOSE_LABEL, &[]))
                                 .icon("close")
+                                .variant(ButtonVariant::Toolbar)
+                                .size(ButtonSize::Kira)
                                 .on_press(move |window, cx| close(&(), window, cx)),
                         ),
                 )

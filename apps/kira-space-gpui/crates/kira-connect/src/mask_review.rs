@@ -329,6 +329,7 @@ impl FileDialog {
                                 &[],
                             ),
                         )
+                        .field_label()
                         .checked(on)
                         .disabled(self.form.undecodable || (!on && (!loaded || !saved)))
                         .on_change(move |on, window, cx| {
