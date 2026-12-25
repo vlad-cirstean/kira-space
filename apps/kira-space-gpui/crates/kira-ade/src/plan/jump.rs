@@ -1,5 +1,6 @@
 //! Scrolling the Plan to a day, and the history bar shown while days before today are on screen.
 
+use kira_ui::forms::date_field;
 use kira_ui::row;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -10,7 +11,7 @@ use gpui::{
     App, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels,
     ScrollHandle, Styled as _, Subscription, WeakEntity, Window, div, px,
 };
-use gpui_component::date_picker::{DatePicker, DatePickerEvent, DatePickerState};
+use gpui_component::date_picker::{DatePickerEvent, DatePickerState};
 use kira_ade_state::board::calendar::{LATER, iso_to_offset};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -140,11 +141,7 @@ impl PlanView {
         }
         let (state, _) = self.jump.date.as_ref()?;
         let placeholder = "YYYY-MM-DD";
-        kira_ui::mark::painted(placeholder);
-        if let Some(picked) = state.read(cx).date().format(DATE) {
-            kira_ui::mark::painted(&picked);
-        }
-        let field = DatePicker::new(state).placeholder(placeholder);
+        let field = date_field(state, DATE, placeholder);
         let hide = cx.entity();
         let current = cx.entity();
         let body = row(Space::S4)
