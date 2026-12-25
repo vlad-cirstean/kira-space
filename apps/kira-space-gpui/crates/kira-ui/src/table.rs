@@ -91,7 +91,7 @@ pub struct Cell {
     medium: bool,
     data_font: bool,
     ink: Option<Colour>,
-    measured: Option<(SharedString, Pixels)>,
+    measured: Vec<(SharedString, Pixels)>,
 }
 
 impl Cell {
@@ -103,7 +103,7 @@ impl Cell {
             medium: false,
             data_font: false,
             ink: None,
-            measured: None,
+            measured: Vec::new(),
         }
     }
 
@@ -148,10 +148,11 @@ impl Cell {
         self
     }
 
-    /// What a measured column takes an element cell to be: `text` and `extra` beside it.
+    /// What a measured column takes an element cell to be: `text` and `extra` beside it. Further
+    /// calls add to it, one for each string the element draws.
     #[must_use]
     pub fn measured(mut self, text: impl Into<SharedString>, extra: Pixels) -> Self {
-        self.measured = Some((text.into(), extra));
+        self.measured.push((text.into(), extra));
         self
     }
 
@@ -349,14 +350,14 @@ fn resolve(columns: &[TableColumn], rows: &[TableRow], window: &mut Window) -> V
                 let Some(cell) = row.cells.get(at) else {
                     continue;
                 };
-                let width = match (&cell.content, &cell.measured) {
-                    (_, Some((value, extra))) => {
-                        text_width(value, cell.data_font, TextSize::Md, window) + *extra
-                    }
-                    (CellContent::Text(value) | CellContent::Data(value), None) => {
-                        text_width(value, cell.data_font, TextSize::Md, window)
-                    }
-                    (CellContent::Element(_), None) => continue,
+                let mut measure = |value| text_width(value, cell.data_font, TextSize::Md, window);
+                let width = match &cell.content {
+                    _ if !cell.measured.is_empty() => cell
+                        .measured
+                        .iter()
+                        .fold(px(0.0), |sum, (value, extra)| sum + measure(value) + *extra),
+                    CellContent::Text(value) | CellContent::Data(value) => measure(value),
+                    CellContent::Element(_) => continue,
                 };
                 widest = widest.max(width);
             }
