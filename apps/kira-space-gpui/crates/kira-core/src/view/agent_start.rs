@@ -17,12 +17,13 @@ use kira_query::client::{self, CallError, Keep};
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{Launch, RequiredService, RequiredServices, TaskArgs};
 use kira_wire::bridge;
 
+use super::dialog_host::framed;
 use super::layers::{HostLayers, LayerSlot};
 use crate::actions::{Actions, RunAutomation};
 use crate::text::t;
@@ -319,10 +320,10 @@ pub fn services_dialog<N: ServiceNames>(
         .size(ButtonSize::KiraLg)
         .label(t(cx, common::CONTINUE_LABEL, &[]))
         .on_press(move |_, cx| pass.update(cx, |this, cx| this.pass(cx)));
-    let shell = dialog(
+    let shell = framed(
         "ade-services-gate",
         t(cx, common::REQUIRED_SERVICES_TITLE, &[]),
-        t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        cx,
     )
     .size(DialogSize::Sm)
     .top(state.layers.is_top(&state.layer, cx))
