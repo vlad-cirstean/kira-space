@@ -1,5 +1,5 @@
 {
-  "base": "b0cbf298ee93534ebc9fa32e7fa15caccf4296ed",
+  "base": "7d3135552fdddcc62f105cea2282a8fb24865272",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -63,9 +63,6 @@
     "repo-services.spec.ts › adding a service through the picker edits the services list": 1,
     "repo-services.spec.ts › contract: a duplicate service shows the problem under the section": 1,
     "studio/grid-commit-in-flight.spec.ts › a dock edit made while a commit is in flight is refused, not staged then dropped": 1,
-    "studio/mcp-prepare.spec.ts › prepared curl opens in a new request tab, parsed and unsent": 1,
-    "studio/mcp-prepare.spec.ts › prepared script opens in a new terminal tab, shown above it and never run": 1,
-    "studio/mcp-prepare.spec.ts › prepared sql opens unrun in a new console tab of its connection": 1,
     "studio/proof-copy-all.spec.ts › a failed copy shows the error and leaves nothing open": 1,
     "studio/proof-copy-all.spec.ts › copy screenshots puts every tab on the clipboard": 1,
     "studio/proof-copy-all.spec.ts › the menu saves when copy is the default": 1,
