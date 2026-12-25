@@ -372,9 +372,11 @@ impl GrpcView {
         if proto {
             let view = cx.weak_entity();
             bar = bar
-                .child(div().flex_1().min_w_0().child(
-                    form_input("grpc-proto-path", &self.schema_inputs.proto_path).readonly(true),
-                ))
+                .child(
+                    form_input("grpc-proto-path", &self.schema_inputs.proto_path)
+                        .readonly(true)
+                        .fit(kira_ui::Fit::Grow),
+                )
                 .child(
                     action_button("grpc-choose-proto")
                         .icon("folder-opened")
@@ -387,13 +389,11 @@ impl GrpcView {
                         }),
                 );
         } else {
-            bar = bar.child(div().flex_1().min_w_0().child(
-                form_input("grpc-schema-target", &self.schema_inputs.target).label(t(
-                    cx,
-                    studio::GRPC_TARGET_LABEL,
-                    &[],
-                )),
-            ));
+            bar = bar.child(
+                form_input("grpc-schema-target", &self.schema_inputs.target)
+                    .label(t(cx, studio::GRPC_TARGET_LABEL, &[]))
+                    .fit(kira_ui::Fit::Grow),
+            );
         }
         let view = cx.weak_entity();
         bar.child(
@@ -476,10 +476,10 @@ impl GrpcView {
                         .flex()
                         .items_center()
                         .gap_by(Space::S2)
-                        .child(div().flex_1().min_w_0().child(form_input(
-                            "grpc-new-import-path",
-                            &self.schema_inputs.import_path,
-                        )))
+                        .child(
+                            form_input("grpc-new-import-path", &self.schema_inputs.import_path)
+                                .fit(kira_ui::Fit::Grow),
+                        )
                         .child(add),
                 ),
         )
