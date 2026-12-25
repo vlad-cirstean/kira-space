@@ -185,7 +185,7 @@ async function main(): Promise<number> {
       `${percent(s.shared, s.shared + s.own)} %`.padStart(14),
     ].join('');
   console.log('crate                shared layout only own look   share without layout');
-  for (const [name, s] of [...shares].sort(([a], [b]) => a.localeCompare(b)))
+  for (const [name, s] of [...shares].sort((a, b) => (a[0] < b[0] ? -1 : 1)))
     console.log(row(name, s));
   console.log(row('total', total(shares.values())));
   return 0;
