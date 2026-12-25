@@ -2,6 +2,8 @@
 //! the service at once, outside the dialog's draft.
 
 use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::hint;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -35,7 +37,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::configsync::{ModuleInfo, Status};
 
-use super::{ask, muted};
+use super::ask;
 use crate::config_sync::{ConfigSync, module_label, open_review};
 
 type Modes = SelectState<Vec<Choice>>;
@@ -337,11 +339,8 @@ impl ConfigSyncPane {
         mark(
             "config-sync-repo",
             column(Space::S1)
-                .child(mark(
-                    "config-sync-repo-url",
-                    div().font_data().child(text(status.url.clone())),
-                ))
-                .child(muted(status.branch.clone()))
+                .child(mark("config-sync-repo-url", data_text(status.url.clone())))
+                .child(hint(status.branch.clone()))
                 .child(div().flex().gap_by(Space::S3).child(change).child(remove)),
         )
         .into_any_element()
@@ -393,7 +392,7 @@ impl ConfigSyncPane {
             space::SETTINGS_CONFIG_SYNC_UNITS_LABEL,
             space::SETTINGS_CONFIG_SYNC_DEACTIVATED_LABEL,
         ]
-        .map(|label| column(muted(t(cx, label, &[])).into_any_element()));
+        .map(|label| column(hint(t(cx, label, &[])).into_any_element()));
         let mut table = kira_ui::column(Space::S2).child(line().children(head));
         for module in &status.modules {
             let name = module_label(&module.name, cx);
@@ -448,7 +447,7 @@ impl Render for ConfigSyncPane {
             .or_else(|| shared.error(cx).map(error_text));
         let configured = status.as_ref().is_some_and(|s| s.configured);
         let mut view =
-            column(Space::S4).child(muted(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
+            column(Space::S4).child(hint(t(cx, space::SETTINGS_CONFIG_SYNC_DESCRIPTION, &[])));
         if let Some(failure) = failure {
             view = view.child(mark(
                 "config-sync-pane-error",
@@ -513,13 +512,13 @@ impl Render for ConfigSyncPane {
             .child(
                 row(Space::S3)
                     .child(fetch)
-                    .child(mark("config-sync-fetched", div().child(muted(fetched)))),
+                    .child(mark("config-sync-fetched", div().child(hint(fetched)))),
             )
             .child(self.changes(&status, cx));
         if self.conflict {
             view = view.child(mark(
                 "config-sync-conflict-hint",
-                div().child(muted(t(
+                div().child(hint(t(
                     cx,
                     space::SETTINGS_CONFIG_SYNC_PULL_CONFLICTS_HINT,
                     &[],

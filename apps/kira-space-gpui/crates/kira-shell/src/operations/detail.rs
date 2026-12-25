@@ -16,6 +16,10 @@ use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
+use kira_ui::controls::Tone;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, key_value_list, named_colour_chip, tint,
@@ -63,10 +67,7 @@ fn heading(column: Column) -> Option<kira_i18n::message::Message> {
 }
 
 fn muted_value(value: String) -> gpui::Div {
-    div()
-        .flex_none()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value))
+    muted(value).flex_none()
 }
 
 /// A cell of `column`'s track.
@@ -119,11 +120,7 @@ impl OpsPanel {
                     .child(text(words::module_name(&record.module, cx))),
             )
             .child(mark("op-source-cell", div().child(text(source))))
-            .children(parent.map(|words| {
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(words))
-            }))
+            .children(parent.map(|words| muted(words)))
             .into_any_element()
     }
 
@@ -174,18 +171,12 @@ impl OpsPanel {
             line = line.pl(indent).child(icon("indent").sized(IconSize::Xs));
         }
         let body = match note {
-            Some(note) => mark(
-                "op-running-note",
-                div().text_color(colours::FG_MUTED.hsla()).child(text(note)),
-            )
-            .into_any_element(),
+            Some(note) => mark("op-running-note", muted(note)).into_any_element(),
             None if record.status == "error" => {
                 let error = record.error.as_deref().unwrap_or_default();
                 let first = error.split('\n').next().unwrap_or_default().to_owned();
-                div()
+                toned(Tone::Error, one_line(&first))
                     .truncate()
-                    .text_color(colours::ERROR.hsla())
-                    .child(text(one_line(&first)))
                     .into_any_element()
             }
             None => div()
@@ -256,7 +247,7 @@ impl OpsPanel {
                         .into_any_element()
                 }
                 Column::Time => {
-                    let cell = div().font_family(DATA_FONT).child(text(clock.clone()));
+                    let cell = data_text(clock.clone());
                     mark("op-time-cell", cell).into_any_element()
                 }
                 Column::Source => self.source_cell(&record, item.row.via_parent, cx),
@@ -267,17 +258,12 @@ impl OpsPanel {
                     } else {
                         record.kind.clone()
                     };
-                    let cell = div()
-                        .font_family(DATA_FONT)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(kind));
+                    let cell = muted(kind).font_data();
                     mark("op-kind-cell", cell).font_data().into_any_element()
                 }
                 Column::Duration if running => {
                     let age = words::float_ms(Clock::now(cx).as_millisecond() - at);
-                    let age = div()
-                        .font_family(DATA_FONT)
-                        .child(text(format::elapsed(age)));
+                    let age = data_text(format::elapsed(age));
                     mark("op-elapsed", age).into_any_element()
                 }
                 Column::Duration => {
@@ -533,7 +519,7 @@ impl OpsPanel {
         }
         if let Some(run) = run {
             for (line, output) in runs::detail_lines(&run, cx) {
-                let mut row = div().font_family(DATA_FONT).child(text(line));
+                let mut row = data_text(line);
                 if output {
                     row = row.text_color(colours::ERROR.hsla());
                 }
@@ -626,11 +612,7 @@ impl OpsPanel {
             .justify_center()
             .flex_1()
             .child(text(t(cx, title, &[])))
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, hint, &[]))),
-            );
+            .child(muted(t(cx, hint, &[])));
         if filtered {
             let reset = cx.listener(|this: &mut Self, (), window, cx| {
                 this.filter
