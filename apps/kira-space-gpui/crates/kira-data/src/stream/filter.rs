@@ -12,7 +12,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{form_checkbox, form_input};
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::{mark, text};
@@ -25,7 +25,7 @@ use super::StreamView;
 use crate::date_picker::{DatePicker, Picked};
 use crate::paged::press;
 use crate::saved_row::{Acts, saved_row};
-use crate::view::{counted, say, say_with};
+use crate::view::{self, counted, say, say_with};
 
 const HISTORY_LIMIT: usize = 20;
 
@@ -449,6 +449,7 @@ impl StreamView {
             .icon("history")
             .name(say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx))
             .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
             .on_press(press(cx, |view, window, cx| {
                 view.filter_row.history_at = Some(window.mouse_position());
                 cx.notify();
@@ -472,13 +473,7 @@ impl StreamView {
             .name(pick_tip.clone())
             .tooltip(tooltip_card(pick_tip))
             .on_press(press(cx, Self::open_calendar));
-        let mut bar = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .h(px(30.0))
+        let mut bar = view::toolbar_row()
             .child(history)
             .child(text(say(studio::STREAM_OFFSET_LABEL, cx)))
             .child(div().w(px(120.0)).child(offset))

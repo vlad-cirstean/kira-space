@@ -582,6 +582,10 @@ export class GpuiSession {
       },
       clipboardWrite: async (_page, text) => void (await this.input('clipboard', { text })),
       blurFocused: async () => void (await this.input('blur', {})),
+      selectedText: async () => {
+        const reply = await this.input('selection', {});
+        return (reply.result as { text: string }).text;
+      },
       settle: async (_page, _reason, ms) => {
         if (ms !== undefined) await this.advance(ms);
         else await this.pump();

@@ -74,7 +74,7 @@ pub(super) fn at<'a>(root: &'a Json, path: &[&str]) -> Option<&'a Json> {
         .try_fold(root, |node, key| node.as_object().and_then(|m| m.get(*key)))
 }
 
-pub(super) fn text_at(root: &Json, path: &[&str]) -> String {
+pub(crate) fn text_at(root: &Json, path: &[&str]) -> String {
     at(root, path)
         .and_then(Json::as_str)
         .unwrap_or_default()
@@ -85,13 +85,13 @@ pub(super) fn flag_at(root: &Json, path: &[&str]) -> bool {
     at(root, path).and_then(Json::as_bool).unwrap_or(false)
 }
 
-pub(super) fn list_at<'a>(root: &'a Json, path: &[&str]) -> &'a [Json] {
+pub(crate) fn list_at<'a>(root: &'a Json, path: &[&str]) -> &'a [Json] {
     at(root, path)
         .and_then(Json::as_array)
         .map_or(&[], Vec::as_slice)
 }
 
-pub(super) fn strings(values: &[Json]) -> Vec<String> {
+pub(crate) fn strings(values: &[Json]) -> Vec<String> {
     values
         .iter()
         .filter_map(|v| v.as_str().map(str::to_owned))
@@ -99,7 +99,7 @@ pub(super) fn strings(values: &[Json]) -> Vec<String> {
 }
 
 /// A value that is one string or a list of them.
-pub(super) fn one_or_many(value: Option<&Json>) -> Vec<String> {
+pub(crate) fn one_or_many(value: Option<&Json>) -> Vec<String> {
     match value {
         Some(Json::String(one)) => vec![one.clone()],
         Some(Json::Array(many)) => strings(many),
@@ -108,7 +108,7 @@ pub(super) fn one_or_many(value: Option<&Json>) -> Vec<String> {
 }
 
 /// Writes `value` at `path`, making the mappings on the way; `None` removes the key.
-pub(super) fn put(root: &mut Json, path: &[&str], value: Option<Json>) {
+pub(crate) fn put(root: &mut Json, path: &[&str], value: Option<Json>) {
     let Some((last, parents)) = path.split_last() else {
         return;
     };

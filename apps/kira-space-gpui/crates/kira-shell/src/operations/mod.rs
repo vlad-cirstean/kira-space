@@ -67,8 +67,12 @@ pub(crate) struct OpsPanel {
     list: ListState,
     /// The row holding the tab stop.
     active: Option<String>,
+    /// Whether the user chose the active row: until then it only holds the tab stop, unfilled.
+    picked: bool,
     focus: FocusHandle,
     width: f32,
+    /// The rows overflow, so they leave the scrollbar its room.
+    gutter: bool,
     menu: Option<Menu>,
     tr: Translator,
     tick: Option<Interval>,
@@ -114,8 +118,10 @@ impl OpsPanel {
             stale: true,
             list: ListState::new(0, ListAlignment::Top, px(200.0)),
             active: None,
+            picked: false,
             focus: cx.focus_handle(),
             width: 0.0,
+            gutter: false,
             menu: None,
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
@@ -281,6 +287,7 @@ impl OpsPanel {
 
     fn select(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.active = Some(id.to_owned());
+        self.picked = true;
         window.focus(&self.focus, cx);
         if let Some(at) = self.items.iter().position(|i| i.id == id) {
             self.list.scroll_to_reveal_item(at);

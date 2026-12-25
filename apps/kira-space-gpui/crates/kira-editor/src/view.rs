@@ -71,12 +71,16 @@ const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
 /// `GUTTER_GAP` after them. The library adds its own inset before the column.
 fn gutter(window: &Window, cx: &App) -> GutterStyle {
     const INSET: Pixels = px(6.);
-    let text = window.text_system();
-    let font = gpui::font(cx.theme().mono_font_family.clone());
-    let digit = text.layout_width(text.resolve_font(&font), cx.theme().mono_font_size, '0');
     GutterStyle::default()
         .with_gap(GUTTER_GAP)
-        .with_min_number_width(digit * 5. - INSET)
+        .with_min_number_width(digit_width(window, cx) * 5. - INSET)
+}
+
+/// The width of one digit of the code face.
+pub(crate) fn digit_width(window: &Window, cx: &App) -> Pixels {
+    let text = window.text_system();
+    let font = gpui::font(cx.theme().mono_font_family.clone());
+    text.layout_width(text.resolve_font(&font), cx.theme().mono_font_size, '0')
 }
 
 /// The runs of `all` over the line of `len` bytes at `start`, from the line's own start.
@@ -491,12 +495,12 @@ impl Editor {
                 if !area.contains(&line.origin) {
                     return;
                 }
-                let style = window.text_style();
-                let size = style.font_size.to_pixels(window.rem_size());
+                // The code face and ink: Monaco's token colour wins over the web's subtle class.
+                let size = cx.theme().mono_font_size;
                 let run = TextRun {
                     len: blame.len(),
-                    font: style.font(),
-                    color: colours::FG_MUTED.hsla(),
+                    font: gpui::font(cx.theme().mono_font_family.clone()).italic(),
+                    color: colours::FG.hsla(),
                     background_color: None,
                     underline: None,
                     strikethrough: None,
@@ -511,7 +515,10 @@ impl Editor {
                     .ok();
             },
         )
+        // Without insets an absolute box starts after the text, outside the editor.
         .absolute()
+        .top_0()
+        .left_0()
         .size_full()
     }
 
@@ -951,7 +958,8 @@ impl Render for Editor {
         );
         // The web's read-only input element, for a spec.
         let native = (self.options.readonly && kira_ui::mark::RECORDING).then(|| {
-            mark("editor-native-input", div().absolute().size_full()).data("readonly", "true")
+            let cover = div().absolute().top_0().left_0().size_full();
+            mark("editor-native-input", cover).data("readonly", "true")
         });
         let blame = self.blame.clone().map(|blame| self.blame_layer(blame));
         let editor = mark(

@@ -9,7 +9,8 @@ license terms call for a notice beyond the standard MIT/BSD/Apache-2.0 attributi
 Kira Studio imports database/service engine marks (Postgres, MariaDB, MySQL, SQLite, MongoDB,
 Redis, Apache Kafka, ClickHouse) and the Kubernetes mark (Docker module origin icons) from the [Simple Icons](https://simpleicons.org/) icon
 set (`simple-icons` on npm), via `import { siX } from 'simple-icons'` and each icon's `path` and
-`hex` fields.
+`hex` fields. The GPUI app (`apps/kira-space-gpui/crates/kira-ui/build.rs`) embeds the same
+engine paths and colours from the pinned package.
 
 Simple Icons' own code and icon data are dedicated to the public domain under CC0 1.0 Universal:
 

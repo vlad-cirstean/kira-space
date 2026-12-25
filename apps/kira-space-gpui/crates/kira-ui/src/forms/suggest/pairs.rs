@@ -3,6 +3,11 @@
 
 use std::ops::Range;
 
+use gpui::{App, Entity, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _};
+use gpui::{Styled as _, Window, div};
+use gpui_base::input::InputBaseState;
+use gpui_component::input::InputModeKind;
+
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Edit {
     /// Text to put over a range first.
@@ -22,6 +27,61 @@ pub fn closing(open: &str) -> Option<&'static str> {
         "`" => "`",
         _ => return None,
     })
+}
+
+/// The typed character of a plain key press, with `backspace` named.
+pub(super) fn typed_key(event: &KeyDownEvent) -> Option<&str> {
+    let held = event.keystroke.modifiers;
+    if held.control || held.alt || held.platform {
+        return None;
+    }
+    match event.keystroke.key.as_str() {
+        "backspace" => Some("backspace"),
+        _ => event.keystroke.key_char.as_deref(),
+    }
+}
+
+/// Puts `edit` into `input` and keeps the key from it.
+pub(super) fn apply<M: InputModeKind>(
+    input: &Entity<InputBaseState<M>>,
+    edit: Edit,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    input.update(cx, |input, cx| {
+        if let Some((range, text)) = edit.replace {
+            input.set_selected_range(range, cx);
+            input.replace(text, window, cx);
+        }
+        input.set_selected_range(edit.selected, cx);
+    });
+    window.prevent_default();
+    cx.stop_propagation();
+}
+
+/// A plain field over `input`, where a bracket or quote typed over a selection wraps it. Nothing
+/// else pairs: a code field offers that through `SuggestField`.
+pub fn pair_wrapping<M: InputModeKind>(
+    input: &Entity<InputBaseState<M>>,
+    field: impl IntoElement,
+) -> gpui::Div {
+    let input = input.clone();
+    div()
+        .w_full()
+        .min_w_0()
+        .capture_key_down(move |event, window, cx| {
+            let Some(key) = typed_key(event) else {
+                return;
+            };
+            let state = input.read(cx);
+            if state.selected_range().is_empty() {
+                return;
+            }
+            if let Some(edit) = paired(&state.value(), state.selected_range(), key) {
+                apply(&input, edit, window, cx);
+            }
+        })
+        .child(field)
 }
 
 /// `None` leaves the key to the input.

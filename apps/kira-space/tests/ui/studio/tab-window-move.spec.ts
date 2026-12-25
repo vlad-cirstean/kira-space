@@ -9,6 +9,7 @@ import {
   type UiPage,
 } from '../fixtures';
 import { contract } from '../support/contract';
+import { openedRepo } from '../support/gitStreamMock';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -183,6 +184,17 @@ test('the keyboard opens the tab menu with the move item', async ({ relaunch }) 
   await expect(page.locator('[data-testid="menu-item-move-to-new-window"]')).toBeVisible();
 });
 
+test('the keyboard menu belongs to the focused tab, not the active one', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: setup({ dragOut: false, tabs: [dataTab('a', 0, true), dataTab('b', 1)] }),
+  });
+  await tabLocator(page, 'b').getByRole('button').first().focus();
+  await page.keyboard.press('Shift+F10');
+  await page.locator('[data-testid="menu-item-move-to-new-window"]').click();
+  await expect(tabLocator(page, 'b')).toHaveCount(0);
+  expect(sentMoves(control)[0].tabs.map((e: { tab: { id: string } }) => e.tab.id)).toEqual(['b']);
+});
+
 const REPO = {
   id: 'repo-1',
   name: 'demo-repo',
@@ -196,6 +208,7 @@ const REPO = {
 
 filesTest('an opened-files tab offers no move and does not tear off', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
+    gitStream: openedRepo(REPO),
     control: filesWindowControl(
       REPO,
       ['a.ts'],
@@ -531,7 +544,7 @@ test('typed text, layout characters included, reaches the pty as it is', async (
   control.respond(IPC.tabsInbound, [arriving('t7', 'ready')]);
   await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('ready');
-  await page.locator(part('terminal-rows')).click();
+  await page.locator(part('terminal-screen')).click();
   await page.keyboard.type('a@ é {}');
   await expect.poll(() => written(control, 't7')).toBe('a@ é {}');
 });

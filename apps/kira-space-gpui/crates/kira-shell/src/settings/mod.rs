@@ -475,6 +475,7 @@ impl Render for SettingsView {
         .top(self.top)
         .on_close(close)
         .on_discard(discard)
+        .flush_body()
         .body(self.nav(cx))
         .footer(status)
         .footer(

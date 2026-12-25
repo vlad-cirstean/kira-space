@@ -26,7 +26,7 @@ pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
 pub use status::{colour_dot, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, InlineKind, InlineState,
-    KeyValueColumns, KeyValueDensity, alert, card, disclosure, empty_state, inline_state,
-    key_value_list, module_start,
+    KeyValueColumns, KeyValueDensity, alert, card, detail_section, disclosure, empty_state,
+    inline_state, key_value_list, module_start,
 };
 pub use tone::{DATA_FONT, TINT, Tone, tint};

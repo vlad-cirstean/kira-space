@@ -15,12 +15,13 @@ use kira_studio::path;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, empty_state};
 use kira_ui::list::{ListRow, RowCtx, virtual_list};
 use kira_ui::overlay::tooltip_card;
-use kira_ui::tokens::colours;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{icon, mark, text};
 
 use super::BrowseView;
 use crate::paged::RowStop;
-use crate::view::{say, say_with};
+use crate::view::{self, say, say_with};
 
 /// The glyph of a redis key's type; `None` while it is unknown.
 fn type_icon(kind: &str) -> Option<&'static str> {
@@ -44,11 +45,18 @@ impl BrowseView {
             let target = segments[..=at].join("/");
             let name = path::tail(&target).map_or_else(|| target.clone(), |(_, name)| name);
             if at > 0 {
-                crumbs.push(div().child(text("/")).into_any_element());
+                let slash = div().text_color(colours::FG_SUBTLE.hsla()).child(text("/"));
+                crumbs.push(slash.into_any_element());
             }
             let view = cx.entity();
             let crumb = action_button("browse-crumb")
-                .label(name)
+                .name(name.clone())
+                .content(
+                    div()
+                        .px(px(lengths::S_1))
+                        .when(at + 1 == count, |el| el.text_color(colours::FG.hsla()))
+                        .child(text(name)),
+                )
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Inline)
                 .focus_key(format!("browse-crumb-{at}"))
@@ -87,18 +95,22 @@ impl BrowseView {
             ];
             say_with(studio::BROWSE_FILTERED_STATUS, &args, cx)
         };
-        let head = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .h(px(30.0))
+        let head = view::toolbar_row()
             .child(up)
-            .children(self.crumbs(cx))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .gap(px(lengths::S_1))
+                    .children(self.crumbs(cx)),
+            )
             .child(
                 div()
                     .ml_auto()
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
                     .child(mark("browse-count", div().child(text(count)))),
             );
         mark("browse-list-head", head).into_any_element()
@@ -125,12 +137,21 @@ impl BrowseView {
             .track_focus(&stop.focus)
             .flex()
             .items_center()
-            .gap_2()
+            .gap_1()
             .size_full()
             .px_2()
             .when(selected, |el| el.bg(colours::SELECT.hsla()))
             .hover(|el| el.bg(colours::BG_INPUT.hsla()))
-            .child(div().flex_none().w(px(16.0)).child(icon(glyph)))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .size(px(16.0))
+                    .items_center()
+                    .justify_center()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(icon(glyph).size(13.0)),
+            )
             .child(
                 div()
                     .flex_1()

@@ -9,7 +9,6 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_editor::{EditorLanguage, FittedCode};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, format};
@@ -18,6 +17,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::form_switch;
+use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::lengths;
 use kira_wire::agentsvc::Info;
@@ -91,7 +91,6 @@ impl Switch {
 pub(super) struct ServerPane {
     status: DbMcpStatus,
     installed: Option<DbMcpInstallResult>,
-    command: Option<(String, FittedCode)>,
     /// The chosen agent, which the registration lines name.
     agent: Option<Query<Info>>,
     reading: AsyncAction,
@@ -105,7 +104,6 @@ impl ServerPane {
         let mut pane = Self {
             status: DbMcpStatus::default(),
             installed: None,
-            command: None,
             agent: None,
             reading: AsyncAction::default(),
             acting: AsyncAction::default(),
@@ -231,13 +229,13 @@ impl ServerPane {
         }
     }
 
-    fn server(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+    fn server(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let mut body = column();
         if !self.status.error.is_empty() {
             let error = alert(AlertVariant::Error).child(text(self.status.error.clone()));
             body = body.child(mark("db-mcp-error", error));
         } else if self.status.running {
-            body = body.child(self.command_block(window, cx));
+            body = body.child(self.command_block(cx));
         }
         if self.status.running
             && let Some(expiry) = self.expiry(cx)
@@ -247,31 +245,14 @@ impl ServerPane {
         body
     }
 
-    fn command_block(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+    fn command_block(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let mut body = column();
         let command = self.status.command.clone();
         if command.is_empty() {
             let hint = muted(t(cx, studio::SETTINGS_DB_MCP_NO_TOKEN_HINT, &[]));
             body = body.child(mark("db-mcp-no-token", hint));
         } else {
-            if self
-                .command
-                .as_ref()
-                .is_none_or(|(held, _)| *held != command)
-            {
-                let code = FittedCode::new(
-                    "db-mcp-command",
-                    EditorLanguage::Text,
-                    command.clone(),
-                    t(cx, common::FIELD_COMMAND_LABEL, &[]),
-                    window,
-                    cx,
-                );
-                self.command = Some((command, code));
-            }
-            if let Some((_, code)) = &self.command {
-                body = body.child(code.element(cx));
-            }
+            body = body.child(op_log_code_block("db-mcp-command", command));
             let label = if self.status.agent_available {
                 common::REGISTER_WITH_AGENT_LABEL
             } else {
@@ -326,11 +307,11 @@ impl ServerPane {
 }
 
 impl Render for ServerPane {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let settings = SettingsStore::get(cx).db_mcp;
         let mut body = column().children(self.switches(&settings, cx));
         if settings.server_enabled {
-            body = body.child(self.server(window, cx));
+            body = body.child(self.server(cx));
         }
         if let Some(error) = self.acting.error() {
             let error = alert(AlertVariant::Error).child(text(error.to_owned()));

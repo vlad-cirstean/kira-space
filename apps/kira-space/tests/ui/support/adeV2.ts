@@ -351,6 +351,11 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
       channel: IPC.repoConfigSaveFile,
       response: contract('repo-config-file', 'RepoConfigService.SaveFile'),
     },
+    // A decode of the file above; a spec that edits the form mocks its own answers.
+    {
+      channel: IPC.repoConfigForm,
+      response: { problem: null, text: '', value: { path: '' } },
+    },
     { channel: IPC.adeTaskAddFolder, response: adeFixture('folder-import') },
     {
       channel: IPC.adeTaskSetFolderWatch,

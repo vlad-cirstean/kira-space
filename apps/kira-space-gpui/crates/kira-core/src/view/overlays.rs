@@ -73,7 +73,7 @@ impl OverlayRegistry {
 
 /// Opens the context menu of `window` at `at`; an empty menu does not open.
 pub fn open_menu(window: &Window, at: Point<Pixels>, items: Vec<MenuItem>, cx: &mut App) {
-    show_menu(window, at, None, items, cx);
+    show_menu(window, at, None, false, items, cx);
 }
 
 /// [`open_menu`], the menu marked `testid`.
@@ -84,13 +84,25 @@ pub fn open_named_menu(
     items: Vec<MenuItem>,
     cx: &mut App,
 ) {
-    show_menu(window, at, Some(testid), items, cx);
+    show_menu(window, at, Some(testid), false, items, cx);
+}
+
+/// [`open_named_menu`], the menu's right edge at `at`: under a trigger aligned to its end.
+pub fn open_named_menu_ending(
+    window: &Window,
+    at: Point<Pixels>,
+    testid: &'static str,
+    items: Vec<MenuItem>,
+    cx: &mut App,
+) {
+    show_menu(window, at, Some(testid), true, items, cx);
 }
 
 fn show_menu(
     window: &Window,
     at: Point<Pixels>,
     testid: Option<&'static str>,
+    align_end: bool,
     items: Vec<MenuItem>,
     cx: &mut App,
 ) {
@@ -102,6 +114,9 @@ fn show_menu(
             menu.open_at(at, items, None, cx);
             if let Some(testid) = testid {
                 menu.set_testid(testid, cx);
+            }
+            if align_end {
+                menu.align_end(cx);
             }
         });
     }

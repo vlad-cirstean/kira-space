@@ -135,6 +135,33 @@ difference kept on purpose is a row with a reason in `specs/look/accepted.ts`.
 Not measured on either side: shadows, outlines, gradients and `::before`/`::after`. The report
 lists the web elements that paint them, or that paint anything without a test id.
 
+### Committed baseline
+
+GPUI alone, against a text dump per state in `apps/kira-space/tests/visual/__gpui__/`:
+
+```sh
+KIRA_LOOK=baseline sh scripts/test-ui-gpui.sh --project=look   # fails on a difference or no dump
+KIRA_LOOK=update sh scripts/test-ui-gpui.sh --project=look     # rewrites the dumps it draws
+bun apps/kira-space-gpui/specs/look/compare.ts --baseline      # after a run of all: every listed state
+```
+
+A run checks the states it draws; the last command also finds a listed state no spec drew, and a
+dump of a state no longer listed. The limits are those above, with no accepted rows. Read each
+rewritten dump beside its GPUI render (`KIRA_LOOK_PICTURES=1`) before committing it. No dump is
+committed yet.
+
+### Before and after
+
+Until dumps are committed, a change that must not alter a look is checked between two GPUI runs:
+
+```sh
+export KIRA_LOOK=$PWD/node_modules/.cache/kira-look
+sh scripts/test-ui-gpui.sh --project=look && cp -r $KIRA_LOOK/gpui /tmp/look-before
+# change, then
+sh scripts/test-ui-gpui.sh --project=look
+bun apps/kira-space-gpui/specs/look/compare.ts --before /tmp/look-before   # lists each changed value
+```
+
 ## Real window
 
 ```sh

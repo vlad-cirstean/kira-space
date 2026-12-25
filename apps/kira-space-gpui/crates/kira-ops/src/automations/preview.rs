@@ -101,21 +101,32 @@ fn var_mark(name: &str, value: &str) -> Mark<gpui::Div> {
     let chip = match name {
         "folder" => div().child(path_chip(value.to_owned(), ChipVariant::Default)),
         "branch" => div().child(branch_chip(value.to_owned(), ChipVariant::Default)),
-        _ => div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
-            .px(px(lengths::S_2))
-            .rounded(px(lengths::RADIUS_SM))
-            .border_1()
-            .border_color(colours::INFO.hsla())
-            .bg(colours::BG_INPUT.hsla())
-            .font_family(DATA_FONT)
-            .text_color(colours::INFO.hsla())
-            .child(icon("symbol-variable").size(12.0))
-            .child(text(value.to_owned())),
+        _ => outlined(value),
     };
     mark("var-chip", chip).data("var", name.to_owned())
+}
+
+/// A variable with no chip of its own kind, whatever it is named.
+pub(crate) fn plain_var_chip(name: &str, value: &str) -> AnyElement {
+    mark("var-chip", outlined(value))
+        .data("var", name.to_owned())
+        .into_any_element()
+}
+
+fn outlined(value: &str) -> gpui::Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_1))
+        .px(px(lengths::S_2))
+        .rounded(px(lengths::RADIUS_SM))
+        .border_1()
+        .border_color(colours::INFO.hsla())
+        .bg(colours::BG_INPUT.hsla())
+        .font_family(DATA_FONT)
+        .text_color(colours::INFO.hsla())
+        .child(icon("symbol-variable").size(12.0))
+        .child(text(value.to_owned()))
 }
 
 pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElement {

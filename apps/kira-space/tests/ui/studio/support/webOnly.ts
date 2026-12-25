@@ -3,6 +3,14 @@ import { pasteText } from '@workbench/testing/ui/webOnly';
 import { expect, part, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
 import { tokenColour } from '../../support/adeV2';
 
+/** The web moves the dragged group's placeholder ahead of the drop; GPUI moves nothing until
+ * it. */
+export async function expectPlaceholderFirst(page: UiPage): Promise<void> {
+  await onWeb(page, (web) =>
+    expect(web.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
+  );
+}
+
 /** The inline colour of a cell; GPUI marks have none, and the computed colour covers them. */
 export async function inlineColorOf(page: UiPage, cell: UiLocator): Promise<string> {
   let inline = '';
@@ -129,4 +137,15 @@ export async function expectReadOnlyInput(page: UiPage, input: UiLocator): Promi
     await expect(input).toHaveAttribute('readonly', 'true');
   });
   if (!web) await expect(input).toHaveAttribute('data-readonly', 'true');
+}
+
+/** A tinted row draws no left stripe: GPUI marks carry no pseudo-elements or border widths. */
+export async function expectNoRowStripe(page: UiPage, row: UiLocator): Promise<void> {
+  await onWeb(page, async () => {
+    const stripe = await webEval(row, (el) => {
+      const s = getComputedStyle(el, '::before');
+      return { content: s.content, border: getComputedStyle(el).borderLeftWidth };
+    });
+    expect(stripe).toEqual({ content: 'none', border: '0px' });
+  });
 }

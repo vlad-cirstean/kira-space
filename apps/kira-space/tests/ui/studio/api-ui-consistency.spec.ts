@@ -694,6 +694,38 @@ test('the response find bar counts and steps through matches, and Escape clears 
   await expect(page.locator(part('editor-find-current'))).toHaveCount(0);
 });
 
+test('find in the request body counts and paints its matches, and finds nothing on another pane', async ({
+  relaunch,
+}) => {
+  const CONTROL: ControlSnapshot[] = [
+    {
+      channel: IPC.tabsList,
+      response: [
+        httpRequestTab('tab-1', 0, true, {
+          url: 'https://api.example.com/users',
+          requestPane: 'body',
+          bodyMode: 'raw',
+          body: 'Ada and Ada Lovelace',
+        }),
+      ],
+    },
+  ];
+  const { window: page } = await relaunch({ control: CONTROL });
+
+  await page.click('[data-testid="http-request-find-toggle"]');
+  await page.fill('[data-testid="http-find-input"]', 'Ada');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 1 of 2');
+  await page.click('[data-testid="http-find-next"]');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 2 of 2');
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
+
+  await page.click('[data-testid="http-request-pane-params"]');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('No matches');
+
+  await page.click('[data-testid="http-request-find-toggle"]');
+  await expect(page.locator('[data-testid="http-find-bar"]')).toHaveCount(0);
+});
+
 test('filtering the response headers pane, and filtering the request headers table without losing a rowâ€™s identity (D12/D13)', async ({
   relaunch,
 }) => {
@@ -1116,14 +1148,15 @@ test('the environment select opens an app-drawn menu carrying each environmentâ€
   expect(Math.round(menuBox.x + menuBox.width)).toBe(Math.round(selectBox.x + selectBox.width));
 
   const offRow = page.locator('[data-testid="api-environment-option-off"]');
-  await expect(offRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/swatch-none/);
+  await expect(offRow.locator(part('swatch-none'))).toHaveCount(1);
 
   const rows = page.locator('[data-testid="api-environment-option"]');
   await expect(rows).toHaveCount(2);
   const prodRow = rows.filter({ hasText: 'Prod' });
   const stagingRow = rows.filter({ hasText: 'Staging' });
-  await expect(prodRow.locator('[data-testid="menu-swatch"]')).not.toHaveClass(/none/);
-  await expect(stagingRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/none/);
+  await expect(prodRow.locator('[data-testid="menu-swatch"]')).toHaveCount(1);
+  await expect(prodRow.locator(part('swatch-none'))).toHaveCount(0);
+  await expect(stagingRow.locator(part('swatch-none'))).toHaveCount(1);
 
   await prodRow.click();
   await expect(menu).toHaveCount(0);

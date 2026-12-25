@@ -25,8 +25,9 @@ use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
 use kira_ui::list::{NavAction, NavRow, navigate};
+use kira_ui::scroll::GUTTER;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::{Colour, colours};
+use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
 use kira_ui::{mark, text};
 
@@ -295,6 +296,19 @@ fn height<V: DocList>(view: &V, row: usize, doc: &Doc) -> f32 {
 
 /// The list over `rows`, which are page rows in drawn order.
 pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) -> AnyElement {
+    listing(view, rows, false, cx)
+}
+
+/// The list as a result shows it: padded all round, with no scrollbar gutter.
+pub(crate) fn inset_list<V: DocList>(
+    view: &V,
+    rows: Vec<usize>,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    listing(view, rows, true, cx)
+}
+
+fn listing<V: DocList>(view: &V, rows: Vec<usize>, inset: bool, cx: &mut Context<V>) -> AnyElement {
     let (Some(docs), Some(state)) = (view.docs(), view.list_state()) else {
         return div().into_any_element();
     };
@@ -334,7 +348,13 @@ pub(crate) fn list<V: DocList>(view: &V, rows: Vec<usize>, cx: &mut Context<V>) 
         }))
         .size_full()
         // The web's list keeps its scrollbar's gutter.
-        .pr(px(12.0))
+        .map(|el| {
+            if inset {
+                el.p(px(lengths::S_2))
+            } else {
+                el.pr(px(GUTTER))
+            }
+        })
         .child(list.thumbs_of(&*scroll));
     mark("virtual-list", viewport)
         .scroll(scroll.base_handle())
@@ -429,17 +449,23 @@ fn draw_row<V: DocList>(
         .flex()
         .flex_none()
         .items_center()
-        .gap_2()
+        .gap(px(lengths::S_3))
         .w_full()
         .h(px(HEAD))
-        .px(px(6.0))
+        .px(px(lengths::S_4))
+        // The ring of the chosen head, its padding taken from the sides so words stay put.
+        .when(selected, |el| {
+            el.px(px(lengths::S_4 - 1.0))
+                .border_1()
+                .border_color(colours::SELECT_EDGE.hsla())
+        })
+        .when(open, |el| el.bg(colours::SELECT.hsla()))
         .when(matched.is_some(), |el| el.bg(kira_ui::search_match()))
         .when(matched == Some(true), |el| {
             el.bg(colours::SEARCH_MATCH_CURRENT.hsla())
                 .text_color(colours::BG.hsla())
         })
-        .when(selected, |el| el.bg(colours::SELECT.hsla()))
-        .hover(|el| el.bg(colours::BG_INPUT.hsla()))
+        .when(!open, |el| el.hover(|el| el.bg(colours::BG_INPUT.hsla())))
         .on_click(
             cx.listener(move |view: &mut V, _: &ClickEvent, window, cx| {
                 if let Some(state) = view.list_state_mut() {
@@ -465,7 +491,7 @@ fn draw_row<V: DocList>(
                 .font_family(cx.theme().mono_font_family.clone())
                 .child(text(doc.id_label.clone())),
         ))
-        .child(badge("document-field-count").data_font(true).label(fields))
+        .child(badge("document-field-count").label(fields))
         .child(
             badge("document-byte-badge")
                 .data_font(true)

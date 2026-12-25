@@ -12,7 +12,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{InlineEdit, search_field};
+use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
@@ -20,7 +20,7 @@ use kira_ui::style::Density;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::lengths;
 
-use super::panel_search::{PanelSearch, text_input_focused};
+use super::panel_search::{PanelSearch, panel_search_field, text_input_focused};
 use crate::settings::SettingsStore;
 use crate::shortcuts::{Scope, Shortcut, ShortcutId, chord};
 use crate::text::t;
@@ -282,12 +282,7 @@ impl<V: 'static> SearchField<V> {
         self.shown.then(|| {
             div()
                 .p(px(lengths::S_2))
-                .child(search_field(
-                    testid,
-                    &self.input,
-                    t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                    t(cx, common::ACTION_CLOSE_LABEL, &[]),
-                ))
+                .child(panel_search_field(testid, &self.input, cx))
                 .into_any_element()
         })
     }
@@ -301,7 +296,7 @@ impl<V: 'static> SearchField<V> {
         };
         action_button("toggle-search")
             .icon("search")
-            .variant(ButtonVariant::Ghost)
+            .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
             .pressed(self.shown)
             .label(t(cx, label, &[]))

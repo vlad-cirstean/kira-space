@@ -11,7 +11,7 @@ use std::time::Duration;
 use gpui::prelude::*;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Axis, Context, Entity, SharedString, Subscription, Task,
-    Window, div, px,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -441,13 +441,7 @@ impl BrowseView {
             .on_press(move |window, cx| {
                 view.update(cx, |view, cx| view.toggle_filter(window, cx));
             });
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap_1p5()
-            .px_2()
-            .h(px(30.0))
+        view::toolbar_row()
             .child(refresh)
             .child(filter)
             .children(upload)
@@ -604,7 +598,7 @@ impl Render for BrowseView {
                 "browse-filter",
                 &self.filter,
                 say(studio::BROWSE_FILTER_PLACEHOLDER, cx),
-                say(common::ACTION_CLEAR_LABEL, cx),
+                say(common::ACTION_CLEAR_SEARCH_LABEL, cx),
             );
             root = root.child(div().flex_none().px_1p5().py_1().child(field));
         }

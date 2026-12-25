@@ -317,7 +317,27 @@ pub fn text(content: impl Into<SharedString>) -> Text {
         highlights: Vec::new(),
         marked_ranges: Vec::new(),
         caps: false,
+        #[cfg(feature = "record")]
+        selectable: None,
     }
+}
+
+/// [`text`] the pointer can select and copy, as a browser lets every text be.
+#[cfg(feature = "record")]
+pub fn selectable(id: impl Into<gpui::ElementId>, content: impl Into<SharedString>) -> Text {
+    Text {
+        selectable: Some(id.into()),
+        ..text(content)
+    }
+}
+
+/// [`text`] the pointer can select and copy, as a browser lets every text be.
+#[cfg(not(feature = "record"))]
+pub fn selectable(
+    id: impl Into<gpui::ElementId>,
+    content: impl Into<SharedString>,
+) -> gpui_base::SelectableText {
+    gpui_base::SelectableText::new(id, content)
 }
 
 /// [`text`] drawn in capitals, as `text-transform: uppercase` shows it; a spec reads the string as
@@ -335,6 +355,8 @@ pub struct Text {
     /// The test id of a mark stated over each of these byte ranges.
     marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
     caps: bool,
+    #[cfg(feature = "record")]
+    selectable: Option<gpui::ElementId>,
 }
 
 impl Text {

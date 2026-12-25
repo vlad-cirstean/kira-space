@@ -620,7 +620,7 @@ impl GrpcView {
                 "grpc-schema-filter",
                 &self.schema_inputs.filter,
                 t(cx, studio::GRPC_SCHEMA_FILTER_PLACEHOLDER, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )));
         }
         column = column.child(self.service_list(cx));

@@ -407,8 +407,13 @@ impl Tree {
         .detach();
     }
 
-    /// Hides what `visibility` names, as a saved filter does, and reads the open rows again.
-    pub fn set_visibility(
+    /// The filters last read or saved, if any were.
+    pub fn visibility(&self, connection_id: &str) -> Option<&TreeVisibility> {
+        self.cache.visibility.get(connection_id)
+    }
+
+    /// Hides what `visibility` names over the cached rows, as this window's own saved filters do.
+    pub fn apply_visibility(
         &mut self,
         connection_id: &str,
         visibility: TreeVisibility,
@@ -417,8 +422,18 @@ impl Tree {
         self.cache
             .visibility
             .insert(connection_id.to_owned(), visibility);
-        self.reload_expanded(connection_id, cx);
         cx.notify();
+    }
+
+    /// Applies filters saved elsewhere and reads the open rows again.
+    pub fn set_visibility(
+        &mut self,
+        connection_id: &str,
+        visibility: TreeVisibility,
+        cx: &mut Context<Self>,
+    ) {
+        self.apply_visibility(connection_id, visibility, cx);
+        self.reload_expanded(connection_id, cx);
     }
 
     /// The saved filters of a relation, as last read.

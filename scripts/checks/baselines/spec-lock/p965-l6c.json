@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "68043c3e1ccfbde67a9df65916eef5957e2ae09b",
+      "new": "2a66bba4549b2d8c244a5e328712cc0d91bc1abc",
+      "reason": "look approval request tokens as generic marks"
+    }
+  ]
+}

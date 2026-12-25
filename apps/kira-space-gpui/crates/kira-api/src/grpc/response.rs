@@ -26,7 +26,9 @@ use kira_ui::tokens::{colours, lengths};
 use super::history::pairs;
 use super::view::GrpcView;
 use crate::http::segmented;
-use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, plain_bar, tone_chip};
+use crate::request::{
+    Find, FindHost, HistoryHost as _, RequestView as _, Side, plain_bar, tone_chip,
+};
 
 /// A stored message and request body are cut at these sizes.
 const STORED_MESSAGE_CAP: f64 = 64.0 * 1024.0;
@@ -108,20 +110,20 @@ fn note(testid: &'static str, variant: AlertVariant, message: String) -> AnyElem
 }
 
 impl FindHost for GrpcView {
-    fn find_state(&self) -> &Find {
+    fn find_state(&self, _: Side) -> &Find {
         &self.find
     }
 
-    fn find_state_mut(&mut self) -> &mut Find {
+    fn find_state_mut(&mut self, _: Side) -> &mut Find {
         &mut self.find
     }
 
-    fn findable(&self) -> bool {
-        self.core.state.response_pane == ResponsePane::Messages
+    fn findable(&self, side: Side) -> bool {
+        side == Side::Response && self.core.state.response_pane == ResponsePane::Messages
     }
 
     /// The first open message.
-    fn find_targets(&self) -> Vec<Entity<Editor>> {
+    fn find_targets(&self, side: Side) -> Vec<Entity<Editor>> {
         let open = self
             .messages
             .editors
@@ -129,12 +131,12 @@ impl FindHost for GrpcView {
             .filter(|(seq, _)| self.expanded(**seq))
             .min_by_key(|(seq, _)| **seq);
         match open {
-            Some((_, editor)) if self.findable() => vec![editor.clone()],
+            Some((_, editor)) if self.findable(side) => vec![editor.clone()],
             _ => Vec::new(),
         }
     }
 
-    fn find_editors(&self) -> Vec<Entity<Editor>> {
+    fn find_editors(&self, _: Side) -> Vec<Entity<Editor>> {
         self.messages.editors.values().cloned().collect()
     }
 }
@@ -265,17 +267,17 @@ impl GrpcView {
         for run in [&offset, &size, &number] {
             painted(run);
         }
-        let subtle = colours::FG_SUBTLE.hsla();
         let view = cx.weak_entity();
         let mut head = div()
             .id(gpui::SharedString::from(format!("grpc-message-{seq}")))
             .flex()
             .items_center()
+            .h(kira_core::view::tree_panel::row_height(cx))
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .cursor_pointer()
-            .text_scale(TextSize::Xs)
-            .text_color(subtle)
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_MUTED.hsla())
             .child(mark(
                 "grpc-message-offset",
                 div()
@@ -339,9 +341,12 @@ impl GrpcView {
             (None, None) => (Vec::new(), Vec::new()),
         };
         let section = |title: Message, none: Message, rows: Vec<(String, String)>| {
-            let mut column = div().flex().flex_col().child(
+            let mut column = div().flex().flex_col().gap(px(lengths::S_2)).child(
                 div()
-                    .text_scale(TextSize::Xs)
+                    .flex()
+                    .items_center()
+                    .h(px(lengths::CONTROL_H_SM))
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(caps(t(cx, title, &[]))),
             );
@@ -373,7 +378,7 @@ impl GrpcView {
             .size_full()
             .min_h_0()
             .overflow_y_scroll()
-            .gap(px(lengths::S_3))
+            .gap(px(lengths::S_4))
             .p(px(lengths::S_3))
             .child(section(
                 studio::GRPC_RESPONSE_HEADER_LABEL,
@@ -424,7 +429,7 @@ impl GrpcView {
             mark(
                 testid,
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(value)),
             )
@@ -586,14 +591,14 @@ impl GrpcView {
         );
         let bar = plain_bar()
             .children(self.status_items(cx))
-            .children(self.find_toggle("grpc-find-toggle", cx))
+            .children(self.find_toggle(Side::Response, "grpc-find-toggle", cx))
             .child(panes);
         let mut column = div().flex().flex_col().size_full().min_h_0();
         if let Some(error) = self.run.error.clone() {
             column = column.child(note("grpc-call-error", AlertVariant::Error, error));
         }
         column = column.child(mark("response-status-row", bar));
-        column = column.children(self.find_bar(cx));
+        column = column.children(self.find_bar(Side::Response, cx));
         column = column.children(self.notes(cx));
         let content = match self.core.state.response_pane {
             ResponsePane::Messages => self.message_list(cx),

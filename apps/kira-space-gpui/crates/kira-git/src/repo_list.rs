@@ -25,7 +25,7 @@ use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
-use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
 use kira_core::view::toasts::toast_error;
 use kira_core::view::tree_panel::{TreePanel, tree_scope};
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
@@ -38,7 +38,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
-use kira_ui::forms::{InlineEdit, search_field};
+use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::overlay::text_prompt;
@@ -998,12 +998,12 @@ impl RepoList {
             return panel.child(panel_empty(space::REPO_PANEL_IMPORT_PROMPT_EMPTY_HINT, cx));
         }
         if self.searching {
-            panel = panel.child(div().flex_none().p(px(lengths::S_2)).child(search_field(
-                "tree-search",
-                &self.search,
-                t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
-            )));
+            panel = panel.child(
+                div()
+                    .flex_none()
+                    .p(px(lengths::S_2))
+                    .child(panel_search_field("tree-search", &self.search, cx)),
+            );
         }
         // Every repository hidden: empty by choice, not for lack of imports.
         if shown.is_empty() && !self.searching && self.has_hidden(cx) {

@@ -86,7 +86,12 @@ impl RenderOnce for TaskBar {
             .min_w_0()
             .items_center()
             .gap(px(lengths::S_3))
-            .child(icon(self.glyph).size(16.0))
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(icon(self.glyph).size(16.0)),
+            )
             .child(
                 mark(
                     "window-kind",
@@ -136,7 +141,7 @@ impl RenderOnce for TaskBar {
                 .flex_none()
                 .ml_auto()
                 .items_center()
-                .gap(px(lengths::S_1))
+                .gap(px(lengths::S_2))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .children(self.actions);
             row = row.child(mark("window-actions", actions).data("slot", "window-actions"));
@@ -162,7 +167,11 @@ impl RenderOnce for TaskBar {
         }
         let bar = window_drag(bar, self.testid, window, cx)
             .child(mark(self.testid, row).data("slot", "task-window-title-bar"));
-        let bar = mark("title-drag", bar).padded().scroll(&scroll);
+        let mut bar = mark("title-drag", bar).padded().scroll(&scroll);
+        // A banded bar fills nothing: the band behind it, on the same box, does.
+        if self.hue.is_some() {
+            bar = bar.data("ground", "parent");
+        }
         match self.hue.and_then(band) {
             Some((rest, _)) => mark(
                 "ade-task-band",

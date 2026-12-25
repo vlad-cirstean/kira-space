@@ -71,7 +71,8 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P963: Wire correctness | UI and Go backend mismatches fail loudly, backend stays Go: (1) wire fields Go always sends are required in Rust, no silent default; (2) Go rejects unknown request fields, at least in tests and dev builds; (3) a check fails on any method or event without a recorded value in each direction. Fix every mismatch these find. Rolling packet review; no important finding open at phase end. | Done |
 | P964: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Done |
-| P965: Look and performance pass | Plan M8 (5.8). Owner, 2026-12-24: check every screen in depth for position, size and styling. Also compare full screenshots, web beside GPUI, of the complex screens (board and task panel, review window, data grid with filters, API request editor, git graph and diff), read by eye for elements no spec or dump covers; fix what differs. | Open |
+| P965 Part 1: Look and performance pass | Plan M8 (5.8). Owner, 2026-12-24: check every screen in depth for position, size and styling. Also compare full screenshots, web beside GPUI, of the complex screens (board and task panel, review window, data grid with filters, API request editor, git graph and diff), read by eye for elements no spec or dump covers; fix what differs. | Open |
+| P965 Part 2: Shared components and design tokens | Owner, 2026-12-25: "I want everything to be consistent and have as much reusable stuff as possible. If 80% of all pages can be reusable components would be ideal. And design tokens or primitives or whatever can be done in gpui." Guard first, then token scales and shared components in `kira-ui`, then each screen crate moves onto them. Component share of screens 48.7 % at start, at least 80 % at the end (`plans/P965-part2.md`). Runs before Part 1 closes: owner paused Part 1 look work on 2026-12-25 until guard and components land; functional work goes on. | Open |
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
 | P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
@@ -256,7 +257,7 @@ P964 ran the 22 WebKit failures: 21 pass; the rest is web only (`plans/P964.md`,
 a real window (`specs/shell.spec.ts`).
 
 Closed since `plans/P961-red.md`: D-11 fixed (graph built off the UI thread from 5,000 rows). Graph and terminal speed recorded
-by P965 (`plans/P965.md`). Other screens' look compare is P965's, Mac checks are P967's.
+by P965 Part 1 (`plans/P965.md`). Other screens' look compare is P965 Part 1's, Mac checks are P967's.
 
 Phase check from `bca85ca9` green on Linux (below).
 

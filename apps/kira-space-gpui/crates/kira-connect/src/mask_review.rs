@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _,
     Subscription, Window, div, px,
 };
+use gpui_component::ActiveTheme as _;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_core::view::tree_panel::row_height;
@@ -18,8 +19,12 @@ use kira_studio::mask::review::{
     ColumnRule, Filter, State, Status, allow, allow_all, applies, effective_filter, rows, shown,
     status, waiting,
 };
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
-use kira_ui::forms::{ToggleItem, form_checkbox, search_field, toggle_group};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, detail_section,
+};
+use kira_ui::forms::{
+    ToggleItem, ToggleSize, ToggleVariant, form_checkbox, search_field, toggle_group,
+};
 use kira_ui::list::{ListRow, virtual_list};
 use kira_ui::tokens::lengths;
 use kira_wire::Json;
@@ -170,11 +175,15 @@ impl FileDialog {
     }
 
     pub(crate) fn mask_review(&mut self, kind: &str, cx: &mut Context<Self>) -> AnyElement {
-        let mut view = div().flex().flex_col().gap(px(lengths::S_2)).child(hint(t(
+        let mut view = div().flex().flex_col().gap(px(lengths::S_4));
+        let title = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_TITLE,
             &[],
-        )));
+        );
+        let framed = move |view: gpui::Div| {
+            detail_section(Some("connection-privacy-review"), title, None, view)
+        };
         if !applies(kind) {
             view = view.child(note(
                 "connection-privacy-review-na",
@@ -184,7 +193,7 @@ impl FileDialog {
                     &[],
                 ),
             ));
-            return mark("connection-privacy-review", view).into_any_element();
+            return framed(view);
         }
         let id = self.connection_id(cx);
         if let Some(id) = &id {
@@ -250,7 +259,7 @@ impl FileDialog {
                 ));
             }
         }
-        mark("connection-privacy-review", view).into_any_element()
+        framed(view)
     }
 
     /// The switch, what it leaves waiting, and the refresh button.
@@ -284,32 +293,42 @@ impl FileDialog {
         div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_1))
+            .gap(px(lengths::S_4))
             .child(
-                form_checkbox(
-                    "connection-privacy-review-on",
-                    t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_LABEL,
-                        &[],
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_1))
+                    .child(
+                        form_checkbox(
+                            "connection-privacy-review-on",
+                            t(
+                                cx,
+                                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_LABEL,
+                                &[],
+                            ),
+                        )
+                        .checked(on)
+                        .disabled(self.form.undecodable || (!on && (!loaded || !saved)))
+                        .on_change(move |on, _, cx| {
+                            this.update(cx, |this, cx| this.review_switch(on, cx)).ok();
+                        }),
+                    )
+                    .child(
+                        div()
+                            .pl(px(lengths::CONTROL_INLINE_H + lengths::S_3))
+                            .child(hint(t(
+                                cx,
+                                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_DESCRIPTION,
+                                &[],
+                            ))),
                     ),
-                )
-                .checked(on)
-                .disabled(self.form.undecodable || (!on && (!loaded || !saved)))
-                .on_change(move |on, _, cx| {
-                    this.update(cx, |this, cx| this.review_switch(on, cx)).ok();
-                }),
             )
-            .child(hint(t(
-                cx,
-                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SWITCH_DESCRIPTION,
-                &[],
-            )))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_2))
+                    .gap(px(lengths::S_4))
                     .child(
                         div()
                             .flex_1()
@@ -378,7 +397,7 @@ impl FileDialog {
         div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_4))
             .child(div().flex_1().child(search_field(
                 "connection-privacy-review-search",
                 &self.privacy.review.list.search,
@@ -387,7 +406,7 @@ impl FileDialog {
                     studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
                     &[],
                 ),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )))
             .child(
                 toggle_group(
@@ -395,6 +414,8 @@ impl FileDialog {
                     items,
                     vec![selected.into()],
                 )
+                .variant(ToggleVariant::Outline)
+                .size(ToggleSize::Kira)
                 .on_change(move |values, _, cx| {
                     let Some(value) = values.first() else {
                         return;
@@ -559,10 +580,16 @@ impl FileDialog {
         let mut row = div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_3))
+            .gap(px(lengths::S_4))
+            .px(px(lengths::S_4))
             .size_full()
-            .child(div().flex_1().min_w_0().child(text(key.clone())))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .font_family(cx.theme().mono_font_family.clone())
+                    .child(text(key.clone())),
+            )
             .child(hint(column.data_type.clone()))
             .child(
                 badge("connection-privacy-review-state")
@@ -603,6 +630,7 @@ impl FileDialog {
                     studio::PROJECT_CONNECTION_DIALOG_PRIVACY_MASK_AS_LABEL,
                     &[],
                 ),
+                false,
                 Rc::new(move |this, kind, cx| this.add_rule(&name, kind, cx)),
                 self.form.undecodable,
                 cx,

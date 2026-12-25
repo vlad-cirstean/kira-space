@@ -13,7 +13,7 @@ use kira_studio::connections::mcp::{
     explains, has_write_console, row_check, timeout_enforcement,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{field, form_checkbox, form_textarea, number_stepper};
+use kira_ui::forms::{field, form_checkbox, form_textarea, number_stepper, pair_wrapping};
 use kira_ui::tokens::lengths;
 use kira_wire::Json;
 
@@ -149,12 +149,13 @@ impl FileDialog {
         let label = t(cx, common::FIELD_DESCRIPTION_LABEL, &[]);
         let error = self.pointer_error("/mcp/description");
         let mut view = field(label.clone())
-            .child(
+            .child(pair_wrapping(
+                &self.inputs.description,
                 form_textarea("connection-mcp-description", &self.inputs.description)
                     .label(label)
                     .disabled(!enabled)
                     .invalid(error.is_some()),
-            )
+            ))
             .description(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_DESCRIPTION_NOTE_LABEL,

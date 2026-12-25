@@ -129,6 +129,7 @@ test('contract: an environment row picks a script', async ({ relaunch }) => {
   await expectDraft(page, form('pick-env').text);
   await toForm(page);
   await expect(rows.nth(1).locator(t('repo-env-script-run-script'))).toHaveValue('Prod sha');
+  await rows.nth(1).locator(t('repo-env-script-run-error')).scrollIntoViewIfNeeded();
   await expect(rows.nth(1).locator(t('repo-env-script-run-error'))).toBeVisible();
 });
 

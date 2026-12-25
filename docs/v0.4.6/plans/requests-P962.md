@@ -809,10 +809,35 @@ Served since: masking prompt (`kira-connect/src/masking_prompt.rs`); window visi
 Stays open:
 
 - Stream filter calendar button: `kira-data/src/stream` has none. Owner: main session.
-- Repository settings form: nothing sets `RepoFileSlot`. Owner: main session. Its `ade-repos`, `repo-config-*`,
-  `repo-script-picker` and `repo-services` cases stay pending.
 - HEAD-against-worktree diff tab may go stale while kept: not re-verified, needs a run.
 - `grid-commit-in-flight` dock edit, `proof-task-band`, `color-rails`, `host-offline`, notes and `contenteditable`, `webPage`
   and other driver gaps: each still has a key in `gpui-pending.json`. Owner: P966.
 - `console-large-result` huge cells is load-sensitive (393 ms of 500 ms at load 4 to 11, 578 ms in one earlier run at load 8).
 - `ConfirmDialog` teardown leak report: not reproduced or disproved here.
+
+## Lane ADE: repo settings, title bar, git cases
+
+Served:
+
+- Repository settings form (`kira-ops/src/repo_file/`, sharing `config_pane.rs` with the run file dialog), with
+  "Copy for shared config".
+- Task title bar `padding-left` and class list checks answer on GPUI; markdown heading link scroll; panel PR link role;
+  `ade-view` mark.
+
+Stays open:
+
+- `repo-services` "adding a service" and `repo-script-picker` "an environment row": the target sits below the fold in
+  both apps; `toBeVisible` on GPUI wants it scrolled into view.
+- `modules` round trip: Git mode calls `GitService.AppInit`, which the spec does not mock. Owner: git module.
+- Banded title bar `background-color`: the testhost gives the band quad to the `title-drag` mark of equal bounds.
+- P965 L3 looks: not finished. Open: `ade-task` radius and border, branch row `data-depth` one off web, card and band
+  width, icon tone ink and size, PR glyph 16 against 18, status cell and repos row radius, tooltip text size; states
+  board narrow, session header with composer and launch dialog; screenshot pairs not all read by eye.
+
+
+## Lane ADE: the three pending cases
+
+Served: `repo-services` "adding a service" and `repo-script-picker` "an environment row" scroll their target into view;
+`modules` round trip mocks the git and agent calls (both apps make them; only the GPUI driver fails on a miss). Banded
+title bar `background-color`: no case fails on it now; `proof-task-band` passes it and stops later at the missing
+`proof-shot` button.

@@ -1,7 +1,7 @@
 //! What holds a prompt back while the user types, and the toast that stands in for it.
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
     Styled as _, Subscription, Window, div, px,
 };
 use kira_core::prompts::gate::{GatedOpen, PromptGate};
@@ -41,6 +41,11 @@ impl Typing {
             gated: GatedOpen::default(),
             _subscriptions: [keys, quiet],
         }
+    }
+
+    /// Whether the user typed into a text surface moments ago.
+    pub(crate) fn busy(&self, cx: &App) -> bool {
+        self.gate.read(cx).typing(cx)
     }
 
     /// Follows the request now waiting; true once it may take the screen.

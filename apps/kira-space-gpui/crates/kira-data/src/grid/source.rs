@@ -11,6 +11,7 @@ use kira_grid::{
 use kira_studio::page::{TabularPage, TypeClass};
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::search::Scan;
+use kira_ui::overlay::tooltip::Attribute;
 use kira_wire::model::SortSpec;
 
 use super::privacy::Masks;
@@ -35,7 +36,7 @@ pub(crate) fn column_order(page: &TabularPage, wanted: &[String]) -> Vec<usize> 
 /// What the source draws over the page's own values.
 #[derive(Default)]
 pub(crate) struct Meta {
-    pub(crate) tips: HashMap<String, SharedString>,
+    pub(crate) tips: HashMap<String, Attribute>,
     pub(crate) sort: Option<SortSpec>,
     /// The headers offer no sort.
     pub(crate) unsorted: bool,
@@ -82,7 +83,7 @@ impl PageSource {
                     key: column.name.clone().into(),
                     title: column.name.clone().into(),
                     type_name: column.data_type.clone().into(),
-                    details: meta.tips.get(&column.name).cloned(),
+                    tip: meta.tips.get(&column.name).cloned().unwrap_or_default(),
                 }
             })
             .collect();

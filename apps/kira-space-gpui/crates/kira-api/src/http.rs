@@ -23,7 +23,9 @@ use kira_studio::api::request::HttpState;
 use kira_studio::api::url::split;
 use kira_wire::Json;
 
-pub(crate) use dialogs::{Draft, SaveAs, host_of, open_dynamic_values, open_import, open_save};
+pub(crate) use dialogs::{
+    Draft, SaveAs, host_of, open_dynamic_values, open_import, open_prepared_curl, open_save,
+};
 pub(crate) use pane::segmented;
 pub(crate) use send::{unresolved, unresolved_hint};
 pub(crate) use tables::rows_of;

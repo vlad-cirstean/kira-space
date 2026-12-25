@@ -1,9 +1,14 @@
 //! The Script, Folder and MCP tabs.
 
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement as _, SharedString, Styled as _, Window, div,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    SharedString, Styled as _, Window, div, px,
 };
+use gpui_component::input::{TextareaMode, TextareaState};
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::overlays::open_named_menu;
 use kira_core::view::swatch::swatch_row;
@@ -12,17 +17,30 @@ use kira_query::client;
 use kira_studio::environments::{
     BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, form_input, form_textarea, toggle_group};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, kbd};
+use kira_ui::forms::{SuggestField, ToggleItem, form_input, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::ResolveDirArgs;
 
 use super::file_dialog::FileDialog;
+use super::form_parts::BoxHost as _;
 use super::form_parts::{column, error_line, field, hint, row};
-use super::run_model::{flag_at, is_smart, list_at, text_at};
-use super::vars::{BUILTIN_VARS, vars_used};
+use super::preview::plain_var_chip;
+use super::run_model::{flag_at, is_smart, list_at, strings, text_at};
+use super::vars::{Param, ScriptSource, ScriptVars};
+
+/// A muted sentence with chips inside it.
+fn muted_line() -> gpui::Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(px(lengths::S_1))
+        .text_color(colours::FG_MUTED.hsla())
+}
 
 /// One value of a toggle row.
 pub(super) fn choice(
@@ -164,32 +182,96 @@ impl FileDialog {
         }]
     }
 
-    fn body_uses(&self, body: &str, cx: &Context<Self>) -> Option<String> {
-        let mut known: Vec<String> = list_at(&self.form.model, &["params"])
+    /// What the body field knows of the draft: its parameters and which secrets will be saved.
+    fn script_vars(&self, cx: &App) -> ScriptVars {
+        let model = &self.form.model;
+        let params = list_at(model, &["params"])
             .iter()
-            .map(|p| text_at(p, &["name"]))
+            .map(|p| {
+                let one = text_at(p, &["default"]);
+                Param {
+                    name: text_at(p, &["name"]),
+                    kind: text_at(p, &["type"]),
+                    secret: flag_at(p, &["secret"]),
+                    default: if one.is_empty() {
+                        strings(list_at(p, &["default"]))
+                    } else {
+                        vec![one]
+                    },
+                }
+            })
             .collect();
-        known.extend(BUILTIN_VARS.iter().map(|v| (*v).to_owned()));
-        let used: Vec<String> = if is_smart(&self.form.model) {
-            vars_used(body)
-                .into_iter()
-                .filter(|v| known.iter().any(|k| k == v))
-                .map(|v| format!("{{{v}}}"))
-                .collect()
-        } else {
-            known
+        let typed = |name: &String| self.secrets.get(name);
+        let mut saved = self.saved_names(cx);
+        saved.retain(|name| typed(name) != Some(&None));
+        saved.extend(
+            self.secrets
                 .iter()
-                .map(|name| format!("$KIRA_PARAM_{}", name.to_uppercase()))
-                .filter(|token| body.contains(token.as_str()))
-                .collect()
+                .filter(|(_, value)| value.is_some())
+                .map(|(name, _)| name.clone()),
+        );
+        ScriptVars {
+            smart: is_smart(model),
+            params,
+            saved,
+        }
+    }
+
+    /// The command or prompt box: it suggests, lights and explains the variables it names.
+    fn body_field(
+        &mut self,
+        state: &Entity<TextareaState>,
+        label: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<SuggestField<TextareaMode>> {
+        *self.vars.borrow_mut() = self.script_vars(cx);
+        let field = self.body.get_or_insert_with(|| {
+            let source = Rc::new(ScriptSource(self.vars.clone()));
+            cx.new(|cx| {
+                SuggestField::new("script-dialog-command", state, source, window, cx)
+                    .auto_close(false)
+                    .label(label)
+            })
+        });
+        field.clone()
+    }
+
+    /// The "Uses:" line, or how to write a variable while there is none.
+    fn body_note(&self, body: &str, cx: &Context<Self>) -> AnyElement {
+        let uses = self.vars.borrow().uses(body, cx);
+        if !uses.is_empty() {
+            let mut line = muted_line().child(text(t(cx, msg::SCRIPT_USES_LABEL, &[])));
+            let last = uses.len() - 1;
+            for (at, (name, value)) in uses.into_iter().enumerate() {
+                let chip = div().flex().child(plain_var_chip(&name, &value));
+                line = line.child(if at < last {
+                    chip.child(text(","))
+                } else {
+                    chip
+                });
+            }
+            return mark("script-dialog-uses", line).into_any_element();
+        }
+        let smart = is_smart(&self.form.model);
+        // The chord is a chip, so the sentence is split where it stands.
+        let marker = ("chord", "\u{1}".into());
+        let words = if smart {
+            let token = ("token", "{name}".into());
+            t(cx, msg::SCRIPT_INSERT_HINT_HINT, &[token, marker])
+        } else {
+            t(cx, msg::SCRIPT_SHELL_HINT_HINT, &[marker])
         };
-        (!used.is_empty()).then(|| {
-            format!(
-                "{} {}",
-                t(cx, common::FIELD_PARAMETERS_LABEL, &[]),
-                used.join(", ")
-            )
-        })
+        let (head, tail) = words.split_once('\u{1}').unwrap_or((words.as_str(), ""));
+        let line = muted_line()
+            .child(text(head.trim_end().to_owned()))
+            .child(kbd(chord(ShortcutId::FormSubmit, cx)))
+            .child(text(tail.trim_start().to_owned()));
+        if smart {
+            mark("script-dialog-uses", line).into_any_element()
+        } else {
+            line.into_any_element()
+        }
     }
 
     pub(super) fn script_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -272,16 +354,13 @@ impl FileDialog {
         } else {
             common::FIELD_COMMAND_LABEL
         };
-        let mut command = field(
-            t(cx, label, &[]),
-            form_textarea("script-dialog-command", &state),
-        );
+        let label = t(cx, label, &[]);
+        let suggest = self.body_field(&state, label.clone(), window, cx);
+        let mut command = field(label, suggest);
         if let Some(error) = self.error_for(if smart { "/prompt" } else { "/command" }) {
             command = command.child(error_line("script-dialog-command-error", error));
         }
-        if let Some(uses) = self.body_uses(&body, cx) {
-            command = command.child(mark("script-dialog-uses", hint(uses)));
-        }
+        command = command.child(self.body_note(&body, cx));
         out = out.child(command);
         mark("run-tab-script", out).into_any_element()
     }

@@ -1,5 +1,4 @@
 import { sortableHover } from '@workbench/testing/ui/drag';
-import { onWeb } from '@workbench/testing/ui/driver/web';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
 import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
 import { customScript, scriptCollection } from '@workbench/testing/ui/scenarios/scriptFixtures';
@@ -8,6 +7,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { attributeOfEach } from './support/attributes';
+import { expectPlaceholderFirst } from './support/webOnly';
 
 const test = baseTest.extend({
   relaunch: async ({ relaunch }, use) => {
@@ -112,12 +112,7 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
       ids: ['t2', 't1'],
     });
 
-  // Only the web moves a placeholder ahead of the drop.
-  await drag(page, header(page, 'Y'), header(page, 'X'), () =>
-    onWeb(page, (web) =>
-      expect(web.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
-    ),
-  );
+  await drag(page, header(page, 'Y'), header(page, 'X'), () => expectPlaceholderFirst(page));
   await expect.poll(() => groupIds(page)).toEqual(['Y', 'X']);
   expect(calls(control, IPC.customScriptsReorderCollections)).toEqual([
     {

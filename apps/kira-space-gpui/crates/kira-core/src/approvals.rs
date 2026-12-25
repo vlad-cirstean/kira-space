@@ -299,6 +299,11 @@ pub trait ApprovalKind {
         None
     }
 
+    /// The target's name is data, drawn in the data font.
+    fn target_data(&self) -> bool {
+        false
+    }
+
     /// The mark before the target's name.
     fn target_icon(&self, _item: &Item) -> Option<AnyElement> {
         None

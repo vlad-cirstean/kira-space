@@ -16,36 +16,22 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 
 ## L1 data
 
-- `kira-ui`: add the engine brand icons the web's `EngineIcon` draws; the tree and the view heads show a generic glyph.
-- `kira-ui` toggle group: inner buttons keep their corner radius inside a joined outline group (`page-size-*`, `keyvalue-page-size-*`).
-- `kira-ui`: toolbar icons draw at 12px; the web's at 13px.
-- `kira-ui` `action_button`: a disabled button reports opacity 1 in the dump, the web 0.5 (`pager-*`, `toolbar-stop`).
-- `kira-ui` `form_input`: no text alignment; the web centres the pager's page number.
-- L1 open, own crates: query box ligature draws `<=` as one glyph and leaves the value uncoloured (`data-grid-filtered`); document tree rows 1.5px shorter and 2px left; connection privacy tab radius and texts
-  (`connection-privacy-*`); key-value row margin. About 5900 compared values of 25
-  L1 states still differ, many from shell and `kira-ui` causes above; see `report.md` after
-  `bun apps/kira-space-gpui/specs/look/compare.ts`.
-- L1 pictures also read: document view (GPUI card head has no resting fill, no engine brand icon in the view head),
-  S3 browse (no "0 loaded" label, no "No data" empty state), schema dialog (description larger, note text accent
-  coloured, no mono spans), privacy tab (no section cards or uppercase section titles). Open.
-- L1 numbers: the 19 `specs/visual/studio` L1 states went 5564 to 4617 differing values; most of the rest is shell
-  chrome, `kira-ui` causes above, and editor text (`kira-editor`).
-- L1 not L1's: 4 `colour-band` look failures (approvals dialog header, proof `ade-task-band`, git `repo-row`,
-  automations `script-s-a`); `ade-agent-settings` and `ade-agents-tab` UI specs fail with no mock for
-  `kira:agentport:list`.
-- L1 all L1 pairs read (data grid and cell editor, console, completion, find, error, connection dialog, privacy
-  empty and review, definition structure, studio tabs and tree, console run tooltip, repo row menu). Still differs, open:
-  - `kira-ui`: tooltip opens below the trigger, the web's above (console run); query-chrome selects and the
-    definition Structure/Source toggle lack the border (`cell editor` format, `segmented`); module start view as L5's.
-  - `kira-data`: console result pane
-    opens about 100 px higher and its result tab has no chip; find input has no search icon and clear button.
-  - `kira-editor` (other writer): completion list rows are taller and have no kind icon.
-  - `kira-data`: a failed read gives the web's filter box a red border (`studio-tabs-hover`); GPUI draws none.
-  - `kira-git` (other writer): the empty repo panel lacks the centred icon, its hint sits at the top (title-bar tooltip).
-  - `kira-data`: stream timestamp and attribute cells show their full text; the web truncates them.
-  - `kira-connect`: privacy kind picker draws the caret before the label (needs a `kira-ui` select).
-  - Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its Control-click
-    activates; GPUI on Linux selects. Not accepted: the state needs a modifier both hosts read alike.
+Look, 27 L1 states: 3147 to 2304 differing values, 196 accepted, 0 dead. Open:
+
+- `kira-ui` filter and search boxes (`filter-*-input`, `document-search`, `document-sort`, `stream-filter-*`,
+  `console-search-input`, `field-box`): the web names the inner input of a `field-box`, GPUI the bordered box.
+- `kira-data` definition tables: fixed column widths; the web's table sizes columns by content.
+- `kira-data` console result pane opens about 100 px higher, its result tab has no chip, find input has no
+  search icon and clear button; a failed read gives the web's filter box a red border (`studio-tabs-hover`).
+- `kira-connect` privacy tab: rule and review labels are muted with a 6 px gap on the web; `FormCheckbox`
+  has one label look.
+- `kira-editor`: editor lines, suggest widget rows and kind icons, query ligature `<=`.
+- `kira-ui`: tooltip opens below the trigger, the web's above (console run); `segmented` toggle has no border;
+  disabled toolbar buttons report opacity 1.
+- Studio tabs multi-selected: the web run reads Meta as primary modifier (mac user agent), so its
+  Control-click activates; GPUI on Linux selects. Not accepted: the state needs a modifier both hosts read
+  alike.
+- Shell chrome and tree rows in page dumps: shell.
 
 ## L5 operations and special windows
 
@@ -57,12 +43,17 @@ Open:
 
 - Restore dialog (`restore-*`): row heights, y places, "Not restored" row width. Shell closure.
 - Shell chrome in page dumps (window, title bar, status bar, panes, module start view). Shell closure.
-- `kira-data` proof window: no "Save screenshots" button; the feature is not ported.
-- `gpui-base` (vendored) text table: tables fill the width, the web's take the content width.
-- Connection tree: generic database icon, web shows the engine brand icon.
-- Small metric gaps: `toggle_group` items and docker tabs 2 to 3 px wider, operations filter field 4 px
-  taller, a few icon sizes and places.
-- Shell approvals: header lacks the web's teal band and position badge (`colour-band--approvals-header`).
+- `kira-data` proof window: no "Save screenshots" button. Blocked, owner decision: the web draws the
+  DOM to a canvas. GPUI 0.3.0 captures a window only through `Window::render_to_image()`, gated on
+  `test`/`test-support`, which `lint:crates` forbids outside test crates. The screen-capture feature
+  records screens, not the window. Options: allow gpui `test-support` in the shipped app with a
+  narrow guard exception, or vendor gpui and expose the call. Then: crop to the proof centre,
+  encode PNG/JPEG, split button and menu, status strip, ready wait, location. The `ProofService`
+  shot methods exist in `kira-wire`. Specs `proof-copy-all`, `proof-window`, `proof-stale`,
+  `proof-task-band` stay pending for this part.
+- Compose group rows: `uniform_list` has one row height, so they are 44 px where the web's are 28 px.
+- Engine brand mark: the approvals list does not draw it (shell's).
+- Title band, start view, status bar and pane radius differences in these page dumps: shell.
 
 ## L2 git
 

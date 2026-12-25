@@ -73,6 +73,10 @@ fn parse(item: &Item) -> Option<Payload> {
 pub(super) struct ExecResponse;
 
 impl ApprovalKind for ExecResponse {
+    fn target_data(&self) -> bool {
+        true
+    }
+
     held_result!();
 
     fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {

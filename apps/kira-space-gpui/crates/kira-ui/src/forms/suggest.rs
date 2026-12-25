@@ -12,10 +12,10 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Bounds, ContentMask, Context, Entity, Hsla, InteractiveElement as _,
-    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, ParentElement as _, Pixels, Point,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
-    anchored, canvas, deferred, div, fill, point, px,
+    AnyElement, App, Bounds, ContentMask, Context, Entity, FontFeatures, Hsla,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
+    ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, anchored, canvas, deferred, div, fill, point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{
@@ -28,8 +28,9 @@ use crate::mark::mark;
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
+use crate::tokens::colours;
 
-pub use pairs::closing;
+pub use pairs::{closing, pair_wrapping};
 #[cfg(test)]
 mod tests;
 
@@ -75,6 +76,28 @@ pub struct Tint {
     pub colour: Hsla,
     /// The mark the range carries, naming what it is.
     pub part: &'static str,
+}
+
+impl Tint {
+    /// A reference to a variable that has a value.
+    #[must_use]
+    pub fn variable(range: Range<usize>, part: &'static str) -> Self {
+        Self {
+            range,
+            colour: colours::VAR_RESOLVED.hsla().opacity(0.22),
+            part,
+        }
+    }
+
+    /// A reference to a variable nothing fills.
+    #[must_use]
+    pub fn unknown(range: Range<usize>) -> Self {
+        Self {
+            range,
+            colour: colours::WARN.hsla().opacity(0.18),
+            part: "editor-var-unknown",
+        }
+    }
 }
 
 /// Lights `tints` over the text of `input`, each range under its own mark; fills its parent.
@@ -150,6 +173,7 @@ macro_rules! suggest_mode {
                     .size(look.size)
                     .invalid(look.invalid)
                     .disabled(look.disabled)
+                    .suggests()
                     .font_data();
                 if let Some(label) = look.label {
                     el = el.label(label);
@@ -451,16 +475,8 @@ impl<M: SuggestMode> SuggestField<M> {
             cx.stop_propagation();
             return;
         }
-        let held = event.keystroke.modifiers;
-        if held.control || held.alt || held.platform {
+        let Some(key) = pairs::typed_key(event) else {
             return;
-        }
-        let key = match event.keystroke.key.as_str() {
-            "backspace" => "backspace",
-            _ => match event.keystroke.key_char.as_deref() {
-                Some(key) => key,
-                None => return,
-            },
         };
         let input = self.input.read(cx);
         // Wrapping a selection stays where typed openers must not pair.
@@ -470,15 +486,7 @@ impl<M: SuggestMode> SuggestField<M> {
         let Some(edit) = pairs::paired(&input.value(), input.selected_range(), key) else {
             return;
         };
-        self.input.update(cx, |input, cx| {
-            if let Some((range, text)) = edit.replace {
-                input.set_selected_range(range, cx);
-                input.replace(text, window, cx);
-            }
-            input.set_selected_range(edit.selected, cx);
-        });
-        window.prevent_default();
-        cx.stop_propagation();
+        pairs::apply(&self.input, edit, window, cx);
     }
 
     fn close_hover(&mut self, cx: &mut Context<Self>) {
@@ -599,11 +607,14 @@ impl<M: SuggestMode> Render for SuggestField<M> {
         let underlay = self.underlay(cx);
         let list = self.list(cx);
         let hover = self.hover_card();
-        div()
+        let mut wrapper = div()
             .id(SharedString::from(format!("{}:suggest", self.testid)))
             .relative()
             .w_full()
-            .min_w_0()
+            .min_w_0();
+        // A URL or a filter is data: `://` and `!=` stay the characters typed.
+        wrapper.text_style().font_features = Some(FontFeatures::disable_ligatures());
+        wrapper
             .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
                 this.list_key("down", window, cx);
             }))

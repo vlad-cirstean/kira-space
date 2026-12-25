@@ -1,4 +1,5 @@
-//! A keyboard list over gpui's `uniform_list`: roving active row, Enter, Space, type-ahead, tree
+//! A keyboard list over gpui's `uniform_list`, or `v_virtual_list` when rows differ in height:
+//! roving active row, Enter, Space, type-ahead, tree
 //! keys and Alt+Up/Down reorder. The container holds focus and names the active row, so rows are
 //! plain elements the caller marks.
 
@@ -11,10 +12,11 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
-    Point, RenderOnce, Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _,
-    Styled as _, UniformListScrollHandle, Window, div, point, px, uniform_list,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, Overflow, ParentElement as _,
+    Pixels, Point, RenderOnce, Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _,
+    Styled as _, UniformListScrollHandle, Window, div, point, px, size, uniform_list,
 };
+use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use super::sticky::{Band, RenderPinned};
@@ -208,8 +210,18 @@ struct ListState {
     ahead_gen: u64,
     /// The range last reported to `on_visible`.
     visible: Range<usize>,
-    /// The row height of a grouped list, which scrolls itself.
-    plain: Option<Pixels>,
+    /// The row heights of a list that places its rows itself: a grouped one, or one of
+    /// differing heights.
+    heights: Option<Rc<Vec<Pixels>>>,
+}
+
+/// The view `v_virtual_list` asks for its rows through; the rows close over their own data.
+struct RowsHost;
+
+impl gpui::Render for RowsHost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        gpui::Empty
+    }
 }
 
 /// A row under the pointer; only its own list takes it.
@@ -248,6 +260,7 @@ pub struct VirtualList {
     part: Option<SharedString>,
     groups: Option<Groups>,
     preview: Option<DragPreview>,
+    heights: Option<Rc<Vec<Pixels>>>,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
@@ -278,6 +291,7 @@ pub fn virtual_list(
         part: None,
         groups: None,
         preview: None,
+        heights: None,
     }
 }
 
@@ -286,6 +300,13 @@ impl VirtualList {
     #[must_use]
     pub fn part(mut self, name: impl Into<SharedString>) -> Self {
         self.part = Some(name.into());
+        self
+    }
+
+    /// One height per row, where rows differ. Not with `sticky`.
+    #[must_use]
+    pub fn row_heights(mut self, heights: Vec<Pixels>) -> Self {
+        self.heights = Some(Rc::new(heights));
         self
     }
 
@@ -430,11 +451,16 @@ impl RenderOnce for VirtualList {
             ahead: Typeahead::default(),
             ahead_gen: 0,
             visible: 0..0,
-            plain: None,
+            heights: None,
         });
-        let plain = self.groups.is_some().then_some(self.row_height);
-        state.update(cx, |s, _| s.plain = plain);
         let rows = self.rows;
+        let varied = self.heights;
+        let heights = varied.clone().or_else(|| {
+            self.groups
+                .is_some()
+                .then(|| Rc::new(vec![self.row_height; rows.len()]))
+        });
+        state.update(cx, |s, _| s.heights.clone_from(&heights));
         let pinned = self.sticky.as_ref().map_or(0, |(max, _)| *max);
         if let Some(handle) = &self.handle {
             let wanted = handle.0.borrow().wanted.clone();
@@ -492,6 +518,7 @@ impl RenderOnce for VirtualList {
             };
             let (on_menu, on_visible) = (self.on_menu.clone(), self.on_visible.clone());
             let row_height = self.row_height;
+            let drawn_heights = heights.clone();
             let (on_reorder, testid) = (self.on_reorder.clone(), self.testid.clone());
             let band = self.sticky.map(|(max, render)| Band {
                 rows: rows.clone(),
@@ -536,7 +563,10 @@ impl RenderOnce for VirtualList {
                 let (pressed, pressed_key) = (state.clone(), key.clone());
                 div()
                     .id(ElementId::from((SharedString::from("row"), index)))
-                    .h(row_height)
+                    .h(drawn_heights
+                        .as_ref()
+                        .and_then(|h| h.get(index).copied())
+                        .unwrap_or(row_height))
                     .w_full()
                     .flex_none()
                     // Before the press focuses the row: a press is not focus from
@@ -666,6 +696,23 @@ impl RenderOnce for VirtualList {
                     .children(drawn)
                     .thumbs_of(&base)
                     .into_any_element()
+            } else if let Some(varied) = varied {
+                let host = window.use_keyed_state((id.clone(), "host"), cx, |_, _| RowsHost);
+                let sizes = varied.iter().map(|h| size(px(0.0), *h)).collect();
+                let handle = VirtualListScrollHandle::from(scroll.0.borrow().base_handle.clone());
+                let mut list = v_virtual_list(
+                    host,
+                    ElementId::from((id.clone(), "rows")),
+                    Rc::new(sizes),
+                    move |_: &mut RowsHost, range: Range<usize>, window, cx| {
+                        report_visible(range.clone(), window, cx);
+                        range.map(|index| item(index, window, cx)).collect()
+                    },
+                )
+                .with_scroll_handle(&handle)
+                .track_scroll(&handle);
+                list.style().overflow.y = Some(Overflow::Scroll);
+                list.thumbs_of(&*handle).into_any_element()
             } else {
                 let list = uniform_list(
                     ElementId::from((id.clone(), "rows")),
@@ -735,10 +782,10 @@ impl RenderOnce for VirtualList {
 /// Scrolls row `index` into view, below the ancestors the band would pin over it.
 fn bring(state: &ListState, rows: &[ListRow], index: usize, pinned: usize) {
     let scroll = &state.scroll;
-    if let Some(height) = state.plain {
+    if let Some(heights) = &state.heights {
         let handle = scroll.0.borrow().base_handle.clone();
         let view = handle.bounds().size.height;
-        let top = height * index as f32;
+        let (top, height) = span(heights, index);
         let mut offset = handle.offset();
         if top + offset.y < Pixels::ZERO {
             offset.y = -top;
@@ -750,6 +797,15 @@ fn bring(state: &ListState, rows: &[ListRow], index: usize, pinned: usize) {
     }
     let over = rows.get(index).map_or(0, |row| row.depth.min(pinned));
     scroll.scroll_to_item_with_offset(index, ScrollStrategy::Nearest, over);
+}
+
+/// The top and height of row `index`.
+fn span(heights: &[Pixels], index: usize) -> (Pixels, Pixels) {
+    let top = heights
+        .iter()
+        .take(index)
+        .fold(Pixels::ZERO, |sum, h| sum + *h);
+    (top, heights.get(index).copied().unwrap_or(Pixels::ZERO))
 }
 
 /// Tells the host where the roving stop went.
@@ -821,7 +877,14 @@ impl KeyContext {
                 bring(s, rows, index, self.pinned);
                 let handle = s.scroll.0.borrow().base_handle.clone();
                 let bounds = handle.bounds();
-                let below = self.row_height * (index + 1) as f32 + handle.offset().y;
+                let under = match &s.heights {
+                    Some(heights) => {
+                        let (top, height) = span(heights, index);
+                        top + height
+                    }
+                    None => self.row_height * (index + 1) as f32,
+                };
+                let below = under + handle.offset().y;
                 point(
                     bounds.left() + px(lengths::S_5),
                     (bounds.top() + below).clamp(bounds.top(), bounds.bottom()),

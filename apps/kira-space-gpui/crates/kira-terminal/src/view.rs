@@ -155,8 +155,27 @@ struct Files {
     links: Vec<(Link, Span)>,
 }
 
-#[derive(Clone, Copy)]
+/// Stand-ins for CSS `monospace`, which names no font here.
+const MONOSPACE: [&str; 2] = ["Menlo", "DejaVu Sans Mono"];
+
+/// The face a font stack draws with: its first installed family, else a monospace one, as the
+/// web's terminal does.
+fn family(stack: &str, installed: &[String]) -> SharedString {
+    stack
+        .split(',')
+        .map(|name| name.trim().trim_matches(['\'', '"']))
+        .chain(MONOSPACE)
+        .find(|name| installed.iter().any(|font| font == name))
+        .unwrap_or(DATA_FONT)
+        .to_owned()
+        .into()
+}
+
+#[derive(Clone)]
 struct Metrics {
+    /// The setting the face comes from, so a change is noticed.
+    stack: String,
+    family: SharedString,
     font_size: Pixels,
     cell: (Pixels, Pixels),
 }
@@ -260,13 +279,19 @@ impl TerminalView {
     }
 
     fn measure(&mut self, window: &mut Window, cx: &mut App) -> Metrics {
-        let font_size = px(SettingsStore::get(cx).appearance.font_size as f32);
-        if let Some(metrics) = self.metrics.filter(|m| m.font_size == font_size) {
-            return metrics;
+        let appearance = &SettingsStore::get(cx).appearance;
+        let font_size = px(appearance.font_size as f32);
+        let stack = appearance.font_family.clone();
+        if let Some(metrics) = &self.metrics
+            && metrics.font_size == font_size
+            && metrics.stack == stack
+        {
+            return metrics.clone();
         }
         // From the font's own metrics: a shaped probe would draw text no mark records.
         let text = window.text_system();
-        let face = text.resolve_font(&font(DATA_FONT));
+        let family = family(&stack, &text.all_font_names());
+        let face = text.resolve_font(&font(family.clone()));
         let width = text
             .advance(face, font_size, 'M')
             .map_or(f32::from(font_size) * FALLBACK_ADVANCE, |a| {
@@ -277,13 +302,18 @@ impl TerminalView {
         // Whole device pixels, as xterm.js does, so adjacent block glyphs leave no seam.
         let scale = window.scale_factor();
         let cell = (px((width * scale).floor() / scale), px(height.ceil()));
-        let metrics = Metrics { font_size, cell };
-        self.metrics = Some(metrics);
+        let metrics = Metrics {
+            stack,
+            family,
+            font_size,
+            cell,
+        };
+        self.metrics = Some(metrics.clone());
         metrics
     }
 
     fn cell_size(&self) -> (Pixels, Pixels) {
-        self.metrics.map_or((px(1.), px(1.)), |m| m.cell)
+        self.metrics.as_ref().map_or((px(1.), px(1.)), |m| m.cell)
     }
 
     /// Fits the model and the process to the area the canvas got.
@@ -475,9 +505,26 @@ impl TerminalView {
     }
 
     fn paste(&self, cx: &mut Context<Self>) {
-        let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) else {
-            return;
-        };
+        if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
+            self.send_paste(&text, cx);
+        }
+    }
+
+    /// Whether text can be handed to the shell without running any of it.
+    pub fn takes_paste(&self, cx: &App) -> bool {
+        !self.readonly && self.mode(cx).contains(TermMode::BRACKETED_PASTE)
+    }
+
+    /// Puts `text` at the prompt without Enter; `false` when the shell takes no bracketed paste.
+    pub fn insert(&self, text: &str, cx: &mut Context<Self>) -> bool {
+        let takes = self.takes_paste(cx);
+        if takes {
+            self.send_paste(text, cx);
+        }
+        takes
+    }
+
+    fn send_paste(&self, text: &str, cx: &mut Context<Self>) {
         let clean: String = text.chars().filter(|&c| !is_pasted_control(c)).collect();
         let lines = clean.replace("\r\n", "\r").replace('\n', "\r");
         let bytes = if self.mode(cx).contains(TermMode::BRACKETED_PASTE) {
@@ -1021,7 +1068,7 @@ struct Pen<'a> {
 impl Pen<'_> {
     /// Shapes and paints `text` at a cell position. `advance` forces one cell per glyph.
     fn text(&mut self, text: String, style: Style, at: Point<Pixels>, advance: Option<Pixels>) {
-        let mut face = font(DATA_FONT);
+        let mut face = font(self.metrics.family.clone());
         if style.bold {
             face.weight = FontWeight::BOLD;
         }
@@ -1280,6 +1327,8 @@ mod tests {
             view.update(cx, |view, _| {
                 view.screen = Some(screen);
                 view.metrics = Some(Metrics {
+                    stack: String::new(),
+                    family: "".into(),
                     font_size: px(13.),
                     cell: (px(10.), px(20.)),
                 });

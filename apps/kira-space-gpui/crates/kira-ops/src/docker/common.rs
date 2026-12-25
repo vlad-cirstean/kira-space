@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
+    AnyElement, App, Entity, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, PathBuilder, Pixels, Point, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, canvas, div, point, px,
 };
@@ -19,11 +19,11 @@ use kira_core::view::relative::RelativeTime;
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, CardVariant, InlineKind, Tone, action_button, alert,
-    card, inline_state, status_dot,
+    AlertVariant, ButtonSize, ButtonVariant, InlineKind, Tone, action_button, alert,
+    detail_section, inline_state, status_dot,
 };
 use kira_ui::list::ListHandle;
-use kira_ui::mark::{caps, mark, text};
+use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
@@ -278,7 +278,8 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
             div()
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_2))
+                .gap(px(lengths::S_3))
+                .font_weight(FontWeight::MEDIUM)
                 .child(
                     mark(
                         "docker-status-dot",
@@ -546,33 +547,7 @@ pub(super) fn section(title: String, body: impl IntoElement) -> AnyElement {
 }
 
 fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) -> AnyElement {
-    let head = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_3))
-        .h(px(lengths::CONTROL_H))
-        .px(px(lengths::S_5))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(caps(title)),
-        )
-        .when_some(actions, gpui::ParentElement::child);
-    card(CardVariant::Section)
-        .child(
-            div().flex().flex_col().child(head).child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(lengths::S_4))
-                    .p(px(lengths::S_5))
-                    .child(body),
-            ),
-        )
-        .into_any_element()
+    detail_section(Some("card"), title, actions, body)
 }
 
 pub(super) fn muted(value: String) -> gpui::Div {

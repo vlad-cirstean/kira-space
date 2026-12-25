@@ -4,9 +4,10 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, StatefulInteractiveElement as _, Styled as _, div, px,
+    MouseMoveEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    div, px,
 };
-use kira_ui::overlay::tooltip;
+use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{KiraStyle as _, TextSize, Truncate, icon, mark, text};
 
@@ -201,13 +202,11 @@ impl GridView {
         });
         let dragged = self.drag.filter(|d| d.moved);
         let target = dragged.is_some_and(|d| d.over == Some(column) && d.from != column);
-        let tip = if meta.type_name.is_empty() {
-            meta.title.clone()
-        } else {
-            format!("{} · {}", meta.title, meta.type_name).into()
-        };
+        let mut tip = meta.tip.clone();
+        tip.meta = Some(meta.type_name.clone()).filter(|name| !name.is_empty());
+        let plain = SharedString::from(tip.plain(&meta.title));
         let cell = lined(cell_box(("header", column), x, width), self.line())
-            .tooltip(tooltip(tip, meta.details.clone()))
+            .tooltip(tooltip_of(tooltip_card(meta.title.clone()).attribute(tip)))
             .on_mouse_move(cx.listener(move |grid, _: &MouseMoveEvent, _, cx| {
                 if let Some(drag) = &mut grid.drag
                     && drag.moved
@@ -236,6 +235,8 @@ impl GridView {
         };
         let marked = mark(self.marks.header, cell)
             .data("column", meta.key.clone())
+            .data("kira-tip", plain.clone())
+            .role(gpui::Role::ColumnHeader, plain)
             .dragging(dragged.is_some_and(|d| d.from == column));
         match info.sort {
             Some((false, _)) => marked.data("sort", "asc"),

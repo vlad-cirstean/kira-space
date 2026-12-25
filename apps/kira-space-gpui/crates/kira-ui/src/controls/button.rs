@@ -6,6 +6,7 @@
 //! The press seam is `press::pressable`.
 
 use gpui::Toggled;
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -170,6 +171,8 @@ pub struct ActionButton {
     pending: bool,
     disabled: bool,
     pressed: Option<bool>,
+    align_start: bool,
+    ring: bool,
     shortcut: Option<Chord>,
     chip_mark: Option<SharedString>,
     on_press: Option<Press>,
@@ -195,6 +198,8 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         pending: false,
         disabled: false,
         pressed: None,
+        align_start: false,
+        ring: false,
         shortcut: None,
         chip_mark: None,
         on_press: None,
@@ -309,6 +314,20 @@ impl ActionButton {
     #[must_use]
     pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.focus = Some(handle.clone());
+        self
+    }
+
+    /// Shows the focus ring while it holds focus, however the focus got there.
+    #[must_use]
+    pub(crate) fn ring(mut self, ring: bool) -> Self {
+        self.ring = ring;
+        self
+    }
+
+    /// Words start at the left edge of a button stretched over its column.
+    #[must_use]
+    pub fn align_start(mut self) -> Self {
+        self.align_start = true;
         self
     }
 
@@ -453,7 +472,11 @@ impl RenderOnce for ActionButton {
                 (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
                 _ => TextSize::Md,
             })
-            .focus_ring();
+            .focus_ring()
+            .when(self.align_start, |el| el.justify_start())
+            .when(self.ring && focus.is_focused(window), |el| {
+                el.border_color(colours::FOCUS.hsla())
+            });
         el = match size {
             ButtonSize::IconSm => el.size(px(lengths::ROW_HEIGHT)),
             ButtonSize::Kira => el

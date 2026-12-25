@@ -4,7 +4,7 @@ use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 
 use gpui::{
     AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -21,8 +21,8 @@ use kira_ui::overlay::tooltip_card;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
-    picker_trigger, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, chip_box,
+    picker_trigger, plain_bar, pressed, tool_button,
 };
 
 impl HttpView {
@@ -35,7 +35,7 @@ impl HttpView {
                 (ShortcutId::FormSave, Self::save),
                 (ShortcutId::ApiCopyAsCurl, Self::copy_as_curl),
                 (ShortcutId::ApiEditRaw, Self::edit_raw),
-                (ShortcutId::ViewFind, Self::toggle_find),
+                (ShortcutId::ViewFind, Self::toggle_response_find),
             ],
             window,
             cx,
@@ -74,7 +74,7 @@ impl HttpView {
         );
         let view = cx.weak_entity();
         let press = |run| pressed(view.clone(), run);
-        let mut bar = bar_row()
+        let mut bar = plain_bar()
             .child(refresh)
             .child(stop)
             .child(self.method_picker(cx))
@@ -118,7 +118,9 @@ impl HttpView {
         let curl = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);
         let core = &mut self.core;
         let state = run_state(&core.tab_id, &core.tr, &mut core.tick, cx);
-        bar.child(state)
+        // The web's `ml-auto` spacer: it takes a gap of its own.
+        bar.child(div())
+            .child(state)
             .child(
                 tool_button("http-copy-as-curl", "terminal", curl.clone())
                     .tooltip(tooltip_card(curl).shortcut(chord(ShortcutId::ApiCopyAsCurl, cx)))
@@ -239,11 +241,12 @@ impl HttpView {
                 .ok();
             },
         );
-        let mut bar = bar_row().child(toggle);
+        let mut bar = plain_bar().child(toggle);
         if self.filterable() {
             let ids = ("http-field-filter-toggle", "http-field-descriptions-toggle");
             bar = bar.children(self.field_buttons(ids, cx));
         }
+        bar = bar.children(self.find_toggle(Side::Request, "http-request-find-toggle", cx));
         self.end_pane_bar(bar, "http-variables-overview-toggle", cx)
     }
 
@@ -360,7 +363,9 @@ fn pane_of(value: &str) -> RequestPane {
 impl Render for HttpView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.register(window, cx);
+        let find = self.find_bar(Side::Request, cx);
         let parts = Frame {
+            find,
             testid: "http-request-view",
             response_slot: "http-response-pane-slot",
             error: "http-request-error",
@@ -384,6 +389,19 @@ pub(crate) fn segmented(
     variant: ToggleVariant,
     pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    tipped_segmented(group, prefix, items, Vec::new(), selected, variant, pick)
+}
+
+/// `segmented` with a hover line per item, in item order.
+pub(crate) fn tipped_segmented(
+    group: &'static str,
+    prefix: &'static str,
+    items: Vec<(&'static str, String)>,
+    tips: Vec<SharedString>,
+    selected: &'static str,
+    variant: ToggleVariant,
+    pick: impl Fn(&'static str, &mut Window, &mut App) + 'static,
+) -> AnyElement {
     let values: Vec<&'static str> = items.iter().map(|(value, _)| *value).collect();
     let items = items
         .into_iter()
@@ -395,6 +413,7 @@ pub(crate) fn segmented(
         .collect();
     toggle_group(group, items, vec![selected.into()])
         .item_prefix(prefix)
+        .tooltips(tips)
         .variant(variant)
         .size(ToggleSize::Kira)
         .on_change(move |next, window, cx| {

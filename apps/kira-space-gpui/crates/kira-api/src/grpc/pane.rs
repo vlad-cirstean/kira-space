@@ -18,8 +18,8 @@ use kira_ui::tokens::colours;
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, bar_row, chip_box,
-    picker_trigger, pressed, tool_button,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
+    plain_bar, pressed, tool_button,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -39,7 +39,7 @@ impl GrpcView {
                 (ShortcutId::ViewRefresh, |view, _, cx| view.call(cx)),
                 (ShortcutId::ViewFormat, Self::beautify),
                 (ShortcutId::FormSave, Self::save),
-                (ShortcutId::ViewFind, Self::toggle_find),
+                (ShortcutId::ViewFind, Self::toggle_response_find),
             ],
             window,
             cx,
@@ -184,7 +184,7 @@ impl GrpcView {
             studio::GRPC_CALL_LABEL
         };
         call = call.tooltip(tooltip_card(t(cx, tip, &[])).shortcut(chord(ShortcutId::ViewRun, cx)));
-        bar_row()
+        plain_bar()
             .child(refresh)
             .child(stop)
             .child(
@@ -198,6 +198,8 @@ impl GrpcView {
             .child(tls_toggle)
             .child(div().flex_1().min_w_0().child(self.method_picker(cx)))
             .child(call)
+            // The web's `ml-auto` spacer: it takes a gap of its own.
+            .child(div())
             .child({
                 let core = &mut self.core;
                 run_state(&core.tab_id, &core.tr, &mut core.tick, cx)
@@ -239,7 +241,7 @@ impl GrpcView {
                 .ok();
             },
         );
-        let mut bar = bar_row().child(toggle);
+        let mut bar = plain_bar().child(toggle);
         if state.request_pane == RequestPane::Message {
             let view = cx.weak_entity();
             bar = bar.child(
@@ -295,6 +297,7 @@ impl Render for GrpcView {
             testid: "grpc-request-view",
             response_slot: "grpc-response-pane-slot",
             error: "grpc-request-error",
+            find: None,
             request: self.request_pane(window, cx),
             response: self.response_pane(cx).into_any_element(),
             head: self.head(cx),

@@ -13,13 +13,13 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
-use kira_core::view::panel_search::{PanelSearch, panel_search};
+use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, DATA_FONT, Tone, action_button, empty_state, spinner, status_dot,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, search_field, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, toggle_group};
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
@@ -237,8 +237,8 @@ impl DockerPanel {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_3))
             .h(px(lengths::CONTROL_H))
             .text_scale(TextSize::Sm)
             .text_color(colours::FG_MUTED.hsla())
@@ -377,7 +377,17 @@ impl DockerPanel {
                 }
             }
         };
-        let list = virtual_list("docker-container-list", list_rows, row_height(cx), render)
+        // A compose group is one line, a container two.
+        let (single, double) = (tree_panel::row_height(cx), row_height(cx));
+        let heights = rows
+            .iter()
+            .map(|row| match row {
+                Row::Group { .. } => single,
+                Row::Container { .. } => double,
+            })
+            .collect();
+        let list = virtual_list("docker-container-list", list_rows, double, render)
+            .row_heights(heights)
             .handle(&handle)
             .on_active_change(focus.follow())
             .on_select(select)
@@ -722,7 +732,7 @@ fn group_row(
                 "chevron-right"
             })
             .name(name.clone())
-            .variant(ButtonVariant::Ghost)
+            .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
@@ -861,7 +871,7 @@ fn container_row(
         });
     let body = row_body(container.id.clone(), focus)
         .group(ROW_GROUP)
-        .gap(px(lengths::S_3))
+        .gap(px(lengths::S_2))
         .pl(px(lengths::S_3 + if grouped { INDENT } else { 0.0 }))
         .pr(px(lengths::S_3))
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
@@ -989,21 +999,19 @@ impl Render for DockerPanel {
         let selected = docker_store.selection.is_some();
         let section = docker_store.section;
         let mut frame = panel("docker-panel", t(cx, common::PRODUCT_DOCKER_LABEL, &[]))
-            .action(endpoint_chip(&self.store, cx));
+            .title_item(endpoint_chip(&self.store, cx));
         for action in self.toolbar(ready, selected, cx) {
             frame = frame.action(action);
         }
         let mut body = div().size_full().flex().flex_col().min_h_0();
         if ready {
             if self.show_search {
-                body = body.child(div().px(px(lengths::S_2)).py(px(lengths::S_1)).child(
-                    search_field(
-                        "tree-search",
-                        &self.search,
-                        t(cx, common::ACTION_SEARCH_LABEL, &[]),
-                        t(cx, common::ACTION_CLOSE_LABEL, &[]),
-                    ),
-                ));
+                body = body.child(
+                    div()
+                        .px(px(lengths::S_3))
+                        .py(px(lengths::S_2))
+                        .child(panel_search_field("tree-search", &self.search, cx)),
+                );
             }
             if let Some(offer) = self.store.read(cx).restore_offer(cx) {
                 body = body.child(restore_banner(&self.store, offer, cx));
@@ -1013,8 +1021,8 @@ impl Render for DockerPanel {
                 .id("docker-sections")
                 .overflow_x_scroll()
                 .track_scroll(&self.switch_scroll)
-                .px(px(lengths::S_2))
-                .pt(px(lengths::S_2))
+                .px(px(lengths::S_3))
+                .py(px(lengths::S_2))
                 .flex()
                 .child(div().flex_none().child(self.sections(cx)));
             body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));

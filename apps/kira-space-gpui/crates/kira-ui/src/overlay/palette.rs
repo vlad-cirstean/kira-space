@@ -15,12 +15,11 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 
-use crate::forms::form_input;
+use crate::forms::{InputAppearance, form_input, pair_wrapping};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::dialog::dialog;
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
-use crate::overlay::surface::Surface as _;
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
@@ -246,7 +245,9 @@ impl RenderOnce for Palette {
                     .id(SharedString::from(format!("{ID}:{at}")))
                     .flex()
                     .items_center()
-                    .list_row()
+                    .radius_sm()
+                    .px(px(lengths::S_4))
+                    .py(px(lengths::S_3))
                     .cursor_pointer()
                     .text_color(colours::FG_MUTED.hsla())
                     .when(at == row, |el| {
@@ -285,7 +286,7 @@ impl RenderOnce for Palette {
                 .id(SharedString::from(format!("{ID}:list")))
                 .flex()
                 .flex_col()
-                .p(px(lengths::S_1))
+                .p(px(lengths::S_2))
                 .max_h(px(LIST_MAX_H))
                 .overflow_y_scroll()
                 .track_scroll(&selection.read(cx).scroll)
@@ -300,8 +301,14 @@ impl RenderOnce for Palette {
             .bg(colours::BG_DIALOG.hsla())
             .child(
                 div()
-                    .p(px(lengths::S_2))
-                    .child(form_input(format!("{ID}-input"), &self.query).label(self.input_label)),
+                    .px(px(lengths::S_2))
+                    .pt(px(lengths::S_2))
+                    .child(pair_wrapping(
+                        &self.query,
+                        form_input(format!("{ID}-input"), &self.query)
+                            .label(self.input_label)
+                            .appearance(InputAppearance::Search),
+                    )),
             )
             .child(list);
         let body = mark("command", command).data("slot", "command");
