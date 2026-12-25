@@ -9,9 +9,8 @@ use std::panic::Location;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -257,7 +256,7 @@ impl RenderOnce for EmptyState {
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(px(lengths::S_5))
+            .gap(px(lengths::S_4))
             .p(px(24.0))
             .text_center()
             .when(self.fill, |el| el.size_full())
@@ -267,20 +266,27 @@ impl RenderOnce for EmptyState {
             })
             .child(
                 div()
-                    .font_weight(FontWeight::MEDIUM)
                     .text_scale(TextSize::Md)
+                    .text_color(colours::FG_MUTED.hsla())
                     .child(text(self.title)),
             )
             .when_some(self.description, |el, description| {
                 el.child(
                     div()
                         .text_scale(TextSize::Sm)
-                        .text_color(colours::FG_MUTED.hsla())
+                        .text_color(colours::FG_SUBTLE.hsla())
                         .child(text(description)),
                 )
             })
             .when(!self.children.is_empty(), |el| {
-                el.child(div().flex().gap(px(lengths::S_3)).children(self.children))
+                el.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap(px(10.))
+                        .children(self.children),
+                )
             });
         // Transparent, not hidden: hidden text is shaped but never painted, which no mark records.
         let el = if self.loading && !shown {
