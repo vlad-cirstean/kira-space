@@ -542,11 +542,12 @@ impl PlanView {
         let readonly = self.archived_task(task_id, cx).is_some();
         let composing = !readonly && self.panel.activity.composers.contains_key(task_id);
         let heading = self.chain_heading(task_id, shows_timeline, composing, window, cx);
-        let mut body = column(Space::S2).child(heading);
+        let mut body = column(Space::S2);
         if readonly {
             // No Main tab, so the links show here.
             body = body.child(div().pb(Space::S4.px()).child(self.link_strip(cx)));
         }
+        body = body.child(heading);
         if composing {
             body = body.children(self.composer(task_id, cx));
         }
