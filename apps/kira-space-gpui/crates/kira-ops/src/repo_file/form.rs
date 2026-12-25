@@ -5,13 +5,15 @@ use kira_ui::controls::muted;
 use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::layout::spacer;
+use kira_ui::scale::SCRIPT_EDITOR_H;
 use kira_ui::scale::Space;
+use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Styled as _, Window, div, px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
+    Window, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
@@ -52,7 +54,7 @@ impl BoxHost for RepoFile {
 fn labelled(label: String) -> gpui::Div {
     column(Space::S3)
         .gap_by(Space::S1)
-        .child(div().font_weight(FontWeight::MEDIUM).child(text(label)))
+        .child(div().medium().child(text(label)))
 }
 
 fn parse_targets(value: &str) -> Vec<String> {
@@ -288,7 +290,7 @@ impl RepoFile {
             )))
             .child(
                 labelled(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
-                    .child(div().w(px(224.)).child(input))
+                    .child(div().wide(Width::W56).child(input))
                     .child(muted(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[])))
                     .children(
                         self.error_for("/nickname")
@@ -324,7 +326,7 @@ impl RepoFile {
                 cx,
             );
             v_flex()
-                .h(px(128.))
+                .h(px(SCRIPT_EDITOR_H))
                 .child(
                     form_textarea("repo-prepare", &state)
                         .fill()
@@ -387,7 +389,7 @@ impl RepoFile {
             .child(prepare)
             .child(
                 labelled(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
-                    .child(div().w(px(96.)).child(timeout))
+                    .child(div().wide(Width::W24).child(timeout))
                     .children(
                         self.error_for("/worktree/prepare_timeout")
                             .map(|e| error_line("repo-timeout-error", e)),
@@ -536,7 +538,7 @@ impl RepoFile {
             .gap_by(Space::S2)
             .child(
                 row(Space::S2)
-                    .child(div().w(px(160.)).child(name))
+                    .child(div().wide(Width::W40).child(name))
                     .child(spacer())
                     .child(remove),
             )

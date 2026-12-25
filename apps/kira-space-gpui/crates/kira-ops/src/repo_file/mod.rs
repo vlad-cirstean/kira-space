@@ -6,6 +6,7 @@ mod refs;
 
 use kira_ui::controls::muted;
 use kira_ui::layout::column;
+use kira_ui::scale::FORM_MAX_W;
 use kira_ui::scale::Space;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -424,6 +425,10 @@ impl Render for RepoFile {
             self.draft.conflict(),
             cx,
         ));
-        mark("repo-file", column(Space::S3).max_w(px(896.)).children(out)).into_any_element()
+        mark(
+            "repo-file",
+            column(Space::S3).max_w(px(FORM_MAX_W)).children(out),
+        )
+        .into_any_element()
     }
 }
