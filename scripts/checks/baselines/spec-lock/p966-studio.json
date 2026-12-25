@@ -119,6 +119,18 @@
       "old": "6bdd849a8dcb2fbbdc49738a3928e936eb233995",
       "new": "0910b3cc004a6795d23cfe30e1ed9f7c2e1a9e84",
       "reason": "mock the run form the file dialog reads on open"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "fdc96ef15a0a57ebeb6d71176fcf39d4196dd907",
+      "new": "1a1f6b354c62f7687a74ef2a86b7c9e49410dd95",
+      "reason": "a marked text may carry several range sets, and each range node records its own colours"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "e4084114c360986af8f6e29335cc38be4abf5cf5",
+      "new": "0905751ef2a5468e54239cb67c111c807c8ebe63",
+      "reason": "a marked text may carry several range sets, and each range node records its own colours"
     }
   ]
 }
