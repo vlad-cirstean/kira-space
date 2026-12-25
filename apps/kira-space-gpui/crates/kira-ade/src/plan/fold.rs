@@ -1,14 +1,12 @@
 //! "+N more" under a card's rows. The shared `Disclosure` draws a chevron across the full width.
 
 use gpui::{
-    App, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    App, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString, Window,
 };
-use kira_ui::controls::{Press, focus_for, pressable};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Press, action_button};
+use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
 
 #[derive(IntoElement)]
 pub(crate) struct FoldToggle {
@@ -35,17 +33,20 @@ impl FoldToggle {
 }
 
 impl RenderOnce for FoldToggle {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let id = SharedString::from(format!("ade-branch-fold-{}", self.task_id));
-        let focus = focus_for(&id, window, cx);
-        let body = pressable(id, &focus, false, Some(self.press))
-            .role(Role::Button)
-            .aria_expanded(self.open)
+        let press = self.press;
+        let button = action_button("ade-branch-fold")
+            .focus_key(id.clone())
+            .label(self.label)
+            .variant(ButtonVariant::Link)
+            .size(ButtonSize::Inline)
+            .expanded(self.open)
+            .on_press(move |window, cx| press(window, cx));
+        row(Space::S0)
+            .id(id)
             .pad_x(Space::S4)
             .pad_y(Space::S2)
-            .cursor_pointer()
-            .text_color(colours::ACCENT.hsla())
-            .child(text(self.label));
-        mark("ade-branch-fold", body).focus(&focus)
+            .child(button)
     }
 }

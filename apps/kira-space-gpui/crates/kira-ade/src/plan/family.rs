@@ -1,20 +1,23 @@
 //! A task's parent and children: the parent chip, the orchestrator badge and the child rows.
 
 use gpui::{
-    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, div,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
-use kira_ui::controls::{BadgeVariant, badge, clipped, pressable};
+use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, inked, subtle};
+use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::row;
 use kira_ui::scale::{IconSize, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
-use kira_ui::{icon, mark, text};
+use kira_ui::{Side, ruled};
+use kira_ui::{icon, mark};
 
 use super::PlanView;
 use super::model::{Card, ParentLine};
@@ -112,9 +115,7 @@ impl PlanView {
         if card.children.is_empty() && card.archived_children.is_empty() {
             return None;
         }
-        let mut list = kira_ui::column(Space::S0)
-            .rule_top()
-            .border_color(colours::BORDER.hsla());
+        let mut list = ruled(Side::Top, Space::S0, None);
         for child in &card.children {
             let (name, tone) = if child.done {
                 ("pass-filled", colours::OK)
@@ -133,35 +134,40 @@ impl PlanView {
                 cx.stop_propagation();
                 this.select_task(&id, cx);
             });
-            let body = pressable(SharedString::from(key), &focus, false, Some(select))
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_by(Space::S4)
-                .w_full()
-                .pad_x(Space::S4)
-                .pad_y(Space::S2)
-                .cursor_pointer()
-                .hover(|style| style.bg(colours::BG_INPUT.hsla()))
+            let content = row(Space::S4)
+                .flex_1()
+                .min_w_0()
                 .child(mark(
                     "ade-card-child-mark",
                     div().child(icon(name).sized(IconSize::Sm).ink(tone.hsla())),
                 ))
                 .child(mark(
                     "ade-card-child-title",
-                    clipped(child.title.clone()).flex_1(),
+                    inked(colours::FG, child.title.clone())
+                        .flex_1()
+                        .min_w_0()
+                        .truncate(),
                 ))
                 .children((!child.step.is_empty()).then(|| {
                     badge(format!("{testid}-step-{}", child.id)).label(child.step.clone())
                 }));
-            let mut marked = mark("ade-card-child", body)
-                .focus(&focus)
+            let mut button = action_button("ade-card-child")
+                .focus_handle(&focus)
+                .content(content)
+                .name(label)
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Status)
+                .align_start()
                 .data("task-id", child.id.clone())
-                .role(Role::Button, label);
+                .on_press(move |window, cx| select(window, cx));
             if child.done {
-                marked = marked.data("finished", "true");
+                button = button.data("finished", "true");
             }
-            list = list.child(marked);
+            list = list.child(
+                kira_ui::column(Space::S0)
+                    .id(SharedString::from(key))
+                    .child(button),
+            );
         }
         if !card.archived_children.is_empty() {
             list = list.child(self.archived_child_toggle(testid, card, cx));
@@ -201,41 +207,43 @@ impl PlanView {
                     cx.stop_propagation();
                     this.select_task(&picked, cx);
                 });
-                let row_id = SharedString::from(format!("ade-card-archived-{id}"));
-                let body = pressable(row_id, &focus, false, Some(select))
-                    .pad_x(Space::S4)
-                    .pad_y(Space::S2)
-                    .cursor_pointer()
-                    .hover(|style| style.bg(colours::BG_INPUT.hsla()))
-                    .child(clipped(title.clone()));
-                popover = popover.child(
-                    mark("ade-card-archived-child", body)
-                        .focus(&focus)
-                        .data("task-id", id.clone())
-                        .role(Role::Button, title.clone()),
-                );
+                let row = list_row("ade-card-archived-child", title.clone())
+                    .focus_handle(&focus)
+                    .focus_key(format!("ade-card-archived-{id}"))
+                    .data("task-id", id.clone())
+                    .on_press(move |window, cx| select(window, cx));
+                popover = popover.child(row);
             }
             popover
         });
         let toggled = key.clone();
-        let button = row(Space::S4)
-            .id(SharedString::from(format!("{key}-archived")))
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
-            .focusable()
-            .tab_stop(true)
-            .cursor_pointer()
-            .text_color(colours::FG_SUBTLE.hsla())
-            .hover(|style| style.bg(colours::BG_INPUT.hsla()))
-            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+        let content = row(Space::S4)
+            .child(
+                icon("archive")
+                    .sized(IconSize::Sm)
+                    .ink(colours::FG_SUBTLE.hsla()),
+            )
+            .child(subtle(label.clone()));
+        let view = cx.weak_entity();
+        let button = action_button("ade-card-archived-children")
+            .focus_key(format!("{key}-archived"))
+            .content(content)
+            .name(label)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Status)
+            .align_start()
+            .on_press(move |window, cx| {
                 cx.stop_propagation();
-                this.archived_children = Some((toggled.clone(), event.position()));
-                cx.notify();
-            }))
-            .child(icon("archive").sized(IconSize::Sm))
-            .child(text(label.clone()));
-        div()
-            .child(mark("ade-card-archived-children", button).role(Role::Button, label))
+                let at = window.mouse_position();
+                view.update(cx, |this, cx| {
+                    this.archived_children = Some((toggled.clone(), at));
+                    cx.notify();
+                })
+                .ok();
+            });
+        kira_ui::column(Space::S0)
+            .id(SharedString::from(format!("{key}-archived")))
+            .child(button)
             .children(popover)
             .into_any_element()
     }

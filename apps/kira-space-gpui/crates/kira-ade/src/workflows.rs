@@ -1,6 +1,7 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Press, Tone, focus_for, hint, muted, muted_sm, pressable, toned};
+use kira_ui::controls::{Tone, error_alert, hint, muted, muted_sm, toned};
+use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::{column, row};
@@ -389,7 +390,6 @@ impl WorkflowsPage {
         at: usize,
         entry: &PlaybookEntry,
         chosen: bool,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let name = entry.playbook.as_ref().map_or_else(
@@ -410,58 +410,42 @@ impl WorkflowsPage {
             div()
                 .id(("ade-wf-row-error", at))
                 .flex_none()
-                .text_color(colours::ERROR.hsla())
                 .delayed_tooltip(tooltip(e.message.clone(), None))
-                .child(mark("ade-wf-row-error", div().child(icon("error"))))
+                .child(mark(
+                    "ade-wf-row-error",
+                    div().child(icon("error").ink(colours::ERROR.hsla())),
+                ))
         });
         let head = row(Space::S3)
             .w_full()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(mark("ade-wf-row-name", div().truncate().child(text(name)))),
-            )
+            .child(div().flex_1().min_w_0().truncate().child(mark(
+                "ade-wf-row-name",
+                div().truncate().child(text(name.clone())),
+            )))
             .children(failed);
         let body = column(Space::S1)
             .w_full()
-            .pad(Space::S4)
-            .cursor_pointer()
+            .pad_y(Space::S4)
             .child(head)
             .child(mark(
                 "ade-wf-row-steps",
                 kira_ui::controls::muted_sm(steps).truncate(),
             ));
-        let body = if chosen {
-            body.bg(colours::SELECT.hsla())
-        } else {
-            body
-        };
         let file = entry.file_name.clone();
-        let id = SharedString::from(format!("ade-wf-row-{at}"));
-        let focus = focus_for(&id, window, cx);
         let view = cx.weak_entity();
-        let press: Press = Rc::new(move |window, cx| {
-            view.update(cx, |this, cx| this.pick(file.clone(), window, cx))
-                .ok();
-        });
-        pressable(id, &focus, false, Some(press))
-            .child(
-                mark("ade-wf-row", body)
-                    .data("file", entry.file_name.clone())
-                    .selected(chosen)
-                    .focus(&focus),
-            )
+        list_row("ade-wf-row", name)
+            .focus_key(format!("ade-wf-row-{at}"))
+            .body(body)
+            .selected(chosen)
+            .data("file", entry.file_name.clone())
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| this.pick(file.clone(), window, cx))
+                    .ok();
+            })
             .into_any_element()
     }
 
-    fn list_pane(
-        &self,
-        current: Option<&str>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
+    fn list_pane(&self, current: Option<&str>, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let entries = self.entries(cx);
         let page = cx.weak_entity();
         let other = page.clone();
@@ -509,7 +493,7 @@ impl WorkflowsPage {
             let (query, _) = self.list.as_ref()?;
             query.state(cx).error.map(ToString::to_string)
         });
-        let failure = failure.map(|error| mark("ade-wf-error", toned(Tone::Error, error)));
+        let failure = error_alert("ade-wf-error", failure);
         let listed = self
             .list
             .as_ref()
@@ -525,7 +509,7 @@ impl WorkflowsPage {
             .enumerate()
             .map(|(at, e)| {
                 let chosen = current == Some(e.file_name.as_str());
-                self.row(at, e, chosen, window, cx)
+                self.row(at, e, chosen, cx)
             })
             .collect();
         let section =
@@ -606,7 +590,7 @@ impl Render for WorkflowsPage {
             .flex_1()
             .min_w_0()
             .child(panel("ade-wf-section", title).body(detail));
-        let list = self.list_pane(file.as_deref(), window, cx);
+        let list = self.list_pane(file.as_deref(), cx);
         mark(
             "ade-workflows",
             div()
