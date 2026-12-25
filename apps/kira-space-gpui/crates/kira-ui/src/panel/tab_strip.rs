@@ -25,7 +25,7 @@ use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::{TooltipCard, tooltip_card};
 use crate::style::sr_only;
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, revealed};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Debug)]
@@ -46,7 +46,9 @@ pub struct TabItem {
     pub rail: Option<Colour>,
     /// The stored colour behind the rail and the tab's fill.
     pub tint: Option<TabTint>,
-    /// A small marker beside the title: icon name and tooltip text.
+    /// A state marker before the title: icon name and tooltip text.
+    pub indicator: Option<(SharedString, SharedString)>,
+    /// A small marker after the title: icon name and tooltip text.
     pub badge: Option<(SharedString, SharedString)>,
     /// In a set of two or more selected tabs: the status word a screen reader hears.
     pub selected: Option<SharedString>,
@@ -78,6 +80,7 @@ impl TabItem {
             pinned: false,
             rail: None,
             tint: None,
+            indicator: None,
             badge: None,
             kind: None,
             selected: None,
@@ -134,6 +137,16 @@ impl TabItem {
     }
 
     #[must_use]
+    pub fn indicator(
+        mut self,
+        icon: impl Into<SharedString>,
+        tooltip: impl Into<SharedString>,
+    ) -> Self {
+        self.indicator = Some((icon.into(), tooltip.into()));
+        self
+    }
+
+    #[must_use]
     pub fn badge(
         mut self,
         icon: impl Into<SharedString>,
@@ -157,6 +170,7 @@ const TAB_MAX_W: f32 = 208.0;
 const TAB_GLYPH: f32 = 13.0;
 const TAB_FILE_GLYPH: f32 = 14.0;
 const TAB_CLOSE_BOX: f32 = 16.0;
+const TAB_MARK_GLYPH: f32 = 12.0;
 
 type TearHint = Rc<dyn Fn(&str, &App) -> Option<SharedString>>;
 type OnTear = Rc<dyn Fn(&str, TornOff, &mut Window, &mut App)>;
@@ -380,7 +394,7 @@ impl RenderOnce for TabStrip {
             .collect();
         let mut make = |(tab, (_, own)): (&TabItem, &(SharedString, Held))| {
             let dragging = held.as_ref() == Some(&tab.id) || (set_held && tab.selected.is_some());
-            self.tab(tab, &focus, own, &tearing, dragging)
+            self.tab(tab, &focus, own, &tearing, dragging, window)
         };
         let owned = || self.tabs.iter().zip(&held_by);
         let pinned: Vec<_> = owned().filter(|(t, _)| t.pinned).map(&mut make).collect();
@@ -543,6 +557,7 @@ impl TabStrip {
         own: &Held,
         tearing: &Entity<Tearing>,
         dragging: bool,
+        window: &Window,
     ) -> AnyElement {
         let (activate, close, moved, menu) = (
             self.on_activate.clone(),
@@ -628,6 +643,15 @@ impl TabStrip {
             div().children(glyph)
         } else {
             body = body.children(glyph);
+            if let Some((glyph, tip)) = &tab.indicator {
+                body = body.child(
+                    div()
+                        .id(ElementId::Name(format!("indicator-{id}").into()))
+                        .delayed_tooltip(tooltip_of(tooltip_card(tip.clone())))
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(icon(glyph.clone()).size(TAB_MARK_GLYPH)),
+                );
+            }
             let title = div()
                 .min_w_0()
                 .truncated(Truncate::End)
@@ -674,26 +698,33 @@ impl TabStrip {
         if closable {
             let (close, id) = (close.clone(), id.clone());
             let tip = tab.close_tip.clone();
-            body = body.child(
-                div()
-                    .id(ElementId::Name(format!("close-{id}").into()))
-                    .when_some(tip, |el, card| el.delayed_tooltip(tooltip_of(card)))
-                    .on_click(move |_, window, cx| {
-                        cx.stop_propagation();
-                        if let Some(f) = &close {
-                            f(&id, window, cx);
-                        }
-                    })
-                    .child(mark(
-                        "tab-close",
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .size(px(TAB_CLOSE_BOX))
-                            .child(icon("close").size(TAB_GLYPH)),
-                    )),
-            );
+            let button = div()
+                .id(ElementId::Name(format!("close-{id}").into()))
+                .when_some(tip, |el, card| el.delayed_tooltip(tooltip_of(card)))
+                .on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    if let Some(f) = &close {
+                        f(&id, window, cx);
+                    }
+                })
+                .child(mark(
+                    "tab-close",
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .size(px(TAB_CLOSE_BOX))
+                        .child(icon("close").size(TAB_GLYPH)),
+                ));
+            // Only the active tab prints its close; another's shows under the pointer, or while
+            // the keyboard is on the tab.
+            let keyed = window.last_input_was_keyboard() && own.focus.is_focused(window);
+            body = if tab.active || keyed {
+                body.child(button)
+            } else {
+                let group = SharedString::from(format!("chip-{}", tab.id));
+                body.group(group.clone()).child(revealed(button, group))
+            };
         }
         let drag = Dragged {
             id: id.clone(),

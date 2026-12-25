@@ -15,6 +15,7 @@ use gpui::{
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
+use gpui_component::IconName;
 use gpui_component::select::{Select, SelectState};
 
 use crate::controls::{
@@ -1307,7 +1308,9 @@ where
     let testid = testid.into();
     let label = label.into();
     let listed = listed.into();
+    // The default chevron is larger than the web's picker icon.
     let select = framed(Select::new(state), TextSize::Md)
+        .icon(IconName::ChevronDown)
         .px(px(lengths::S_1))
         .h_full()
         .appearance(false)

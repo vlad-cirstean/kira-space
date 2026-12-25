@@ -119,7 +119,15 @@ pub(crate) fn kind_button(
         .items_center()
         .gap_by(Space::S2)
         .child(text(label.clone()))
-        .child(icon("chevron-down"));
+        // A select face matches the web's picker icon; this codicon draws wider than its box says.
+        .child(if select {
+            div()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(icon("chevron-down").size(10.0))
+                .into_any_element()
+        } else {
+            icon("chevron-down").into_any_element()
+        });
     let (variant, size) = if select {
         (ButtonVariant::Field, ButtonSize::KiraLg)
     } else {
