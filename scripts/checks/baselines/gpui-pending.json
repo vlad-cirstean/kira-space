@@ -1,5 +1,5 @@
 {
-  "base": "bde7495a379d8c82cfc937ca58cd4aa5a5673345",
+  "base": "d5f36f7608db5fa843cfd63a9fac0f50efbd339f",
   "metrics": {
     "ade-agent-port.spec.ts › Import lists the items with states, secrets as dots, and sends the picked ones once": 1,
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
@@ -92,9 +92,6 @@
     "host-offline.spec.ts › contract: an offline host shows a banner over the agent and turns its terminal read-only": 1,
     "host-offline.spec.ts › contract: the picker labels Local, a local-daemon host and a remote one": 1,
     "host-offline.spec.ts › contract: the picker lists Local and each host, and a down host is disabled": 1,
-    "list-keyboard.spec.ts › databases module › collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return": 1,
-    "list-keyboard.spec.ts › databases module › http history — arrows, Home/End and Enter view the focused entry": 1,
-    "list-keyboard.spec.ts › databases module › project tree — arrows, Home/End, right-click select, Shift+F10 and focus return": 1,
     "list-keyboard.spec.ts › repos page — arrows move the selected repository": 1,
     "module-state.spec.ts › Automations: search bar, text and list scroll survive a module round trip": 1,
     "module-state.spec.ts › Terminal tab: output scrolled up survives a module round trip": 1,
