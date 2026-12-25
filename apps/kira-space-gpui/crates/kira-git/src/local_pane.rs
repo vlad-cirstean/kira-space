@@ -26,6 +26,7 @@ use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::detail_pane::opened;
@@ -263,6 +264,7 @@ impl RepoGraphView {
         .gap_by(Space::S2)
         .w_full()
         .h(px(row_metrics(cx).compact))
+        .hover(|s| s.bg(colours::BG_INPUT.hsla()))
         .child(node)
         .child(mark(
             "uncommitted-strip-label",
