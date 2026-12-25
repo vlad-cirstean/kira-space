@@ -11,6 +11,7 @@ mod quiet;
 mod save_error;
 mod script_progress;
 mod spinner;
+mod split_button;
 mod status;
 mod surface;
 mod tone;
@@ -33,6 +34,7 @@ pub use quiet::{
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner};
+pub use split_button::{SplitButton, split_button};
 pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,

@@ -14,7 +14,7 @@ use crate::controls::{
     chip, clamped, code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state,
     error_alert, flush_detail_section, inline_state, kbd, key_value_list, key_value_row, meter,
     module_start, path_chip, progress, progress_toned, query_view, save_error, script_progress,
-    skeleton, spinner, status_dot, value_chip,
+    skeleton, spinner, split_button, status_dot, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -27,6 +27,7 @@ use crate::tokens::{colours, lengths};
 /// The widgets this page draws, one name per public widget of `controls`.
 pub const WIDGETS: &[&str] = &[
     "action_button",
+    "split_button",
     "badge",
     "branch_chip",
     "path_chip",
@@ -229,6 +230,13 @@ fn buttons() -> impl IntoElement {
                     .tone(Tone::Error)
                     .label("Error tone")
                     .into_any_element(),
+                split_button(
+                    action_button("button-split").icon("add").label("Split"),
+                    "button-split-menu",
+                    "More",
+                    |_, _| {},
+                )
+                .into_any_element(),
             ],
         ))
         .child(section(

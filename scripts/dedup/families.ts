@@ -523,6 +523,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\btool_button\(/ },
   },
   {
+    id: 'gpui-split-button',
+    rs: {
+      body: /\.size\(ButtonSize::KiraIcon\)\s*\.icon\("chevron-down"\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bsplit_button\(/ },
+  },
+  {
     id: 'gpui-bar',
     rs: {
       body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,
