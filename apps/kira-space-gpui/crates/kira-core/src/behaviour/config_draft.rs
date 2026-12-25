@@ -2,11 +2,15 @@
 //! node edits the server writes into it, typed text decodes back into the model. A form answer
 //! made for text the person has since replaced is dropped.
 
-use gpui::{App, AsyncApp, Context, WeakEntity};
+use gpui::{App, AsyncApp, Context, Subscription, WeakEntity, Window};
 use kira_backend::{Call, CallError};
+use kira_query::client;
 use kira_query::error::error_text;
-use kira_wire::Json;
+use kira_query::query::Query;
 use kira_wire::configfs::{Edit, FormResult, Problem};
+use kira_wire::{Json, Method};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use super::draft::{ApplyQueue, GuardedDraft};
 
@@ -178,6 +182,73 @@ pub fn apply<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
 pub fn save<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
     host.form_parts().0.queue.save_after();
     apply(host, cx);
+}
+
+/// Reads the stored file into the host whenever it or the host changes.
+pub fn follow_file<H: 'static, R>(
+    stored: Option<&Query<R>>,
+    load: fn(&mut H, &mut Window, &mut Context<H>),
+    window: &mut Window,
+    cx: &mut Context<H>,
+) -> Vec<Subscription>
+where
+    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    let mut subscriptions: Vec<_> = stored.map(|q| q.observe(cx)).into_iter().collect();
+    subscriptions.push(
+        cx.observe_in(&cx.entity(), window, move |host, _, window, cx| {
+            load(host, window, cx);
+        }),
+    );
+    // A cached answer sends no notify, so it is read here.
+    cx.defer_in(window, load);
+    subscriptions
+}
+
+/// Writes the draft over its file with one bridge call. `args` gets the text and the hash it was
+/// read from, `landed` gives the new hash.
+pub fn write<H, A, R>(
+    host: &mut H,
+    method: Method<(A,), R>,
+    args: impl FnOnce(String, String) -> A + 'static,
+    landed: impl FnOnce(R, &mut App) -> String + 'static,
+    done: impl FnOnce(&mut H, &mut Context<H>) + 'static,
+    cx: &mut Context<H>,
+) where
+    H: ConfigFormHost,
+    A: Serialize + 'static,
+    R: DeserializeOwned + 'static,
+{
+    host.form_parts().1.save_call(
+        cx,
+        |host: &mut H| host.form_parts().1,
+        move |text, base_hash, cx| client::call(method, (args(text, base_hash),), cx),
+        landed,
+        done,
+    );
+    cx.notify();
+}
+
+/// Hands `read` the answer of `call`, a fresh read of the host's file.
+pub fn reread<H: 'static, R: DeserializeOwned + 'static>(
+    call: Call<R>,
+    window: &mut Window,
+    cx: &mut Context<H>,
+    read: impl FnOnce(&mut H, R, &mut Window, &mut Context<H>) + 'static,
+    failed: fn(&mut H, String),
+) {
+    cx.spawn_in(window, async move |host, cx| {
+        let result = call.wait().await;
+        host.update_in(cx, |host, window, cx| {
+            match result {
+                Ok(fresh) => read(host, fresh, window, cx),
+                Err(error) => failed(host, error_text(&error)),
+            }
+            cx.notify();
+        })
+        .ok();
+    })
+    .detach();
 }
 
 fn applied<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {

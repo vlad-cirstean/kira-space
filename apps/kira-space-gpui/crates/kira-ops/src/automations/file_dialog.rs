@@ -127,10 +127,12 @@ impl FileDialog {
             }
             cx.notify();
         })];
-        subscriptions.extend(stored.as_ref().map(|q| q.observe(cx)));
-        subscriptions.push(cx.observe_in(&cx.entity(), window, |this, _, window, cx| {
-            this.load(window, cx);
-        }));
+        subscriptions.extend(config_draft::follow_file(
+            stored.as_ref(),
+            Self::load,
+            window,
+            cx,
+        ));
         subscriptions.push(cx.subscribe(&editor, |this, editor, event, cx| {
             if *event == EditorEvent::Changed {
                 let text = editor.read(cx).text(cx).to_string();
@@ -141,8 +143,6 @@ impl FileDialog {
                 }
             }
         }));
-        // A cached answer sends no notify, so it is read here.
-        cx.defer_in(window, |this, window, cx| this.load(window, cx));
         Self {
             file,
             dialogs,
@@ -248,24 +248,21 @@ impl FileDialog {
 
     fn write(&mut self, cx: &mut Context<Self>) {
         let file = self.file.clone();
-        self.draft.save_call(
-            cx,
-            |this| &mut this.draft,
-            move |text, base_hash, cx| {
-                let args = SaveFileArgs {
-                    file,
-                    text,
-                    base_hash,
-                };
-                client::call(b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE, (args,), cx)
+        config_draft::write(
+            self,
+            b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE,
+            move |text, base_hash| SaveFileArgs {
+                file,
+                text,
+                base_hash,
             },
             |saved, cx| {
                 publish_file(&saved, cx);
                 saved.hash
             },
             |this, cx| this.flush_secrets(cx),
+            cx,
         );
-        cx.notify();
     }
 
     fn flush_secrets(&mut self, cx: &mut Context<Self>) {
@@ -304,35 +301,26 @@ impl FileDialog {
             file: self.file.clone(),
         };
         let call = client::call(b::CUSTOM_SCRIPTS_SERVICE_FILE, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update_in(cx, |this, window, cx| {
-                match result {
-                    Ok(fresh) => {
-                        publish_file(&fresh, cx);
-                        let source = Source {
-                            value: fresh.text,
-                            hash: fresh.hash,
-                        };
-                        if keep {
-                            this.drop_form_calls();
-                            this.draft.overwrite(&source);
-                            this.draft.clear_error();
-                            this.write(cx);
-                        } else {
-                            this.drop_form_calls();
-                            this.draft.reset_to(Some(&source));
-                            this.show_draft(window, cx);
-                            config_draft::decode(this, cx);
-                        }
-                    }
-                    Err(error) => this.error = Some(error_text(&error)),
+        config_draft::reread(
+            call,
+            window,
+            cx,
+            move |this: &mut Self, fresh, window, cx| {
+                publish_file(&fresh, cx);
+                let source = Source::text(&fresh.text, &fresh.hash);
+                this.drop_form_calls();
+                if keep {
+                    this.draft.overwrite(&source);
+                    this.draft.clear_error();
+                    this.write(cx);
+                } else {
+                    this.draft.reset_to(Some(&source));
+                    this.show_draft(window, cx);
+                    config_draft::decode(this, cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+            },
+            |this, error| this.error = Some(error),
+        );
     }
 
     /// The draft is about to be replaced: neither a waiting edit nor an answer on its way belongs

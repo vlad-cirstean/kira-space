@@ -600,7 +600,9 @@ fn private_store(cx: &mut TestAppContext) -> Entity<TabsStore> {
         cx.new(|cx| {
             let identity = WindowIdentity::new("w2", WindowRole::Main);
             let kinds = vec![Rc::new(Private::default()) as Rc<dyn TabKind>];
-            TabsStore::new(identity, kinds, cx)
+            let mut store = TabsStore::new(identity, kinds, cx);
+            store.apply_listed(Vec::new(), cx);
+            store
         })
     })
 }
@@ -610,7 +612,6 @@ fn a_kind_keeps_one_tab_out_of_storage_by_its_state(cx: &mut TestAppContext) {
     let rig = rig(cx);
     let store = private_store(cx);
     store.update(cx, |s, cx| {
-        s.apply_listed(Vec::new(), cx);
         for incognito in [false, true] {
             s.open(
                 OpenTab {
@@ -643,7 +644,6 @@ fn a_private_tab_from_another_window_is_never_saved(cx: &mut TestAppContext) {
     let rig = rig(cx);
     let store = private_store(cx);
     store.update(cx, |s, cx| {
-        s.apply_listed(Vec::new(), cx);
         for (id, incognito) in [("secret", true), ("plain", false)] {
             let tab = TabRecord {
                 id: id.into(),
