@@ -15,11 +15,9 @@ use std::collections::{HashMap, HashSet};
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Global, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Task, WeakEntity, Window,
+    AnyElement, App, AppContext as _, Context, Entity, Global, IntoElement as _, SharedString,
+    Subscription, Task, WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
@@ -34,16 +32,14 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_studio::api::request::HttpState;
-use kira_ui::controls::BadgeVariant;
-use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{tooltip_card, tooltip_of};
+use kira_ui::controls::{BadgeVariant, badge};
 use kira_wire::Json;
 use kira_wire::bridge::{COLLECTIONS_SERVICE_LIST, CollectionsItemArgs};
 use kira_wire::model::TabRecord;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-pub(crate) use chrome::{Frame, Head, RequestChrome, chip_box, picker_trigger};
+pub(crate) use chrome::{Frame, Head, RequestChrome, picker_trigger};
 pub(crate) use draft::Draft;
 pub(crate) use find::{Find, FindHost, Side};
 pub(crate) use history::{HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, Snapshot};
@@ -74,17 +70,12 @@ pub(crate) fn tone_chip(
         "warn" => BadgeVariant::Warn,
         _ => BadgeVariant::Error,
     };
-    let (fill, colour) = variant.colours();
-    let chip = chip_box()
-        .text_color(colour)
-        .when_some(fill, |el, fill| el.bg(fill))
-        .id(SharedString::from(format!("{testid}-chip")))
-        .child(text(label))
-        .tooltip(tooltip_of(tooltip_card(SharedString::from(meaning))));
-    mark(testid, chip)
-        .variant(variant.name())
-        .data("tone", tone)
-        .font_data()
+    badge(testid)
+        .variant(variant)
+        .data_font(true)
+        .attr("tone", tone)
+        .tip(SharedString::from(meaning))
+        .label(label)
         .into_any_element()
 }
 

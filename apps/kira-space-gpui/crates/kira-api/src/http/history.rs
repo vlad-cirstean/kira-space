@@ -7,6 +7,7 @@ use gpui::{
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_core::view::method::method_badge;
 use kira_core::view::relative::RelativeTime;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
@@ -29,7 +30,7 @@ use super::status::status_chip;
 use super::view::HttpView;
 use crate::request::{
     HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, RequestView as _, Snapshot,
-    chip_box, is_private,
+    is_private,
 };
 
 pub(super) type History = HistoryList<ResponseHistoryEntry, ResponseHistorySnapshot>;
@@ -257,11 +258,7 @@ impl HttpView {
             .items_center()
             .gap_by(Space::S2)
             .child(div().min_w(px(64.0)).text_color(muted).child(at.clone()))
-            .child(
-                chip_box()
-                    .text_color(crate::row::method_colour(&entry.method).hsla())
-                    .child(text(entry.method.clone())),
-            )
+            .child(method_badge("badge", entry.method.clone()))
             .child(status_chip(
                 "http-history-status-chip",
                 entry.status,

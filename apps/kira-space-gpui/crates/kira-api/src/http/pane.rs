@@ -1,5 +1,6 @@
 //! The request view's frame: head, toolbars, request pane and the splitter above the response.
 
+use kira_core::view::method::method_badge;
 use kira_ui::KiraStyle as _;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::toolbar;
@@ -24,8 +25,7 @@ use kira_ui::overlay::tooltip_card;
 
 use super::view::HttpView;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, chip_box,
-    picker_trigger, pressed,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, Side, picker_trigger, pressed,
 };
 
 impl HttpView {
@@ -46,13 +46,7 @@ impl HttpView {
     }
 
     fn head(&self, cx: &mut Context<Self>) -> AnyElement {
-        let chip = mark(
-            "http-method-chip",
-            chip_box()
-                .text_color(crate::row::method_colour(&self.core.state.method).hsla())
-                .child(text(self.core.state.method.clone())),
-        )
-        .font_data();
+        let chip = method_badge("http-method-chip", self.core.state.method.clone());
         let unresolved = self.unresolved_names();
         let unresolved =
             (!unresolved.is_empty()).then(|| (unresolved.len(), self.unresolved_hint(cx)));

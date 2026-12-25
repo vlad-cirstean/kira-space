@@ -6,6 +6,7 @@ use gpui::{
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
+use kira_core::view::method::method_badge;
 use kira_core::view::run_state::run_state;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::grpc::{RequestPane, TlsMode};
@@ -16,13 +17,11 @@ use kira_ui::forms::ToggleVariant;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
-use kira_ui::tokens::colours;
 
 use super::view::GrpcView;
 use crate::http::segmented;
 use crate::request::{
-    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, chip_box, picker_trigger,
-    pressed,
+    FindHost as _, Frame, Head, RequestChrome as _, RequestView as _, picker_trigger, pressed,
 };
 
 fn pane_value(pane: RequestPane) -> &'static str {
@@ -52,13 +51,10 @@ impl GrpcView {
     fn head(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = &self.core.state;
         let chip = (!state.service.is_empty() && !state.method.is_empty()).then(|| {
-            mark(
+            method_badge(
                 "grpc-method-chip",
-                chip_box()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format!("{}/{}", state.service, state.method))),
+                format!("{}/{}", state.service, state.method),
             )
-            .font_data()
             .into_any_element()
         });
         let missing = self.unresolved_names();

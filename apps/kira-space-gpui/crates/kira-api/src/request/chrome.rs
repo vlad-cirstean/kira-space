@@ -1,6 +1,5 @@
 //! The widgets every request view draws the same way: its head, its bars, its menus and its frame.
 
-use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::controls::tool_button;
@@ -35,7 +34,7 @@ use kira_ui::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{SplitPane, split_panes};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 
 use super::{Draft as _, FindHost, RequestView, VarPopover, is_private, later, pressed};
@@ -88,20 +87,6 @@ pub(crate) fn picker_trigger(id: &'static str, value: Div) -> ActionButton {
         .content(content)
         .variant(ButtonVariant::Field)
         .size(ButtonSize::Kira)
-}
-
-/// The box of a value chip: the web's `Badge data`.
-pub(crate) fn chip_box() -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .tall(Height::ControlSm)
-        .pad_x(Space::S2)
-        .radius_sm()
-        .whitespace_nowrap()
-        .text_scale(TextSize::Sm)
-        .font_data()
 }
 
 pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
