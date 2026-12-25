@@ -10,11 +10,12 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Window, div, px,
 };
+use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
+use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::clock::Clock;
 use kira_core::prompts::picker_recents::PickerRecents;
 use kira_core::text::t;
-use kira_core::view::overlays::open_menu;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
@@ -26,7 +27,7 @@ use kira_query::{
     query::Query,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Orientation, field, form_input};
+use kira_ui::forms::{Listed, Orientation, Pick, SelectSize, field, form_input, form_select};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{
     ComboboxLabels, PickerGroup, PickerOption, ProjectItem, combobox, project_options,
@@ -85,6 +86,8 @@ pub(super) struct AddForm {
     link: Entity<InputState>,
     notes: Entity<Editor>,
     host: String,
+    host_select: Entity<SelectState<Vec<Pick>>>,
+    host_picks: Vec<Pick>,
     hosts: Option<(Query<Vec<HostView>>, Subscription)>,
     reading: Option<(String, Query<LinkReading>, Subscription)>,
     settle: Debounce<PlanView>,
@@ -142,7 +145,18 @@ impl PlanView {
             ..EditorOptions::default()
         };
         let notes = Editor::new(options, &draft.notes, window, cx);
+        let host_select = cx.new(|cx| SelectState::new(Vec::<Pick>::new(), None, window, cx));
         let subscriptions = vec![
+            cx.subscribe(
+                &host_select,
+                |this, _, event: &SelectEvent<Vec<Pick>>, cx| {
+                    let SelectEvent::Confirm(value) = event;
+                    if let (Some(add), Some(value)) = (&mut this.add, value) {
+                        add.host = value.to_string();
+                        cx.notify();
+                    }
+                },
+            ),
             cx.subscribe(&notes, |_, _, event: &EditorEvent, cx| {
                 if matches!(event, EditorEvent::Changed) {
                     cx.notify();
@@ -181,6 +195,8 @@ impl PlanView {
             link,
             notes,
             host: String::new(),
+            host_select,
+            host_picks: Vec::new(),
             hosts,
             reading: None,
             settle: Debounce::new(SETTLE),
@@ -557,15 +573,60 @@ impl PlanView {
         )
     }
 
+    /// The host select's rows, replaced only when they differ so an open list keeps its cursor.
+    fn sync_hosts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(add) = &self.add else {
+            return;
+        };
+        let Some(hosts) = add.hosts.as_ref().and_then(|h| h.0.state(cx).data.cloned()) else {
+            return;
+        };
+        let mut picks = vec![Pick {
+            value: SharedString::default(),
+            label: t(cx, common::LOCAL_LABEL, &[]).into(),
+            disabled: false,
+        }];
+        for host in &hosts {
+            picks.push(Pick {
+                value: host.id.clone().into(),
+                label: host_option(host, cx).into(),
+                disabled: !launchable(&host.state),
+            });
+        }
+        let row = picks.iter().position(|p| p.value == add.host);
+        let select = add.host_select.clone();
+        let same =
+            select.read(cx).selected_index(cx).map(|at| at.row) == row
+                && add.host_picks.len() == picks.len()
+                && add.host_picks.iter().zip(&picks).all(|(a, b)| {
+                    a.value == b.value && a.label == b.label && a.disabled == b.disabled
+                });
+        if same {
+            return;
+        }
+        if let Some(add) = &mut self.add {
+            add.host_picks.clone_from(&picks);
+        }
+        select.update(cx, |state, cx| {
+            state.set_items(picks, window, cx);
+            state.set_selected_index(row.map(IndexPath::new), window, cx);
+        });
+    }
+
     /// Local or a Docker host. Hidden until a host exists.
     fn host_field(&self, add: &AddForm, cx: &mut Context<Self>) -> Option<AnyElement> {
         let hosts = add.hosts.as_ref()?.0.state(cx).data?.clone();
         if hosts.is_empty() {
             return None;
         }
-        let local = t(cx, common::LOCAL_LABEL, &[]);
+        let testids: Vec<SharedString> = std::iter::once(SharedString::default())
+            .chain(
+                hosts
+                    .iter()
+                    .map(|host| format!("host-picker-{}", host.name).into()),
+            )
+            .collect();
         let picked = hosts.iter().find(|h| h.id == add.host);
-        let label = picked.map_or_else(|| local.clone(), |h| host_label(h, cx));
         let hint = picked.and_then(|h| {
             let message = match h.state.as_str() {
                 "stopped" => space::HOSTS_PICKER_STOPPED_HINT,
@@ -574,41 +635,24 @@ impl PlanView {
             };
             Some(t(cx, message, &[("name", Arg::Text(h.name.clone()))]))
         });
-        let view = cx.entity();
-        let button = action_button("host-picker")
-            .label(label)
-            .variant(ButtonVariant::Dialog)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
-                let pick = |id: String| {
-                    let view = view.clone();
-                    move |cx: &mut gpui::App| {
-                        view.update(cx, |this, cx| {
-                            if let Some(add) = &mut this.add {
-                                add.host = id.clone();
-                            }
-                            cx.notify();
-                        });
-                    }
-                };
-                let mut items = vec![super::menu::plain(
-                    "host-picker-local",
-                    &local,
-                    pick(String::new()),
-                )];
-                items.extend(hosts.iter().map(|host| {
-                    super::menu::choice(
-                        format!("host-picker-{}", host.name),
-                        &host_option(host, cx),
-                        launchable(&host.state),
-                        pick(host.id.clone()),
-                    )
-                }));
-                open_menu(window, at, items, cx);
-            });
+        let label = t(cx, space::HOSTS_PICKER_LABEL, &[]);
+        let select = form_select(
+            "host-picker",
+            &add.host_select,
+            label.clone(),
+            SelectSize::Kira,
+            false,
+            false,
+            Listed {
+                picks: &add.host_picks,
+                picked: add.host_select.read(cx).selected_index(cx).map(|at| at.row),
+                testids: &testids,
+                ..Listed::default()
+            },
+        );
         Some(
-            field(t(cx, space::HOSTS_PICKER_LABEL, &[]))
-                .child(button)
+            field(label)
+                .child(select)
                 .children(hint.map(|hint| {
                     mark(
                         "host-picker-hint",
@@ -621,7 +665,12 @@ impl PlanView {
         )
     }
 
-    pub(super) fn add_popover(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn add_popover(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        self.sync_hosts(window, cx);
         let add = self.add.as_ref()?;
         // The notes editor sizes itself on a run of zeros it never shows.
         if kira_ui::mark::RECORDING && add.tab == AddTab::New {

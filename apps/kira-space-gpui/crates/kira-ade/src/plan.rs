@@ -1115,7 +1115,7 @@ impl Render for PlanView {
             .children(self.estimate_popover(cx))
             .children(self.sandbox_popover(cx))
             .children(self.sessions_menu_popover(cx))
-            .children(self.add_popover(cx))
+            .children(self.add_popover(window, cx))
             .children(self.card_add_menu(cx))
             .children(self.branch_form_popover(cx));
         if self.tab == Tab::Later {
