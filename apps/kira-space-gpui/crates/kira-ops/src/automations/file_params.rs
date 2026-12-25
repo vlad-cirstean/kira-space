@@ -110,7 +110,7 @@ impl FileDialog {
         cx.notify();
     }
 
-    fn saved_names(&self, cx: &App) -> Vec<String> {
+    pub(super) fn saved_names(&self, cx: &App) -> Vec<String> {
         let id = self.view(cx).map(|v| v.id.clone()).unwrap_or_default();
         self.store
             .read(cx)

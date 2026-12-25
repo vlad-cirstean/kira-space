@@ -28,6 +28,7 @@ use crate::mark::mark;
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
 use crate::overlay::{Completion, autocomplete, tooltip_card};
 use crate::timer::Debounce;
+use crate::tokens::colours;
 
 pub use pairs::closing;
 #[cfg(test)]
@@ -75,6 +76,28 @@ pub struct Tint {
     pub colour: Hsla,
     /// The mark the range carries, naming what it is.
     pub part: &'static str,
+}
+
+impl Tint {
+    /// A reference to a variable that has a value.
+    #[must_use]
+    pub fn variable(range: Range<usize>, part: &'static str) -> Self {
+        Self {
+            range,
+            colour: colours::VAR_RESOLVED.hsla().opacity(0.22),
+            part,
+        }
+    }
+
+    /// A reference to a variable nothing fills.
+    #[must_use]
+    pub fn unknown(range: Range<usize>) -> Self {
+        Self {
+            range,
+            colour: colours::WARN.hsla().opacity(0.18),
+            part: "editor-var-unknown",
+        }
+    }
 }
 
 /// Lights `tints` over the text of `input`, each range under its own mark; fills its parent.

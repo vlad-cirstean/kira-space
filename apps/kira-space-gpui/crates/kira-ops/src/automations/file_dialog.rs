@@ -1,13 +1,16 @@
 //! One run file as a form and its YAML over one draft, saved against the hash it was read at.
 //! A form edit becomes node edits the server applies to the text, so comments and key order stay.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Window, div, px,
 };
+use gpui_component::input::TextareaMode;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
@@ -21,6 +24,7 @@ use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
+use kira_ui::forms::SuggestField;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -42,6 +46,7 @@ use super::flow::Win;
 use super::form_parts::{Boxes, row};
 use super::host::{Slot, close};
 use super::run_model::{self, LEAVES, is_smart, pointers, put};
+use super::vars::ScriptVars;
 use crate::config_pane::{self, ConfigPane};
 
 const APPLY_DELAY: Duration = Duration::from_millis(250);
@@ -69,6 +74,9 @@ pub(crate) struct FileDialog {
     apply: Debounce<Self>,
     reread: Debounce<Self>,
     pub(super) boxes: Boxes<Self>,
+    /// What the body field reads, refreshed each draw.
+    pub(super) vars: Rc<RefCell<ScriptVars>>,
+    pub(super) body: Option<Entity<SuggestField<TextareaMode>>>,
     /// Typed values of secret params; `None` clears the saved one. Never part of the file.
     pub(super) secrets: BTreeMap<String, Option<String>>,
     pub(super) shown_secrets: Vec<String>,
@@ -142,6 +150,8 @@ impl FileDialog {
             apply: Debounce::new(APPLY_DELAY),
             reread: Debounce::new(APPLY_DELAY),
             boxes: Boxes::default(),
+            vars: Rc::default(),
+            body: None,
             secrets: BTreeMap::new(),
             shown_secrets: Vec::new(),
             saved_section: None,
