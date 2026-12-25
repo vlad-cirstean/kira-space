@@ -6,6 +6,7 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::muted_xs_of;
 use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
@@ -400,13 +401,7 @@ pub(super) fn measured_section(
     let has_data = section.body.is_some();
     let mut actions = row(Space::S2);
     if let Some(age) = age {
-        actions = actions.child(mark(
-            format!("{id}-taken"),
-            div()
-                .text_scale(TextSize::Xs)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(age),
-        ));
+        actions = actions.child(mark(format!("{id}-taken"), muted_xs_of(age)));
     }
     let refresh = measure.clone();
     actions = actions.child(

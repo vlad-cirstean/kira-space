@@ -27,8 +27,9 @@ pub use kbd::{Chord, kbd};
 pub use press::{MenuAt, Press, RowMenu, focus_for, is_menu_key, pressable};
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
-    clipped, data_of, data_text, field_help, glyph_line, hint, hint_of, inked, inked_medium,
-    inked_semibold, muted, muted_sm, note, sized, subtle, toned, toned_icon,
+    clipped, clipped_medium, data_of, data_text, field_help, glyph_line, glyph_line_sm, hint,
+    hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, muted_xs_of, note, sized,
+    subtle, toned, toned_icon,
 };
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
