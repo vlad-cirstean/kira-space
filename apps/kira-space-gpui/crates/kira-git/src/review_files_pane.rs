@@ -202,7 +202,6 @@ impl ReviewView {
         let previous = cx.listener(|this, (): &(), _, cx| this.step(false, cx));
         let next = cx.listener(|this, (): &(), _, cx| this.step(true, cx));
         let mut bar = toolbar()
-            .wrap()
             .children((!working_only).then_some(compare))
             .child(
                 action_button("review-prev-unreviewed")
