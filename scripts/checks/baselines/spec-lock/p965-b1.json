@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "2456da4bfe5066a17fad98ed5fd3ef9622ac8be4",
+      "new": "3eae248edc28cb38ea11981f18cf8bfa60641937",
+      "reason": "current search match ink is asserted on both drivers; token colour helper added"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "ce427a1dcb35a951fb8b4a07421cf5dd254f33fc",
+      "new": "ddf88b3ec8e09fb0c2339c6300d6a40fff7d0659",
+      "reason": "current search match ink is asserted on both drivers; token colour helper added"
+    }
+  ]
+}
