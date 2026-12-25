@@ -11,7 +11,7 @@ export type HostState =
 
 export type HostImageKind = 'kira-dev' | 'custom';
 
-export interface HostImage {
+interface HostImage {
   kind: HostImageKind;
   base?: string;
   setupScript?: string;

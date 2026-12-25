@@ -100,7 +100,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** A Playwright key chord as a GPUI one. */
-export function chordOf(key: string, held: ReadonlySet<string> = new Set()): string {
+function chordOf(key: string, held: ReadonlySet<string> = new Set()): string {
   const parts = key === '+' ? ['+'] : key.split(/(?<=[^+])\+/);
   const name = parts.pop() as string;
   const modifiers = new Set([...held, ...parts].map((m) => MODIFIERS[m] ?? m.toLowerCase()));
@@ -1121,7 +1121,7 @@ export class GpuiLocator implements UiLocator {
   }
 }
 
-export function hasFocus(doc: Doc, element: Element): boolean {
+function hasFocus(doc: Doc, element: Element): boolean {
   return !!doc.mark(element).focused || elementsOf(element).some((child) => hasFocus(doc, child));
 }
 

@@ -3,12 +3,12 @@
 
 import type { McpReviewResults } from './connection';
 
-export interface ApiFileProblem {
+interface ApiFileProblem {
   line: number;
   message: string;
 }
 
-export interface ApiConfigFile {
+interface ApiConfigFile {
   file: string;
   kind: 'collection' | 'environment';
   path: string;
@@ -19,7 +19,7 @@ export interface ApiConfigFile {
 }
 
 /** Mirrors apifiles.SkippedView. */
-export interface ApiSkippedItem {
+interface ApiSkippedItem {
   line: number;
   index: number;
   id: string;
@@ -30,7 +30,7 @@ export interface ApiSkippedItem {
 /** Whose namespace holds a secret: collections ('api') or environments. */
 export type ApiSecretOwner = 'api' | 'environments';
 
-export interface ApiSecret {
+interface ApiSecret {
   owner: ApiSecretOwner;
   name: string;
   set: boolean;

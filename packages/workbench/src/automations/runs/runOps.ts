@@ -9,7 +9,7 @@ export interface AutomationOp extends OpLogRecord {
   run: ScriptRun;
 }
 
-export const AUTOMATION_KIND = 'automation';
+const AUTOMATION_KIND = 'automation';
 const ID_PREFIX = 'run:';
 
 const STATUS: Record<ScriptRunState, OpStatus> = {

@@ -14,7 +14,7 @@ export interface TabLike {
 
 /** Workspace-scoped, kind-registry aware axis; a structural subset of `TabsStoreActions<K, R>`,
  * so the app's store satisfies it. */
-export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
+interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   readonly tabs: readonly R[];
   readonly activeIdByWorkspace: Record<WK, string | null>;
   isPreview(id: string): boolean;
@@ -32,13 +32,13 @@ export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
 /** `{ codicon }`, or `{ fileStyle }` (a seti-icon mask-image style for a `repo-file` tab). */
 export type TabIconRender = { codicon: string } | { fileStyle: Record<string, string> };
 
-export interface TabStripKind<R extends TabLike> {
+interface TabStripKind<R extends TabLike> {
   pinned?: true;
   title(tab: R): string;
   menuExtras(tab: R): MenuItem[];
 }
 
-export interface TabStripTabs<WK extends string, R extends TabLike> {
+interface TabStripTabs<WK extends string, R extends TabLike> {
   readonly activeIdByWorkspace: Record<WK, string | null>;
   tabsForWorkspace(key: WK): R[];
   activateTab(id: string): void;
@@ -57,7 +57,7 @@ export interface TabStripTabs<WK extends string, R extends TabLike> {
 }
 
 /** Where a tab dropped outside the window landed, in client coordinates (CSS px). */
-export interface TabDropPoint {
+interface TabDropPoint {
   clientX: number;
   clientY: number;
   grabX: number;

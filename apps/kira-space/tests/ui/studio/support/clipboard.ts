@@ -14,7 +14,7 @@ export { lastClipboardWrite };
  * Replaces `navigator.clipboard` with an in-memory stub: WebKit refuses an ungestured `readText()`.
  * Install before page load.
  */
-export const CLIPBOARD_SHIM = `(() => {
+const CLIPBOARD_SHIM = `(() => {
   let text = '';
   const clip = {
     writeText: (t) => { text = String(t); return Promise.resolve(); },

@@ -7,7 +7,7 @@ import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStre
 
 export const PAGE_SIZE = 1000;
 export const HISTORY_ROWS = 2000;
-export const CHUNK_ROWS = 250;
+const CHUNK_ROWS = 250;
 const BLOCK = 20;
 const MAIN_PER_BLOCK = 15;
 const IDENTITIES = ['Fake Author', 'fake@example.com'];

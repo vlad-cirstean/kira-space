@@ -15,7 +15,7 @@ import {
 // The draft text is the only saved state; model changes become server node edits (comments, key
 // order stay); YAML edits re-decode.
 
-export interface ConfigFileData {
+interface ConfigFileData {
   text: string;
   hash: string;
 }

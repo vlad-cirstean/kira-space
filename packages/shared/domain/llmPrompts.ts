@@ -8,7 +8,7 @@ const list = <T extends z.ZodType>(item: T) =>
     .nullish()
     .transform((v) => v ?? []);
 
-export const llmPromptKindSchema = /*#__PURE__*/ z.enum([
+const llmPromptKindSchema = /*#__PURE__*/ z.enum([
   'system',
   'message',
   'suffix',
@@ -20,14 +20,12 @@ export const llmPromptKindSchema = /*#__PURE__*/ z.enum([
 ]);
 export type LlmPromptKind = z.infer<typeof llmPromptKindSchema>;
 
-export const llmPromptVarSchema = /*#__PURE__*/ z.object({
+const llmPromptVarSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   required: z.boolean(),
   example: z.string(),
 });
-export type LlmPromptVar = z.infer<typeof llmPromptVarSchema>;
-
-export const llmPromptViewSchema = /*#__PURE__*/ z.object({
+const llmPromptViewSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   kind: llmPromptKindSchema,
   parent: z.string(),
@@ -57,7 +55,7 @@ export const llmPromptListSchema = /*#__PURE__*/ z.object({
 });
 export type LlmPromptList = z.infer<typeof llmPromptListSchema>;
 
-export const llmPromptProblemSchema = /*#__PURE__*/ z.object({
+const llmPromptProblemSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   message: z.string(),
   line: z.number(),
@@ -65,7 +63,7 @@ export const llmPromptProblemSchema = /*#__PURE__*/ z.object({
 });
 export type LlmPromptProblem = z.infer<typeof llmPromptProblemSchema>;
 
-export const llmPromptPartSchema = /*#__PURE__*/ z.object({
+const llmPromptPartSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   var: z.string(),
   value: z.string(),

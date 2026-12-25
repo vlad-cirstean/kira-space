@@ -11,13 +11,13 @@ import { webkitRssMb } from './perfProbe';
 
 const SETTLE_MS = 500;
 
-export interface DomCounters {
+interface DomCounters {
   documents: number;
   nodes: number;
   jsEventListeners: number;
 }
 
-export interface Suspects {
+interface Suspects {
   monacoEditors: number;
   monacoDiffEditors: number;
   xterms: number;
@@ -28,7 +28,7 @@ export interface Suspects {
   largestScrollerChildren: number;
 }
 
-export interface QueryStats {
+interface QueryStats {
   total: number;
   noObservers: number;
   gcInfinity: number;
@@ -38,9 +38,9 @@ export interface QueryStats {
 }
 
 /** Per query-key family (first three key parts); -1 on failure. */
-export type QueryBytes = Record<string, { count: number; bytes: number }>;
+type QueryBytes = Record<string, { count: number; bytes: number }>;
 
-export interface Introspection {
+interface Introspection {
   piniaStores: string[];
   queryBytes?: QueryBytes;
   storeBytes?: Record<string, number>;
@@ -89,7 +89,7 @@ function cpuTimes(): { busy: number; total: number } {
 
 /** load1 decays for minutes, so gate on instantaneous CPU busy (<= 25 % over 3 s); gives up
  * after `maxMs`. */
-export async function waitForQuietHost(maxMs = 120_000): Promise<number> {
+async function waitForQuietHost(maxMs = 120_000): Promise<number> {
   if (process.env.KIRA_RAM_NOGATE === '1') return 0;
   const t0 = Date.now();
   let busy = 1;
@@ -461,7 +461,7 @@ export interface MemWorld {
   extraCycles?: number;
 }
 
-export async function activateTabs(page: Page, count: number): Promise<void> {
+async function activateTabs(page: Page, count: number): Promise<void> {
   for (let i = 0; i < count; i++) {
     const tab = page.locator('[data-testid="tab"]').nth(i);
     await tab.click();
@@ -474,7 +474,7 @@ export async function activateTabs(page: Page, count: number): Promise<void> {
   }
 }
 
-export interface WorldSummary {
+interface WorldSummary {
   slopeMb: number | null;
   retentionMb: number | null;
   leakPerCycleMb: number | null;

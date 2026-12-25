@@ -1,12 +1,12 @@
 // Mirrors internal/connfiles View and FileDetail; never holds a secret value.
 
-export interface ConnectionFileProblem {
+interface ConnectionFileProblem {
   /** 0 when the problem has no single line (a file over the size cap). */
   line: number;
   message: string;
 }
 
-export interface ConnectionConfigFile {
+interface ConnectionConfigFile {
   file: string;
   /** The connection's row id; empty for a file that was never valid. */
   id: string;
@@ -74,7 +74,7 @@ export interface ConnectionFileMcp {
 }
 
 // Column review. Absent = off; columns are tableref column entries.
-export interface ConnectionFileMaskReview {
+interface ConnectionFileMaskReview {
   columns: string[];
 }
 

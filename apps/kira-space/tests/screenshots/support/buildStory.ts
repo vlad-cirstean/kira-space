@@ -56,7 +56,7 @@ export function storyBoardFx() {
 
 const PLAYBOOK_PHASES = ['Plan', 'Implement', 'Test', 'Review'];
 
-export const STORY_PLAYBOOK_TEXT = `# ${STORY.workflowName}
+const STORY_PLAYBOOK_TEXT = `# ${STORY.workflowName}
 
 Take a task from idea to a reviewed change. Follow the phases in order unless the work calls for another path.
 
@@ -207,7 +207,7 @@ interface HandoverFx extends Rec {
   id: string;
 }
 
-export function storyHandoverDraft(): HandoverFx {
+function storyHandoverDraft(): HandoverFx {
   const board = contract<{ tasks: { handoverDrafts: HandoverFx[] }[] }>(
     'ade-notes',
     'AdeTaskBoard.Board#notes',
@@ -405,7 +405,7 @@ const comment = (id: number, over: Rec = {}): Rec => ({
   ...over,
 });
 
-export const STORY_COMMENTS: Rec[] = [
+const STORY_COMMENTS: Rec[] = [
   comment(1, {
     range: { start: 100, end: 100 },
     body: 'Excel expects CRLF line ends and a trailing newline.',

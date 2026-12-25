@@ -7,7 +7,6 @@ export { default as InputGroup } from '@theme/components/ui/input-group/InputGro
 export { default as InputGroupAddon } from '@theme/components/ui/input-group/InputGroupAddon.vue';
 export { default as InputGroupButton } from '@theme/components/ui/input-group/InputGroupButton.vue';
 export { default as InputGroupInput } from '@theme/components/ui/input-group/InputGroupInput.vue';
-export { default as InputGroupText } from '@theme/components/ui/input-group/InputGroupText.vue';
 export { default as InputGroupTextarea } from '@theme/components/ui/input-group/InputGroupTextarea.vue';
 
 export const inputGroupAddonVariants = cva(
@@ -72,7 +71,7 @@ export const inputGroupButtonVariants = cva('gap-2 text-kira-md flex items-cente
   },
 });
 
-export type InputGroupButtonVariants = VariantProps<typeof inputGroupButtonVariants>;
+type InputGroupButtonVariants = VariantProps<typeof inputGroupButtonVariants>;
 
 export interface InputGroupButtonProps {
   variant?: ButtonVariants['variant'];

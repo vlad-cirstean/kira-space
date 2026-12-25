@@ -19,5 +19,4 @@ export const logLiveTest = galleryTest('log-live', 'log-live');
 
 export type * from '@workbench/testing/ui/driver/api';
 export { expect } from '@workbench/testing/ui/driver/expect';
-export { part } from '@workbench/testing/ui/driver/parts';
-export { clipboard, scroll, settle, style } from '@workbench/testing/ui/driver/web';
+export { scroll, style } from '@workbench/testing/ui/driver/web';

@@ -1,4 +1,3 @@
-import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 import { BAND_INTERACTIVE } from '../bandClasses';
 
@@ -66,8 +65,6 @@ export const rowVariants = cva('', {
     data: false,
   },
 });
-
-export type RowVariants = VariantProps<typeof rowVariants>;
 
 /** Row actions that appear on hover or keyboard focus of a `group` row. */
 export const rowActions = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100';

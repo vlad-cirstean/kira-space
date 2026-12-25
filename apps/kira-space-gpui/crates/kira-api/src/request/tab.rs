@@ -614,12 +614,8 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         let Some(item_binding) = self.collection(cx).map(|c| c.environment.clone()) else {
             return chosen.unwrap_or_else(|| self.core().state.environment().to_owned());
         };
-        let binding = if item_binding.is_empty() {
-            BINDING_ACTIVE.to_owned()
-        } else {
-            item_binding
-        };
-        chosen.unwrap_or(binding)
+        // A collection with no binding reads none, as the backend does.
+        chosen.unwrap_or(item_binding)
     }
 
     /// The environment the panel and the field hints read.

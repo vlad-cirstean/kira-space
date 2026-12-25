@@ -176,9 +176,6 @@ export const insideAt = (page: UiPage, x: number, y: number, testid: string): Pr
     [x, y, testid] as const,
   );
 
-export const offsetHeight = (locator: UiLocator): Promise<number> =>
-  webLocator(locator).evaluate((el) => (el as HTMLElement).offsetHeight);
-
 export const parentElement = (locator: UiLocator): UiLocator =>
   webLocator(locator).locator('xpath=..');
 

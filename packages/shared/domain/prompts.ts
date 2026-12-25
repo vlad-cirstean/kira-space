@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // One popup the Go prompt router routes to a window; metadata only. `target` "" means queued until
 // a window opens.
-export const promptKindSchema = /*#__PURE__*/ z.enum([
+const promptKindSchema = /*#__PURE__*/ z.enum([
   'schedule',
   'git-credential',
   'mobile-pairing',
@@ -16,7 +16,7 @@ export const promptKindSchema = /*#__PURE__*/ z.enum([
 ]);
 export type PromptKind = z.infer<typeof promptKindSchema>;
 
-export const routedPromptSchema = /*#__PURE__*/ z.object({
+const routedPromptSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   kind: promptKindSchema,
   ref: z.string(),
@@ -45,7 +45,7 @@ export interface QuitStatus extends RunningWork {
 }
 
 // The work on one host: "local" is this computer.
-export interface HostWork {
+interface HostWork {
   host: string;
   name: string;
   total: number;

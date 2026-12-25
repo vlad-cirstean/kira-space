@@ -798,6 +798,7 @@ impl Render for EnvironmentsView {
         .size_full();
         let mut view = div()
             .id("variables-root")
+            .bg(colours::BG.hsla())
             .relative()
             .flex()
             .flex_col()

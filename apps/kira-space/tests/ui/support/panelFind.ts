@@ -3,7 +3,7 @@ import { expect } from '@workbench/testing/ui/driver/expect';
 import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
 
 // The app picks Cmd or Ctrl from the UA, which Linux WebKit reports as macOS.
-export async function pressFind(page: UiPage): Promise<void> {
+async function pressFind(page: UiPage): Promise<void> {
   const mac = await isMacUserAgent(page);
   await page.keyboard.press(mac ? 'Meta+F' : 'Control+F');
 }

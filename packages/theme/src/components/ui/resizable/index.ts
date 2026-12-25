@@ -1,7 +1,5 @@
-import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 
-export { RESIZE_KEY_STEP } from '@theme/components/ui/resizable/paneResizeMath';
 export { default as ResizeHandle } from '@theme/components/ui/resizable/ResizeHandle.vue';
 
 // The one pane-resize-handle look, bound by ResizeHandle. A 2px bar, hit area +-4px
@@ -35,5 +33,3 @@ export const resizeHandleVariants = cva(
     defaultVariants: { axis: 'x', line: false },
   },
 );
-
-export type ResizeHandleVariants = VariantProps<typeof resizeHandleVariants>;

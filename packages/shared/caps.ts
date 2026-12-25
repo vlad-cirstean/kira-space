@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-export type PageKind = 'tabular' | 'document' | 'keyvalue' | 'stream';
-export const pageKindSchema = /*#__PURE__*/ z.enum(['tabular', 'document', 'keyvalue', 'stream']);
+type PageKind = 'tabular' | 'document' | 'keyvalue' | 'stream';
+const pageKindSchema = /*#__PURE__*/ z.enum(['tabular', 'document', 'keyvalue', 'stream']);
 
-export type PaginationStrategy =
+type PaginationStrategy =
   | 'keyset'
   | 'offset' // LIMIT/OFFSET only
   | 'cursor'
   | 'token' // opaque continuation token (S3)
   | 'offsetWindow'
   | 'batch';
-export const paginationStrategySchema = /*#__PURE__*/ z.enum([
+const paginationStrategySchema = /*#__PURE__*/ z.enum([
   'keyset',
   'offset',
   'cursor',

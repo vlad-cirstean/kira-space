@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-export type SortDirection = 'asc' | 'desc';
-export const sortDirectionSchema = /*#__PURE__*/ z.enum(['asc', 'desc']);
+const sortDirectionSchema = /*#__PURE__*/ z.enum(['asc', 'desc']);
 
 /**
  * The two sort editors, one state. Only the structured form drives keyset pagination; a `text` sort
@@ -21,14 +20,14 @@ export const sortSpecSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
 ]);
 export type SortSpec = z.infer<typeof sortSpecSchema>;
 
-export const filterBodySchema = /*#__PURE__*/ z.object({
+const filterBodySchema = /*#__PURE__*/ z.object({
   where: z.string().nullable(),
   orderBy: sortSpecSchema.nullable(),
 });
 export type FilterBody = z.infer<typeof filterBodySchema>;
 
 // "Console contents are saved to saved_queries" — just the script text, no result state.
-export const consoleBodySchema = /*#__PURE__*/ z.object({
+const consoleBodySchema = /*#__PURE__*/ z.object({
   text: z.string(),
 });
 export type ConsoleBody = z.infer<typeof consoleBodySchema>;
@@ -43,7 +42,7 @@ const savedQueryBase = {
   usedAt: z.string().nullable(),
 };
 
-export const savedQuerySchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
+const savedQuerySchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   /*#__PURE__*/ z.object({ ...savedQueryBase, kind: z.literal('filter'), body: filterBodySchema }),
   /*#__PURE__*/ z.object({
     ...savedQueryBase,
@@ -55,7 +54,7 @@ export type SavedQuery = z.infer<typeof savedQuerySchema>;
 export type SavedFilterQuery = Extract<SavedQuery, { kind: 'filter' }>;
 export type SavedConsoleQuery = Extract<SavedQuery, { kind: 'console' }>;
 
-export const filterHistoryEntrySchema = /*#__PURE__*/ z.object({
+const filterHistoryEntrySchema = /*#__PURE__*/ z.object({
   id: z.string(),
   connectionId: z.string(),
   path: z.string(),

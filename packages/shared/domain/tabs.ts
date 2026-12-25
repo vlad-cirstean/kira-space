@@ -27,7 +27,7 @@ export const tabRecordBase = {
   workspaceId: z.string().nullable().default(null),
 };
 
-export const terminalLaunchKindSchema = /*#__PURE__*/ z.enum(['shell', 'agent', 'script']);
+const terminalLaunchKindSchema = /*#__PURE__*/ z.enum(['shell', 'agent', 'script']);
 export type TerminalLaunchKind = z.infer<typeof terminalLaunchKindSchema>;
 
 // Minimal: a terminal tab's content is a live process, so state carries only cwd and codeRepoId.

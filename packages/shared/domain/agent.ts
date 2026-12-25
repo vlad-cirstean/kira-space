@@ -26,7 +26,7 @@ export interface AgentEvent {
 }
 
 // One Claude Code tab's current activity, reduced from the AgentEvent stream (reduceAgentActivity).
-export type AgentPhase = 'idle' | 'working' | 'attention' | 'waiting';
+type AgentPhase = 'idle' | 'working' | 'attention' | 'waiting';
 
 export interface AgentActivity {
   phase: AgentPhase;

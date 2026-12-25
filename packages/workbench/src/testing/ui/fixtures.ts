@@ -258,6 +258,3 @@ export function createUiFixtures<
     },
   }) as unknown as typeof web;
 }
-
-export { expect } from './driver/expect.ts';
-export { look } from './look.ts';
