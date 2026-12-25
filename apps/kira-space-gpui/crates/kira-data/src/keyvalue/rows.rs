@@ -7,6 +7,7 @@ use kira_core::dialogs::context_menu::MenuItem;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, ColumnDescriptor, KeyValuePage, RedisType, TypeClass};
 use kira_ui::controls::badge;
+use kira_ui::scroll::GUTTER as SCROLL_GUTTER;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
@@ -176,7 +177,8 @@ impl KeyValuePane {
             };
             row_list("keyvalue-rows", "keyvalue-row", drawn, &self.list, acts, cx)
         };
-        let list = div().flex_1().min_h_0().child(body);
+        // The web's list keeps its scrollbar's gutter.
+        let list = div().flex_1().min_h_0().pr(px(SCROLL_GUTTER)).child(body);
         let list = mark("keyvalue-list", list);
         table.child(list).into_any_element()
     }
