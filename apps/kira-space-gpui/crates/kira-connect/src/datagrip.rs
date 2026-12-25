@@ -523,11 +523,7 @@ impl DatagripImport {
             let line = kira_ui::row(Space::S2)
                 .tall(Height::ControlLg)
                 .pad_x(Space::S3)
-                .child(
-                    div()
-                        .text_color(colour.hsla())
-                        .child(icon(glyph).sized(IconSize::Sm)),
-                )
+                .child(icon(glyph).sized(IconSize::Sm).ink(colour))
                 .child(
                     div()
                         .min_w_0()

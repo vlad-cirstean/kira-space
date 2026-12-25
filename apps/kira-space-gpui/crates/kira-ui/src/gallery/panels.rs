@@ -130,7 +130,7 @@ fn quiet_text() -> impl IntoElement {
         .child(mark("gallery-data-of", data_of(text("A value"))))
         .child(mark(
             "gallery-hint-of",
-            hint_of(text("A hint").data_ranges([2..6])),
+            hint_of(text("A hint").data_ranges(std::iter::once(2..6))),
         ))
         .child(mark(
             "gallery-inked-medium",
