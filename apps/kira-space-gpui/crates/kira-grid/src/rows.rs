@@ -71,7 +71,7 @@ impl GridView {
                 .justify_center()
                 .rounded(px(lengths::RADIUS_SM))
                 .bg(colours::BG_ELEVATED.hsla())
-                .text_color(colours::FG_SUBTLE)
+                .text_color(colours::FG_MUTED)
                 .child(icon(glyph).size(lengths::T_LG))
                 .on_mouse_down(
                     MouseButton::Left,

@@ -74,6 +74,8 @@ pub enum ButtonSize {
     /// A button that reads as a chip badge.
     Chip,
     Title,
+    /// A module switcher tab: square, one step taller than the bar's other buttons.
+    TitleTab,
     TitleLabelled,
 }
 
@@ -89,7 +91,7 @@ impl ButtonSize {
             Self::TouchIcon => "touch-icon",
             Self::Inline => "inline",
             Self::Chip => "chip",
-            Self::Title => "title",
+            Self::Title | Self::TitleTab => "title",
             Self::TitleLabelled => "title-labelled",
         }
     }
@@ -453,6 +455,7 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
             ButtonSize::Title => el.size(px(lengths::H_SM)),
+            ButtonSize::TitleTab => el.size(px(lengths::H_MD)),
             ButtonSize::TitleLabelled => el
                 .h(px(lengths::H_SM))
                 .gap(px(lengths::S_2))

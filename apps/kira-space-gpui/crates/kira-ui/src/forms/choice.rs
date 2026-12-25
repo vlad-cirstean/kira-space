@@ -606,11 +606,9 @@ fn joined_toggle(
         .min_w(px(extent))
         .px(px(lengths::S_4))
         .radius_sm()
-        .border_1()
-        .border_color(if variant == ToggleVariant::Outline {
-            colours::BORDER.hsla()
-        } else {
-            gpui::transparent_black()
+        // Only the outline variant has a border, as the web's: a clear one would still take room.
+        .when(variant == ToggleVariant::Outline, |el| {
+            el.border_1().border_color(colours::BORDER.hsla())
         })
         .text_scale(TextSize::Md)
         .font_weight(FontWeight::MEDIUM)

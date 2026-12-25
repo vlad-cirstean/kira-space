@@ -291,6 +291,8 @@ impl EnvironmentsView {
             .h_full()
             .min_w_0()
             .px(px(lengths::S_4))
+            .border_r_1()
+            .border_color(colours::BORDER.hsla())
             .focus_visible(|s| s.border_1().border_color(colours::ACCENT.hsla()))
             .on_click(cx.listener(move |this, _, window, cx| {
                 // A click inside the open field bubbles here; moving focus would close it.
