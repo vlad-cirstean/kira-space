@@ -141,7 +141,7 @@ impl RenderOnce for TaskBar {
                 .flex_none()
                 .ml_auto()
                 .items_center()
-                .gap(px(lengths::S_1))
+                .gap(px(lengths::S_2))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .children(self.actions);
             row = row.child(mark("window-actions", actions).data("slot", "window-actions"));
