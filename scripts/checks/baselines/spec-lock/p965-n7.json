@@ -17,6 +17,31 @@
       "old": "1200aa6a4988a9f2eec41e074b92d756ad54e3e0",
       "new": "45310825a9973cd730165268ad48b00b67b0e8b4",
       "reason": "converted data lists gain keys-only steps: proof entry arrows and menu key, pending diff Enter, definition columns (desktop only: the web rows take no focus)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "4320bb6a7b8349d46a45c371d6735ec6bb2da167",
+      "new": "5b55e5d86e2e0e0877e545984e08187c3aed3094",
+      "reason": "the menu-key steps share one helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/definition.spec.ts",
+      "old": "62bea24614f5f9083c38471d27031dd2b0aeeefa",
+      "new": "16734bd6d77ce6a84eb792b930a9c889a1e3d343",
+      "reason": "the menu-key steps share one helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "45310825a9973cd730165268ad48b00b67b0e8b4",
+      "new": "93427b2b2601c7fdddccd688c9f4aa496212c600",
+      "reason": "the menu-key steps share one helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/menu.ts",
+      "old": "801159ee6de18ec5245001d863a59d82aa3321a9",
+      "new": "2a3d334ac87b992519c72c2c6a1cb020df654e15",
+      "reason": "the menu-key steps share one helper"
     }
-  ]
+  ],
+  "desktopAdded": 1
 }

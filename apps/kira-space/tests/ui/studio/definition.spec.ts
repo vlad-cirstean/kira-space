@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test } from '../fixtures';
+import { expect, part, type Relaunch, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
@@ -7,6 +7,7 @@ import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { editorText } from './support/editorText';
+import { stepListByKeys } from './support/menu';
 import {
   APP_PATH,
   ORDER_ITEMS_PATH,
@@ -120,6 +121,14 @@ const CONTROL: ControlSnapshot[] = [
   },
 ];
 
+async function openOrderItemsDefinition(relaunch: Relaunch) {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndExpand(page, 'Definition DB', 'blue');
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  return page;
+}
+
 async function switchToSource(view: import('@workbench/testing/ui/driver/api').UiLocator) {
   await view.locator('[data-testid="definition-pane-source"]').click();
   await expect(view.locator(part('editor-host'))).toBeVisible();
@@ -132,11 +141,7 @@ async function switchToStructure(view: import('@workbench/testing/ui/driver/api'
 test('Definition tab — Structure/Source, columns menu, notes, read-only, cache and refresh', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
-  await connectAndExpand(page, 'Definition DB', 'blue');
-
-  await openRowMenu(page, ORDER_ITEMS_PATH);
-  await page.click('[data-testid="menu-item-open-definition"]');
+  const page = await openOrderItemsDefinition(relaunch);
   const orderItemsTab = page.locator('[data-testid="tab"][data-active="true"]');
   await expect(orderItemsTab).toHaveAttribute('data-tab-kind', 'definition');
   const orderItemsTabId = (await orderItemsTab.getAttribute('data-tab-id')) as string;
@@ -372,24 +377,12 @@ test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch 
 
 // The web's definition rows take no focus, so only the desktop app is stepped through by keys.
 test('Definition tab — the columns by keys @desktop', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
-  await connectAndExpand(page, 'Definition DB', 'blue');
-  await openRowMenu(page, ORDER_ITEMS_PATH);
-  await page.click('[data-testid="menu-item-open-definition"]');
+  const page = await openOrderItemsDefinition(relaunch);
   const rows = page
     .locator('[data-testid="definition-columns"]')
     .locator('[data-testid="definition-row"]');
   await expect(rows).toHaveCount(4);
 
-  await rows.first().focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(rows.nth(1)).toBeFocused();
+  await stepListByKeys(page, rows);
   await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Enter');
-  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Shift+F10');
-  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
-  await expect(rows.nth(1)).toBeFocused();
 });
