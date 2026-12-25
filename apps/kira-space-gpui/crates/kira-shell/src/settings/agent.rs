@@ -12,10 +12,10 @@ use kira_query::client;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Pick, SelectSize, field, form_select, section_heading};
+use kira_ui::grow;
 use kira_ui::mark::mark;
 use kira_ui::row;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::{Side, ruled};
 
 use super::draft::merged;
@@ -317,7 +317,7 @@ impl AgentPane {
         row(Space::S3)
             .items_start()
             .child(
-                spacer().child(
+                grow().child(
                     field(label)
                         .description(t(cx, space::SETTINGS_AGENT_PROVIDER_DESCRIPTION, &[]))
                         .children(select),
@@ -353,7 +353,7 @@ impl Render for AgentPane {
             view = view.child(div().when(index > 0, |d| d.pl(Space::S5.px())).child(row));
         }
         view = view.child(
-            div().flex().child(
+            row(Space::S0).child(
                 action_button("settings-agent-notify-test")
                     .label(t(cx, common::SEND_TEST_LABEL, &[]))
                     .variant(ButtonVariant::Dialog)

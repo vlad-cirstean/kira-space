@@ -1,14 +1,14 @@
 //! Settings > Api: the HTTP client's version, limits, TLS check, redirects and cookie jar.
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
 };
 use kira_i18n::messages::catalog::studio;
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
+use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_wire::model::{ApiPatch, ApiSettings};
 
@@ -182,7 +182,7 @@ impl ApiPane {
             current.http_version == defaults().http_version,
             cx,
             reset,
-            div().flex().child(toggles),
+            row(Space::S0).child(toggles),
         )
     }
 

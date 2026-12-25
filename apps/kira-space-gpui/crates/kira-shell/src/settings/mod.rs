@@ -25,8 +25,8 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::toned;
+use kira_ui::grow;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use std::ops::Deref;
 use std::rc::Rc;
 
@@ -432,7 +432,7 @@ impl Render for SettingsView {
             ),
             None => mark(
                 "settings-footer-status",
-                spacer().child(text(if dirty {
+                grow().child(text(if dirty {
                     t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[])
                 } else {
                     String::new()

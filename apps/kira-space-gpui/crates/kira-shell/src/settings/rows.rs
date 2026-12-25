@@ -3,11 +3,12 @@
 
 use kira_ui::column;
 use kira_ui::controls::Tone;
-use kira_ui::controls::hint;
+use kira_ui::controls::field_help;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::{BTreeSet, HashMap};
 
 use gpui::{
@@ -136,12 +137,26 @@ impl SwitchRow {
         change: impl Fn(bool, &mut Window, &mut App) + 'static,
         reset: impl Fn(&mut Window, &mut App) + 'static,
     ) -> AnyElement {
+        self.render_over(None, cx, change, reset)
+    }
+
+    /// [`SwitchRow::render`] with `below` under the label's column, indented with it.
+    pub(crate) fn render_over(
+        self,
+        below: Option<AnyElement>,
+        cx: &App,
+        change: impl Fn(bool, &mut Window, &mut App) + 'static,
+        reset: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> AnyElement {
         let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
             .child(mark("field-label", text(self.label.clone())).data("slot", "field-label"));
         if let Some(description) = self.description {
-            body = body.child(hint(description));
+            body = body.child(field_help(description));
+        }
+        if let Some(below) = below {
+            body = body.child(div().flex().pad_y(Space::S2).child(below));
         }
         let pair = row(Space::S3)
             .flex_1()
@@ -196,7 +211,7 @@ pub(crate) fn choice(
 ) -> gpui::Div {
     let items = toggle_items(values, cx);
     let values: Vec<&'static str> = values.iter().map(|(value, _)| *value).collect();
-    div().flex().child(
+    row(Space::S0).child(
         toggle_group(testid, items, vec![SharedString::from(selected.to_owned())])
             .variant(ToggleVariant::Outline)
             .size(ToggleSize::KiraLg)
@@ -338,8 +353,9 @@ impl NumberField {
                 ));
             }
             None => {
-                if let Some(help) = help {
-                    body = body.child(mark(format!("{}-description", self.testid), hint(help)));
+                if let Some(words) = help {
+                    let testid = format!("{}-description", self.testid);
+                    body = body.child(mark(testid, field_help(words)));
                 }
             }
         }
