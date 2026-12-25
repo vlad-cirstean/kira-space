@@ -20,7 +20,7 @@ use crate::controls::{DISABLED_ALPHA, Press, focus_for, pressable, tint};
 use crate::forms::framed;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, selectable, text};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
 
 /// Runs with the new state of a control.
@@ -602,14 +602,22 @@ pub struct ToggleSpec {
 
 /// A toggle: pressed fills with the selection colour.
 pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> impl IntoElement {
-    joined_toggle(spec, (false, false), None, window, cx)
+    joined_toggle(spec, Extras::default(), window, cx)
 }
 
-/// A toggle inside a row: `joined` says which of its two sides touch a neighbour.
-fn joined_toggle(
-    spec: ToggleSpec,
+/// What a group adds to one of its toggles.
+#[derive(Default)]
+struct Extras {
+    /// Which of the two sides touch a neighbour.
     joined: (bool, bool),
     count: Option<(SharedString, SharedString)>,
+    icon_only: bool,
+}
+
+/// A toggle inside a row.
+fn joined_toggle(
+    spec: ToggleSpec,
+    extras: Extras,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement {
@@ -622,6 +630,13 @@ fn joined_toggle(
         size,
         on_press,
     } = spec;
+    let Extras {
+        joined,
+        count,
+        icon_only,
+    } = extras;
+    // A toggle without a glyph would draw empty.
+    let icon_only = icon_only && glyph.is_some();
     let focus = focus_for(&testid, window, cx);
     let extent = size.extent();
     let name = match &count {
@@ -675,7 +690,13 @@ fn joined_toggle(
             .hover(|style| style.text_color(colours::FG.hsla()))
         })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
-        .child(text(label.clone()))
+        .map(|el| {
+            if icon_only {
+                el.child(sr_only(label.clone()))
+            } else {
+                el.child(text(label.clone()))
+            }
+        })
         .when_some(count, |el, (testid, count)| {
             let count = div()
                 .text_scale(TextSize::Sm)
@@ -725,6 +746,7 @@ pub struct ToggleGroup {
     item_prefix: Option<SharedString>,
     counts: Vec<Option<SharedString>>,
     count_testid: SharedString,
+    icon_only: bool,
 }
 
 /// A row of toggles that share one selection: one value, or several with `multiple`.
@@ -745,6 +767,7 @@ pub fn toggle_group(
         item_prefix: None,
         counts: Vec::new(),
         count_testid: SharedString::default(),
+        icon_only: false,
     }
 }
 
@@ -758,6 +781,13 @@ impl ToggleGroup {
     ) -> Self {
         self.count_testid = testid.into();
         self.counts = counts;
+        self
+    }
+
+    /// Draws each item's codicon alone; the label stays its name.
+    #[must_use]
+    pub fn icon_only(mut self) -> Self {
+        self.icon_only = true;
         self
     }
 
@@ -853,18 +883,23 @@ impl gpui::RenderOnce for ToggleGroup {
                         size: self.size,
                         on_press: press,
                     },
-                    (joins && index > 0, joins && index + 1 < count),
-                    counts
-                        .get(index)
-                        .and_then(|count| count.clone())
-                        .map(|count| (count_testid.clone(), count)),
+                    Extras {
+                        joined: (joins && index > 0, joins && index + 1 < count),
+                        count: counts
+                            .get(index)
+                            .and_then(|count| count.clone())
+                            .map(|count| (count_testid.clone(), count)),
+                        icon_only: self.icon_only,
+                    },
                     window,
                     cx,
                 );
-                div()
-                    .when(off, |el| el.opacity(0.5))
-                    .child(button)
-                    .into_any_element()
+                let cell = div().child(button);
+                if off {
+                    faded(cell, DISABLED_ALPHA).into_any_element()
+                } else {
+                    cell.into_any_element()
+                }
             })
             .collect();
         // Arrows move the focus between the toggles; only a press changes the selection.
@@ -1174,7 +1209,8 @@ where
                                 || SharedString::from(format!("{testid}-option-{at}")),
                                 Clone::clone,
                             ),
-                            div().absolute().child(text(name.clone())),
+                            // Read by specs, never drawn: over the trigger it doubled the value.
+                            unpainted(div().absolute().child(text(name.clone()))),
                         )
                         .widget(Widget {
                             role: Some(Role::ListBoxOption),
