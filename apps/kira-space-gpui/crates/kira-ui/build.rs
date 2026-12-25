@@ -1,4 +1,5 @@
-//! Generates the codicon table from `@vscode/codicons`, and `tokens` from
+//! Generates the codicon table from `@vscode/codicons`, the engine marks from `simple-icons`, and
+//! `tokens` from
 //! `packages/theme/src/tokens.css`. A token the app reads is a
 //! constant, so a name the file lacks fails the build. A dangling `var()` fails it too.
 
@@ -10,6 +11,21 @@ const CSS: &str = "../../../../packages/theme/src/tokens.css";
 const ROOT_MANIFEST: &str = "../../../../package.json";
 const CODICONS: &str = "../../../../node_modules/@vscode/codicons";
 const SETI: &str = "../../../../node_modules/seti-icons/lib";
+const SIMPLE_ICONS: &str = "../../../../node_modules/simple-icons";
+
+/// The web's engine marks drawn from `simple-icons`: the connection kind, the export and the slug.
+const ENGINES: [(&str, &str, &str); 8] = [
+    ("postgres", "siPostgresql", "postgresql"),
+    ("mariadb", "siMariadb", "mariadb"),
+    ("mysql", "siMysql", "mysql"),
+    ("sqlite", "siSqlite", "sqlite"),
+    ("clickhouse", "siClickhouse", "clickhouse"),
+    ("mongodb", "siMongodb", "mongodb"),
+    ("redis", "siRedis", "redis"),
+    ("kafka", "siApachekafka", "apachekafka"),
+];
+/// The halo around a mark that would vanish on dark chrome.
+const HALO: u32 = 0x00ec_ecec;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed={CSS}");
@@ -62,6 +78,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::write(dir.join("tokens.rs"), out)?;
     std::fs::write(dir.join("codicons.rs"), codicons()?)?;
     std::fs::write(dir.join("seti.rs"), seti()?)?;
+    std::fs::write(dir.join("engines.rs"), engine_marks()?)?;
     Ok(())
 }
 
@@ -165,6 +182,104 @@ fn codicons() -> Result<String, Box<dyn std::error::Error>> {
     let mut out = String::from("&[\n");
     for (name, path) in drawn {
         writeln!(out, "    ({name:?}, include_bytes!({path:?})),")?;
+    }
+    out.push_str("]\n");
+    Ok(out)
+}
+
+/// A file of an npm package whose installed version is the one the repo pins.
+fn pinned(dir: &str, name: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let package = watched(&format!("{dir}/package.json"));
+    let version = package
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("\"version\": \""))
+        .and_then(|rest| rest.split('"').next())
+        .ok_or_else(|| format!("{name} package.json has no version"))?;
+    assert!(
+        watched(ROOT_MANIFEST).contains(&format!("\"{name}\": \"{version}\"")),
+        "node_modules has {name} {version}, not the pinned one (run `bun install`)"
+    );
+    Ok(())
+}
+
+fn watched(path: &str) -> String {
+    println!("cargo:rerun-if-changed={path}");
+    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e} (run `bun install`)"))
+}
+
+/// The layers of each engine's 16 px mark, bottom first: an SVG and the colour that tints it, the
+/// shapes of the web's `EngineIcon.vue`.
+fn engine_marks() -> Result<String, Box<dyn std::error::Error>> {
+    pinned(SIMPLE_ICONS, "simple-icons")?;
+    let index = watched(&format!("{SIMPLE_ICONS}/index.mjs"));
+    let svg = |body: &str| {
+        format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>{body}</svg>")
+    };
+    let mut marks: Vec<(&str, Vec<(String, u32)>)> = Vec::new();
+    for (kind, export, slug) in ENGINES {
+        let drawing = watched(&format!("{SIMPLE_ICONS}/icons/{slug}.svg"));
+        let path = drawing
+            .split_once(" d=\"")
+            .and_then(|(_, rest)| rest.split('"').next())
+            .ok_or_else(|| format!("{slug}.svg has no path"))?;
+        let hex = index
+            .split_once(&format!("{export}={{"))
+            .and_then(|(_, rest)| rest.split_once("hex:\""))
+            .and_then(|(_, rest)| rest.split('"').next())
+            .ok_or_else(|| format!("simple-icons has no colour for {export}"))?;
+        let placed = format!("transform='translate(2,2) scale(0.5)' d='{path}'");
+        let halo = format!(
+            "<path {placed} fill='#000' stroke='#000' stroke-width='1.4' stroke-linejoin='round'/>"
+        );
+        marks.push((
+            kind,
+            vec![
+                (svg(&halo), HALO),
+                (
+                    svg(&format!("<path {placed} fill='#000'/>")),
+                    u32::from_str_radix(hex, 16)?,
+                ),
+            ],
+        ));
+    }
+    // Amazon publishes no redistributable marks: the web's own drawings.
+    const QUEUE: &str = "M6.6 3.9h7.1c.72 0 1.3.58 1.3 1.3v5.6c0 .72-.58 1.3-1.3 1.3H6.6c-.72 0-1.3-.58-1.3-1.3V5.2c0-.72.58-1.3 1.3-1.3zm.5 1.55v5.1h6.1v-5.1l-3.05 2.45z";
+    const SPEED: &str = "M1.2 5.9h2.5M1.2 8.1h2.5M1.2 10.3h2.5";
+    const BUCKET: &str =
+        "M2.95 3.5l.9 9.25c.06.63.6 1.1 1.24 1.1h5.82c.64 0 1.18-.47 1.24-1.1l.9-9.25";
+    let line = |d: &str, width: f32| {
+        svg(&format!(
+            "<path d='{d}' fill='none' stroke='#000' stroke-width='{width}' stroke-linecap='round'/>"
+        ))
+    };
+    let bucket = |width: f32| {
+        svg(&format!(
+            "<g fill='none' stroke='#000' stroke-width='{width}' stroke-linejoin='round'>\
+             <path d='{BUCKET}'/><ellipse cx='8' cy='3.4' rx='5.05' ry='1.7'/></g>"
+        ))
+    };
+    marks.push((
+        "sqs",
+        vec![
+            (
+                svg(&format!(
+                    "<path d='{QUEUE}' fill='#000' stroke='#000' stroke-width='1.4' fill-rule='evenodd'/>"
+                )),
+                HALO,
+            ),
+            (line(SPEED, 2.7), HALO),
+            (svg(&format!("<path d='{QUEUE}' fill='#000' fill-rule='evenodd'/>")), 0x23_2f3e),
+            (line(SPEED, 1.3), 0x23_2f3e),
+        ],
+    ));
+    marks.push(("s3", vec![(bucket(2.6), HALO), (bucket(1.2), 0xb8_860b)]));
+    let mut out = String::from("&[\n");
+    for (kind, layers) in marks {
+        write!(out, "    ({kind:?}, &[")?;
+        for (svg, rgb) in layers {
+            write!(out, "({svg:?}, 0x{rgb:06x}),")?;
+        }
+        out.push_str("]),\n");
     }
     out.push_str("]\n");
     Ok(out)
