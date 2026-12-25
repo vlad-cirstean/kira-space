@@ -202,3 +202,17 @@ the baseline stays.
 - `Width` steps still spelled as one-screen constants: `SLOT_W`, `FIGURE_MIN_W`, `STATUS_CELL_W`,
   `REVIEW_LIST_W`, `DOT_W`, `CONTAINER_MEM_W`, `CONTAINER_ACTIONS_W`, `RESOURCE_TAIL_W`, `USAGE_BAR_W`.
   Their callers are under edit. Open.
+
+
+
+## M4 follow-up: Docker tables and panel rows
+
+`kira-ops` share 76.9 to 80.3 % (92.5 % without layout-only), own look 39 to 30.
+
+- Container table uses `table_head` and `table_line` over the same virtual list; disk table uses `table`,
+  its volume list `section_heading`. Panel rows use `row_box` (web `rowVariants` twin, adds the row hover).
+  Changed look, each toward the web: table head row, cell padding, right-aligned CPU and memory, ports in
+  the data font, row hover.
+- Engine overview has no look state: read by one picture, no web compare.
+- `operations-db.spec.ts` "pre-connect script row" and "delayed pre-connect row" fail on GPUI in the driver
+  (`clock.install with a new time`). Open.
