@@ -23,6 +23,18 @@
       "old": "9456f4353111373a3f1ba9574ba38c7115765b4e",
       "new": "f5df4849926d1e7750c4f0c6dce4c7578a192c18",
       "reason": "gallery web twins for flush detail, badge tip and remove, module start, key value row, code block, query states, icon toggles, pick select and paired input"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/ControlsPage.vue",
+      "old": "9c4c03ecb01ed09816feca170d20fab92d7bef93",
+      "new": "b1ce73e43a46d1c3ee9aa9aaa1ea2ef7136ef953",
+      "reason": "removable badge on the default look and no toggle group twin, as the web primitive rules require"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue",
+      "old": "f5df4849926d1e7750c4f0c6dce4c7578a192c18",
+      "new": "495fc5db2fa364a403cbb903fbb769fdb3430967",
+      "reason": "removable badge on the default look and no toggle group twin, as the web primitive rules require"
     }
   ]
 }

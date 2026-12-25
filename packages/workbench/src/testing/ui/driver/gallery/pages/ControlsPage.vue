@@ -226,7 +226,7 @@ const failedQuery = fakeQuery(undefined, new Error('No engine yet.'));
     <GallerySection title="badge: tip, remove" :width="900" :height="50">
       <div class="flex flex-wrap items-center gap-2">
         <Badge data-testid="badge-tip" variant="ok" title="The request succeeded">200 OK</Badge>
-        <Badge data-testid="badge-removable" variant="chip"
+        <Badge data-testid="badge-removable"
           >status:open<button
             type="button"
             data-testid="badge-removable-remove"

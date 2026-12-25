@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CodiconIcon from '@theme/CodiconIcon.vue';
 import SearchField from '@theme/components/SearchField.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Checkbox } from '@theme/components/ui/checkbox';
@@ -16,7 +15,6 @@ import {
   TagsInputItemText,
 } from '@theme/components/ui/tags-input';
 import { Textarea } from '@theme/components/ui/textarea';
-import { ToggleGroup, ToggleGroupItem } from '@theme/components/ui/toggle-group';
 import { ref } from 'vue';
 import GallerySection from '../components/GallerySection.vue';
 import { gallery } from '../data';
@@ -148,20 +146,6 @@ const tags = ref([...f.tags.items]);
         <FieldLabel>Page size<StatusDot tone="warn" label="Changed" /></FieldLabel>
         <span>200 rows</span>
       </Field>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="kira"
-        model-value="list"
-        data-testid="toggles-icon"
-      >
-        <ToggleGroupItem value="list" data-testid="toggles-icon-list" aria-label="list"
-          ><CodiconIcon name="list-flat" :size="13" /></ToggleGroupItem
-        >
-        <ToggleGroupItem value="tree" data-testid="toggles-icon-tree" aria-label="tree"
-          ><CodiconIcon name="list-tree" :size="13" /></ToggleGroupItem
-        >
-      </ToggleGroup>
     </GallerySection>
     <GallerySection title="pick_select" :width="900" :height="60">
       <NativeSelect data-testid="pick" model-value="main" aria-label="Branch">
