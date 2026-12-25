@@ -1210,6 +1210,7 @@ fn script_row(
     el = el.tooltip(tooltip_of(tooltip_card(command)));
     mark(testid, el)
         .focus(focus)
+        .data("nav-key", key.clone())
         .data(
             "hue",
             if hue.is_some() {

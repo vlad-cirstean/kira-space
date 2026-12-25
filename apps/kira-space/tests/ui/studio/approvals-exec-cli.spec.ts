@@ -37,7 +37,11 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await expect(modes).toHaveText(['ro', 'rw']);
   await expect(modes.first().locator(`${codicon('lock')}`)).toHaveCount(1);
   await expect(modes.nth(1).locator(`${codicon('unlock')}`)).toHaveCount(1);
-  await expect(mounts.locator('[data-token="path"]').first()).toHaveClass(/text-syntax-function/);
+  // --kira-syntax-function
+  await expect(mounts.locator('[data-token="path"]').first()).toHaveCSS(
+    'color',
+    'rgb(216, 210, 160)',
+  );
   await expect(mounts.locator(t('exec-approval-field-note'))).toHaveText([
     'The container can change these host files.',
   ]);

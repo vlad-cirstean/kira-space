@@ -313,7 +313,8 @@ impl RenderOnce for SettingsFrame {
                     .focus(&focus)
                     .data("section", entry.id.clone())
                     .depth(entry.depth)
-                    .selected(on),
+                    .selected(on)
+                    .padded(),
             );
         }
         let mut frame = div()

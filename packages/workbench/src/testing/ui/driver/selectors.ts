@@ -36,6 +36,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.role === 'group' && node.label !== undefined) attribs.label = node.label;
   if (node.value !== undefined) attribs.value = node.value;
   if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
+  if (node.attrs?.['data-readonly'] === 'true') attribs.readonly = '';
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   const current = node.attrs?.['data-current'];
   if (current === 'true' || current === 'step') attribs['aria-current'] = current;
@@ -70,6 +71,7 @@ const ATTRIBUTES = new Set([
   'role',
   'value',
   'placeholder',
+  'readonly',
   'type',
   'aria-invalid',
   'aria-current',

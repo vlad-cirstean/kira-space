@@ -945,24 +945,51 @@ fn kept_tint(range: std::ops::Range<usize>) -> Tint {
     }
 }
 
-/// Marks the `{{plain.name}}` and `{{secret.name}}` references to `names`.
+/// Each `{{plain.name}}` and `{{secret.name}}` of `text` with its name.
+fn kept_refs(text: &str) -> impl Iterator<Item = (std::ops::Range<usize>, &str)> {
+    spans(text).into_iter().filter_map(|span| {
+        let token = &text[span.range.clone()];
+        let inner = token.trim_start_matches('{').trim_end_matches('}').trim();
+        let name = inner
+            .strip_prefix("plain.")
+            .or_else(|| inner.strip_prefix("secret."))?;
+        let name = name.split('|').next().map_or("", str::trim);
+        Some((span.range, name))
+    })
+}
+
+/// Marks the kept references to `names`.
 fn name_marks(names: &[String]) -> Tints {
     let names = names.to_vec();
     Rc::new(move |text| {
-        let held = |token: &str| {
-            let inner = token.trim_start_matches('{').trim_end_matches('}').trim();
-            let name = inner
-                .strip_prefix("plain.")
-                .or_else(|| inner.strip_prefix("secret."));
-            let name = name.and_then(|n| n.split('|').next()).map(str::trim);
-            name.is_some_and(|n| names.iter().any(|held| held == n))
-        };
-        spans(text)
-            .into_iter()
-            .filter(|span| held(&text[span.range.clone()]))
-            .map(|span| kept_tint(span.range))
+        kept_refs(text)
+            .filter(|(_, name)| names.iter().any(|held| held == name))
+            .map(|(range, _)| kept_tint(range))
             .collect()
     })
+}
+
+/// A body indented as JSON with its references kept as sent, though a bare one is no JSON value:
+/// each is indented as a number no body holds, then put back.
+fn pretty_kept_json(body: &str) -> Option<String> {
+    const SENTINEL_BASE: u64 = 7_000_000_000_000_000;
+    let refs: Vec<_> = kept_refs(body).map(|(range, _)| range).collect();
+    if refs.is_empty() || body.contains("7000000000000") {
+        return beautify::indent_json(body);
+    }
+    let mut swapped = String::new();
+    let mut at = 0;
+    for (sentinel, range) in (SENTINEL_BASE..).zip(&refs) {
+        swapped.push_str(&body[at..range.start]);
+        swapped.push_str(&sentinel.to_string());
+        at = range.end;
+    }
+    swapped.push_str(&body[at..]);
+    let mut pretty = beautify::indent_json(&swapped)?;
+    for (sentinel, range) in (SENTINEL_BASE..).zip(refs) {
+        pretty = pretty.replace(&sentinel.to_string(), &body[range]);
+    }
+    Some(pretty)
 }
 
 /// Marks the placeholders of `statement` that bind kept variables; other text gets none.
@@ -1449,7 +1476,7 @@ impl RequestView {
                 return Err(String::new());
             }
             let json = (body.content_type.to_ascii_lowercase().contains("json") && !body.truncated)
-                .then(|| beautify::indent_json(&body.text))
+                .then(|| pretty_kept_json(&body.text))
                 .flatten();
             match json {
                 Some(pretty) => {
