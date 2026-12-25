@@ -216,7 +216,7 @@ impl HttpView {
             mark(
                 "http-elapsed",
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(elapsed)),
             )
@@ -224,7 +224,7 @@ impl HttpView {
             mark(
                 "http-body-bytes",
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(format::bytes(response.body_bytes as f64))),
             )
