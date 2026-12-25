@@ -1,5 +1,5 @@
 {
-  "base": "df0fbcf9ace7db959d8466387c8e04c6db36a261",
+  "base": "9dd7bd24fc4b0ba569ec85433264560526b231a3",
   "metrics": {
     "ade-repos.spec.ts › a Git repo row menu opens the page on that repo": 1,
     "ade-repos.spec.ts › leaving the page with an unsaved settings edit asks first": 1,
@@ -90,8 +90,6 @@
     "studio/approvals-exec-layout.spec.ts › contract: a docker run card starts every line at one value edge": 1,
     "studio/approvals-exec.spec.ts › contract: a destructive kubectl command shows its facts and Run answers by id": 1,
     "studio/connection-mask-review.spec.ts › the masking prompt shows the count; Review masking opens the Privacy tab": 1,
-    "studio/control-sizing.spec.ts › the .md control family in SettingsDialog is one height, equal to --kira-control-h-lg": 1,
-    "studio/control-sizing.spec.ts › the variables filter sits at --kira-control-h, and New environment never clips (P117 A2)": 1,
     "studio/copy-coverage-docker-automations.spec.ts › Automations panel, row menu and runs section use catalog text": 1,
     "studio/copy-coverage-docker-automations.spec.ts › run file dialog uses catalog text": 1,
     "studio/copy-coverage-docker-automations.spec.ts › run script dialog uses catalog text": 1,
