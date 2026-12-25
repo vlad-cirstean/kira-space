@@ -778,3 +778,42 @@ Still pending, first error:
 
 Seen, not mine: `bun scripts/checks/specLock.ts` fails on `kira-ui/src/mark.rs` and `mark/{element,fade,wrap}.rs`
 at `07edf700ad`, changed without a lock row.
+
+## Closure at 5c26ad6c0c
+
+Supersedes every "Open" line above. Read from source, `gpui-pending.json` and the phase check log (green on `ff56fc2fad`); no
+spec was run for this section. "Served" means the code or driver seam is in the tree, not that a spec was rerun.
+
+Served:
+
+- Carried from P961: console mounts the cell editor dock (`console/view.rs` `celleditor::dock`); `kira_editor::Editor::set_placeholder`;
+  primary-key and foreign-key jump in `grid/fk.rs` (`interaction.spec` has no pending key).
+- Spec lock rows, `lint:rules`, N30, `very complex type`, N23, `lint:dup` (`rs.prod`, `family.cache`, clones in `kira-data` and
+  `config_draft`), `specLock` per-commit rule (`6518ef41c8`): the phase check is green.
+- `primitives.md` rows of this file: there, or added with this section (config form leaves, upload menu item, node icon,
+  drag-only tree rows, `defer_shortcut`). Crate-private `kira-data` seams take no row.
+- List row focus and console key-value result (`console/view/keyvalue.rs`), list keyboard cases, `aria-valuenow`, data text in
+  `copy-coverage` (`mark` `data-class=font-data`), `resize-handle-color`, web-only blur cases of `sqs-poll-visibility` and
+  `s3-object-edit`, unmocked `AppInit`/`RepoOpen`: no pending key.
+- Config-file draft logic: `kira_core::behaviour::{config_draft, draft}`, dialog shell `view::dialog_host`.
+- Private tab handed from another window stays private (`TabsStore` calls `kind.received`, `kira-api` `request/mod.rs`).
+- "Copy name" announces; exec docs link uses `external::open_announced`.
+- Markdown table `Row` and `Cell` roles and diagram marks (`kira-markdown/src/stated.rs`).
+- Task title bar `padding-left` (driver `style.ts` reads `data-padding-left`); repos page, diff review slices, `script.run`
+  approval kind, nested-scroller thumbs, live `localStorage` read, Start services gate in the review window.
+
+Stays open:
+
+- Masking prompt "Review masking": no slice contributes `Kind::MASKING` (`kira-shell/src/prompts/mod.rs`). Needs a new prompt
+  view, not a small change. `connection-mask-review` stays pending.
+- Window-visibility seam (F1-15): no seam in `kira-core`. New design, so not done here.
+- Services "Run" button per stopped service (`kira-ade/src/services.rs`): needs a `kira-core` ask into `kira-ops`.
+- Stream filter calendar button: `kira-data/src/stream` has none. Owner: main session.
+- Repository settings form: nothing sets `RepoFileSlot`. Owner: main session. Its `ade-repos`, `repo-config-*`,
+  `repo-script-picker` and `repo-services` cases stay pending.
+- HEAD-against-worktree diff tab may go stale while kept: not re-verified, needs a run.
+- `FittedCode` has no range marks (`approvals-exec-kept`, `e2e-exec-kept`, `e2e-cross-mcp` pending).
+- `grid-commit-in-flight` dock edit, `proof-task-band`, `color-rails`, `host-offline`, notes and `contenteditable`, `webPage`
+  and other driver gaps: each still has a key in `gpui-pending.json`. Owner: P966.
+- `console-large-result` huge cells is load-sensitive (393 ms of 500 ms at load 4 to 11, 578 ms in one earlier run at load 8).
+- `ConfirmDialog` teardown leak report: not reproduced or disproved here.

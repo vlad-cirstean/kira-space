@@ -4,7 +4,7 @@ Helper session writes here.
 
 ## Status
 
-- Running 3 agents: P964 `check:phase` (wt-1), P965 L5 ops closure (wt-2), P965 L6 shell leftovers (wt-3).
+- Running 3 agents: proof screenshots port and ops look gaps (wt-2), P965 L6 shell leftovers (wt-3), review of accepted look entries (wt-1).
 - Landed: P964 A to E, P965 L0, B0, B1, L2, L6, GPUI rem fix (12 px to 16).
 - After landing, run `bun install` (new `@kira/git-ipc` link).
 - L6 kira-ui items and detail-pane Escape landed; git leftovers landed. Left: detail drawer below 600 px (GPUI keeps the split).

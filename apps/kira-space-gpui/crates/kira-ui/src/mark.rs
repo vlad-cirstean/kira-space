@@ -315,7 +315,7 @@ pub fn text(content: impl Into<SharedString>) -> Text {
     Text {
         content: content.into(),
         highlights: Vec::new(),
-        marked_ranges: None,
+        marked_ranges: Vec::new(),
         caps: false,
     }
 }
@@ -333,7 +333,7 @@ pub struct Text {
     content: SharedString,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
     /// The test id of a mark stated over each of these byte ranges.
-    marked_ranges: Option<(&'static str, Vec<Range<usize>>)>,
+    marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
     caps: bool,
 }
 
@@ -355,10 +355,11 @@ impl Text {
         self.mark_ranges(testid, ranges)
     }
 
-    /// As [`Self::mark_highlights`], over these ranges alone; call it after `highlights`.
+    /// As [`Self::mark_highlights`], over these ranges alone; call it after `highlights`. Each call
+    /// adds its own set.
     #[must_use]
     pub fn mark_ranges(mut self, testid: &'static str, ranges: Vec<Range<usize>>) -> Self {
-        self.marked_ranges = Some((testid, ranges));
+        self.marked_ranges.push((testid, ranges));
         self
     }
 

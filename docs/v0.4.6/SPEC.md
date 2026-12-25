@@ -67,9 +67,9 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. Rust guards of the review strategy, section 4. `kira-backend` reviewed. | Done |
 | P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Done |
 | P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Done |
-| P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Open |
+| P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Done |
 | P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
-| P963: Wire correctness | UI and Go backend mismatches fail loudly, backend stays Go: (1) wire fields Go always sends are required in Rust, no silent default; (2) Go rejects unknown request fields, at least in tests and dev builds; (3) a check fails on any method or event without a recorded value in each direction. Fix every mismatch these find. Rolling packet review; no important finding open at phase end. | Open |
+| P963: Wire correctness | UI and Go backend mismatches fail loudly, backend stays Go: (1) wire fields Go always sends are required in Rust, no silent default; (2) Go rejects unknown request fields, at least in tests and dev builds; (3) a check fails on any method or event without a recorded value in each direction. Fix every mismatch these find. Rolling packet review; no important finding open at phase end. | Done |
 | P964: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Done |
 | P965: Look and performance pass | Plan M8 (5.8). Owner, 2026-12-24: check every screen in depth for position, size and styling. Also compare full screenshots, web beside GPUI, of the complex screens (board and task panel, review window, data grid with filters, API request editor, git graph and diff), read by eye for elements no spec or dump covers; fix what differs. | Open |
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
@@ -246,15 +246,54 @@ Carried to P961 and later:
 - No clean quit route on Linux: closing the last window minimises it, and no quit key or menu exists.
 - W items in `plans/P960.md` "Left for later phases".
 
-### P961: Wave 1 (Open)
+### P961: Wave 1 (Done)
 
-Built, reviewed, gated on Linux. Not Done: short items in `plans/P961-red.md`.
+Built, reviewed, gated on Linux.
 H2: GPUI suite 783 passed, 1,733 pending (2,516). Look compare grid and console: 613 values, 0 differ. Close flush with the real
 app: a module change was written by the close press alone. Grid draw p50 at 1,000,000 rows 8 to 13 ms (P953: 10 to 16 ms).
 Fixed in H2: most icons drew blank (default asset bundle, unmapped codicon names); square icon buttons drew their labels.
-Not run: Mac-only checks, 22 WebKit failures (P964).
-P964 ran them: 21 pass; the rest is web only and listed in `plans/P964.md` (packet E).
-Restart with unsaved edits also passes on a real window (`specs/shell.spec.ts`).
+P964 ran the 22 WebKit failures: 21 pass; the rest is web only (`plans/P964.md`, packet E). Restart with unsaved edits passes on
+a real window (`specs/shell.spec.ts`).
+
+Closed since `plans/P961-red.md`: D-11 fixed (graph built off the UI thread from 5,000 rows). Graph and terminal speed recorded
+by P965 (`plans/P965.md`). Other screens' look compare is P965's, Mac checks are P967's.
+
+Phase check from `bca85ca9` green on Linux (below).
+
+### P962: Wave 2 (Open)
+
+All slices landed. Review findings O-1 (critical), O-3, O-4, O-6 and O-7 are fixed in code. O-1 has no UI spec case. The task
+title bar `padding-left` check is answered.
+
+Open:
+
+- Repository settings form not built: `kira-ade/src/repos.rs` `repo-config` shows colour, name, path and source only. Owner:
+  main session.
+- Stream filter has no calendar button (`kira-data/src/stream/filter.rs`). Owner: main session.
+- H3 not recorded: no `plans/P962-red.md`, no tier B, web-driver, close-flush or speed results. It needs one whole run on a
+  quiet box after the last spec fixes, so it cannot be written from what exists. Owner: join runner.
+- Pending list: 127 cases, no P964 or P966 reason per case (H3 item 7). Owners: helper session (ops, proof, shell, review),
+  main session (ADE, studio, other shell).
+- Request lines: each served or listed as open in the "Closure" section of `plans/requests-P962.md` and
+  `requests-P962-helper.md`. Unbuilt there: masking prompt, window-visibility seam (F1-15), services "Run" button,
+  `FittedCode` range marks.
+
+### P963: Wire correctness (Done)
+
+The three clauses are in: required generated fields, strict request decode on every sidecar lane, recorded value per method and
+event. Review findings fixed. A refused event now fails the gRPC call it names and re-reads git state. Both hand checks are
+recorded (`plans/P963-wire-status.md`). `primitives.md` rows and the re-record command in `docs/DEV_ENVIRONMENT.md` are added.
+UI specs that fail without the wire change too are P966's.
+
+Phase check from `bca85ca9` green on Linux (below).
+
+### Phase check and GPUI suite for P961 to P963
+
+Phase check from `bca85ca9` green on Linux on `ff56fc2fad`: rule checks, lint, duplication, Go tests, real-window specs (17),
+clippy, Rust tests and generated wire code. Commits after `ff56fc2fad` are not covered by it.
+
+Latest full GPUI run, on `8923bf4bb9`: 2,388 passed, 139 failed. 2 of the failures are not in `gpui-pending.json`; fix in
+progress.
 
 ### P964: Windows and system integration (Done)
 

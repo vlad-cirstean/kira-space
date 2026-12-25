@@ -59,6 +59,8 @@ export interface UiDriverOps {
   presetStorage(entries: Readonly<Record<string, string>>): void;
   /** A local-storage entry as the app holds it now. */
   storedItem(key: string): Promise<string | null>;
+  /** Every local-storage entry, for a driver whose app has no page to read them from. */
+  storedItems(): Promise<Record<string, string>>;
   /** The call carrier: answers the app's backend calls from `matcher`. */
   serveCalls(matcher: CallMatcher, fqnToChannel: Readonly<Record<string, string>>): void;
   /** Answers every bound call whose method name starts with `prefix`, ahead of the matcher. */

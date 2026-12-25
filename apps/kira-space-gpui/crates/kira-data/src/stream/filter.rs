@@ -11,10 +11,10 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
-use kira_studio::celleditor::{CellFormat, parse_timestamp};
+use kira_studio::celleditor::{CellFormat, Zone, iso_utc, parse_timestamp};
 use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::{form_checkbox, form_input};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_CHILDREN, TreeChildrenArgs};
@@ -22,6 +22,7 @@ use kira_wire::model::SavedQuery;
 use serde_json::json;
 
 use super::StreamView;
+use crate::date_picker::{DatePicker, Picked};
 use crate::paged::press;
 use crate::saved_row::{Acts, saved_row};
 use crate::view::{counted, say, say_with};
@@ -151,6 +152,8 @@ pub(super) struct FilterRow {
     invalid_since: bool,
     partitions: Option<Partitions>,
     history_at: Option<Point<Pixels>>,
+    /// The open calendar of the since field, where it opened.
+    calendar: Option<(Point<Pixels>, Entity<DatePicker>, Subscription)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -196,6 +199,7 @@ impl FilterRow {
             invalid_since: false,
             partitions: None,
             history_at: None,
+            calendar: None,
             _subscriptions: vec![offset_typed, since_typed],
         }
     }
@@ -292,6 +296,40 @@ impl StreamView {
         })
         .detach();
         cx.notify();
+    }
+
+    fn open_calendar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.filter_row.calendar.take().is_some() {
+            cx.notify();
+            return;
+        }
+        let picker = cx.new(|cx| DatePicker::new(window, cx));
+        let picked = cx.subscribe_in(&picker, window, |view, _, event: &Picked, window, cx| {
+            let since = iso_utc(event.0);
+            view.filter_row
+                .since
+                .update(cx, |input, cx| input.set_value(since, window, cx));
+            view.commit_fields(true, cx);
+        });
+        self.filter_row.calendar = Some((window.mouse_position(), picker, picked));
+        cx.notify();
+    }
+
+    /// The calendar over the since field; it opens on the field's instant, else on now.
+    fn calendar_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (at, picker, _) = self.filter_row.calendar.as_ref()?;
+        let value = millis(self.filter_row.since.read(cx).value().trim());
+        picker.update(cx, |picker, cx| picker.show(value, Zone::Local, cx));
+        let close = cx.entity();
+        let popover = point_popover("stream-filter-timestamp-calendar-popover", *at)
+            .child(div().w(px(224.0)).child(picker.clone()))
+            .on_close(move |_, cx| {
+                close.update(cx, |view, cx| {
+                    view.filter_row.calendar = None;
+                    cx.notify();
+                });
+            });
+        Some(popover.into_any_element())
     }
 
     fn partition_label(&self, cx: &App) -> String {
@@ -427,6 +465,13 @@ impl StreamView {
             .on_press(press(cx, Self::clear_filter));
         let offset = form_input("stream-filter-offset", &row.offset);
         let since = form_input("stream-filter-timestamp", &row.since).invalid(row.invalid_since);
+        let pick_tip = say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx);
+        let calendar = action_button("stream-filter-timestamp-calendar")
+            .icon("calendar")
+            .variant(ButtonVariant::Toolbar)
+            .name(pick_tip.clone())
+            .tooltip(tooltip_card(pick_tip))
+            .on_press(press(cx, Self::open_calendar));
         let mut bar = div()
             .flex_none()
             .flex()
@@ -439,7 +484,8 @@ impl StreamView {
             .child(div().w(px(120.0)).child(offset))
             .child(partitions)
             .child(text(say(studio::STREAM_SINCE_LABEL, cx)))
-            .child(div().w(px(200.0)).child(since));
+            .child(div().w(px(200.0)).child(since))
+            .child(calendar);
         if row.invalid_since {
             let message = say(studio::STREAM_TIMESTAMP_INVALID_ERROR, cx);
             let error = div()
@@ -450,7 +496,8 @@ impl StreamView {
         bar = bar
             .child(clear)
             .children(self.partition_popover(cx))
-            .children(self.history_popover(cx));
+            .children(self.history_popover(cx))
+            .children(self.calendar_popover(cx));
         mark("stream-filter-row", bar).into_any_element()
     }
 }
