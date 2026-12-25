@@ -418,7 +418,7 @@ impl EnvironmentsView {
                 let revealed = self.revealed.get(&key).filter(|_| visible);
                 let value = match revealed {
                     Some(value) => mono(value.to_owned()).flex_1().into_any_element(),
-                    None => mark("matrix-cell-masked", mono(MASK.to_owned()))
+                    None => mark("matrix-masked", mono(MASK.to_owned()))
                         .data("slot", "masked-value")
                         .into_any_element(),
                 };

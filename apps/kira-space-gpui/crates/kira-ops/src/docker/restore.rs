@@ -115,13 +115,7 @@ impl DockerHost {
 }
 
 impl RestoreDialog for DockerHost {
-    fn picks(&self) -> &Picks {
-        &self.restore.picks
-    }
-
-    fn picks_mut(&mut self) -> &mut Picks {
-        &mut self.restore.picks
-    }
+    kira_core::picks_field!(restore.picks);
 
     fn confirm(&mut self, choice: Confirmed, cx: &mut Context<Self>) {
         let Some(offer) = self.store.read(cx).restore_offer(cx).cloned() else {

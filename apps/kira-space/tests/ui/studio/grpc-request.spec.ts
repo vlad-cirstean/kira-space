@@ -1,5 +1,14 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { apiTest, codicon, dividerDrawn, expect, part, scroll, type UiPage } from '../fixtures';
+import {
+  apiTest,
+  codicon,
+  dividerDrawn,
+  expect,
+  part,
+  type Relaunch,
+  scroll,
+  type UiPage,
+} from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -315,9 +324,8 @@ const grpcCallOpId = (control: { log(): { channel: string; args?: unknown }[] })
   (control.log().find((e) => e.channel === IPC.grpcCall)?.args as { opId?: string } | undefined)
     ?.opId;
 
-test('gRPC request — a server-streaming call appends messages as they arrive', async ({
-  relaunch,
-}) => {
+/** Opens a server-streaming tab, starts its held call and hands back the op id. */
+async function startHeldStream(relaunch: Relaunch) {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -340,6 +348,13 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await page.click('[data-testid="grpc-call"]');
   await expect.poll(getOpId).toBeTruthy();
   const callId = getOpId() as string;
+  return { page, control, callId };
+}
+
+test('gRPC request — a server-streaming call appends messages as they arrive', async ({
+  relaunch,
+}) => {
+  const { page, callId } = await startHeldStream(relaunch);
 
   await emitWailsEvent(page, IPC.grpcCall, {
     callId,
@@ -387,28 +402,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
 test('gRPC request — the live message list caps at 10,000 and shows the true total', async ({
   relaunch,
 }) => {
-  const CONTROL: ControlSnapshot[] = [
-    {
-      channel: IPC.tabsList,
-      response: [
-        grpcTab({
-          target: 'demo.example.com:443',
-          service: 'demo.Items',
-          method: 'ListItems',
-          message: '{"pageSize":10}',
-        }),
-      ],
-    },
-    { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
-    HELD_CALL,
-  ];
-  const { window: page, control } = await relaunch({ control: CONTROL });
-  const getOpId = grpcCallOpId(control);
-
-  await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await page.click('[data-testid="grpc-call"]');
-  await expect.poll(getOpId).toBeTruthy();
-  const callId = getOpId() as string;
+  const { page, callId } = await startHeldStream(relaunch);
 
   const total = 10_037;
   const batch = Array.from({ length: total }, (_, i) => ({
@@ -456,28 +450,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
 test('gRPC request — Stop cancels an in-flight stream and keeps what arrived', async ({
   relaunch,
 }) => {
-  const CONTROL: ControlSnapshot[] = [
-    {
-      channel: IPC.tabsList,
-      response: [
-        grpcTab({
-          target: 'demo.example.com:443',
-          service: 'demo.Items',
-          method: 'ListItems',
-          message: '{"pageSize":10}',
-        }),
-      ],
-    },
-    { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
-    HELD_CALL,
-  ];
-  const { window: page, control } = await relaunch({ control: CONTROL });
-  const getOpId = grpcCallOpId(control);
-
-  await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await page.click('[data-testid="grpc-call"]');
-  await expect.poll(getOpId).toBeTruthy();
-  const callId = getOpId() as string;
+  const { page, control, callId } = await startHeldStream(relaunch);
 
   await emitWailsEvent(page, IPC.grpcCall, {
     callId,

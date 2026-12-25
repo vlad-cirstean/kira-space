@@ -42,7 +42,7 @@ use crate::ICON;
 use crate::dialogs::branch_choices;
 use crate::review_comments_pane;
 use crate::review_commits::Commits;
-use crate::review_files_pane::FilesPane;
+use crate::review_files_pane::{FilesPane, branch_and_base};
 use crate::review_working::Working;
 
 /// Branches asked to be reviewed, by window and code repository, until the panel takes them.
@@ -214,13 +214,9 @@ impl ReviewView {
     }
 
     pub(crate) fn host(&self, cx: &App) -> Option<Host> {
+        let repo_id = self.repo_id(cx)?;
         let session = self.session.read(cx);
-        Some(Host::new(
-            session.window().clone(),
-            self.tabs.clone(),
-            &self.code_repo_id,
-            &self.repo_id(cx)?,
-        ))
+        Some(session.host(self.tabs.clone(), &self.code_repo_id, &repo_id))
     }
 
     /// The open reply's id, else the one the host knows once the open has answered.
@@ -758,14 +754,7 @@ impl ReviewView {
     fn phase_note(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let review = self.review.read(cx);
         let branch = review.branch().unwrap_or_default().to_owned();
-        let base = review
-            .resolution()
-            .and_then(|r| r.base.clone())
-            .unwrap_or_default();
-        let params = [
-            ("branch", Arg::from(branch.as_str())),
-            ("base", Arg::from(base.as_str())),
-        ];
+        let params = branch_and_base(review);
         let (kind, message) = match review.phase() {
             Phase::Resolving => (
                 InlineKind::Loading,

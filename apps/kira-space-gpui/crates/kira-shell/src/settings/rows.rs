@@ -359,7 +359,7 @@ impl NumberField {
     }
 }
 
-fn muted_div(value: String) -> gpui::Div {
+pub(super) fn muted_div(value: String) -> gpui::Div {
     div()
         .text_scale(TextSize::Sm)
         .text_color(colours::FG_SUBTLE.hsla())

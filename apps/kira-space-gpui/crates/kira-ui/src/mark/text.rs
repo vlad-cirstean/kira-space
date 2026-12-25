@@ -175,8 +175,15 @@ impl Element for MarkedText {
         self.inner
             .paint(id, inspector_id, bounds, &mut (), &mut (), window, cx);
         let shown = self.inner.layout().text();
-        // A truncated text is measured in full too.
+        // The whole string, as a browser holds it under `text-overflow: ellipsis`.
+        let drawn: SharedString = if self.caps {
+            self.content.to_uppercase().into()
+        } else {
+            self.content.clone()
+        };
+        // A truncated text is measured in full too, in the case it is drawn in.
         record::note(&self.content);
+        record::note(&drawn);
         record::note(&shown);
         let clip = window.content_mask().bounds.intersect(&bounds);
         let opacity = record::opacity();
@@ -202,12 +209,6 @@ impl Element for MarkedText {
                 record::end();
             }
         }
-        // The whole string, as a browser holds it under `text-overflow: ellipsis`.
-        let drawn: SharedString = if self.caps {
-            self.content.to_uppercase().into()
-        } else {
-            self.content.clone()
-        };
         record::text(TextNode {
             truncated: shown.as_str() != drawn.as_ref(),
             shown: self.caps.then(|| drawn.to_string()),

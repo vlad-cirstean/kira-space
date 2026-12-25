@@ -1,5 +1,5 @@
 use gpui::{Context, IntoElement, Render, Window, div};
-use kira_core::restore::{Confirmed, Picks, RestoreDialog, Row, Sheet, restore_dialog};
+use kira_core::restore::{Confirmed, RestoreDialog, Row, Sheet, restore_dialog};
 use kira_core::tabs::OpenTab;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
@@ -72,13 +72,7 @@ impl RestoreHost {
 }
 
 impl RestoreDialog for RestoreHost {
-    fn picks(&self) -> &Picks {
-        &self.picks
-    }
-
-    fn picks_mut(&mut self) -> &mut Picks {
-        &mut self.picks
-    }
+    kira_core::picks_field!(picks);
 
     fn confirm(&mut self, choice: Confirmed, cx: &mut Context<Self>) {
         let Some(state) = self.shown() else { return };

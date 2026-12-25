@@ -141,22 +141,14 @@ impl FileDialog {
             .ok()
             .map(|key| Query::new(&key, Keep::WhileOpen, cx));
         let mut subscriptions: Vec<Subscription> = follow(cx).into();
-        subscriptions.extend(stored.as_ref().map(|q| q.observe(cx)));
-        subscriptions.push(cx.observe_in(&cx.entity(), window, |this, _, window, cx| {
-            this.load(window, cx);
-        }));
-        subscriptions.push(cx.subscribe(&editor, |this, editor, event, cx| {
-            if *event == EditorEvent::Changed {
-                let text = editor.read(cx).text(cx).to_string();
-                // Showing the draft raises this too; only an edit of it is decoded again.
-                if *this.draft.draft() == text {
-                    return;
-                }
-                this.draft.edit(text);
-                this.decode.call(cx, Self::read_draft_form);
-                cx.notify();
-            }
-        }));
+        subscriptions.extend(config_draft::follow_file(
+            stored.as_ref(),
+            Self::load,
+            (&editor, EditorEvent::Changed, Editor::text),
+            |this, cx| this.decode.call(cx, Self::read_draft_form),
+            window,
+            cx,
+        ));
         subscriptions.push(cx.subscribe(&name, |this, input, event, cx| {
             if matches!(event, InputEvent::Change) {
                 let value = input.read(cx).value().to_string();
@@ -169,8 +161,6 @@ impl FileDialog {
                 this.set_model("description", json!(value), cx);
             }
         }));
-        // A cached answer sends no notify, so it is read here.
-        cx.defer_in(window, |this, window, cx| this.load(window, cx));
         Self {
             file,
             wanted,
@@ -293,24 +283,21 @@ impl FileDialog {
 
     fn write(&mut self, cx: &mut Context<Self>) {
         let file = self.file.clone();
-        self.draft.save_call(
-            cx,
-            |this| &mut this.draft,
-            move |text, base_hash, cx| {
-                let args = ApiSaveFileArgs {
-                    file,
-                    text,
-                    base_hash,
-                };
-                client::call(bridge::API_CONFIG_SERVICE_SAVE_FILE, (args,), cx)
+        config_draft::write(
+            self,
+            bridge::API_CONFIG_SERVICE_SAVE_FILE,
+            move |text, base_hash| ApiSaveFileArgs {
+                file,
+                text,
+                base_hash,
             },
             |saved, cx| {
                 seed_file_read(&saved, cx);
                 saved.hash
             },
             |_, cx| refresh(cx),
+            cx,
         );
-        cx.notify();
     }
 
     /// Reads the file afresh, then drops the edits (`keep` false) or writes them over it.
@@ -319,35 +306,27 @@ impl FileDialog {
             file: self.file.clone(),
         };
         let call = client::call(bridge::API_CONFIG_SERVICE_FILE, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let result = call.wait().await;
-            this.update_in(cx, |this, window, cx| {
-                match result {
-                    Ok(fresh) => {
-                        seed_file_read(&fresh, cx);
-                        let source = Source {
-                            value: fresh.text,
-                            hash: fresh.hash,
-                        };
-                        if keep {
-                            this.draft.overwrite(&source);
-                            this.draft.clear_error();
-                            this.write(cx);
-                        } else {
-                            this.supersede_form();
-                            this.draft.reset_to(Some(&source));
-                            this.show_draft(window, cx);
-                            this.read_draft_form(cx);
-                        }
-                        refresh(cx);
-                    }
-                    Err(error) => this.error = Some(error_text(&error)),
+        config_draft::reread(
+            call,
+            window,
+            cx,
+            move |this: &mut Self, fresh, window, cx| {
+                seed_file_read(&fresh, cx);
+                let source = Source::text(&fresh.text, &fresh.hash);
+                if keep {
+                    this.draft.overwrite(&source);
+                    this.draft.clear_error();
+                    this.write(cx);
+                } else {
+                    this.supersede_form();
+                    this.draft.reset_to(Some(&source));
+                    this.show_draft(window, cx);
+                    this.read_draft_form(cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+                refresh(cx);
+            },
+            |this, error| this.error = Some(error),
+        );
     }
 
     /// Forgets the form edits not yet in the text, before the draft is dropped.

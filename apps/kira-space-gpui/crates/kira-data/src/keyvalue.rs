@@ -14,7 +14,6 @@ use kira_core::layout::LayoutStore;
 use kira_core::settings::SettingsStore;
 use kira_core::tabs::store::TabsStore;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::Connections;
 use kira_studio::data::{Cursor, Read};
 use kira_studio::objects::Uploads;
 use kira_studio::page::{KeyValuePage, Page, RedisType, Strategy};
@@ -34,7 +33,6 @@ use crate::paged::{
     self, Chrome, NodeKind, PageHost, TurnedPages, list_find, turned_fields, turned_host,
 };
 use crate::pager::page_size_of;
-use crate::run_state::observe_ops;
 use crate::view::{self, patch_tab, say};
 
 pub(crate) const KIND: &str = "keyvalue";
@@ -126,17 +124,13 @@ impl KeyValuePane {
         cx: &mut Context<Self>,
     ) -> Self {
         let cell_panel = cx.new(|cx| CellPanel::new(host.view_key.clone(), false, window, cx));
-        let connections = Connections::shared(cx);
         let find = Find::new(window, cx);
-        let mut subscriptions = vec![
-            cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
-            find.subscribe(window, cx),
+        let mut subscriptions = paged::follow(&find, window, cx);
+        subscriptions.push(
             cx.subscribe_in(&cell_panel, window, |view, _, event, _, cx| {
                 view.cell_edited(event, cx);
             }),
-            SettingsStore::observe(cx),
-        ];
-        subscriptions.extend(observe_ops(cx));
+        );
         Self {
             host,
             page_index: 0,

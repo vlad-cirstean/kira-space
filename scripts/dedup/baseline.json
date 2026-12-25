@@ -15,6 +15,7 @@
     "family.format": 17,
     "family.id-gen": 22,
     "family.json": 22,
+    "family.json-pretty": 2,
     "family.listener": 3,
     "family.natural-sort": 2,
     "family.pagination": 16,
