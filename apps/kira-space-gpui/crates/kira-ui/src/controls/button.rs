@@ -9,7 +9,8 @@ use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px,
+    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 
 use super::kbd::{Chord, chip};
@@ -177,6 +178,7 @@ pub struct ActionButton {
     pending: bool,
     disabled: bool,
     pressed: Option<bool>,
+    expanded: Option<bool>,
     align_start: bool,
     ring: bool,
     shortcut: Option<Chord>,
@@ -205,6 +207,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         pending: false,
         disabled: false,
         pressed: None,
+        expanded: None,
         align_start: false,
         ring: false,
         shortcut: None,
@@ -287,6 +290,13 @@ impl ActionButton {
     #[must_use]
     pub fn pressed(mut self, pressed: bool) -> Self {
         self.pressed = Some(pressed);
+        self
+    }
+
+    /// A button that opens and closes what follows it (`aria-expanded`).
+    #[must_use]
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
         self
     }
 
@@ -517,6 +527,9 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
         };
+        if let Some(expanded) = self.expanded {
+            el = el.role(gpui::Role::Button).aria_expanded(expanded);
+        }
         if self.variant == ButtonVariant::Field {
             el = el.px(px(lengths::S_4));
         }
@@ -603,38 +616,50 @@ impl RenderOnce for ActionButton {
             el = el.delayed_tooltip(tooltip_of(card.clone()));
             (el, tip) = focus_tipped(el, card, &focus, window, cx);
         }
-        let mut marked = mark(self.testid, faded_if(el, disabled))
-            .variant(self.variant.name())
-            .data("size", size.name())
-            .focus(&focus)
-            .widget(widget);
-        if disabled {
-            marked = marked.alpha(DISABLED_ALPHA);
+        // Marked with the element itself where it can be: an `AnyElement` hides what the element
+        // states, such as `aria-expanded`, from the mark.
+        macro_rules! finish {
+            ($element:expr) => {{
+                let mut marked = mark(self.testid, $element)
+                    .variant(self.variant.name())
+                    .data("size", size.name())
+                    .focus(&focus)
+                    .widget(widget);
+                if disabled {
+                    marked = marked.alpha(DISABLED_ALPHA);
+                }
+                if let Some(outline) = self.outline {
+                    marked = marked.data("outline", outline.name());
+                }
+                if let Some(tone) = self.tone {
+                    marked = marked.tone(tone.name());
+                }
+                if self.pending {
+                    marked = marked.data("busy", "true");
+                }
+                if let Some(pressed) = self.pressed {
+                    marked = marked.flag("pressed", pressed);
+                }
+                if let Some(aria) = aria {
+                    marked = marked.data("keyshortcuts", aria);
+                }
+                // The web's button carries this slot unless its caller names another.
+                if !self.data.iter().any(|(name, _)| name == "slot") {
+                    marked = marked.data("slot", "button");
+                }
+                for (name, value) in self.data {
+                    marked = marked.data(&name, value);
+                }
+                marked.into_any_element()
+            }};
         }
-        if let Some(outline) = self.outline {
-            marked = marked.data("outline", outline.name());
-        }
-        if let Some(tone) = self.tone {
-            marked = marked.tone(tone.name());
-        }
-        if self.pending {
-            marked = marked.data("busy", "true");
-        }
-        if let Some(pressed) = self.pressed {
-            marked = marked.flag("pressed", pressed);
-        }
-        if let Some(aria) = aria {
-            marked = marked.data("keyshortcuts", aria);
-        }
-        // The web's button carries this slot unless its caller names another.
-        if !self.data.iter().any(|(name, _)| name == "slot") {
-            marked = marked.data("slot", "button");
-        }
-        for (name, value) in self.data {
-            marked = marked.data(&name, value);
-        }
+        let marked = if disabled {
+            finish!(faded_if(el, disabled))
+        } else {
+            finish!(el)
+        };
         if !tipped {
-            return marked.into_any_element();
+            return marked;
         }
         // A column of one keeps the button's size in whatever row or column holds it.
         let column = div()

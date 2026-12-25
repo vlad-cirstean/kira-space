@@ -2,6 +2,8 @@
 //! Alt+Down move the focused row within its shelf.
 
 use kira_ui::column;
+use kira_ui::controls::icon_button;
+use kira_ui::controls::subtle;
 use kira_ui::controls::{RowMenu as _, error_alert, muted};
 use kira_ui::controls::{focus_for, pressable};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_MARK_W, SHELF_MIN_H, Space};
@@ -22,9 +24,8 @@ use kira_core::view::relative::RelativeTime;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::scroll::ScrollThumbs as _;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::ShelveTaskArgs;
 use kira_wire::bridge;
@@ -187,12 +188,9 @@ impl PlanView {
         .join(" · ");
         let more_view = cx.entity();
         let more_task = task_id.clone();
-        let more = action_button("ade-shelf-more")
+        let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
+        let more = icon_button("ade-shelf-more", "ellipsis", label)
             .focus_key(format!("ade-shelf-more-{task_id}"))
-            .icon("ellipsis")
-            .name(t(cx, common::MORE_ACTIONS_TOOLTIP, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
             .on_press(move |window, cx| {
                 let at = window.mouse_position();
                 more_view.update(cx, |this, cx| {
@@ -371,8 +369,7 @@ impl PlanView {
             .child(
                 column(Space::S4)
                     .pad_x(Space::S5)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(t(cx, space::ADE_LATER_INTRO_HINT, &[])))
+                    .child(subtle(t(cx, space::ADE_LATER_INTRO_HINT, &[])))
                     .children(error),
             )
             .child(

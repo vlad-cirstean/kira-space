@@ -1,16 +1,16 @@
 //! A database call or approval an agent made through Kira Studio. The backend masks literals.
 
-use super::{entry_card, more_less};
+use super::{entry_body, more_less};
 use gpui::{
     AnyElement, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_i18n::{Arg, Translator, format};
-use kira_ui::controls::{BadgeVariant, badge, clamped};
+use kira_ui::controls::{BadgeVariant, CardVariant, badge, card, clamped, sized};
 use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::{IconSize, Space};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::TextSize;
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{DbAuditApproval, DbAuditEntry};
@@ -99,7 +99,7 @@ impl PlanView {
             .children(duration.map(kira_ui::controls::subtle))
             .child(kira_ui::spacer())
             .children(self.origin_session(&format!("audit-{}", e.id), task_id, &e.session_id, cx));
-        let mut body = entry_card(head);
+        let mut body = entry_body(head);
         if !e.error.is_empty() {
             body = body.child(mark(
                 "ade-details-dbaudit-error",
@@ -110,9 +110,7 @@ impl PlanView {
             let tail = if e.statement_truncated { "…" } else { "" };
             let statement = mark(
                 "ade-details-dbaudit-statement",
-                div()
-                    .text_scale(TextSize::Sm)
-                    .child(text(format!("{}{tail}", e.statement))),
+                sized(TextSize::Sm, format!("{}{tail}", e.statement)),
             );
             let key = format!("audit:{}", e.id);
             let expanded = self.panel.activity.expanded.contains(&key);
@@ -149,7 +147,9 @@ impl PlanView {
         for a in &e.approvals {
             body = body.child(self.approval(a, cx));
         }
-        mark("ade-details-dbaudit-entry", body)
+        card(CardVariant::Inset)
+            .testid("ade-details-dbaudit-entry")
+            .child(body)
             .data("kind", "audit")
             .data("status", e.status.clone())
             .into_any_element()

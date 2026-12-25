@@ -1,6 +1,7 @@
 //! The hover card of a pull request glyph: title, state and each part the host reports.
 
 use kira_ui::column;
+use kira_ui::controls::inked_medium;
 use kira_ui::controls::muted;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -144,7 +145,7 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
             });
             let title = mark(
                 "tooltip-details-title",
-                div().medium().child(text(tip.title.clone())),
+                inked_medium(colours::FG, tip.title.clone()),
             );
             let body = column(Space::S1)
                 .max_wide(Width::W90)

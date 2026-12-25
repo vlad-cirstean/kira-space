@@ -10,15 +10,14 @@ use kira_core::runs::{RunList, elapsed_text, mark_seen, seen_runs, state_label, 
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sized;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, Press, action_button, badge, focus_for, pressable,
 };
-use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::overlay::tooltip::tooltip_of;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::scroll::ScrollThumbs as _;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::TextSize;
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::scriptruns::Run;
@@ -93,25 +92,25 @@ impl PlanView {
         let state = run.state.clone();
         let chip = badge(SharedString::from(format!("ade-automation-name-{task_id}")))
             .variant(state_variant(&run.state))
-            .label(label);
-        let body = row(Space::S2)
-            .id(SharedString::from(format!("ade-automation-chip-{task_id}")))
-            .role(Role::Button)
-            .flex_none()
-            .cursor_pointer()
-            .delayed_tooltip(tooltip_of(tip))
+            .label(label.clone());
+        let content = row(Space::S2)
             .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(chip)
-            .children(elapsed.map(kira_ui::controls::muted_sm))
-            .on_click(move |_, window, cx| {
+            .children(elapsed.map(kira_ui::controls::muted_sm));
+        let key = SharedString::from(format!("ade-automation-chip-{task_id}"));
+        let button = action_button("ade-automation-chip")
+            .focus_key(key.clone())
+            .content(content)
+            .name(label)
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Inline)
+            .tooltip(tip)
+            .data("run-state", state)
+            .on_press(move |window, cx| {
                 cx.stop_propagation();
                 open(&run, window, cx);
             });
-        Some(
-            mark("ade-automation-chip", body)
-                .data("run-state", state)
-                .into_any_element(),
-        )
+        Some(div().id(key).flex_none().child(button).into_any_element())
     }
 
     fn toggle_run(&mut self, run_id: &str, cx: &mut Context<Self>) {
@@ -223,11 +222,8 @@ impl PlanView {
             let said = [&o.reason, &o.summary, &o.last_error]
                 .into_iter()
                 .filter(|s| !s.is_empty())
-                .map(|s| div().child(text(s.clone())));
-            kira_ui::column(Space::S0)
-                .pt(Space::S2.px())
-                .text_scale(TextSize::Sm)
-                .children(said)
+                .map(|s| sized(TextSize::Sm, s.clone()));
+            kira_ui::column(Space::S0).pt(Space::S2.px()).children(said)
         });
         mark(
             "ade-automation-row",

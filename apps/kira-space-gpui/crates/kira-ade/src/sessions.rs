@@ -1,8 +1,10 @@
 //! The Sessions tab: the strip of running sessions and the picked one's terminal.
 
 use kira_ui::column;
+use kira_ui::controls::colour_dot;
 use kira_ui::controls::{clipped, data_of, muted};
 use kira_ui::scale::{Dot, Radius, Space, Width};
+use kira_ui::{Ground, pane_root};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -112,7 +114,7 @@ pub(crate) fn by_recent(sessions: &mut [Session]) {
 }
 
 pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
-    let dot = |colour: gpui::Hsla| div().size(Dot::Md.px()).rounded_full().bg(colour);
+    let dot = |colour| colour_dot(f32::from(Dot::Md.px()), Some(colour));
     let letter_dot = |letter: &'static str| {
         kira_ui::row(Space::S0)
             .size(Dot::Lg.px())
@@ -125,8 +127,8 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
         ActivityKind::Input => letter_dot("!")
             .bg(colours::WARN.hsla())
             .text_color(colours::BG_CHROME.hsla()),
-        ActivityKind::Working => dot(colours::OK.hsla()),
-        ActivityKind::Unseen => dot(colours::INFO.hsla())
+        ActivityKind::Working => dot(colours::OK),
+        ActivityKind::Unseen => dot(colours::INFO)
             .framed()
             .border_color(colours::INFO.hsla()),
         ActivityKind::Waiting => letter_dot("z")
@@ -407,7 +409,6 @@ impl PlanView {
             "ade-session-bar-row",
             kira_ui::row(Space::S0)
                 .pr(Space::S3.px())
-                .bg(colours::BG_CHROME.hsla())
                 .children(strip)
                 .children(menu)
                 .child(div().ml_auto().flex_none().child(launch)),
@@ -505,12 +506,11 @@ impl PlanView {
         let phones = Shared::<MobileTerminals>::try_get(cx)?;
         let hold = phones.read(cx).hold_of(terminal_id, cx)?.clone();
         let device = [("device", Arg::Text(hold.label.clone()))];
-        let mut column = column(Space::S4)
-            .size_full()
+        let mut column = pane_root(Ground::Base)
+            .gap_by(Space::S4)
             .items_center()
             .justify_center()
             .pad(Space::S5)
-            .bg(colours::BG.hsla())
             .child(text(t(cx, space::ADE_TUI_CONTROLLED_LABEL, &device)));
         if !hold.connected {
             let at = clock_time(hold.returns_at, &Clock::zone(cx)).unwrap_or_default();

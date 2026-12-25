@@ -1,8 +1,9 @@
 //! The Repositories page: the repo list, each repo's identity and settings file, and the scan
 //! folders.
 
+use kira_ui::controls::colour_dot;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
-use kira_ui::controls::{Tone, toned};
 use kira_ui::scale::{Dot, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
@@ -496,10 +497,7 @@ impl ReposPage {
                     el.child(
                         mark(
                             "ade-repos-repo-problem",
-                            div()
-                                .size(Dot::Md.px())
-                                .rounded_full()
-                                .bg(colours::ERROR.hsla()),
+                            colour_dot(f32::from(Dot::Md.px()), Some(colours::ERROR)),
                         )
                         .role(gpui::Role::Image, problem.clone()),
                     )
@@ -941,7 +939,7 @@ impl Render for ReposPage {
             let queries = self.queries.as_ref()?;
             queries.repos.state(cx).error.map(|e| e.to_string())
         });
-        let error = error.map(|error| mark("ade-repos-error", toned(Tone::Error, error)));
+        let error = error_alert("ade-repos-error", error).strip();
         let (testid, content) = match self.tab {
             Tab::Repos => ("ade-repos-detail", self.repo_body(window, cx)),
             Tab::Files => ("ade-repos-files", self.files_body(window, cx)),
