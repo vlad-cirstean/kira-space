@@ -30,6 +30,7 @@ use kira_studio::path;
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, EmptyState, action_button, alert, empty_state,
 };
+use kira_ui::icon::engine_icon;
 use kira_ui::overlay::{TextPrompt, text_prompt};
 use kira_wire::Json;
 use kira_wire::RowValues;
@@ -379,6 +380,17 @@ impl Title {
     }
 }
 
+/// The web's `ViewToolbar`: the band every view's controls sit in.
+pub(crate) fn toolbar_row() -> gpui::Div {
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap_1p5()
+        .px_2()
+        .h(px(lengths::BAR_H))
+}
+
 pub(crate) fn view_head(
     connection_id: &str,
     path: &str,
@@ -404,6 +416,19 @@ pub(crate) fn view_head(
         let (rest, _) = band(&r.color)?;
         Some((r.color.clone(), hue(&r.color)?, rest))
     });
+    let brand = record.and_then(|r| engine_icon(&r.kind));
+    head = head.children(brand.map(|brand| {
+        div()
+            .flex()
+            .flex_none()
+            .size(px(16.0))
+            .items_center()
+            .justify_center()
+            .child(mark(
+                "kind-icon",
+                div().size(px(13.0)).child(brand.size(13.0)),
+            ))
+    }));
     let slot = |colour: gpui::Hsla| {
         div()
             .flex()

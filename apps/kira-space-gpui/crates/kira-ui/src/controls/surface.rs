@@ -84,6 +84,52 @@ impl RenderOnce for Card {
     }
 }
 
+/// A titled block of a pane, the web's `DetailSection`: a section card with a small-caps head and
+/// the actions at its right. `testid` names the card where the web names it.
+pub fn detail_section(
+    testid: Option<&'static str>,
+    title: impl Into<SharedString>,
+    actions: Option<AnyElement>,
+    body: impl IntoElement,
+) -> AnyElement {
+    let head = div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_3))
+        .h(px(lengths::CONTROL_H))
+        .px(px(lengths::S_5))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(caps(title.into())),
+        )
+        .when_some(actions, gpui::ParentElement::child);
+    let card = div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .radius()
+        .bg(colours::BG_ELEVATED.hsla())
+        .child(head)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_4))
+                .p(px(lengths::S_5))
+                .child(body),
+        );
+    match testid {
+        Some(testid) => mark(testid, card)
+            .variant(CardVariant::Section.name())
+            .into_any_element(),
+        None => card.into_any_element(),
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum AlertVariant {
     Error,
@@ -371,6 +417,7 @@ impl InlineKind {
 pub struct InlineState {
     site: &'static Location<'static>,
     kind: InlineKind,
+    testid: Option<&'static str>,
     children: Vec<AnyElement>,
 }
 
@@ -379,11 +426,20 @@ pub fn inline_state(kind: InlineKind) -> InlineState {
     InlineState {
         site: Location::caller(),
         kind,
+        testid: None,
         children: Vec::new(),
     }
 }
 
 parent!(InlineState);
+
+impl InlineState {
+    /// A test id that is there only while the line is, unlike a mark around it.
+    pub fn marked(mut self, testid: &'static str) -> Self {
+        self.testid = Some(testid);
+        self
+    }
+}
 
 impl RenderOnce for InlineState {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -409,7 +465,7 @@ impl RenderOnce for InlineState {
                 el.child(spinner_unmarked(13.0, SpinnerIcon::Loading))
             })
             .children(self.children);
-        mark("inline-state", el)
+        let line = mark("inline-state", el)
             .data("kind", self.kind.name())
             .widget(Widget {
                 role: match self.kind {
@@ -418,8 +474,11 @@ impl RenderOnce for InlineState {
                     InlineKind::Empty => None,
                 },
                 ..Widget::default()
-            })
-            .into_any_element()
+            });
+        match self.testid {
+            Some(testid) => mark(testid, div().child(line)).into_any_element(),
+            None => line.into_any_element(),
+        }
     }
 }
 

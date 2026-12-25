@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for twelve changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for thirteen changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -37,3 +37,6 @@ the selection.
 
 `src/diff/mod.rs`: `Diff::line_edge` paints a bar at the leading edge of a line's gutter, taking no
 room, for the reviewed rail.
+
+`src/diff/presentation.rs`: a syntax span's application style is boxed and the flattened span list is
+sized once. A 5 MB diff holds about 1.9 million spans, at 120 bytes each upstream.

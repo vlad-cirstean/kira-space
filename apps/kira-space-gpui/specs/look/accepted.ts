@@ -312,10 +312,10 @@ export const ACCEPTED: Accepted[] = [
     state: /^docker/,
     testid: /^docker-show-stopped$/,
     web: /^68$/,
-    gpui: /^65$/,
+    gpui: /^66$/,
     prop: /^y$/,
     reason:
-      "GPUI's mark is the 20px labelled row; the 14px box inside it sits where the web's does",
+      "GPUI's mark is the 18px labelled row; the 14px box inside it sits where the web's does",
   },
   {
     state: /^operations/,

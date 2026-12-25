@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement as _,
     ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
-    px,
+    prelude::FluentBuilder as _, px,
 };
 use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
@@ -16,7 +16,7 @@ use kira_core::view::hue;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    Badge, BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
+    Badge, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, TINT, action_button, badge, tint,
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, selectable, text};
@@ -279,6 +279,9 @@ impl Approvals {
                     .min_w_0()
                     .text_scale(TextSize::Lg)
                     .font_weight(FontWeight::MEDIUM)
+                    .when(kind.is_some_and(|kind| kind.target_data()), |el| {
+                        el.font_family(DATA_FONT)
+                    })
                     .child(selectable(
                         "approval-target-name-text",
                         item.target.name.clone(),

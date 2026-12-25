@@ -8,9 +8,10 @@ use gpui::{
 use crate::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
     InlineKind, KeyValueColumns, KeyValueDensity, Outline, ScriptState, SpinnerIcon, Tone,
-    action_button, alert, badge, branch_chip, card, clamped, colour_chip, colour_dot, disclosure,
-    empty_state, inline_state, kbd, key_value_list, path_chip, progress, progress_toned,
-    save_error, script_progress, skeleton, spinner, status_dot, value_chip,
+    action_button, alert, badge, branch_chip, card, clamped, colour_chip, colour_dot,
+    detail_section, disclosure, empty_state, inline_state, kbd, key_value_list, path_chip,
+    progress, progress_toned, save_error, script_progress, skeleton, spinner, status_dot,
+    value_chip,
 };
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
@@ -33,6 +34,7 @@ pub const WIDGETS: &[&str] = &[
     "script_progress",
     "skeleton",
     "card",
+    "detail_section",
     "alert",
     "save_error",
     "empty_state",
@@ -410,6 +412,20 @@ impl Render for ControlsGallery {
                                     .into_any_element()
                             })
                             .collect(),
+                    ))
+                    .child(section(
+                        "detail_section",
+                        vec![
+                            div()
+                                .w(px(260.0))
+                                .child(detail_section(
+                                    Some("gallery-detail-section"),
+                                    "Section",
+                                    None,
+                                    text("Body"),
+                                ))
+                                .into_any_element(),
+                        ],
                     ))
                     .child(section(
                         "alert",

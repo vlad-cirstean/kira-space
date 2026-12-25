@@ -332,11 +332,7 @@ impl RenderOnce for SettingsFrame {
                     .padded(),
             );
         }
-        let mut frame = div()
-            .flex()
-            .size_full()
-            .bg(colours::BG.hsla())
-            .child(nav.thumbs());
+        let mut frame = div().flex().size_full().child(nav.thumbs());
         if let Some(content) = self.content {
             frame = frame.child(
                 div()

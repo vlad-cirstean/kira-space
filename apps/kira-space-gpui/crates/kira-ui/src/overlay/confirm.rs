@@ -53,6 +53,7 @@ pub struct Confirm {
     error: SharedString,
     top: bool,
     inline: bool,
+    ring_close: bool,
     question: u64,
     extra: Vec<AnyElement>,
     ids: Option<ConfirmIds>,
@@ -82,6 +83,7 @@ pub fn confirm(
         error: SharedString::default(),
         top: true,
         inline: false,
+        ring_close: false,
         question: 0,
         extra: Vec::new(),
         ids: None,
@@ -100,6 +102,8 @@ setters!(Confirm {
     error: text,
     top: val(bool),
     inline: val(bool),
+    /// See [`Dialog::ring_close`](crate::overlay::Dialog::ring_close).
+    ring_close: val(bool),
     /// Numbers the question: a new one takes the first focus again, as a new dialog does.
     question: val(u64),
     on_confirm: cb,
@@ -159,6 +163,7 @@ impl RenderOnce for Confirm {
             .size(DialogSize::Sm)
             .destructive(danger)
             .raised(true)
+            .ring_close(self.ring_close)
             .top(self.top)
             .inline(self.inline)
             .instance(self.question)

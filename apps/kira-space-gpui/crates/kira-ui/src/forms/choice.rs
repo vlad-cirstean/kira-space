@@ -32,19 +32,6 @@ type AtIndex = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 /// Runs with the values selected after a press.
 type Selection = Rc<dyn Fn(Vec<SharedString>, &mut Window, &mut App)>;
 
-/// Draws `el` with the error border of an invalid control around it.
-fn invalid_frame(el: impl IntoElement, invalid: bool) -> gpui::Div {
-    div()
-        .radius_sm()
-        .border_1()
-        .border_color(if invalid {
-            colours::ERROR.hsla()
-        } else {
-            gpui::transparent_black()
-        })
-        .child(el)
-}
-
 /// Draws `el` as the square of a checkbox.
 fn boxed<E: Styled + ParentElement>(el: E, on: bool, edge: Hsla, glyph: Option<&'static str>) -> E {
     let el = el
@@ -101,6 +88,7 @@ pub struct FormCheckbox {
     disabled: bool,
     invalid: bool,
     bare: bool,
+    secondary: bool,
     on_change: Option<Change>,
 }
 
@@ -116,6 +104,7 @@ pub fn form_checkbox(
         disabled: false,
         invalid: false,
         bare: false,
+        secondary: false,
         on_change: None,
     }
 }
@@ -129,6 +118,13 @@ impl FormCheckbox {
     }
 
     toggle_methods!();
+
+    /// A small muted label, as a row's second option is set.
+    #[must_use]
+    pub fn secondary(mut self) -> Self {
+        self.secondary = true;
+        self
+    }
 
     /// The mixed state (`checked="mixed"`).
     #[must_use]
@@ -165,46 +161,65 @@ impl gpui::RenderOnce for FormCheckbox {
         } else {
             colours::TOGGLE_OFF_EDGE.hsla()
         };
+        let state = Widget {
+            disabled: self.disabled,
+            role: Some(Role::CheckBox),
+            label: Some(self.label.clone()),
+            checked: Some(if self.indeterminate {
+                Toggled::Mixed
+            } else if self.checked {
+                Toggled::True
+            } else {
+                Toggled::False
+            }),
+            ..Widget::default()
+        };
+        let dash = || {
+            let dash = div().absolute().top_0().left_0().size_full();
+            mark("checkbox-mixed-mark", dash)
+        };
         let el = pressable(self.testid.clone(), &focus, self.disabled, press)
             .cursor_default()
             .focus_ring();
         // A bare box is the control itself: a frame would take room the web's ring has not.
-        let el = if self.bare {
-            boxed(el, on, edge, glyph).when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-        } else {
-            let label = div()
-                .text_scale(TextSize::Md)
-                .font_weight(FontWeight::MEDIUM);
-            let checkbox = div()
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_4))
+        if self.bare {
+            let el = boxed(el, on, edge, glyph)
                 .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
-                .child(boxed(div(), on, edge, glyph))
-                .child(label.child(text(self.label.clone())));
-            el.child(invalid_frame(checkbox, self.invalid))
-        };
-        let el = el.when(self.indeterminate, |el| {
-            let dash = div().absolute().top_0().left_0().size_full();
-            el.relative().child(mark("checkbox-mixed-mark", dash))
-        });
-        mark(self.testid, el)
+                .when(self.indeterminate, |el| el.relative().child(dash()));
+            return mark(self.testid, el)
+                .data("slot", "checkbox")
+                .flag("invalid", self.invalid)
+                .focus(&focus)
+                .widget(state)
+                .into_any_element();
+        }
+        // The web names the box itself; the label beside it only forwards the press.
+        let square = mark(self.testid, boxed(div(), on, edge, glyph))
             .data("slot", "checkbox")
             .flag("invalid", self.invalid)
             .focus(&focus)
-            .widget(Widget {
-                disabled: self.disabled,
-                role: Some(Role::CheckBox),
-                label: Some(self.label),
-                checked: Some(if self.indeterminate {
-                    Toggled::Mixed
-                } else if self.checked {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                }),
-                ..Widget::default()
-            })
+            .widget(state);
+        let label = if self.secondary {
+            div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+        } else {
+            div()
+                .text_scale(TextSize::Md)
+                .line_height(px(lengths::T_MD))
+                .font_weight(FontWeight::MEDIUM)
+        };
+        let checkbox = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_4))
+            .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
+            .child(square)
+            .child(label.child(text(self.label)));
+        el.radius_sm()
+            .child(checkbox)
+            .when(self.indeterminate, |el| el.relative().child(dash()))
+            .into_any_element()
     }
 }
 
@@ -290,10 +305,11 @@ impl gpui::RenderOnce for FormRadioGroup {
                 })
                 .flex()
                 .items_center()
-                .gap(px(lengths::S_3))
+                .gap(px(lengths::S_4))
                 .cursor_default()
                 .focus_ring()
                 .text_scale(TextSize::Md)
+                .font_weight(FontWeight::MEDIUM)
                 .when_some(step, |el, step| el.on_key_down(step))
                 .child(radio_circle(checked))
                 .child(text(label.clone()));
