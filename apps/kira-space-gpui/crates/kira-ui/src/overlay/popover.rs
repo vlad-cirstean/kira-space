@@ -6,8 +6,8 @@
 //! by a right click or a cell has no trigger to give it.
 
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels,
-    Point, RenderOnce, SharedString, Styled as _, Window, anchored, deferred, div, px,
+    Anchor, AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Pixels, Point, RenderOnce, SharedString, Styled as _, Window, anchored, deferred, div, px,
 };
 
 use crate::mark::mark;
@@ -31,6 +31,7 @@ pub struct PointPopover {
     flush: bool,
     body_focus: bool,
     top: bool,
+    align_end: bool,
     inline: bool,
     children: Vec<AnyElement>,
     on_close: Option<Callback>,
@@ -44,6 +45,7 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         flush: false,
         body_focus: false,
         top: true,
+        align_end: false,
         inline: false,
         children: Vec::new(),
         on_close: None,
@@ -57,6 +59,8 @@ setters!(PointPopover {
     /// The body takes the keyboard itself, not the surface.
     body_focus: val(bool),
     top: val(bool),
+    /// `at` is the surface's top right corner, not its top left one.
+    align_end: val(bool),
     /// Draws the surface where it stands: the gallery.
     inline: val(bool),
     on_close: cb,
@@ -111,6 +115,11 @@ impl RenderOnce for PointPopover {
                 })
                 .child(
                     anchored()
+                        .anchor(if self.align_end {
+                            Anchor::TopRight
+                        } else {
+                            Anchor::TopLeft
+                        })
                         .position(self.at)
                         .offset(gpui::point(px(0.0), px(GAP)))
                         .snap_to_window_with_margin(px(lengths::S_1))

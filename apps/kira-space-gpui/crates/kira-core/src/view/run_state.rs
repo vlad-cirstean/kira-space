@@ -5,9 +5,6 @@ use std::time::Duration;
 use gpui::prelude::*;
 use gpui::{Context, SharedString, Subscription, div, px};
 use gpui_component::ActiveTheme as _;
-use kira_core::clock::Clock;
-use kira_core::oplog::OpLog;
-use kira_core::stores::Shared;
 use kira_i18n::Translator;
 use kira_i18n::format::duration;
 use kira_i18n::messages::catalog::common;
@@ -16,19 +13,22 @@ use kira_ui::timer::Interval;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 
-use crate::view::say;
+use crate::clock::Clock;
+use crate::oplog::OpLog;
+use crate::stores::Shared;
+use crate::text::t;
 
 /// How often a running op's elapsed time is redrawn.
 const TICK: Duration = Duration::from_millis(200);
 
 /// Redraws the view as its tab's operations change, for `run_state`.
-pub(crate) fn observe_ops<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
+pub fn observe_ops<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
     Shared::<OpLog>::try_get(cx).map(|log| cx.observe(&log, |_, _, cx| cx.notify()))
 }
 
 /// The toolbar's right-most item, so its text changing never moves a control. A running op wins
 /// over a finished one, and an idle tab keeps the last duration. `tick` redraws the running time.
-pub(crate) fn run_state<V: 'static>(
+pub fn run_state<V: 'static>(
     tab_id: &str,
     tr: &Translator,
     tick: &mut Option<Interval>,
@@ -53,7 +53,7 @@ pub(crate) fn run_state<V: 'static>(
         Some(now.as_millisecond() - started.as_millisecond())
     });
     let label: SharedString = match ms {
-        _ if failed => say(common::STATE_FAILED_STATUS, cx),
+        _ if failed => t(cx, common::STATE_FAILED_STATUS, &[]).into(),
         Some(ms) => duration(tr, ms as f64).into(),
         None => "\u{2014}".into(),
     };

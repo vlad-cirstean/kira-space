@@ -29,8 +29,8 @@ use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
 use crate::paged::{halt_button, press, refresh_button, tool_button};
 use crate::pager::{self, Paged as _};
-use crate::run_state::run_state;
 use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
+use kira_core::view::run_state::run_state;
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
