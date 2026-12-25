@@ -642,7 +642,7 @@ Flow tests run a fake `opencode` (`fakeagent` persona, `flowharness.WithOpenCode
 ## Duplication ratchet — `scripts/dedup/`
 
 Config beside the scripts: `exemptions.json`, `baseline.json`. `families.ts` holds the guard
-families; they match Go, TypeScript and Rust.
+families; they match Go, TypeScript and Rust. A metric or family without `baseline.json` entry counts as 0.
 
 - Primitives: `bun run dup:primitives` prints the guarded UI, convention and library primitives for
   a reuse search; generated, never committed. The curated seam table is
