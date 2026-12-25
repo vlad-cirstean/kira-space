@@ -3,17 +3,17 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Window, div,
+    SharedString, Window, div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 
 use super::PRODUCT;
-use super::chord::chorded;
+use super::dialog_host::{SubmitFooter, framed, submits};
 use super::layers::{LayerHost, Opens};
-use crate::shortcuts::{ShortcutId, chord};
+use crate::dialogs::confirm::Tone;
 use crate::stores::Shared;
 use crate::text::t;
 use crate::update::{AppUpdate, UpdateDialog};
@@ -70,13 +70,9 @@ impl Render for UpdateView {
         let (current, target) = (state.current_version().to_owned(), state.target_version());
         let log = state.install_log_path().to_owned();
         let title = t(cx, workbench::UPDATE_DIALOG_TITLE, &[app()]);
-        let mut view = dialog(
-            "update-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .size(DialogSize::Sm)
-        .top(self.slot.is_top(&self.layers, cx));
+        let mut view = framed("update-dialog", title, cx)
+            .size(DialogSize::Sm)
+            .top(self.slot.is_top(&self.layers, cx));
         let later = self.model.clone();
         // Escape and the X mean Later, except while installing.
         if step != Step::Installing {
@@ -214,26 +210,28 @@ impl Render for UpdateView {
                 } else {
                     t(cx, workbench::UPDATE_INSTALL_LABEL, &[])
                 };
-                view = view.footer(
-                    button(
-                        "update-dialog-install",
-                        label.into(),
-                        ButtonVariant::DialogPrimary,
-                    )
-                    .shortcut(chord(ShortcutId::FormSubmit, cx))
-                    .on_press(move |_, cx| update.update(cx, |u, cx| u.install(cx))),
+                view = SubmitFooter {
+                    testid: "update-dialog-install".into(),
+                    label: label.into(),
+                    tone: Tone::Primary,
+                    ready: true,
+                    pending: false,
+                }
+                .on(
+                    view,
+                    move |_: &mut Self, _, cx| update.update(cx, |u, cx| u.install(cx)),
+                    cx,
                 );
             }
         }
         match install {
             None => view.into_any_element(),
             // The submit chord installs, as the web's.
-            Some(update) => chorded(div().absolute().inset_0(), move |approve, _, cx| {
-                if approve {
-                    update.update(cx, |u, cx| u.install(cx));
-                }
-            })
-            .child(view)
+            Some(update) => submits(
+                view,
+                move |_: &mut Self, _, cx| update.update(cx, |u, cx| u.install(cx)),
+                cx,
+            )
             .into_any_element(),
         }
     }

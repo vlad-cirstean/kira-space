@@ -2,6 +2,7 @@
 //! A form edit becomes node edits the server applies to the text, so comments and key order stay.
 
 use super::strip::smart_badge;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_ui::controls::Tone;
 use kira_ui::controls::toned;
 use kira_ui::layout::row;
@@ -29,7 +30,6 @@ use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::environments::config_form::{covers, diff};
-use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::SuggestField;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
@@ -419,25 +419,22 @@ impl FileDialog {
         out
     }
 
-    fn load_error(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let failed = self
-            .stored
-            .as_ref()
-            .and_then(|q| q.state(cx).error)
-            .map(error_text)?;
-        let retry = action_button("query-retry")
-            .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-            .variant(ButtonVariant::Dialog)
-            .on_press(|_, cx| {
+    /// What stands in for the form until the file is read.
+    fn unread(&self, cx: &App) -> AnyElement {
+        let error = self.stored.as_ref().and_then(|q| q.state(cx).error);
+        let state = error.map_or(QueryState::Loading, |error| {
+            query_failed(error, |_, cx| {
                 client::invalidate(&Prefix::method(b::CUSTOM_SCRIPTS_SERVICE_FILE), cx);
-            });
-        let body = row(Space::S2).child(text(failed)).child(retry);
-        Some(mark("run-file-error", alert(AlertVariant::Error).child(body)).into_any_element())
+            })
+        });
+        query_state(QueryVariant::Inline, state, cx)
+            .error_testid("run-file-error")
+            .element()
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(view) = self.view(cx) else {
-            return self.load_error(cx).into_iter().collect();
+            return vec![self.unread(cx)];
         };
         let (last_good, editable) = (view.last_good, view.editable);
         let mut out = Vec::new();

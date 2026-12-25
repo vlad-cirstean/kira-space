@@ -7,13 +7,15 @@
 
 mod edge;
 mod keys;
+mod list_box;
 mod row;
 mod sticky;
 mod virtual_list;
 
-pub use edge::edge_scroll;
-pub use keys::{NavAction, NavRow, Typeahead, navigate};
-pub use row::{ItemRow, list_row};
+pub use edge::{drag_ghost, drop_line, edge_scroll};
+pub use keys::{NavAction, NavRow, Roving, Typeahead, navigate, roving};
+pub use list_box::{ListBox, list_box};
+pub use row::{ItemRow, list_row, row_action};
 pub use sticky::STICKY_MAX_ROWS;
 pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};
 

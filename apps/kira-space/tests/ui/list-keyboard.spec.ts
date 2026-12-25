@@ -502,7 +502,7 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  studioTest('grpc history — arrows and Home/End move between calls', async ({ relaunch }) => {
+  studioTest('grpc history — arrows, Home/End and Enter views a call', async ({ relaunch }) => {
     const entry = (id: string) => ({
       id,
       itemId: null,
@@ -521,13 +521,31 @@ studioTest.describe('databases module', () => {
       storedBytes: 20,
     });
     const scope = { itemId: '', tabId: 'tab-grpc-1' };
-    const { window: page } = await relaunch({
+    const { window: page, control } = await relaunch({
       control: [
         { channel: IPC.tabsList, response: [grpcTab({})] },
         {
           channel: IPC.grpcHistoryList,
           args: scope,
           response: [entry('c3'), entry('c2'), entry('c1')],
+        },
+        {
+          channel: IPC.grpcHistoryGet,
+          args: { id: 'c2' },
+          response: {
+            entry: entry('c2'),
+            target: 'demo.example.com:443',
+            method: 'demo.Echo/SayHello',
+            streaming: 'unary',
+            message: '{}',
+            metadata: [],
+            messages: [],
+            requestMessageTruncated: false,
+            messagesElided: false,
+            metadataElided: false,
+            header: [],
+            trailer: [],
+          },
         },
       ],
     });
@@ -543,6 +561,11 @@ studioTest.describe('databases module', () => {
     await page.keyboard.press('Home');
     await expect(rows.nth(0)).toBeFocused();
     await expect(page.locator('[data-testid="grpc-history-row"][tabindex="0"]')).toHaveCount(1);
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-testid="grpc-history-band"]')).toBeVisible();
+    expect(control.log().filter((e) => e.channel === IPC.grpcHistoryGet)).toHaveLength(1);
   });
 
   const REDIS_USER_NS = `${REDIS_DB0}/namespace:user`;

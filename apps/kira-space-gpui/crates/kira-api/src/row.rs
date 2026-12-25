@@ -14,6 +14,7 @@ use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
+use kira_ui::list::row_action;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
@@ -166,14 +167,9 @@ pub(crate) fn render(
     el = el.track_focus(focus).child(lead(row, cx));
     el = match view.rename {
         // A click in the field must not reach the row, which would take the focus and end the edit.
-        Some(editor) => el.child(
-            div()
-                .id("rename")
-                .flex_1()
-                .min_w_0()
-                .on_click(|_, _, cx| cx.stop_propagation())
-                .child(editor.clone()),
-        ),
+        Some(editor) => {
+            el.child(row_action(div().flex_1().min_w_0().child(editor.clone())).flex_1())
+        }
         None => {
             let query = if row.matched { view.query } else { "" };
             let tip = if row.url.is_empty() {

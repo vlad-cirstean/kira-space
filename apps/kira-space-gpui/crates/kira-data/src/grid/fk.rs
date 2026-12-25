@@ -7,6 +7,7 @@ use gpui::{
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::tabs::OpenTab;
+use kira_core::view::dialog_host::run_later;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::view::tree_panel::density;
 use kira_grid::{NavKind, Selection, SqlWriter as _};
@@ -29,7 +30,6 @@ use kira_wire::model::ForeignKeyMeta;
 use super::source::column_kind;
 use super::sql::qualified_name;
 use super::{DataView, KIND, state_of};
-use crate::view::on_view;
 use crate::view::{say, say_with};
 
 /// The row count the preview asks for; the smallest page the engine accepts.
@@ -294,7 +294,7 @@ impl DataView {
                 let view = cx.entity().downgrade();
                 MenuItem::item(entry, move |cx| {
                     let target = target.clone();
-                    on_view(view.clone(), handle, cx, move |view, _, cx| {
+                    run_later(view.clone(), handle, cx, move |view, _, cx| {
                         view.open_preview(at, target, cx);
                     });
                 })
@@ -403,11 +403,11 @@ impl DataView {
         let body = match &preview.state {
             State::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
             State::Failed(message) => {
-                let failed = QueryState::Failed {
+                let state = QueryState::Failed {
                     message: message.clone().into(),
                     retry: None,
                 };
-                query_state(QueryVariant::Inline, failed, cx).element()
+                query_state(QueryVariant::Inline, state, cx).element()
             }
             State::Ready { page, .. } if page.row_count == 0 => {
                 let said = say_with(
@@ -535,7 +535,7 @@ fn target_item(
         let Some(target) = target.clone() else {
             return;
         };
-        on_view(view.clone(), handle, cx, move |view, _, cx| {
+        run_later(view.clone(), handle, cx, move |view, _, cx| {
             view.open_target(&target, edit, cx);
         });
     })

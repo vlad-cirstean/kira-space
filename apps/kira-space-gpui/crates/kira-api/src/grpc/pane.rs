@@ -13,8 +13,9 @@ use kira_studio::api::grpc::{RequestPane, TlsMode};
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::data_of;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::ToggleVariant;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
@@ -261,12 +262,10 @@ impl GrpcView {
         let mut pane = column(Space::S0).size_full().min_h_0();
         match self.core.state.request_pane {
             RequestPane::Message => {
-                if let Some(error) = self.beautify_error.clone() {
-                    pane = pane.child(mark(
-                        "grpc-beautify-error",
-                        div().child(alert(AlertVariant::Error).child(text(error))),
-                    ));
-                }
+                pane = pane.children(error_alert(
+                    "grpc-beautify-error",
+                    self.beautify_error.clone(),
+                ));
                 pane = pane.child(mark(
                     "grpc-message-editor",
                     div().flex_1().min_h_0().child(self.message.clone()),

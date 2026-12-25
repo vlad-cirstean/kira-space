@@ -5,6 +5,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::close_button;
+use kira_ui::controls::error_alert;
 use kira_ui::panel::toolbar;
 use kira_ui::row;
 use kira_ui::scale::{BODY_LINE, HAIRLINE};
@@ -562,16 +563,13 @@ impl EnvironmentsView {
             })
         };
         if let Some(error) = &self.error {
-            return Some(
-                mark(
-                    "variables-error",
-                    alert(AlertVariant::Error)
-                        .strip(true)
-                        .child(div().flex_1().child(text(error.clone())))
-                        .child(dismiss("variables-error-dismiss", |this| this.error = None)),
-                )
-                .into_any_element(),
-            );
+            let dismiss = dismiss("variables-error-dismiss", |this| this.error = None);
+            return error_alert("variables-error", Some(error.clone()))
+                .strip()
+                .action(dismiss)
+                .into_iter()
+                .next()
+                .map(IntoElement::into_any_element);
         }
         if let Some((from, to)) = &self.renamed {
             let message = t(

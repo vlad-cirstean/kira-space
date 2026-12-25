@@ -6,6 +6,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::dialogs::confirm::Question;
+use kira_core::view::confirm::ask_view;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
@@ -21,7 +22,7 @@ use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::StreamView;
-use crate::view::{self, row_values, say, say_with};
+use crate::view::{row_values, say, say_with};
 
 const HEADERS_EXAMPLE: &str = r#"{"source": "manual"}"#;
 
@@ -178,7 +179,7 @@ impl StreamView {
             join_sentences(&[&body, &irreversible]),
             cx,
         );
-        view::confirm(question, window, cx, move |view, _, cx| {
+        ask_view(question, window, cx, move |view, _, cx| {
             if view.stale(cx) {
                 let lost = say(studio::COMMON_CONNECTION_LOST_ERROR, cx);
                 view.action_error = Some(lost.to_string());

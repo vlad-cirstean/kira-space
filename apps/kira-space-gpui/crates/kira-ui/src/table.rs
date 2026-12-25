@@ -6,13 +6,13 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Div, InteractiveElement, IntoElement, MouseButton, ParentElement as _, Pixels,
-    Point, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
-    Window, div, px,
+    AnyElement, App, Div, InteractiveElement, IntoElement, ParentElement as _, Pixels, Point,
+    RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
+    px,
 };
 
 use crate::ScrollThumbs as _;
-use crate::controls::{DATA_FONT, Press, Tone, focus_for, pressable};
+use crate::controls::{DATA_FONT, MenuAt, Press, RowMenu as _, Tone, focus_for, pressable};
 use crate::mark::{Widget, mark, text};
 use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths};
@@ -199,8 +199,6 @@ impl Cell {
     }
 }
 
-type MenuAt = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
-
 pub struct TableRow {
     cells: Vec<Cell>,
     selected: bool,
@@ -239,7 +237,7 @@ impl TableRow {
         self
     }
 
-    /// A right click, at the pointer.
+    /// The row's menu: a right click at the pointer, the menu key or Shift+F10 under the row.
     #[must_use]
     pub fn on_context_menu(
         mut self,
@@ -686,7 +684,7 @@ fn row_element(
 ) -> AnyElement {
     let selected = row.selected;
     let interactive = row.on_press.is_some() || row.on_menu.is_some();
-    let focus = row.on_press.is_some().then(|| focus_for(&id, window, cx));
+    let focus = interactive.then(|| focus_for(&id, window, cx));
     let base = match &focus {
         Some(focus) => pressable(id, focus, false, row.on_press),
         None => div().id(id),
@@ -695,10 +693,8 @@ fn row_element(
         .role(Role::Row)
         .when(ruled, |el| el.border_t_1().edge())
         .when(focus.is_some(), |el| el.focus_ring())
-        .when_some(row.on_menu, |el, open| {
-            el.on_mouse_down(MouseButton::Right, move |event, window, cx| {
-                open(event.position, window, cx);
-            })
+        .when_some(row.on_menu.zip(focus.clone()), |el, (open, focus)| {
+            el.row_menu(&focus, open)
         })
         .when_some(row.name.clone(), |el, name| el.aria_label(name))
         .children(

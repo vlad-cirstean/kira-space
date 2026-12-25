@@ -7,7 +7,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
-use kira_core::dialogs::confirm::Tone;
+use kira_core::dialogs::confirm::Question;
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SettingsDialog, SettingsStore};
 use kira_core::text::t;
@@ -466,11 +466,10 @@ impl HttpView {
 fn clear_jar(window: gpui::AnyWindowHandle, cx: &mut Context<HttpView>) {
     let body = t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_CONFIRM_BODY, &[]);
     let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
-    let question = (
+    let question = Question::danger(
         t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_CONFIRM_TITLE, &[]),
         join_sentences(&[&body, &irreversible]),
         t(cx, common::ACTION_CLEAR_LABEL, &[]),
-        Tone::Danger,
     );
     confirm(question, cx, window, |view, cx| {
         view.jar_error = None;

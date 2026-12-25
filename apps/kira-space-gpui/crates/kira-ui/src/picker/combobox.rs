@@ -19,7 +19,7 @@ use gpui_component::input::{InputState, MoveEnd, MoveHome};
 use super::rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, rank_options, sectionize,
 };
-use crate::controls::{ButtonSize, ButtonVariant, action_button};
+use crate::controls::{ButtonSize, ButtonVariant, action_button, is_menu_key};
 use crate::forms::form_input;
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
@@ -770,8 +770,9 @@ impl Keys {
         if stroke.modifiers.control || stroke.modifiers.platform || stroke.modifiers.alt {
             return;
         }
-        let menu_key = stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift);
-        if menu_key && let Some((menu, value, child)) = &self.row_menu {
+        if is_menu_key(stroke)
+            && let Some((menu, value, child)) = &self.row_menu
+        {
             let scroll = self.state.read(cx).scroll.clone();
             if let Some(row) = scroll.bounds_for_item(*child) {
                 menu(value, row.center(), window, cx);

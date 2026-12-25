@@ -1,17 +1,28 @@
 //! A window's holder of one dialog that has its own model: it makes the model on open, drops it on
 //! close and keeps the dialog's place in the overlay stack. A slice's window host.
 
+use std::rc::Rc;
+
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Context, Empty, Entity, IntoElement, Render,
-    Subscription, WeakEntity, Window,
+    AnyWindowHandle, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _,
+    IntoElement, KeyDownEvent, KeyUpEvent, Modifiers, ModifiersChangedEvent, ParentElement as _,
+    Render, RenderOnce, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
 };
+use gpui_component::input::Enter;
 
 use super::confirm::ask_discard;
 use super::layers::{HostLayers, LayerSlot};
+use crate::dialogs::confirm::Tone;
+use crate::shortcuts::{ShortcutId, chord};
 use crate::text::t;
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::overlay::Dialog;
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use kira_ui::overlay::{Dialog, dialog};
+
+/// A dialog with the shared close button label.
+pub fn framed(testid: impl Into<SharedString>, title: impl Into<SharedString>, cx: &App) -> Dialog {
+    dialog(testid, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+}
 
 /// The model and view of a dialog a [`DialogHost`] shows.
 pub trait DialogView: Render {
@@ -124,6 +135,145 @@ pub fn run_later<V: 'static>(
     });
 }
 
+type Submit = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// A dialog that Mod+Enter submits, whatever holds the focus. A held chord submits once.
+#[derive(IntoElement)]
+pub struct Submits {
+    surface: Dialog,
+    submit: Submit,
+    save_chord: bool,
+}
+
+impl Submits {
+    /// Mod+S submits too, as in a file dialog.
+    #[must_use]
+    pub fn or_save_chord(mut self) -> Self {
+        self.save_chord = true;
+        self
+    }
+}
+
+/// `surface` with `submit` on Mod+Enter. `submit` checks readiness itself, as for the button.
+pub fn submits<V: 'static>(
+    surface: Dialog,
+    submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+    cx: &Context<V>,
+) -> Submits {
+    let view = cx.weak_entity();
+    Submits {
+        surface,
+        submit: Rc::new(move |window, cx| {
+            view.update(cx, |view, cx| submit(view, window, cx)).ok();
+        }),
+        save_chord: false,
+    }
+}
+
+impl RenderOnce for Submits {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let save_chord = self.save_chord;
+        // The chord answered and not yet released. It lives as long as the dialog is drawn.
+        let spent = window.use_keyed_state("dialog-submit", cx, |_, _| false);
+        let (on_key, on_action, on_up, on_modifiers) = (
+            (spent.clone(), self.submit.clone()),
+            (spent.clone(), self.submit),
+            spent.clone(),
+            spent,
+        );
+        div()
+            .absolute()
+            .inset_0()
+            // Before the focused element, so a button or a field does not take the chord first.
+            .capture_key_down(move |event: &KeyDownEvent, window, cx| {
+                let key = &event.keystroke;
+                if key.modifiers != Modifiers::secondary_key(cx)
+                    || !(key.key == "enter" || save_chord && key.key == "s")
+                {
+                    return;
+                }
+                cx.stop_propagation();
+                let (spent, submit) = &on_key;
+                // X11 sends a repeat as a new press without `is_held`, and no release before it.
+                if event.is_held || *spent.read(cx) {
+                    return;
+                }
+                // macOS sends no release while Cmd is down, and marks its repeats.
+                spent.update(cx, |spent, _| *spent = !cfg!(target_os = "macos"));
+                submit(window, cx);
+            })
+            // A text field binds the chord to its own action, which runs before any key listener.
+            // The action does not say whether the key is held.
+            .capture_action(move |enter: &Enter, window, cx| {
+                if !enter.secondary {
+                    return;
+                }
+                cx.stop_propagation();
+                let (spent, submit) = &on_action;
+                if *spent.read(cx) {
+                    return;
+                }
+                spent.update(cx, |spent, _| *spent = true);
+                submit(window, cx);
+            })
+            .on_key_up(move |event: &KeyUpEvent, _, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | "s") {
+                    on_up.update(cx, |spent, _| *spent = false);
+                }
+            })
+            .on_modifiers_changed(move |event: &ModifiersChangedEvent, _, cx| {
+                if !event.modifiers.secondary(cx) {
+                    on_modifiers.update(cx, |spent, _| *spent = false);
+                }
+            })
+            .child(self.surface)
+    }
+}
+
+fn footer_button(
+    testid: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    variant: ButtonVariant,
+) -> ActionButton {
+    action_button(testid.into())
+        .label(label.into())
+        .variant(variant)
+        .size(ButtonSize::KiraLg)
+}
+
+/// The one primary button of a dialog that [`submits`], with the chord on it.
+pub struct SubmitFooter {
+    pub testid: SharedString,
+    pub label: SharedString,
+    pub tone: Tone,
+    pub ready: bool,
+    pub pending: bool,
+}
+
+impl SubmitFooter {
+    pub fn on<V: 'static>(
+        self,
+        surface: Dialog,
+        submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+        cx: &Context<V>,
+    ) -> Dialog {
+        let variant = match self.tone {
+            Tone::Primary => ButtonVariant::DialogPrimary,
+            Tone::Danger => ButtonVariant::DialogDanger,
+        };
+        let view = cx.weak_entity();
+        surface.footer(
+            footer_button(self.testid, self.label, variant)
+                .shortcut(chord(ShortcutId::FormSubmit, cx))
+                .disabled(!self.ready)
+                .pending(self.pending)
+                .on_press(move |window, cx| {
+                    view.update(cx, |view, cx| submit(view, window, cx)).ok();
+                }),
+        )
+    }
+}
+
 /// The Discard and Save buttons of a file dialog.
 pub struct SaveFooter {
     pub discard_testid: &'static str,
@@ -144,27 +294,89 @@ impl SaveFooter {
         let (on_discard, on_save) = (cx.weak_entity(), cx.weak_entity());
         surface
             .footer(
-                action_button(self.discard_testid)
-                    .label(t(cx, common::ACTION_DISCARD_LABEL, &[]))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(!self.dirty)
-                    .on_press(move |window, cx| {
-                        on_discard
-                            .update(cx, |view, cx| discard(view, window, cx))
-                            .ok();
-                    }),
+                footer_button(
+                    self.discard_testid,
+                    t(cx, common::ACTION_DISCARD_LABEL, &[]),
+                    ButtonVariant::Dialog,
+                )
+                .disabled(!self.dirty)
+                .on_press(move |window, cx| {
+                    on_discard
+                        .update(cx, |view, cx| discard(view, window, cx))
+                        .ok();
+                }),
             )
             .footer(
-                action_button(self.save_testid)
-                    .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
-                    .variant(ButtonVariant::DialogPrimary)
-                    .size(ButtonSize::KiraLg)
-                    .disabled(!self.can_save)
-                    .pending(self.saving)
-                    .on_press(move |_, cx| {
-                        on_save.update(cx, save).ok();
-                    }),
+                footer_button(
+                    self.save_testid,
+                    t(cx, common::ACTION_SAVE_LABEL, &[]),
+                    ButtonVariant::DialogPrimary,
+                )
+                .disabled(!self.can_save)
+                .pending(self.saving)
+                .on_press(move |_, cx| {
+                    on_save.update(cx, save).ok();
+                }),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Keystroke, TestAppContext};
+    use gpui_component::input::{Input, InputState};
+
+    use super::*;
+    use crate::clock::Clock;
+
+    struct Form {
+        input: Entity<InputState>,
+        submitted: usize,
+    }
+
+    impl Render for Form {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let surface = framed("form", "Form", cx)
+                .initial_focus(&gpui::Focusable::focus_handle(self.input.read(cx), cx))
+                .body(Input::new(&self.input));
+            submits(surface, |this: &mut Self, _, _| this.submitted += 1, cx)
+        }
+    }
+
+    /// The text field takes Mod+Enter as its own action, so the dialog must catch it there too.
+    #[gpui::test]
+    fn mod_enter_submits_from_a_text_field_once_until_released(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_reduce_motion(true);
+            gpui_component::init(cx);
+            Clock::install_fixed(0, cx);
+        });
+        let (form, cx) = cx.add_window_view(|window, cx| Form {
+            input: cx.new(|cx| InputState::new(window, cx)),
+            submitted: 0,
+        });
+        cx.run_until_parked();
+        let keys = if cfg!(target_os = "macos") {
+            "cmd-enter"
+        } else {
+            "ctrl-enter"
+        };
+        let chord = Keystroke::parse(keys).unwrap();
+
+        cx.simulate_event(KeyDownEvent {
+            keystroke: chord.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        cx.simulate_event(KeyDownEvent {
+            keystroke: chord.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        assert_eq!(form.read_with(cx, |f, _| f.submitted), 1);
+
+        cx.simulate_event(KeyUpEvent { keystroke: chord });
+        cx.simulate_keystrokes(keys);
+        assert_eq!(form.read_with(cx, |f, _| f.submitted), 2);
     }
 }

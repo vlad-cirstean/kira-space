@@ -4,9 +4,10 @@ use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div,
 
 use super::tone::Tone;
 use crate::icon::icon;
+use crate::layout::row;
 use crate::mark::text;
-use crate::scale::{IconSize, SNUG_LINE};
-use crate::style::{KiraStyle as _, TextSize};
+use crate::scale::{IconSize, SNUG_LINE, Space};
+use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
 use crate::tokens::{Colour, colours};
 
 /// Muted words at the size around them.
@@ -99,4 +100,29 @@ pub fn inked_semibold(colour: Colour, body: impl Into<SharedString>) -> Div {
 /// Text that came from data and draws its own marks: a box in the data font around it.
 pub fn data_of(body: impl IntoElement) -> Div {
     div().min_w_0().font_data().child(body)
+}
+
+/// One line of text, cut with an ellipsis where its box ends.
+pub fn clipped(body: impl Into<SharedString>) -> Div {
+    let body = body.into();
+    // A line break would draw a second line even in a truncated box.
+    let body = if body.contains('\n') {
+        one_line(&body).into()
+    } else {
+        body
+    };
+    div().truncated(Truncate::End).child(text(body))
+}
+
+/// An icon and its words in one colour, the words cut where the line ends.
+pub fn glyph_line(
+    name: impl Into<SharedString>,
+    words: impl Into<SharedString>,
+    colour: Colour,
+) -> Div {
+    row(Space::S2)
+        .min_w_0()
+        .text_color(colour.hsla())
+        .child(icon(name).sized(IconSize::Sm))
+        .child(clipped(words))
 }

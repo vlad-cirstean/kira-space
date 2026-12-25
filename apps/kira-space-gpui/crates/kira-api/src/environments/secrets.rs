@@ -6,7 +6,7 @@ use gpui::{
     div,
 };
 use gpui_component::input::InputState;
-use kira_core::dialogs::confirm::Tone;
+use kira_core::dialogs::confirm::Question;
 use kira_core::log;
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
@@ -20,8 +20,8 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::Space;
 use kira_ui::column;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::toned;
-use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
 use kira_wire::bridge::{self, ApiConfigView, ApiSecretArgs, ApiSecretNameArgs};
@@ -154,12 +154,8 @@ impl SecretsSection {
             common::CONFIG_SECRETS_DELETE_CONFIRM_TITLE,
             &[("name", target.name.clone().into())],
         );
-        let question = (
-            title,
-            t(cx, common::CONFIG_SECRETS_DELETE_CONFIRM_BODY, &[]),
-            t(cx, common::ACTION_DELETE_LABEL, &[]),
-            Tone::Danger,
-        );
+        let body = t(cx, common::CONFIG_SECRETS_DELETE_CONFIRM_BODY, &[]);
+        let question = Question::delete(title, body, cx);
         actions::confirm(question, cx, window.window_handle(), move |_, cx| {
             let args = ApiSecretNameArgs {
                 name: target.name,
@@ -265,12 +261,8 @@ impl Render for SecretsSection {
             }
             section = section.child(mark(format!("api-secret-{}", target.name), row));
         }
-        if let Some(error) = self.error.clone().filter(|_| self.target.is_none()) {
-            section = section.child(mark(
-                "api-secret-error",
-                alert(AlertVariant::Error).child(text(error)),
-            ));
-        }
+        let error = self.error.clone().filter(|_| self.target.is_none());
+        section = section.children(error_alert("api-secret-error", error));
         if let Some(target) = self.target.clone() {
             section = section.child(self.set_dialog(&target, cx));
         }

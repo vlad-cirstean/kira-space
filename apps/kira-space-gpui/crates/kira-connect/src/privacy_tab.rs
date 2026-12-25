@@ -8,7 +8,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::{HAIRLINE, PICKER_GLYPH};
 use std::rc::Rc;
 
 use gpui::prelude::InteractiveElement as _;
@@ -118,7 +118,14 @@ pub(crate) fn kind_button(
     let this = cx.entity().downgrade();
     let face = row(Space::S2)
         .child(text(label.clone()))
-        .child(icon("chevron-down"));
+        // A select face matches the web's picker icon, a plain button keeps the button's glyph.
+        .child(if select {
+            icon("chevron-down")
+                .size(PICKER_GLYPH)
+                .ink(colours::FG_MUTED.hsla())
+        } else {
+            icon("chevron-down")
+        });
     let (variant, size) = if select {
         (ButtonVariant::Field, ButtonSize::KiraLg)
     } else {
@@ -475,7 +482,7 @@ impl FileDialog {
             let this = cx.entity().downgrade();
             options = options.child(
                 form_checkbox("mask-rule-keep-hint", t(cx, label, &[]))
-                    .muted()
+                    .field_label()
                     .checked(keep_hint)
                     .disabled(disabled)
                     .on_change(move |on, _, cx| {
@@ -493,7 +500,7 @@ impl FileDialog {
                     "mask-rule-correlate",
                     t(cx, studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TAG_LABEL, &[]),
                 )
-                .muted()
+                .field_label()
                 .checked(!number && correlate)
                 .disabled(number || disabled)
                 .on_change(move |on, _, cx| {

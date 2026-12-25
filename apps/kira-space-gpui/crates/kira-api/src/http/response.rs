@@ -19,6 +19,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::hint;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
@@ -387,14 +388,7 @@ impl HttpView {
             .into_any_element(),
         };
         let mut column = column(Space::S0).size_full().min_h_0();
-        if let Some(error) = self.run.error.clone() {
-            column = column.child(
-                alert(AlertVariant::Error)
-                    .strip(true)
-                    .testid("http-send-error")
-                    .child(text(error)),
-            );
-        }
+        column = column.children(error_alert("http-send-error", self.run.error.clone()).strip());
         column = column.child(bar);
         column = column.children(self.find_bar(Side::Response, cx));
         column = column.children(self.history_notes(cx));

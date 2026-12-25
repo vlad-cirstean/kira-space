@@ -2,19 +2,22 @@
 
 use gpui::{
     App, Axis, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
-    Window, div, px,
+    Toggled, Window, div, px,
 };
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, close_button, copy_button, data_of, data_text, field_help, hint, hint_of, inked,
-    inked_medium, inked_semibold, muted, muted_sm, note, reset_button, show_more, sized, tint,
-    toned, toned_icon, tool_button,
+    TINT, Tone, clipped, close_button, copy_button, data_of, data_text, field_help, glyph_line,
+    hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note, reset_button,
+    show_more, sized, tint, toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
-use crate::layout::{Separator, Side, column, data_line, row, ruled, separator, title_band};
-use crate::list::list_row;
+use crate::layout::{
+    Ground, Separator, Side, column, data_line, pane_root, row, ruled, ruled_row, separator,
+    title_band,
+};
+use crate::list::{list_box, list_row, row_action};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
@@ -22,8 +25,8 @@ use crate::panel::{
     detail_header, find_bar, panel, settings_frame, split_panes, status_bar, tab_strip, tabs,
     toolbar, workbench_frame,
 };
-use crate::scale::{IconSize, Space};
-use crate::style::TextSize;
+use crate::scale::{Height, IconSize, Space, Width};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{Colour, colours};
 
 /// One page: every panel, bar, frame, tab and log widget in every state.
@@ -141,6 +144,15 @@ fn quiet_text() -> impl IntoElement {
             "gallery-inked-semibold",
             inked_semibold(colours::SYNTAX_KEYWORD, "GET"),
         ))
+        .child(mark(
+            "gallery-clipped",
+            clipped("A path too long for its box: crates/kira-ui/src/controls/quiet.rs")
+                .wide(Width::W120),
+        ))
+        .child(mark(
+            "gallery-glyph-line",
+            glyph_line("error", "Connection refused", colours::ERROR),
+        ))
 }
 
 fn bands() -> impl IntoElement {
@@ -153,6 +165,24 @@ fn bands() -> impl IntoElement {
             "gallery-ruled",
             ruled(Side::Bottom, Space::S1, None).child(text("Ruled off")),
         ))
+        .child(mark(
+            "gallery-ruled-row",
+            ruled_row(Side::Top, Space::S2, colours::BG_CHROME.hsla())
+                .child(text("Ruled off"))
+                .child(muted("in a row")),
+        ))
+        .children(
+            [
+                ("gallery-pane-base", Ground::Base),
+                ("gallery-pane-chrome", Ground::Chrome),
+                ("gallery-pane-elevated", Ground::Elevated),
+            ]
+            .map(|(id, ground)| {
+                div()
+                    .tall(Height::Row)
+                    .child(mark(id, pane_root(ground).child(text("A pane"))))
+            }),
+        )
         .child(mark(
             "gallery-data-line",
             data_line(Space::S2)
@@ -184,6 +214,11 @@ fn headings() -> impl IntoElement {
         )
 }
 
+fn list_boxes() -> impl IntoElement {
+    let rows = (0..12).map(|i| text(format!("Kind {i}")));
+    list_box("gallery-list-box", Height::ListSm).children(rows)
+}
+
 fn list_rows() -> impl IntoElement {
     column(Space::S1)
         .child(
@@ -194,12 +229,32 @@ fn list_rows() -> impl IntoElement {
                 .selected(true),
         )
         .child(
-            list_row("gallery-item-action", "notes.md").action(tool_button(
-                "gallery-item-remove",
-                "trash",
-                "Remove",
-            )),
+            list_row("gallery-item-action", "notes.md")
+                .action(tool_button("gallery-item-remove", "trash", "Remove"))
+                .row_menu(|_, _, _| {}),
         )
+        .child(
+            list_row("gallery-item-check", "Scripts")
+                .check(Toggled::Mixed, |_, _, _| {})
+                .meta(text("2/5")),
+        )
+        .child(
+            list_row("gallery-item-ink", "Couldn’t load")
+                .ink(colours::ERROR)
+                .height(Height::ControlLg),
+        )
+        .child(
+            list_row("gallery-item-body", "Two lines").body(
+                column(Space::S0)
+                    .child(text("Two lines"))
+                    .child(muted_sm("in place of the title")),
+            ),
+        )
+        .child(row_action(tool_button(
+            "gallery-row-action",
+            "edit",
+            "Rename",
+        )))
 }
 
 /// What a click changes on the page: the strip's tabs and the chosen tab of the list.
@@ -255,7 +310,7 @@ impl RenderOnce for Panels {
                     "gallery-tabs",
                     vec![
                         TabSpec::new("one", "One"),
-                        TabSpec::new("two", "Two"),
+                        TabSpec::new("two", "Two").count(2).count_tone(Tone::Error),
                         TabSpec::new("three", "Three").disabled(true),
                     ],
                     selected,
@@ -476,11 +531,12 @@ impl RenderOnce for Panels {
             ))
             .child(section("Toolbar kinds", 200.0, toolbars()))
             .child(section("Tool buttons", 60.0, buttons()))
-            .child(section("Quiet text and separators", 148.0, quiet_text()))
-            .child(section("Bands and data lines", 100.0, bands()))
+            .child(section("Quiet text and separators", 192.0, quiet_text()))
+            .child(section("Bands and data lines", 220.0, bands()))
             .child(section("Detail header", 180.0, header()))
             .child(section("Section headings", 100.0, headings()))
-            .child(section("List rows", 80.0, list_rows()))
+            .child(section("List rows", 212.0, list_rows()))
+            .child(section("List box", 212.0, list_boxes()))
             .child(section(
                 "Panel with start slot",
                 60.0,

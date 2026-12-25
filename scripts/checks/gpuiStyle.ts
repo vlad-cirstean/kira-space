@@ -306,7 +306,7 @@ export function ownLook(crates: readonly Crate[]): Map<string, { rate: number; s
   return new Map(
     crates.filter(isScreen).map((c) => {
       const sites: OwnSite[] = [];
-      const rate = ownRate(crateShare(c, shared, sites));
+      const rate = ownRate(crateShare(c, shared, { ownSites: sites }));
       return [c.name, { rate, sites }];
     }),
   );

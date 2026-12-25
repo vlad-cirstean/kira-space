@@ -2,7 +2,9 @@
 
 use crate::request::RequestView as _;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
+use kira_ui::overlay::Dialog;
 use kira_ui::scale::LIST_MAX_H;
 use std::time::Duration;
 
@@ -140,10 +142,9 @@ impl Render for EditRawDialog {
         match &self.parsed {
             Err(error) => {
                 let message = t(cx, error.message, &error.params);
-                view = view.body(mark(
-                    "edit-raw-error",
-                    div().child(alert(AlertVariant::Error).child(text(message))),
-                ));
+                view = error_alert("edit-raw-error", Some(message))
+                    .into_iter()
+                    .fold(view, Dialog::body);
             }
             Ok(parsed) => {
                 if parsed.body_mode != self.source.mode {

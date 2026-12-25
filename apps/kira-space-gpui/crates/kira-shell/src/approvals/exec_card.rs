@@ -603,6 +603,7 @@ impl ExecCard {
             let mut raw = disclosure(format!("{}-raw-toggle", self.prefix))
                 .label(t(cx, studio::DB_MCP_APPROVAL_EXEC_RAW_LABEL, &[]))
                 .meta(true)
+                .underlined()
                 .open(self.raw_open)
                 .on_toggle(move |open, _, cx| {
                     card.update(cx, |card, cx| {

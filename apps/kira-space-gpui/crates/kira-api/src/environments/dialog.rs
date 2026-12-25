@@ -2,12 +2,15 @@
 //! one draft. The draft text is the only saved state: the form sends node edits and takes the new
 //! text back, so comments and key order stay.
 
+use kira_core::view::dialog_host::framed;
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::toned;
 use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::row;
 use kira_ui::scale::PL_8;
 use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
@@ -16,9 +19,8 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Toggled, WeakEntity, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
@@ -35,15 +37,12 @@ use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::{config_form, file_form};
-use kira_ui::controls::{
-    ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert, save_error,
-};
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{ToggleItem, ToggleSize, form_checkbox, form_input, tags_input, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::overlay::DialogSize;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_wire::bridge;
 use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
 use kira_wire::configfs::{Edit, FormResult};
@@ -368,42 +367,27 @@ impl FileDialog {
 
     fn tabs(&self, section: &str, cx: &mut Context<Self>) -> AnyElement {
         let environment = self.is_environment(cx);
-        let tabs = [
+        let listed = [
             ("environment", common::FIELD_ENVIRONMENT_LABEL),
             ("agent", common::MCP_ACCESS_LABEL),
             ("yaml", common::YAML_LABEL),
-        ];
-        let mut row = div().flex().gap_by(Space::S2).border_b(px(HAIRLINE)).edge();
-        for (id, label) in tabs
-            .into_iter()
-            .filter(|(id, _)| environment || *id == "yaml")
-        {
-            let on = id == section;
-            let label: SharedString = t(cx, label, &[]).into();
-            let errors = self.errors_of(id);
-            let mut tab = div()
-                .id(SharedString::from(format!("api-tab-{id}")))
-                .role(Role::Button)
-                .aria_label(label.clone())
-                .aria_toggled(if on { Toggled::True } else { Toggled::False })
-                .flex()
-                .items_center()
-                .gap_by(Space::S1)
-                .pad_x(Space::S3)
-                .tall(Height::ControlLg)
-                .border_b(Space::S1.px())
-                .when(on, |tab| tab.border_color(colours::ACCENT.hsla()))
-                .on_click(cx.listener(move |this, _, _, cx| this.show_section(id, cx)))
-                .child(text(label));
-            if errors > 0 {
-                tab = tab.child(mark(
-                    format!("api-tab-{id}-errors"),
-                    toned(Tone::Error, errors.to_string()).pad_x(Space::S1),
-                ));
+        ]
+        .into_iter()
+        .filter(|(id, _)| environment || *id == "yaml")
+        .map(|(id, label)| {
+            let tab = TabSpec::new(id, t(cx, label, &[])).testid(format!("api-tab-{id}"));
+            match self.errors_of(id) {
+                0 => tab,
+                errors => tab.count(errors).count_tone(Tone::Error),
             }
-            row = row.child(mark(format!("api-tab-{id}"), tab));
-        }
-        row.into_any_element()
+        })
+        .collect();
+        let view = cx.weak_entity();
+        tabs("api-tabs", listed, section.to_owned())
+            .on_select(move |id, _, cx| {
+                view.update(cx, |this, cx| this.show_section(id, cx)).ok();
+            })
+            .into_any_element()
     }
 
     fn claims(&self, section: &str) -> &'static [&'static str] {
@@ -838,16 +822,13 @@ impl FileDialog {
     }
 
     fn unreadable(&self, show_yaml: bool, cx: &mut Context<Self>) -> AnyElement {
-        let mut bar = alert(AlertVariant::Error).child(text(t(
-            cx,
-            common::CONFIG_FORM_UNREADABLE_STATUS,
-            &[],
-        )));
+        let status = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
+        let mut bar = error_alert("config-file-problem", Some(status));
         if show_yaml {
             let view = cx.entity();
-            bar = bar.child(show_yaml_button("config-file-problem-show-yaml", view, cx));
+            bar = bar.action(show_yaml_button("config-file-problem-show-yaml", view, cx));
         }
-        mark("config-file-problem", bar).into_any_element()
+        div().children(bar).into_any_element()
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -859,12 +840,10 @@ impl FileDialog {
                 .and_then(|q| q.state(cx).error)
                 .map(error_text);
             if let Some(failed) = failed {
-                out.push(
-                    mark(
-                        "api-variables-error",
-                        alert(AlertVariant::Error).child(text(failed)),
-                    )
-                    .into_any_element(),
+                out.extend(
+                    error_alert("api-variables-error", Some(failed))
+                        .into_iter()
+                        .map(IntoElement::into_any_element),
                 );
             }
             return out;
@@ -914,18 +893,12 @@ impl FileDialog {
                         ("message", u.message.clone().into()),
                     ],
                 );
-                out.push(
-                    mark(
-                        "api-variables-problem",
-                        alert(AlertVariant::Error)
-                            .child(text(message))
-                            .child(show_yaml_button(
-                                "api-variables-problem-show-yaml",
-                                view,
-                                cx,
-                            )),
-                    )
-                    .into_any_element(),
+                let show = show_yaml_button("api-variables-problem-show-yaml", view, cx);
+                out.extend(
+                    error_alert("api-variables-problem", Some(message))
+                        .action(show)
+                        .into_iter()
+                        .map(IntoElement::into_any_element),
                 );
             }
             // A text that does not decode gives the form nothing to edit.
@@ -1017,17 +990,13 @@ impl Render for FileDialog {
         let editable = self.detail(cx).is_some_and(|d| d.editable);
         let tabs = (self.detail(cx).is_some() && editable).then(|| self.tabs(&section, cx));
         let body = self.body(window, cx);
-        let surface = dialog(
-            "api-variables-dialog",
-            title,
-            t(cx, common::ACTION_CLOSE_LABEL, &[]),
-        )
-        .close_testid("api-variables-close")
-        .size(DialogSize::Xxl)
-        .fixed_height(true)
-        .dirty(self.draft.dirty())
-        .top(self.top)
-        .keep_on_outside_click();
+        let surface = framed("api-variables-dialog", title, cx)
+            .close_testid("api-variables-close")
+            .size(DialogSize::Xxl)
+            .fixed_height(true)
+            .dirty(self.draft.dirty())
+            .top(self.top)
+            .keep_on_outside_click();
         let surface = guarded(surface, Self::close, cx).children_body(tabs, body);
         let footer = SaveFooter {
             discard_testid: "api-variables-discard",

@@ -10,11 +10,12 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    AnyElement, App, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
+use gpui_component::IconName;
 use gpui_component::select::{Select, SelectState};
 
 use crate::controls::{
@@ -25,6 +26,7 @@ use crate::forms::input::frame;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
+use crate::setters::{Fit, fit_method, fitted};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
 
@@ -61,6 +63,21 @@ fn boxed<E: Styled + ParentElement>(el: E, on: bool, edge: Hsla, glyph: Option<&
     }
 }
 
+/// The square of a checkbox that is no control of its own: the row around it takes the press.
+pub(crate) fn check_square(state: Toggled) -> Div {
+    let glyph = match state {
+        Toggled::True => Some("check"),
+        Toggled::Mixed => Some("remove"),
+        Toggled::False => None,
+    };
+    let edge = if glyph.is_some() {
+        colours::TOGGLE_ON_EDGE.hsla()
+    } else {
+        colours::TOGGLE_OFF_EDGE.hsla()
+    };
+    boxed(div(), glyph.is_some(), edge, glyph)
+}
+
 /// Builder methods every on/off control has.
 macro_rules! toggle_methods {
     () => {
@@ -94,8 +111,9 @@ pub struct FormCheckbox {
     invalid: bool,
     bare: bool,
     secondary: bool,
-    muted: bool,
     plain: bool,
+    field_label: bool,
+    code: Option<SharedString>,
     on_change: Option<Change>,
 }
 
@@ -112,8 +130,9 @@ pub fn form_checkbox(
         invalid: false,
         bare: false,
         secondary: false,
-        muted: false,
         plain: false,
+        field_label: false,
+        code: None,
         on_change: None,
     }
 }
@@ -135,18 +154,24 @@ impl FormCheckbox {
         self
     }
 
-    /// A muted label at body size, a tighter gap from the box: the web's `FieldLabel` beside a
-    /// checkbox.
-    #[must_use]
-    pub fn muted(mut self) -> Self {
-        self.muted = true;
-        self
-    }
-
     /// A label in the normal weight, close to its box.
     #[must_use]
     pub fn plain(mut self) -> Self {
         self.plain = true;
+        self
+    }
+
+    /// The web's `FieldLabel` beside its box: muted, medium, close to the box.
+    #[must_use]
+    pub fn field_label(mut self) -> Self {
+        self.field_label = true;
+        self
+    }
+
+    /// The part of the label the web wraps in `<code class="font-data">`, set apart as there.
+    #[must_use]
+    pub fn code(mut self, code: impl Into<SharedString>) -> Self {
+        self.code = Some(code.into());
         self
     }
 
@@ -232,19 +257,35 @@ impl gpui::RenderOnce for FormCheckbox {
                 .text_scale(TextSize::Md)
                 .line_height(px(lengths::T_MD))
                 .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
-                .when(self.muted, |el| el.text_color(colours::FG_MUTED.hsla()))
+                .when(self.field_label, |el| {
+                    el.text_color(colours::FG_MUTED.hsla())
+                })
+        };
+        let split = self.code.as_ref().and_then(|code| {
+            let (before, after) = self.label.split_once(code.as_ref())?;
+            Some((before.trim_end(), code.clone(), after.trim_start()))
+        });
+        let label = match split {
+            Some((before, code, after)) => label
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_4))
+                .child(text(SharedString::from(before.to_owned())))
+                .child(mark("checkbox-code", div().font_data().child(text(code))).font_data())
+                .child(text(SharedString::from(after.to_owned()))),
+            None => label.child(text(self.label)),
         };
         let checkbox = div()
             .flex()
             .items_center()
-            .gap(px(if self.plain || self.muted {
+            .gap(px(if self.plain || self.field_label {
                 lengths::S_3
             } else {
                 lengths::S_4
             }))
             .when(self.disabled, |el| el.opacity(DISABLED_ALPHA))
             .child(square)
-            .child(mark("checkbox-label", label.child(text(self.label))));
+            .child(mark("checkbox-label", label));
         el.radius_sm()
             .child(checkbox)
             .when(self.indeterminate, |el| el.relative().child(dash()))
@@ -795,6 +836,30 @@ pub struct ToggleGroup {
     tooltips: Vec<SharedString>,
 }
 
+/// A switch between two views drawn as icon toggles. `icons` pair with `items`, `second` presses
+/// the second one, and `on_change` runs with the same flag for the press.
+pub fn icon_switch(
+    testid: impl Into<SharedString>,
+    mut items: Vec<ToggleItem>,
+    icons: [&'static str; 2],
+    second: bool,
+    on_change: impl Fn(bool, &mut Window, &mut App) + 'static,
+) -> ToggleGroup {
+    for (item, icon) in items.iter_mut().zip(icons) {
+        item.icon = Some(icon.into());
+    }
+    let selected = items.get(usize::from(second)).map(|i| i.value.clone());
+    let other = items.get(1).map(|i| i.value.clone());
+    toggle_group(testid, items, selected.into_iter().collect())
+        .icon_only()
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
+        .on_change(move |values, window, cx| {
+            let second = values.iter().any(|v| Some(v) == other.as_ref());
+            on_change(second, window, cx);
+        })
+}
+
 /// A row of toggles that share one selection: one value, or several with `multiple`.
 pub fn toggle_group(
     testid: impl Into<SharedString>,
@@ -1199,13 +1264,30 @@ pub fn pick_select(
     label: impl Into<SharedString>,
     picks: &[Pick],
     cx: &App,
-) -> AnyElement {
+) -> FormSelect {
     let listed = Listed {
         picks,
         picked: state.read(cx).selected_index(cx).map(|at| at.row),
         ..Listed::default()
     };
-    form_select(testid, state, label, SelectSize::Kira, false, false, listed).into_any_element()
+    form_select(testid, state, label, SelectSize::Kira, false, false, listed)
+}
+
+/// The element [`form_select`] builds.
+#[derive(IntoElement)]
+pub struct FormSelect {
+    body: AnyElement,
+    fit: Option<Fit>,
+}
+
+impl FormSelect {
+    fit_method!();
+}
+
+impl RenderOnce for FormSelect {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        fitted(self.fit, self.body)
+    }
 }
 
 /// A select that opens a list of choices. gpui-component draws the list and keys; the box here
@@ -1218,7 +1300,7 @@ pub fn form_select<'a, D>(
     invalid: bool,
     disabled: bool,
     listed: impl Into<Listed<'a>>,
-) -> impl IntoElement
+) -> FormSelect
 where
     D: gpui_component::searchable_list::SearchableListDelegate + 'static,
     <D::Item as gpui_component::searchable_list::SearchableListItem>::Value: PartialEq + Clone,
@@ -1226,7 +1308,9 @@ where
     let testid = testid.into();
     let label = label.into();
     let listed = listed.into();
+    // The default chevron is larger than the web's picker icon.
     let select = framed(Select::new(state), TextSize::Md)
+        .icon(IconName::ChevronDown)
         .px(px(lengths::S_1))
         .h_full()
         .appearance(false)
@@ -1282,7 +1366,7 @@ where
     } else {
         el.into_any_element()
     };
-    mark(testid, el).flag("invalid", invalid).widget(Widget {
+    let marked = mark(testid, el).flag("invalid", invalid).widget(Widget {
         disabled,
         role: Some(Role::ComboBox),
         label: Some(label),
@@ -1291,5 +1375,9 @@ where
             .and_then(|at| listed.picks.get(at))
             .map(|p| p.value.clone()),
         ..Widget::default()
-    })
+    });
+    FormSelect {
+        body: marked.into_any_element(),
+        fit: None,
+    }
 }

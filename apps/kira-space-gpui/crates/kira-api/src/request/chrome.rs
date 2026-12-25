@@ -2,6 +2,7 @@
 
 use kira_ui::IconSize;
 use kira_ui::Space;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
@@ -28,8 +29,8 @@ use kira_studio::environments::{
     BINDING_ACTIVE, BINDING_OFF, active_environment, environment_stem,
 };
 use kira_ui::controls::{
-    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone,
-    action_button, alert, badge, status_dot,
+    ActionButton, BadgeVariant, ButtonSize, ButtonVariant, Tone as UiTone, action_button, badge,
+    status_dot,
 };
 use kira_ui::forms::search_field;
 use kira_ui::icon;
@@ -98,13 +99,6 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             })
             .collect();
         self.core_mut().keys = registered;
-    }
-
-    /// The request-wide error strip under the toolbars.
-    fn error_strip(&self, testid: &'static str) -> Option<AnyElement> {
-        let error = self.core().error.clone()?;
-        let body = alert(AlertVariant::Error).child(text(error));
-        Some(mark(testid, div().child(body)).into_any_element())
     }
 
     /// A press that opens `items` as a menu under the pointer.
@@ -498,7 +492,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .child(parts.toolbar)
             .child(parts.pane_bar)
             .children(parts.find)
-            .children(self.error_strip(parts.error))
+            .children(error_alert(parts.error, self.core().error.clone()))
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));
         mark(parts.testid, root).into_any_element()

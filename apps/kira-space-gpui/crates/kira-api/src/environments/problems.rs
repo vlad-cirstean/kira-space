@@ -14,6 +14,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
 use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
@@ -91,17 +92,10 @@ impl Render for ConfigProblems {
                 row(Space::S2)
                     .min_w_0()
                     .child(mark("api-config-problem-name", text(named(file))))
-                    .child(mark(
+                    .child(div().flex_1().min_w_0().children(error_alert(
                         "config-file-problem",
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(alert(AlertVariant::Error).child(text(t(
-                                cx,
-                                common::CONFIG_FORM_UNREADABLE_STATUS,
-                                &[],
-                            )))),
-                    ))
+                        Some(t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[])),
+                    )))
                     .child(self.edit("api-config-problem-edit", edit_label.clone(), &file.file)),
             );
             if file.last_good {

@@ -3,6 +3,7 @@
 use super::common::figure;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::message::Message;
 use kira_ui::controls::data_text;
 use kira_ui::controls::flush_detail_section;
@@ -41,9 +42,8 @@ use kira_i18n::format::{bytes, display_value, percent};
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::Tone;
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, KeyValueColumns, KeyValueDensity,
-    SpinnerIcon, action_button, badge, empty_state, inline_state, key_value_list, spinner,
-    status_dot,
+    BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity, SpinnerIcon,
+    action_button, badge, empty_state, key_value_list, spinner, status_dot,
 };
 use kira_ui::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
@@ -57,6 +57,7 @@ use super::common::{
     section, sparkline, usage_bar,
 };
 use super::detail::scroller;
+use super::panel::reread_failed;
 use super::store::{Action, DetailTab, Docker, Load, Section, watch};
 use super::{disk_rows, disk_size_text, published_ports, state_tone, volume_sizes};
 
@@ -381,13 +382,10 @@ impl OverviewView {
         });
         match docker_store.load(Section::Containers, cx) {
             Load::Ready => {}
-            Load::Loading => {
-                return inline(
-                    InlineKind::Loading,
-                    t(cx, common::STATE_LOADING_LOADING, &[]),
-                );
+            Load::Loading => return table_state(QueryState::Loading, cx),
+            Load::Failed(error, retryable) => {
+                return table_state(reread_failed(error, retryable), cx);
             }
-            Load::Failed(error, _) => return inline(InlineKind::Error, error),
         }
         if rows.is_empty() {
             return mark(
@@ -470,8 +468,9 @@ fn container_columns(cx: &App) -> [TableColumn; 7] {
     ]
 }
 
-fn inline(kind: InlineKind, words: String) -> AnyElement {
-    mark("docker-table-state", inline_state(kind).child(text(words))).into_any_element()
+fn table_state(state: QueryState, cx: &App) -> AnyElement {
+    let line = query_state(QueryVariant::Inline, state, cx).element();
+    mark("docker-table-state", div().child(line)).into_any_element()
 }
 
 fn container_line(

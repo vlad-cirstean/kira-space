@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, SharedString, Task, Window};
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask_view;
 use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Call};
@@ -156,7 +156,7 @@ pub(crate) fn reveal<V: Revealer>(
                 Ok(result) => match result.outcome.as_str() {
                     "revealed" => keep(view, key, result.value.unwrap_or_default(), cx),
                     "cancelled" => {}
-                    "confirmation-required" if !confirmed => ask(key, window, cx),
+                    "confirmation-required" if !confirmed => ask_reveal(key, window, cx),
                     _ => {
                         let message = result.error.unwrap_or_else(|| {
                             t(cx, workbench::ENVIRONMENTS_REVEAL_FAILED_ERROR, &[])
@@ -173,40 +173,17 @@ pub(crate) fn reveal<V: Revealer>(
     .detach();
 }
 
-fn ask<V: Revealer>(key: Key, window: &mut Window, cx: &mut Context<V>) {
-    let Some(dialog) =
-        OverlayRegistry::of(window.window_handle().window_id(), cx).map(|o| o.confirm)
-    else {
-        return;
-    };
+fn ask_reveal<V: Revealer>(key: Key, window: &mut Window, cx: &mut Context<V>) {
     let body = match key {
         Key::Variable(_) => workbench::ENVIRONMENTS_REVEAL_VARIABLE_BODY,
         Key::History(_) => workbench::ENVIRONMENTS_REVEAL_HISTORY_BODY,
     };
-    let question = Question {
-        title: t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
-        message: t(cx, body, &[]),
-        confirm_label: t(cx, common::ACTION_SHOW_LABEL, &[]),
-        tone: Tone::Primary,
-        secondary_label: String::new(),
-        run: None,
-    };
-    let weak = cx.weak_entity();
-    let handle = window.window_handle();
-    dialog.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice != Choice::Confirm {
-                    return;
-                }
-                handle
-                    .update(cx, |_, window, cx| {
-                        weak.update(cx, |_, cx| reveal(key, true, window, cx)).ok();
-                    })
-                    .ok();
-            },
-            cx,
-        );
+    let question = Question::plain(
+        t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
+        t(cx, body, &[]),
+        t(cx, common::ACTION_SHOW_LABEL, &[]),
+    );
+    ask_view(question, window, cx, move |_, window, cx| {
+        reveal(key, true, window, cx);
     });
 }

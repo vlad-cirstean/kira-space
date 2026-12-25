@@ -194,7 +194,9 @@ function onClose(): void {
             <Checkbox :id="untrackedId" v-model="includeUntracked" />
             <FieldLabel :for="untrackedId">
               <CatalogText k="git.dialog.stash.untracked.label">
-                <template #flag><code class="font-data">-u</code></template>
+                <template #flag
+                  ><code class="font-data" data-testid="checkbox-code">-u</code></template
+                >
               </CatalogText>
             </FieldLabel>
           </Field>
@@ -202,7 +204,9 @@ function onClose(): void {
             <Checkbox :id="keepIndexId" v-model="keepIndex" />
             <FieldLabel :for="keepIndexId">
               <CatalogText k="git.dialog.stash.keepIndex.label">
-                <template #flag><code class="font-data">--keep-index</code></template>
+                <template #flag
+                  ><code class="font-data" data-testid="checkbox-code">--keep-index</code></template
+                >
               </CatalogText>
             </FieldLabel>
           </Field>
