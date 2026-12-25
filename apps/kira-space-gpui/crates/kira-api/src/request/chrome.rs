@@ -7,7 +7,7 @@ use gpui::{
     ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::commands::Commands;
-use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
+use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::hue::{band, hue};
@@ -186,22 +186,12 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
     ) -> RadioRow {
         let (view, handle) = (cx.weak_entity(), self.window_of());
         let run = Rc::new(run);
-        RadioRow::Option(Box::new(RadioOption {
-            entry: Entry {
-                id: value.clone().into(),
-                test_id: Some(testid.into()),
-                label: label.into(),
-                ..Entry::default()
-            },
-            value: Some(value.into()),
-            rerun: false,
-            run: Rc::new(move |cx: &mut App| {
-                let run = run.clone();
-                later(handle, view.clone(), cx, move |view, window, cx| {
-                    run(view, window, cx);
-                });
-            }),
-        }))
+        RadioRow::value(value, testid, label, None, move |cx| {
+            let run = run.clone();
+            later(handle, view.clone(), cx, move |view, window, cx| {
+                run(view, window, cx);
+            });
+        })
     }
 
     fn environment_picker(&self, cx: &mut Context<Self>) -> AnyElement {

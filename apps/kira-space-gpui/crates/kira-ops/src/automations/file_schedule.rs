@@ -16,12 +16,13 @@ use kira_query::error::error_text;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::mark::mark;
-use kira_ui::picker::{PickerOption, combobox, picker_popover};
+use kira_ui::picker::PickerOption;
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::NextFiresArgs;
 
+use super::ade::search_picker;
 use super::file_dialog::FileDialog;
 use super::form_parts::{column, error_line, field, hint, row};
 use super::run_model::{at, cron_error, flag_at, is_smart, list_at, one_or_many, text_at};
@@ -151,25 +152,22 @@ impl FileDialog {
                 .map(|z| PickerOption::new(z.clone(), z))
                 .collect::<Vec<_>>(),
         );
-        let labels = picker_labels(cx);
         let search = t(cx, msg::SCHEDULE_FIND_TIMEZONE_PLACEHOLDER, &[]);
         let empty = t(cx, msg::SCHEDULE_NO_TIMEZONE_EMPTY, &[]);
         let weak = cx.weak_entity();
-        picker_popover("schedule-timezone", zone.to_owned(), move |close, _, _| {
-            let (close, weak) = (close.clone(), weak.clone());
-            combobox("schedule-zone", options.clone(), labels.clone())
-                .placeholder(search.clone())
-                .empty(empty.clone())
-                .on_select(move |value, window, cx| {
-                    close.close(window, cx);
-                    let value = value.to_owned();
-                    weak.update(cx, |this, cx| {
-                        this.set(&["schedule", "timezone"], Some(Json::String(value)), cx);
-                    })
-                    .ok();
+        search_picker(
+            ["schedule-timezone", "schedule-zone"],
+            zone.to_owned(),
+            options,
+            picker_labels(cx),
+            [search.into(), empty.into()],
+            move |value, cx| {
+                weak.update(cx, |this, cx| {
+                    this.set(&["schedule", "timezone"], Some(Json::String(value)), cx);
                 })
-                .into_any_element()
-        })
+                .ok();
+            },
+        )
         .into_any_element()
     }
 

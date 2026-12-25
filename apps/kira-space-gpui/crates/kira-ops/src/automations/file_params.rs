@@ -13,7 +13,7 @@ use kira_core::view::config_secrets::{
 };
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::forms::{form_input, secret_input};
 use kira_ui::mark::mark;
 use kira_wire::Json;
@@ -362,25 +362,25 @@ impl FileDialog {
         ];
         let group = type_group(index, &items, &kind, cx);
         let weak = cx.weak_entity();
-        let remove = action_button(format!("param-remove-{index}"))
-            .icon("trash")
-            .label(t(
+        let remove = remove_button(
+            format!("param-remove-{index}"),
+            "trash",
+            t(
                 cx,
                 msg::PARAMS_REMOVE_TOOLTIP,
                 &[("name", name.clone().into())],
-            ))
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |_, cx| {
-                weak.update(cx, |this, cx| {
-                    let mut rows = list_at(&this.form.model, &["params"]).to_vec();
-                    if index < rows.len() {
-                        rows.remove(index);
-                        this.set_params(rows, cx);
-                    }
-                })
-                .ok();
-            });
+            ),
+        )
+        .on_press(move |_, cx| {
+            weak.update(cx, |this, cx| {
+                let mut rows = list_at(&this.form.model, &["params"]).to_vec();
+                if index < rows.len() {
+                    rows.remove(index);
+                    this.set_params(rows, cx);
+                }
+            })
+            .ok();
+        });
         let mut out = column().child(
             row()
                 .child(div().flex_1().child(form_input(testid, &state)))
@@ -582,4 +582,13 @@ fn secret_write(id: String) -> SecretWrite {
             Ok(())
         })
     })
+}
+
+/// The icon button that takes a row out of its list.
+pub(super) fn remove_button(id: String, icon: &'static str, label: String) -> ActionButton {
+    action_button(id)
+        .icon(icon)
+        .label(label)
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::KiraIcon)
 }
