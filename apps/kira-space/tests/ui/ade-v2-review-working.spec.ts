@@ -197,7 +197,7 @@ reviewTest('a working comment paints on its line and carries the badge', async (
         ...GIT.extraResults,
         'review.comment.list': {
           at: 'a'.repeat(40),
-          comments: listed.comments.map((c, i) => ({ ...c, id: i + 1 })),
+          comments: listed.comments.map((c, i) => ({ ...c, id: String(i + 1) })),
         },
       },
     },
@@ -315,7 +315,7 @@ reviewTest('a comment jump to an uncommitted file highlights its row', async ({ 
         ...GIT.extraResults,
         'review.comment.list': {
           at: 'a'.repeat(40),
-          comments: listed.comments.map((c, i) => ({ ...c, id: i + 1 })),
+          comments: listed.comments.map((c, i) => ({ ...c, id: String(i + 1) })),
         },
       },
     },
