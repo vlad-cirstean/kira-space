@@ -72,6 +72,8 @@ pub enum ButtonSize {
     TouchIcon,
     Inline,
     Title,
+    /// A title button at the tab height: the module switcher's.
+    TitleTab,
     TitleLabelled,
 }
 
@@ -86,7 +88,7 @@ impl ButtonSize {
             Self::Touch => "touch",
             Self::TouchIcon => "touch-icon",
             Self::Inline => "inline",
-            Self::Title => "title",
+            Self::Title | Self::TitleTab => "title",
             Self::TitleLabelled => "title-labelled",
         }
     }
@@ -144,6 +146,9 @@ impl Look {
     }
 }
 
+/// The web's default button icon size.
+const GLYPH: f32 = 13.0;
+
 #[derive(IntoElement)]
 pub struct ActionButton {
     content: Option<AnyElement>,
@@ -151,6 +156,7 @@ pub struct ActionButton {
     label: Option<SharedString>,
     name: Option<SharedString>,
     icon: Option<SharedString>,
+    glyph: f32,
     variant: ButtonVariant,
     size: ButtonSize,
     outline: Option<Outline>,
@@ -175,6 +181,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         label: None,
         name: None,
         icon: None,
+        glyph: GLYPH,
         variant: ButtonVariant::default(),
         size: ButtonSize::default(),
         outline: None,
@@ -210,6 +217,13 @@ impl ActionButton {
     #[must_use]
     pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
         self.icon = Some(name.into());
+        self
+    }
+
+    /// The icon's box, where the web twin draws another size than 13.
+    #[must_use]
+    pub fn glyph(mut self, size: f32) -> Self {
+        self.glyph = size;
         self
     }
 
@@ -442,6 +456,7 @@ impl RenderOnce for ActionButton {
             ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
             ButtonSize::Inline => el,
             ButtonSize::Title => el.size(px(lengths::H_SM)),
+            ButtonSize::TitleTab => el.size(px(lengths::CONTROL_H_LG)),
             ButtonSize::TitleLabelled => el
                 .h(px(lengths::H_SM))
                 .gap(px(lengths::S_2))
@@ -471,11 +486,12 @@ impl RenderOnce for ActionButton {
                     | ButtonSize::KiraIcon
                     | ButtonSize::TouchIcon
                     | ButtonSize::Title
+                    | ButtonSize::TitleTab
             );
         if self.pending {
-            el = el.child(icon("loading").spinning(true).size(lengths::T_MD));
+            el = el.child(icon("loading").spinning(true).size(self.glyph));
         } else if let Some(name) = self.icon {
-            el = el.child(icon(name).size(lengths::T_MD));
+            el = el.child(icon(name).size(self.glyph));
         }
         if let Some(label) = label.clone().filter(|_| !icon_only) {
             el = el.child(text(label));

@@ -1,10 +1,12 @@
 //! The window's title bar: the app's name, the module switcher, the panel toggles, Settings and
 //! the window actions.
 
+use std::sync::Arc;
+
 use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    App, AppContext as _, Context, Entity, Image, ImageFormat, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, img, px,
 };
 use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
@@ -31,6 +33,12 @@ use kira_wire::bridge::WINDOWS_SERVICE_OPEN_NEW;
 use crate::host_indicator::HostIndicator;
 use crate::settings_dialog;
 
+/// The app icon the web title bar shows.
+const APP_ICON: &[u8] =
+    include_bytes!("../../../../kira-space/build/appicon-xmas.icon/Assets/kira_icon_vector.svg");
+/// The web's `size-4` with a 22.37% corner.
+const APP_ICON_SIZE: f32 = 16.0;
+
 /// The modules in switcher order, each with its name and codicon.
 const MODES: [(&str, Message, &str); 6] = [
     ("ade", common::MODULE_AGENTS_LABEL, "robot"),
@@ -51,6 +59,7 @@ pub(crate) struct TitleBar {
     awake_watch: Option<Subscription>,
     /// The bar is held; the next move drags the window.
     title_scroll: ScrollHandle,
+    icon: Arc<Image>,
     hosts: Entity<HostIndicator>,
     win: SliceWindow,
     _subscriptions: Vec<Subscription>,
@@ -100,6 +109,7 @@ impl TitleBar {
             layout,
             awake_watch: None,
             title_scroll: ScrollHandle::new(),
+            icon: Arc::new(Image::from_bytes(ImageFormat::Svg, APP_ICON.to_vec())),
             hosts: cx.new(|cx| HostIndicator::new(win.key.clone(), cx)),
             _subscriptions: subscriptions,
             _commands: commands,
@@ -120,6 +130,7 @@ impl TitleBar {
             let (store, label) = (self.mode.clone(), SharedString::from(t(cx, label, &[])));
             div().id(id).child(
                 title_button("mode-tab", label.clone(), glyph)
+                    .size(ButtonSize::TitleTab)
                     .focus_key(format!("mode-tab-{id}"))
                     .data("mode", id)
                     .pressed(active == id)
@@ -264,6 +275,7 @@ fn title_button(testid: &'static str, name: SharedString, glyph: &'static str) -
         .icon(glyph)
         .variant(ButtonVariant::Title)
         .size(ButtonSize::Title)
+        .glyph(lengths::ICON_BOX)
 }
 
 impl Render for TitleBar {
@@ -279,6 +291,18 @@ impl Render for TitleBar {
                 .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))),
         )
         .scroll(&self.title_scroll);
+        let title = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_3))
+            .min_w_0()
+            .child(
+                img(self.icon.clone())
+                    .size(px(APP_ICON_SIZE))
+                    .flex_none()
+                    .rounded(px(APP_ICON_SIZE * 0.2237)),
+            )
+            .child(title);
         if self.win.role(cx) == WindowRole::OpenedFiles {
             return mark(
                 "titlebar",
