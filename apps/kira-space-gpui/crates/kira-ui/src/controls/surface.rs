@@ -493,8 +493,8 @@ impl RenderOnce for EmptyState {
             .flex()
             .flex_col()
             .items_center()
-            .when(!start, |el| el.justify_center().p(px(24.0)))
-            .when(start, |el| el.p(px(lengths::S_5)))
+            .justify_center()
+            .p(px(if start { lengths::S_5 } else { 24.0 }))
             .gap(px(if start { lengths::S_6 } else { lengths::S_4 }))
             .text_center()
             .when(self.fill, |el| el.size_full())
@@ -527,9 +527,11 @@ impl RenderOnce for EmptyState {
                 el.child(
                     div()
                         .flex()
-                        .flex_col()
+                        .when(!start, |el| el.flex_col().gap(px(10.0)))
+                        .when(start, |el| {
+                            el.flex_wrap().justify_center().gap(px(lengths::S_3))
+                        })
                         .items_center()
-                        .gap(px(if start { lengths::S_6 } else { 10.0 }))
                         .children(self.children),
                 )
             })

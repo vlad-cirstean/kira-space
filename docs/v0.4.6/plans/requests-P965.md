@@ -174,8 +174,10 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 
 - `kira-ui` additive edits made by M2: `scale.rs` named shell and window lengths and `Space::S0`; `KiraStyle::semibold`; `toned`, `data_text` with gallery entries. Done.
 - `kira-ui` `tab_strip`: pinned icon-only tab, underline and file tab chrome as the web's. Open.
-- `kira-shell`: share 63.8 % (84.4 % without layout-only), target 75 % not reached. Hand-built bars, heads, bordered boxes, tables and chips in approvals, settings, operations and config review still stand. Open.
-- `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Open.
+- `kira-shell`: share 75.5 % (93.0 % without layout-only), from 63.8 %. Target 75 % met. Done.
+- `kira-ui` additive edits of the share move: `layout.rs` `ruled`, `title_band`, `data_line`; `inked_medium`, `inked_semibold`; table `compact`, `ruled`, `row_height`, `gutter`, `column_heads`; toolbar `Footer`, `WindowFooter`; banded section heading; icon `ink`; `checkbox-label` mark. Done.
+- `kira-shell`, `kira-core` restore dialog row heights and "Not restored" row width; title bar; module start view; status bar metric cell widths and text size. Done.
+- `kira-ui` dialog header line heights differ from the web: title 21 vs 16, description 18 vs 14. Open.
 
 ## M5 data screens
 
@@ -195,16 +197,8 @@ Web compare, 17 operations, proof and Docker states: 1020 to 1022 differ, both t
 ## P965p2 M review
 
 The share counter now sees `h_flex`, `v_flex`, `medium`, `semibold` and calls a method of the same name
-used to hide. `lint:gpui-style` is red on `own/kira-shell` until M2 draws these with components;
-the baseline stays.
+used to hide. `own/kira-shell` is back within its baseline. Done.
 
-- `kira-shell` (M2): `own/kira-shell` 169, baseline 156. Newly seen sites, under `src/`:
-  `agent_usage.rs:382`, `approvals/card.rs:129`, `approvals/exec_card.rs:289`,
-  `approvals/exec_value.rs:86`, `capture_window.rs:322`,
-  `config_sync/review.rs:259`, `:328`, `:339`, `:409`, `:419`, `:435`,
-  `operations/detail.rs:442`, `:504`, `:701`, `prepared_bar.rs:137`, `settings/agent.rs:369`,
-  `settings/appearance.rs:342`, `settings/cli_tools.rs:76`, `settings/llm.rs:475`,
-  `window.rs:315`, `:335`. Open.
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
   `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Open.
 - `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in

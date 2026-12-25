@@ -2,6 +2,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
@@ -807,23 +808,23 @@ impl LlmPane {
     }
 
     fn preview_tab(&self, view: &PromptView) -> AnyElement {
-        let mut body = div().font_data();
-        match self.previews.get(&view.id).and_then(|p| p.answer.as_ref()) {
-            Some(Ok(preview)) => {
-                body = match preview.errors.first() {
-                    Some(problem) => body.child(error_line(
-                        "llm-prompt-preview-problem",
-                        problem.message.clone(),
-                    )),
-                    None => body.child(resolved(preview)),
-                };
-            }
-            Some(Err(error)) => {
-                body = body.child(error_line("llm-prompt-preview-error", error.clone()));
-            }
-            None => {}
-        }
-        mark("llm-prompt-preview", body).into_any_element()
+        let body = self
+            .previews
+            .get(&view.id)
+            .and_then(|p| p.answer.as_ref())
+            .map(|answer| match answer {
+                Ok(preview) => match preview.errors.first() {
+                    Some(problem) => {
+                        error_line("llm-prompt-preview-problem", problem.message.clone())
+                            .into_any_element()
+                    }
+                    None => resolved(preview).into_any_element(),
+                },
+                Err(error) => {
+                    error_line("llm-prompt-preview-error", error.clone()).into_any_element()
+                }
+            });
+        mark("llm-prompt-preview", data_of(div().children(body))).into_any_element()
     }
 }
 

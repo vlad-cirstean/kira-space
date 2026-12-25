@@ -2,16 +2,16 @@
 //! active provider's names that catalog messages take.
 
 use kira_ui::column;
+use kira_ui::controls::inked_medium;
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
-use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
+use kira_ui::{Separator, separator};
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement as _, ParentElement as _, Render, Role, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, Context, Entity, IntoElement as _, ParentElement as _, Render, SharedString,
+    Styled as _, Subscription, Window, div,
 };
 use kira_core::agents::{follow_usage, usage_enabled};
 use kira_core::clock::Clock;
@@ -244,42 +244,20 @@ impl AgentUsageItem {
     }
 }
 
-fn tooltip_body(lines: &[Line]) -> AnyElement {
-    let muted = colours::FG_MUTED.hsla();
-    let rows = lines.iter().map(|line| {
-        let used = line.tone.map_or(colours::FG, Tone::colour);
-        let term = mark(
-            "agent-usage-tip-term",
-            div().child(text(line.label.clone())),
-        )
-        .role(Role::Term, line.label.clone());
-        let value = column(Space::S0)
-            .child(mark(
-                "agent-usage-tip-used",
-                div()
-                    .medium()
-                    .text_color(used.hsla())
-                    .child(text(line.used.clone())),
-            ))
-            .child(div().wide(Width::W40).pad_y(Space::S2).child(mark(
-                "agent-usage-tip-bar",
-                div().child(progress_toned(line.percent, line.tone)),
-            )))
-            .child(mark(
-                "agent-usage-tip-reset",
-                kira_ui::controls::muted(line.note.clone()),
-            ));
-        mark(
-            "tooltip-details-row",
-            div()
-                .flex()
-                .gap_by(Space::S5)
-                .child(div().wide(Width::W24).text_color(muted).child(term))
-                .child(value),
-        )
-        .data("label", line.label.clone())
-    });
-    column(Space::S2).children(rows).into_any_element()
+fn limit_value(line: &Line) -> AnyElement {
+    let used = line.tone.map_or(colours::FG, Tone::colour);
+    let used = inked_medium(used, line.used.clone());
+    column(Space::S0)
+        .child(mark("agent-usage-tip-used", used))
+        .child(div().wide(Width::W40).pad_y(Space::S2).child(mark(
+            "agent-usage-tip-bar",
+            div().child(progress_toned(line.percent, line.tone)),
+        )))
+        .child(mark(
+            "agent-usage-tip-reset",
+            kira_ui::controls::muted(line.note.clone()),
+        ))
+        .into_any_element()
 }
 
 impl Render for AgentUsageItem {
@@ -340,8 +318,8 @@ impl Render for AgentUsageItem {
         let lines = Self::lines(&limits, cx);
         let mut card = tooltip_card(t(cx, space::SETTINGS_AGENT_USAGE_LIMITS_TOOLTIP, &[]))
             .testid("agent-usage-tooltip");
-        if !lines.is_empty() {
-            card = card.body(move || tooltip_body(&lines));
+        for line in lines {
+            card = card.block(line.label.clone(), move || limit_value(&line));
         }
         if let Some(hint) = hint {
             card = card.hint(hint);
@@ -370,15 +348,7 @@ impl Render for AgentUsageItem {
                 .children(limits.is_empty().then(|| text(no_data.clone())))
                 .children(windows),
         );
-        let divider = mark(
-            "agent-usage-lead-divider",
-            div()
-                .flex_none()
-                .mx(Space::S1.px())
-                .w(px(HAIRLINE))
-                .tall(Height::Inline)
-                .bg(kira_ui::controls::tint(colours::FG_SUBTLE, 0.5)),
-        );
+        let divider = mark("agent-usage-lead-divider", separator(Separator::Rule));
         row(Space::S2)
             .text_scale(TextSize::Xs)
             .child(divider)

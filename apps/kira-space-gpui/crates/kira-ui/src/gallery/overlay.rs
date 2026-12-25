@@ -384,6 +384,9 @@ impl Render for OverlayGallery {
             tooltip_card("Copy name"),
             tooltip_card("Close").shortcut("Esc"),
             tooltip_card("Fetch").details("Downloads new commits without changing files."),
+            tooltip_card("Usage").block("Week", || {
+                gpui::IntoElement::into_any_element(crate::controls::progress(40.0))
+            }),
         ];
         let tooltips = row(tips
             .into_iter()

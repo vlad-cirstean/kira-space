@@ -6,8 +6,9 @@ use kira_core::text::t;
 use kira_core::view::approval::{boxed, detail_row, tone_colour};
 use kira_i18n::messages::catalog::studio;
 use kira_ui::controls::data_text;
+use kira_ui::controls::inked;
 use kira_ui::icon::icon;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, lengths};
@@ -88,11 +89,11 @@ pub(super) fn glyph(tone: Tone) -> &'static str {
 }
 
 fn toned(value: &str, note_tone: &str) -> gpui::Div {
-    let line = div().min_w_0().child(text(value.to_owned()));
-    match tone(note_tone).0 {
-        Tone::Neutral => line.text_color(colours::FG_MUTED.hsla()),
-        found => line.text_color(tone_colour(found).hsla()),
-    }
+    let colour = match tone(note_tone).0 {
+        Tone::Neutral => colours::FG_MUTED,
+        found => tone_colour(found),
+    };
+    inked(colour, value.to_owned()).min_w_0()
 }
 
 /// The consequence notes of an outside command.
@@ -104,11 +105,9 @@ pub(super) fn notes(notes: &[&Note], cx: &App) -> Option<AnyElement> {
                 .gap_by(Space::S2)
                 .child(icon(glyph(tone(&note.tone).0)).size(lengths::T_MD))
                 .child(
-                    div()
+                    inked(colours::SYNTAX_NAME, note.flag.clone())
                         .flex_none()
-                        .font_data()
-                        .text_color(colours::SYNTAX_NAME.hsla())
-                        .child(text(note.flag.clone())),
+                        .font_data(),
                 )
                 .child(toned(&note.text, &note.tone));
             mark("exec-approval-note", line).role(gpui::Role::Paragraph, note.text.clone())

@@ -13,10 +13,10 @@ use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, tooltip_card};
+use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
-use kira_ui::style::KiraStyle as _;
 
 use crate::settings_dialog;
 use crate::status::popover_row;
@@ -82,7 +82,7 @@ impl HostIndicator {
                     .children(rows)
                     .thumbs(),
             )
-            .child(div().pad_x(Space::S3).pad_y(Space::S2).child(footer))
+            .child(toolbar().kind(ToolbarKind::Footer).child(footer))
     }
 }
 

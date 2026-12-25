@@ -112,6 +112,13 @@ impl SectionHeading {
         self
     }
 
+    /// On the chrome fill, the head of one group of a long list.
+    #[must_use]
+    pub fn banded(mut self) -> Self {
+        self.base = self.base.bg(colours::BG_CHROME.hsla());
+        self
+    }
+
     /// A label that came from data: its own case, in the data font.
     #[must_use]
     pub fn data(mut self) -> Self {
