@@ -50,7 +50,8 @@ impl HttpView {
                 .text_scale(kira_ui::style::TextSize::Sm)
                 .text_color(crate::row::method_colour(&self.core.state.method).hsla())
                 .child(text(self.core.state.method.clone())),
-        );
+        )
+        .font_data();
         let unresolved = self.unresolved_names();
         let unresolved =
             (!unresolved.is_empty()).then(|| (unresolved.len(), self.unresolved_hint(cx)));
@@ -264,6 +265,7 @@ impl HttpView {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .data("value", method)
+            .data("class", "font-data")
             .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
             .into_any_element()
     }

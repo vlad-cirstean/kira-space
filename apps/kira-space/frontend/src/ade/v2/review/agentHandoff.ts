@@ -7,14 +7,14 @@ import type { OpenReviewWindowResult, ReviewAgentMove, Session } from '../wire';
 
 const MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024;
 
-/** The task's running orchestrator: a TUI session no step owns. */
+/** The task's running orchestrator: a TUI session on no branch, as the desktop picks it. */
 export function runningOrchestrator(
   sessions: readonly Session[],
   taskId: string,
 ): Session | undefined {
   return sessions
     .filter(
-      (s) => s.taskId === taskId && s.mode === 'tui' && s.stepId === '' && s.state === 'running',
+      (s) => s.taskId === taskId && s.mode === 'tui' && s.branchId === '' && s.state === 'running',
     )
     .reduce<Session | undefined>((a, b) => (a && a.startedAt >= b.startedAt ? a : b), undefined);
 }
