@@ -4,6 +4,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::hint;
 use kira_ui::controls::reset_button;
+use kira_ui::scale::BODY_MAX_H;
 use std::rc::Rc;
 
 use gpui::{
@@ -212,7 +213,7 @@ impl FileDialog {
         if yaml {
             body = body.child(mark(
                 "connection-file-text",
-                div().h(px(288.0)).child(self.editor.clone()),
+                div().h(px(BODY_MAX_H)).child(self.editor.clone()),
             ));
         } else if self.form.loaded {
             body = body.child(match self.section {

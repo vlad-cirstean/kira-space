@@ -5,7 +5,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::panel::toolbar;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -800,7 +800,7 @@ impl Render for EnvironmentsView {
             .flex_col()
             .size_full()
             .min_h_0()
-            .line_height(relative(1.5))
+            .line_height(relative(BODY_LINE))
             .child(probe)
             .child(self.head(&matrix, cx))
             .child(self.toolbar(&matrix, cx))

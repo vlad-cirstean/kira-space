@@ -5,6 +5,7 @@ use kira_ui::Space;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::BODY_LINE;
 use kira_ui::spacer;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -490,7 +491,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         // A row measured at its narrowest would otherwise wrap a label letter by letter.
         let mut root = div()
             .whitespace_nowrap()
-            .line_height(relative(1.5))
+            .line_height(relative(BODY_LINE))
             // A form too: the request saves by its chord.
             .key_context("KiraView KiraForm")
             .flex()

@@ -24,7 +24,7 @@ use kira_ui::Width;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::scale::STATUS_CELL_W;
+use kira_ui::scale::{BODY_LINE, STATUS_CELL_W};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
 use kira_ui::tokens::colours;
@@ -366,7 +366,7 @@ impl CompareDialog {
             .flex_col()
             .size_full()
             .min_h_0()
-            .line_height(relative(1.5))
+            .line_height(relative(BODY_LINE))
             .child(self.summary(loaded, cx))
             .child(self.headers(loaded, cx));
         let note = |testid: &'static str, message: String| {

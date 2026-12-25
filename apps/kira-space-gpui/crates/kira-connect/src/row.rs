@@ -15,6 +15,7 @@ use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::BODY_LINE;
 use kira_ui::sr_only;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, matched_text, row_shell};
@@ -238,7 +239,7 @@ pub(crate) fn render(
             .ok();
     });
     // The web tree row's `gap-1` and line height; the shared shell draws tighter.
-    el = el.gap_by(Space::S2).line_height(relative(1.5));
+    el = el.gap_by(Space::S2).line_height(relative(BODY_LINE));
     if let Some(focus) = focus {
         el = el.track_focus(focus);
     }

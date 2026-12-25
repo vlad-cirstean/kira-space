@@ -4,7 +4,7 @@
 use kira_ui::Space;
 use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::{HAIRLINE, SHORT_MAX_H};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -235,7 +235,7 @@ impl PastePanel {
         };
         let area = div()
             .relative()
-            .h(px(112.0))
+            .h(px(SHORT_MAX_H))
             .border(px(HAIRLINE))
             .radius_sm()
             .border_color(colours::BORDER.hsla())

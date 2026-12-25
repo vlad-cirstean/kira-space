@@ -4,6 +4,7 @@ use kira_ui::Space;
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::LIST_OVERDRAW;
 use kira_ui::spacer;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
@@ -60,7 +61,7 @@ pub(super) struct Messages {
 impl Default for Messages {
     fn default() -> Self {
         Self {
-            list: ListState::new(0, ListAlignment::Top, px(200.0)),
+            list: ListState::new(0, ListAlignment::Top, px(LIST_OVERDRAW)),
             source: String::new(),
             first_seq: 0,
             toggled: HashSet::new(),

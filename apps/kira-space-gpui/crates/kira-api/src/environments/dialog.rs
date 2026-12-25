@@ -4,7 +4,7 @@
 
 use kira_ui::Height;
 use kira_ui::Space;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::{BODY_MAX_H, HAIRLINE};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -961,7 +961,7 @@ impl FileDialog {
             out.push(
                 mark(
                     "api-variables-text",
-                    div().h(px(288.0)).child(self.editor.clone()),
+                    div().h(px(BODY_MAX_H)).child(self.editor.clone()),
                 )
                 .into_any_element(),
             );

@@ -4,7 +4,7 @@ use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::tool_button;
-use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -367,7 +367,7 @@ pub(crate) trait VarPopover: RequestView {
             .id("request-variables-rows")
             .flex()
             .flex_col()
-            .max_h(px(320.0))
+            .max_h(px(LIST_MAX_H))
             .overflow_y_scroll()
             .pad_y(Space::S1);
         if rows.is_empty() {
