@@ -52,6 +52,8 @@ export interface UiDriverOps {
   stalls: { reset(): void; longestMs(): number };
   /** Switches the app to the pseudo-locale. */
   pseudoLocale(): Promise<void>;
+  /** Keeps work the app moves off its UI thread from starting, so a pending state stays. */
+  holdWork(page: UiPage): Promise<void>;
   /** The drawn subtree of `locator`, or of the whole window, for a driver whose app has no DOM
    * to walk. */
   markTree(locator: UiLocator | null): Promise<MarkNode>;
@@ -92,6 +94,7 @@ type WebOps = Pick<
   | 'clipboardWrite'
   | 'blurFocused'
   | 'selectedText'
+  | 'holdWork'
   | 'settle'
 >;
 
@@ -174,6 +177,8 @@ const webDriver: WebOps = {
   blurFocused: (page) =>
     asPage(page).evaluate(() => (document.activeElement as HTMLElement | null)?.blur()),
   selectedText: (page) => asPage(page).evaluate(() => window.getSelection()?.toString() ?? ''),
+  // A web worker runs apart from the page and takes its own time over a large input.
+  holdWork: async () => {},
   async settle(page, _reason, ms) {
     if (ms !== undefined) {
       await asPage(page).waitForTimeout(ms);
@@ -220,6 +225,9 @@ export const clipboard = {
 export const blurFocused = (page: UiPage): Promise<void> => driverOf(page).blurFocused(page);
 
 export const selectedText = (page: UiPage): Promise<string> => driverOf(page).selectedText(page);
+
+/** Before an action whose pending state the spec asserts: see `UiDriverOps.holdWork`. */
+export const holdWork = (page: UiPage): Promise<void> => driverOf(page).holdWork(page);
 
 /** Without `ms`: until no call is unanswered and the screen caught up. With `ms`: that much time
  * passes, only for a claim that nothing happens in it. */

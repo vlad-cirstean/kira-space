@@ -491,6 +491,7 @@ impl Driver {
             | Command::Activate { .. }
             | Command::Selection {}
             | Command::PseudoLocale {}
+            | Command::HoldWork {}
             | Command::Answer { .. }
             | Command::Emit { .. }
             | Command::Stream { .. }

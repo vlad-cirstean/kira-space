@@ -491,6 +491,10 @@ impl ViewContext {
                 self.settle()?;
                 Ok(None)
             }
+            Command::HoldWork {} => {
+                self.cx.update(kira_core::background::hold);
+                Ok(None)
+            }
             Command::PseudoLocale {} => {
                 self.cx.update(|cx| {
                     let locale = Clock::locale(cx).clone();
