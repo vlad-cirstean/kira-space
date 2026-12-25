@@ -947,7 +947,7 @@ impl Render for DynamicDialog {
             "dynamic-values-filter",
             &self.filter,
             t(cx, common::ACTION_FILTER_LABEL, &[]),
-            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
         )
         .size(InputSize::KiraLg);
         let mut view = self

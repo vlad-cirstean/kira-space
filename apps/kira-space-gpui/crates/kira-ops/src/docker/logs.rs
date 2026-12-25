@@ -363,7 +363,7 @@ impl LogsView {
                 "docker-logs-filter",
                 &self.input,
                 t(cx, common::LOGS_FILTER_PLACEHOLDER, &[]),
-                t(cx, common::ACTION_CLOSE_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )))
             .child(copy)
             .child(clear)

@@ -251,6 +251,48 @@
       "old": "ddf88b3ec8e09fb0c2339c6300d6a40fff7d0659",
       "new": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
       "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "4c97c1c9348325bf0ebdc5b25959dcde0f7d93eb",
+      "new": "2a67561b88db12747424a67e58165f4810f40c83",
+      "reason": "swatch state answers on both drivers"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "57efb84b6cd24f9c4ec03e25b828baa9bae350db",
+      "new": "2cacd5da814d1f2b5789eb3c951258aa2fa4cac5",
+      "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskWindowTitleBar.ts",
+      "old": "94b4f9683650d926bf39ba762b36bc54cd496653",
+      "new": "6b00fee92b5b345ac41335d1f593fc6aed6f7a65",
+      "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "322f15bed18896b9e8526c32167a030d354014f3",
+      "new": "63a11796009a254f0c76b04cf549515ce2e885b1",
+      "reason": "answer the repo open the files tab makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tree.ts",
+      "old": "17a76d96fb9e864388f8edff9bba7132915dbc5f",
+      "new": "221a08bfdd3cd799b4d5f4c9904cefa48392c7d1",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tree.spec.ts",
+      "old": "580843ba7274b99399b5d152b46c2129126e8731",
+      "new": "0d891416735e28aec4c6fed0055b33351e56fdd2",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
+      "new": "bd84a84f627ea99424d180f4f137c69c7018fae5",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
     }
   ]
 }

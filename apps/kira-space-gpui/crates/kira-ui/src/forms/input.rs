@@ -305,7 +305,7 @@ macro_rules! look_core {
     };
 }
 
-/// For the boxes `suggest.rs` draws.
+/// Only the two form fields that `suggest_field` wraps offer suggestions.
 macro_rules! suggests_method {
     () => {
         #[must_use]

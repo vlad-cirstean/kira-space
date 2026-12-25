@@ -1,6 +1,6 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
+import { codicon, part } from '@workbench/testing/ui/driver/parts';
 import { style } from '@workbench/testing/ui/driver/web';
 import { BAND_RGB } from './adeV2';
 
@@ -28,7 +28,7 @@ export async function expectTaskWindowTitleBar(
 
   const identity = bar.locator(slot('window-identity'));
   await expect(identity.locator(slot('window-kind'))).toHaveText(want.kind);
-  await expect(identity.locator(`.codicon-${want.icon}`)).toBeVisible();
+  await expect(identity.locator(codicon(want.icon))).toBeVisible();
   const title = identity.locator(part('window-title'));
   if ((await title.count()) > 0) await expect(title).toHaveCSS('font-weight', '500');
 

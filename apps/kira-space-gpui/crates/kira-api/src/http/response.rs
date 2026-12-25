@@ -216,7 +216,7 @@ impl HttpView {
             mark(
                 "http-elapsed",
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
                     .child(text(elapsed)),
             )
@@ -224,7 +224,7 @@ impl HttpView {
             mark(
                 "http-body-bytes",
                 div()
-                    .text_scale(TextSize::Xs)
+                    .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(format::bytes(response.body_bytes as f64))),
             )
@@ -444,7 +444,7 @@ impl HttpView {
                 "http-response-headers-filter",
                 &self.response.filter,
                 t(cx, studio::HTTP_RESPONSE_HEADERS_FILTER_PLACEHOLDER, &[]),
-                t(cx, common::ACTION_CLEAR_LABEL, &[]),
+                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
             )),
         );
         if !query.is_empty() {
