@@ -19,7 +19,7 @@ use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
+use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -32,7 +32,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{Pick, form_checkbox, pick_select};
 use kira_ui::log::op_log_code_block;
-use kira_ui::overlay::{Dialog, DialogSize, dialog};
+use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::{mark, text};
 use kira_wire::agentport::{self, Backup, ExportPreview, ImportPreview, PortProvider, PortResult};
@@ -381,7 +381,7 @@ impl PortDialog {
 
     fn frame(&self, id: &'static str, title: String, size: DialogSize, cx: &App) -> Dialog {
         let host = self.host.clone();
-        dialog(id, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        framed(id, title, cx)
             .close_testid("ade-port-close")
             .size(size)
             .top(self.top)
