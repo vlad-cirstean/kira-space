@@ -2,18 +2,18 @@
 
 use kira_ui::column;
 use kira_ui::controls::inked_medium;
-use kira_ui::controls::muted;
+use kira_ui::controls::{inked, muted};
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{AnyView, App, Hsla, ParentElement as _, Styled as _, Window, div};
+use gpui::{AnyView, App, ParentElement as _, Styled as _, Window, div};
 use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::tags::PrLook;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, git, space};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::{mark, text};
 use kira_wire::adewire::ChangeRequest;
 
@@ -21,7 +21,7 @@ struct Line {
     part: &'static str,
     label: String,
     value: String,
-    colour: Option<Hsla>,
+    colour: Option<Colour>,
 }
 
 #[derive(Default)]
@@ -35,7 +35,7 @@ impl PrTip {
     pub(super) fn new(
         request: &ChangeRequest,
         look: &PrLook,
-        state_colour: Hsla,
+        state_colour: Colour,
         cx: &App,
     ) -> Rc<Self> {
         let word = |message| t(cx, message, &[]);
@@ -67,7 +67,7 @@ impl PrTip {
                 None,
             ));
         }
-        let (error, warn) = (colours::ERROR.hsla(), colours::WARN.hsla());
+        let (error, warn) = (colours::ERROR, colours::WARN);
         if let Some((checks, _)) = &look.checks {
             let (value, colour) = match checks.as_str() {
                 "success" => (space::COMMON_CHANGE_REQUEST_CHECK_PASSED_STATUS, None),
@@ -129,11 +129,10 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
         let tip = tip.clone();
         Tooltip::element(move |_, _| {
             let rows = tip.lines.iter().map(|line| {
-                let value = div()
-                    .min_w_0()
-                    .flex_1()
-                    .when_some(line.colour, |el, colour| el.text_color(colour))
-                    .child(text(line.value.clone()));
+                let value = div().min_w_0().flex_1().map(|el| match line.colour {
+                    Some(colour) => el.child(inked(colour, line.value.clone())),
+                    None => el.child(text(line.value.clone())),
+                });
                 kira_ui::row(Space::S5)
                     .items_start()
                     .child(muted(line.label.clone()).flex_none().wide(Width::W20))

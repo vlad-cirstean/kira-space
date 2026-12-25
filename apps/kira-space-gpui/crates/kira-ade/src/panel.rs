@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Point, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Task, WeakEntity, Window, div,
+    ParentElement as _, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
+    WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::hosts::host_badge;
@@ -20,7 +20,8 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text, key::Prefix};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state, error_alert,
+    AlertVariant, ButtonSize, ButtonVariant, RowMenu as _, action_button, alert, empty_state,
+    error_alert,
 };
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::panel::{SplitPane, TabSpec, split_panes, tabs};
@@ -39,9 +40,9 @@ use crate::links::{LinkWrites, Links};
 use crate::plan::CellPlace;
 use crate::plan::PlanView;
 use crate::plan::branches::Branches;
-use crate::plan::card::menu_on_right_click;
+use crate::plan::card::card_menu;
 use crate::plan::edit::{self, EstSlot, Estimating};
-use crate::plan::family::{orchestrator_badge, parent_chip};
+use crate::plan::family::orchestrator_badge;
 use crate::plan::model::{Card, PlanModel};
 use crate::sessions::Sessions;
 use crate::setup::Setup;
@@ -281,7 +282,7 @@ impl PlanView {
             }))
             .children(estimate)
             .children(card.parent.as_ref().map(|parent| {
-                let chip = parent_chip("panel", parent, false, cx);
+                let chip = self.parent_chip("panel", parent, false, cx);
                 mark(
                     "ade-task-parent-row",
                     div().child(
@@ -528,19 +529,18 @@ impl PlanView {
         notes.extend(self.unattached(&card.task_id, board.as_deref(), cx));
         notes.extend(review.map(IntoElement::into_any_element));
         notes.extend(
-            self.forward_bar(window, cx)
+            self.forward_bar(cx)
                 .into_iter()
                 .map(IntoElement::into_any_element),
         );
         notes.extend(self.action_error(&card.task_id));
+        // Holds no tab stop: the menu keys reach it from the controls inside.
+        let focus = self.focus_mark("panel-head".into(), cx);
+        let head = head
+            .track_focus(&focus)
+            .row_menu(&focus, card_menu(&card.task_id, cx));
         kira_ui::column(Space::S0)
-            .child(mark(
-                "ade-panel-head",
-                mark(
-                    "ade-task-band",
-                    head.on_mouse_down(MouseButton::Right, menu_on_right_click(&card.task_id, cx)),
-                ),
-            ))
+            .child(mark("ade-panel-head", mark("ade-task-band", head)))
             .when(!notes.is_empty(), |el| {
                 el.child(
                     column(Space::S2)

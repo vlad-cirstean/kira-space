@@ -270,7 +270,12 @@ impl PlanView {
             });
             let body = kira_ui::row(Space::S4)
                 .pl(indent)
-                .child(row::pr_glyph("ade-task-branch-pr-state", &row.id, pr))
+                .child(row::pr_glyph(
+                    "ade-task-branch-pr-state",
+                    &row.id,
+                    pr,
+                    &self.stop(format!("panel-pr:{}", row.id), cx),
+                ))
                 .child(link)
                 .children(base);
             mark("ade-task-branch-pr", body).data("branch-id", row.id.clone())
