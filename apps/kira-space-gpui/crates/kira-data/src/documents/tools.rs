@@ -13,9 +13,9 @@ use kira_studio::view_op::Status;
 use kira_studio::{document, path};
 use kira_ui::controls::{ButtonVariant, action_button, badge};
 use kira_ui::forms::{Offer, Offers, SuggestField, SuggestSource, rank};
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
 use kira_wire::model::SortSpec;
 
 use crate::doc_list::DocList as _;
@@ -200,14 +200,19 @@ impl DocumentView {
     pub(super) fn head(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let target = path::tail(&self.path);
         let mut head = Vec::new();
-        if let Some((_, name)) = target {
-            head.push(
-                mark("document-target", div().child(text(name.to_owned()))).into_any_element(),
-            );
-        }
         let kind = node_kind_label("collection", cx);
         head.push(badge("document-kind-badge").label(kind).into_any_element());
-        view::view_head(&self.connection_id, &self.path, "json", head, cx)
+        let name = target.map_or_else(|| self.path.clone(), |(_, name)| name.to_owned());
+        let title = view::Title::new("document-target", name).prefixed();
+        view::view_head(
+            &self.connection_id,
+            &self.path,
+            "json",
+            title,
+            head,
+            Vec::new(),
+            cx,
+        )
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -237,7 +242,7 @@ impl DocumentView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_1()
+            .gap_1p5()
             .px_2()
             .h(px(32.0))
             .child(

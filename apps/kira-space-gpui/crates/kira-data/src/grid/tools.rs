@@ -14,9 +14,9 @@ use kira_studio::path;
 use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::SuggestField;
+use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::lengths;
-use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
@@ -27,7 +27,7 @@ use crate::grid::suggest::{Field, QuerySource};
 use crate::paged::{halt_button, press, refresh_button, tool_button};
 use crate::pager::{self, Paged as _};
 use crate::run_state::run_state;
-use crate::view::{self, counted, say, say_with, view_head};
+use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
@@ -229,11 +229,10 @@ impl DataView {
     pub(super) fn head(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut head = Vec::new();
         let target = path::tail(&self.path);
-        if let Some((kind, name)) = target {
-            head.push(mark("grid-target", div().child(text(name.to_owned()))).into_any_element());
+        if let Some((kind, _)) = target {
             head.push(
                 badge("grid-kind-badge")
-                    .label(kind.to_owned())
+                    .label(node_kind_label(kind, cx))
                     .into_any_element(),
             );
         }
@@ -257,16 +256,28 @@ impl DataView {
             let rows = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
             head.push(badge("grid-row-count-badge").label(rows).into_any_element());
         }
+        let mut actions = Vec::new();
         let keys = self.meta.as_ref().map(|m| m.primary_key.join(", "));
         if let Some(names) = keys.filter(|k| !k.is_empty()) {
             let args = [("names", Arg::from(names.as_str()))];
             let label = say_with(studio::GRID_PRIMARY_KEY_STATUS, &args, cx);
             let chip = badge("grid-pk-chip")
                 .label(label)
+                .data_font(true)
                 .variant(BadgeVariant::Info);
-            head.push(chip.into_any_element());
+            actions.push(chip.into_any_element());
         }
-        view_head(&self.connection_id, &self.path, "table", head, cx)
+        let name = target.map_or_else(|| self.path.clone(), |(_, name)| name.to_owned());
+        let title = Title::new("grid-target", name).prefixed();
+        view_head(
+            &self.connection_id,
+            &self.path,
+            "table",
+            title,
+            head,
+            actions,
+            cx,
+        )
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -291,7 +302,7 @@ impl DataView {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap_1()
+            .gap_1p5()
             .px_2()
             .h(px(lengths::BAR_H));
         bar = bar
