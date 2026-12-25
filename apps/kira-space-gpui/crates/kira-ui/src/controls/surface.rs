@@ -260,7 +260,8 @@ impl RenderOnce for EmptyState {
             .text_center()
             .when(self.fill, |el| el.size_full())
             .when_some(media, |el, media| {
-                el.child(div().text_color(colours::FG_MUTED.hsla()).child(media))
+                let media = div().text_color(colours::FG_SUBTLE.hsla()).child(media);
+                el.child(mark("empty-icon", media).data("slot", "empty-icon"))
             })
             .child(
                 div()
@@ -285,12 +286,11 @@ impl RenderOnce for EmptyState {
         } else {
             el.into_any_element()
         };
-        // A spinner not yet shown answers to no name of its own.
-        let el = match self.testid.filter(|_| !self.loading || shown) {
-            Some(testid) => mark(testid, el).into_any_element(),
-            None => el,
-        };
-        mark("empty-state", el).flag("loading", self.loading)
+        // One mark, as the web's root. A spinner not yet shown answers to no name of its own.
+        let testid = self.testid.filter(|_| !self.loading || shown);
+        mark(testid.unwrap_or_else(|| "empty-state".into()), el)
+            .data("slot", "empty-state")
+            .flag("loading", self.loading)
     }
 }
 

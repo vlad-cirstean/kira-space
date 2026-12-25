@@ -1,5 +1,5 @@
 {
-  "base": "4a9624889582c50b7441b4d1a5567d294701d278",
+  "base": "9616cb41c7e79bfcb9664a13e673637ecd946dec",
   "metrics": {
     "ade-agent-port.spec.ts › Claude and OpenCode show Import and Export, a provider the app cannot port shows none": 1,
     "ade-agent-port.spec.ts › Export shows the diffs, server actions and env names, and sends the unchecked set": 1,
@@ -114,14 +114,8 @@
     "color-rails.spec.ts › repo, worktree, script and nav rows and the repo tab share one band ground": 1,
     "config-sync-repos.spec.ts › contract: Copy for shared config writes the backend text to the clipboard": 1,
     "consistency.spec.ts › a repo colour swatch tooltip names the colour": 1,
-    "consistency.spec.ts › databases module › QueryState: E_INTERNAL offers Retry": 1,
-    "consistency.spec.ts › databases module › renamed menu events still open their UI": 1,
-    "consistency.spec.ts › databases module › side-panel empties are EmptyState with no button": 1,
     "consistency.spec.ts › the Git front door and the ADE no-repos view render module-start": 1,
-    "consistency.spec.ts › the Git panel empty state has no button": 1,
     "consistency.spec.ts › the estimate unit is a secondary tabs control": 1,
-    "consistency.spec.ts › the menu command palette event lists Stop all and the two API-only commands in API mode": 1,
-    "consistency.spec.ts › the menu find event focuses the open diff find widget": 1,
     "copy-coverage.spec.ts › plan board, task card menu and day menu": 1,
     "copy-coverage.spec.ts › task panel, every tab": 1,
     "copy-icon-button.spec.ts › a copy shows the check glyph, then reverts after the feedback window": 1,

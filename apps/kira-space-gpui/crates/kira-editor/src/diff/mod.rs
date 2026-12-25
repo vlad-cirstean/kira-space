@@ -354,6 +354,11 @@ impl DiffView {
 
     /// Opens the find bar, or focuses it.
     fn open_find(&mut self, _: &Find, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_search(window, cx);
+    }
+
+    /// Opens the find bar, for a host that answers the app's Find.
+    pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         open_panel(self, "", window, cx);
     }
 
@@ -470,6 +475,13 @@ impl Render for DiffView {
             None => body.child(div().child(self.modified.clone())),
         };
         let body = body.children(probes);
+        // The find bar sits inside the editor, as the web's widget does.
+        let area = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .children(self.panel.as_ref().map(|(panel, _)| panel.clone()))
+            .child(div().flex_1().min_h_0().child(body));
         let host = div()
             .size_full()
             .flex()
@@ -479,8 +491,7 @@ impl Render for DiffView {
             .on_action(cx.listener(Self::open_find))
             .on_action(cx.listener(|this, _: &CaretUp, _, cx| this.move_caret(false, cx)))
             .on_action(cx.listener(|this, _: &CaretDown, _, cx| this.move_caret(true, cx)))
-            .children(self.panel.as_ref().map(|(panel, _)| panel.clone()))
-            .child(div().flex_1().min_h_0().child(body));
+            .child(mark("editor", area));
         mark("diff-editor", host)
             .data(
                 "layout",
