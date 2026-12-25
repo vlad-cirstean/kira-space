@@ -12,13 +12,16 @@ use kira_core::dialogs::confirm::Tone;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow, run_shortcut};
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::text::t;
+use kira_core::view::hue::{band, hue};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
-use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{InlineEdit, form_input};
+use kira_ui::controls::{
+    ActionButton, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, badge,
+};
+use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 
 use super::actions;
@@ -29,7 +32,29 @@ use super::view::{EnvironmentsView, RowEdit, RowMode, inline_field};
 pub(super) const NAME_WIDTH: f32 = 224.0;
 pub(super) const COLUMN_MIN: f32 = 176.0;
 const MENU_WIDTH: f32 = 40.0;
-const ROW_HEIGHT: f32 = 32.0;
+/// Shows a row's lock switch while the pointer is over its name.
+const NAME_GROUP: &str = "matrix-name";
+
+/// An environment's name on its band; a grey or missing hue sits on the field fill.
+fn owner_chip(owner: &Owner) -> impl IntoElement + use<> {
+    let tint = band(&owner.color).filter(|_| owner.color != "grey");
+    let fill = tint.map_or(colours::BG_INPUT, |(rest, _)| rest);
+    let ink = if hue(&owner.color).is_some() {
+        colours::FG
+    } else {
+        colours::FG_MUTED
+    };
+    badge("badge")
+        .variant(BadgeVariant::Chip)
+        .fill(fill.hsla())
+        .truncate(true)
+        .child(
+            div()
+                .text_color(ink.hsla())
+                .child(mark("matrix-col-name", text(owner.name.clone()))),
+        )
+}
+const ROW_HEIGHT: f32 = 28.0;
 
 /// The ellipsis of a row or a column, named after it.
 fn actions_button(
@@ -763,7 +788,8 @@ impl EnvironmentsView {
                     .items_center()
                     .gap(px(lengths::S_2))
                     .min_w(px(COLUMN_MIN))
-                    .px(px(lengths::S_3));
+                    .px(px(lengths::S_4))
+                    .text_scale(TextSize::Sm);
                 if owner.is_environment() {
                     let (id, activate) = (owner.id.clone(), view.clone());
                     let active = owner.is_active;
@@ -787,19 +813,17 @@ impl EnvironmentsView {
                                 activate.update(cx, |this, cx| this.set_active(id, cx));
                             }),
                     );
-                    let chip = div()
-                        .truncate()
-                        .border_b_2()
-                        .when_some(kira_core::view::hue::hue(&owner.color), |chip, c| {
-                            chip.border_color(c.hsla())
-                        })
-                        .child(mark("matrix-col-name", text(owner.name.clone())));
-                    cell = cell.child(chip);
+                    cell = cell.child(owner_chip(owner));
                     if active {
-                        cell = cell.child(text(t(cx, workbench::ENVIRONMENTS_ACTIVE_TOOLTIP, &[])));
+                        cell = cell.child(badge("badge").label(t(
+                            cx,
+                            workbench::ENVIRONMENTS_ACTIVE_TOOLTIP,
+                            &[],
+                        )));
                     }
                 } else {
                     cell = cell
+                        .text_scale(TextSize::Md)
                         .text_color(colours::FG_MUTED.hsla())
                         .child(kira_ui::icon("library").size(13.0))
                         .child(mark("matrix-col-name", text(owner.name.clone())));
@@ -838,7 +862,7 @@ impl EnvironmentsView {
             .items_center()
             .w(px(NAME_WIDTH))
             .h_full()
-            .px(px(lengths::S_3))
+            .px(px(lengths::S_4))
             .relative()
             .left(-self.scroll.offset().x)
             .border_r_1()
@@ -872,7 +896,12 @@ impl EnvironmentsView {
                     Lock::All => workbench::ENVIRONMENTS_VARIABLES_ROW_UNLOCK_LABEL,
                     Lock::Mixed => workbench::ENVIRONMENTS_VARIABLES_ROW_LOCK_MIXED_LABEL,
                 };
-                inner = inner.child(div().truncate().child(text(name.clone())));
+                inner = inner.child(
+                    div()
+                        .truncate()
+                        .font_family(DATA_FONT)
+                        .child(text(name.clone())),
+                );
                 if !matrix.description(&name).is_empty() {
                     let description: SharedString = matrix.description(&name).to_owned().into();
                     inner = inner.child(
@@ -886,17 +915,24 @@ impl EnvironmentsView {
                     );
                 }
                 let (lock_view, lock_name) = (view.clone(), name.clone());
-                inner = inner.child(div().flex_1()).child(
-                    action_button(format!("matrix-secret-{name}"))
-                        .icon(if lock == Lock::None { "unlock" } else { "lock" })
-                        .label(t(cx, label, &[]))
-                        .pressed(lock == Lock::All)
-                        .variant(ButtonVariant::Toolbar)
-                        .size(ButtonSize::KiraIcon)
-                        .on_press(move |_, cx| {
-                            lock_view.update(cx, |this, cx| this.toggle_lock(&lock_name, cx));
-                        }),
-                );
+                let switch = div()
+                    .flex_none()
+                    .when(lock == Lock::None, |el| {
+                        el.opacity(0.0)
+                            .group_hover(NAME_GROUP, |style| style.opacity(1.0))
+                    })
+                    .child(
+                        action_button(format!("matrix-secret-{name}"))
+                            .icon(if lock == Lock::None { "unlock" } else { "lock" })
+                            .label(t(cx, label, &[]))
+                            .pressed(lock == Lock::All)
+                            .variant(ButtonVariant::Toolbar)
+                            .size(ButtonSize::KiraIcon)
+                            .on_press(move |_, cx| {
+                                lock_view.update(cx, |this, cx| this.toggle_lock(&lock_name, cx));
+                            }),
+                    );
+                inner = inner.child(div().flex_1()).child(switch);
             }
         }
         let (names, chord_name) = (names.clone(), name.clone());
@@ -904,6 +940,7 @@ impl EnvironmentsView {
         mark(
             format!("matrix-name-{name}"),
             self.pinned()
+                .group(NAME_GROUP)
                 .id(SharedString::from(format!("matrix-name-{name}")))
                 .key_context(Scope::Grid.key_context().unwrap_or_default())
                 .track_focus(&focus)
@@ -1003,8 +1040,6 @@ impl EnvironmentsView {
             .flex_row_reverse()
             .flex_none()
             .h(px(ROW_HEIGHT))
-            .border_b_1()
-            .edge()
             .child(
                 div()
                     .flex()
@@ -1037,14 +1072,19 @@ impl EnvironmentsView {
                     .flex_1()
                     .items_center()
                     .min_w(px(COLUMN_MIN))
-                    .px(px(lengths::S_3));
+                    .px(px(lengths::S_4));
                 if named && target.as_deref() == Some(owner.id.as_str()) {
                     let label = t(
                         cx,
                         workbench::ENVIRONMENTS_VARIABLES_NEW_VALUE_ARIA,
                         &[("name", owner.name.clone().into())],
                     );
-                    cell = cell.child(form_input("matrix-new-value", &self.new_value).label(label));
+                    cell = cell.child(
+                        form_input("matrix-new-value", &self.new_value)
+                            .label(label)
+                            .size(InputSize::Kira)
+                            .font_data(),
+                    );
                 }
                 cell.into_any_element()
             })
@@ -1064,6 +1104,8 @@ impl EnvironmentsView {
             .child(
                 form_input("matrix-new-name", &self.new_name)
                     .label(t(cx, common::ACTION_ADD_VARIABLE_LABEL, &[]))
+                    .size(InputSize::Kira)
+                    .font_data()
                     .disabled(target.is_none()),
             );
         div()
@@ -1123,11 +1165,13 @@ impl EnvironmentsView {
                     .children(add),
             )
             .children(heads)
-            .child(self.pinned().bg(colours::BG_ELEVATED.hsla()).child(text(t(
-                cx,
-                common::FIELD_NAME_LABEL,
-                &[],
-            ))));
+            .child(
+                self.pinned()
+                    .bg(colours::BG_ELEVATED.hsla())
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(t(cx, common::FIELD_NAME_LABEL, &[]))),
+            );
         let mut rows: Vec<AnyElement> = Vec::with_capacity(names.len() + 2);
         rows.push(head.into_any_element());
         for row in 0..names.len() {
