@@ -1,6 +1,8 @@
 //! Parts several Docker views draw: origin glyph, meters, the engine chip, on-demand
 //! measurements and the focus of list rows.
 
+use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::{Radius, Space};
 use std::cell::{Cell, RefCell};
@@ -21,8 +23,8 @@ use kira_core::view::relative::RelativeTime;
 use kira_core::view::tree_panel;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, InlineKind, Tone, action_button, alert,
-    detail_section, inline_state, status_dot,
+    AlertVariant, ButtonVariant, InlineKind, Tone, action_button, alert, detail_section,
+    inline_state, status_dot,
 };
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
@@ -62,26 +64,7 @@ pub(super) fn row_body(
     id: impl Into<SharedString>,
     focus: &FocusHandle,
 ) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id.into())
-        .track_focus(focus)
-        .size_full()
-        .flex()
-        .items_center()
-}
-
-/// An icon button with a tooltip naming it.
-pub(super) fn icon_button(
-    testid: impl Into<SharedString>,
-    name: &'static str,
-    label: String,
-) -> kira_ui::controls::ActionButton {
-    action_button(testid)
-        .icon(name)
-        .name(label.clone())
-        .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card(label))
+    h_flex().id(id.into()).track_focus(focus).size_full()
 }
 
 /// Milliseconds of an RFC 3339 instant.
@@ -417,7 +400,7 @@ pub(super) fn measured_section(
     if has_data {
         let measure = measure.clone();
         actions = actions.child(
-            icon_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
+            tool_button(format!("{id}-refresh"), "refresh", tooltip_text.clone())
                 .pending(section.measuring)
                 .on_press(move |window, cx| measure(window, cx)),
         );
@@ -507,10 +490,8 @@ impl RowFocus {
     /// Holds the list, noting what reaches it.
     pub(super) fn watch(&self, list: AnyElement) -> AnyElement {
         let (key, pointer) = (self.entered.clone(), self.entered.clone());
-        div()
+        v_flex()
             .size_full()
-            .flex()
-            .flex_col()
             .capture_key_down(move |event, _, _| key.set(event.keystroke.key == "enter"))
             .capture_any_mouse_down(move |_, _, _| pointer.set(false))
             .child(list)
@@ -541,11 +522,4 @@ pub(super) fn section(title: String, body: impl IntoElement) -> AnyElement {
 
 fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) -> AnyElement {
     detail_section(Some("card"), title, actions, body)
-}
-
-pub(super) fn muted(value: String) -> gpui::Div {
-    div()
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .child(text(value))
 }

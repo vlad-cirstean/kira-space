@@ -1,5 +1,6 @@
 //! The containers a restart stopped: the panel's banner and the dialog that starts them again.
 
+use gpui_component::v_flex;
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use std::collections::HashMap;
@@ -45,7 +46,7 @@ pub(super) fn restore_banner(
         &[("count", count(offer.items.len()))],
     );
     let starting = offer.items.iter().filter(|i| i.status == "waiting").count();
-    let mut lines = div().flex().flex_col().child(text(words));
+    let mut lines = v_flex().child(text(words));
     if starting > 0 {
         let words = t(
             cx,

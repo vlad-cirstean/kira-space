@@ -3,6 +3,7 @@
 use kira_ui::forms::form_checkbox;
 use kira_ui::layout::column;
 use kira_ui::layout::row;
+use kira_ui::layout::spacer;
 use kira_ui::scale::Space;
 use kira_wire::docker::{EditMount, PortBinding};
 
@@ -216,7 +217,7 @@ impl EditView {
             let value = self.input(value, window, cx);
             let content = row(Space::S2)
                 .child(div().w(px(160.0)).flex_none().child(key))
-                .child(div().flex_1().min_w_0().child(value));
+                .child(spacer().min_w_0().child(value));
             let remove = list.remove;
             items.push(removable_row(
                 list.testid,
@@ -372,8 +373,8 @@ impl EditView {
             });
             let content = row(Space::S2)
                 .child(kind)
-                .child(div().flex_1().min_w_0().child(source))
-                .child(div().flex_1().min_w_0().child(target))
+                .child(spacer().min_w_0().child(source))
+                .child(spacer().min_w_0().child(target))
                 .child(div().flex_none().child(read_only));
             items.push(removable_row(
                 "docker-edit-mounts",

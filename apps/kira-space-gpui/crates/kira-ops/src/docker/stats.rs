@@ -1,5 +1,7 @@
 //! A container's live usage: the header cells and the Stats tab.
 
+use gpui_component::h_flex;
+use kira_ui::controls::muted;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -16,7 +18,7 @@ use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_wire::docker::StatsSample;
 
-use super::common::{Measurement, measured_section, muted, section, sparkline, usage_bar};
+use super::common::{Measurement, measured_section, section, sparkline, usage_bar};
 use super::detail::scroller;
 use super::store::Docker;
 
@@ -80,13 +82,13 @@ pub(super) fn stats_pane(
         _ if !running => {
             body = body.child(mark(
                 "docker-stats-stopped",
-                muted(t(cx, docker::STATS_STOPPED_EMPTY_HINT, &[])),
+                muted(t(cx, docker::STATS_STOPPED_EMPTY_HINT, &[])).text_scale(TextSize::Sm),
             ));
         }
         None => {
             body = body.child(mark(
                 "docker-stats-waiting",
-                muted(t(cx, docker::STATS_WAITING_LOADING, &[])),
+                muted(t(cx, docker::STATS_WAITING_LOADING, &[])).text_scale(TextSize::Sm),
             ));
         }
         Some(latest) => body = body.child(usage_sections(&latest, &history, cx)),
@@ -123,7 +125,7 @@ fn fact(label: String, testid: &'static str, value: String) -> AnyElement {
     div()
         .flex()
         .gap_by(Space::S4)
-        .child(muted(label))
+        .child(muted(label).text_scale(TextSize::Sm))
         .child(mark(testid, div().child(text(value))))
         .into_any_element()
 }
@@ -131,15 +133,14 @@ fn fact(label: String, testid: &'static str, value: String) -> AnyElement {
 fn usage_sections(latest: &StatsSample, history: &[StatsSample], cx: &App) -> AnyElement {
     let samples = i64::try_from(history.len()).unwrap_or(i64::MAX);
     let big = |testid: &'static str, value: String, note: String| {
-        div()
-            .flex()
+        h_flex()
             .items_baseline()
             .justify_between()
             .child(mark(
                 testid,
                 div().text_scale(TextSize::Lg).child(text(value)),
             ))
-            .child(muted(note))
+            .child(muted(note).text_scale(TextSize::Sm))
     };
     let cpu = column(Space::S2)
         .child(big(

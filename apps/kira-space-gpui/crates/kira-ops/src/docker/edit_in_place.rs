@@ -3,14 +3,15 @@
 use gpui::InteractiveElement as _;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::view::overlays::open_menu;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{ToggleItem, form_checkbox, toggle_group};
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
 use kira_ui::scale::Space;
 use kira_wire::docker::EditNetwork;
 
-use super::common::icon_button;
 use super::edit_diff::{Mode, Res, has_quota};
 use super::edit_parts::prelude::*;
 use super::edit_parts::{Control, Group, choice};
@@ -349,7 +350,7 @@ impl EditView {
             };
             let weak = cx.weak_entity();
             let removed = name.clone();
-            let remove = icon_button(
+            let remove = tool_button(
                 "docker-edit-network-remove",
                 "trash",
                 t(cx, docker::EDIT_DETACH_TOOLTIP, &[]),
@@ -370,7 +371,7 @@ impl EditView {
                         .truncate()
                         .child(text(name.clone())),
                 )
-                .child(div().flex_1().min_w_0().child(aliases));
+                .child(spacer().min_w_0().child(aliases));
             if !address.is_empty() {
                 line = line.child(div().flex_none().child(text(address.clone())));
             }

@@ -4,9 +4,12 @@ use gpui::{
     AnyElement, App, ClipboardItem, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, SharedString, Styled as _, Window, div, px,
 };
+use gpui_component::v_flex;
 use kira_core::text::t;
 use kira_i18n::format::{bytes, display_value};
 use kira_i18n::messages::catalog::{common, docker};
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
     key_value_list, status_dot,
@@ -17,7 +20,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 
-use super::common::{date_time, icon_button, muted, section};
+use super::common::{date_time, section};
 use super::detail::scroller;
 use super::store::{DetailTab, Docker, Kind, Selection};
 use super::{short_id, state_tone};
@@ -25,7 +28,7 @@ use super::{short_id, state_tone};
 /// The raw JSON of an object with a button that copies it.
 pub(super) fn inspect_block(raw: &str, _: &mut Window, cx: &mut App) -> AnyElement {
     let copied = raw.to_owned();
-    let copy = icon_button(
+    let copy = tool_button(
         "docker-inspect-copy",
         "copy",
         t(cx, common::ACTION_COPY_AS_JSON_LABEL, &[]),
@@ -195,7 +198,7 @@ pub(super) fn resource_detail(
     let used: AnyElement = if users.is_empty() {
         mark(
             "docker-used-by-empty",
-            muted(t(cx, docker::RESOURCE_NO_CONTAINERS_EMPTY_HINT, &[])),
+            muted(t(cx, docker::RESOURCE_NO_CONTAINERS_EMPTY_HINT, &[])).text_scale(TextSize::Sm),
         )
         .into_any_element()
     } else {
@@ -220,7 +223,7 @@ pub(super) fn resource_detail(
                     });
                 })
         });
-        div().flex().flex_col().children(rows).into_any_element()
+        v_flex().children(rows).into_any_element()
     };
     let mut body = column(Space::S4)
         .child(header)

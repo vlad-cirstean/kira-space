@@ -1,6 +1,10 @@
 //! The side panel: engine chip, section switch and the section's list.
 
+use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
 use kira_ui::layout;
+use kira_ui::layout::spacer;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 
@@ -31,8 +35,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::{Container, Image, Network, Volume};
 
 use super::common::{
-    RowCtl, RowFocus, action_label, endpoint_chip, group_key, icon_button, muted, origin_icon,
-    row_body, row_height,
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, origin_icon, row_body, row_height,
 };
 use super::restore::restore_banner;
 use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
@@ -131,7 +134,7 @@ impl DockerPanel {
             },
             &[],
         );
-        let search = icon_button("toggle-search", "search", search_label)
+        let search = tool_button("toggle-search", "search", search_label)
             .pressed(self.show_search)
             .disabled(!ready)
             .on_press(move |window, cx| {
@@ -147,7 +150,7 @@ impl DockerPanel {
                 .ok();
             });
         let store = self.store.clone();
-        let home = icon_button(
+        let home = tool_button(
             "docker-overview-home",
             "dashboard",
             t(cx, docker::PANEL_ENGINE_OVERVIEW_TOOLTIP, &[]),
@@ -156,7 +159,7 @@ impl DockerPanel {
         .on_press(move |_, cx| {
             store.update(cx, |s, cx| s.select(None, DetailTab::Overview, cx));
         });
-        let refresh = icon_button(
+        let refresh = tool_button(
             "docker-refresh",
             "refresh",
             t(cx, common::ACTION_REFRESH_LABEL, &[]),
@@ -251,7 +254,7 @@ impl DockerPanel {
                     store.update(cx, |s, cx| s.set_show_stopped(on, cx));
                 }),
             )
-            .child(div().flex_1())
+            .child(spacer())
             .child(mark("docker-summary", div().child(text(summary))))
             .into_any_element()
     }
@@ -459,16 +462,20 @@ impl DockerPanel {
                                     .truncated(Truncate::End)
                                     .child(text(row.title.clone())),
                             )
-                            .when_some(row.note.clone(), |el, note| el.child(muted(note))),
+                            .when_some(row.note.clone(), |el, note| {
+                                el.child(muted(note).text_scale(TextSize::Sm))
+                            }),
                     )
                     .child(
                         muted(row.used.clone().unwrap_or_default())
+                            .text_scale(TextSize::Sm)
                             .flex_none()
                             .w(px(RESOURCE_USED_W))
                             .text_center(),
                     )
                     .child(
                         muted(row.tail.clone())
+                            .text_scale(TextSize::Sm)
                             .flex_none()
                             .w(px(RESOURCE_TAIL_W))
                             .truncated(Truncate::End)
@@ -707,8 +714,7 @@ fn group_row(
             .map(|c| c.id.clone())
             .collect();
         let store = store.clone();
-        icon_button(testid, glyph, label)
-            .variant(ButtonVariant::Toolbar)
+        tool_button(testid, glyph, label)
             .tone(tone)
             .on_press(move |_, cx| {
                 cx.stop_propagation();
@@ -736,7 +742,7 @@ fn group_row(
             })
     };
     let sample = members.first();
-    let mut actions = div().flex().items_center();
+    let mut actions = h_flex();
     for (testid, glyph, tone, label, group) in [
         (
             "docker-group-start",
@@ -804,18 +810,16 @@ fn container_row(
     let trailing = if busy {
         spinner(13.0, kira_ui::controls::SpinnerIcon::Loading, None).into_any_element()
     } else if running {
-        icon_button(
+        tool_button(
             "docker-row-stop",
             "debug-stop",
             action_label(Action::Stop, cx),
         )
-        .variant(ButtonVariant::Toolbar)
         .tone(Tone::Error)
         .on_press(act(Action::Stop))
         .into_any_element()
     } else {
-        icon_button("docker-row-start", "play", action_label(Action::Start, cx))
-            .variant(ButtonVariant::Toolbar)
+        tool_button("docker-row-start", "play", action_label(Action::Start, cx))
             .tone(Tone::Ok)
             .on_press(act(Action::Start))
             .into_any_element()
@@ -851,8 +855,7 @@ fn container_row(
         .text_color(colours::FG_MUTED.hsla())
         .child(mark(
             "docker-row-image",
-            div()
-                .flex_1()
+            spacer()
                 .truncated(Truncate::End)
                 .child(text(container.image.clone())),
         ))
@@ -870,11 +873,9 @@ fn container_row(
         .when(selected, |el| el.bg(colours::SELECT.hsla()))
         .aria_selected(selected)
         .child(
-            div()
+            v_flex()
                 .flex_1()
                 .min_w_0()
-                .flex()
-                .flex_col()
                 .child(
                     layout::row(Space::S3)
                         .child(mark(
@@ -993,7 +994,7 @@ impl Render for DockerPanel {
         for action in self.toolbar(ready, selected, cx) {
             frame = frame.action(action);
         }
-        let mut body = div().size_full().flex().flex_col().min_h_0();
+        let mut body = v_flex().size_full().min_h_0();
         if ready {
             if self.show_search {
                 body = body.child(
@@ -1020,7 +1021,7 @@ impl Render for DockerPanel {
                 body = body.child(self.summary(cx));
             }
             let list = self.list(cx);
-            body = body.child(div().flex_1().min_h_0().child(list));
+            body = body.child(spacer().min_h_0().child(list));
         } else {
             body = body.child(connection_state(&self.store, cx));
         }

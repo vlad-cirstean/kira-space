@@ -1,7 +1,10 @@
 //! Shells inside a container: the sessions of each, and the terminal transport behind them. The
 //! screen and its output belong to the terminals store.
 
+use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::tool_button;
 use kira_ui::layout::row;
+use kira_ui::layout::spacer;
 use kira_ui::scale::Space;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -29,7 +32,6 @@ use kira_wire::channels as w;
 use kira_wire::docker::{ExecCloseArgs, ExecOpenArgs, ExecResizeArgs, ExecWriteArgs};
 use kira_wire::terminal::Event;
 
-use super::common::icon_button;
 use super::store::{Docker, send};
 
 pub(super) struct ExecSession {
@@ -213,7 +215,7 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
                 show_store.update(cx, |s, cx| s.exec_show(&container, &id, cx));
             });
         let (close_store, id) = (store.clone(), session.id.clone());
-        let close = icon_button(
+        let close = tool_button(
             "docker-exec-close",
             "close",
             t(
@@ -229,10 +231,8 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
         });
         mark(
             "docker-exec-chip",
-            div()
-                .flex()
+            h_flex()
                 .flex_none()
-                .items_center()
                 .max_w(px(208.0))
                 .truncated(Truncate::End)
                 .radius_sm()
@@ -251,9 +251,9 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
         .child(new_session(store, container_id, cx));
     mark(
         "docker-exec",
-        div().size_full().flex().flex_col().child(bar).child(mark(
+        v_flex().size_full().child(bar).child(mark(
             "docker-exec-pane",
-            div().flex_1().min_h_0().child(shown.view.clone()),
+            spacer().min_h_0().child(shown.view.clone()),
         )),
     )
     .into_any_element()

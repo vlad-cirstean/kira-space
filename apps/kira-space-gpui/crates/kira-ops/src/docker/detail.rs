@@ -1,5 +1,9 @@
 //! One container's detail: header with its actions and the overview, logs, stats and inspect tabs.
 
+use gpui_component::{h_flex, v_flex};
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::{Height, Space};
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
@@ -16,9 +20,8 @@ use kira_core::view::tree_panel::row_height;
 use kira_i18n::format::display_value;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, KeyValueColumns,
-    KeyValueDensity, Tone, action_button, alert, badge, empty_state, key_value_list, skeleton,
-    status_dot,
+    AlertVariant, BadgeVariant, ButtonVariant, DATA_FONT, KeyValueColumns, KeyValueDensity, Tone,
+    action_button, alert, badge, empty_state, key_value_list, skeleton, status_dot,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -26,7 +29,7 @@ use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::docker::ContainerDetail;
 
-use super::common::{action_label, date_time, icon_button, instant_ms, muted, section};
+use super::common::{action_label, date_time, instant_ms, section};
 use super::edit_diff::Section;
 use super::edit_view::EditView;
 use super::exec::exec_pane;
@@ -166,19 +169,16 @@ impl ContainerView {
             )
             .child(buttons);
         let full_id = c.id.clone();
-        let copy = icon_button(
+        let copy = tool_button(
             "docker-detail-copy-id",
             "copy",
             t(cx, common::ACTION_COPY_ID_LABEL, &[]),
         )
-        .size(ButtonSize::KiraIcon)
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(full_id.clone()));
         });
-        let mut meta = div()
-            .flex()
+        let mut meta = h_flex()
             .flex_wrap()
-            .items_center()
             .gap_x(Space::S5.px())
             .gap_y(Space::S2.px())
             .text_scale(TextSize::Sm)
@@ -211,7 +211,7 @@ impl ContainerView {
             ));
         }
         if let Some(sample) = live {
-            meta = meta.child(div().flex_1()).child(live_usage(&sample, cx));
+            meta = meta.child(spacer()).child(live_usage(&sample, cx));
         }
         column(Space::S1)
             .flex_none()
@@ -348,7 +348,7 @@ impl ContainerView {
             });
             body = body.child(section(
                 t(cx, docker::FIELD_PORTS_LABEL, &[]),
-                div().flex().flex_col().children(lines),
+                v_flex().children(lines),
             ));
         }
         if !detail.network_attachments.is_empty() {
@@ -363,12 +363,12 @@ impl ContainerView {
                         .flex()
                         .gap_by(Space::S3)
                         .child(text(n.network.clone()))
-                        .child(muted(address)),
+                        .child(muted(address).text_scale(TextSize::Sm)),
                 )
             });
             body = body.child(section(
                 t(cx, docker::FIELD_NETWORKS_LABEL, &[]),
-                div().flex().flex_col().children(lines),
+                v_flex().children(lines),
             ));
         }
         if !detail.mounts.is_empty() {
@@ -394,12 +394,12 @@ impl ContainerView {
                         .flex_wrap()
                         .gap_by(Space::S3)
                         .child(text(format!("{from} -> {}", m.destination)))
-                        .child(muted(kind)),
+                        .child(muted(kind).text_scale(TextSize::Sm)),
                 )
             });
             body = body.child(section(
                 t(cx, docker::FIELD_MOUNTS_LABEL, &[]),
-                div().flex().flex_col().children(lines),
+                v_flex().children(lines),
             ));
         }
         if c.ports.is_empty() && detail.network_attachments.is_empty() && detail.mounts.is_empty() {
@@ -432,11 +432,7 @@ impl ContainerView {
                 .collect();
             body = body.child(section(
                 t(cx, common::FIELD_ENVIRONMENT_LABEL, &[]),
-                div()
-                    .flex()
-                    .flex_col()
-                    .font_family(DATA_FONT)
-                    .children(rows),
+                v_flex().font_family(DATA_FONT).children(rows),
             ));
         }
         if !detail.labels.is_empty() {
@@ -444,7 +440,7 @@ impl ContainerView {
             labels.sort();
             body = body.child(section(
                 t(cx, common::FIELD_LABELS_LABEL, &[]),
-                div().flex().flex_col().children(
+                v_flex().children(
                     labels
                         .into_iter()
                         .map(|(k, v)| div().child(text(format!("{k}={v}")))),
@@ -464,12 +460,11 @@ impl ContainerView {
             "••••••••".to_owned()
         };
         let weak = cx.weak_entity();
-        let reveal = icon_button(
+        let reveal = tool_button(
             "docker-env-reveal",
             if shown { "eye-closed" } else { "eye" },
             t(cx, common::ACTION_REVEAL_LABEL, &[]),
         )
-        .size(ButtonSize::KiraIcon)
         .focus_key(format!("docker-env-reveal-{index}"))
         .pressed(shown)
         .on_press(move |_, cx| {
@@ -482,12 +477,11 @@ impl ContainerView {
             .ok();
         });
         let secret = value.to_owned();
-        let copy = icon_button(
+        let copy = tool_button(
             "docker-env-copy",
             "copy",
             t(cx, common::ACTION_COPY_VALUE_LABEL, &[]),
         )
-        .size(ButtonSize::KiraIcon)
         .focus_key(format!("docker-env-copy-{index}"))
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(secret.clone()));
@@ -655,10 +649,8 @@ impl Render for ContainerView {
         let content = self.content(&detail, tab, window, cx);
         mark(
             "docker-container-detail",
-            div()
+            v_flex()
                 .size_full()
-                .flex()
-                .flex_col()
                 .child(header)
                 .when_some(action_error, |el, error| {
                     el.child(mark(
@@ -667,7 +659,7 @@ impl Render for ContainerView {
                     ))
                 })
                 .child(tabs)
-                .child(div().flex_1().min_h_0().child(content)),
+                .child(spacer().min_h_0().child(content)),
         )
         .into_any_element()
     }

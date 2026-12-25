@@ -1,5 +1,8 @@
 //! Parts both halves of the edit form draw with.
 
+use kira_ui::controls::tool_button;
+use kira_ui::controls::{hint, note};
+use kira_ui::layout::spacer;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -7,12 +10,8 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use kira_ui::controls::{ButtonVariant, Tone, action_button, status_dot};
 use kira_ui::forms::{Orientation, ToggleItem, field, form_input, form_textarea, toggle_group};
-use kira_ui::mark::text;
-use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 
 use self::prelude::*;
-use super::common::icon_button;
 use super::edit_store::Draft;
 
 /// What every file of the edit form imports.
@@ -71,36 +70,14 @@ impl Group {
                 Some(t(cx, common::CHANGED_STATUS, &[]).into()),
             ));
         }
-        let mut column =
-            column(Space::S1).child(body.child(div().flex_1().min_w_0().child(control)));
-        let note = |testid, colour: gpui::Hsla, line: String| {
-            mark(
-                testid,
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colour)
-                    .child(text(line)),
-            )
-        };
+        let mut column = column(Space::S1).child(body.child(spacer().min_w_0().child(control)));
         if let Some(error) = self.error {
-            column = column.child(note(
-                "docker-edit-field-error",
-                colours::ERROR.hsla(),
-                error,
-            ));
+            column = column.child(mark("docker-edit-field-error", note(Tone::Error, error)));
         } else if self.needs_recreate {
-            column = column.child(note(
-                "docker-edit-field-recreate-hint",
-                colours::FG_SUBTLE.hsla(),
-                t(cx, docker::EDIT_NEEDS_RECREATE_HINT, &[]),
-            ));
-        } else if let Some(hint) = self.hint {
-            column = column.child(
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(hint)),
-            );
+            let words = t(cx, docker::EDIT_NEEDS_RECREATE_HINT, &[]);
+            column = column.child(mark("docker-edit-field-recreate-hint", hint(words)));
+        } else if let Some(words) = self.hint {
+            column = column.child(hint(words));
         }
         let element = field(self.label)
             .orientation(Orientation::Responsive)
@@ -126,7 +103,7 @@ pub(super) fn removable_row(
 ) -> AnyElement {
     let remove = Rc::new(remove);
     let weak = cx.weak_entity();
-    let button = icon_button(
+    let button = tool_button(
         "docker-edit-row-remove",
         "close",
         t(cx, common::ACTION_REMOVE_LABEL, &[]),

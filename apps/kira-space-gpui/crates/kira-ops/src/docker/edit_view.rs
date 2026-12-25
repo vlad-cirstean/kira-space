@@ -1,8 +1,12 @@
 //! The Edit tab of one container: the notices, what is pending, and the two halves of the form.
 
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{
@@ -15,9 +19,9 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, skeleton, status_dot,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::lengths;
 
-use super::common::{icon_button, muted, section};
+use super::common::section;
 use super::detail::tracked_scroller;
 use super::edit_diff::{Change, Errors, Mode, Section, field_errors};
 use super::edit_form::{FieldId, Inputs};
@@ -69,10 +73,7 @@ pub(super) fn pending_summary(changes: &[Change], cx: &App) -> AnyElement {
                 .data("mode", name)
                 .data("field", c.field.clone())
         });
-        body = body.child(section(
-            t(cx, title, &[]),
-            div().flex().flex_col().children(lines),
-        ));
+        body = body.child(section(t(cx, title, &[]), v_flex().children(lines)));
     }
     mark("docker-edit-summary", body).into_any_element()
 }
@@ -198,7 +199,7 @@ impl EditView {
             out.push(notice(
                 "docker-edit-warnings",
                 AlertVariant::Warn,
-                div().flex().flex_col().children(lines),
+                v_flex().children(lines),
             ));
         }
         out
@@ -260,7 +261,7 @@ impl EditView {
         let in_place = self.shown == Section::InPlace;
         let section = self.shown;
         let (store, id) = (self.store.clone(), self.id.clone());
-        let reset = icon_button(
+        let reset = tool_button(
             if in_place {
                 "docker-edit-reset-inplace"
             } else {
@@ -382,15 +383,12 @@ impl Render for EditView {
                     .flex()
                     .flex_wrap()
                     .gap_by(Space::S2)
-                    .child(muted(format!(
-                        "{}:",
-                        t(cx, docker::EDIT_PRESERVED_LABEL, &[])
-                    )))
-                    .child(muted(preserved.join(", ")));
-                wrap = wrap.child(mark(
-                    "docker-edit-preserved",
-                    div().text_color(colours::FG_MUTED.hsla()).child(line),
-                ));
+                    .child(
+                        muted(format!("{}:", t(cx, docker::EDIT_PRESERVED_LABEL, &[])))
+                            .text_scale(TextSize::Sm),
+                    )
+                    .child(muted(preserved.join(", ")).text_scale(TextSize::Sm));
+                wrap = wrap.child(mark("docker-edit-preserved", div().child(line)));
             }
             mark("docker-edit-section-recreate", div().child(wrap))
         };

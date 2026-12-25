@@ -1,6 +1,8 @@
 //! A container's live log: the stream it opens, the lines it keeps and the toolbar over them.
 
+use gpui_component::v_flex;
 use kira_ui::layout::row;
+use kira_ui::layout::spacer;
 use kira_ui::scale::{Height, Space};
 use std::rc::Rc;
 use std::time::Duration;
@@ -426,12 +428,10 @@ impl Render for LogsView {
         let footer = self.footer(cx);
         mark(
             "docker-logs",
-            div()
+            v_flex()
                 .size_full()
-                .flex()
-                .flex_col()
                 .child(toolbar)
-                .child(div().flex_1().min_h_0().child(log))
+                .child(spacer().min_h_0().child(log))
                 .when_some(footer, gpui::ParentElement::child),
         )
     }
