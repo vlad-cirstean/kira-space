@@ -199,6 +199,8 @@ impl RenderOnce for OpLogCodeBlock {
                 )
                 .thumbs(),
         )
+        // The web's `pre`.
+        .font_data()
         .flag("error", self.error)
     }
 }

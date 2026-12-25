@@ -234,6 +234,10 @@ const AUTOMATIONS: ControlSnapshot[] = [
       editable: true,
     },
   },
+  {
+    channel: IPC.customScriptsForm,
+    response: { text: 'name: x\n', value: null, problem: null },
+  },
   { channel: IPC.scriptRunsResolveDir, response: DIR },
   { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000, 1_900_086_400_000] },
   { channel: IPC.scriptRunsSchedulePreview, response: PREVIEW },
