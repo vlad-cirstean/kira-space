@@ -51,6 +51,8 @@ pub enum InputAppearance {
     Default,
     /// Bare until focus, then the field border.
     Inline,
+    /// The command palette's: taller, no border, a search glyph ahead of the words.
+    Search,
 }
 
 impl InputAppearance {
@@ -58,6 +60,7 @@ impl InputAppearance {
         match self {
             Self::Default => "default",
             Self::Inline => "inline",
+            Self::Search => "search",
         }
     }
 }
@@ -90,6 +93,9 @@ impl BoxLook {
 
 /// The side inset `Textarea` keeps inside its box at `Size::XSmall`, its smallest.
 const TEXTAREA_INSET: f32 = 4.0;
+/// The command palette's box and its glyph.
+const SEARCH_H: f32 = 32.0;
+const SEARCH_GLYPH: f32 = 16.0;
 /// The web's `--grow-lh`, the line of a field that starts one row tall.
 const GROW_LINE: f32 = 1.45;
 
@@ -97,6 +103,8 @@ const GROW_LINE: f32 = 1.45;
 fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
     let border = if look.invalid {
         colours::ERROR.hsla()
+    } else if look.appearance == InputAppearance::Search {
+        gpui::transparent_black()
     } else if focused {
         colours::FOCUS.hsla()
     } else if look.appearance == InputAppearance::Inline {
@@ -142,6 +150,9 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
         } else {
             el
         };
+    }
+    if look.appearance == InputAppearance::Search {
+        return el.h(px(SEARCH_H));
     }
     match look.size {
         InputSize::Kira => el.control_height(),
@@ -377,6 +388,21 @@ fn prefixed(prefix: Option<(SharedString, bool)>, editor: impl IntoElement) -> A
     row.into_any_element()
 }
 
+/// The glyph ahead of a [`InputAppearance::Search`] box's words.
+fn searching(search: bool, editor: AnyElement) -> AnyElement {
+    if !search {
+        return editor;
+    }
+    div()
+        .flex()
+        .items_center()
+        .size_full()
+        .gap(px(lengths::S_4))
+        .child(faded(div().child(icon("search").size(SEARCH_GLYPH)), 0.5))
+        .child(div().flex_1().min_w_0().child(editor))
+        .into_any_element()
+}
+
 /// The `field-box` around a prefixed field: its test id names the control inside.
 fn field_box(prefixed: bool, field: impl IntoElement) -> AnyElement {
     if !prefixed {
@@ -411,13 +437,16 @@ impl RenderOnce for FormInput {
             window,
             cx,
             false,
-            prefixed(
-                self.prefix,
-                framed(Input::new(&self.state), self.look.text_size())
-                    .h_full()
-                    .appearance(false)
-                    .disabled(self.look.disabled)
-                    .readonly(self.look.readonly)
+            searching(
+                self.look.appearance == InputAppearance::Search,
+                prefixed(
+                    self.prefix,
+                    framed(Input::new(&self.state), self.look.text_size())
+                        .h_full()
+                        .appearance(false)
+                        .disabled(self.look.disabled)
+                        .readonly(self.look.readonly)
+                )
             )
         );
         field_box(prefixed_field, field)
