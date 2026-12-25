@@ -17,10 +17,10 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
+use kira_ui::scale;
 use kira_ui::scale::Space;
-use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
+use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
 use kira_wire::metrics::{Sample, Usage};
 
 /// A row of a status popover's list.
@@ -44,7 +44,8 @@ impl Render for UpdateItem {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let state = self.update.read(cx);
         if !state.available() {
-            return div().into_any_element();
+            // Out of flow, so the bar's side leaves no gap for it.
+            return div().absolute().into_any_element();
         }
         let target = state.target_version().to_owned();
         let newest = state.stepped().then(|| state.newest_version().to_owned());
@@ -108,23 +109,6 @@ fn figures(usage: &Usage) -> [SharedString; 3] {
 
 const COLUMNS: [&str; 3] = ["cpu", "memory", "processes"];
 
-fn cells(values: [SharedString; 3], column: bool) -> impl IntoIterator<Item = gpui::AnyElement> {
-    values.into_iter().zip(COLUMNS).map(move |(value, id)| {
-        let cell = div()
-            .w(px(kira_ui::scale::STATUS_CELL_W))
-            .flex()
-            .justify_end()
-            .child(text(value));
-        if column {
-            mark("app-metrics-cell", cell)
-                .data("col", id)
-                .into_any_element()
-        } else {
-            cell.into_any_element()
-        }
-    })
-}
-
 /// App, Agents, Scripts, Total: the three groups are disjoint and the sample's own figures are
 /// their sum.
 fn breakdown(sample: &Sample, words: &Words) -> gpui::AnyElement {
@@ -139,26 +123,30 @@ fn breakdown(sample: &Sample, words: &Words) -> gpui::AnyElement {
         ("scripts", &sample.scripts),
         ("total", &total),
     ];
-    let head = div()
-        .flex()
-        .text_color(colours::FG_MUTED.hsla())
-        .child(spacer())
-        .children(cells(words.headings.clone(), false));
+    let figure = |title: SharedString| {
+        table_column(title)
+            .width(ColumnWidth::Fixed(px(kira_ui::scale::STATUS_CELL_W)))
+            .align_end()
+    };
+    let columns = std::iter::once(table_column("").width(ColumnWidth::Content))
+        .chain(words.headings.clone().map(figure));
     let rows = groups
         .into_iter()
         .zip(words.groups.clone())
         .map(|((id, usage), label)| {
-            let row = div()
-                .flex()
-                .child(spacer().child(text(label)))
-                .children(cells(figures(usage), true));
-            mark("app-metrics-row", row).data("group", id)
+            let values = figures(usage).into_iter().zip(COLUMNS).map(|(value, col)| {
+                Cell::text(value)
+                    .testid("app-metrics-cell")
+                    .attr("col", col)
+            });
+            table_row(std::iter::once(Cell::text(label)).chain(values))
+                .testid("app-metrics-row")
+                .data("group", id)
         });
-    mark(
-        "app-metrics-breakdown",
-        kira_ui::column(Space::S0).child(head).children(rows),
-    )
-    .into_any_element()
+    table("app-metrics-breakdown", columns)
+        .compact()
+        .rows(rows)
+        .into_any_element()
 }
 
 impl Render for MetricsItem {
@@ -225,12 +213,12 @@ impl Render for MetricsItem {
                 div()
                     .flex()
                     .gap_by(Space::S2)
-                    .child(figure("app-metrics-cpu", cpu, 36.0))
+                    .child(figure("app-metrics-cpu", cpu, scale::METRIC_CPU_W))
                     .child(kira_ui::controls::toned(
                         kira_ui::controls::Tone::Muted,
                         "·",
                     ))
-                    .child(figure("app-metrics-mem", memory, 60.0)),
+                    .child(figure("app-metrics-mem", memory, scale::METRIC_MEM_W)),
             )
             .into_any_element()
     }

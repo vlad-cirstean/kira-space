@@ -15,6 +15,7 @@ use kira_ui::controls::{
     spinner,
 };
 use kira_ui::forms::{form_checkbox, section_heading};
+use kira_ui::scale;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{
     icon::icon,
@@ -272,7 +273,9 @@ fn draw_row<V: RestoreDialog>(
         div()
             .flex()
             .items_center()
-            .gap(px(lengths::S_2))
+            .gap(px(lengths::S_4))
+            .medium()
+            .text_color(muted)
             .child(spinner(13.0, SpinnerIcon::Loading, None))
             .child(text(row.label.clone()))
             .into_any_element()
@@ -280,6 +283,7 @@ fn draw_row<V: RestoreDialog>(
     let mut head = div()
         .flex()
         .items_center()
+        .min_h(px(scale::RESTORE_HEAD_H))
         .gap(px(lengths::S_3))
         .child(lead)
         .children(
@@ -323,7 +327,11 @@ fn draw_row<V: RestoreDialog>(
                 .items_center()
                 .gap(px(lengths::S_5))
                 .min_w_0()
-                .pl(px(UNDER_LABEL))
+                .pl(px(if ready {
+                    UNDER_LABEL
+                } else {
+                    scale::RESTORE_UNDER_SPINNER
+                }))
                 .font_family(DATA_FONT);
             if !row.detail.is_empty() {
                 line = line.child(detail(&row.detail));
@@ -344,7 +352,7 @@ fn draw_row<V: RestoreDialog>(
         })
         .children(row.members.iter().map(|(id, name, error)| {
             let line = div()
-                .pl(px(UNDER_LABEL + lengths::S_5))
+                .ml(px(UNDER_LABEL + lengths::S_5))
                 .text_scale(TextSize::Sm)
                 .text_color(muted)
                 .child(text(name.clone()))
@@ -434,9 +442,11 @@ fn unavailable<V: RestoreDialog>(view: &V, rows: &[&Row], cx: &mut Context<V>) -
         div()
             .flex()
             .flex_col()
-            .gap(px(lengths::S_1))
-            .pl(px(lengths::S_5))
+            .gap(px(lengths::S_2))
+            .pt(px(lengths::S_2))
+            .pl(px(scale::RESTORE_GONE_INDENT))
             .text_scale(TextSize::Sm)
+            .line_height(gpui::relative(LEADING))
             .children(rows.iter().map(|row| {
                 let mut line = div()
                     .flex()

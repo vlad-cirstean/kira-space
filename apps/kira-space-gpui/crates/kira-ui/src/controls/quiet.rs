@@ -7,7 +7,7 @@ use crate::icon::icon;
 use crate::mark::text;
 use crate::scale::IconSize;
 use crate::style::{KiraStyle as _, TextSize};
-use crate::tokens::colours;
+use crate::tokens::{Colour, colours};
 
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
@@ -66,4 +66,24 @@ pub fn toned_icon(tone: Tone, name: impl Into<SharedString>, size: IconSize) -> 
 /// A value that came from data, in the data font.
 pub fn data_text(body: impl Into<SharedString>) -> Div {
     div().font_data().child(text(body.into()))
+}
+
+/// Words in a colour that states no status: syntax, request method, the data's own.
+pub fn inked(colour: Colour, body: impl Into<SharedString>) -> Div {
+    div().text_color(colour.hsla()).child(text(body.into()))
+}
+
+/// [`inked`] in medium weight: a figure that leads its row.
+pub fn inked_medium(colour: Colour, body: impl Into<SharedString>) -> Div {
+    inked(colour, body).medium()
+}
+
+/// [`inked`] in semibold weight: the word a command or request turns on.
+pub fn inked_semibold(colour: Colour, body: impl Into<SharedString>) -> Div {
+    inked(colour, body).semibold()
+}
+
+/// Text that came from data and draws its own marks: a box in the data font around it.
+pub fn data_of(body: impl IntoElement) -> Div {
+    div().min_w_0().font_data().child(body)
 }

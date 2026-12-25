@@ -20,6 +20,7 @@ use crate::controls::{BadgeVariant, DATA_FONT, badge};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
 use crate::scale::TOOLTIP_ATTRIBUTE_MAX_W;
+use crate::scale::Width;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths, numbers};
 
@@ -95,6 +96,7 @@ const HINT_MAX_W: f32 = 280.0;
 pub struct TooltipCard {
     text: SharedString,
     rows: Vec<(SharedString, SharedString)>,
+    blocks: Vec<(SharedString, Rc<dyn Fn() -> AnyElement>)>,
     hint: Option<SharedString>,
     body: Option<Rc<dyn Fn() -> AnyElement>>,
     details: Option<SharedString>,
@@ -115,6 +117,7 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
     TooltipCard {
         text: text.into(),
         rows: Vec::new(),
+        blocks: Vec::new(),
         hint: None,
         body: None,
         details: None,
@@ -247,6 +250,17 @@ impl TooltipCard {
         self
     }
 
+    /// A label beside a value of its own, after the rows; labels share one column.
+    #[must_use]
+    pub fn block(
+        mut self,
+        label: impl Into<SharedString>,
+        value: impl Fn() -> AnyElement + 'static,
+    ) -> Self {
+        self.blocks.push((label.into(), Rc::new(value)));
+        self
+    }
+
     /// The muted line under everything else.
     #[must_use]
     pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
@@ -262,7 +276,10 @@ impl TooltipCard {
     }
 
     fn detailed(&self) -> bool {
-        !self.rows.is_empty() || self.hint.is_some() || self.body.is_some()
+        !self.rows.is_empty()
+            || !self.blocks.is_empty()
+            || self.hint.is_some()
+            || self.body.is_some()
     }
 
     /// Title, rows, body and hint in one column.
@@ -280,6 +297,22 @@ impl TooltipCard {
             )
             .data("label", label.clone())
         };
+        let block = |(label, value): &(SharedString, Rc<dyn Fn() -> AnyElement>)| {
+            mark(
+                "tooltip-details-row",
+                div()
+                    .flex()
+                    .gap(px(lengths::S_5))
+                    .child(
+                        div().wide(Width::W24).text_color(muted).child(
+                            mark("tooltip-details-term", div().child(text(label.clone())))
+                                .role(gpui::Role::Term, label.clone()),
+                        ),
+                    )
+                    .child(value()),
+            )
+            .data("label", label.clone())
+        };
         let title = (!self.text.is_empty()).then(|| {
             mark(
                 "tooltip-details-title",
@@ -294,6 +327,7 @@ impl TooltipCard {
             .gap(px(lengths::S_2))
             .children(title)
             .children(self.rows.iter().map(line))
+            .children(self.blocks.iter().map(block))
             .children(self.body.as_ref().map(|body| body()))
             .children(self.hint.clone().map(|hint| {
                 mark(

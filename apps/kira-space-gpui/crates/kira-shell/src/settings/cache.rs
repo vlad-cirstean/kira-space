@@ -14,10 +14,9 @@ use kira_i18n::messages::catalog::studio;
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, CacheStats, Frame, Payload};
 use kira_ui::column;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, muted};
 use kira_ui::forms::form_input;
 use kira_ui::scale::Space;
-use kira_ui::tokens::colours;
 use kira_wire::model::CacheSettings;
 use serde_json::Value;
 
@@ -161,11 +160,7 @@ fn readout(
         input.update(cx, |input, cx| input.set_value(value, window, cx));
     }
     column(Space::S1)
-        .child(
-            div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(kira_ui::mark::text(label.clone())),
-        )
+        .child(muted(label.clone()))
         .child(form_input(testid, input).label(label).disabled(true))
         .into_any_element()
 }

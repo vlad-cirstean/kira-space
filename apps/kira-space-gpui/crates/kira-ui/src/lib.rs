@@ -29,7 +29,9 @@ pub mod tree;
 mod wrap;
 
 pub use icon::{KiraIcon, icon};
-pub use layout::{Separator, column, grow, row, separator, spacer};
+pub use layout::{
+    Separator, Side, column, data_line, grow, row, ruled, separator, spacer, title_band,
+};
 pub use mark::{Mark, Pending, Text, mark, text};
 pub use scale::{Height, IconSize, Radius, Space, Width};
 pub use scroll::{ScrollThumbs, ThumbsOf};

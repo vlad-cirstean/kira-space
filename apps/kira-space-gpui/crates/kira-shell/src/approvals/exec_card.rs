@@ -2,6 +2,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::data_text;
+use kira_ui::controls::inked;
 use kira_ui::scale;
 use kira_ui::scale::Height;
 use kira_ui::scale::IconSize;
@@ -151,9 +152,9 @@ impl ExecCard {
             .items_start()
             .text_color(colours::FG_MUTED.hsla())
             .child(
-                div()
-                    .text_color(tone_colour(found).hsla())
-                    .child(icon(exec::glyph(found)).sized(IconSize::Xs)),
+                icon(exec::glyph(found))
+                    .sized(IconSize::Xs)
+                    .ink(tone_colour(found).hsla()),
             )
             .child(spacer().min_w_0().child(text(words.to_owned())));
         // Kept in the tree when narrow, so a reader of the card still finds the words.
@@ -266,26 +267,18 @@ impl ExecCard {
             return None;
         }
         let words = action.map(words_of).unwrap_or_default();
-        let mut line = div()
-            .flex()
+        let mut line = kira_ui::data_line(Space::S4)
             .flex_wrap()
-            .items_center()
-            .gap_x(Space::S4.px())
-            .gap_y(Space::S1.px())
-            .font_data();
+            .gap_y(Space::S1.px());
         if let Some(action) = action {
             let (tone, name) = match self.effect.as_str() {
                 "read" => (Tone::Ok, "ok"),
                 "destructive" => (Tone::Error, "error"),
                 _ => (Tone::Warn, "warn"),
             };
-            let picture = div()
-                .flex()
-                .justify_center()
-                .flex_none()
-                .w(px(scale::EXEC_ICON))
-                .text_color(tone_colour(tone).hsla())
-                .child(icon(action_icon(&words, &self.effect)).size(scale::EXEC_ICON));
+            let picture = icon(action_icon(&words, &self.effect))
+                .size(scale::EXEC_ICON)
+                .ink(tone_colour(tone).hsla());
             let said = div().medium().child(text(words.join(" ")));
             let said = kira_ui::row(Space::S2)
                 .child(picture)
@@ -360,12 +353,10 @@ impl ExecCard {
             .data("field", field.field.clone())
             .data("tone", worst(field).1.to_owned());
         let picture = field_icon(&field.field, &field.shape, verbs, false);
-        let glyph = div()
-            .text_color(tone_colour(worst(field).0).hsla())
-            .child(mark(
-                "field-term-icon",
-                div().child(icon(picture).sized(IconSize::Sm)),
-            ));
+        let glyph = icon(picture)
+            .sized(IconSize::Sm)
+            .ink(tone_colour(worst(field).0).hsla());
+        let glyph = mark("field-term-icon", div().child(glyph));
         row(
             Some(self.caption(field.label.clone())),
             Some(glyph.into_any_element()),
@@ -524,9 +515,7 @@ impl ExecCard {
         for (at, line) in lines.iter().enumerate() {
             let mut command = tokens(line).pl(px(if at == 0 { 0.0 } else { lengths::S_6 }));
             if at + 1 < lines.len() {
-                let slash = div()
-                    .text_color(colours::SYNTAX_META.hsla())
-                    .child(text(" \\"));
+                let slash = inked(colours::SYNTAX_META, " \\");
                 command = command.child(slash);
             }
             let mut row = div().flex().items_start().child(

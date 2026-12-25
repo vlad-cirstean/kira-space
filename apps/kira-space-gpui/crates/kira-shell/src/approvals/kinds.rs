@@ -1,7 +1,9 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
+use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::tint;
@@ -871,14 +873,9 @@ impl Render for Nothing {
 }
 
 fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
-    let lines = rows.iter().map(|pair| {
-        div()
-            .flex()
-            .gap_by(Space::S2)
-            .font_data()
-            .child(muted(pair.name.clone()))
-            .child(div().min_w_0().child(held_text(&pair.value, kept)))
-    });
+    let lines = rows
+        .iter()
+        .map(|pair| data_pair(muted(pair.name.clone()), held_text(&pair.value, kept)));
     mark(testid, column(Space::S0).children(lines)).into_any_element()
 }
 
@@ -1183,22 +1180,19 @@ impl Render for Statement {
                         background_color: Some(colours::SELECT.hsla()),
                         ..Default::default()
                     };
-                    div()
-                        .flex()
-                        .gap_by(Space::S3)
-                        .font_data()
-                        .child(mark(
-                            format!("db-approval-param-{at}-placeholder"),
-                            muted(placeholder.clone()).min_w(px(scale::FIGURE_MIN_W)),
-                        ))
-                        .child(mark(
-                            format!("db-approval-param-{at}-value"),
-                            div().min_w_0().child(
-                                text(value)
-                                    .highlights([(0..mark_end, marked)])
-                                    .mark_highlights("text-mark"),
-                            ),
-                        ))
+                    let placeholder = mark(
+                        format!("db-approval-param-{at}-placeholder"),
+                        muted(placeholder.clone()).min_w(px(scale::FIGURE_MIN_W)),
+                    );
+                    let value = mark(
+                        format!("db-approval-param-{at}-value"),
+                        div().min_w_0().child(
+                            text(value)
+                                .highlights([(0..mark_end, marked)])
+                                .mark_highlights("text-mark"),
+                        ),
+                    );
+                    data_pair(placeholder, value).gap_by(Space::S3)
                 });
             column = column.child(mark(
                 "db-approval-params",
@@ -1556,7 +1550,7 @@ impl RequestView {
             }
             Some(Ok(code)) => inner = inner.child(code.element(cx)),
             Some(Err(raw)) => {
-                let raw = div().font_data().child(held_text(raw, &self.kept));
+                let raw = data_of(held_text(raw, &self.kept));
                 inner = inner.child(mark("api-approval-body-text", raw));
             }
             None => {}
@@ -2362,7 +2356,7 @@ struct ResponseDetails {
 
 impl Render for ResponseDetails {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let code = div().font_data().child(
+        let code = data_of(
             text(self.statement.clone())
                 .highlights(self.colours.clone())
                 .mark_highlights("colorized-token"),
@@ -3313,12 +3307,10 @@ impl Preview {
                     .child(text(count))
                     .child(copy),
             );
-        let full = div()
+        let full = data_of(text(value))
             .id("db-mcp-preview-cell-value")
             .max_h(px(scale::LIST_MAX_H))
             .overflow_y_scroll()
-            .font_data()
-            .child(text(value))
             .thumbs();
         let me = cx.weak_entity();
         Some(

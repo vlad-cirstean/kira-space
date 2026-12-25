@@ -4,15 +4,14 @@
 use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::row;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
+use kira_ui::{Side, ruled};
 use std::time::Duration;
 
 use gpui::{
     App, ClipboardItem, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    px,
 };
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::kinds::TERMINAL;
@@ -134,14 +133,11 @@ impl PreparedTerminal {
             .child(copy)
             .child(insert)
             .child(dismiss);
-        let bar = column(Space::S1)
+        let bar = ruled(Side::Bottom, Space::S1, colours::BG_CHROME.hsla())
             .id("prepared-script-bar")
             .flex_none()
             .pad_x(Space::S1)
             .pb(Space::S1.px())
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .bg(colours::BG_CHROME.hsla())
             // The pointer reaching the bar looks again, as the shell may have its prompt now.
             .on_hover(cx.listener(|_, _, _, cx| cx.notify()))
             .child(head)
