@@ -18,6 +18,12 @@ kira-query.workspace = true
 kira-wire.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+flatbuffers.workspace = true
+gpui = { workspace = true, features = ["test-support"] }
+kira-backend = { workspace = true, features = ["fake"] }
+kira-ui = { workspace = true, features = ["record"] }
+
 [lints]
 workspace = true
 

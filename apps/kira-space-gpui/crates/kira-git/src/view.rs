@@ -78,8 +78,10 @@ use crate::search_box::{SearchBox, SearchEvent};
 use crate::stash_dialog::StashDialog;
 use crate::worktree_dialog::WorktreeDialog;
 
-/// What the keys move from, by identity: a refresh or a collapse moves display rows.
-enum Cursor {
+/// A row by identity: a refresh or a collapse moves display rows. The keys move from one, and a
+/// press lands on the one that was painted.
+#[derive(Clone)]
+pub(crate) enum Cursor {
     Commit(String),
     Group(String),
 }
@@ -118,6 +120,8 @@ pub(crate) struct RepoGraphView {
     focus: FocusHandle,
     /// A collapsed placeholder holds it without being selected. The row is where it last was.
     cursor: Option<(u32, Cursor)>,
+    /// The row under the left button's press, held until its click.
+    pub(crate) pressed: Option<Cursor>,
     /// A kept selection or scroll position still waiting for its row to load.
     pending_sha: Option<String>,
     pending_scroll: Option<u32>,
@@ -436,6 +440,7 @@ impl RepoGraphView {
                 scroll: VirtualListScrollHandle::new(),
                 focus: cx.focus_handle(),
                 cursor: None,
+                pressed: None,
                 pending_sha,
                 pending_scroll,
                 pending_quiet: false,
@@ -926,7 +931,7 @@ impl RepoGraphView {
     }
 
     /// A click opens the detail pane on a commit; a second one on the selected commit closes it.
-    pub(crate) fn row_clicked(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
+    fn row_clicked(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
         let was = self.selected_display(cx) == Some(row);
         self.select_row(row, window, cx);
         if self.selected_display(cx) == Some(row) {
@@ -963,7 +968,7 @@ impl RepoGraphView {
     }
 
     /// A right click selects; the menu's entries come with the actions they run.
-    pub(crate) fn row_menu(
+    fn row_menu(
         &mut self,
         row: u32,
         at: Point<Pixels>,
@@ -1149,11 +1154,46 @@ impl RepoGraphView {
                 .store()
                 .row_of_sha(sha)
                 .map(|row| plan.containing_display_row(row)),
+            Cursor::Group(_) => self.display_of(cursor, cx),
+        };
+        Some(found.unwrap_or(*at))
+    }
+
+    /// Where `target` itself is drawn now; `None` once a new plan no longer draws it.
+    fn display_of(&self, target: &Cursor, cx: &App) -> Option<u32> {
+        let graph = self.session.read(cx).graph.read(cx);
+        let plan = graph.order().plan();
+        match target {
+            Cursor::Commit(sha) => plan.display_row_of(graph.store().row_of_sha(sha)?),
             Cursor::Group(key) => (0..plan.len()).find(|row| {
                 plan.entry(*row).kind == RowKind::Collapsed && plan.group_key(*row) == key
             }),
-        };
-        Some(found.unwrap_or(*at))
+        }
+    }
+
+    /// The plan can change between a frame and its click, so the pointer names a row by identity.
+    pub(crate) fn pointer_click(
+        &mut self,
+        painted: &Cursor,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let pressed = self.pressed.take();
+        if let Some(row) = self.display_of(pressed.as_ref().unwrap_or(painted), cx) {
+            self.row_clicked(row, window, cx);
+        }
+    }
+
+    pub(crate) fn pointer_menu(
+        &mut self,
+        painted: &Cursor,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(row) = self.display_of(painted, cx) {
+            self.row_menu(row, at, window, cx);
+        }
     }
 
     fn move_to(&mut self, row: u32, cx: &mut Context<Self>) {

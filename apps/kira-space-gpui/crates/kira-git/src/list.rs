@@ -28,7 +28,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestRecord;
 
 use crate::badges::{ref_badges, row_label};
-use crate::view::RepoGraphView;
+use crate::view::{Cursor, RepoGraphView};
 
 const CELL_PADDING: f32 = lengths::S_4;
 pub(crate) const MIN_COLUMN: f32 = 40.0;
@@ -285,6 +285,12 @@ impl RepoGraphView {
                 .child(clipped(content))
                 .into_any_element()
         };
+        let painted = if collapsed {
+            Cursor::Group(plan.group_key(row).to_owned())
+        } else {
+            Cursor::Commit(store.sha(entry.store_row))
+        };
+        let (pressed, menued) = (painted.clone(), painted.clone());
         let mut body = div()
             .id(("commit-row", row as usize))
             .role(Role::Row)
@@ -295,11 +301,17 @@ impl RepoGraphView {
             .w_full()
             .h(px(height))
             .cursor_pointer()
-            .on_click(cx.listener(move |this, _, window, cx| this.row_clicked(row, window, cx)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, _, _, _| this.pressed = Some(pressed.clone())),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.pointer_click(&painted, window, cx);
+            }))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
-                    this.row_menu(row, event.position, window, cx);
+                    this.pointer_menu(&menued, event.position, window, cx);
                 }),
             )
             .child(cell("graph", fit.graph)(graph_cell.into_any_element()))
