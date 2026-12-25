@@ -1628,6 +1628,7 @@ impl RepoGraphView {
                 detail,
             ],
         )
+        .unruled()
         .on_resize(move |sizes, _, cx| {
             let Some(&width) = sizes.get(1) else { return };
             view.update(cx, |this, cx| {

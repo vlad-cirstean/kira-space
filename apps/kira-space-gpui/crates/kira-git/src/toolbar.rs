@@ -140,6 +140,7 @@ impl RepoGraphView {
         })
         .icon("git-branch")
         .width(f32::from(Width::W96.px()))
+        .fitted()
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {
             // A row's menu lies outside the popup; the popup stays under it.
