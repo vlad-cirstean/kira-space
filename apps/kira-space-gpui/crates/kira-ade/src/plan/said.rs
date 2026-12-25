@@ -104,10 +104,8 @@ fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
     let (name, drawn) = match state {
         TaskSessionState::Input => (
             "input",
-            div()
+            kira_ui::row(Space::S0)
                 .size(Dot::Lg.px())
-                .flex()
-                .items_center()
                 .justify_center()
                 .rounded_full()
                 .bg(colours::WARN.hsla())

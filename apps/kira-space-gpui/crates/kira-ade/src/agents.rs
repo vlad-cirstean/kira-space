@@ -676,9 +676,7 @@ impl Render for FilePane {
                     .unwrap_or_default();
                 let dialog = dialog.clone();
                 aside = Some(
-                    div()
-                        .flex()
-                        .flex_col()
+                    kira_ui::column(Space::S0)
                         .flex_1()
                         .min_w_0()
                         .child(Self::result(&providers, &picked, &ports, cx))
@@ -783,9 +781,7 @@ impl Render for AgentsPage {
         let pane = self.pane.as_ref().map(|(_, pane)| pane.clone());
         mark(
             "ade-agents",
-            div()
-                .flex()
-                .flex_col()
+            kira_ui::column(Space::S0)
                 .size_full()
                 .min_w_0()
                 .min_h_0()

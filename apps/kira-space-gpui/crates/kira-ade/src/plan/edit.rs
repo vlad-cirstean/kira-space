@@ -4,7 +4,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Div, Entity, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, SharedString,
-    Styled as _, Subscription, Window, div,
+    Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -16,13 +16,12 @@ use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{InlineEdit, ToggleItem, form_input, toggle_group};
+use kira_ui::mark;
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::revealed;
-use kira_ui::tokens::colours;
 use kira_ui::{column, row};
-use kira_ui::{mark, text};
 use kira_wire::adewire::{TaskPatch, UpdateTaskArgs};
 use kira_wire::bridge;
 
@@ -387,11 +386,7 @@ impl PlanView {
             )
             .children(clear)
             .when_some(hint, |line, hint| {
-                line.child(
-                    div()
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(hint)),
-                )
+                line.child(kira_ui::controls::subtle(hint))
             })
     }
 

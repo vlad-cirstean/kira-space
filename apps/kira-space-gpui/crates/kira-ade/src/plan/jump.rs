@@ -154,7 +154,7 @@ impl PlanView {
             .child(text(t(cx, common::MODULE_HISTORY_LABEL, &[])))
             .child(text(t(cx, space::ADE_PLAN_HISTORY_GO_TO_LABEL, &[])))
             .child(mark("ade-go-to-date", div().wide(Width::W40).child(field)))
-            .child(div().flex_1())
+            .child(kira_ui::spacer())
             .child(
                 action_button("ade-hide-history")
                     .icon("eye-closed")

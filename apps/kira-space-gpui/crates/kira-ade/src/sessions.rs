@@ -112,10 +112,8 @@ pub(crate) fn by_recent(sessions: &mut [Session]) {
 pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
     let dot = |colour: gpui::Hsla| div().size(Dot::Md.px()).rounded_full().bg(colour);
     let letter_dot = |letter: &'static str| {
-        div()
+        kira_ui::row(Space::S0)
             .size(Dot::Lg.px())
-            .flex()
-            .items_center()
             .justify_center()
             .rounded_full()
             .text_scale(TextSize::Xs)
@@ -385,7 +383,7 @@ impl PlanView {
     ) -> impl IntoElement + use<> {
         let running = self.running_sessions(task_id, cx);
         let current = self.picked_session(task_id, &running);
-        let mut tab = div().flex().flex_col().flex_1().min_h_0();
+        let mut tab = kira_ui::column(Space::S0).flex_1().min_h_0();
         if self.archived_task(task_id, cx).is_some() {
             return mark(
                 "ade-sessions-tab",
@@ -400,9 +398,7 @@ impl PlanView {
         let launch = self.launch_button(task_id, cx);
         tab = tab.child(mark(
             "ade-session-bar-row",
-            div()
-                .flex()
-                .items_center()
+            kira_ui::row(Space::S0)
                 .pr(Space::S3.px())
                 .bg(colours::BG_CHROME.hsla())
                 .children(strip)
@@ -454,9 +450,7 @@ impl PlanView {
             .as_ref()
             .filter(|(id, _)| *id == session.terminal_id);
         let body = match held {
-            Some((_, view)) => div()
-                .flex()
-                .flex_col()
+            Some((_, view)) => kira_ui::column(Space::S0)
                 .flex_1()
                 .min_h_0()
                 .child(view.clone())
@@ -484,17 +478,13 @@ impl PlanView {
             .flatten();
         mark(
             "ade-tui-pane",
-            div()
-                .flex()
-                .flex_col()
+            kira_ui::column(Space::S0)
                 .flex_1()
                 .min_h_0()
                 .children(banner)
                 .child(
-                    div()
+                    kira_ui::column(Space::S0)
                         .relative()
-                        .flex()
-                        .flex_col()
                         .flex_1()
                         .min_h_0()
                         .child(terminal_pane(body, link_down))
@@ -786,10 +776,8 @@ pub(crate) fn session_menu(
 
 /// The terminal, inert and marked so while its host's link is down: nothing reaches it.
 fn terminal_pane(body: AnyElement, link_down: bool) -> AnyElement {
-    let pane = div()
+    let pane = kira_ui::column(Space::S0)
         .relative()
-        .flex()
-        .flex_col()
         .flex_1()
         .min_h_0()
         .child(body)

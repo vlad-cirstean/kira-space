@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window, div,
+    Subscription, Task, Window,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::log_tail::{LogTail, TailChunk};
@@ -201,7 +201,7 @@ impl Render for Setup {
             );
         }
         if state != ScriptState::Ready {
-            block = block.child(div().flex().flex_col().h(Extent::H40.px()).child(log));
+            block = block.child(kira_ui::column(Space::S0).h(Extent::H40.px()).child(log));
         }
         let error = self.retry.error().map(|error| {
             mark(

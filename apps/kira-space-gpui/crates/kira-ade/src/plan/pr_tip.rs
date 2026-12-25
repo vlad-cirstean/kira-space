@@ -133,9 +133,8 @@ pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyV
                     .flex_1()
                     .when_some(line.colour, |el, colour| el.text_color(colour))
                     .child(text(line.value.clone()));
-                div()
-                    .flex()
-                    .gap_by(Space::S5)
+                kira_ui::row(Space::S5)
+                    .items_start()
                     .child(muted(line.label.clone()).flex_none().wide(Width::W20))
                     .child(
                         mark("pr-glyph-part", value)

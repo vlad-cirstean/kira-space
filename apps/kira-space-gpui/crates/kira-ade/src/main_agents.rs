@@ -7,8 +7,6 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::Session;
 
@@ -76,10 +74,7 @@ impl PlanView {
             .w_full()
             .min_w_0()
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S3)
+                kira_ui::row(Space::S3)
                     .child(activity_icon(activity_kind(session)))
                     .child(
                         mark(
@@ -88,12 +83,7 @@ impl PlanView {
                         )
                         .font_data(),
                     )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(ago)),
-                    ),
+                    .child(kira_ui::controls::muted(ago).flex_none()),
             )
             .child(said_box(
                 "ade-main-last-said",
@@ -116,7 +106,7 @@ impl PlanView {
                 })
                 .ok();
             });
-        mark("ade-main-session", div().flex().flex_col().child(button))
+        mark("ade-main-session", kira_ui::column(Space::S0).child(button))
             .data("session-id", session.id.clone())
             .into_any_element()
     }

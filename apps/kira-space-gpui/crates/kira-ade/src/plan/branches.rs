@@ -118,9 +118,7 @@ impl PlanView {
                 });
             })
         });
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .child(self.branch_heading(card, cx))
             .children(notice)
             .children(items)
@@ -164,9 +162,7 @@ impl PlanView {
             let body = div().child(alert(AlertVariant::Error).child(text(error.to_string())));
             mark("ade-task-error", body)
         });
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .child(
                 add_repo
                     .into_iter()
@@ -280,9 +276,7 @@ impl PlanView {
                 .children(base);
             mark("ade-task-branch-pr", body).data("branch-id", row.id.clone())
         });
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .child(line)
             .children(missing)
             .children(setup)

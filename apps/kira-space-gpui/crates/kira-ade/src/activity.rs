@@ -825,10 +825,8 @@ impl PlanView {
             .disabled(empty)
             .on_press(move |_, cx| submit(&view, id.clone(), false, cx));
         body = body.child(
-            div()
-                .flex()
+            kira_ui::row(Space::S4)
                 .justify_end()
-                .gap_by(Space::S4)
                 .child(cancel)
                 .child(save),
         );
@@ -914,10 +912,7 @@ impl PlanView {
         };
         let mut head = row(Space::S4).flex_wrap().child(mark(
             "ade-note-author",
-            div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S2)
+            kira_ui::row(Space::S2)
                 .child(icon(glyph).sized(IconSize::Xs))
                 .child(chip("author", who_label)),
         ));
@@ -959,7 +954,7 @@ impl PlanView {
             head = head.child(chip("edited", keyed("common.state.edited.status", cx)));
         }
         head = head
-            .child(div().flex_1())
+            .child(kira_ui::spacer())
             .child(caption(relative(at(h), cx)));
         head = head.children(self.origin_session(
             &format!("handover-{}", h.id),
@@ -1033,10 +1028,8 @@ impl PlanView {
                 .pending(activity.saving.pending())
                 .on_press(move |_, cx| submit(&view, id.clone(), true, cx));
             body = body.child(
-                div()
-                    .flex()
+                kira_ui::row(Space::S4)
                     .justify_end()
-                    .gap_by(Space::S4)
                     .child(cancel)
                     .child(save),
             );

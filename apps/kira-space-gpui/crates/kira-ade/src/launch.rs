@@ -18,10 +18,9 @@ use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{form_input, tags_input};
+use kira_ui::mark;
 use kira_ui::overlay::{DialogSize, dialog, tooltip_card};
 use kira_ui::scale::Space;
-use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
 use kira_wire::adewire::{
     Board, Launch, LaunchSandbox, Session, StartAdHocArgs, StartTaskArgs, TaskPatch, UpdateTaskArgs,
 };
@@ -514,7 +513,7 @@ impl PlanView {
         let body = column(Space::S4)
             .child(tags)
             .children(error)
-            .child(div().text_color(colours::FG_MUTED.hsla()).child(text(hint)));
+            .child(kira_ui::controls::muted(hint));
         let button = action_button("ade-sandbox-hosts-save")
             .variant(ButtonVariant::DialogPrimary)
             .size(ButtonSize::KiraLg)

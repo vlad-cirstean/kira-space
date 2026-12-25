@@ -258,9 +258,7 @@ impl PlanView {
             .iter()
             .map(|band| self.band(band, slot, cx).into_any_element())
             .collect();
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .on_children_prepainted(move |bounds, _, cx| {
                 let placed: Vec<_> = keys.iter().copied().zip(bounds).collect();
                 jump.apply(&placed, cx);

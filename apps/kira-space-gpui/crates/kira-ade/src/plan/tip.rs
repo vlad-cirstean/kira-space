@@ -187,11 +187,8 @@ fn slotted(sentence: &str) -> (String, String) {
 
 /// A sentence with an element where its variable stood.
 fn chipped(before: String, chip: impl IntoElement, after: String) -> Div {
-    div()
-        .flex()
-        .flex_row()
+    kira_ui::row(Space::S0)
         .flex_wrap()
-        .items_center()
         .child(text(before))
         .child(chip)
         .child(text(after))
@@ -384,22 +381,13 @@ impl BranchTip {
     }
 
     fn draw(&self, cx: &App) -> AnyElement {
-        let muted = colours::FG_MUTED.hsla();
         let line = |label: String, value: AnyElement| {
             row(Space::S5)
                 .items_start()
-                .child(
-                    div()
-                        .flex_none()
-                        .wide(Width::W24)
-                        .text_color(muted)
-                        .child(text(label)),
-                )
+                .child(kira_ui::controls::muted(label).flex_none().wide(Width::W24))
                 .child(div().min_w_0().flex_1().child(value))
         };
-        let status = div()
-            .flex()
-            .flex_col()
+        let status = kira_ui::column(Space::S0)
             .items_start()
             .child(
                 badge("ade-chip")
@@ -409,9 +397,7 @@ impl BranchTip {
             .when(!self.status_note.is_empty(), |el| {
                 el.child(mark(
                     "ade-branch-tip-status-note",
-                    div()
-                        .text_color(muted)
-                        .child(text(self.status_note.clone())),
+                    kira_ui::controls::muted(self.status_note.clone()),
                 ))
             });
         let mut list = column(Space::S1).child(line(
@@ -430,10 +416,10 @@ impl BranchTip {
                 let label = t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]);
                 mark(
                     "ade-branch-tip-base-inferred",
-                    div().text_color(muted).child(text(label)),
+                    kira_ui::controls::muted(label),
                 )
             });
-            let value = div().flex().flex_col().child(sentence).children(note);
+            let value = kira_ui::column(Space::S0).child(sentence).children(note);
             let label = t(cx, space::COMMON_BASE_LABEL, &[]);
             list = list.child(line(label, value.into_any_element()));
         }
@@ -445,21 +431,16 @@ impl BranchTip {
                 Some(testid) => mark(testid, value).into_any_element(),
                 None => value.into_any_element(),
             };
-            let column = div()
-                .flex()
-                .flex_col()
+            let column = kira_ui::column(Space::S0)
                 .child(value)
                 .when(!row.note.is_empty(), |el| {
-                    el.child(div().text_color(muted).child(text(row.note.clone())))
+                    el.child(kira_ui::controls::muted(row.note.clone()))
                 });
             list = list.child(line(row.label.clone(), column.into_any_element()));
         }
         let hint = self.agent.then(|| {
             let hint = t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]);
-            mark(
-                "ade-branch-tip-agent",
-                div().text_color(muted).child(text(hint)),
-            )
+            mark("ade-branch-tip-agent", kira_ui::controls::muted(hint))
         });
         let card = column(Space::S2)
             .max_wide(Width::W90)
@@ -472,15 +453,10 @@ impl BranchTip {
                         "ade-branch-tip-name",
                         div().min_w_0().child(text(self.name.clone())),
                     ))
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(muted)
-                            .child(text(self.repo.clone())),
-                    ),
+                    .child(kira_ui::controls::muted(self.repo.clone()).flex_none()),
             )
             .when(!self.context.is_empty(), |el| {
-                el.child(div().text_color(muted).child(text(self.context.clone())))
+                el.child(kira_ui::controls::muted(self.context.clone()))
             })
             .child(
                 mark("key-value-list", list)

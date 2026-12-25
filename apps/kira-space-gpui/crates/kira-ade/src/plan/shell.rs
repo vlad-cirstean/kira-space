@@ -187,12 +187,8 @@ impl PlanView {
                     .child(self.view_tab(Tab::Plan, cx)),
             )
             .child(
-                div()
-                    .flex()
-                    .flex_row()
+                kira_ui::row(Space::S4)
                     .flex_none()
-                    .items_center()
-                    .gap_by(Space::S4)
                     .mx(Space::S4.px())
                     .children(capture)
                     .child(self.add_button(cx)),

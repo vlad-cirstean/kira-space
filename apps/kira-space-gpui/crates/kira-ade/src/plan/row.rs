@@ -333,11 +333,9 @@ fn solid_colour(tone: Tone) -> Colour {
 
 /// A fixed column of the row, held even when empty so rows line up.
 fn slot(testid: &'static str, child: Option<AnyElement>) -> impl IntoElement {
-    let body = div()
-        .flex()
+    let body = kira_ui::row(Space::S0)
         .flex_none()
         .w(Height::Control.px())
-        .items_center()
         .justify_center()
         .children(child);
     mark(testid, body)
@@ -514,12 +512,10 @@ pub(super) fn pr_glyph(testid: &'static str, row_id: &str, pr: &Pr) -> impl Into
         let dot = status_dot(tone, matches!(dot, CheckDot::Warn), None);
         div().absolute().right_0().bottom_0().child(dot)
     });
-    let body = div()
+    let body = kira_ui::row(Space::S0)
         .id(SharedString::from(format!("{testid}-{row_id}")))
         .flex_none()
         .relative()
-        .flex()
-        .items_center()
         .justify_center()
         .size(px(PR_GLYPH))
         .cursor_pointer()
@@ -707,9 +703,7 @@ fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = div()
-        .flex()
-        .items_center()
+    let cluster = kira_ui::row(Space::S0)
         .pl(Space::S6.px())
         .bg(colours::BG_CHROME.hsla())
         .child(branch_menu_button(row, view, cx))
@@ -1034,9 +1028,7 @@ pub(super) fn draw(
             ))
             .child(mark(
                 "ade-branch-grid",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .child(main)

@@ -38,7 +38,6 @@ use kira_ui::picker::{
     project_picker,
 };
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AddExistingBranchArgs, AddTaskRepoArgs, CandidateBranchesArgs, CandidateBranchesResult,
@@ -478,9 +477,7 @@ impl PlanView {
         });
         let entry = self.intake_link(cx);
         let view = cx.entity();
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             // The intake entry is all the list offers, so Enter takes it.
             .capture_key_down(move |event, _, cx| {
                 if event.keystroke.key == "enter"
@@ -527,11 +524,7 @@ impl PlanView {
             )
             .children(self.host_field(add, cx))
             .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap_by(Space::S5)
+                kira_ui::row(Space::S5)
                     .child(
                         action_button("ade-nw-add")
                             .label(t(cx, space::ADE_ADD_ADD_TO_TODAY_LABEL, &[]))
@@ -541,11 +534,11 @@ impl PlanView {
                                 view.update(cx, |this, cx| this.create_from_form(cx));
                             }),
                     )
-                    .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
+                    .child(kira_ui::controls::subtle(t(
                         cx,
                         space::ADE_ADD_NO_BRANCHES_YET_HINT,
                         &[("agent", Arg::Text(self.agent_label(cx)))],
-                    )))),
+                    ))),
             )
             .into_any_element()
     }

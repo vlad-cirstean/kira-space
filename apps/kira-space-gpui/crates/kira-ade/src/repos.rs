@@ -570,9 +570,7 @@ impl ReposPage {
             .when(count > 0, |el| {
                 el.child(mark("ade-repos-files-count", muted(count.to_string())))
             });
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .size_full()
             .child(div().flex_1().min_h_0().child(self.repo_list(cx)))
             .child(folders)
@@ -588,9 +586,8 @@ impl ReposPage {
     }
 
     fn kv(testid: &'static str, label: String, value: String) -> Div {
-        div()
-            .flex()
-            .gap_by(Space::S3)
+        kira_ui::row(Space::S3)
+            .items_start()
             .child(muted(label).wide(Width::W24).flex_none())
             .child(mark(testid, div().min_w_0().child(text(value))).font_data())
     }
@@ -715,7 +712,7 @@ impl ReposPage {
                     &[],
                 )))
             })
-            .child(div().flex_1())
+            .child(kira_ui::spacer())
             .child(toggle)
             .child(remove);
         let head = head
@@ -816,10 +813,7 @@ impl ReposPage {
             });
         let head = row(Space::S2)
             .child(
-                div()
-                    .flex_1()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, space::ADE_REPOS_FOLDERS_HINT_HINT, &[]))),
+                kira_ui::controls::muted(t(cx, space::ADE_REPOS_FOLDERS_HINT_HINT, &[])).flex_1(),
             )
             .child(add);
         let note = (!self.note.is_empty())
@@ -938,9 +932,7 @@ impl ReposPage {
                     )
                     .child(mark(
                         "ade-repos-folder-count",
-                        div()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(count)),
+                        kira_ui::controls::muted(count),
                     ))
                     .child(watch)
                     .child(hide)

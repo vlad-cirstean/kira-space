@@ -135,9 +135,7 @@ impl PlanView {
             PanelTab::Sessions => self.sessions_tab(task_id, window, cx).into_any_element(),
             _ => self.activity_tab(task_id, window, cx),
         };
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .size_full()
             .child(self.archived_header(&archived, cx))
             .child(self.archived_tab_row(task_id, tab, cx))
@@ -261,9 +259,7 @@ impl PlanView {
             .size(ButtonSize::Kira)
             .pending(self.panel.archived.restoring.pending())
             .on_press(move |_, cx| restore(&view, id.clone(), cx));
-        div()
-            .flex()
-            .items_center()
+        kira_ui::row(Space::S0)
             .pad_x(Space::S5)
             .child(div().flex_1().child(row))
             .child(restore)

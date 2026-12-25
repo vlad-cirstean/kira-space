@@ -17,7 +17,6 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::scale::{Extent, IconSize, Space};
 use kira_ui::scroll::ScrollThumbs as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
 use kira_wire::scriptruns::Run;
@@ -100,12 +99,7 @@ impl PlanView {
             .delayed_tooltip(tooltip_of(tip))
             .children((run.kind == "smart").then(|| icon("sparkle").sized(IconSize::Xs)))
             .child(chip)
-            .children(elapsed.map(|elapsed| {
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(elapsed))
-            }))
+            .children(elapsed.map(|elapsed| kira_ui::controls::caption(elapsed)))
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 open(&run, window, cx);
@@ -170,21 +164,11 @@ impl PlanView {
                     .truncate()
                     .child(text(run.script_name.clone())),
             )
-            .children((!run.branch_label.is_empty()).then(|| {
-                div()
-                    .flex_none()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(run.branch_label.clone()))
-            }))
-            .child(
-                div()
-                    .flex_none()
-                    .ml_auto()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(elapsed)),
+            .children(
+                (!run.branch_label.is_empty())
+                    .then(|| kira_ui::controls::caption(run.branch_label.clone()).flex_none()),
             )
+            .child(kira_ui::controls::caption(elapsed).flex_none().ml_auto())
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_run(&toggled, cx)));
         let mut line = row(Space::S3).child(summary);
         if run.kind == "smart" {
@@ -224,16 +208,14 @@ impl PlanView {
                 .into_iter()
                 .filter(|s| !s.is_empty())
                 .map(|s| div().child(text(s.clone())));
-            div()
-                .flex()
-                .flex_col()
+            kira_ui::column(Space::S0)
                 .pt(Space::S2.px())
                 .text_scale(TextSize::Sm)
                 .children(said)
         });
         mark(
             "ade-automation-row",
-            div().flex().flex_col().child(line).children(outcome),
+            kira_ui::column(Space::S0).child(line).children(outcome),
         )
         .data("run-state", run.state)
         .into_any_element()

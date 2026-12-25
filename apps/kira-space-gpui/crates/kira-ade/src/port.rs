@@ -27,8 +27,8 @@ use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert, badge,
-    disclosure, empty_state,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
+    empty_state,
 };
 use kira_ui::forms::{Pick, form_checkbox, pick_select};
 use kira_ui::log::op_log_code_block;
@@ -517,9 +517,7 @@ impl PortDialog {
             .map(|item| self.item_row(item, window, cx))
             .collect();
         // The list takes the height the dialog leaves and scrolls by itself, as the web's.
-        let list = div()
-            .flex()
-            .flex_col()
+        let list = kira_ui::column(Space::S0)
             .min_w_0()
             .id("ade-port-items-scroll")
             .flex_1()
@@ -726,9 +724,8 @@ impl PortDialog {
         }
         if !preview.skipped.is_empty() {
             let rows = preview.skipped.iter().map(|s| {
-                div()
-                    .flex()
-                    .gap_by(Space::S2)
+                kira_ui::row(Space::S2)
+                    .items_start()
                     .child(data_line(s.what.clone()))
                     .child(div().child(text(s.reason.clone())))
             });
@@ -957,7 +954,7 @@ fn file_name(path: &str) -> &str {
 }
 
 fn data_line(body: String) -> Div {
-    div().min_w_0().font_family(DATA_FONT).child(text(body))
+    kira_ui::controls::data_text(body).min_w_0()
 }
 
 fn failure(message: String) -> AnyElement {
@@ -978,9 +975,7 @@ fn notes(notes: &[String]) -> Option<AnyElement> {
 /// and context.
 fn outcome(result: &PortResult, show_written: bool, cx: &App) -> AnyElement {
     let section = |title: String, id: &'static str, lines: Vec<String>| {
-        let list = div()
-            .flex()
-            .flex_col()
+        let list = kira_ui::column(Space::S0)
             .min_w_0()
             .children(lines.into_iter().map(data_line));
         column(Space::S1)

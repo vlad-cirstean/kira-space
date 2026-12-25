@@ -815,7 +815,7 @@ impl PlanView {
                     if rows.is_empty() {
                         return None;
                     }
-                    let block = div().flex().flex_col().pad(Space::S3).framed();
+                    let block = kira_ui::column(Space::S0).pad(Space::S3).framed();
                     Some(if tier == Tier::Main {
                         mark(
                             "ade-links-main",
@@ -835,9 +835,7 @@ impl PlanView {
                 });
                 mark(
                     "ade-links-box",
-                    div()
-                        .flex()
-                        .flex_col()
+                    kira_ui::column(Space::S0)
                         .pb(px(LINKS_FOOT))
                         .child(mark("ade-links-section-title", head))
                         .children(blocks),
@@ -845,7 +843,7 @@ impl PlanView {
                 .into_any_element()
             })
             .collect();
-        let column = div().flex().flex_col().min_wide(Width::W50).flex_1();
+        let column = kira_ui::column(Space::S0).min_wide(Width::W50).flex_1();
         vec![
             mark("ade-links-section", column.children(boxes))
                 .data("category", section.id)
@@ -891,10 +889,7 @@ impl PlanView {
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = div()
-                .flex_none()
-                .font_family(DATA_FONT)
-                .child(text(item.face.secondary.clone()));
+            let words = kira_ui::controls::data_text(item.face.secondary.clone()).flex_none();
             mark("ade-links-row-secondary", words).into_any_element()
         });
         let bounds = links.bounds.clone();
@@ -910,11 +905,9 @@ impl PlanView {
         let click = item.key.clone();
         let menu = item.key.clone();
         let handle = links.focus.get(&item.key);
-        let mut row = div()
+        let mut row = kira_ui::column(Space::S0)
             .id(SharedString::from(format!("ade-link:{}", item.key)))
             .relative()
-            .flex()
-            .flex_col()
             .pad_x(Space::S4)
             .pad_y(Space::S1)
             .round(Radius::Sm)
@@ -1077,10 +1070,8 @@ impl PlanView {
             });
             mark(
                 "ade-links-card-found",
-                div()
-                    .flex()
-                    .flex_col()
-                    .child(div().text_color(muted).child(text(title)))
+                kira_ui::column(Space::S0)
+                    .child(kira_ui::controls::subtle(title))
                     .children(lines.collect::<Vec<_>>()),
             )
         });
@@ -1113,7 +1104,7 @@ impl PlanView {
             &item.session_id,
             cx,
         );
-        let facts = facts.child(div().flex_1()).children(origin);
+        let facts = facts.child(kira_ui::spacer()).children(origin);
         let mut title_mark = mark("ade-links-card-title", heading);
         // The heading that opens a link says where it leads.
         if !url.is_empty() {
@@ -1129,7 +1120,7 @@ impl PlanView {
         .children((!url.is_empty()).then(|| {
             mark(
                 "ade-links-card-url",
-                div().truncate().text_color(muted).child(text(url)),
+                kira_ui::controls::subtle(url).truncate(),
             )
         }))
         .child(facts)

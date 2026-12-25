@@ -16,7 +16,7 @@ use kira_ui::controls::{caption, muted};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::scale::{IconSize, Radius, STEP_MARK, SUB_STEP_MARK, Space, Width};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{column, row};
 use kira_ui::{icon, mark, text};
@@ -118,11 +118,7 @@ impl PlanView {
             return None;
         }
         let mut head = row(Space::S4).child(
-            div()
-                .flex_1()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[]))),
+            kira_ui::controls::caption(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[])).flex_1(),
         );
         if data.total > 0 {
             let args = [
@@ -148,7 +144,7 @@ impl PlanView {
             playbook_found: data.playbook_found,
         };
         let rows = self.steps(&data.steps, &top, cx);
-        let list = mark("ade-step-rail", div().flex().flex_col().children(rows));
+        let list = mark("ade-step-rail", kira_ui::column(Space::S0).children(rows));
         Some(
             mark(
                 "ade-task-steps",
@@ -202,10 +198,8 @@ impl PlanView {
                 .overflow_hidden()
                 .child(text(keyed(face.label, cx))),
         );
-        let marker = div()
+        let marker = kira_ui::row(Space::S0)
             .flex_none()
-            .flex()
-            .items_center()
             .justify_center()
             .size(px(if level.depth == 0 {
                 STEP_MARK
@@ -224,10 +218,8 @@ impl PlanView {
                 .text_color(name_colour.hsla())
                 .child(text(step.name.clone())),
         );
-        let mut line = div()
-            .flex()
+        let mut line = kira_ui::row(Space::S0)
             .flex_wrap()
-            .items_center()
             .min_w_0()
             .gap_x(Space::S3.px())
             .child(muted(if level.depth == 0 {

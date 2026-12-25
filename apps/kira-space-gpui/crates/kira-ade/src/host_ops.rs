@@ -83,10 +83,8 @@ impl PlanView {
                     let body = toned(Tone::Error, o.reason.clone()).w_full();
                     mark("host-op-reason", body)
                 });
-                let row = div()
-                    .flex()
+                let row = kira_ui::row(Space::S0)
                     .flex_wrap()
-                    .items_center()
                     .gap_x(Space::S4.px())
                     .pad_x(Space::S4)
                     .text_scale(TextSize::Sm)

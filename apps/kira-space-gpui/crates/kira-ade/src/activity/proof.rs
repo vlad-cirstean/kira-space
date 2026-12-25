@@ -250,16 +250,10 @@ impl PlanView {
             .child(mark("ade-proof-open", div().min_w_0().child(open_proof)))
             .child(mark(
                 "ade-proof-path",
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format!("proofs/{}", proof.slug))),
+                kira_ui::controls::subtle(format!("proofs/{}", proof.slug)),
             ))
-            .child(div().flex_1())
-            .child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(relative(proof.closed_at, cx))),
-            )
+            .child(kira_ui::spacer())
+            .child(kira_ui::controls::subtle(relative(proof.closed_at, cx)))
             .children(self.origin_session(&key, task_id, &proof.session_id, cx));
         if !readonly {
             let label = keyed("studio.proof.delete.tooltip", cx);
@@ -336,22 +330,16 @@ impl PlanView {
         row(Space::S3)
             .items_start()
             .child(icon(view_icon(&step.view)).sized(IconSize::Sm))
-            .child(
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(format!("#{}", step.ordinal))),
-            )
+            .child(kira_ui::controls::subtle(format!("#{}", step.ordinal)))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .child(text(step.description.clone())),
             )
-            .children((!step.source.is_empty()).then(|| {
-                div()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(step.source.clone()))
-            }))
+            .children(
+                (!step.source.is_empty()).then(|| kira_ui::controls::subtle(step.source.clone())),
+            )
             .child(mark("ade-proof-step-open", div().flex_none().child(open)))
             .into_any_element()
     }

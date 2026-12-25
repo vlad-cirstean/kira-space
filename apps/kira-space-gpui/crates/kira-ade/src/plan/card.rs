@@ -52,9 +52,7 @@ impl PlanView {
                 view.update(cx, |this, cx| this.toggle_fold(&task_id, cx));
             })
         });
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .bg(colours::BG_CHROME.hsla())
             .radius()
             .framed()
@@ -83,7 +81,7 @@ impl PlanView {
         }
         // Its own box: the card's border and corners are not the task's.
         let mut task_mark =
-            mark("ade-task", div().flex().flex_col().child(card_mark)).data("task-id", task_id);
+            mark("ade-task", kira_ui::column(Space::S0).child(card_mark)).data("task-id", task_id);
         if selected {
             task_mark = task_mark.data("selected", "true");
         }
@@ -103,13 +101,11 @@ impl PlanView {
             .child(self.card_title(card, cx))
             .child(hover_actions(
                 "ade-card-actions",
-                div()
+                kira_ui::row(Space::S0)
                     .absolute()
                     .top_0()
                     .bottom_0()
                     .right_0()
-                    .flex()
-                    .items_center()
                     .child(self.card_add_button(card, cx)),
                 HEAD_GROUP,
                 &head_focus,
@@ -136,23 +132,16 @@ impl PlanView {
             .child(self.status_cell(card, cx))
             .child(mark(
                 "ade-card-meta",
-                div()
+                kira_ui::controls::hint(card.meta.clone())
                     .flex_1()
                     .truncate()
-                    .text_scale(TextSize::Sm)
-                    .line_height(Leading::L14.px())
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(card.meta.clone())),
+                    .line_height(Leading::L14.px()),
             ))
             .child(mark(
                 "ade-head-chips",
-                div()
-                    .flex()
-                    .flex_row()
+                kira_ui::row(Space::S2)
                     .min_w_0()
                     .overflow_hidden()
-                    .items_center()
-                    .gap_by(Space::S2)
                     .children(card.tag.map(|tag| tag.draw(card, cx)))
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)),
@@ -218,9 +207,7 @@ impl PlanView {
             ))
             .child(mark(
                 "ade-head-lines",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .child(mark("ade-head-title", title))

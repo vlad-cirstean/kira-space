@@ -1068,9 +1068,7 @@ impl Render for PlanView {
         let frame = |body: AnyElement| {
             let shell = mark(
                 "ade-shell",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .size_full()
                     .bg(colours::BG_CHROME.hsla())
                     .child(shell_bar)
@@ -1078,9 +1076,7 @@ impl Render for PlanView {
             );
             mark("ade-view", div().size_full().child(shell))
         };
-        let content = div()
-            .flex()
-            .flex_col()
+        let content = kira_ui::column(Space::S0)
             .flex_1()
             .min_h_0()
             .bg(colours::BG_CHROME.hsla());
@@ -1128,14 +1124,12 @@ impl Render for PlanView {
                     .child(self.toolbar(model, cx))
                     .children(self.history_bar(cx))
                     .child(
-                        div()
+                        kira_ui::column(Space::S0)
                             .id("ade-plan-scroll")
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()
                             .track_scroll(&self.scroll)
-                            .flex()
-                            .flex_col()
                             // Room for the day bar, which hangs 10px left of its band.
                             .pad_x(Space::S5)
                             .children(self.plan_error(cx))
@@ -1179,7 +1173,7 @@ impl Render for PlanView {
         if self.drag.active(cx) {
             plan = plan.data("dragging", "true");
         }
-        let page = div().flex().flex_col().child(plan);
+        let page = kira_ui::column(Space::S0).child(plan);
         let page = self.with_panel(page, model.as_ref(), window, cx);
         frame(page).into_any_element()
     }

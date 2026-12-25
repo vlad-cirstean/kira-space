@@ -28,7 +28,7 @@ use kira_ui::forms::{form_input, save_bar};
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::panel;
 use kira_ui::scroll::ScrollThumbs as _;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
@@ -437,11 +437,7 @@ impl WorkflowsPage {
             .child(head)
             .child(mark(
                 "ade-wf-row-steps",
-                div()
-                    .truncate()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(steps)),
+                kira_ui::controls::caption(steps).truncate(),
             ));
         let body = if chosen {
             body.bg(colours::SELECT.hsla())
@@ -494,9 +490,7 @@ impl WorkflowsPage {
                 .on_press(move |window, cx| {
                     page.update(cx, |this, cx| this.run_import(window, cx)).ok();
                 });
-            let row = div()
-                .flex()
-                .gap_by(Space::S3)
+            let row = kira_ui::row(Space::S3)
                 .child(
                     div()
                         .flex_1()

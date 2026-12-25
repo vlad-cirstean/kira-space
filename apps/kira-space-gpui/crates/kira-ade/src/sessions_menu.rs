@@ -517,12 +517,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
                 .truncate()
                 .child(text(row.name.clone())),
         )
-        .child(
-            div()
-                .flex_none()
-                .text_color(muted)
-                .child(text(row.ago.clone())),
-        );
+        .child(kira_ui::controls::muted(row.ago.clone()).flex_none());
     let more_view = view.clone();
     let id = session.id.clone();
     let more = action_button(SharedString::from("ade-sessions-row-more"))
@@ -580,9 +575,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         );
     let said =
         crate::plan::said::said_box("ade-session-last-said", &session.last_message, false, cx);
-    div()
-        .flex()
-        .flex_col()
+    kira_ui::column(Space::S0)
         .text_scale(TextSize::Sm)
         .child(head)
         .child(meta)

@@ -258,9 +258,7 @@ impl PlanView {
             .when(!card.key.is_empty(), |row| {
                 row.child(mark(
                     "ade-task-key",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(card.key.clone())),
+                    kira_ui::controls::muted(card.key.clone()),
                 ))
             })
             .child(self.estimate_chip(card, cx))
@@ -268,10 +266,7 @@ impl PlanView {
             .when(!facts.is_empty(), |row| {
                 row.child(mark(
                     "ade-shelf-facts",
-                    div()
-                        .truncate()
-                        .text_color(colours::FG_SUBTLE.hsla())
-                        .child(text(facts)),
+                    kira_ui::controls::subtle(facts).truncate(),
                 ))
             })
             .child(mark(
@@ -320,9 +315,7 @@ impl PlanView {
                     .into_any_element()
             })
             .collect();
-        let list = div()
-            .flex()
-            .flex_col()
+        let list = kira_ui::column(Space::S0)
             .min_h(px(SHELF_MIN_H))
             .on_children_prepainted(move |bounds, _, _| {
                 let painted = ids.iter().cloned().zip(bounds).collect();
@@ -332,9 +325,7 @@ impl PlanView {
             .when(cards.is_empty(), |list| {
                 list.child(inline_state(InlineKind::Empty).child(text(t(cx, empty, &[]))))
             });
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .child(muted(label).pad_x(Space::S4).pt(Space::S5.px()))
             .child(mark("ade-shelf-list", list));
         mark(testid, body)
@@ -358,9 +349,7 @@ impl PlanView {
             self.shelf(Shelf::Backlog, &model.backlog, window, cx)
                 .into_any_element(),
         ];
-        let lists = div()
-            .flex()
-            .flex_col()
+        let lists = kira_ui::column(Space::S0)
             .on_children_prepainted(move |bounds, _, _| {
                 geometry.borrow_mut().shelves = [Shelf::Later, Shelf::Backlog]
                     .into_iter()
@@ -368,9 +357,7 @@ impl PlanView {
                     .collect();
             })
             .children(shelves);
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = kira_ui::column(Space::S0)
             .flex_1()
             .min_h_0()
             .on_drag_move(cx.listener(|this, event, _, cx| this.shelf_over(event, cx)))

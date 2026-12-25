@@ -207,7 +207,7 @@ impl PlanView {
         };
         if state.loading {
             let words = t(cx, space::ADE_ADD_LINK_PENDING_LABEL, &[]);
-            let line = div().text_color(muted).child(text(words));
+            let line = kira_ui::controls::muted(words);
             return block
                 .child(mark("ade-link-pending", line))
                 .into_any_element();

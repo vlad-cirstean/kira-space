@@ -356,9 +356,7 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
-        let bar = div()
-            .flex()
-            .items_center()
+        let bar = kira_ui::row(Space::S0)
             .pl(Space::S5.px())
             .pr(Space::S4.px())
             .child(div().flex_1().min_w_0().child(row))
@@ -438,9 +436,7 @@ impl PlanView {
                         self.sessions_tab(&task.id, window, cx).into_any_element()
                     }
                 });
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .size_full()
                     .child(self.task_header(card, cx))
                     .child(self.tab_row(card, cx))
@@ -467,10 +463,8 @@ impl PlanView {
         };
         mark(
             "ade-panel",
-            div()
+            kira_ui::column(Space::S0)
                 .size_full()
-                .flex()
-                .flex_col()
                 .bg(colours::BG_CHROME.hsla())
                 .child(body),
         )
@@ -511,10 +505,7 @@ impl PlanView {
             .pb(Space::S2.px())
             .bg(card.hue.bands().0.hsla())
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_by(Space::S4)
+                kira_ui::row(Space::S4)
                     .child(host_badge("panel", &card.host_id, cx))
                     .child(self.status_cell(card, cx))
                     .children(
@@ -542,9 +533,7 @@ impl PlanView {
                 .map(IntoElement::into_any_element),
         );
         notes.extend(self.action_error(&card.task_id));
-        div()
-            .flex()
-            .flex_col()
+        kira_ui::column(Space::S0)
             .child(mark(
                 "ade-panel-head",
                 mark(

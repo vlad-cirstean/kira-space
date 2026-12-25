@@ -121,9 +121,7 @@ impl PlanView {
                 .cursor_pointer()
                 .hover(|style| style.bg(colours::BG_INPUT.hsla()))
         };
-        let mut list = div()
-            .flex()
-            .flex_col()
+        let mut list = kira_ui::column(Space::S0)
             .rule_top()
             .border_color(colours::BORDER.hsla());
         for child in &card.children {
