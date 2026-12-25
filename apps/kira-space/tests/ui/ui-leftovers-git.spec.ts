@@ -33,6 +33,8 @@ test('search: arrows move the active option, the first Esc closes the dropdown a
 
   const input = page.locator('[data-testid="search-input"] [role="combobox"]');
   await expect(input).toBeFocused();
+  const field = page.locator('[data-testid="search-input"] [data-slot="search-field"]');
+  expect((await field.boundingBox())?.width).toBeLessThanOrEqual(240);
   await input.fill('feature');
   await expect(page.locator('[data-testid="search-results"]')).toBeVisible();
   await expect(input).not.toHaveAttribute('aria-activedescendant', /./);
