@@ -157,7 +157,9 @@ impl OpsPanel {
                 ))))
                 .into_any_element(),
         };
-        line.child(body).into_any_element()
+        mark("op-command-cell", line.child(body))
+            .font_data()
+            .into_any_element()
     }
 
     /// The preconnect delay counting down, before the command shows.
@@ -223,10 +225,15 @@ impl OpsPanel {
                 }
                 Column::Source => self.source_cell(&record, item.row.via_parent, cx),
                 Column::Subject => self.subject_cell(&record, cx),
-                Column::Kind => div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(record.kind.clone()))
-                    .into_any_element(),
+                Column::Kind => {
+                    let kind = if record.kind == runs::KIND {
+                        t(cx, common::MODULE_AUTOMATIONS_LABEL, &[])
+                    } else {
+                        record.kind.clone()
+                    };
+                    let cell = div().text_color(colours::FG_MUTED.hsla()).child(text(kind));
+                    mark("op-kind-cell", cell).font_data().into_any_element()
+                }
                 Column::Duration if running => {
                     let age = words::float_ms(Clock::now(cx).as_millisecond() - at);
                     mark("op-elapsed", div().child(text(format::elapsed(age)))).into_any_element()
@@ -361,7 +368,10 @@ impl OpsPanel {
                 format::display_value(duration.as_deref()),
             ),
         ];
-        fields.extend(words::fields(&record, connections, cx));
+        match self.run_of(&record, cx) {
+            Some(run) => fields.extend(runs::fields(&run, cx)),
+            None => fields.extend(words::fields(&record, connections, cx)),
+        }
         let title = |words: String| {
             div()
                 .font_weight(FontWeight::MEDIUM)

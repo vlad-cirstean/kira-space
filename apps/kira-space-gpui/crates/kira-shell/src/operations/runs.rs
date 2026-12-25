@@ -6,7 +6,7 @@ use kira_core::clock::Clock;
 use kira_core::runs::{is_live, run_trigger_words, state_label};
 use kira_core::text::t;
 use kira_i18n::format;
-use kira_i18n::messages::catalog::{automations as msg, common};
+use kira_i18n::messages::catalog::{automations as msg, common, space};
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::Run;
 
@@ -63,6 +63,22 @@ pub(super) fn record(run: &Run, cx: &App) -> Record {
         cancellable: is_live(run),
         ..Record::default()
     }
+}
+
+/// The detail rows of a run.
+pub(super) fn fields(run: &Run, cx: &App) -> Vec<(String, String)> {
+    [
+        (common::SCRIPT_LABEL, run.script_name.clone()),
+        (
+            space::OPERATIONS_FIELD_TRIGGER_LABEL,
+            run_trigger_words(run, cx),
+        ),
+        (space::OPERATIONS_FIELD_CWD_LABEL, run.cwd.clone()),
+    ]
+    .into_iter()
+    .filter(|(_, value)| !value.is_empty())
+    .map(|(label, value)| (t(cx, label, &[]), value))
+    .collect()
 }
 
 /// The state words of a run that ended without doing its work.

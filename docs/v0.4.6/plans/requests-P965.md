@@ -9,6 +9,11 @@ One line each: need, wanted owner, blocked slice, status. Only the owner edits a
 - `kira-ui` `FieldTable`: row height (web params row 20 px, GPUI about 33 px). Look `http-request-view`. Open.
 - `kira-ui` radio control: the matrix environment activate is a 14 px radio on the web, a 22 px icon button here (`matrix-activate-*`). Open.
 - `kira-ui` or shell: request views lack the web's run-state dash between Send and the tool buttons (`run-state`). Open.
+- L4 pictures: all 16 states read. Further open differences, by owner:
+  `kira-api` gRPC metadata pane (headings not uppercase, values not in data font, name column too wide),
+  variables view target picker (caret before label, no border), variables popover anchored at the
+  pointer where the web anchors at the variables button; `kira-ui` `FieldTable` cells also use the UI
+  font; `overlay/dialog.rs` compare-responses dialog sits lower than the web's.
 
 ## L1 data
 

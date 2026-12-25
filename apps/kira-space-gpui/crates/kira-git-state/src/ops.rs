@@ -603,6 +603,12 @@ impl Ops {
                     cx.notify();
                 }
             },
+            // Older progress would show as current; the next event brings it back.
+            |this, cx| {
+                if this.remote_progress.take().is_some() {
+                    cx.notify();
+                }
+            },
         );
         let auto_fetch = on_repo_event(
             channels::GIT_AUTO_FETCH_CHANGED,
@@ -610,6 +616,7 @@ impl Ops {
             |this: &Self| this.repo_id.as_deref(),
             |event| &event.repo_id,
             |this, event, cx| this.set_auto_fetch(event.auto_fetch, cx),
+            Self::refresh_status,
         );
         Self {
             window,

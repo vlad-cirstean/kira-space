@@ -267,12 +267,16 @@ impl ParamsForm {
                 .flex_col()
                 .gap(px(lengths::S_1))
                 .child(
-                    div()
-                        .font_family(DATA_FONT)
-                        .font_weight(FontWeight::MEDIUM)
-                        .line_height(px(14.0))
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(label)),
+                    mark(
+                        "run-param-label",
+                        div()
+                            .font_family(DATA_FONT)
+                            .font_weight(FontWeight::MEDIUM)
+                            .line_height(px(14.0))
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(label)),
+                    )
+                    .font_data(),
                 )
                 .child(control),
         )

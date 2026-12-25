@@ -52,13 +52,29 @@ impl RepoHeads {
             })
             .ok();
         });
+        let weak = cx.weak_entity();
+        let dropped = hub::on_resync(cx, move |cx| {
+            weak.update(cx, |this: &mut Self, cx| {
+                let mut ids = this.listed.clone();
+                ids.extend(
+                    this.open
+                        .keys()
+                        .filter(|id| !this.listed.contains(id))
+                        .cloned(),
+                );
+                if !ids.is_empty() {
+                    this.refresh(ids, cx);
+                }
+            })
+            .ok();
+        });
         Self {
             window: GitWindow::of(window_key, cx),
             heads: HashMap::new(),
             open: HashMap::new(),
             listed: Vec::new(),
             warned: false,
-            _changed: changed,
+            _changed: Subscription::join(changed, dropped),
         }
     }
 

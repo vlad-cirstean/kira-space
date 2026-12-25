@@ -90,6 +90,7 @@ impl ChangeRequests {
             |this, event, cx| {
                 this.provider_changed(event.settings.kira_space_git_host_provider, cx);
             },
+            Self::provider_unknown,
         );
         Self {
             window,
@@ -178,6 +179,17 @@ impl ChangeRequests {
             self.clear(cx);
             self.sha = sha;
         }
+        self.revalidate(cx);
+    }
+
+    /// The provider may have changed unseen: no fact of the old one stays.
+    fn provider_unknown(&mut self, cx: &mut Context<Self>) {
+        self.host_setting = None;
+        let sha = self.sha.clone();
+        self.clear(cx);
+        self.sha = sha;
+        self.load_host(cx);
+        self.load_index(cx);
         self.revalidate(cx);
     }
 

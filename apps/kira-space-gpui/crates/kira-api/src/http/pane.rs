@@ -269,7 +269,11 @@ impl HttpView {
         picker_trigger("http-method-select", value)
             .data("value", method)
             .data("class", "font-data")
-            .on_press(Self::opens_menu(cx.weak_entity(), Self::method_menu, None))
+            .on_press(Self::opens_menu(
+                cx.weak_entity(),
+                Self::method_menu,
+                Some("method-menu"),
+            ))
             .into_any_element()
     }
 
