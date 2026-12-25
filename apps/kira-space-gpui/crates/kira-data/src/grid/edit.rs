@@ -17,6 +17,7 @@ use kira_studio::Connections;
 use kira_studio::data::{self, Scope};
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
+use kira_ui::forms::pair_wrapping;
 use kira_ui::mark;
 use kira_ui::style::TextSize;
 use kira_wire::model::MutationRowOp;
@@ -79,6 +80,7 @@ impl Render for CellEditor {
         let field = mark(self.testid, div().size_full().child(field).child(drawn))
             .focus(&self.input.focus_handle(cx))
             .text_input(self.input.read(cx).value());
+        let field = pair_wrapping(&self.input, field).h_full();
         div()
             .size_full()
             .capture_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {

@@ -15,7 +15,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 
-use crate::forms::{InputAppearance, form_input};
+use crate::forms::{InputAppearance, form_input, pair_wrapping};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::dialog::dialog;
 use crate::overlay::nav::{Step, step};
@@ -300,11 +300,15 @@ impl RenderOnce for Palette {
             .flex_col()
             .bg(colours::BG_DIALOG.hsla())
             .child(
-                div().px(px(lengths::S_2)).pt(px(lengths::S_2)).child(
-                    form_input(format!("{ID}-input"), &self.query)
-                        .label(self.input_label)
-                        .appearance(InputAppearance::Search),
-                ),
+                div()
+                    .px(px(lengths::S_2))
+                    .pt(px(lengths::S_2))
+                    .child(pair_wrapping(
+                        &self.query,
+                        form_input(format!("{ID}-input"), &self.query)
+                            .label(self.input_label)
+                            .appearance(InputAppearance::Search),
+                    )),
             )
             .child(list);
         let body = mark("command", command).data("slot", "command");

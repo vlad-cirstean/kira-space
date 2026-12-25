@@ -4,6 +4,7 @@ import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { expectWrapsSelection } from '../support/wrapSelection';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectAndExpand,
@@ -183,6 +184,7 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await page.click('[data-testid="console-saved-toggle"]');
   await page.click('[data-testid="console-save-current"]');
   await expect(page.locator('[data-testid="text-prompt"]')).toBeVisible();
+  await expectWrapsSelection(page, page.locator('[data-testid="text-prompt-input"]'));
   await page.fill('[data-testid="text-prompt-input"]', 'My saved query');
   await page.click('[data-testid="text-prompt-ok"]');
   await expect(

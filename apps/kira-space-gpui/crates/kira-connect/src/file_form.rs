@@ -22,7 +22,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_checkbox, form_input,
-    form_textarea, number_stepper, secret_input, toggle_button, toggle_group,
+    form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button, toggle_group,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -890,12 +890,13 @@ impl FileDialog {
         let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_LABEL, &[]);
         let has_command = !self.text_of(&["preconnect", "command"]).is_empty();
         let mut command = field(label.clone())
-            .child(
+            .child(pair_wrapping(
+                &self.inputs.command,
                 form_textarea("connection-preconnect", &self.inputs.command)
                     .label(label)
                     .disabled(self.form.undecodable)
                     .invalid(self.pointer_error("/preconnect").is_some()),
-            )
+            ))
             .description(t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DESCRIPTION,
