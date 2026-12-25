@@ -40,6 +40,7 @@ impl FileTab {
         cx: &mut gpui::App,
     ) -> Option<Entity<Self>> {
         let mut blame = None;
+        let asked = tabs.update(cx, |tabs, _| tabs.take_reveal(&tab.id));
         let (kind, spec, io) = if tab.kind == LOCAL_FILE {
             let state: LocalFileState =
                 serde_json::from_value(tab.state.clone()).unwrap_or_default();
@@ -49,7 +50,7 @@ impl FileTab {
                 prefix: "local-file",
                 mode: Mode::Always,
                 reading: state.markdown_reading,
-                at: state.reveal_line.map(Caret::line),
+                at: asked.or_else(|| state.reveal_line.map(Caret::line)),
             };
             let io: Rc<dyn FileIo> = Rc::new(LocalFileIo {
                 path: tab.path.clone(),
@@ -69,7 +70,7 @@ impl FileTab {
                     Mode::Toggle
                 },
                 reading: state.markdown_reading,
-                at: state.reveal_line.map(Caret::line),
+                at: asked.or_else(|| state.reveal_line.map(Caret::line)),
             };
             let path = tab.path.clone();
             // The worktree view works without a repository record; a revision and blame need one.
@@ -163,7 +164,7 @@ impl FileTab {
 
     fn on_tabs(
         &mut self,
-        _: &Entity<TabsStore>,
+        tabs: &Entity<TabsStore>,
         event: &TabsEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -172,6 +173,7 @@ impl FileTab {
             && *id == self.id
         {
             let at = *reveal;
+            tabs.update(cx, |tabs, _| tabs.take_reveal(id));
             self.view.update(cx, |view, cx| view.reveal(at, window, cx));
         }
     }

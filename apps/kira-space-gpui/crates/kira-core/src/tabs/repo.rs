@@ -185,9 +185,15 @@ impl TabsStore {
         opened
     }
 
+    /// The reveal a tab's view has still to apply, column included.
+    pub fn take_reveal(&mut self, id: &str) -> Option<Reveal> {
+        self.reveals.remove(id)
+    }
+
     fn reveal(&mut self, id: &str, kind: &str, reveal: Option<Reveal>, cx: &mut Context<Self>) {
         let Some(reveal) = reveal else { return };
         self.patch_tab_state(id, kind, &json!({ "revealLine": reveal.line }), true, cx);
+        self.reveals.insert(id.to_owned(), reveal);
         cx.emit(TabsEvent::Reveal {
             id: id.to_owned(),
             reveal,

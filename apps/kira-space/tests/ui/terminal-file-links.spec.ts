@@ -1,3 +1,4 @@
+import { editorWithin } from '@workbench/testing/ui/codeEditor';
 import { expect, filesTest, part, test, type UiLocator, type UiPage, webEval } from './fixtures';
 import { contract } from './support/contract';
 import { installGitStreamMock } from './support/gitStreamMock';
@@ -303,6 +304,7 @@ filesTest('contract: the opened window places the cursor', async ({ relaunch }) 
   const { line, col } = target as { line: number; col: number };
   const text = 'package a\nfunc a() {}\nvar x = 1\n';
   const { window: page, control } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       {
@@ -364,11 +366,17 @@ filesTest('contract: a local file opens at its line', async ({ relaunch }) => {
     .toMatchObject({ line: outside.line });
 });
 
-/** The cursor's 1-based line and column, read from where Monaco draws it. */
+/** The cursor's 1-based line and column: the GPUI editor root says it, Monaco only draws it. */
 async function cursorAt(
   page: UiPage,
   editor: string,
 ): Promise<{ line: number; col: number } | null> {
+  const root = editorWithin(page.locator(editor)).first();
+  const said = await root.getAttribute('data-kira-cursor');
+  if (said) {
+    const [line = 0, col = 0] = said.split(':').map(Number);
+    return { line, col };
+  }
   return webEval(page.locator(editor), (el) => {
     const cursor = el.querySelector('.cursor')?.getBoundingClientRect();
     const rows = [...el.querySelectorAll('.view-lines .view-line')].map((r) => ({

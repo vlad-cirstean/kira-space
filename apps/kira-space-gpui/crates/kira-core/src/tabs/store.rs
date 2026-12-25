@@ -12,6 +12,7 @@ use kira_wire::Json;
 use kira_wire::bridge::{self, TabsListArgs, TabsSaveArgs};
 use kira_wire::model::TabRecord;
 
+use super::repo::Reveal;
 use super::save::{Saves, Snapshot};
 use super::selection::TabSelection;
 use super::window_move::TabWindowMove;
@@ -97,6 +98,8 @@ pub struct TabsStore {
     saves: Saves,
     debounce: Debounce<Self>,
     selection: TabSelection,
+    /// Reveals no view has taken yet: a tab's view may not exist when its file opens.
+    pub(crate) reveals: BTreeMap<String, Reveal>,
     mover: Option<Entity<TabWindowMove>>,
     /// The saved tabs were read. Until then nothing is saved: a save would replace the stored
     /// list with the few tabs opened since.
@@ -166,6 +169,7 @@ impl TabsStore {
             saves: Saves::default(),
             debounce: Debounce::new(SAVE_DELAY),
             selection: TabSelection::default(),
+            reveals: BTreeMap::new(),
             mover: None,
             hydrated: false,
             _flush: flush,

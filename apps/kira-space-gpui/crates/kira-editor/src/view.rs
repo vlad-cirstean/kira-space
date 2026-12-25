@@ -914,10 +914,19 @@ impl Render for Editor {
             .child(document);
         let host = mark("editor-host", host)
             .data("language", self.options.language.id())
-            .data("kira-editor-text", self.text.clone());
+            .data("kira-editor-text", self.text.clone())
+            .data("kira-cursor", line_column(&self.text, self.cursor(cx)));
         match &self.blame {
             Some(blame) => host.data("blame", blame.clone()),
             None => host,
         }
     }
+}
+
+/// The caret as `line:column`, both from 1, for specs.
+fn line_column(text: &str, offset: usize) -> String {
+    let before = text.get(..offset).unwrap_or(text);
+    let start = before.rfind('\n').map_or(0, |i| i + 1);
+    let line = before.matches('\n').count() + 1;
+    format!("{line}:{}", before[start..].chars().count() + 1)
 }
