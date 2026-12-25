@@ -47,7 +47,6 @@ use std::sync::Arc;
 
 use crate::BoardTasks;
 use crate::agents::AgentsPage;
-use crate::confirm::Confirm;
 use crate::draft_editor::DraftPage as _;
 use crate::launch::HostsEditor;
 use crate::ops::Ops;
@@ -189,7 +188,6 @@ pub(crate) struct PlanView {
     adding: AsyncAction,
     card_add: Option<CardAdd>,
     card_repo: AsyncAction,
-    pub(crate) confirm: Confirm,
     pub(crate) ops: Ops,
     /// Tasks whose archive risk is being read.
     reading_risk: HashSet<String>,
@@ -231,7 +229,6 @@ pub(crate) struct PlanView {
     asked: u64,
     /// This window's dialog layers for the agent dialog and the confirm above it.
     asking_layer: LayerSlot,
-    pub(crate) confirm_layer: LayerSlot,
     layers: Option<Entity<LayerStack>>,
     /// Delivered prompts whose turn is still awaited.
     turns: Vec<flow::Waiting>,
@@ -410,7 +407,6 @@ impl PlanView {
             scroll: ScrollHandle::new(),
             drag: PlanDrag::default(),
             jump: jump::Jump::default(),
-            confirm: Confirm::default(),
             ops: Ops::default(),
             reading_risk: HashSet::new(),
             renaming: None,
@@ -428,7 +424,6 @@ impl PlanView {
             asking: None,
             asked: 0,
             asking_layer: LayerSlot::default(),
-            confirm_layer: LayerSlot::default(),
             layers,
             turns: Vec::new(),
             window: window.window_handle(),
@@ -558,7 +553,7 @@ impl PlanView {
         });
     }
 
-    /// Puts the open dialogs on the window's layer stack, the confirm above the agent dialog.
+    /// Puts the open dialogs on the window's layer stack, each above the one below.
     fn stack_dialogs(&self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(layers) = self.layers.clone() else {
             return;
@@ -566,8 +561,6 @@ impl PlanView {
         cx.defer_in(window, move |this, window, cx| {
             let asking = this.asking.is_some();
             this.asking_layer.sync(asking, &layers, window, cx);
-            let confirm = this.confirm.open();
-            this.confirm_layer.sync(confirm, &layers, window, cx);
             let hosts = this.hosts_editor_open();
             this.hosts_layer.sync(hosts, &layers, window, cx);
         });
@@ -1100,26 +1093,14 @@ impl Render for PlanView {
         }
         if self.tab == Tab::Repos {
             let page = self.repos_page(window, cx);
-            return frame(
-                content
-                    .child(page)
-                    .children(self.confirm_dialog(cx))
-                    .into_any_element(),
-            )
-            .into_any_element();
+            return frame(content.child(page).into_any_element()).into_any_element();
         }
         if self.tab == Tab::Workflows {
             let page = self
                 .workflows_page
                 .get_or_insert_with(|| cx.new(|cx| WorkflowsPage::new(window, cx)))
                 .clone();
-            return frame(
-                content
-                    .child(page)
-                    .children(self.confirm_dialog(cx))
-                    .into_any_element(),
-            )
-            .into_any_element();
+            return frame(content.child(page).into_any_element()).into_any_element();
         }
         if self.tab == Tab::Agents {
             let page = self
@@ -1168,7 +1149,6 @@ impl Render for PlanView {
         };
         let content = content
             .children(self.agent_dialog(window, cx))
-            .children(self.confirm_dialog(cx))
             .children(self.hosts_dialog(cx))
             .children(agent_start::services_dialog(&self.gate, self, cx))
             .children(self.estimate_popover(cx))

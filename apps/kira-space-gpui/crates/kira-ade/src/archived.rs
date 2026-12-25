@@ -7,13 +7,12 @@ use gpui::{
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::{client, client::Keep, error::error_text, key::Key, query::Query};
+use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::muted;
-use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_alert};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -25,7 +24,7 @@ use kira_wire::bridge;
 
 use crate::panel::PanelTab;
 use crate::plan::family::parent_chip;
-use crate::plan::model::ParentLine;
+use crate::plan::model::{ParentLine, task_hue};
 use crate::plan::{PlanView, Tab, watched};
 
 #[derive(Default)]
@@ -116,19 +115,16 @@ impl PlanView {
     ) -> AnyElement {
         let state = self.panel.archived.query.as_ref().map(|q| q.0.state(cx));
         let Some(archived) = self.archived_task(task_id, cx).cloned() else {
-            let body = match state.and_then(|s| s.error.map(error_text)) {
-                Some(error) => mark(
-                    "query-error",
-                    div()
-                        .pad(Space::S5)
-                        .child(alert(AlertVariant::Error).child(text(error))),
-                )
-                .into_any_element(),
-                None => empty_state(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))
-                    .fill(true)
-                    .into_any_element(),
+            let read = match state.and_then(|s| s.error) {
+                Some(error) => query_failed(error, |_, cx| {
+                    let read = Prefix::method(bridge::ADE_TASK_SERVICE_ARCHIVED_TASK);
+                    client::invalidate(&read, cx);
+                }),
+                None => QueryState::Loading,
             };
-            return body;
+            return query_state(QueryVariant::Pane, read, cx)
+                .loading_label(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))
+                .element();
         };
         let tab = self.archived_tab(task_id);
         let body = match tab {
@@ -137,8 +133,12 @@ impl PlanView {
         };
         kira_ui::column(Space::S0)
             .size_full()
-            .child(self.archived_header(&archived, cx))
-            .child(self.archived_tab_row(task_id, tab, cx))
+            .child(
+                div()
+                    .bg(task_hue(archived.task.color).bands().0.hsla())
+                    .child(self.archived_header(&archived, cx))
+                    .child(self.archived_tab_row(task_id, tab, cx)),
+            )
             .child(body)
             .into_any_element()
     }
@@ -195,12 +195,10 @@ impl PlanView {
                 .as_ref()
                 .map(|parent| parent_chip("archived", parent, false, cx)),
         );
-        let error = self.panel.archived.restoring.error().map(|error| {
-            mark(
-                "ade-archived-restore-error",
-                div().child(alert(AlertVariant::Error).child(text(error.to_string()))),
-            )
-        });
+        let error = error_alert(
+            "ade-archived-restore-error",
+            self.panel.archived.restoring.error().map(|e| e.to_string()),
+        );
         let head = column(Space::S2)
             .pad_x(Space::S5)
             .pad_y(Space::S4)

@@ -12,9 +12,9 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
     div,
 };
-use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask;
 use kira_core::view::toasts::toast_error;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
@@ -146,19 +146,13 @@ fn open_window(task_id: String, slug: String, window: WindowId, cx: &mut App) {
 fn ask_delete(proof: &TaskProof, window: &Window, cx: &mut App) {
     let name = [("name", Arg::Text(proof.name.clone()))];
     let id = proof.proof_id.clone();
-    let question = Question {
-        title: t(cx, studio::PROOF_DELETE_TITLE, &[]),
-        message: t(cx, studio::PROOF_DELETE_BODY, &name),
-        confirm_label: t(cx, common::ACTION_DELETE_LABEL, &[]),
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
-    };
+    let question = Question::delete(
+        t(cx, studio::PROOF_DELETE_TITLE, &[]),
+        t(cx, studio::PROOF_DELETE_BODY, &name),
+        cx,
+    );
     let window_id = window.window_handle().window_id();
-    let answer = move |choice: Choice, cx: &mut App| {
-        if choice != Choice::Confirm {
-            return;
-        }
+    ask(question, window_id, cx, move |cx| {
         let args = ProofSessionArgs { session_id: id };
         let call = client::call(bridge::PROOF_SERVICE_DELETE, (args,), cx);
         cx.spawn(async move |cx| {
@@ -171,12 +165,7 @@ fn ask_delete(proof: &TaskProof, window: &Window, cx: &mut App) {
             });
         })
         .detach();
-    };
-    if let Some(overlays) = OverlayRegistry::of(window_id, cx) {
-        overlays
-            .confirm
-            .update(cx, |confirm, cx| confirm.ask(question, answer, cx));
-    }
+    });
 }
 
 impl PlanView {

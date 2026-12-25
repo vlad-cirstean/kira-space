@@ -2,7 +2,7 @@
 //! Secret values never reach this page: a slot shows its name and the mask.
 
 use kira_ui::column;
-use kira_ui::controls::{Tone, muted, subtle, toned};
+use kira_ui::controls::{Tone, error_alert, muted, subtle, toned};
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -16,10 +16,10 @@ use gpui::{
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
-use kira_core::dialogs::confirm::{Choice as Answer, ConfirmDialog, Question};
+use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close};
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::confirm::ask_view;
+use kira_core::view::dialog_host::{DialogHost, DialogView, discard_and_close, framed};
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
@@ -32,7 +32,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{Pick, form_checkbox, pick_select};
 use kira_ui::log::op_log_code_block;
-use kira_ui::overlay::{Dialog, DialogSize, dialog};
+use kira_ui::overlay::{Dialog, DialogSize};
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::{mark, text};
 use kira_wire::agentport::{self, Backup, ExportPreview, ImportPreview, PortProvider, PortResult};
@@ -343,9 +343,6 @@ impl PortDialog {
 
     fn ask_restore(&mut self, backup: &Backup, window: &mut Window, cx: &mut Context<Self>) {
         self.apply.reset();
-        let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) else {
-            return;
-        };
         let question = Question::danger(
             t(cx, space::ADE_PORT_BACKUP_LIST_CONFIRM_TITLE, &[]),
             t(
@@ -358,20 +355,10 @@ impl PortDialog {
             ),
             t(cx, common::ACTION_RESTORE_LABEL, &[]),
         );
-        let (this, file) = (cx.weak_entity(), backup.file.clone());
-        overlays
-            .confirm
-            .update(cx, |dialog: &mut ConfirmDialog, cx| {
-                dialog.ask(
-                    question,
-                    move |answer, cx| {
-                        if answer == Answer::Confirm {
-                            this.update(cx, |this, cx| this.restore(file, cx)).ok();
-                        }
-                    },
-                    cx,
-                );
-            });
+        let file = backup.file.clone();
+        ask_view(question, window, cx, move |this, _, cx| {
+            this.restore(file, cx)
+        });
     }
 
     fn restore(&mut self, file: String, cx: &mut Context<Self>) {
@@ -394,7 +381,7 @@ impl PortDialog {
 
     fn frame(&self, id: &'static str, title: String, size: DialogSize, cx: &App) -> Dialog {
         let host = self.host.clone();
-        dialog(id, title, t(cx, common::ACTION_CLOSE_LABEL, &[]))
+        framed(id, title, cx)
             .close_testid("ade-port-close")
             .size(size)
             .top(self.top)
@@ -418,7 +405,8 @@ impl PortDialog {
     fn head(&self, hint: String, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut head = vec![subtle(hint).into_any_element()];
         if let Some(error) = self.error() {
-            head.push(failure(error));
+            let line = error_alert("ade-port-error", Some(error));
+            head.extend(line.into_iter().map(IntoElement::into_any_element));
             let this = cx.entity();
             let retry = action_button("ade-port-retry")
                 .label(t(cx, space::ADE_PORT_RETRY_LABEL, &[]))
@@ -848,7 +836,9 @@ impl PortDialog {
             .is_some_and(|s| s.data.is_none() && s.loading);
         let rows: Vec<Backup> = state.and_then(|s| s.data.cloned()).unwrap_or_default();
         if let Some(error) = self.apply.error().map(str::to_owned).or(read_error) {
-            shell = shell.body(failure(error));
+            for line in error_alert("ade-port-error", Some(error)) {
+                shell = shell.body(line);
+            }
         }
         if let Some(result) = &self.result {
             shell = shell.body(outcome(result, true, cx));
@@ -955,11 +945,6 @@ fn file_name(path: &str) -> &str {
 
 fn data_line(body: String) -> Div {
     kira_ui::controls::data_text(body).min_w_0()
-}
-
-fn failure(message: String) -> AnyElement {
-    let body = alert(AlertVariant::Error).child(text(message));
-    mark("ade-port-error", div().child(body)).into_any_element()
 }
 
 fn notes(notes: &[String]) -> Option<AnyElement> {
