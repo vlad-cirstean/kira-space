@@ -14,11 +14,14 @@ use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_git_state::repo_heads::RepoHeads;
 use kira_git_state::worktree::worktree_label;
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::hint;
+use kira_ui::controls::muted;
 use kira_ui::forms::InlineEdit;
 use kira_ui::icon::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::overlay::tooltip;
+use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::tree::{RowShell, row_shell_marked, row_surface};
@@ -180,12 +183,7 @@ pub(crate) fn repo_row(
     if !head.is_empty() {
         body = body.child(mark(
             "repo-head",
-            div()
-                .text_scale(TextSize::Sm)
-                .max_w(gpui::relative(5.0 / 12.0))
-                .truncate()
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(head)),
+            hint(head).max_w(gpui::relative(5.0 / 12.0)).truncate(),
         ));
     }
     body = terminals(body, &repo.root, cx);
@@ -222,7 +220,7 @@ pub(crate) fn worktree_row(
     let shell = view.shell(key, &label, &repo.color, 1, None, selected);
     // A worktree has no twisty column: its icon sits at the row's own indent.
     let mut body = row_surface(&shell)
-        .gap(px(lengths::S_2))
+        .gap_by(Space::S2)
         .role(Role::ListBoxOption)
         .cursor_pointer()
         .track_focus(&focus)
@@ -300,12 +298,10 @@ fn terminals(
 pub(crate) fn state_row(testid: &'static str, message: &str) -> Mark<gpui::Div> {
     mark(
         testid,
-        div()
+        muted(message.to_owned())
             .flex()
             .items_center()
             .size_full()
-            .pl(px(lengths::S_5 * 2.0))
-            .text_color(colours::FG_MUTED.hsla())
-            .child(text(message.to_owned())),
+            .pl(px(lengths::S_5 * 2.0)),
     )
 }

@@ -1,6 +1,8 @@
 //! The commit list: graph, message, author and date of each display row.
 
+use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
+use kira_ui::scale::Space;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -177,12 +179,9 @@ impl RepoGraphView {
         )
         .scroll(self.scroll.base_handle())
         .data("pane", "top");
-        mark(
-            "grid-host",
-            div().flex().flex_col().flex_1().min_h_0().child(viewport),
-        )
-        .data("rowcount", rows.to_string())
-        .into_any_element()
+        mark("grid-host", v_flex().flex_1().min_h_0().child(viewport))
+            .data("rowcount", rows.to_string())
+            .into_any_element()
     }
 
     fn date_text(&self, seconds: i64, cx: &Context<Self>) -> String {
@@ -240,10 +239,7 @@ impl RepoGraphView {
             let message = collapsed_text(entry.hidden_count, group.map(|tip| tip.label.as_str()));
             let cell = mark(
                 "graph-collapsed-row",
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(lengths::S_2))
+                kira_ui::row(Space::S2)
                     .italic()
                     .text_color(colours::FG_MUTED.hsla())
                     .child(icon("chevron-right"))
@@ -264,12 +260,10 @@ impl RepoGraphView {
             move |child: AnyElement| {
                 mark(
                     "grid-cell",
-                    div()
+                    v_flex()
                         .w(px(width))
                         .flex_none()
                         .h_full()
-                        .flex()
-                        .flex_col()
                         .justify_center()
                         .overflow_hidden()
                         .when(kind != "graph", |el| el.px(px(CELL_PADDING)))
@@ -384,7 +378,7 @@ impl RepoGraphView {
         if stash {
             line = line.italic();
         }
-        let mut cell = div().flex().flex_col().min_w_0();
+        let mut cell = v_flex().min_w_0();
         if let Some(badges) = ref_badges(
             decorations,
             requests,
@@ -401,9 +395,7 @@ impl RepoGraphView {
 
 /// The box the web puts around a text cell's content.
 fn inner_cell(child: AnyElement) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
+    v_flex()
         .min_w_0()
         .max_w_full()
         .child(child)

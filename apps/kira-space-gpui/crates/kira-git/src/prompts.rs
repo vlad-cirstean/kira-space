@@ -4,17 +4,20 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use gpui_component::v_flex;
 use kira_core::text::t;
 use kira_git_state::ops::{CheckoutRoute, Ops, PostCheckoutPull};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
 use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, action_button, alert,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize, dialog};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::Space;
+use kira_ui::tokens::colours;
 use kira_wire::gitpreflight::{CheckoutBlocker, CheckoutPreflight, PullPreflight};
 
 use crate::force_push::ForcePushDialog;
@@ -37,13 +40,11 @@ fn headline(preflight: &CheckoutPreflight) -> Option<&CheckoutBlocker> {
 
 fn paths(paths: &[String]) -> AnyElement {
     let rows = paths.iter().map(|path| div().child(text(path.clone())));
-    div()
+    v_flex()
         .id("checkout-paths")
-        .flex()
-        .flex_col()
         .max_h(px(PATHS_MAX_H))
         .overflow_y_scroll()
-        .pl(px(lengths::S_3))
+        .pl(Space::S3.px())
         .children(rows)
         .thumbs()
         .into_any_element()
@@ -193,10 +194,7 @@ fn primary(id: &'static str) -> ActionButton {
 fn blocked_pull_dialog(ops: &Entity<Ops>, pending: &PullPreflight, cx: &App) -> Dialog {
     let (closed, carried) = (ops.clone(), ops.clone());
     let strategy = [("strategy", Arg::from(pending.strategy.0.as_ref()))];
-    let body = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_4))
+    let body = column(Space::S4)
         .child(text(t(cx, git::DIALOG_PULL_BODY, &strategy)))
         .child(alert(AlertVariant::Warn).child(text(t(cx, git::DIALOG_PULL_STASH_HINT, &[]))));
     question("pull-dialog", t(cx, git::DIALOG_PULL_TITLE, &[]), cx)

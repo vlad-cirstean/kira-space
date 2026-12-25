@@ -1,11 +1,16 @@
 //! The uncommitted files under the committed ones, the one cursor over both lists, and the step to
 //! the next file still to be read.
 
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, Context, Entity, IntoElement, ParentElement as _, Styled as _, Subscription,
-    Window, div, prelude::FluentBuilder as _, px,
+    Window, div, prelude::FluentBuilder as _,
 };
 use kira_core::announce::announce;
 use kira_core::text::t;
@@ -16,7 +21,7 @@ use kira_review::changed::ChangedFiles;
 use kira_review::model::Attention;
 use kira_ui::controls::disclosure;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 
 use crate::review::ReviewView;
 use crate::review_files_pane::{attention, review_tree};
@@ -199,7 +204,7 @@ impl ReviewView {
         let changed = count(Attention::Changed);
         let mut counts = div()
             .flex()
-            .gap(px(lengths::S_2))
+            .gap_by(Space::S2)
             .text_color(colours::FG_MUTED.hsla());
         if changed > 0 {
             counts = counts.child(mark(
@@ -235,28 +240,19 @@ impl ReviewView {
                 })
                 .ok();
             })
-            .child(
-                div()
-                    .px(px(lengths::S_2))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, git::REVIEW_WORKING_HINT, &[]))),
-            )
+            .child(muted(t(cx, git::REVIEW_WORKING_HINT, &[])).pad_x(Space::S2))
             .child(mark(
                 "review-working-tree",
-                div()
-                    .flex()
-                    .flex_col()
+                v_flex()
                     .min_h_0()
                     .when(fill, |el| el.flex_1())
-                    .when(!fill, |el| el.h(px(lengths::ROW_HEIGHT * rows as f32)))
+                    .when(!fill, |el| el.h(Height::Row.px() * rows as f32))
                     .child(self.working.tree.clone()),
             ));
         Some(
             mark(
                 "review-working",
-                div()
-                    .flex()
-                    .flex_col()
+                v_flex()
                     .min_h_0()
                     .when(fill, |el| el.flex_1())
                     .child(section),

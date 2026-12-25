@@ -9,6 +9,7 @@ use kira_core::view::hue;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::git;
+use kira_ui::row;
 use kira_ui::{
     controls::{BadgeVariant, badge, empty_state},
     icon::icon,
@@ -150,10 +151,7 @@ impl RepoGraphView {
             .min_w_0()
             .truncate()
             .child(text(format!("{dir}{}", repo.name)).highlights([(0..dir.len(), subtle)]));
-        let mut bar = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S4)
+        let mut bar = row(Space::S4)
             .pad_x(Space::S4)
             .tall(Height::Bar)
             .flex_none()

@@ -1,10 +1,15 @@
 //! The changed files of the reviewed branch, each with its reviewed box.
 
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::collections::HashMap;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
+    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _,
 };
 use kira_core::text::{t, toggle_items};
 use kira_core::work::review_pane::FileOrigin;
@@ -19,7 +24,7 @@ use kira_review::model::Attention;
 use kira_ui::controls::{ButtonSize, InlineKind, action_button, inline_state};
 use kira_ui::forms::toggle_group;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::gitsession::ReviewFileStatus;
 use kira_wire::porcelain::FileChange;
 
@@ -192,13 +197,10 @@ impl ReviewView {
         );
         let previous = cx.listener(|this, (): &(), _, cx| this.step(false, cx));
         let next = cx.listener(|this, (): &(), _, cx| this.step(true, cx));
-        let mut bar = div()
-            .flex()
+        let mut bar = row(Space::S2)
             .flex_none()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_2))
-            .py(px(lengths::S_1))
+            .pad_x(Space::S2)
+            .pad_y(Space::S1)
             .children((!working_only).then_some(compare))
             .child(
                 action_button("review-prev-unreviewed")
@@ -246,27 +248,19 @@ impl ReviewView {
             .flex()
             .flex_none()
             .justify_between()
-            .px(px(lengths::S_2))
+            .pad_x(Space::S2)
             .child(text(t(cx, git::REVIEW_COMMITTED_TITLE, &[])))
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(counted)),
-            );
+            .child(muted(counted));
         let failed = errors.into_iter().map(|(error, message)| {
             inline_state(InlineKind::Error).child(text(t(cx, message, &[("error", error.into())])))
         });
         let failed: Vec<_> = failed.collect();
-        let tree = div()
-            .flex()
-            .flex_col()
+        let tree = v_flex()
             .flex_1()
             .min_h_0()
             .child(self.files_pane.tree.clone());
         let committed = (!working_only).then(|| {
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .flex_1()
                 .min_h_0()
                 .child(mark("review-committed-header", header))
@@ -275,20 +269,16 @@ impl ReviewView {
         let empty = working_only.then(|| {
             let params = branch_and_base(self.review.read(cx));
             let note = t(cx, git::REVIEW_EMPTY_BODY, &params);
-            mark("review-empty", div().px(px(lengths::S_2)).child(text(note)))
+            mark("review-empty", div().pad_x(Space::S2).child(text(note)))
         });
         let working = self.working_section(working_only, cx).map(|section| {
-            div()
-                .flex()
-                .flex_col()
+            v_flex()
                 .min_h_0()
                 .when(!working_only, |el| el.max_h(gpui::relative(0.4)))
                 .when(working_only, |el| el.flex_1())
                 .child(section)
         });
-        div()
-            .flex()
-            .flex_col()
+        v_flex()
             .size_full()
             .min_h_0()
             .child(bar)

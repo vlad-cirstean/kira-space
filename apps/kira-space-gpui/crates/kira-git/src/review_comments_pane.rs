@@ -2,8 +2,9 @@
 
 use gpui::{
     AnyElement, Context, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
+    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _,
 };
+use gpui_component::v_flex;
 use kira_core::announce::announce;
 use kira_core::text::{short_sha, t};
 use kira_core::work::review_pane::FileOrigin;
@@ -11,12 +12,15 @@ use kira_git_state::review_comments::ReviewComments;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::muted;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
 use kira_wire::gitreview::CommentAnchor;
 use kira_wire::gitsession::CommentEntry;
 
@@ -43,12 +47,9 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
     let clear = cx.listener(|this, (): &(), _, cx| {
         this.comments.update(cx, ReviewComments::clear);
     });
-    let mut bar = div()
-        .flex()
+    let mut bar = kira_ui::row(Space::S2)
         .flex_none()
-        .items_center()
-        .gap(px(lengths::S_2))
-        .p(px(lengths::S_2))
+        .pad(Space::S2)
         .child(mark(
             "review-comments-count",
             div()
@@ -118,12 +119,10 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
             )
         }
     } else {
-        let mut list = div()
+        let mut list = v_flex()
             .id("review-comments-list")
             .role(Role::Group)
             .aria_label(t(cx, git::REVIEW_PANE_COMMENTS_LABEL, &[]))
-            .flex()
-            .flex_col()
             .flex_1()
             .min_h_0()
             .overflow_y_scroll();
@@ -132,20 +131,16 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
             if path != Some(&comment.path) {
                 path = Some(&comment.path);
                 list = list.child(
-                    div()
-                        .px(px(lengths::S_4))
-                        .pt(px(lengths::S_2))
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(comment.path.clone())),
+                    muted(comment.path.clone())
+                        .pad_x(Space::S4)
+                        .pt(Space::S2.px()),
                 );
             }
             list = list.child(row(comment, pending, cx));
         }
         list.thumbs().into_any_element()
     };
-    div()
-        .flex()
-        .flex_col()
+    v_flex()
         .size_full()
         .min_h_0()
         .child(bar)
@@ -228,10 +223,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
             ("line", line.as_str().into()),
         ],
     );
-    let head = div()
-        .flex()
-        .items_center()
-        .gap(px(lengths::S_2))
+    let head = kira_ui::row(Space::S2)
         .child(
             action_button(format!("review-comment-open-{}", comment.id))
                 .variant(ButtonVariant::Link)
@@ -259,13 +251,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
                 icon("warning").size(crate::ICON),
             )
         }))
-        .child(mark(
-            "review-comment-chips",
-            div()
-                .flex_1()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(text(chips)),
-        ))
+        .child(mark("review-comment-chips", muted(chips).flex_1()))
         .child(
             action_button(format!("review-comment-delete-{}", comment.id))
                 .size(ButtonSize::KiraIcon)
@@ -274,15 +260,13 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
                 .disabled(pending)
                 .on_press(move |window, cx| remove(&(), window, cx)),
         );
-    div()
+    v_flex()
         .id(ElementId::Name(
             format!("review-comment-{}", comment.id).into(),
         ))
         .flex_none()
-        .flex()
-        .flex_col()
-        .px(px(lengths::S_4))
-        .py(px(lengths::S_1))
+        .pad_x(Space::S4)
+        .pad_y(Space::S1)
         .child(head)
         .child(mark(
             "review-comment-body",
@@ -291,10 +275,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         .when(!comment.reply.is_empty(), |el| {
             el.child(mark(
                 "review-comment-reply",
-                div()
-                    .pl(px(lengths::S_4))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(comment.reply.clone())),
+                muted(comment.reply.clone()).pl(Space::S4.px()),
             ))
         })
         .into_any_element()
