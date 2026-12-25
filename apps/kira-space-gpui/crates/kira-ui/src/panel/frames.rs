@@ -456,7 +456,7 @@ impl WorkbenchFrame {
 }
 
 /// A pane's box on the window's chrome.
-fn framed(content: impl IntoElement) -> AnyElement {
+fn framed(content: impl IntoElement) -> gpui::Div {
     div()
         .size_full()
         .min_w_0()
@@ -465,13 +465,13 @@ fn framed(content: impl IntoElement) -> AnyElement {
         .rounded(px(lengths::RADIUS))
         .bg(colours::BG.hsla())
         .child(content)
-        .into_any_element()
 }
 
 /// The pane holding `content`, or a hidden one, so the panes beside it keep their state.
 fn optional_pane(id: &str, content: Option<AnyElement>) -> SplitPane {
     match content {
-        Some(content) => SplitPane::new(mark(id.to_owned(), div().size_full().child(content))),
+        // The mark sits on the framed box, as the web's carries the radius and fill.
+        Some(content) => SplitPane::new(mark(id.to_owned(), framed(content))),
         None => SplitPane::new(div()).visible(false),
     }
 }
@@ -487,8 +487,7 @@ impl RenderOnce for WorkbenchFrame {
             "main-view",
             div().flex_1().min_h_0().children(self.main),
         ));
-        let sidebar = self.sidebar.map(framed);
-        let mut sidebar = optional_pane("project-panel", sidebar)
+        let mut sidebar = optional_pane("project-panel", self.sidebar)
             .size(self.sidebar_width)
             .range(SIDEBAR_RANGE.0, SIDEBAR_RANGE.1)
             .fixed();
@@ -512,7 +511,7 @@ impl RenderOnce for WorkbenchFrame {
             });
         }
         // The dock spans the side panel and the centre.
-        let mut bottom = optional_pane(&format!("{id}-bottom"), self.bottom.map(framed))
+        let mut bottom = optional_pane(&format!("{id}-bottom"), self.bottom)
             .size(self.bottom_height)
             .range(BOTTOM_RANGE.0, BOTTOM_RANGE.1)
             .fixed();
@@ -532,33 +531,46 @@ impl RenderOnce for WorkbenchFrame {
                 }
             });
         }
-        let mut frame = div()
+        // The web's shell is what lies under the title bar; its app root is the whole window.
+        let mut shell = div()
             .flex()
             .flex_col()
-            .size_full()
-            .bg(colours::BG.hsla())
-            .text_color(colours::FG.hsla());
-        if let Some(bar) = self.title_bar {
-            frame = frame.child(div().h(px(lengths::TITLEBAR_H)).flex_none().child(bar));
-        }
-        frame = frame.child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .px(px(PANE_GAP))
-                .pb(px(lengths::S_1 / 2.0))
-                .bg(colours::BG_CHROME.hsla())
-                .child(body),
-        );
-        if let Some(status) = self.status {
-            frame = frame.child(
+            .flex_1()
+            .min_h_0()
+            .bg(colours::BG_CHROME.hsla())
+            .child(
                 div()
+                    .flex_1()
+                    .min_h_0()
+                    .px(px(PANE_GAP))
+                    .pb(px(lengths::S_1))
+                    .child(body),
+            );
+        if let Some(status) = self.status {
+            shell = shell.child(
+                div()
+                    .px(px(PANE_GAP))
                     .pt(px(lengths::S_2))
-                    .bg(colours::BG_CHROME.hsla())
+                    .pb(px(lengths::S_1))
                     .child(status),
             );
         }
-        mark(id, frame)
+        let frame = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .bg(colours::BG_CHROME.hsla())
+            .text_color(colours::FG.hsla());
+        match self.title_bar {
+            Some(bar) => mark(
+                "app-root",
+                frame
+                    .child(div().h(px(lengths::TITLEBAR_H)).flex_none().child(bar))
+                    .child(mark(id, shell)),
+            )
+            .into_any_element(),
+            None => mark(id, frame.child(shell)).into_any_element(),
+        }
     }
 }
 

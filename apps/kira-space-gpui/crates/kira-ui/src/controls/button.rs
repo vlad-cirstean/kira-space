@@ -72,6 +72,8 @@ pub enum ButtonSize {
     TouchIcon,
     Inline,
     Title,
+    /// A module switcher tab: square, one step taller than the bar's other buttons.
+    TitleTab,
     TitleLabelled,
 }
 
@@ -86,7 +88,7 @@ impl ButtonSize {
             Self::Touch => "touch",
             Self::TouchIcon => "touch-icon",
             Self::Inline => "inline",
-            Self::Title => "title",
+            Self::Title | Self::TitleTab => "title",
             Self::TitleLabelled => "title-labelled",
         }
     }
@@ -442,6 +444,7 @@ impl RenderOnce for ActionButton {
             ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
             ButtonSize::Inline => el,
             ButtonSize::Title => el.size(px(lengths::H_SM)),
+            ButtonSize::TitleTab => el.size(px(lengths::H_MD)),
             ButtonSize::TitleLabelled => el
                 .h(px(lengths::H_SM))
                 .gap(px(lengths::S_2))

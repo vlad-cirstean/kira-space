@@ -20,6 +20,7 @@ use kira_studio::environments::matrix::history_at;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, painted, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{colours, lengths};
 
 use super::history::pairs;
@@ -273,8 +274,14 @@ impl GrpcView {
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .cursor_pointer()
+            .text_scale(TextSize::Xs)
             .text_color(subtle)
-            .child(mark("grpc-message-offset", div().child(text(offset))))
+            .child(mark(
+                "grpc-message-offset",
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(offset)),
+            ))
             .child(div().child(text(size)))
             .on_click(move |_, _, cx| {
                 view.update(cx, |view, cx| view.toggle_message(ix, seq, cx))
@@ -410,6 +417,7 @@ impl GrpcView {
             mark(
                 testid,
                 div()
+                    .text_scale(TextSize::Xs)
                     .text_color(colours::FG_SUBTLE.hsla())
                     .child(text(value)),
             )
