@@ -1,6 +1,6 @@
 //! The tab strip: pinned tabs in a fixed lead slot, the rest in a row that scrolls sideways, a
-//! preview tab in italics, a dirty dot beside the close icon, a rail colour bar on the tab's
-//! left edge and a badge with a tooltip beside the title.
+//! preview tab in italics, a rail colour bar on the tab's left edge and a badge with a tooltip
+//! beside the title. An unsaved tab shows only what its kind's badge says, as on the web.
 //!
 //! gpui-component's `TabBar` draws tabs without marks, with neither preview style, dirty state,
 //! rail colour, badge nor a pinned slot, so the strip is written here; drag and drop and the
@@ -36,7 +36,7 @@ pub struct TabItem {
     pub active: bool,
     /// Replaced by the next tab opened beside it; its title is italic.
     pub preview: bool,
-    /// Holds unsaved work: a dot before the close icon.
+    /// Holds unsaved work. Recorded on the mark, not drawn.
     pub dirty: bool,
     /// Sits in the lead slot, refuses close and move.
     pub pinned: bool,
@@ -667,18 +667,6 @@ impl TabStrip {
                         mark("tab-badge", div().child(icon(glyph.clone())))
                             .data("tooltip", tip.clone()),
                     ),
-            );
-        }
-        if tab.dirty {
-            body = body.child(
-                mark(
-                    "tab-dirty",
-                    div()
-                        .size(px(lengths::S_4))
-                        .rounded_full()
-                        .bg(colours::FG_MUTED.hsla()),
-                )
-                .flag("dirty", true),
             );
         }
         if closable {

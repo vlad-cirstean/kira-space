@@ -971,20 +971,23 @@ impl RenderOnce for NumberStepper {
                 // The base input, for the web's stacked chevrons at the right.
                 framed(NumberInput::new(&self.state), self.look.text_size())
                     .h_full()
-                    .w_full()
+                    .flex_1()
+                    .min_w_0()
                     .stepper(true)
                     .controls_right()
+                    // The web's spin arrows stand in the box's own right padding.
+                    .mr(px(-lengths::S_4))
                     .disabled(self.look.disabled)
                     .increment_button(|button| step_button(button, "number-step-up", "chevron-up"))
                     .decrement_button(|button| {
                         step_button(button, "number-step-down", "chevron-down")
                     })
                     .input(
-                        Input::new(&self.state)
+                        // The box pads the text; the editor adds none.
+                        framed(Input::new(&self.state), self.look.text_size())
                             .appearance(false)
                             .h_full()
                             .flex_1()
-                            .px(px(lengths::S_4))
                             .font_family(crate::controls::DATA_FONT)
                             .disabled(self.look.disabled),
                     )
@@ -999,8 +1002,8 @@ impl RenderOnce for NumberStepper {
     }
 }
 
-/// The web's step button column.
-const STEP_W: f32 = 20.0;
+/// The web's step button column: as wide as its glyph.
+const STEP_W: f32 = 12.0;
 
 /// One half of the step column.
 fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> Button {
