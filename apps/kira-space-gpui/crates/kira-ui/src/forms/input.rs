@@ -11,7 +11,7 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
-use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
+use gpui_component::input::{Input, InputEvent, InputState, NumberInput, Textarea, TextareaState};
 use gpui_component::{ActiveTheme as _, Disableable as _, Sizable as _};
 
 use crate::controls::{
@@ -687,7 +687,7 @@ impl RenderOnce for SearchField {
         let clear = {
             let state = self.state.clone();
             move |window: &mut Window, cx: &mut App| {
-                state.update(cx, |state, cx| state.set_value("", window, cx));
+                emptied(&state, window, cx);
                 let focus = state.read(cx).presentation().focus_handle().clone();
                 focus.focus(window, cx);
             }
@@ -715,11 +715,19 @@ impl RenderOnce for SearchField {
             .on_key_down(move |event, window, cx| {
                 if event.keystroke.key == "escape" && !state.read(cx).value().is_empty() {
                     cx.stop_propagation();
-                    state.update(cx, |state, cx| state.set_value("", window, cx));
+                    emptied(&state, window, cx);
                 }
             })
             .child(group)
     }
+}
+
+/// Clears a search box and tells its readers, which `set_value` alone does not.
+fn emptied(state: &Entity<InputState>, window: &mut Window, cx: &mut App) {
+    state.update(cx, |state, cx| {
+        state.set_value("", window, cx);
+        cx.emit(InputEvent::Change);
+    });
 }
 
 #[derive(IntoElement)]

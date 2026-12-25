@@ -10,6 +10,7 @@ use crate::ThumbsOf as _;
 use std::ops::Range;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ClipboardItem, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
     Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
@@ -86,6 +87,7 @@ pub struct LogLines {
     on_follow: Option<OnFollow>,
     line_height: Pixels,
     needle: SharedString,
+    flush: bool,
 }
 
 /// A log of `lines`. `empty` is the line shown without any, `jump_label` the button that returns to
@@ -113,6 +115,7 @@ pub fn log_lines(
         on_follow: None,
         line_height: px(lengths::ROW_HEIGHT - lengths::S_3),
         needle: SharedString::default(),
+        flush: false,
     }
 }
 
@@ -177,6 +180,13 @@ impl LogLines {
         self
     }
 
+    /// Fills its pane: no rounded corners.
+    #[must_use]
+    pub fn flush(mut self) -> Self {
+        self.flush = true;
+        self
+    }
+
     #[must_use]
     pub fn needle(mut self, needle: impl Into<SharedString>) -> Self {
         self.needle = needle.into();
@@ -184,23 +194,15 @@ impl LogLines {
     }
 }
 
-fn palette(index: u8) -> Hsla {
-    match index {
-        0 => colours::FG_SUBTLE,
-        1 | 9 => colours::ERROR,
-        2 | 10 => colours::OK,
-        3 | 11 => colours::WARN,
-        4 | 12 => colours::INFO,
-        5 | 13 => colours::HUE_MAGENTA,
-        6 | 14 => colours::HUE_TEAL,
-        _ => colours::FG,
-    }
-    .hsla()
-}
+/// The sixteen colours the web's ANSI parser names, normal then bright.
+const PALETTE: [u32; 16] = [
+    0x000000, 0xbb0000, 0x00bb00, 0xbbbb00, 0x0000bb, 0xbb00bb, 0x00bbbb, 0xffffff, 0x555555,
+    0xff5555, 0x00ff00, 0xffff55, 0x5555ff, 0xff55ff, 0x55ffff, 0xffffff,
+];
 
 fn resolve(colour: AnsiColour) -> Hsla {
     match colour {
-        AnsiColour::Palette(i) => palette(i),
+        AnsiColour::Palette(i) => gpui::rgb(PALETTE[usize::from(i) % PALETTE.len()]).into(),
         AnsiColour::Rgb(r, g, b) => {
             gpui::rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)).into()
         }
@@ -328,7 +330,17 @@ impl Rows {
     fn row(&self, index: usize) -> AnyElement {
         let line = &self.lines[index];
         let body = line.text.trim_end_matches('\n');
-        let (shown, styles) = runs(&parse_ansi(body), &self.needle);
+        let segments = parse_ansi(body);
+        let (shown, styles) = runs(&segments, &self.needle);
+        // A line with escapes shows each of its segments, as the web's spans do.
+        let mut spans = Vec::new();
+        if body.contains('\u{1b}') {
+            let mut at = 0;
+            for segment in &segments {
+                spans.push(at..at + segment.text.len());
+                at += segment.text.len();
+            }
+        }
         let (state, id) = (self.state.clone(), line.id);
         let mut row = div()
             .id(("log-row", index))
@@ -387,7 +399,8 @@ impl Rows {
             .collect();
         let content = text(shown)
             .highlights(styles)
-            .mark_ranges("text-mark", hits);
+            .mark_ranges("text-mark", hits)
+            .mark_ranges("ansi-span", spans);
         row = if self.wrap {
             row.child(div().flex_1().min_w_0().child(content))
         } else {
@@ -577,20 +590,20 @@ impl RenderOnce for LogLines {
             .overflow_hidden()
             .font_family(cx.theme().mono_font_family.clone())
             .text_scale(TextSize::Sm)
-            .bg(colours::BG.hsla())
-            .border_1()
-            .edge()
-            .radius_sm();
+            .bg(colours::BG_INPUT.hsla())
+            .when(!self.flush, |el| el.radius_sm());
         let base = scroll.0.borrow().base_handle.clone();
         let body = if let Some(message) = self.error.clone() {
             div()
-                .p(px(lengths::S_3))
+                .px(px(10.0))
+                .py(px(lengths::S_4))
                 .text_color(colours::ERROR.hsla())
                 .child(mark(format!("{testid}-error"), text(message)))
                 .into_any_element()
         } else if count == 0 {
             div()
-                .p(px(lengths::S_3))
+                .px(px(10.0))
+                .py(px(lengths::S_4))
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(text(self.empty.clone()))
                 .into_any_element()

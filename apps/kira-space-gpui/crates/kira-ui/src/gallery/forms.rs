@@ -12,15 +12,15 @@ use gpui_component::select::SelectState;
 
 use super::controls::section;
 use crate::forms::{
-    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, ToggleItem,
-    ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox, form_input,
-    form_radio_group, form_select, form_switch, form_textarea, input_group, number_stepper,
-    save_bar, search_field, secret_input, sync_placeholder, tags_input, toggle_button,
-    toggle_group,
+    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, Tint,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, field_legend,
+    form_checkbox, form_input, form_radio, form_radio_group, form_select, form_switch,
+    form_textarea, input_group, number_stepper, save_bar, search_field, secret_input,
+    section_heading, sync_placeholder, tags_input, tint_layer, toggle_button, toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
-use crate::tokens::lengths;
+use crate::tokens::{colours, lengths};
 
 /// The widgets this page draws, one name per public widget of `forms`.
 pub const WIDGETS: &[&str] = &[
@@ -33,7 +33,11 @@ pub const WIDGETS: &[&str] = &[
     "number_stepper",
     "form_select",
     "form_checkbox",
+    "form_radio",
     "form_radio_group",
+    "field_legend",
+    "section_heading",
+    "tint_layer",
     "form_switch",
     "toggle_button",
     "toggle_group",
@@ -64,6 +68,7 @@ pub struct FormsGallery {
 /// Each input's test id, placeholder and starting value.
 const INPUTS: &[(&str, &str, &str)] = &[
     ("input-lg", "Name", ""),
+    ("input-tinted", "Name", "kira-space"),
     ("input-kira", "Name", "kira-space"),
     ("input-fluid", "Name", "kira-space"),
     ("input-touch", "Name", "kira-space"),
@@ -270,6 +275,34 @@ impl FormsGallery {
                 ]),
             ))
             .child(section(
+                "section_heading, field_legend, tint_layer",
+                row(vec![
+                    section_heading("Repositories").into_any_element(),
+                    field_legend("Connection").into_any_element(),
+                    div()
+                        .relative()
+                        .child(
+                            form_input("input-tinted", self.state("input-tinted")).label("Tinted"),
+                        )
+                        .child(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .left_0()
+                                .size_full()
+                                .child(tint_layer(
+                                    self.state("input-tinted").clone(),
+                                    vec![Tint {
+                                        range: 0..4,
+                                        colour: colours::SELECT.hsla(),
+                                        part: "gallery-tint",
+                                    }],
+                                )),
+                        )
+                        .into_any_element(),
+                ]),
+            ))
+            .child(section(
                 "field, error_text",
                 row(vec![
                     field("Name")
@@ -468,6 +501,7 @@ impl FormsGallery {
                     form_switch("switch-disabled", "Disabled")
                         .disabled(true)
                         .into_any_element(),
+                    form_radio("radio-single", "Single", true).into_any_element(),
                     form_radio_group("radio", ["One", "Two", "Three"], self.radio)
                         .on_change(move |index, _, cx| {
                             radio.update(cx, |g, cx| {

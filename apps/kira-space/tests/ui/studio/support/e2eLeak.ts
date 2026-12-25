@@ -1,8 +1,30 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { webPage } from '@workbench/testing/ui/driver/web';
+import type { MarkNode } from '@workbench/testing/ui/driver/host';
+import { otherDriver, webPage } from '@workbench/testing/ui/driver/web';
+
+/** What a driver without a DOM draws: every text, and every input's own value. */
+function drawn(mark: MarkNode, body: string[], inputs: string[]): void {
+  if (mark.value !== undefined) inputs.push(mark.value);
+  for (const child of mark.children ?? []) {
+    if ('n' in child) drawn(child, body, inputs);
+    else body.push(child.text);
+  }
+}
 
 async function surfaces(page: UiPage, logs: readonly string[]): Promise<Record<string, string>> {
+  const driver = otherDriver(page);
+  if (driver) {
+    const body: string[] = [];
+    const inputs: string[] = [];
+    drawn(await driver.markTree(null), body, inputs);
+    return {
+      body: body.join('\n'),
+      inputs: inputs.join('\n'),
+      local: JSON.stringify(await driver.storedItems()),
+      console: logs.join('\n'),
+    };
+  }
   const dom = await webPage(page).evaluate(() => ({
     body: document.body.innerText,
     inputs: [...document.querySelectorAll('input, textarea')]

@@ -15,6 +15,7 @@ const SUPPORTED = [
   'font-size',
   'font-weight',
   'text-align',
+  'padding-left',
 ];
 
 export function checkStyleProperty(property: string): void {
@@ -75,6 +76,14 @@ export function styleOf(mark: MarkNode, property: string): string {
       throw new Error(`text-align: the mark "${mark.testid}" draws ${aligns.size} values, not one`);
     }
     return [...aligns][0];
+  }
+  if (property === 'padding-left') {
+    // The app states it from the element's own style; a mark without it cannot answer.
+    const stated = mark.attrs?.['data-padding-left'];
+    if (stated === undefined) {
+      throw new Error(`padding-left: the mark "${mark.testid}" does not state its padding`);
+    }
+    return stated;
   }
   if (property === 'background-color') return rgb(mark.background);
   if (property === 'border-color') return rgb(mark.border);

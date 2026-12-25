@@ -23,7 +23,7 @@ use kira_ui::controls::{
     card, inline_state, status_dot,
 };
 use kira_ui::list::ListHandle;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::{caps, mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
@@ -77,7 +77,7 @@ pub(super) fn icon_button(
     action_button(testid)
         .icon(name)
         .name(label.clone())
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::KiraIcon)
         .tooltip(tooltip_card(label))
 }
@@ -272,7 +272,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
     let anchor: Rc<Cell<Point<Pixels>>> = Rc::default();
     let below = anchor.clone();
     let chip = action_button("docker-endpoint-chip")
-        .variant(ButtonVariant::Ghost)
+        .variant(ButtonVariant::Field)
         .name(chip_label)
         .content(
             div()
@@ -286,7 +286,12 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                     )
                     .data("engine", state),
                 )
-                .child(text(context.clone())),
+                .child(text(context.clone()))
+                .child(
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(icon("chevron-down").size(12.0)),
+                ),
         )
         .on_press(move |window, cx| {
             let at = anchor.get();
@@ -553,7 +558,7 @@ fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) ->
                 .min_w_0()
                 .text_scale(TextSize::Sm)
                 .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(title)),
+                .child(caps(title)),
         )
         .when_some(actions, gpui::ParentElement::child);
     card(CardVariant::Section)

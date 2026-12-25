@@ -605,6 +605,11 @@ impl Render for GridView {
         let rows = self.source.row_count();
         let height = row_height();
         self.top = self.top.clamped(rows, height, self.size.1);
+        // A restored offset may pass the end; the width is unknown before the first layout.
+        if self.size.0 > 0.0 {
+            let end = (self.total_width() - self.body_width()).max(0.0);
+            self.left = self.left.min(end);
+        }
         let (shown, start) = layout::visible_columns(&self.widths, self.left, self.body_width());
         let visible = self.top.visible(rows, height, self.size.1);
         if visible.end == rows && rows > 0 && self.ended_at != Some(rows) {

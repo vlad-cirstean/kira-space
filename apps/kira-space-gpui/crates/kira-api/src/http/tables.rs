@@ -117,8 +117,8 @@ impl Tables {
         }));
         let view = cx.weak_entity();
         let (kind_meta, kind_types) = (meta.clone(), types.clone());
-        form_data.trailing = Some(Rc::new(move |row, blank, _, cx| {
-            kind_cell(&view, &kind_meta, &kind_types, row, blank, cx)
+        form_data.trailing = Some(Rc::new(move |row, _, _, cx| {
+            kind_cell(&view, &kind_meta, &kind_types, row, cx)
         }));
         let params = cx.new(|cx| FieldTable::new(params, window, cx));
         let headers = cx.new(|cx| FieldTable::new(headers, window, cx));
@@ -195,6 +195,12 @@ impl Tables {
     }
 
     /// The form rows with `apply` run on the row of table id `id`.
+    /// A choice made on the blank row makes it a real one.
+    pub(super) fn promote_form(&self, id: u64, window: &mut Window, cx: &mut App) {
+        self.form_data
+            .update(cx, |table, cx| table.promote(id, window, cx));
+    }
+
     pub(super) fn edit_form(
         &self,
         id: u64,
@@ -433,12 +439,8 @@ fn kind_cell(
     meta: &Meta,
     types: &TypeInputs,
     row: u64,
-    blank: bool,
     cx: &mut App,
 ) -> Option<AnyElement> {
-    if blank {
-        return None;
-    }
     let kind = meta.borrow().get(&row).map_or(FieldKind::Text, |r| r.kind);
     let item = |value: &'static str, label| ToggleItem {
         value: value.into(),

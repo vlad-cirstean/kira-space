@@ -29,7 +29,7 @@ pub struct MarkedText {
     content: SharedString,
     caps: bool,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
-    marked_ranges: Option<(&'static str, Vec<Range<usize>>)>,
+    marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
 }
 
 /// The box of each highlighted range, on the line where it starts.
@@ -112,7 +112,7 @@ fn ink(layout: &TextLayout, bounds: Bounds<Pixels>, align: TextAlign) -> Option<
 
 impl Element for MarkedText {
     type RequestLayoutState = Shaped;
-    type PrepaintState = Vec<(Range<usize>, Bounds<Pixels>, Hitbox)>;
+    type PrepaintState = Vec<(&'static str, Range<usize>, Bounds<Pixels>, Hitbox)>;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -160,12 +160,14 @@ impl Element for MarkedText {
         self.inner
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
         record::note(&self.inner.layout().text());
-        let Some((_, ranges)) = &self.marked_ranges else {
-            return Vec::new();
-        };
-        range_bounds(self.inner.layout(), ranges)
-            .map(|(range, at)| (range, at, window.insert_hitbox(at, HitboxBehavior::Normal)))
-            .collect()
+        let mut out = Vec::new();
+        for (testid, set) in &self.marked_ranges {
+            for (range, at) in range_bounds(self.inner.layout(), set) {
+                let hitbox = window.insert_hitbox(at, HitboxBehavior::Normal);
+                out.push((*testid, range, at, hitbox));
+            }
+        }
+        out
     }
 
     fn paint(
@@ -193,24 +195,32 @@ impl Element for MarkedText {
         for (_, colour, _) in &mut runs {
             colour.a *= opacity;
         }
-        if let Some((testid, _)) = &self.marked_ranges {
-            for (range, at, hitbox) in ranges.drain(..) {
-                record::begin(record::Node::plain(testid, at, clip, hitbox));
-                record::text(TextNode {
-                    text: self.content[range].to_owned(),
-                    bounds: at,
-                    clip: (!clip.is_empty()).then_some(clip),
-                    truncated: false,
-                    runs: Vec::new(),
-                    echo: true,
-                    shown: None,
-                    field: false,
-                    font: Some(style.font.clone()),
-                    ink: None,
-                    align: style.align,
-                });
-                record::end();
-            }
+        for (testid, range, at, hitbox) in ranges.drain(..) {
+            // The range's own colours, so a reader of its style sees them.
+            let own = runs
+                .iter()
+                .filter(|(run, ..)| run.start < range.end && run.end > range.start)
+                .map(|(run, colour, weight)| {
+                    let from = run.start.max(range.start) - range.start;
+                    let to = run.end.min(range.end) - range.start;
+                    (from..to, *colour, *weight)
+                })
+                .collect();
+            record::begin(record::Node::plain(testid, at, clip, hitbox));
+            record::text(TextNode {
+                text: self.content[range].to_owned(),
+                bounds: at,
+                clip: (!clip.is_empty()).then_some(clip),
+                truncated: false,
+                runs: own,
+                echo: true,
+                shown: None,
+                field: false,
+                font: Some(style.font.clone()),
+                ink: None,
+                align: style.align,
+            });
+            record::end();
         }
         record::text(TextNode {
             truncated: shown.as_str() != drawn.as_ref(),

@@ -574,13 +574,14 @@ pub struct ToggleSpec {
 
 /// A toggle: pressed fills with the selection colour.
 pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> impl IntoElement {
-    joined_toggle(spec, (false, false), window, cx)
+    joined_toggle(spec, (false, false), None, window, cx)
 }
 
 /// A toggle inside a row: `joined` says which of its two sides touch a neighbour.
 fn joined_toggle(
     spec: ToggleSpec,
     joined: (bool, bool),
+    count: Option<(SharedString, SharedString)>,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement {
@@ -595,9 +596,13 @@ fn joined_toggle(
     } = spec;
     let focus = focus_for(&testid, window, cx);
     let extent = size.extent();
+    let name = match &count {
+        Some((_, count)) => SharedString::from(format!("{label} {count}")),
+        None => label.clone(),
+    };
     let el = pressable(testid.clone(), &focus, false, on_press)
         .role(Role::Button)
-        .aria_label(label.clone())
+        .aria_label(name.clone())
         .flex()
         .items_center()
         .justify_center()
@@ -625,7 +630,14 @@ fn joined_toggle(
                 .hover(|style| style.text_color(colours::FG.hsla()))
         })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
-        .child(text(label.clone()));
+        .child(text(label.clone()))
+        .when_some(count, |el, (testid, count)| {
+            let count = div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(count));
+            el.child(mark(testid, count))
+        });
     mark(testid, el)
         .variant(match variant {
             ToggleVariant::Default => "default",
@@ -636,7 +648,7 @@ fn joined_toggle(
         .focus(&focus)
         .widget(Widget {
             role: Some(Role::Button),
-            label: Some(label),
+            label: Some(name),
             checked: Some(if pressed {
                 Toggled::True
             } else {
@@ -665,6 +677,8 @@ pub struct ToggleGroup {
     on_change: Option<Selection>,
     disabled: Vec<SharedString>,
     item_prefix: Option<SharedString>,
+    counts: Vec<Option<SharedString>>,
+    count_testid: SharedString,
 }
 
 /// A row of toggles that share one selection: one value, or several with `multiple`.
@@ -683,10 +697,24 @@ pub fn toggle_group(
         on_change: None,
         disabled: Vec::new(),
         item_prefix: None,
+        counts: Vec::new(),
+        count_testid: SharedString::default(),
     }
 }
 
 impl ToggleGroup {
+    /// A muted count after each label, in item order, marked `testid`.
+    #[must_use]
+    pub fn counts(
+        mut self,
+        testid: impl Into<SharedString>,
+        counts: Vec<Option<SharedString>>,
+    ) -> Self {
+        self.count_testid = testid.into();
+        self.counts = counts;
+        self
+    }
+
     /// Names the items `<prefix>-<value>`, not `<testid>-<value>`.
     #[must_use]
     pub fn item_prefix(mut self, prefix: impl Into<SharedString>) -> Self {
@@ -747,6 +775,7 @@ pub(crate) fn toggled(
 impl gpui::RenderOnce for ToggleGroup {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let count = self.items.len();
+        let (counts, count_testid) = (self.counts, self.count_testid);
         let prefix = self.item_prefix.unwrap_or_else(|| self.testid.clone());
         let joins = self.variant == ToggleVariant::Outline;
         let focuses: Vec<FocusHandle> = self
@@ -779,6 +808,10 @@ impl gpui::RenderOnce for ToggleGroup {
                         on_press: press,
                     },
                     (joins && index > 0, joins && index + 1 < count),
+                    counts
+                        .get(index)
+                        .and_then(|count| count.clone())
+                        .map(|count| (count_testid.clone(), count)),
                     window,
                     cx,
                 );

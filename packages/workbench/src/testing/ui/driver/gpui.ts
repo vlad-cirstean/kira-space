@@ -606,6 +606,10 @@ export class GpuiSession {
       presetStorage: (entries) => {
         this.storage = { ...this.storage, ...entries };
       },
+      storedItems: async () => {
+        const { result } = await this.send('storage');
+        return result as Record<string, string>;
+      },
       storedItem: async (key) => {
         const { result } = await this.send('storage');
         return (result as Record<string, string>)[key] ?? null;
