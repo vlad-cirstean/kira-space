@@ -3,6 +3,7 @@ import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { part } from '@workbench/testing/ui/driver/parts';
 import { webPage } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../../ipc/support/types';
+import { adeFixture } from '../../support/adeV2';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 
@@ -13,6 +14,15 @@ export const TASK_ID = 'task-1';
 
 // biome-ignore lint/suspicious/noExplicitAny: Go-written fixtures have no static shape
 type Json = Record<string, any>;
+
+/** The window's target and the board it names its task from, one without tasks. */
+export const proofBoot = (target: Json = { sessionId: SESSION_ID }): ControlSnapshot[] => [
+  { channel: IPC.proofWindowTarget, response: target },
+  {
+    channel: IPC.adeTaskBoard,
+    response: { ...adeFixture<Json>('board'), tasks: [], branches: [] },
+  },
+];
 
 const fixture = (
   name: 'proof' | 'proof-explained' | 'proof-markdown' | 'proof-image' | 'proof-stale',
@@ -139,7 +149,7 @@ export function markdownControl(
   patches: Record<number, Json> = {},
 ): ControlSnapshot[] {
   return [
-    { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+    ...proofBoot(),
     { channel: IPC.proofSession, response: markdownSession() },
     ...MARKDOWN_KEYS.map((key, i) => markdownStep(SESSION_ID, 1, i + 1, key, patches[i + 1])),
     ...extra,
@@ -148,7 +158,7 @@ export function markdownControl(
 
 export function explainedControl(): ControlSnapshot[] {
   return [
-    { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+    ...proofBoot(),
     {
       channel: IPC.proofSession,
       response: {
@@ -167,11 +177,7 @@ export function explainedControl(): ControlSnapshot[] {
 }
 
 export function proofControl(extra: ControlSnapshot[] = []): ControlSnapshot[] {
-  return [
-    { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
-    { channel: IPC.proofSession, response: session() },
-    ...extra,
-  ];
+  return [...proofBoot(), { channel: IPC.proofSession, response: session() }, ...extra];
 }
 
 export function viewState(
@@ -270,7 +276,7 @@ export function imageControl(
   target: Json = { sessionId: SESSION_ID },
 ): ControlSnapshot[] {
   return [
-    { channel: IPC.proofWindowTarget, response: target },
+    ...proofBoot(target),
     {
       channel: IPC.proofSession,
       response: {

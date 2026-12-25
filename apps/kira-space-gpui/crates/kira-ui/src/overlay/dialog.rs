@@ -84,6 +84,7 @@ pub struct Dialog {
     title: SharedString,
     close_label: SharedString,
     close_testid: Option<SharedString>,
+    header_testid: Option<SharedString>,
     size: DialogSize,
     fixed_height: bool,
     destructive: bool,
@@ -116,6 +117,7 @@ pub fn dialog(
         title: title.into(),
         close_label: close_label.into(),
         close_testid: None,
+        header_testid: None,
         size: DialogSize::Md,
         fixed_height: false,
         destructive: false,
@@ -161,6 +163,13 @@ setters!(Dialog {
 });
 
 impl Dialog {
+    /// The header's test id; unmarked without one.
+    #[must_use]
+    pub fn header_testid(mut self, id: impl Into<SharedString>) -> Self {
+        self.header_testid = Some(id.into());
+        self
+    }
+
     /// The close button's test id; `{testid}-close` without one.
     #[must_use]
     pub fn close_testid(mut self, id: impl Into<SharedString>) -> Self {
@@ -375,7 +384,10 @@ impl RenderOnce for Dialog {
                     on_key(window, cx);
                 }
             })
-            .when(self.header, |el| el.child(header))
+            .when(self.header, |el| match self.header_testid.clone() {
+                Some(testid) => el.child(mark(testid, header).data("slot", "dialog-header")),
+                None => el.child(header),
+            })
             .when(!self.header && !self.title.is_empty(), |el| {
                 el.child(
                     mark(

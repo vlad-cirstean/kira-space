@@ -174,7 +174,7 @@ impl Render for FilesWindow {
             .as_ref()
             .and_then(|s| s.data)
             .zip(task_id.as_deref())
-            .and_then(|(board, id)| queries::task_face(board, id, ""));
+            .and_then(|(board, id)| kira_core::view::hue::task_face(board, id, ""));
         let loading = board.is_some_and(|s| s.loading);
         let (title, hue) =
             face.map_or_else(|| (String::new(), None), |(title, hue)| (title, Some(hue)));

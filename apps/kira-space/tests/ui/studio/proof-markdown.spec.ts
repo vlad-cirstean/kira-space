@@ -20,6 +20,7 @@ import {
   markdownViewStates,
   openProofWindow,
   pngHeight,
+  proofBoot,
   SESSION_ID,
 } from './support/proof';
 
@@ -232,7 +233,7 @@ test('contract: an agent edit shows as the current revision with the new table r
   const rev = edited.current.rev as number;
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+      ...proofBoot(),
       { channel: IPC.proofSession, response: edited },
       ...MARKDOWN_KEYS.map((key, i) =>
         markdownStep(SESSION_ID, rev, i + 1, i === 0 ? 'table-bar-new' : key),
