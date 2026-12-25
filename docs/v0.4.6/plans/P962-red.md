@@ -54,6 +54,8 @@ read from the first failing step, not debugged.
 | wire | behaviour | Element, state or value missing or different (first failing step) | 1 | `github-links-browser` 59: fixed, passes and left the pending list |
 | wire | UI harness | Spec drives the browser page (`webPage`) | 1 | `graph-blank-rows` 320: stays pending, it races the browser layout worker and GPUI has none |
 
+State: `studio/tooltips` 75 and `studio/grid-commit-in-flight` 153 pass on GPUI and left the pending list.
+
 ## Web driver (15 failed)
 
 All 15 fail again in one rerun with 1 worker. Causes not debugged; no comparison with an older tree.

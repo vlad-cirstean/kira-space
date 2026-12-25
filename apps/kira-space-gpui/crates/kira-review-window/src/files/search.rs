@@ -1,5 +1,6 @@
 //! Content search of the worktree: the query, its options and the matches as they stream in.
 
+use kira_ui::overlay::DelayedTooltip as _;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
@@ -8,7 +9,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, HighlightStyle,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::tabs::repo::Reveal;
@@ -522,7 +523,7 @@ fn file_row(
         let plus = div()
             .id(SharedString::from(format!("{PREFIX}-cut:{}", group.path)))
             .text_color(colours::FG_MUTED.hsla())
-            .tooltip(kira_ui::overlay::tooltip(cut_tip, None))
+            .delayed_tooltip(kira_ui::overlay::tooltip(cut_tip, None))
             .child(text("+"));
         mark("ade-files-search-cut", plus)
     });

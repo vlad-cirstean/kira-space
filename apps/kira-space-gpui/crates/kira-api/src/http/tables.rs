@@ -6,14 +6,14 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    WeakEntity, Window, div,
+    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -416,7 +416,7 @@ fn file_cell(
                     .id(SharedString::from(format!("formdata-caption-{row}")))
                     .flex_none()
                     .text_color(colours::FG_MUTED.hsla())
-                    .tooltip(tooltip_of(tooltip_card(path)))
+                    .delayed_tooltip(tooltip_of(tooltip_card(path)))
                     .child(text(caption)),
             ))
             .child(

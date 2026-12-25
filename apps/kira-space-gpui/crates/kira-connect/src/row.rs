@@ -14,6 +14,7 @@ use kira_ui::Space;
 use kira_ui::controls::{Tone, status_dot};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
 use kira_ui::scale::BODY_LINE;
 use kira_ui::sr_only;
@@ -97,7 +98,7 @@ fn status(under: &Under) -> AnyElement {
         .size(IconSize::Md.px())
         .child(dot);
     if let Some(detail) = under.status_detail.clone() {
-        slot = slot.tooltip(tooltip(detail, None));
+        slot = slot.delayed_tooltip(tooltip(detail, None));
     }
     slot.into_any_element()
 }
@@ -197,7 +198,7 @@ fn problem(cx: &App) -> impl IntoElement {
             .flex()
             .flex_none()
             .text_color(colours::ERROR.hsla())
-            .tooltip(tooltip(why.clone(), None))
+            .delayed_tooltip(tooltip(why.clone(), None))
             .child(icon("error").sized(IconSize::Sm))
             .child(sr_only(why)),
     )

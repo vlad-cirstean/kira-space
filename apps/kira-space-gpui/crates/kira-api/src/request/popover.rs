@@ -4,6 +4,7 @@ use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::tool_button;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{HAIRLINE, LIST_MAX_H};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use std::collections::{HashMap, HashSet};
@@ -649,7 +650,7 @@ pub(crate) trait VarPopover: RequestView {
                     .flex_none()
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_SUBTLE.hsla())
-                    .tooltip(tooltip_of(tooltip_card(tip)))
+                    .delayed_tooltip(tooltip_of(tooltip_card(tip)))
                     .child(source),
             );
         }

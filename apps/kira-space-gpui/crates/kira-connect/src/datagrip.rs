@@ -7,12 +7,13 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::muted;
+use kira_ui::overlay::DelayedTooltip as _;
 use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    Render, Styled as _, Subscription, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::per_window::PerWindow;
@@ -369,15 +370,18 @@ impl DatagripImport {
                     &[],
                 );
                 line = line.child(
-                    div().id("duplicate").tooltip(tooltip(tip, None)).child(
-                        badge("datagrip-row-duplicate")
-                            .variant(BadgeVariant::Warn)
-                            .label(t(
-                                cx,
-                                studio::PROJECT_DATA_GRIP_IMPORT_BADGE_DUPLICATE_LABEL,
-                                &[],
-                            )),
-                    ),
+                    div()
+                        .id("duplicate")
+                        .delayed_tooltip(tooltip(tip, None))
+                        .child(
+                            badge("datagrip-row-duplicate")
+                                .variant(BadgeVariant::Warn)
+                                .label(t(
+                                    cx,
+                                    studio::PROJECT_DATA_GRIP_IMPORT_BADGE_DUPLICATE_LABEL,
+                                    &[],
+                                )),
+                        ),
                 );
             }
             line = line.child(div().flex_1());
@@ -411,7 +415,7 @@ impl DatagripImport {
             line = line.child(
                 div()
                     .id(gpui::SharedString::from(code.clone()))
-                    .tooltip(tooltip(label, None))
+                    .delayed_tooltip(tooltip(label, None))
                     .text_color(colours::WARN.hsla())
                     .child(icon("warning").sized(IconSize::Xs)),
             );

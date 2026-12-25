@@ -6,6 +6,7 @@ use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::controls::tool_button;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::rc::Rc;
 
@@ -916,7 +917,7 @@ impl EnvironmentsView {
                         div()
                             .id(SharedString::from(format!("note-{name}")))
                             .text_color(colours::FG_SUBTLE.hsla())
-                            .tooltip(kira_ui::overlay::tooltip_of(
+                            .delayed_tooltip(kira_ui::overlay::tooltip_of(
                                 kira_ui::overlay::tooltip_card(description),
                             ))
                             .child(kira_ui::icon("note").sized(IconSize::Xs)),

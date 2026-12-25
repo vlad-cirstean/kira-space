@@ -13,6 +13,7 @@
 
 use crate::ThumbsOf as _;
 use crate::controls::colour_dot;
+use crate::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -1008,9 +1009,9 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         });
     }
     if let Some(card) = row.card.clone() {
-        el = el.tooltip(tooltip_of(card));
+        el = el.delayed_tooltip(tooltip_of(card));
     } else if let Some(hint) = row.hint.clone() {
-        el = el.tooltip(tooltip(hint, None));
+        el = el.delayed_tooltip(tooltip(hint, None));
     }
 
     let widget_role = match kind {

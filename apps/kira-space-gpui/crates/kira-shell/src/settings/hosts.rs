@@ -8,6 +8,7 @@ use kira_ui::controls::toned;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 use std::time::Duration;
@@ -310,7 +311,7 @@ impl HostsPane {
         } else {
             t(cx, space::HOSTS_IMAGE_KIRA_DEV_OPTION, &[])
         };
-        let mut status = div().flex().flex_col().child(
+        let mut status = kira_ui::column(Space::S0).child(
             row(Space::S2)
                 .child(state_dot(&host.state, cx))
                 .child(text(t(cx, state_label(&host.state), &[]))),
@@ -374,7 +375,7 @@ fn line() -> gpui::Div {
 }
 
 fn column(content: impl IntoElement) -> gpui::Div {
-    div().flex_1().min_w_0().child(content)
+    spacer().min_w_0().child(content)
 }
 
 impl Render for HostsPane {
@@ -429,9 +430,7 @@ impl Render for HostsPane {
             let rows: Vec<AnyElement> = hosts.iter().map(|host| self.row(host, cx)).collect();
             view = view.child(mark(
                 "hosts-table",
-                div()
-                    .flex()
-                    .flex_col()
+                kira_ui::column(Space::S0)
                     .child(line().children(head).child(div().w(px(scale::SLOT_W))))
                     .children(rows),
             ));

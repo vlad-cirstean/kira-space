@@ -6,10 +6,12 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::tint;
 use kira_ui::icon::engine_icon;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::Space;
+use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
@@ -535,7 +537,7 @@ fn review_option(
                 &[("mode", review.mode.into())],
             )
         };
-        holder = holder.tooltip(tooltip(why, None));
+        holder = holder.delayed_tooltip(tooltip(why, None));
     }
     Some(holder.into_any_element())
 }
@@ -876,7 +878,7 @@ fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
             .child(muted(pair.name.clone()))
             .child(div().min_w_0().child(held_text(&pair.value, kept)))
     });
-    mark(testid, div().flex().flex_col().children(lines)).into_any_element()
+    mark(testid, column(Space::S0).children(lines)).into_any_element()
 }
 
 fn query_body(
@@ -1099,7 +1101,7 @@ impl Statement {
 fn with_tabs(content: impl IntoElement, tabs: Option<AnyElement>) -> gpui::Div {
     row(Space::S5)
         .items_start()
-        .child(div().min_w_0().flex_1().child(content))
+        .child(spacer().min_w_0().child(content))
         .children(tabs)
 }
 
@@ -1199,7 +1201,7 @@ impl Render for Statement {
                 });
             column = column.child(mark(
                 "db-approval-params",
-                div().flex().flex_col().children(rows),
+                kira_ui::column(Space::S0).children(rows),
             ));
         }
         column
@@ -2054,9 +2056,7 @@ impl Render for KeptRow {
         let name = self.u.name.clone();
         let mut card = tooltip_card(name.clone()).testid("kept-details");
         card = card.body(move || {
-            div()
-                .flex()
-                .flex_col()
+            column(Space::S0)
                 .children(details.iter().map(|line| text(line.clone())))
                 .into_any_element()
         });
@@ -2067,7 +2067,7 @@ impl Render for KeptRow {
             .rounded(Space::S1.px())
             .bg(colours::SELECT.hsla())
             .font_data()
-            .tooltip(tooltip_of(card))
+            .delayed_tooltip(tooltip_of(card))
             .child(text(name));
         let (kind, variant, label) = if self.u.secret {
             ("kept-kind-secret", BadgeVariant::Warn, common::SECRET_LABEL)
@@ -2111,7 +2111,7 @@ impl Render for KeptRow {
                 .disabled(self.removing);
             line = line.child(cross);
         }
-        let mut row = div().flex().flex_col().min_w_0().child(line);
+        let mut row = column(Space::S0).min_w_0().child(line);
         if self.open {
             match &self.full {
                 Some(Ok(json)) => {
@@ -2366,7 +2366,7 @@ impl Render for ResponseDetails {
                 .highlights(self.colours.clone())
                 .mark_highlights("colorized-token"),
         );
-        let mut column = div().flex().flex_col().child(mark(
+        let mut column = column(Space::S0).child(mark(
             "db-mcp-preview-statement",
             detail_row(
                 t(cx, studio::DB_MCP_APPROVAL_DETAIL_STATEMENT_LABEL, &[]),
@@ -2942,7 +2942,7 @@ impl Preview {
                 let title = label.clone();
                 let mut card = tooltip_card(title);
                 card = card.details(tip.join(" · "));
-                name = name.tooltip(tooltip_of(card));
+                name = name.delayed_tooltip(tooltip_of(card));
             }
             let aria = [("column", label.into())];
             let aria = t(cx, studio::STREAM_RESIZE_COLUMN_ARIA, &aria);
@@ -3237,9 +3237,7 @@ impl Preview {
             .enumerate()
             .map(|(at, cells)| self.row(at, cells, window, cx))
             .collect();
-        let body = div()
-            .flex()
-            .flex_col()
+        let body = column(Space::S0)
             .min_w(px(width))
             .child(self.header(grid, cx))
             .children(rows);

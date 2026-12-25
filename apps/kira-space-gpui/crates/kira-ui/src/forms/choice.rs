@@ -4,6 +4,7 @@
 //! switch over its headless base) with the web's toggle colours. Also here: the invalid border,
 //! pressed toggles and toggle groups, and the tag chips of a tags input.
 
+use crate::overlay::DelayedTooltip as _;
 use std::rc::Rc;
 
 use gpui::InteractiveElement as _;
@@ -666,7 +667,7 @@ fn joined_toggle(
         .cursor_default()
         .focus_ring()
         .when_some(tooltip, |el, line| {
-            el.tooltip(tooltip_of(tooltip_card(line)))
+            el.delayed_tooltip(tooltip_of(tooltip_card(line)))
         })
         .when(variant == ToggleVariant::Text, |el| {
             el.h_auto()
