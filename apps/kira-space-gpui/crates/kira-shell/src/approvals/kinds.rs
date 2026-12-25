@@ -1,8 +1,14 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
 use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
 use kira_ui::controls::tint;
 use kira_ui::icon::engine_icon;
+use kira_ui::row;
+use kira_ui::scale;
+use kira_ui::scale::HAIRLINE;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -43,7 +49,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::overlay::tooltip::{tooltip, tooltip_card, tooltip_of};
 use kira_ui::style::{FocusRing as _, faded};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{
     DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingKeep, DbMcpPendingResponse,
@@ -863,8 +869,8 @@ fn pairs(testid: &'static str, rows: &[Pair], kept: &[String]) -> AnyElement {
     let lines = rows.iter().map(|pair| {
         div()
             .flex()
-            .gap(px(lengths::S_2))
-            .font_family("JetBrains Mono")
+            .gap_by(Space::S2)
+            .font_data()
             .child(
                 div()
                     .text_color(colours::FG_MUTED.hsla())
@@ -911,10 +917,7 @@ struct QueryBody {
 impl Render for QueryBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = div().child(mark(self.testid, div().child(self.statement.clone())));
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_2))
+        column(Space::S2)
             .children(kept_box("db-approval-box-kept", &self.kept))
             .child(boxed("db-approval-box-statement", body))
             .children(exec::filter("db", &self.filter, cx))
@@ -1096,16 +1099,11 @@ impl Statement {
 
 /// Content with its word tabs in their own right column, so code never runs under them.
 fn with_tabs(content: impl IntoElement, tabs: Option<AnyElement>) -> gpui::Div {
-    div()
-        .flex()
+    row(Space::S5)
         .items_start()
-        .gap(px(lengths::S_5))
         .child(div().min_w_0().flex_1().child(content))
         .children(tabs)
 }
-
-/// The first code line, which the word tabs centre on.
-const TAB_LINE: f32 = 18.0;
 
 /// The word tabs that switch between two views: each side puts its value through `set`.
 fn view_switch<V: 'static>(
@@ -1115,12 +1113,7 @@ fn view_switch<V: 'static>(
     window: &mut Window,
     cx: &mut Context<V>,
 ) -> AnyElement {
-    let mut row = div()
-        .flex()
-        .flex_none()
-        .h(px(TAB_LINE))
-        .items_center()
-        .gap(px(lengths::S_5));
+    let mut row = row(Space::S5).flex_none().h(px(scale::TAB_LINE));
     for (testid, message, value) in sides {
         let me = cx.weak_entity();
         row = row.child(toggle_button(
@@ -1148,7 +1141,7 @@ fn view_switch<V: 'static>(
 
 impl Render for Statement {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut column = div().flex().flex_col().gap(px(lengths::S_1));
+        let mut column = column(Space::S1);
         let mut tabbed = None;
         let code = match &self.formatted {
             Some(formatted) => {
@@ -1191,12 +1184,12 @@ impl Render for Statement {
                     };
                     div()
                         .flex()
-                        .gap(px(lengths::S_3))
-                        .font_family("JetBrains Mono")
+                        .gap_by(Space::S3)
+                        .font_data()
                         .child(mark(
                             format!("db-approval-param-{at}-placeholder"),
                             div()
-                                .min_w(px(48.0))
+                                .min_w(px(scale::FIGURE_MIN_W))
                                 .text_color(colours::FG_MUTED.hsla())
                                 .child(text(placeholder.clone())),
                         ))
@@ -1226,7 +1219,7 @@ struct QueryDetails {
 impl Render for QueryDetails {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let words = |m: Message| t(cx, m, &[]);
-        let mut column = div().flex().flex_col().gap(px(lengths::S_1)).child(mark(
+        let mut column = column(Space::S1).child(mark(
             "db-approval-detail-mode",
             detail_row(
                 words(studio::DB_MCP_APPROVAL_DETAIL_DECLARED_LABEL),
@@ -1441,10 +1434,7 @@ impl Render for CommandBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         mark(
             "exec-approval-body",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_4))
+            column(Space::S4)
                 .child(boxed(
                     if self.outside {
                         "exec-approval-box-raw"
@@ -1478,10 +1468,7 @@ impl Render for RequestBody {
             .map(|inputs| boxed("exec-approval-box-inputs", div().child(inputs)));
         mark(
             "exec-approval-body",
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_4))
+            column(Space::S4)
                 .children(kept)
                 .child(boxed("exec-approval-box-request", inner))
                 .children(inputs)
@@ -1563,11 +1550,7 @@ impl RequestView {
     pub(super) fn element(&self, cx: &App) -> gpui::Div {
         let kept = held_ranges(&self.url, &self.kept);
         let line = request_line(&self.method, &self.url, &kept);
-        let mut inner = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .child(mark("api-approval-url", line));
+        let mut inner = column(Space::S1).child(mark("api-approval-url", line));
         match &self.body {
             _ if self.form.is_some() => {
                 let form = self.form.as_deref().unwrap_or_default();
@@ -1575,9 +1558,7 @@ impl RequestView {
             }
             Some(Ok(code)) => inner = inner.child(code.element(cx)),
             Some(Err(raw)) => {
-                let raw = div()
-                    .font_family("JetBrains Mono")
-                    .child(held_text(raw, &self.kept));
+                let raw = div().font_data().child(held_text(raw, &self.kept));
                 inner = inner.child(mark("api-approval-body-text", raw));
             }
             None => {}
@@ -2000,7 +1981,7 @@ impl KeptRow {
     }
 
     fn value(&mut self, cx: &mut Context<Self>) -> gpui::Div {
-        let mut row = div().flex().items_center().gap(px(lengths::S_1)).min_w_0();
+        let mut row = row(Space::S1).min_w_0();
         let data = |testid: &'static str, value: String| {
             mark(
                 testid,
@@ -2008,7 +1989,7 @@ impl KeptRow {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .font_family("JetBrains Mono")
+                    .font_data()
                     .child(text(value)),
             )
         };
@@ -2095,10 +2076,10 @@ impl Render for KeptRow {
         let name = div()
             .id("kept-name")
             .flex_none()
-            .px(px(lengths::S_1))
-            .rounded(px(lengths::S_1))
+            .pad_x(Space::S1)
+            .rounded(Space::S1.px())
             .bg(colours::SELECT.hsla())
-            .font_family("JetBrains Mono")
+            .font_data()
             .tooltip(tooltip_of(card))
             .child(text(name));
         let (kind, variant, label) = if self.u.secret {
@@ -2110,10 +2091,7 @@ impl Render for KeptRow {
                 studio::KEPT_KIND_PLAIN_LABEL,
             )
         };
-        let mut line = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
+        let mut line = row(Space::S2)
             .min_w_0()
             .child(mark("kept-name", name))
             .child(badge(kind).variant(variant).label(t(cx, label, &[])))
@@ -2181,10 +2159,7 @@ impl Render for KeptRow {
 
 /// The variables a review will set if sent.
 pub(super) fn staged_list(testid: &'static str, rows: &[Entity<KeptRow>], cx: &App) -> gpui::Div {
-    let list = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_1))
+    let list = column(Space::S1)
         .child(heading(t(cx, studio::KEPT_WILL_KEEP_LABEL, &[])))
         .children(rows.to_vec());
     div().child(mark(testid, list))
@@ -2209,11 +2184,7 @@ pub(super) fn request_box(
         .size(ButtonSize::Inline)
         .pressed(open)
         .on_press(toggle);
-    let mut column = div()
-        .flex()
-        .flex_col()
-        .gap(px(lengths::S_2))
-        .child(div().flex().child(toggle));
+    let mut column = column(Space::S2).child(div().flex().child(toggle));
     if let Some(content) = content {
         column = column.child(mark(format!("{testid}-content"), div().child(content)));
     }
@@ -2290,12 +2261,7 @@ impl Render for KeptPanel {
             .child(manage);
         mark(
             format!("{}-kept-panel", self.prefix),
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(lengths::S_1))
-                .child(head)
-                .children(self.rows.clone()),
+            column(Space::S1).child(head).children(self.rows.clone()),
         )
     }
 }
@@ -2418,7 +2384,7 @@ struct ResponseDetails {
 
 impl Render for ResponseDetails {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let code = div().font_family("JetBrains Mono").child(
+        let code = div().font_data().child(
             text(self.statement.clone())
                 .highlights(self.colours.clone())
                 .mark_highlights("colorized-token"),
@@ -2617,11 +2583,7 @@ fn staged_use(k: &DbMcpPendingKeep) -> KeptUse {
 
 impl Render for ResponseBody {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut column = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_4))
-            .children(kept_box("db-approval-box-kept", &self.kept));
+        let mut column = column(Space::S4).children(kept_box("db-approval-box-kept", &self.kept));
         let tabs = (self.filtered && matches!(&self.held, Some(Ok(held)) if held.raw.is_some()))
             .then(|| self.result_tabs(window, cx));
         if !self.filtered {
@@ -2638,7 +2600,7 @@ impl Render for ResponseBody {
                 column = column.child(boxed("db-review-box-result", sent));
             }
             Some(Ok(held)) => {
-                let mut view = div().flex().flex_col().gap(px(lengths::S_1));
+                let mut view = kira_ui::column(Space::S1);
                 if self.show_raw {
                     view = view.children(held.raw.clone());
                 } else if held.reply.is_error {
@@ -2677,11 +2639,8 @@ fn preview(
 const MIN_COLUMN: f32 = 64.0;
 const MAX_COLUMN: f32 = 360.0;
 const MAX_RESIZED_COLUMN: f32 = 1200.0;
-const ROW: f32 = 24.0;
 const MAX_ROW: f32 = 480.0;
-const CHEVRON: f32 = 24.0;
 const KEY_STEP: f32 = 16.0;
-const CELL_PAD: f32 = 6.0;
 
 struct Column {
     label: String,
@@ -2907,7 +2866,8 @@ impl Preview {
                         .max()
                         .unwrap_or_default()
                         .max(grid.columns[at].label.chars().count() + 3);
-                    (longest as f32 * 7.5 + 2.0 * CELL_PAD + 20.0).clamp(MIN_COLUMN, MAX_COLUMN)
+                    (longest as f32 * 7.5 + 2.0 * scale::ARGV_CELL_PAD + 20.0)
+                        .clamp(MIN_COLUMN, MAX_COLUMN)
                 })
                 .collect()
         });
@@ -2992,11 +2952,8 @@ impl Preview {
             if column.masked {
                 tip.push(mask_hint.clone());
             }
-            let mut name = div()
+            let mut name = row(Space::S1)
                 .id(("db-mcp-preview-head", at))
-                .flex()
-                .items_center()
-                .gap(px(lengths::S_1))
                 .min_w_0()
                 .child(
                     div()
@@ -3018,7 +2975,7 @@ impl Preview {
                 .top_0()
                 .bottom_0()
                 .right_0()
-                .w(px(5.0))
+                .w(px(scale::COLUMN_GRIP))
                 .cursor_col_resize()
                 .on_drag(ColumnDrag { column: at }, |_, _, _, cx| cx.new(|_| Nothing))
                 .on_mouse_down(
@@ -3037,14 +2994,14 @@ impl Preview {
                 .relative()
                 .flex_none()
                 .w(px(self.widths[at]))
-                .px(px(CELL_PAD))
+                .px(px(scale::ARGV_CELL_PAD))
                 .text_color(colours::FG_MUTED.hsla())
                 .child(name)
                 .child(mark("db-mcp-preview-column-resize", grip).role(gpui::Role::Splitter, aria))
         });
         div()
             .flex()
-            .child(div().flex_none().w(px(CHEVRON)))
+            .child(div().flex_none().w(px(scale::ARGV_CHEVRON)))
             .children(cells)
             .into_any_element()
     }
@@ -3066,9 +3023,9 @@ impl Preview {
             .relative()
             .flex_none()
             .w(px(width))
-            .px(px(CELL_PAD))
+            .px(px(scale::ARGV_CELL_PAD))
             .overflow_hidden()
-            .font_family("JetBrains Mono")
+            .font_data()
             .on_hover(cx.listener(move |this, over: &bool, _, cx| {
                 // The open value stays on its cell.
                 if *over && this.shown.is_none() {
@@ -3095,22 +3052,25 @@ impl Preview {
             ),
             Some(value) if state.open || state.height.is_some() => out.child(
                 div()
-                    .pr(px(CHEVRON))
+                    .pr(px(scale::ARGV_CHEVRON))
                     .when_some(state.height, |el, h| {
-                        el.max_h(px(h - 4.0)).overflow_hidden()
+                        el.max_h(px(h) - Space::S2.px()).overflow_hidden()
                     })
                     .child(text(value.clone())),
             ),
             Some(value) => {
                 let line = value.replace('\n', " ");
-                let natural = text_width(&line, window) + CHEVRON;
-                let shown = f64::from(width - 2.0 * CELL_PAD);
-                let line = div().pr(px(CHEVRON)).truncate().child(text(line));
+                let natural = text_width(&line, window) + scale::ARGV_CHEVRON;
+                let shown = f64::from(width - 2.0 * scale::ARGV_CELL_PAD);
+                let line = div()
+                    .pr(px(scale::ARGV_CHEVRON))
+                    .truncate()
+                    .child(text(line));
                 out.child(mark("truncated-text", line).font_data().scroll_at(
                     0.0,
                     0.0,
                     f64::from(natural).max(shown),
-                    f64::from(ROW),
+                    f64::from(scale::ARGV_ROW),
                 ))
             }
         };
@@ -3204,7 +3164,7 @@ impl Preview {
             .bottom_0()
             .left_0()
             .right_0()
-            .h(px(4.0))
+            .h(px(scale::ROW_GRIP))
             .cursor_row_resize()
             .track_focus(&state.handle)
             .on_drag(RowDrag { row: at }, |_, _, _, cx| cx.new(|_| Nothing))
@@ -3231,14 +3191,14 @@ impl Preview {
                 };
                 cx.stop_propagation();
                 let height = this.row_height(at) + step;
-                this.rows[at].height = Some(height.clamp(ROW, MAX_ROW));
+                this.rows[at].height = Some(height.clamp(scale::ARGV_ROW, MAX_ROW));
                 cx.notify();
             }));
         let aria = t(cx, studio::DB_MCP_PREVIEW_ROW_RESIZE_ARIA, &[]);
         let first = div()
             .relative()
             .flex_none()
-            .w(px(CHEVRON))
+            .w(px(scale::ARGV_CHEVRON))
             .child(toggle)
             .child(
                 mark("db-mcp-preview-row-resize", grip)
@@ -3253,8 +3213,8 @@ impl Preview {
         let row = div()
             .id(("db-mcp-preview-row", at))
             .flex()
-            .min_h(px(ROW))
-            .border_b_1()
+            .min_h(px(scale::ARGV_ROW))
+            .border_b(px(HAIRLINE))
             .border_color(colours::BORDER.hsla())
             .track_focus(&state.focus)
             .focus_ring()
@@ -3293,12 +3253,12 @@ impl Preview {
             .bounds
             .borrow()
             .get(&(at, 0))
-            .map_or(ROW, |b| f32::from(b.size.height));
-        self.rows[at].height.unwrap_or(drawn.max(ROW))
+            .map_or(scale::ARGV_ROW, |b| f32::from(b.size.height));
+        self.rows[at].height.unwrap_or(drawn.max(scale::ARGV_ROW))
     }
 
     fn table(&self, grid: &Grid, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let width = CHEVRON + self.widths.iter().sum::<f32>();
+        let width = scale::ARGV_CHEVRON + self.widths.iter().sum::<f32>();
         let rows: Vec<AnyElement> = grid
             .rows
             .iter()
@@ -3313,13 +3273,13 @@ impl Preview {
             .children(rows);
         let scroll = div()
             .id("db-mcp-preview-scroll")
-            .max_h(px(288.0))
+            .max_h(px(scale::BODY_MAX_H))
             .overflow_scroll()
             .on_drag_move::<RowDrag>(cx.listener(|this, event: &DragMoveEvent<RowDrag>, _, cx| {
                 let at = event.drag(cx).row;
                 if let Some((from, height)) = this.drag_from {
                     let height = height + f32::from(event.event.position.y - from.y);
-                    this.rows[at].height = Some(height.clamp(ROW, MAX_ROW));
+                    this.rows[at].height = Some(height.clamp(scale::ARGV_ROW, MAX_ROW));
                     cx.notify();
                 }
             }))
@@ -3365,26 +3325,23 @@ impl Preview {
                 cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
                 announce(done.clone(), cx);
             });
-        let head = div()
-            .flex()
+        let head = kira_ui::row(Space::S2)
             .justify_between()
-            .items_center()
-            .gap(px(lengths::S_2))
             .text_color(colours::FG_MUTED.hsla())
             .child(text(label))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(lengths::S_1))
+                    .gap_by(Space::S1)
                     .child(text(count))
                     .child(copy),
             );
         let full = div()
             .id("db-mcp-preview-cell-value")
-            .max_h(px(320.0))
+            .max_h(px(scale::LIST_MAX_H))
             .overflow_y_scroll()
-            .font_family("JetBrains Mono")
+            .font_data()
             .child(text(value))
             .thumbs();
         let me = cx.weak_entity();
@@ -3420,7 +3377,7 @@ fn text_width(line: &str, window: &mut Window) -> f32 {
 
 impl Render for Preview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut column = div().flex().flex_col().gap(px(1.5 * lengths::S_1));
+        let mut column = div().flex().flex_col().gap(px(scale::CELL_GAP));
         if let Some(error) = &self.error {
             column = column.child(failure("db-mcp-preview-error", error.clone()));
             return mark("db-mcp-preview", column);
@@ -3443,7 +3400,7 @@ impl Render for Preview {
                 let body = div()
                     .flex()
                     .flex_col()
-                    .gap(px(1.5 * lengths::S_1))
+                    .gap(px(scale::CELL_GAP))
                     .child(self.table(&grid, window, cx))
                     .children(self.popover(&grid, cx));
                 self.grid = Some(grid);

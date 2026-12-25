@@ -1,14 +1,14 @@
 //! The exec card's payload, its outside notes and its response filter.
 
-use gpui::{
-    AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
-};
+use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div};
 use kira_core::approvals::Tone;
 use kira_core::text::t;
 use kira_core::view::approval::{boxed, detail_row, tone_colour};
 use kira_i18n::messages::catalog::studio;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{colours, lengths};
 use serde::Deserialize;
 
@@ -100,12 +100,12 @@ pub(super) fn notes(notes: &[&Note], cx: &App) -> Option<AnyElement> {
         let lines = notes.iter().map(|note| {
             let line = div()
                 .flex()
-                .gap(px(lengths::S_2))
+                .gap_by(Space::S2)
                 .child(icon(glyph(tone(&note.tone).0)).size(lengths::T_MD))
                 .child(
                     div()
                         .flex_none()
-                        .font_family("JetBrains Mono")
+                        .font_data()
                         .text_color(colours::SYNTAX_NAME.hsla())
                         .child(text(note.flag.clone())),
                 )
@@ -127,7 +127,7 @@ pub(super) fn filter(prefix: &str, filter: &Filter, cx: &App) -> Option<AnyEleme
         return None;
     }
     let row = |testid: String, label: SharedString, value: String| {
-        let value = div().font_family("JetBrains Mono").child(text(value));
+        let value = div().font_data().child(text(value));
         detail_row(label.into(), mark(testid, value)).into_any_element()
     };
     let mut column = div();
