@@ -9,10 +9,10 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
+use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::grow;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale;
@@ -54,7 +54,7 @@ impl HostIndicator {
             .map(|host| {
                 let line = popover_row()
                     .child(state_dot(&host.state, cx))
-                    .child(grow().truncate().child(text(host.name.clone())))
+                    .child(clipped(host.name.clone()).flex_1().min_w_0())
                     .child(muted(t(cx, state_label(&host.state), &[])).flex_none());
                 mark(format!("host-indicator-row-{}", host.id), line)
             })

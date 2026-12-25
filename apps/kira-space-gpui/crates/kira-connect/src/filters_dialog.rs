@@ -5,6 +5,7 @@ use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
+use kira_ui::controls::clipped;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::HAIRLINE;
 use std::cell::OnceCell;
@@ -399,13 +400,11 @@ impl FiltersDialog {
             })
             .child(check)
             .child(
-                div()
+                clipped(row.name.clone())
                     .id(SharedString::from(format!("filter-name:{}", row.path)))
                     .flex_1()
                     .min_w_0()
-                    .truncate()
-                    .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx)))
-                    .child(text(row.name.clone())),
+                    .when(!disabled, |el| el.on_click(move |_, _, cx| pressed(cx))),
             );
         let line = div()
             .flex()
@@ -417,11 +416,7 @@ impl FiltersDialog {
             .child(self.twisty(row, cx))
             .child(mark("object-checkbox-label", label))
             .when(row.has_children, |el| {
-                el.child(
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(count(row.child_count))),
-                )
+                el.child(muted(count(row.child_count)))
             });
         mark("filter-object-row", line)
             .data("path", row.path.clone())

@@ -1,18 +1,22 @@
 //! The Privacy tab: the file's masking rules and what they change for the agent.
 
+use kira_ui::Fit;
 use kira_ui::IconSize;
+use kira_ui::Side;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::close_button;
+use kira_ui::controls::colour_dot;
 use kira_ui::controls::hint;
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::scale::{HAIRLINE, PICKER_GLYPH};
+use kira_ui::ruled;
+use kira_ui::scale::PICKER_GLYPH;
 use std::rc::Rc;
 
 use gpui::prelude::InteractiveElement as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
@@ -536,14 +540,9 @@ impl FileDialog {
                         data(output).text_color(colours::FG.hsla()),
                     )),
             );
-        let row = div()
+        let row = ruled(Side::Bottom, Space::S2, None)
             .id(("mask-rule", index))
-            .flex()
-            .flex_col()
-            .gap_by(Space::S2)
             .pad_y(Space::S3)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
             .child(head)
             .child(options);
         mark("mask-rule", row).into_any_element()
@@ -562,12 +561,11 @@ impl FileDialog {
             .items_center()
             .gap_by(Space::S4)
             .child(
-                div().flex_1().child(
-                    form_input("mask-rule-add-column", &self.privacy.column)
-                        .font_data()
-                        .label(placeholder)
-                        .disabled(self.form.undecodable),
-                ),
+                form_input("mask-rule-add-column", &self.privacy.column)
+                    .font_data()
+                    .label(placeholder)
+                    .disabled(self.form.undecodable)
+                    .fit(Fit::Grow),
             )
             .child(kind_button(
                 "mask-rule-add-kind",
@@ -726,13 +724,11 @@ impl FileDialog {
             studio::PROJECT_CONNECTION_DIALOG_PRIVACY_LIMITS_SCOPE_BODY,
         ]
         .map(|m| {
-            let dot = div()
+            let size = f32::from(Space::S2.px());
+            let dot = colour_dot(size, Some(colours::FG_SUBTLE))
                 .absolute()
                 .left(-Space::S4.px())
-                .top(Space::S3.px())
-                .size(Space::S2.px())
-                .rounded_full()
-                .bg(colours::FG_SUBTLE.hsla());
+                .top(Space::S3.px());
             div()
                 .relative()
                 .ml(Space::S6.px())

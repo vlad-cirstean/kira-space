@@ -1,5 +1,6 @@
 //! The MCP table allow list: no list allows every table, later ones included.
 
+use kira_ui::Fit;
 use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
@@ -232,12 +233,15 @@ impl FileDialog {
                         .ok();
                 }),
             )
-            .child(div().flex_1().child(search_field(
-                "connection-mcp-tables-search",
-                &self.tables.search,
-                t(cx, common::ACTION_FILTER_LABEL, &[]),
-                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-            )))
+            .child(
+                search_field(
+                    "connection-mcp-tables-search",
+                    &self.tables.search,
+                    t(cx, common::ACTION_FILTER_LABEL, &[]),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )
+                .fit(Fit::Grow),
+            )
             .child(note(
                 "connection-mcp-tables-count",
                 t(

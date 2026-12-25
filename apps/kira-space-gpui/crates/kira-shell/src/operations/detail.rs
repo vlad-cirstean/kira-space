@@ -17,6 +17,7 @@ use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::badge;
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
@@ -27,7 +28,6 @@ use kira_ui::controls::{
 use kira_ui::controls::{MenuAt, Press, RowMenu as _, pressable};
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
-use kira_ui::grow;
 use kira_ui::icon::icon;
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
@@ -175,11 +175,7 @@ impl OpsPanel {
                     .truncate()
                     .into_any_element()
             }
-            None => div()
-                .truncate()
-                .child(text(one_line(&format::display_value(
-                    record.command.as_deref(),
-                ))))
+            None => clipped(one_line(&format::display_value(record.command.as_deref())))
                 .into_any_element(),
         };
         mark("op-command-cell", line.font_family(DATA_FONT).child(body))
@@ -498,7 +494,7 @@ impl OpsPanel {
             let line = row(Space::S3)
                 .child(icon(name).sized(IconSize::Xs).ink(tone))
                 .font_family(DATA_FONT)
-                .child(grow().truncate().child(text(step.argv.clone())))
+                .child(clipped(step.argv.clone()).flex_1().min_w_0())
                 .children(exit.map(muted_value))
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)
@@ -513,10 +509,11 @@ impl OpsPanel {
         }
         if let Some(run) = run {
             for (line, output) in runs::detail_lines(&run, cx) {
-                let mut row = data_text(line);
-                if output {
-                    row = row.text_color(colours::ERROR.hsla());
-                }
+                let row = if output {
+                    toned(Tone::Error, line).font_data()
+                } else {
+                    data_text(line)
+                };
                 body = body.child(mark("op-detail-line", row));
             }
         }

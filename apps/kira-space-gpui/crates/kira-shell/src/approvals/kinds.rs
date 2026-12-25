@@ -4,6 +4,7 @@ use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
@@ -3036,10 +3037,7 @@ impl Preview {
                 let line = value.replace('\n', " ");
                 let natural = text_width(&line, window) + scale::ARGV_CHEVRON;
                 let shown = f64::from(width - 2.0 * scale::ARGV_CELL_PAD);
-                let line = div()
-                    .pr(px(scale::ARGV_CHEVRON))
-                    .truncate()
-                    .child(text(line));
+                let line = clipped(line).pr(px(scale::ARGV_CHEVRON));
                 out.child(mark("truncated-text", line).font_data().scroll_at(
                     0.0,
                     0.0,
@@ -3065,7 +3063,7 @@ impl Preview {
                     })
                     .ok();
                 });
-            let holder = row_action(button)
+            let holder = div()
                 .id("db-mcp-preview-expand-holder")
                 .absolute()
                 .top_0()
@@ -3078,7 +3076,8 @@ impl Preview {
                         _ => return,
                     }
                     cx.stop_propagation();
-                }));
+                }))
+                .child(row_action(button));
             out = out.child(holder);
         }
         let marked = mark("db-mcp-preview-value", out).data("col", at.to_string());

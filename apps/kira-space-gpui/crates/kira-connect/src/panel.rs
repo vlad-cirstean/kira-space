@@ -2,6 +2,8 @@
 
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::Tone;
+use kira_ui::controls::toned;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -388,13 +390,7 @@ impl ProjectPanel {
         Some(
             point_popover("error-popover", at)
                 .on_close(move |window, cx| dismiss(&(), window, cx))
-                .child(
-                    div()
-                        .max_h(px(200.0))
-                        .pad(Space::S2)
-                        .text_color(colours::ERROR.hsla())
-                        .child(text(message)),
-                )
+                .child(toned(Tone::Error, message).max_h(px(200.0)).pad(Space::S2))
                 .child(
                     div()
                         .flex()

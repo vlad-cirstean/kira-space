@@ -15,12 +15,13 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::Tone;
 use kira_ui::controls::muted;
+use kira_ui::controls::toned;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input, toggle_group};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
 use kira_wire::execcmd::Action;
 use kira_wire::execrules::Rule;
@@ -282,10 +283,7 @@ impl RuleDialog {
         if let Some(target) = bad {
             let target = [("target", target.clone().into())];
             let words = t(cx, studio::SETTINGS_EXEC_RULE_TARGET_INVALID_ERROR, &target);
-            block = block.child(mark(
-                "exec-rule-target-error",
-                div().text_color(colours::ERROR.hsla()).child(text(words)),
-            ));
+            block = block.child(mark("exec-rule-target-error", toned(Tone::Error, words)));
         }
         block.child(mark(
             "exec-rule-target-forms",

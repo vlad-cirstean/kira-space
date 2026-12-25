@@ -2,8 +2,8 @@
 //! conflict choices Pull sends with the single-use token.
 
 use kira_core::text::short_sha;
+use kira_ui::Ground;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
@@ -12,6 +12,7 @@ use kira_ui::controls::toned;
 use kira_ui::controls::{Press, focus_for, pressable};
 use kira_ui::forms::section_heading;
 use kira_ui::grow;
+use kira_ui::pane_root;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale::Space;
 use kira_ui::spacer;
@@ -410,10 +411,7 @@ impl Render for ReviewWindow {
             div().child(text(t(cx, space::CONFIG_SYNC_WINDOW_TITLE, &[]))),
         ));
         let content = self.content(preview, window, cx);
-        let mut view = column(Space::S0)
-            .size_full()
-            .bg(colours::BG.hsla())
-            .child(title);
+        let mut view = pane_root(Ground::Base).child(title);
         if let Some(failure) = failure {
             view = view.child(
                 div()

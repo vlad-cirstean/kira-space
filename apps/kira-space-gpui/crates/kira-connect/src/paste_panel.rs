@@ -296,12 +296,11 @@ impl PastePanel {
         for (field, list) in rows {
             let at = self.pick(field, list.len());
             let chosen = &list[at];
-            let mut row = div().flex().items_center().gap_by(Space::S2).child(
-                div()
-                    .w(px(120.0))
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, field_label(field), &[]))),
-            );
+            let mut row = div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S2)
+                .child(muted(t(cx, field_label(field), &[])).w(px(120.0)));
             if list.len() > 1 {
                 let items = list
                     .iter()
@@ -344,11 +343,7 @@ impl PastePanel {
                             .min_w_0()
                             .child(text(shown(field, chosen, self.show_password).to_owned())),
                     )
-                    .child(
-                        div()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(written(chosen.label(), cx))),
-                    );
+                    .child(muted(written(chosen.label(), cx)));
             }
             if chosen.guessed {
                 row = row.child(

@@ -14,6 +14,7 @@ use kira_studio::Connections;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::clipped;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, Press, action_button, focus_for, module_start, pressable,
 };
@@ -107,11 +108,11 @@ impl StudioStart {
                     el.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
                 })
                 .child(
-                    div()
-                        .text_color(ink.unwrap_or(colours::FG_MUTED).hsla())
-                        .child(icon(glyph).sized(IconSize::Sm)),
+                    icon(glyph)
+                        .sized(IconSize::Sm)
+                        .ink(ink.unwrap_or(colours::FG_MUTED).hsla()),
                 )
-                .child(div().flex_1().min_w_0().truncate().child(text(path)))
+                .child(clipped(path).flex_1().min_w_0())
                 .child(
                     div()
                         .flex()

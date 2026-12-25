@@ -1,11 +1,9 @@
 //! "Update credentials": a pasted user and password, sent in one call. The backend reconnects.
 
+use kira_ui::controls::inked;
 use std::rc::Rc;
 
-use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window, div,
-};
+use gpui::{AppContext as _, Context, Entity, IntoElement, Render, Subscription, Window};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_core::view::dialog_host::framed;
@@ -13,7 +11,7 @@ use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::Connections;
 use kira_ui::controls::error_alert;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, ConnectionsCredentialsArgs};
@@ -108,11 +106,10 @@ impl Render for CredentialsDialog {
         if live {
             view = view.body(mark(
                 "credentials-update-live-note",
-                div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
-                    cx,
-                    studio::PROJECT_CREDENTIALS_DIALOG_LIVE_NOTE_HINT,
-                    &[],
-                ))),
+                inked(
+                    colours::FG_SUBTLE,
+                    t(cx, studio::PROJECT_CREDENTIALS_DIALOG_LIVE_NOTE_HINT, &[]),
+                ),
             ));
         }
         for error in error_alert(

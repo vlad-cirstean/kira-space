@@ -3,6 +3,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::controls::toned;
@@ -462,7 +463,7 @@ impl MobilePane {
         let mut body = column(Space::S0)
             .flex_1()
             .min_w_0()
-            .child(div().truncate().child(text(name.clone())))
+            .child(clipped(name.clone()))
             .child(hint(seen))
             .child(mark(
                 format!("mobile-device-expires-{}", device.id),

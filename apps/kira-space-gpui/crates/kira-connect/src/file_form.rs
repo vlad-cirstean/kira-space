@@ -2,8 +2,10 @@
 
 use kira_ui::Space;
 use kira_ui::Width;
+use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::reset_button;
+use kira_ui::controls::toned;
 use kira_ui::layout::spacer;
 use kira_ui::scale::BODY_MAX_H;
 use std::rc::Rc;
@@ -30,10 +32,9 @@ use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_checkbox, form_input,
     form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button, toggle_group,
 };
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_FILE;
 
@@ -65,10 +66,7 @@ pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
 }
 
 pub(crate) fn failure(testid: &str, body: String) -> impl IntoElement {
-    mark(
-        testid.to_owned(),
-        div().text_color(colours::ERROR.hsla()).child(text(body)),
-    )
+    mark(testid.to_owned(), toned(Tone::Error, body))
 }
 
 /// A link button inside a line of a problem.
@@ -860,11 +858,14 @@ impl FileDialog {
         if has_command {
             command = command.child(mark(
                 "connection-preconnect-warning",
-                div().text_color(colours::WARN.hsla()).child(text(t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_WARNING_BODY,
-                    &[],
-                ))),
+                toned(
+                    Tone::Warn,
+                    t(
+                        cx,
+                        studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_WARNING_BODY,
+                        &[],
+                    ),
+                ),
             ));
         }
         if let Some(error) = self.pointer_error("/preconnect") {

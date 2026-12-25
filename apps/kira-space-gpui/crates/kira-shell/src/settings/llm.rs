@@ -2,6 +2,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::Tone;
+use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
@@ -740,7 +741,7 @@ impl LlmPane {
         };
         let head = row(Space::S2)
             .justify_between()
-            .child(div().min_w_0().truncate().child(text(title(view, cx))))
+            .child(clipped(title(view, cx)).min_w_0())
             .child(self.reset(view, cx));
         let mut column = column(Space::S3)
             .child(head)

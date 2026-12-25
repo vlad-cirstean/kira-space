@@ -1,6 +1,7 @@
 //! Column review: a live column no rule masks and the user did not allow is hidden from the agent.
 //! "Allowed" is `mask_review.columns`.
 
+use kira_ui::Fit;
 use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
@@ -406,16 +407,19 @@ impl FileDialog {
             .flex()
             .items_center()
             .gap_by(Space::S4)
-            .child(div().flex_1().child(search_field(
-                "connection-privacy-review-search",
-                &self.privacy.review.list.search,
-                t(
-                    cx,
-                    studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
-                    &[],
-                ),
-                t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
-            )))
+            .child(
+                search_field(
+                    "connection-privacy-review-search",
+                    &self.privacy.review.list.search,
+                    t(
+                        cx,
+                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REVIEW_SEARCH_PLACEHOLDER,
+                        &[],
+                    ),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )
+                .fit(Fit::Grow),
+            )
             .child(
                 toggle_group(
                     "connection-privacy-review-filter",
