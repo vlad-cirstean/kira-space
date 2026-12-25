@@ -330,12 +330,14 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     id: 'gpui-card',
-    // Hairline border, radius and padding on one `div` is a card; `card` owns that.
+    // Hairline border, radius and padding on one box is a card or a chip; `card` and `badge` own
+    // those.
     rs: {
-      body: /\bdiv\(\)(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.border_1\(\))(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.rounded(?:_\w+)?\()(?=(?:(?!;|\bdiv\(\))[\s\S])*?\.p[trblxy]?(?:_\d\w*)?\()/,
+      // `.px()` of a scale value and `tokens.px("..")` are no padding.
+      body: /(?<![\w.]|fn )(?:div|row|column|h_flex|v_flex)\((?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|h_flex|v_flex)\()[\s\S])*?\.(?:border_1\(\)|border\(px\(HAIRLINE\)\)|edge\(\)))(?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|h_flex|v_flex)\()[\s\S])*?\.(?:rounded\w*|round|radius\w*)\()(?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|h_flex|v_flex)\()[\s\S])*?\.(?:p[trblxy]?_\d\w*\(|p[trblxy]?\((?![)"])|pad(?:_[xy])?\())/,
       notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/surface\.rs$/,
     },
-    lib: { rs: /\bcard\(/ },
+    lib: { rs: /\b(?:card|chip|badge)\(/ },
   },
   {
     id: 'library-tooltip',
@@ -513,7 +515,7 @@ export const FAMILIES: readonly Family[] = [
     // A helper that only returns a quiet line of text: `muted`, `hint` or `note`.
     id: 'gpui-quiet-text',
     rs: {
-      body: /^(?![\s\S]*\bdiv\(\)[\s\S]*\bdiv\(\))[^{]*\{\s*(?:mark\([^;{]*,\s*)?div\(\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      body: /^(?![\s\S]*(?<![\w.])(?:div|row|column|h_flex|v_flex)\([\s\S]*(?<![\w.])(?:div|row|column|h_flex|v_flex)\()[^{]*\{\s*(?:mark\([^;{]*,\s*)?(?:div|row|column|h_flex|v_flex)\((?:\w+::\w+)?\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
       notIn: /(?:^|\/)crates\/kira-ui\//,
     },
     lib: { rs: /(?<!fn )\b(?:muted|hint|note|toned|data_text)\(/ },

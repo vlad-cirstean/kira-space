@@ -17,8 +17,8 @@ mod tone;
 mod tool_button;
 
 pub use badge::{
-    Badge, BadgeVariant, ChipVariant, Hue, badge, branch_chip, colour_chip, named_colour_chip,
-    path_chip, value_chip,
+    Badge, BadgeVariant, ChipVariant, Hue, badge, branch_chip, chip, colour_chip,
+    named_colour_chip, path_chip, value_chip,
 };
 pub use button::{ActionButton, ButtonSize, ButtonVariant, DISABLED_ALPHA, Outline, action_button};
 pub use clamped::{Clamped, clamped};
