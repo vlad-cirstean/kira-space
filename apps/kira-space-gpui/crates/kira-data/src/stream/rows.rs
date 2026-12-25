@@ -156,7 +156,8 @@ impl StreamView {
                 let label = say(studio::CELL_EDITOR_FORMAT_BASE64_LABEL, cx);
                 content = content.child(badge(id).label(label));
             }
-            content = content.child(text(shown_text(&chunk.text(row))));
+            let shown = div().min_w_0().truncate();
+            content = content.child(shown.child(text(shown_text(&chunk.text(row)))));
             if chunk.is_truncated(row) {
                 let status = say(studio::COMMON_TRUNCATED_STATUS, cx);
                 content = content.child(badge("stream-truncated").label(status));

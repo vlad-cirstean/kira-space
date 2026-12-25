@@ -84,6 +84,52 @@ impl RenderOnce for Card {
     }
 }
 
+/// A titled block of a pane, the web's `DetailSection`: a section card with a small-caps head and
+/// the actions at its right. `testid` names the card where the web names it.
+pub fn detail_section(
+    testid: Option<&'static str>,
+    title: impl Into<SharedString>,
+    actions: Option<AnyElement>,
+    body: impl IntoElement,
+) -> AnyElement {
+    let head = div()
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_3))
+        .h(px(lengths::CONTROL_H))
+        .px(px(lengths::S_5))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(caps(title.into())),
+        )
+        .when_some(actions, gpui::ParentElement::child);
+    let card = div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .radius()
+        .bg(colours::BG_ELEVATED.hsla())
+        .child(head)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(lengths::S_4))
+                .p(px(lengths::S_5))
+                .child(body),
+        );
+    match testid {
+        Some(testid) => mark(testid, card)
+            .variant(CardVariant::Section.name())
+            .into_any_element(),
+        None => card.into_any_element(),
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum AlertVariant {
     Error,

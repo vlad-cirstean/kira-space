@@ -491,7 +491,7 @@ fn draw_row<V: DocList>(
                 .font_family(cx.theme().mono_font_family.clone())
                 .child(text(doc.id_label.clone())),
         ))
-        .child(badge("document-field-count").data_font(true).label(fields))
+        .child(badge("document-field-count").label(fields))
         .child(
             badge("document-byte-badge")
                 .data_font(true)

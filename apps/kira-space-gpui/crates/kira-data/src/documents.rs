@@ -500,7 +500,7 @@ impl DocumentView {
             action_button(id)
                 .icon(icon)
                 .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::default())
+                .size(ButtonSize::KiraIcon)
                 .disabled(off.is_some())
                 .tooltip(tooltip_card(off.unwrap_or(label)))
         };
