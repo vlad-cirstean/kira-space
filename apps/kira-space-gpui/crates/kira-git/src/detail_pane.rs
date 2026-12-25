@@ -9,6 +9,8 @@ use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::MESSAGE_SHARE;
+use kira_ui::scale::MESSAGE_SHARE_OPEN;
 use kira_ui::scale::Space;
 
 use gpui::{
@@ -533,9 +535,9 @@ impl CommitPane {
                 .overflow_hidden()
                 .map(|el| {
                     if self.expanded {
-                        el.max_h(gpui::relative(0.7))
+                        el.max_h(gpui::relative(MESSAGE_SHARE_OPEN))
                     } else {
-                        el.max_h(gpui::relative(0.2))
+                        el.max_h(gpui::relative(MESSAGE_SHARE))
                     }
                 })
                 .child(head)

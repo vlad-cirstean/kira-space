@@ -4,6 +4,7 @@ use kira_ui::column;
 use kira_ui::controls::Tone;
 use kira_ui::controls::hint;
 use kira_ui::controls::toned;
+use kira_ui::scale::SETTING_FIELD_W;
 use kira_ui::scale::Space;
 
 use gpui::{
@@ -262,7 +263,7 @@ impl RepoSettingsDialog {
         let say = |cx: &App, message: Message| t(cx, message, &[]);
         let page_label = say(cx, git::DIALOG_REPO_SETTINGS_PAGE_SIZE_LABEL);
         let mut page = field(page_label.clone()).child(
-            div().w(px(128.0)).child(
+            div().w(px(SETTING_FIELD_W)).child(
                 number_stepper("repo-settings-page-size", &self.page_size)
                     .label(page_label)
                     .invalid(!self.valid),

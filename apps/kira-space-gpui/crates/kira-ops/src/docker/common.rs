@@ -17,6 +17,7 @@ use kira_ui::scale::SKELETON_LINE_H;
 use kira_ui::scale::SKELETON_LINE_W;
 use kira_ui::scale::SKELETON_TITLE_H;
 use kira_ui::scale::SKELETON_TITLE_W;
+use kira_ui::scale::SPARK_AREA_ALPHA;
 use kira_ui::scale::Space;
 use kira_ui::scale::USAGE_BAR_H;
 use std::cell::{Cell, RefCell};
@@ -181,12 +182,10 @@ pub(super) fn sparkline(
         .h(height)
         .radius_sm()
         .bg(colours::BG_INPUT.hsla())
-        .child(faded(area, AREA_ALPHA))
+        .child(faded(area, SPARK_AREA_ALPHA))
         .child(trace(values, top, colour, Trace::Line))
         .into_any_element()
 }
-
-const AREA_ALPHA: f32 = 0.15;
 
 #[derive(Clone, Copy)]
 enum Trace {

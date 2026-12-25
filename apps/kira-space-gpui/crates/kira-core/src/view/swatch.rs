@@ -1,6 +1,8 @@
 //! The radio row of record colours.
 
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::SWATCH;
+use kira_ui::scale::SWATCH_RING_INSET;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
@@ -31,13 +33,13 @@ pub fn swatch_row(
         let ring = checked.then(|| {
             div()
                 .absolute()
-                .inset(px(-4.0))
+                .inset(px(SWATCH_RING_INSET))
                 .rounded_full()
                 .border_2()
                 .border_color(colours::FG.hsla())
         });
         let fill = hue::dot(name);
-        let face = colour_dot(16.0, fill)
+        let face = colour_dot(SWATCH, fill)
             .relative()
             .when(fill.is_some(), |el| {
                 el.border_1().border_color(colours::BORDER.hsla())

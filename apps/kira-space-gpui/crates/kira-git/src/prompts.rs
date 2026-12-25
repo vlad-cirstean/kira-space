@@ -18,6 +18,7 @@ use kira_ui::controls::toned;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize};
+use kira_ui::scale::PATHS_MAX_H;
 use kira_ui::scale::Space;
 
 use kira_wire::gitpreflight::{CheckoutBlocker, CheckoutPreflight, PullPreflight};
@@ -32,7 +33,6 @@ const HEADLINE_ORDER: [&str; 4] = [
     "blockedByUntracked",
     "blockedByTracked",
 ];
-const PATHS_MAX_H: f32 = 160.0;
 
 fn headline(preflight: &CheckoutPreflight) -> Option<&CheckoutBlocker> {
     HEADLINE_ORDER

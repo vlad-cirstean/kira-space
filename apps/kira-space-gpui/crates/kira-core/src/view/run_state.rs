@@ -1,5 +1,9 @@
 //! The toolbar's run mark and elapsed time, from the tab's operations.
 
+use kira_ui::scale::RUN_STATE_LINE_H;
+use kira_ui::scale::SPINNER_SM;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::prelude::*;
@@ -71,12 +75,12 @@ pub fn run_state<V: 'static>(
         .ml_auto()
         .flex()
         .items_center()
-        .gap_1()
+        .gap_by(Space::S2)
         .font_family(cx.theme().mono_font_family.clone())
         .text_size(px(lengths::T_SM))
-        .line_height(px(16.5))
+        .line_height(px(RUN_STATE_LINE_H))
         .text_color(colour)
         .child(mark("run-state-label", text(label)).font_data())
-        .children(running.then(|| spinner(12.0, SpinnerIcon::Loading, None)));
+        .children(running.then(|| spinner(SPINNER_SM, SpinnerIcon::Loading, None)));
     mark("run-state", state)
 }
