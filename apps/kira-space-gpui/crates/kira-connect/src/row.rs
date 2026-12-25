@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, App, AppContext as _, Div, DragMoveEvent, FocusHandle, InteractiveElement as _,
     IntoElement, ParentElement as _, Pixels, Point, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, div, px, relative,
 };
 use kira_core::text::t;
 use kira_core::view::hue;
@@ -16,6 +16,7 @@ use kira_ui::overlay::tooltip;
 use kira_ui::sr_only;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::tree::{RowShell, matched_text, row_shell};
+use kira_ui::{KiraStyle as _, TextSize};
 
 use crate::drag::{DraggedConnection, DropAt};
 use crate::engines::by_kind;
@@ -139,6 +140,7 @@ fn error_chip(
 
 fn meta(value: &str) -> gpui::Div {
     div()
+        .text_scale(TextSize::Sm)
         .text_color(colours::FG_MUTED.hsla())
         .child(text(value.to_owned()))
 }
@@ -234,6 +236,8 @@ pub(crate) fn render(
         weak.update(cx, |panel, cx| panel.toggle(&key, window, cx))
             .ok();
     });
+    // The web tree row's `gap-1` and line height; the shared shell draws tighter.
+    el = el.gap(px(lengths::S_2)).line_height(relative(1.5));
     if let Some(focus) = focus {
         el = el.track_focus(focus);
     }
@@ -253,7 +257,10 @@ pub(crate) fn render(
         if let Some(engine) = by_kind(&under.engine) {
             el = el.child(
                 div()
+                    .flex()
                     .flex_none()
+                    .items_center()
+                    .justify_center()
                     .size(px(16.0))
                     .text_color(engine.accent.hsla())
                     .child(icon("database").size(13.0)),
