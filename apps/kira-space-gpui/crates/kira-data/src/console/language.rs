@@ -202,16 +202,32 @@ impl HoverSource for ConsoleService {
     }
 }
 
-/// `None` for a console with no formatter.
-pub fn format_console(language: &ConsoleLanguage, text: &str) -> Option<Formatted> {
-    match language {
-        ConsoleLanguage::Sql { dialect, .. } => Some(format_sql(text, *dialect)),
-        ConsoleLanguage::Mongo(_) => Some(format_script(
-            text,
-            &mongo::lex_options(),
-            |statement: &str| -> Result<String, Reason> { mongo::format_statement(statement) },
-        )),
-        ConsoleLanguage::SqlKeywords(_) | ConsoleLanguage::Redis => None,
+/// What a console formats with: the language without its names, so it can leave the UI thread.
+#[derive(Clone, Copy)]
+pub(crate) enum Formatter {
+    Sql(SqlDialect),
+    Mongo,
+}
+
+impl Formatter {
+    /// `None` for a console with no formatter.
+    pub(crate) fn of(language: &ConsoleLanguage) -> Option<Self> {
+        match language {
+            ConsoleLanguage::Sql { dialect, .. } => Some(Self::Sql(*dialect)),
+            ConsoleLanguage::Mongo(_) => Some(Self::Mongo),
+            ConsoleLanguage::SqlKeywords(_) | ConsoleLanguage::Redis => None,
+        }
+    }
+
+    pub(crate) fn run(self, text: &str) -> Formatted {
+        match self {
+            Self::Sql(dialect) => format_sql(text, dialect),
+            Self::Mongo => format_script(
+                text,
+                &mongo::lex_options(),
+                |statement: &str| -> Result<String, Reason> { mongo::format_statement(statement) },
+            ),
+        }
     }
 }
 

@@ -42,6 +42,8 @@ pub(crate) use find_fields;
 pub(crate) trait FindHost: Sized + 'static {
     /// Ahead of the bar's test ids.
     const PREFIX: &'static str;
+    /// The scope line counts documents, not rows.
+    const DOCUMENTS: bool = false;
 
     fn find(&self) -> &Find;
     fn find_mut(&mut self) -> &mut Find;
@@ -281,11 +283,21 @@ fn scope_line<H: FindHost>(view: &H, cx: &mut Context<H>) -> String {
                 ("shown", Arg::from(shown.len() as i64)),
                 ("count", Arg::from(rows)),
             ];
-            say_with(studio::SEARCH_SCOPE_FILTERED_ROWS_STATUS, &args, cx)
+            let key = if H::DOCUMENTS {
+                studio::SEARCH_SCOPE_FILTERED_DOCUMENTS_STATUS
+            } else {
+                studio::SEARCH_SCOPE_FILTERED_ROWS_STATUS
+            };
+            say_with(key, &args, cx)
         }
         None => {
             let args = [("count", Arg::from(rows))];
-            say_with(studio::SEARCH_SCOPE_ROWS_STATUS, &args, cx)
+            let key = if H::DOCUMENTS {
+                studio::SEARCH_SCOPE_DOCUMENTS_STATUS
+            } else {
+                studio::SEARCH_SCOPE_ROWS_STATUS
+            };
+            say_with(key, &args, cx)
         }
     }
 }
@@ -357,7 +369,14 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
         whole_word: query.whole_word,
         regex: query.regex,
     };
-    let tooltip = say(studio::SEARCH_FILTER_ROWS_TOOLTIP, cx);
+    let tooltip = say(
+        if host.find().filter_rows {
+            studio::SEARCH_FILTERING_ROWS_TOOLTIP
+        } else {
+            studio::SEARCH_FILTER_ROWS_TOOLTIP
+        },
+        cx,
+    );
     let filter_rows = action_button(id("filter-rows"))
         .icon("filter")
         .variant(ButtonVariant::Toolbar)

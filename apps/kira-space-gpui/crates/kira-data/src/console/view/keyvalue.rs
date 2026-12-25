@@ -91,7 +91,12 @@ impl ConsoleView {
             .into_any_element()
     }
 
-    fn kv_menu(&self, row: usize, cx: &App) -> Vec<MenuItem> {
+    fn kv_menu(
+        &mut self,
+        row: usize,
+        _: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
         let Some(page) = self.keyvalue().cloned() else {
             return Vec::new();
         };

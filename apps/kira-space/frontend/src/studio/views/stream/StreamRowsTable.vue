@@ -389,7 +389,7 @@ const CELL_BASE =
               <TextTooltip
                 v-if="rowAt(rowIndices[vi.index])?.isTruncated"
                 :text="t('studio.common.cellTruncated.tooltip', { size: formatBytes(64 * 1024) })"
-                ><span :class="rowMeta">{{
+                ><span :class="rowMeta" data-testid="stream-truncated">{{
                   t('studio.common.truncated.status')
                 }}</span></TextTooltip
               >

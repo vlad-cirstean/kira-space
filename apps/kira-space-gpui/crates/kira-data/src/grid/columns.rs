@@ -8,6 +8,7 @@ use gpui::{
     Pixels, Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_core::behaviour::reorder::move_block;
+use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_grid::{Pos, Selection};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{ButtonVariant, action_button};
@@ -149,9 +150,32 @@ impl DataView {
         });
     }
 
-    fn column_row(&self, at: usize, name: &str, shown: bool, cx: &mut Context<Self>) -> AnyElement {
+    /// Alt+Up and Alt+Down: `name` trades places with the next listed column.
+    fn step_column(&mut self, name: &str, down: bool, cx: &mut Context<Self>) {
+        let query = self.filters.search.read(cx).value().to_string();
+        let Some(draft) = &mut self.columns else {
+            return;
+        };
+        let listed: Vec<&String> = draft.order.iter().filter(|n| matches(n, &query)).collect();
+        let Some(at) = listed.iter().position(|n| *n == name) else {
+            return;
+        };
+        let next = if down {
+            listed.get(at + 1)
+        } else {
+            at.checked_sub(1).and_then(|at| listed.get(at))
+        };
+        let Some(onto) = next.map(|n| (*n).clone()) else {
+            return;
+        };
+        draft.order = move_block(&draft.order, &[name.to_owned()], &onto);
+        cx.notify();
+    }
+
+    fn column_row(&self, name: &str, shown: bool, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
-        let (toggle, reveal, moved) = (view.clone(), view.clone(), view);
+        let (toggle, reveal, moved) = (view.clone(), view.clone(), view.clone());
+        let stepped = (view, name.to_owned());
         let owned = name.to_owned();
         let key = self.is_key(name);
         let checkbox = form_checkbox("columns-menu-item", owned.clone())
@@ -171,7 +195,7 @@ impl DataView {
             });
         // A disabled box takes no hover of its own, so its wrapper carries the tip.
         let checkbox = div()
-            .id(("column-check", at))
+            .id(SharedString::from(format!("column-check-{name}")))
             .when(key, |el| {
                 let tip = say(studio::GRID_COLUMNS_PRIMARY_KEY_TOOLTIP, cx);
                 el.delayed_tooltip(kira_ui::overlay::tooltip(tip, None))
@@ -197,7 +221,17 @@ impl DataView {
             });
         let onto = name.to_owned();
         let row = div()
-            .id(("column", at))
+            .id(SharedString::from(format!("column-{name}")))
+            .key_context(Scope::List.key_context().unwrap_or_default())
+            .on_action(move |chord: &Shortcut, _, cx| {
+                let down = match chord.id {
+                    ShortcutId::ListMoveUp => false,
+                    ShortcutId::ListMoveDown => true,
+                    _ => return cx.propagate(),
+                };
+                let (view, name) = &stepped;
+                view.update(cx, |view, cx| view.step_column(name, down, cx));
+            })
             .flex()
             .items_center()
             .justify_between()
@@ -264,11 +298,11 @@ impl DataView {
         popover = popover.child(bar);
         let query = self.filters.search.read(cx).value().to_string();
         let mut any = false;
-        for (at, name) in draft.order.iter().enumerate() {
+        for name in &draft.order {
             if matches(name, &query) {
                 any = true;
                 let shown = draft.shown.contains(name);
-                popover = popover.child(self.column_row(at, name, shown, cx));
+                popover = popover.child(self.column_row(name, shown, cx));
             }
         }
         if !any && !query.trim().is_empty() {
