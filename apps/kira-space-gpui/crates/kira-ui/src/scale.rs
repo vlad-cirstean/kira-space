@@ -213,6 +213,12 @@ pub const LINK_LINE_MIN_H: f32 = 16.0;
 
 /// The inset of a history dot: `mx-[5.5px]`.
 pub const HISTORY_DOT_X: f32 = 5.5;
+/// How much of the text colour a day's rule takes over the border: today's, then any other day
+/// (the ADE tones `--color-today` and `--color-day-bar`).
+pub const TODAY_RULE_SHARE: f32 = 0.35;
+pub const DAY_RULE_SHARE: f32 = 0.18;
+/// The border's opacity on the rule of a day inside a week.
+pub const MIDWEEK_RULE_ALPHA: f32 = 0.5;
 
 /// How far down the window a plan dialog opens: `top-20`.
 pub const DIALOG_TOP: f32 = 80.0;

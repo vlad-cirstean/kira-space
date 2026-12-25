@@ -9,7 +9,8 @@ use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, Styled as _, Window, div, px,
+    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 
 use super::kbd::{Chord, chip};
@@ -177,6 +178,7 @@ pub struct ActionButton {
     pending: bool,
     disabled: bool,
     pressed: Option<bool>,
+    expanded: Option<bool>,
     align_start: bool,
     ring: bool,
     shortcut: Option<Chord>,
@@ -205,6 +207,7 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         pending: false,
         disabled: false,
         pressed: None,
+        expanded: None,
         align_start: false,
         ring: false,
         shortcut: None,
@@ -287,6 +290,13 @@ impl ActionButton {
     #[must_use]
     pub fn pressed(mut self, pressed: bool) -> Self {
         self.pressed = Some(pressed);
+        self
+    }
+
+    /// A button that opens and closes what follows it (`aria-expanded`).
+    #[must_use]
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
         self
     }
 
@@ -517,6 +527,9 @@ impl RenderOnce for ActionButton {
                 .gap(px(lengths::S_2))
                 .px(px(lengths::S_2)),
         };
+        if let Some(expanded) = self.expanded {
+            el = el.role(gpui::Role::Button).aria_expanded(expanded);
+        }
         if self.variant == ButtonVariant::Field {
             el = el.px(px(lengths::S_4));
         }
